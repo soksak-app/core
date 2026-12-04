@@ -34,6 +34,15 @@ pub(crate) trait Platform: Send + Sync {
     fn focus_window(&self, window: *mut c_void) -> Result<(), String>;
     fn is_focused(&self, window: *mut c_void) -> Result<bool, String>;
     fn close_window(&self, window: *mut c_void) -> Result<(), String>;
+    /// Ends a GPUI window whose closing hook allowed its close, while GPUI still holds the window. Returns true when GPUI
+    /// closes the window now; on false the platform reports the close to the listeners of the window, closes the web views
+    /// that `views` takes from the window and then runs `remove`, which removes the GPUI window.
+    fn end_window(
+        &self,
+        window: *mut c_void,
+        views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
+        remove: Box<dyn FnOnce() + Send>,
+    ) -> bool;
     fn scale_factor(&self, window: *mut c_void) -> Result<f64, String>;
     /// The size of the content of the window in logical pixels.
     fn size(&self, window: *mut c_void) -> Result<LogicalSize, String>;
@@ -78,6 +87,13 @@ pub(crate) trait Platform: Send + Sync {
     fn set_menu(&self, app: &AppHandle, menus: Vec<Menu>) -> Result<(), String>;
     /// Delivers the deep links that the system sends to the application to the host.
     fn register_deep_links(&self, app: AppHandle) -> Result<(), String>;
+    /// Installs the Dock menu of the system, whose new window item runs new_window on the main thread. On Linux the installation
+    /// also passes the address of each deep link of the desktop to open_link; on macOS `register_deep_links` receives them.
+    fn install_dock(
+        &self,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String>;
     /// Shows the folder panel attached to the window and returns the chosen path.
     fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String>;
     /// Shows the save panel attached to the window and returns the chosen path.

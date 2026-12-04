@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // recordingCases is the case table of the decisions of the recording state.
@@ -137,6 +138,20 @@ func blockedFolder(t *testing.T) (string, func()) {
 	}
 	t.Cleanup(func() { os.Chmod(folder, 0o700) })
 	return folder, unblock
+}
+
+// blockedRemoval answers the removal error of the real filesystem for a folder that blockedFolder made. A process of uid 0
+// passes the mode, so the removal runs bound by the file permission bits.
+func blockedRemoval(t *testing.T, folder string) error {
+	t.Helper()
+	var removal error
+	if err := testplatform.WithFilePermissions(func() { removal = os.RemoveAll(folder) }); err != nil {
+		t.Fatal(err)
+	}
+	if removal == nil {
+		t.Fatal("the filesystem removed a folder without permissions")
+	}
+	return removal
 }
 
 // folderWithRecords makes a folder with the records that a started recording leaves in it.
@@ -281,10 +296,7 @@ func TestStartMakeFailurePreservesUnownedPath(t *testing.T) {
 func TestFailedStartCleanupRetainsFolderOwner(t *testing.T) {
 	folder, unblock := blockedFolder(t)
 	cause := errors.New("window 7 is not on screen")
-	removal := os.RemoveAll(folder)
-	if removal == nil {
-		t.Fatal("the filesystem removed a folder without permissions")
-	}
+	removal := blockedRemoval(t, folder)
 	got := host.SettleCleanup(cause, removal)
 	want := "window 7 is not on screen; capture directory cleanup failed: " + removal.Error()
 	if !got.RetainOwner || got.Err == nil || got.Err.Error() != want {
@@ -350,10 +362,7 @@ func TestAbortRetiredStopFailureRemovesFolderAndReportsStopError(t *testing.T) {
 func TestAbortRetiredStopFailureCleanupRetrySkipsStop(t *testing.T) {
 	folder, unblock := blockedFolder(t)
 	stop := host.StopFailure(errors.New("stop failed"))
-	removal := os.RemoveAll(folder)
-	if removal == nil {
-		t.Fatal("the filesystem removed a folder without permissions")
-	}
+	removal := blockedRemoval(t, folder)
 	got := host.SettleCleanup(stop, removal)
 	want := "capture stop failed: stop failed; capture directory cleanup failed: " + removal.Error()
 	if !got.RetainOwner || got.Err == nil || got.Err.Error() != want {
@@ -378,10 +387,7 @@ func TestAbortRetiredStopFailureCleanupRetrySkipsStop(t *testing.T) {
 // contract: recording.abort.stop-complete-cleanup-retry-skips-stop
 func TestAbortCleanupRetrySkipsCompletedStop(t *testing.T) {
 	folder, unblock := blockedFolder(t)
-	removal := os.RemoveAll(folder)
-	if removal == nil {
-		t.Fatal("the filesystem removed a folder without permissions")
-	}
+	removal := blockedRemoval(t, folder)
 	got := host.SettleCleanup(nil, removal)
 	want := "capture directory cleanup failed: " + removal.Error()
 	if !got.RetainOwner || got.Err == nil || got.Err.Error() != want {

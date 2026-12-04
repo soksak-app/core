@@ -167,7 +167,6 @@ static void deliver(imageRegion *region, JsonObject *report, const char *cid) {
     json_object_set_string_member(record, "report", text);
     json_object_set_boolean_member(record, "dropped", dropped);
     char *fields = objectText(record);
-    // events: native.input.report
     sp_event_cids(SP_CLASS_INPUT, SP_EVENT_INFO, "native.input.report", cid ? cid : "", fields);
     g_free(fields);
     json_object_unref(record);
@@ -236,7 +235,6 @@ static void recordCallback(imageRegion *region, const char *call, JsonObject *ar
     json_object_set_object_member(fields, "after", inputState(region));
     char *text = objectText(fields);
     char *cid = currentCid(region);
-    // events: native.input.callback
     sp_event_cids(SP_CLASS_INPUT, SP_EVENT_INFO, "native.input.callback", cid ? cid : "", text);
     g_free(cid);
     g_free(text);
@@ -251,7 +249,6 @@ static void failInput(imageRegion *region, const char *reason, const char *where
     json_object_set_string_member(record, "where", where);
     json_object_set_string_member(record, "text", text);
     char *fields = objectText(record);
-    // events: native.record.error
     sp_event_cids(SP_CLASS_LIFECYCLE, SP_EVENT_ERROR, "native.record.error", cid ? cid : "", fields);
     g_free(fields);
     json_object_unref(record);
@@ -657,11 +654,11 @@ static void applyPlace(imageRegion *region) {
     bool shows = region->wanted && region->width >= 1 && region->height >= 1;
     if (!shows) {
         // GTK unsets the focus of a window whose focus widget hides, and the keyboard then goes on inside the surface, to another
-        // shown region or to the page, by the rule of sp_surface_give_keyboard.
+        // shown region or to the page, by the rule of sp_surface_give_keyboard, after the release of an open left press.
         GtkWidget *top = gtk_widget_get_toplevel(region->widget);
         bool held = GTK_IS_WINDOW(top) && gtk_window_get_focus(GTK_WINDOW(top)) == region->widget;
         gtk_widget_hide(region->widget);
-        if (held) sp_surface_give_keyboard(region->surface, false);
+        if (held) sp_window_focus_surface_after_close(region->surface);
         return;
     }
     // The region takes its allocation at once, so that its raster and a frame of that raster hold before the next layout of the

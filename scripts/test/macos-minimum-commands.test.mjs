@@ -29,12 +29,13 @@ function makeTargets() {
 }
 
 /**
- * The commands that `make -n` prints for `target`, each continued line joined. `-i` keeps a recipe line that make runs under -n,
- * a line that calls $(MAKE), from ending the expansion when it fails.
+ * The commands that `make -n` prints for `target` on macOS, each continued line joined. `-i` keeps a recipe line that make runs
+ * under -n, a line that calls $(MAKE), from ending the expansion when it fails. `SYSTEM=Darwin` selects the Go flags of macOS on
+ * every system that runs the check.
  */
 function commandsOf(target, targets, variables) {
   const others = targets.filter((name) => name !== target).flatMap((name) => ["-o", name]);
-  const result = spawnSync("make", ["-n", "-i", ...others, ...variables, target], { cwd: root, encoding: "utf8", timeout: 30000 });
+  const result = spawnSync("make", ["-n", "-i", ...others, "SYSTEM=Darwin", ...variables, target], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.ifError(result.error);
   return result.stdout.replace(/\\\n/g, " ").split("\n");
 }

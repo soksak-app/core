@@ -2,8 +2,8 @@
 //! backend of GDK, the GLib main context inside the event loop of GPUI, the window operations on the X window of a GPUI window
 //! and the wry web views that a child X window of the GPUI window holds (docs/spec/hosts.md#linux-state). A window of this
 //! implementation is the X window id of a GPUI window, and the window that the host library reads is the GtkWindow that holds
-//! the main web view. The deep links arrive through the session bus. The application menu and the panels have no Linux
-//! implementation yet and return `<operation> is not implemented on linux`.
+//! the main web view. The application menu is a menu bar of that GtkWindow, the deep links arrive through the session bus, and
+//! the folder panel and the save panel are file choosers of GTK that are transient for the GPUI window.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -23,12 +23,12 @@ use wry::{Rect, WebContext, WebView, WebViewExtUnix as _};
 
 use super::{Platform, WindowListener};
 
-#[path = "deep_links.rs"]
-pub mod deep_links;
 #[path = "main_context.rs"]
 mod main_context;
 #[path = "menu.rs"]
 pub mod menu;
+#[path = "panels.rs"]
+mod panels;
 #[path = "x11.rs"]
 mod x11;
 
@@ -38,11 +38,6 @@ pub(crate) struct Linux;
 /// Returns the Linux implementation.
 pub(crate) fn current() -> &'static dyn Platform {
     &Linux
-}
-
-/// The error of an operation that Linux does not implement.
-fn missing<T>(operation: &str) -> Result<T, String> {
-    Err(format!("{operation} is not implemented on linux"))
 }
 
 /// The X window id of a window of this implementation.
@@ -57,6 +52,13 @@ fn xid(window: *mut c_void) -> u32 {
 /// container window of the web view as a child of that id. An X window id names the same window on every connection to the
 /// display, so the id of the Xcb handle is the window of an Xlib handle, and no change of wry is needed.
 pub struct ParentWindow(u32);
+
+impl ParentWindow {
+    /// The X window id of the GPUI window.
+    pub fn id(&self) -> u32 {
+        self.0
+    }
+}
 
 impl HasWindowHandle for ParentWindow {
     fn window_handle(
@@ -118,9 +120,9 @@ pub fn application() -> Result<gpui::Application, String> {
     Ok(gpui::platform::linux(gpui::WindowingModes::X11))
 }
 
-/// The GtkWindow that holds the WebKitWebView of view. wry wraps the container X window of a child web view, a child window of
-/// the GPUI window, in a GtkWindow whose GdkWindow is that container (`create_gtk_window` in `src/webkitgtk/mod.rs`), so the
-/// web view has a GTK top level as in a window of the other hosts.
+/// The GtkWindow that holds the WebKitWebView of view. wry gives a child web view a GtkWindow whose own `GdkWindow` is the
+/// container, reparented into the X window of the GPUI window (`new_x11` in `src/webkitgtk/mod.rs`), so the web view has a
+/// GTK top level as in a window of the other hosts.
 fn gtk_window(view: &WebView) -> Result<gtk::Window, String> {
     view.webview()
         .toplevel()
@@ -155,9 +157,20 @@ pub fn start_main_context(cx: &mut gpui::App) -> Result<(), String> {
     main_context::start(cx)
 }
 
-thread_local! {
-    /// The application of the deep links, which holds the registration on the session bus for the life of the process.
-    static DEEP_LINKS: std::cell::OnceCell<gtk::gio::Application> = const { std::cell::OnceCell::new() };
+// The panels.
+
+/// Shows the folder panel with title for window and returns the chosen folder, or `None` when the person cancels.
+pub fn choose_folder(window: &ParentWindow, title: &str) -> Result<Option<PathBuf>, String> {
+    panels::choose_folder(window.0, title)
+}
+
+/// Shows the save panel for window with name in directory and returns the chosen path, or `None` when the person cancels.
+pub fn save_file(
+    window: &ParentWindow,
+    name: &str,
+    directory: Option<PathBuf>,
+) -> Result<Option<PathBuf>, String> {
+    panels::save_file(window.0, name, directory)
 }
 
 // The web views.
@@ -194,6 +207,7 @@ fn build_webview(
     background: Option<Color>,
     bounds: Rect,
 ) -> Result<*mut WebView, String> {
+    let observer = app.clone();
     let view = WEB_CONTEXT.with(|context| {
         let mut context = context.borrow_mut();
         let registered = context.is_custom_protocol_registered("soksak");
@@ -208,6 +222,7 @@ fn build_webview(
         )
         .map_err(|error| format!("webview {label}: {error}"))
     })?;
+    watch_page_process_end(&view, observer, label)?;
     let view = Box::into_raw(Box::new(view));
     placements().insert(
         view as usize,
@@ -217,6 +232,32 @@ fn build_webview(
         },
     );
     Ok(view)
+}
+
+/// Observes the end of the web process of view, which wry does not report, through the host library, and hands each end to
+/// the host as the Tauri host does (docs/spec/diagnostics.md): the host writes the error line and loads the page again. The
+/// observation ends with the web view.
+fn watch_page_process_end(view: &WebView, app: AppHandle, label: &str) -> Result<(), String> {
+    let ended_label = label.to_string();
+    // The address stays valid while the observation lives, because the observation ends with the web view.
+    let address = view.webview().as_ptr() as usize;
+    soksak_host::platform::observe_web_process_end(
+        address,
+        Box::new(move |reason| {
+            soksak_host::application_log::log_info(
+                "web view process",
+                format!("{ended_label}: page process ended: {reason}"),
+            );
+            match crate::frontend::context(&app, &ended_label) {
+                Some((_, webview)) => soksak_host::web_content_process_terminated(&webview),
+                None => soksak_host::application_log::log_error(
+                    "web view process",
+                    format!("{ended_label}: no window holds the web view whose page process ended"),
+                ),
+            }
+        }),
+    )
+    .map_err(|error| format!("webview {label}: {error}"))
 }
 
 /// The bounds of a web view at position with size, in logical pixels.
@@ -252,6 +293,84 @@ fn window_changed(window: u32, event: &WindowEvent) {
             soksak_host::application_log::log_error("web view resize", error.to_string());
         }
     }
+}
+
+/// Closes a web view of the host and frees it.
+///
+/// The drop of the wry web view destroys its `GtkWindow`, which owns the `GdkWindow` of the container, so GTK destroys the
+/// widgets, the `GdkWindow`s and the container X window itself, and the X window of the GPUI window stays as it was.
+fn close_webview(view: *mut WebView) {
+    placements().remove(&(view as usize));
+    // SAFETY: view is a web view that build_webview boxed, and its caller gives it up here.
+    let view = unsafe { Box::from_raw(view) };
+    match gtk_window(&view) {
+        Ok(window) => {
+            if let Err(error) = menu::remove_window(&window) {
+                soksak_host::application_log::log_error("web view close", error);
+            }
+        }
+        Err(error) => soksak_host::application_log::log_error("web view close", error),
+    }
+    drop(view);
+}
+
+/// The X windows of the GPUI windows that end_window ends, until their GPUI window is removed.
+static ENDING: OnceLock<Mutex<std::collections::HashSet<u32>>> = OnceLock::new();
+
+/// Ends the GPUI window whose X window is window after its closing hook allowed its close, while GPUI still holds the
+/// window, and returns false, so GPUI keeps the window until remove removes it.
+///
+/// GPUI destroys its X window when it removes the window, and the X server destroys the containers of the web views, child
+/// windows of that X window, with it. GDK did not destroy them, so it warns about each `GdkWindow` in them, and a later
+/// destruction of a container or of a widget in it through Xlib or GDK names a window that no longer exists and ends the
+/// process with the X error `BadWindow`. The adapter therefore reports the destruction to the listeners of the window first,
+/// while its web views exist, as AppKit reports the close of a window before it closes it. The host library queues the end
+/// of the natives of the window on the main-thread queue of the shared native library, which runs its work in order, so
+/// the adapter queues after it the close of the web views that views gives and then remove. GDK and GPUI send their
+/// requests on connections of their own, and Xlib holds the requests of GDK in its buffer, so the X server could run the
+/// destruction of GPUI before the requests of the close; the close therefore ends with a round trip of GDK
+/// (`gdk_display_sync`), after which the X server has run every request of the close.
+pub fn end_window(
+    window: u32,
+    views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
+    remove: Box<dyn FnOnce() + Send>,
+) -> bool {
+    let first = crate::frontend::locked(ENDING.get_or_init(Default::default), "ending windows")
+        .insert(window);
+    if !first {
+        // A second close request of a window that ends keeps it for the removal that the first request queued.
+        return false;
+    }
+    x11::report_destroyed(window);
+    let views: Vec<usize> = views().into_iter().map(|view| view as usize).collect();
+    let end = move || {
+        for view in views {
+            close_webview(view as *mut WebView);
+        }
+        match gtk::gdk::Display::default() {
+            Some(display) => display.sync(),
+            None => soksak_host::application_log::log_error("window close", "GDK has no display"),
+        }
+        crate::frontend::locked(ENDING.get_or_init(Default::default), "ending windows")
+            .remove(&window);
+        remove();
+    };
+    match soksak_host::platform::current() {
+        Ok(platform) => {
+            if let Err(error) = platform.enqueue_ui(Box::new(end)) {
+                soksak_host::application_log::log_error(
+                    "window close",
+                    format!("the close of the web views is not queued: {error}"),
+                );
+            }
+        }
+        // Without the shared native library no end of natives was queued, so the web views close at once.
+        Err(error) => {
+            soksak_host::application_log::log_error("window close", error);
+            end();
+        }
+    }
+    false
 }
 
 fn window_of(view: *mut WebView) -> Result<u32, String> {
@@ -296,6 +415,15 @@ impl Platform for Linux {
 
     fn close_window(&self, window: *mut c_void) -> Result<(), String> {
         x11::display()?.close(xid(window))
+    }
+
+    fn end_window(
+        &self,
+        window: *mut c_void,
+        views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
+        remove: Box<dyn FnOnce() + Send>,
+    ) -> bool {
+        end_window(xid(window), views, remove)
     }
 
     fn scale_factor(&self, window: *mut c_void) -> Result<f64, String> {
@@ -392,8 +520,7 @@ impl Platform for Linux {
     }
 
     fn close_webview(&self, view: *mut WebView) {
-        placements().remove(&(view as usize));
-        drop(unsafe { Box::from_raw(view) });
+        close_webview(view);
     }
 
     /// The WebKitWebView, its WebKitUserContentManager and the GtkWindow that holds the web view, the window that the host
@@ -431,35 +558,37 @@ impl Platform for Linux {
         menu::set_menu(menus, crate::platform::menu_bar::host_items(app))
     }
 
-    /// Registers the application identifier of the build on the session bus, whose `Open` calls carry the deep links. When
-    /// another process of the session owns the identifier, such as a run of the same build with another configuration
-    /// directory, the links go to that process, as macOS sends the Apple events of a link to one process of the application.
-    fn register_deep_links(&self, app: AppHandle) -> Result<(), String> {
-        let id = soksak_sok::identity::identity();
-        let (application, registration) = deep_links::register(id, move |url| {
-            soksak_host::deep_link::open(&app, url);
-        })?;
-        if registration == deep_links::Registration::Remote {
-            soksak_host::application_log::log_info(
-                "deep link",
-                format!("another process of the session owns {id} and receives the deep links"),
-            );
-        }
-        DEEP_LINKS
-            .with(|held| held.set(application))
-            .map_err(|_| "the deep links are registered twice".to_string())
+    /// The host library receives the deep links of Linux through the installation of the Dock menu, whose application on the
+    /// session bus answers the `Open` calls of the desktop (docs/spec/hosts.md#linux-deep-links), so this step registers nothing.
+    fn register_deep_links(&self, _app: AppHandle) -> Result<(), String> {
+        Ok(())
     }
 
-    fn choose_folder(&self, _window: *mut c_void, _title: &str) -> Result<Option<PathBuf>, String> {
-        missing("folder panel")
+    /// Installs the launcher actions of the application identifier of the build, the Dock menu of Linux, through the host
+    /// platform operation, as the other hosts install them (docs/spec/hosts.md#launcher-actions); its application passes the
+    /// deep links of the desktop to open_link (docs/spec/hosts.md#linux-deep-links).
+    fn install_dock(
+        &self,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
+        soksak_host::platform::current()?.install_dock_menu(
+            soksak_sok::identity::identity(),
+            new_window,
+            open_link,
+        )
+    }
+
+    fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String> {
+        choose_folder(&ParentWindow(xid(window)), title)
     }
 
     fn save_file(
         &self,
-        _window: *mut c_void,
-        _name: &str,
-        _directory: Option<PathBuf>,
+        window: *mut c_void,
+        name: &str,
+        directory: Option<PathBuf>,
     ) -> Result<Option<PathBuf>, String> {
-        missing("save panel")
+        save_file(&ParentWindow(xid(window)), name, directory)
     }
 }

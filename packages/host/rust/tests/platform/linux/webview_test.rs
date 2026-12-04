@@ -2,11 +2,16 @@
 //! X server.
 
 use std::cell::Cell;
-use std::ffi::{c_int, c_uint, c_void};
+use std::ffi::{c_char, c_int, c_uint, c_void};
 
 use soksak_host::framework::PlatformWebview;
 
 use super::gtk_window::{TestWindow, wait_until};
+
+// The input registration of a web view in the native library (webview_input.h).
+unsafe extern "C" {
+    fn webviewInputRegistered(view: *mut c_void) -> bool;
+}
 
 #[link(name = "webkit2gtk-4.1")]
 unsafe extern "C" {
@@ -21,6 +26,19 @@ unsafe extern "C" {
     fn gtk_widget_show(widget: *mut c_void);
     fn gtk_widget_destroy(widget: *mut c_void);
     fn gtk_window_get_focus(window: *mut c_void) -> *mut c_void;
+    fn gtk_container_child_get(
+        container: *mut c_void,
+        child: *mut c_void,
+        first: *const c_char,
+        ...
+    );
+    fn gtk_widget_get_size_request(widget: *mut c_void, width: *mut c_int, height: *mut c_int);
+    fn gtk_widget_get_window(widget: *mut c_void) -> *mut c_void;
+    fn gtk_entry_new() -> *mut c_void;
+    fn gtk_label_new(text: *const c_char) -> *mut c_void;
+    fn gtk_widget_grab_focus(widget: *mut c_void);
+    fn gdk_window_get_parent(window: *mut c_void) -> *mut c_void;
+    fn gdk_window_peek_children(window: *mut c_void) -> *mut GList;
 }
 
 #[link(name = "gobject-2.0")]
@@ -45,6 +63,33 @@ unsafe extern "C" {
 const G_IO_IN: c_uint = 1;
 
 /// The platform web view of a WebKitWebView, as the framework adapter gives it to the host.
+/// The first field of the GList of GLib, the list that gdk_window_peek_children returns with the topmost window first. The test
+/// reads only the data of the first link.
+#[repr(C)]
+struct GList {
+    data: *mut c_void,
+}
+
+/// Returns the GdkWindow of view and the topmost window beside it in their parent GdkWindow.
+fn window_and_topmost(view: *mut c_void) -> (*mut c_void, *mut c_void) {
+    // SAFETY: view is a widget of a shown window; a realized view has a GdkWindow whose parent holds at least that child.
+    unsafe {
+        let window = gtk_widget_get_window(view);
+        if window.is_null() {
+            return (window, window);
+        }
+        let children = gdk_window_peek_children(gdk_window_get_parent(window));
+        (
+            window,
+            if children.is_null() {
+                std::ptr::null_mut()
+            } else {
+                (*children).data
+            },
+        )
+    }
+}
+
 fn platform_webview(view: *mut c_void, window: *mut c_void) -> PlatformWebview {
     PlatformWebview {
         webview: view,
@@ -230,5 +275,336 @@ pub fn the_host_places_surface_hosts_and_shapes() -> Result<(), String> {
         Ok(surface) => Err(format!(
             "a window without a main web view created the surface host {surface:#x}"
         )),
+    }
+}
+
+// The host places a web view of the framework in the GtkFixed of its window at a frame in the coordinates of the main page, on the
+// logical pixels of GTK, and a web view in no container of a framework is refused with the reason of the library.
+pub fn the_host_places_a_web_view_of_the_framework() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web views are destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web views, and the window destroys them with itself.
+    let (fixed, main, view) = unsafe {
+        let fixed = gtk_bin_get_child(handle);
+        let main = webkit_web_view_new_with_context(context);
+        gtk_container_add(fixed, main);
+        gtk_widget_show(main);
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(fixed, view);
+        gtk_widget_show(view);
+        (fixed, main, view)
+    };
+    let placed = platform
+        .set_main_webview(window.window, main as usize)
+        .and_then(|()| {
+            platform.place_webview(&platform_webview(view, handle), 30.0, 40.4, 100.0, 60.2)
+        });
+    let (mut x, mut y, mut width, mut height): (c_int, c_int, c_int, c_int) = (0, 0, 0, 0);
+    // SAFETY: the web view is a child of the GtkFixed, whose child properties x and y are integers, and the list ends with NULL.
+    unsafe {
+        gtk_container_child_get(
+            fixed,
+            view,
+            c"x".as_ptr(),
+            &mut x,
+            c"y".as_ptr(),
+            &mut y,
+            std::ptr::null::<c_char>(),
+        );
+        gtk_widget_get_size_request(view, &mut width, &mut height);
+    }
+    // SAFETY: the floating reference becomes the reference of the test, which it drops after the destroy.
+    let loose = unsafe { g_object_ref_sink(webkit_web_view_new_with_context(context)) };
+    let refused = platform.place_webview(
+        &platform_webview(loose, std::ptr::null_mut()),
+        0.0,
+        0.0,
+        10.0,
+        10.0,
+    );
+    drop(window);
+    // SAFETY: loose and context hold the references of the test, and no web view of the context is left after the destroys.
+    unsafe {
+        gtk_widget_destroy(loose);
+        g_object_unref(loose);
+        g_object_unref(context);
+    }
+    wait_for_child_processes()?;
+    placed?;
+    if (x, y, width, height) != (30, 40, 100, 61) {
+        return Err(format!(
+            "the web view took the place ({x}, {y}) and the size {width} x {height} for the frame (30, 40.4, 100, 60.2)"
+        ));
+    }
+    match refused {
+        Err(reason)
+            if reason == "the web view is neither in a GtkFixed nor in a container window" =>
+        {
+            Ok(())
+        }
+        other => Err(format!(
+            "a web view in no container answered {other:?} for the placement"
+        )),
+    }
+}
+
+/// The host puts a web view of the framework in a GtkFixed on top of the web views beside it, and refuses a web view in no
+/// container of the framework.
+pub fn the_host_raises_a_web_view_of_the_framework() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web views are destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web views, and the window destroys them with itself.
+    let (earlier, later) = unsafe {
+        let fixed = gtk_bin_get_child(handle);
+        let earlier = webkit_web_view_new_with_context(context);
+        gtk_container_add(fixed, earlier);
+        gtk_widget_show(earlier);
+        let later = webkit_web_view_new_with_context(context);
+        gtk_container_add(fixed, later);
+        gtk_widget_show(later);
+        (earlier, later)
+    };
+    let (later_window, topmost_before) = window_and_topmost(later);
+    let raised = platform.raise_webview(&platform_webview(earlier, handle));
+    let (earlier_window, topmost_after) = window_and_topmost(earlier);
+    // SAFETY: the floating reference becomes the reference of the test, which it drops after the destroy.
+    let loose = unsafe { g_object_ref_sink(webkit_web_view_new_with_context(context)) };
+    let refused = platform.raise_webview(&platform_webview(loose, std::ptr::null_mut()));
+    drop(window);
+    // SAFETY: loose and context hold the references of the test, and no web view of the context is left after the destroys.
+    unsafe {
+        gtk_widget_destroy(loose);
+        g_object_unref(loose);
+        g_object_unref(context);
+    }
+    wait_for_child_processes()?;
+    if later_window.is_null() || topmost_before != later_window {
+        return Err("the later web view was not on top before the raise".into());
+    }
+    raised?;
+    if earlier_window.is_null() || topmost_after != earlier_window {
+        return Err("the raised web view is not on top of the web views beside it".into());
+    }
+    match refused {
+        Err(reason)
+            if reason == "the web view is neither in a GtkFixed nor in a container window" =>
+        {
+            Ok(())
+        }
+        other => Err(format!(
+            "a web view in no container answered {other:?} for the raise"
+        )),
+    }
+}
+
+/// The host rounds the corners of a web view of the framework and refuses a radius that is no finite number of at least 0.
+pub fn the_host_rounds_the_corners_of_a_web_view() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web view, and the window destroys it with itself.
+    let view = unsafe {
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(gtk_bin_get_child(handle), view);
+        gtk_widget_show(view);
+        view
+    };
+    let webview = platform_webview(view, handle);
+    let rounded = platform.round_corners(&webview, 12.0);
+    let square = platform.round_corners(&webview, 0.0);
+    let negative = platform.round_corners(&webview, -1.0);
+    let infinite = platform.round_corners(&webview, f64::INFINITY);
+    drop(window);
+    // SAFETY: context holds the reference of the test, and no web view of the context is left after the destroy.
+    unsafe { g_object_unref(context) };
+    wait_for_child_processes()?;
+    rounded?;
+    square?;
+    for (radius, answer) in [("-1", negative), ("infinity", infinite)] {
+        match answer {
+            Err(reason) if reason == "the corner radius is not a finite number of at least 0" => {}
+            other => return Err(format!("the radius {radius} answered {other:?}")),
+        }
+    }
+    Ok(())
+}
+
+/// The host keeps the page of a web view from giving the web view the keyboard: a focus of the web view outside an input event,
+/// the way WebKitGTK focuses a web view for its page, leaves the keyboard where it is. A handle that is no web view is refused.
+pub fn the_host_ignores_the_page_focus_of_a_web_view() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the entry and the web view, and the window destroys them with
+    // itself.
+    let (entry, view) = unsafe {
+        let fixed = gtk_bin_get_child(handle);
+        let entry = gtk_entry_new();
+        gtk_container_add(fixed, entry);
+        gtk_widget_show(entry);
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(fixed, view);
+        gtk_widget_show(view);
+        gtk_widget_grab_focus(entry);
+        (entry, view)
+    };
+    let ignored = platform.ignore_page_focus(&platform_webview(view, handle));
+    // SAFETY: view is a widget of the window, and GTK runs on this thread.
+    let focus = unsafe {
+        gtk_widget_grab_focus(view);
+        gtk_window_get_focus(handle)
+    };
+    // SAFETY: the floating reference becomes the reference of the test, which it drops after the destroy.
+    let label = unsafe { g_object_ref_sink(gtk_label_new(c"label".as_ptr())) };
+    let refused = platform.ignore_page_focus(&platform_webview(label, std::ptr::null_mut()));
+    drop(window);
+    // SAFETY: label and context hold the references of the test, and no web view of the context is left after the destroy.
+    unsafe {
+        gtk_widget_destroy(label);
+        g_object_unref(label);
+        g_object_unref(context);
+    }
+    wait_for_child_processes()?;
+    if !ignored? {
+        return Err("the host reports that the page focus of the web view is not ignored".into());
+    }
+    if focus != entry {
+        return Err(
+            "a focus of the web view outside an input event moved the keyboard of the window"
+                .into(),
+        );
+    }
+    match refused {
+        Err(reason) if reason == "the page focus names no web view" => Ok(()),
+        other => Err(format!("a handle that is no web view answered {other:?}")),
+    }
+}
+
+/// The host registers the input of a web view of the framework: the web view has an input registration after the call, a second
+/// call keeps it, and a handle that is no web view is refused.
+pub fn the_host_registers_the_input_of_a_web_view() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web view, and the window destroys it with itself.
+    let view = unsafe {
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(gtk_bin_get_child(handle), view);
+        gtk_widget_show(view);
+        view
+    };
+    let webview = platform_webview(view, handle);
+    let first = platform.register_input(&webview);
+    let again = platform.register_input(&webview);
+    // SAFETY: view is a web view of the window, and GTK runs on this thread.
+    let registered = unsafe { webviewInputRegistered(view) };
+    // SAFETY: the floating reference becomes the reference of the test, which it drops after the destroy.
+    let label = unsafe { g_object_ref_sink(gtk_label_new(c"label".as_ptr())) };
+    let refused = platform.register_input(&platform_webview(label, std::ptr::null_mut()));
+    drop(window);
+    // SAFETY: label and context hold the references of the test, and no web view of the context is left after the destroy.
+    unsafe {
+        gtk_widget_destroy(label);
+        g_object_unref(label);
+        g_object_unref(context);
+    }
+    wait_for_child_processes()?;
+    if !first? {
+        return Err("the host reports that the input of the web view is not registered".into());
+    }
+    if !again? {
+        return Err("a second registration of the web view reports no registration".into());
+    }
+    if !registered {
+        return Err("the web view has no input registration after the host registered it".into());
+    }
+    match refused {
+        Err(reason) if reason == "the input registration needs a web view" => Ok(()),
+        other => Err(format!("a handle that is no web view answered {other:?}")),
+    }
+}
+
+/// The host ends the input registration of a web view: the main web view that the registration of the window registered has no
+/// input registration after the call.
+pub fn the_host_ends_the_input_registration_of_a_web_view() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web view, and the window destroys it with itself.
+    let main = unsafe {
+        let main = webkit_web_view_new_with_context(context);
+        gtk_container_add(gtk_bin_get_child(handle), main);
+        gtk_widget_show(main);
+        main
+    };
+    let registered = platform.set_main_webview(window.window, main as usize);
+    // SAFETY: main is a web view of the window, and GTK runs on this thread.
+    let before = unsafe { webviewInputRegistered(main) };
+    let ended = platform.unregister_input(&platform_webview(main, handle));
+    // SAFETY: as before.
+    let after = unsafe { webviewInputRegistered(main) };
+    drop(window);
+    // SAFETY: context holds the reference of the test, and no web view of the context is left after the destroy.
+    unsafe { g_object_unref(context) };
+    wait_for_child_processes()?;
+    registered?;
+    if !before {
+        return Err("the registration of the main web view gave it no input registration".into());
+    }
+    ended?;
+    if after {
+        return Err("the web view keeps its input registration after the host ended it".into());
+    }
+    Ok(())
+}
+
+/// The host takes the request that a web view render while its window is occluded, and its end, and refuses a handle that is no
+/// web view.
+pub fn the_host_renders_a_web_view_while_occluded() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web view, and the window destroys it with itself.
+    let view = unsafe {
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(gtk_bin_get_child(handle), view);
+        gtk_widget_show(view);
+        view
+    };
+    let webview = platform_webview(view, handle);
+    let rendered = platform.render_occluded(&webview, true);
+    let ended = platform.render_occluded(&webview, false);
+    // SAFETY: the floating reference becomes the reference of the test, which it drops after the destroy.
+    let label = unsafe { g_object_ref_sink(gtk_label_new(c"label".as_ptr())) };
+    let refused = platform.render_occluded(&platform_webview(label, std::ptr::null_mut()), true);
+    drop(window);
+    // SAFETY: label and context hold the references of the test, and no web view of the context is left after the destroy.
+    unsafe {
+        gtk_widget_destroy(label);
+        g_object_unref(label);
+        g_object_unref(context);
+    }
+    wait_for_child_processes()?;
+    rendered?;
+    ended?;
+    match refused {
+        Err(reason) if reason == "the rendering while occluded names no web view" => Ok(()),
+        other => Err(format!("a handle that is no web view answered {other:?}")),
     }
 }

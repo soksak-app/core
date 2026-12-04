@@ -53,7 +53,8 @@ type Callbacks struct {
 	DockNewWindow             func()
 	MouseButtonsChanged       func(uintptr, uint64)
 	AppearanceChanged         func(bool)
+	DeepLinkOpened            func(*byte)
 }
 
 // CallbackTable holds process-lifetime function addresses in the native header's field order.
-type CallbackTable [45]uintptr
+type CallbackTable [46]uintptr

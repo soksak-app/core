@@ -207,8 +207,10 @@ func fillJumpList(list uintptr, program string, tasks [][2]string) error {
 	return nil
 }
 
-// InstallDock installs the jump list with the new window item, which runs newWindow. Call it on the UI thread.
-func (implementation) InstallDock(newWindow func()) error {
+// InstallDock installs the jump list with the new window item, which runs newWindow. The application identifier of the jump list is the
+// one that SetApplicationIdentifier set; on Windows ReceiveDeepLinks receives the deep links, and openLink is not read. Call it on the
+// UI thread.
+func (implementation) InstallDock(_ string, newWindow func(), _ func(string)) error {
 	application, err := currentApplicationIdentifier("the jump list")
 	if err != nil {
 		return err

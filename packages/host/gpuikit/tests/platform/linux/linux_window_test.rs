@@ -161,10 +161,12 @@ fn a_child_web_view_of_the_gpui_window_loads_its_page_and_answers() -> Result<()
     }
 }
 
-/// Runs work with a child web view of a GPUI window on the main thread of a GPUI application and returns its answer.
+/// Runs work with the parent window of a GPUI window on the main thread of a GPUI application whose GLib main context runs, and
+/// returns its answer.
 #[cfg(target_os = "linux")]
-fn with_child_web_view(
-    work: impl FnOnce(&wry::WebView) -> Result<(), String> + 'static,
+fn with_window(
+    work: impl FnOnce(&soksak_host_gpuikit::platform::linux::ParentWindow) -> Result<(), String>
+    + 'static,
 ) -> Result<(), String> {
     use soksak_host_gpuikit::platform::linux;
     use std::cell::RefCell;
@@ -180,17 +182,7 @@ fn with_child_web_view(
                 .open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
                 .map_err(|error| format!("open window: {error}"))?;
             window
-                .update(cx, |_, window, _| {
-                    let parent = linux::parent_window(window)?;
-                    let bounds = wry::Rect {
-                        position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
-                        size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
-                    };
-                    let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
-                    let view = linux::build_child(builder, &parent, bounds)
-                        .map_err(|error| format!("child web view: {error}"))?;
-                    work(&view)
-                })
+                .update(cx, |_, window, _| work(&linux::parent_window(window)?))
                 .map_err(|error| format!("window update: {error}"))?
         })();
         *shared.borrow_mut() = Some(answered);
@@ -202,6 +194,217 @@ fn with_child_web_view(
         .borrow_mut()
         .take()
         .unwrap_or_else(|| Err("the application ended before it started".to_string()))
+}
+
+/// Runs work with a child web view of a GPUI window on the main thread of a GPUI application and returns its answer.
+#[cfg(target_os = "linux")]
+fn with_child_web_view(
+    work: impl FnOnce(&wry::WebView) -> Result<(), String> + 'static,
+) -> Result<(), String> {
+    with_window(|parent| {
+        let bounds = wry::Rect {
+            position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
+            size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
+        };
+        let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
+        let view = soksak_host_gpuikit::platform::linux::build_child(builder, parent, bounds)
+            .map_err(|error| format!("child web view: {error}"))?;
+        work(&view)
+    })
+}
+
+/// What the answer of a panel found: the title of the dialog, the window that its X window names as WM_TRANSIENT_FOR, and the
+/// failure of the answer.
+#[cfg(target_os = "linux")]
+#[derive(Default)]
+struct PanelReport {
+    title: Option<String>,
+    transient_for: Option<u32>,
+    error: Option<String>,
+}
+
+/// Answers the file chooser dialog that the next panel shows, from an idle callback of the GLib main context, which the modal
+/// loop of the panel runs after it showed the dialog: the dialog opens folder, and then receives response. The report holds
+/// the title of the dialog and its WM_TRANSIENT_FOR window.
+#[cfg(target_os = "linux")]
+fn answer_panel(
+    folder: std::path::PathBuf,
+    response: gtk::ResponseType,
+) -> std::rc::Rc<std::cell::RefCell<PanelReport>> {
+    use gtk::prelude::*;
+    use std::rc::Rc;
+
+    let report = Rc::new(std::cell::RefCell::new(PanelReport::default()));
+    let sink = Rc::clone(&report);
+    gtk::glib::idle_add_local_once(move || {
+        let answered = (|| {
+            let dialogs: Vec<gtk::FileChooserDialog> = gtk::Window::list_toplevels()
+                .into_iter()
+                .filter_map(|window| window.downcast::<gtk::FileChooserDialog>().ok())
+                .filter(|dialog| dialog.is_visible())
+                .collect();
+            let [dialog] = dialogs.as_slice() else {
+                return Err(format!(
+                    "{} file chooser dialogs show, expected one",
+                    dialogs.len()
+                ));
+            };
+            sink.borrow_mut().title = dialog.title().map(|title| title.to_string());
+            sink.borrow_mut().transient_for = Some(transient_for(dialog)?);
+            let respond = {
+                let dialog = dialog.clone();
+                let folder = folder.clone();
+                move || {
+                    let current = dialog.current_folder();
+                    if current.as_deref() == Some(folder.as_path()) {
+                        dialog.response(response);
+                        true
+                    } else {
+                        false
+                    }
+                }
+            };
+            // The file chooser loads a folder before it makes it the current folder, so the answer waits for the change of the
+            // current folder when the folder is not the current folder yet.
+            if !respond() {
+                let pending = std::cell::Cell::new(Some(respond));
+                dialog.connect_current_folder_changed(move |_| {
+                    if let Some(respond) = pending.take()
+                        && !respond()
+                    {
+                        pending.set(Some(respond));
+                    }
+                });
+                if !dialog.set_current_folder(&folder) {
+                    return Err(format!(
+                        "the dialog did not take the folder {}",
+                        folder.display()
+                    ));
+                }
+            }
+            Ok(())
+        })();
+        if let Err(error) = answered {
+            sink.borrow_mut().error = Some(error);
+            // The panel ends with a cancel when the test cannot answer it, so the modal loop returns.
+            for window in gtk::Window::list_toplevels() {
+                if let Ok(dialog) = window.downcast::<gtk::FileChooserDialog>() {
+                    dialog.response(gtk::ResponseType::Cancel);
+                }
+            }
+        }
+    });
+    report
+}
+
+/// The window that the X window of dialog names as WM_TRANSIENT_FOR, read from the X server.
+#[cfg(target_os = "linux")]
+fn transient_for(dialog: &gtk::FileChooserDialog) -> Result<u32, String> {
+    use gtk::prelude::*;
+    use x11rb::protocol::xproto::{self, ConnectionExt as _};
+
+    let window = dialog
+        .window()
+        .ok_or("the dialog has no GdkWindow")?
+        .downcast::<gdkx11::X11Window>()
+        .map_err(|_| "the GdkWindow of the dialog is not an X11 window".to_string())?;
+    let xid = u32::try_from(window.xid()).map_err(|error| format!("dialog window id: {error}"))?;
+    let (connection, _) =
+        x11rb::connect(None).map_err(|error| format!("the X display does not answer: {error}"))?;
+    let property = connection
+        .get_property(
+            false,
+            xid,
+            xproto::AtomEnum::WM_TRANSIENT_FOR,
+            xproto::AtomEnum::WINDOW,
+            0,
+            1,
+        )
+        .map_err(|error| format!("WM_TRANSIENT_FOR: {error}"))?
+        .reply()
+        .map_err(|error| format!("WM_TRANSIENT_FOR: {error}"))?;
+    property
+        .value32()
+        .and_then(|mut values| values.next())
+        .ok_or_else(|| "the dialog window has no WM_TRANSIENT_FOR".to_string())
+}
+
+/// Shows a panel through show twice, answered with the chosen place and with a cancel, and checks the dialog of each: its title
+/// is title when one is given, it is transient for the GPUI window of parent, and the panel answers expected and then `None`.
+#[cfg(target_os = "linux")]
+fn check_panel(
+    parent: &soksak_host_gpuikit::platform::linux::ParentWindow,
+    folder: &std::path::Path,
+    title: Option<&str>,
+    expected: &std::path::Path,
+    show: impl Fn() -> Result<Option<std::path::PathBuf>, String>,
+) -> Result<(), String> {
+    for (response, answer) in [
+        (gtk::ResponseType::Accept, Some(expected)),
+        (gtk::ResponseType::Cancel, None),
+    ] {
+        let report = answer_panel(folder.to_path_buf(), response);
+        let chosen = show()?;
+        let report = report.borrow();
+        if let Some(error) = &report.error {
+            return Err(error.clone());
+        }
+        if title.is_some() && report.title.as_deref() != title {
+            return Err(format!(
+                "the panel has the title {:?}, expected {title:?}",
+                report.title
+            ));
+        }
+        if report.transient_for != Some(parent.id()) {
+            return Err(format!(
+                "the panel is transient for {:?}, not for the GPUI window {}",
+                report.transient_for,
+                parent.id()
+            ));
+        }
+        if chosen.as_deref() != answer {
+            return Err(format!(
+                "the panel answered {chosen:?} to {response:?}, expected {answer:?}"
+            ));
+        }
+    }
+    Ok(())
+}
+
+// Under Xvfb no file chooser portal runs, so GtkFileChooserNative shows the file chooser dialog of GTK, which the test answers
+// through the GTK API, as a person answers it.
+// contract: gpuikit.platform.linux-folder-panel-answers-the-chosen-folder
+#[cfg(target_os = "linux")]
+fn the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::linux;
+
+    with_window(|parent| {
+        let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
+        let folder = held
+            .path()
+            .canonicalize()
+            .map_err(|error| error.to_string())?;
+        check_panel(parent, &folder, Some("Open Project"), &folder, || {
+            linux::choose_folder(parent, "Open Project")
+        })
+    })
+}
+
+// contract: gpuikit.platform.linux-save-panel-answers-the-chosen-path
+#[cfg(target_os = "linux")]
+fn the_save_panel_answers_the_chosen_path_and_none_for_a_cancel() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::linux;
+
+    with_window(|parent| {
+        let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
+        let folder = held
+            .path()
+            .canonicalize()
+            .map_err(|error| error.to_string())?;
+        check_panel(parent, &folder, None, &folder.join("new-project"), || {
+            linux::save_file(parent, "new-project", Some(folder.clone()))
+        })
+    })
 }
 
 // The shared native library finds the main web view in the widget tree of the window that it receives, so the window that the
@@ -262,6 +465,139 @@ fn the_gtk_window_of_the_container_takes_the_focus_of_its_x_window() -> Result<(
         }
         Ok(())
     })
+}
+
+// A GtkWindow freezes the frame clock of its GdkWindow when it asks for a size that its GdkWindow does not have, at its show and
+// at each later layout of its widgets, and GDK gives no frame clock to a foreign GdkWindow, the wrapper of an X window that GDK
+// did not create. So the container of a child web view is a GdkWindow with a frame clock, and GDK logs no critical message when
+// the web view is created and its widgets ask for a size larger than its container.
+// contract: gpuikit.platform.linux-child-web-view-shows-without-gdk-critical
+#[cfg(target_os = "linux")]
+fn a_child_web_view_shows_without_a_gdk_critical_message() -> Result<(), String> {
+    use gtk::glib;
+    use gtk::prelude::*;
+    use std::sync::{Arc, Mutex, PoisonError};
+    use wry::WebViewExtUnix as _;
+
+    let messages = Arc::new(Mutex::new(Vec::<String>::new()));
+    let sink = Arc::clone(&messages);
+    let handler = glib::log_set_handler(
+        Some("Gdk"),
+        glib::LogLevels::LEVEL_CRITICAL | glib::LogLevels::LEVEL_WARNING,
+        false,
+        false,
+        move |_, level, message| {
+            // default: a poisoned lock still holds the list, which the test reads after the web view.
+            sink.lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(format!("{level:?}: {message}"));
+        },
+    );
+    let ran = with_child_web_view(|view| {
+        let window = view
+            .webview()
+            .toplevel()
+            .ok_or("the web view is in no window")?;
+        let gdk_window = window
+            .window()
+            .ok_or("the GtkWindow of the container has no GdkWindow")?;
+        // The web view asks for a size larger than its container, so the GtkWindow asks its GdkWindow for a new size.
+        view.webview()
+            .set_size_request(VIEW.0 as i32 * 2, VIEW.1 as i32 * 2);
+        window
+            .downcast_ref::<gtk::Window>()
+            .ok_or("the top level widget of the web view is not a window")?
+            .check_resize();
+        if gdk_window.frame_clock().is_none() {
+            return Err(
+                "the GdkWindow of the container of the child web view has no frame clock"
+                    .to_string(),
+            );
+        }
+        Ok(())
+    });
+    glib::log_remove_handler(Some("Gdk"), handler);
+    // default: a poisoned lock still holds the list.
+    let messages = messages.lock().unwrap_or_else(PoisonError::into_inner);
+    if !messages.is_empty() {
+        return Err(format!("GDK logged {messages:?} for the child web view"));
+    }
+    ran
+}
+
+// The GtkWindow that wry made for the container of a child web view owns the X window of the container, so the drop of the web
+// view destroys the GtkWindow through GTK, which destroys that X window, and no GtkWindow stays for a closed web view.
+// contract: gpuikit.platform.linux-closed-child-web-view-frees-its-gtk-window
+#[cfg(target_os = "linux")]
+fn a_closed_child_web_view_frees_its_gtk_window() -> Result<(), String> {
+    use gtk::glib;
+    use gtk::prelude::*;
+    use std::sync::{Arc, Mutex, PoisonError};
+    use wry::WebViewExtUnix as _;
+
+    let messages = Arc::new(Mutex::new(Vec::<String>::new()));
+    let handlers: Vec<_> = ["Gdk", "Gtk"]
+        .into_iter()
+        .map(|domain| {
+            let sink = Arc::clone(&messages);
+            let handler = glib::log_set_handler(
+                Some(domain),
+                glib::LogLevels::LEVEL_CRITICAL | glib::LogLevels::LEVEL_WARNING,
+                false,
+                false,
+                move |domain, level, message| {
+                    // default: a poisoned lock still holds the list, which the test reads after the close.
+                    sink.lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .push(format!("{domain:?} {level:?}: {message}"));
+                },
+            );
+            (domain, handler)
+        })
+        .collect();
+    let ran = with_window(|parent| {
+        let toplevels = gtk::Window::list_toplevels().len();
+        let bounds = wry::Rect {
+            position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
+            size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
+        };
+        let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
+        let view = soksak_host_gpuikit::platform::linux::build_child(builder, parent, bounds)
+            .map_err(|error| format!("child web view: {error}"))?;
+        let window = view
+            .webview()
+            .toplevel()
+            .ok_or("the web view is in no window")?
+            .downcast::<gtk::Window>()
+            .map_err(|_| "the top level widget of the web view is not a window".to_string())?
+            .downgrade();
+        drop(view);
+        let context = glib::MainContext::default();
+        while context.pending() {
+            context.iteration(false);
+        }
+        if window.upgrade().is_some() {
+            return Err("the GtkWindow of the closed child web view still exists".to_string());
+        }
+        let remaining = gtk::Window::list_toplevels().len();
+        if remaining != toplevels {
+            return Err(format!(
+                "{remaining} GtkWindows exist after the close of the child web view, {toplevels} before its creation"
+            ));
+        }
+        Ok(())
+    });
+    for (domain, handler) in handlers {
+        glib::log_remove_handler(Some(domain), handler);
+    }
+    // default: a poisoned lock still holds the list.
+    let messages = messages.lock().unwrap_or_else(PoisonError::into_inner);
+    if !messages.is_empty() {
+        return Err(format!(
+            "GDK and GTK logged {messages:?} for the child web view"
+        ));
+    }
+    ran
 }
 
 // The menu bar sits above the web view in the GtkWindow of the main web view; an item of the host runs its call when it is
@@ -375,78 +711,257 @@ fn the_menu_bar_of_the_window_runs_the_items_of_the_host() -> Result<(), String>
     })
 }
 
-// The desktop opens a link with the D-Bus call Open of org.freedesktop.Application under the application identifier; the test
-// starts a private session bus and makes that call from a connection of its own, as a desktop does.
-// contract: gpuikit.platform.linux-deep-links-arrive-through-the-session-bus
+/// The warnings and critical messages of GDK and GTK that the process logged.
 #[cfg(target_os = "linux")]
-fn a_deep_link_arrives_through_the_open_call_of_the_session_bus() -> Result<(), String> {
+static TOOLKIT_MESSAGES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// Records each warning and critical message of GDK and GTK in TOOLKIT_MESSAGES and writes every message as GLib writes it.
+#[cfg(target_os = "linux")]
+fn record_toolkit_messages() {
+    use gtk::glib;
+    glib::log_set_writer_func(|level, fields| {
+        let field = |key: &str| {
+            fields
+                .iter()
+                .find(|field| field.key() == key)
+                .and_then(|field| field.value_str())
+                .unwrap_or_default()
+                .to_string()
+        };
+        let domain = field("GLIB_DOMAIN");
+        if matches!(level, glib::LogLevel::Warning | glib::LogLevel::Critical)
+            && matches!(domain.as_str(), "Gdk" | "Gtk")
+        {
+            TOOLKIT_MESSAGES
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push(format!("{domain}: {}", field("MESSAGE")));
+        }
+        glib::log_writer_default(level, fields)
+    });
+}
+
+// GPUI destroys its X window when it removes a window, and the X server destroys the containers of the web views with it,
+// behind GDK. The adapter closes the web views first, through GTK, so GDK destroys the windows of their widgets itself, and the
+// close of the GPUI window that follows ends no process with an X error and makes GDK and GTK warn nothing.
+// contract: gpuikit.platform.linux-window-close-ends-the-web-views-first
+#[cfg(target_os = "linux")]
+fn the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::linux;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::xproto::{self, ConnectionExt as _};
+
+    record_toolkit_messages();
+    let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+    let application = linux::application()?;
+    let shared = Rc::clone(&answer);
+    application.run(move |cx: &mut gpui::App| {
+        let answer = shared;
+        let fail = |answer: &Rc<RefCell<Option<Result<(), String>>>>, cx: &mut gpui::App, error: String| {
+            *answer.borrow_mut() = Some(Err(error));
+            cx.quit();
+        };
+        if let Err(error) = linux::start_main_context(cx) {
+            return fail(&answer, cx, error);
+        }
+        let open = |cx: &mut gpui::App| {
+            cx.open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+                .map_err(|error| format!("open window: {error}"))
+        };
+        // The second window keeps the application running after the first closes.
+        let (closing, staying) = match (open(cx), open(cx)) {
+            (Ok(closing), Ok(staying)) => (closing, staying),
+            (Err(error), _) | (_, Err(error)) => return fail(&answer, cx, error),
+        };
+        let built = closing.update(cx, |_, window, _| {
+            let parent = linux::parent_window(window)?;
+            let bounds = wry::Rect {
+                position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
+                size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
+            };
+            let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
+            let view = linux::build_child(builder, &parent, bounds)
+                .map_err(|error| format!("child web view: {error}"))?;
+            linux::register_main(&view)?;
+            let id = match raw_window_handle::HasWindowHandle::window_handle(window)
+                .map_err(|error| error.to_string())?
+                .as_raw()
+            {
+                raw_window_handle::RawWindowHandle::Xcb(handle) => handle.window.get(),
+                _ => return Err("the GPUI window is not an X11 window".to_string()),
+            };
+            Ok::<_, String>((id, Box::into_raw(Box::new(view)) as usize))
+        });
+        let (id, view) = match built {
+            Ok(Ok(built)) => built,
+            Ok(Err(error)) => return fail(&answer, cx, error),
+            Err(error) => return fail(&answer, cx, format!("window update: {error}")),
+        };
+        // A connection of the test hears the DestroyNotify of the X window of GPUI, after which the X server has destroyed the
+        // containers too.
+        let watched = (|| {
+            let (connection, _) = x11rb::connect(None).map_err(|error| error.to_string())?;
+            connection
+                .change_window_attributes(
+                    id,
+                    &xproto::ChangeWindowAttributesAux::new()
+                        .event_mask(xproto::EventMask::STRUCTURE_NOTIFY),
+                )
+                .map_err(|error| error.to_string())?
+                .check()
+                .map_err(|error| error.to_string())?;
+            Ok::<_, String>(connection)
+        })();
+        let connection = match watched {
+            Ok(connection) => connection,
+            Err(error) => return fail(&answer, cx, format!("X connection of the test: {error}")),
+        };
+        let (removed, mut removals) = futures::channel::mpsc::unbounded::<()>();
+        let remove = Box::new(move || {
+            // default: a receiver that ended keeps no removal, because the test already ended.
+            let _ = removed.unbounded_send(());
+        });
+        let gpui_closes = linux::end_window(id, Box::new(move || vec![view as *mut wry::WebView]), remove);
+        cx.spawn(async move |cx| {
+            let ended = async {
+                if !gpui_closes {
+                    futures::StreamExt::next(&mut removals)
+                        .await
+                        .ok_or("the adapter ended without removing the window")?;
+                }
+                closing
+                    .update(cx, |_, window, _| window.remove_window())
+                    .map_err(|error| format!("remove window: {error}"))?;
+                loop {
+                    let event = connection.wait_for_event().map_err(|error| error.to_string())?;
+                    if matches!(event, x11rb::protocol::Event::DestroyNotify(event) if event.window == id) {
+                        break;
+                    }
+                }
+                // GDK reads the events that the X server sent before the answer of its sync, so the main context then holds
+                // the DestroyNotify of every window of GDK that the destruction ended.
+                gtk::gdk::Display::default()
+                    .ok_or("GDK has no display")?
+                    .sync();
+                let context = gtk::glib::MainContext::default();
+                while context.pending() {
+                    context.iteration(false);
+                }
+                let messages = TOOLKIT_MESSAGES
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .clone();
+                if !messages.is_empty() {
+                    return Err(format!("GDK and GTK warned at the close: {messages:?}"));
+                }
+                Ok(())
+            };
+            let result: Result<(), String> = ended.await;
+            *answer.borrow_mut() = Some(result);
+            // default: the last window ends the application, and a window that already ended needs no removal.
+            let _ = staying.update(cx, |_, window, _| window.remove_window());
+        })
+        .detach();
+    });
+    // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
+    answer
+        .borrow_mut()
+        .take()
+        .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
+}
+
+// The gpuikit host installs the Dock menu of Linux, the launcher actions, through the host platform operation, as its start does; the
+// platform then reads the new window action from the desktop entry and runs it through the session bus of the display session, as a
+// launcher does, and a call of Open under the identifier of the build passes its address to the deep link function of the
+// installation, as a desktop opens a link (docs/spec/hosts.md#linux-deep-links).
+// contract: gpuikit.platform.linux-launcher-actions-and-deep-links-arrive-through-the-session-bus
+#[cfg(target_os = "linux")]
+fn the_framework_receives_the_launcher_actions_and_the_deep_links_through_the_session_bus()
+-> Result<(), String> {
     use gtk::gio;
     use gtk::glib;
     use gtk::prelude::*;
-    use soksak_host_gpuikit::platform::linux::deep_links;
-    use std::cell::RefCell;
+    use soksak_host::framework::Framework as _;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
-    const ID: &str = "app.soksak.test.DeepLinks";
+    const NEW_WINDOW: &str = "\u{c0c8} \u{cc3d}";
     const LINK: &str = "soksak://core/open?path=%2Ftmp";
-    let bus = gio::TestDBus::new(gio::TestDBusFlags::NONE);
-    bus.up();
-    let ran = (|| {
-        let received = Rc::new(RefCell::new(Vec::<String>::new()));
-        let sink = Rc::clone(&received);
-        let (_application, registration) =
-            deep_links::register(ID, move |url| sink.borrow_mut().push(url))?;
-        if registration != deep_links::Registration::Primary {
+    // The start prepares GTK on the X11 display before it installs the Dock menu, and GTK names the program of the desktop entry.
+    let _gpui = soksak_host_gpuikit::platform::linux::application()?;
+    let opened = Rc::new(Cell::new(0));
+    let count = Rc::clone(&opened);
+    let received = Rc::new(RefCell::new(Vec::<String>::new()));
+    let sink = Rc::clone(&received);
+    soksak_host_gpuikit::Framework
+        .install_dock(
+            Box::new(move || count.set(count.get() + 1)),
+            Box::new(move |address| sink.borrow_mut().push(address)),
+        )
+        .map_err(|error| error.to_string())?;
+    let platform = soksak_host::platform::current()?;
+    let items = platform.dock_items()?;
+    if items != serde_json::json!([NEW_WINDOW]) {
+        return Err(format!("the launcher actions are {items}"));
+    }
+    platform.dock_select(NEW_WINDOW)?;
+    let context = glib::MainContext::default();
+    let started = std::time::Instant::now();
+    while opened.get() == 0 {
+        if started.elapsed() > LIMIT {
             return Err(format!(
-                "the registration is {registration:?} on a bus of its own"
+                "the new window action did not run within {LIMIT:?}"
             ));
         }
-        let address = bus.bus_address().ok_or("the private bus has no address")?;
-        let desktop = gio::DBusConnection::for_address_sync(
-            &address,
-            gio::DBusConnectionFlags::AUTHENTICATION_CLIENT
-                | gio::DBusConnectionFlags::MESSAGE_BUS_CONNECTION,
-            None,
-            gio::Cancellable::NONE,
-        )
-        .map_err(|error| format!("the desktop connection: {error}"))?;
-        let parameters = (
-            vec![LINK.to_string()],
-            std::collections::HashMap::<String, glib::Variant>::new(),
-        )
-            .to_variant();
-        let replied: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
-        let reply = Rc::clone(&replied);
-        desktop.call(
-            Some(ID),
-            "/app/soksak/test/DeepLinks",
-            "org.freedesktop.Application",
-            "Open",
-            Some(&parameters),
-            None,
-            gio::DBusCallFlags::NONE,
-            LIMIT.as_millis() as i32,
-            gio::Cancellable::NONE,
-            move |result| {
-                *reply.borrow_mut() = Some(result.map(|_| ()).map_err(|error| error.to_string()));
-            },
-        );
-        let context = glib::MainContext::default();
-        while replied.borrow().is_none() {
-            context.iteration(true);
-        }
-        let reply = replied.borrow_mut().take();
-        reply.ok_or("the Open call gave no reply")??;
-        let received = received.borrow();
-        if *received != [LINK] {
-            return Err(format!(
-                "the application received {received:?}, expected [{LINK}]"
-            ));
-        }
-        Ok(())
-    })();
-    bus.down();
-    ran
+        context.iteration(true);
+    }
+    let address = std::env::var("DBUS_SESSION_BUS_ADDRESS")
+        .map_err(|error| format!("the session bus of the display session: {error}"))?;
+    let desktop = gio::DBusConnection::for_address_sync(
+        &address,
+        gio::DBusConnectionFlags::AUTHENTICATION_CLIENT
+            | gio::DBusConnectionFlags::MESSAGE_BUS_CONNECTION,
+        None,
+        gio::Cancellable::NONE,
+    )
+    .map_err(|error| format!("the desktop connection: {error}"))?;
+    let identifier = soksak_sok::identity::identity();
+    let path = format!("/{}", identifier.replace('.', "/").replace('-', "_"));
+    let parameters = (
+        vec![LINK.to_string()],
+        std::collections::HashMap::<String, glib::Variant>::new(),
+    )
+        .to_variant();
+    let replied: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+    let reply = Rc::clone(&replied);
+    desktop.call(
+        Some(identifier),
+        &path,
+        "org.freedesktop.Application",
+        "Open",
+        Some(&parameters),
+        None,
+        gio::DBusCallFlags::NONE,
+        LIMIT.as_millis() as i32,
+        gio::Cancellable::NONE,
+        move |result| {
+            *reply.borrow_mut() = Some(result.map(|_| ()).map_err(|error| error.to_string()));
+        },
+    );
+    while replied.borrow().is_none() {
+        context.iteration(true);
+    }
+    let reply = replied.borrow_mut().take();
+    reply.ok_or("the Open call gave no reply")??;
+    let received = received.borrow();
+    if *received != [LINK] {
+        return Err(format!(
+            "the deep link function received {received:?}, expected [{LINK}]"
+        ));
+    }
+    Ok(())
 }
 
 fn main() {
@@ -465,12 +980,32 @@ fn main() {
             the_gtk_window_of_the_container_takes_the_focus_of_its_x_window,
         ),
         (
+            "a_child_web_view_shows_without_a_gdk_critical_message",
+            a_child_web_view_shows_without_a_gdk_critical_message,
+        ),
+        (
+            "a_closed_child_web_view_frees_its_gtk_window",
+            a_closed_child_web_view_frees_its_gtk_window,
+        ),
+        (
             "the_menu_bar_of_the_window_runs_the_items_of_the_host",
             the_menu_bar_of_the_window_runs_the_items_of_the_host,
         ),
         (
-            "a_deep_link_arrives_through_the_open_call_of_the_session_bus",
-            a_deep_link_arrives_through_the_open_call_of_the_session_bus,
+            "the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing",
+            the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing,
+        ),
+        (
+            "the_framework_receives_the_launcher_actions_and_the_deep_links_through_the_session_bus",
+            the_framework_receives_the_launcher_actions_and_the_deep_links_through_the_session_bus,
+        ),
+        (
+            "the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel",
+            the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel,
+        ),
+        (
+            "the_save_panel_answers_the_chosen_path_and_none_for_a_cancel",
+            the_save_panel_answers_the_chosen_path_and_none_for_a_cancel,
         ),
     ]);
 }

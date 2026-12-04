@@ -18,6 +18,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 type imageStatusTestOwner struct{}
@@ -25,6 +26,22 @@ type imageStatusTestOwner struct{}
 func (imageStatusTestOwner) ProjectRoot() string                  { return "" }
 func (imageStatusTestOwner) Emit(string, ...any)                  {}
 func (imageStatusTestOwner) DeliverSidecarMessage(SidecarMessage) {}
+
+// frameBody is the body of an image envelope with the transfer image that the token of the platform names, when it names one, as
+// the reader of a persistent connection gives it; the test closes a transfer image that the decision did not close.
+func frameBody(t *testing.T, body []byte) MessageBody {
+	t.Helper()
+	message := ReadMessageBody(body)
+	if image := testplatform.ImageFrameTransferImage(t); image != nil {
+		t.Cleanup(func() {
+			if err := image.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
+				t.Errorf("close the transfer image: %v", err)
+			}
+		})
+		message.GiveTransferImage(image)
+	}
+	return message
+}
 
 // contract: exposure.window.region-reports-presented-frame
 func TestPresentedFrameChangeNotifiesAfterItsIdentityIsCurrent(t *testing.T) {
@@ -43,7 +60,7 @@ func TestPresentedFrameChangeNotifiesAfterItsIdentityIsCurrent(t *testing.T) {
 	}
 	body, err := json.Marshal(map[string]any{"image": map[string]any{
 		"name":  "view",
-		"token": map[string]any{"kind": "iosurface-global", "id": uint32(12345), "nonce": "AAAAAAAAAAAAAAAAAAAAAA=="},
+		"token": testplatform.ImageFrameToken(),
 		"width": 800, "height": 600, "scale": 2.0, "format": "bgra8",
 		"generation": raster.Generation, "raster": raster.Raster, "sequence": 2,
 	}})
@@ -51,7 +68,7 @@ func TestPresentedFrameChangeNotifiesAfterItsIdentityIsCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	var notified *PresentedFrame
-	HandleEnvelope(ReadMessageBody(body), "sidecar-a", key.Surface, images,
+	HandleEnvelope(frameBody(t, body), "sidecar-a", key.Surface, images,
 		func(func() error) error { return nil },
 		func(string, map[string]interface{}) error { return nil },
 		func(string) error { return nil },
@@ -86,7 +103,7 @@ func TestFailedOrRetiredFrameDoesNotNotifyItsWindowWatcher(t *testing.T) {
 	body := func(sequence int) []byte {
 		value, err := json.Marshal(map[string]any{"image": map[string]any{
 			"name":  "view",
-			"token": map[string]any{"kind": "iosurface-global", "id": uint32(12345), "nonce": "AAAAAAAAAAAAAAAAAAAAAA=="},
+			"token": testplatform.ImageFrameToken(),
 			"width": 800, "height": 600, "scale": 2.0, "format": "bgra8",
 			"generation": raster.Generation, "raster": raster.Raster, "sequence": sequence,
 		}})
@@ -97,7 +114,7 @@ func TestFailedOrRetiredFrameDoesNotNotifyItsWindowWatcher(t *testing.T) {
 	}
 	send := func(string, map[string]interface{}) error { return nil }
 	recoverFrame := func(string) error { return nil }
-	if !HandleEnvelope(ReadMessageBody(body(1)), "sidecar-a", key.Surface, images,
+	if !HandleEnvelope(frameBody(t, body(1)), "sidecar-a", key.Surface, images,
 		func(func() error) error { return errors.New("presentFailed") }, send, recoverFrame,
 		func() bool { return true }, func() { t.Fatal("failed presentation notified the window") }) {
 		t.Fatal("failed frame was not handled")
@@ -105,7 +122,7 @@ func TestFailedOrRetiredFrameDoesNotNotifyItsWindowWatcher(t *testing.T) {
 	if _, ok := images.PresentedFrame(key); ok {
 		t.Fatal("failed frame became presented")
 	}
-	if !HandleEnvelope(ReadMessageBody(body(2)), "sidecar-a", key.Surface, images,
+	if !HandleEnvelope(frameBody(t, body(2)), "sidecar-a", key.Surface, images,
 		func(func() error) error {
 			images.BeginGeneration(key.Surface)
 			return nil
@@ -140,7 +157,7 @@ func TestARefusedFrameIsAnsweredToItsSupplier(t *testing.T) {
 	}
 	body, err := json.Marshal(map[string]any{"image": map[string]any{
 		"name":  "view",
-		"token": map[string]any{"kind": "iosurface-global", "id": uint32(12345), "nonce": "AAAAAAAAAAAAAAAAAAAAAA=="},
+		"token": testplatform.ImageFrameToken(),
 		"width": 800, "height": 600, "scale": 2.0, "format": "bgra8",
 		"generation": first.Generation, "raster": first.Raster, "sequence": 1,
 	}})
@@ -148,7 +165,7 @@ func TestARefusedFrameIsAnsweredToItsSupplier(t *testing.T) {
 		t.Fatal(err)
 	}
 	answers := []map[string]interface{}{}
-	handled := HandleEnvelope(ReadMessageBody(body), "sidecar-a", key.Surface, images,
+	handled := HandleEnvelope(frameBody(t, body), "sidecar-a", key.Surface, images,
 		func(func() error) error { t.Fatal("a refused frame was presented"); return nil },
 		func(name string, answer map[string]interface{}) error {
 			answers = append(answers, answer)
@@ -1667,7 +1684,7 @@ func TestAFrameLineBringsItsTransferImage(t *testing.T) {
 // kind than the kind of the platform is answered unsupported (docs/spec/native-surfaces.md#image-frames-on-linux).
 func TestAMemfdFramePresentsTheTransferImageOfItsLine(t *testing.T) {
 	saved := imageTokenKind
-	imageTokenKind = func() string { return "memfd" }
+	imageTokenKind = func() (string, error) { return "memfd", nil }
 	t.Cleanup(func() { imageTokenKind = saved })
 	images := NewImages()
 	key := ImageKey{Surface: "tab-1", Name: "view"}
@@ -1704,9 +1721,45 @@ func TestAMemfdFramePresentsTheTransferImageOfItsLine(t *testing.T) {
 	image := transferImageFile(t)
 	defer image.Close()
 	body := envelope(map[string]any{"kind": "memfd"}, 3)
-	body.giveTransferImage(image)
+	body.GiveTransferImage(image)
 	present, ok := Decide(body, "supplier", "tab-1", images).(*Present)
 	if !ok || present.Image != image || present.ID != uint32(image.Fd()) {
 		t.Fatalf("the memfd frame with its transfer image was decided %+v, want a present of the image", present)
+	}
+}
+
+// A host that cannot read the token kind of its platform refuses every frame as unsupported instead of accepting a token of any
+// kind (docs/spec/sidecars.md#image-envelope).
+func TestAFrameIsRefusedWhenTheTokenKindOfThePlatformIsUnknown(t *testing.T) {
+	saved := imageTokenKind
+	imageTokenKind = func() (string, error) { return "", errors.New("no platform implementation is registered") }
+	t.Cleanup(func() { imageTokenKind = saved })
+	images := NewImages()
+	key := ImageKey{Surface: "tab-1", Name: "view"}
+	var handle int
+	if err := images.Reserve(key, &ImageOwner{SidecarName: "supplier", SidecarOwner: imageStatusTestOwner{}}); err != nil {
+		t.Fatal(err)
+	}
+	if !images.Set(key, unsafe.Pointer(&handle)) {
+		t.Fatal("image was not attached")
+	}
+	raster, err := images.ConfigureRaster(key, 4, 2, 1, true)
+	if err != nil || raster == nil {
+		t.Fatalf("configure image: %+v, %v", raster, err)
+	}
+	for _, token := range []map[string]any{
+		{"kind": "iosurface-global", "id": uint32(7), "nonce": "AAAAAAAAAAAAAAAAAAAAAA=="},
+		{"kind": "memfd"},
+	} {
+		body, err := json.Marshal(map[string]any{"image": map[string]any{
+			"name": "view", "token": token, "width": 4, "height": 2, "scale": 1.0, "format": "bgra8",
+			"generation": raster.Generation, "raster": raster.Raster, "sequence": 1,
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if reply, ok := Decide(ReadMessageBody(body), "supplier", "tab-1", images).(*Reply); !ok || reply.Reason != "unsupported" {
+			t.Fatalf("a frame of the kind %v was decided %+v without a known platform kind, want unsupported", token["kind"], reply)
+		}
 	}
 }

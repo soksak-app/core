@@ -11,6 +11,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
@@ -345,8 +346,13 @@ func TestFolderMessages(t *testing.T) {
 		}
 	})
 	inside := filepath.Join(closed, "child")
-	if _, err := host.ResolveProjectFolder(inside); err == nil || err.Error() != "project directory is not readable: "+inside {
-		t.Fatalf("unreadable directory error: %v", err)
+	// A process of uid 0 passes the mode, so the read runs bound by the file permission bits.
+	var readError error
+	if err := testplatform.WithFilePermissions(func() { _, readError = host.ResolveProjectFolder(inside) }); err != nil {
+		t.Fatal(err)
+	}
+	if readError == nil || readError.Error() != "project directory is not readable: "+inside {
+		t.Fatalf("unreadable directory error: %v", readError)
 	}
 }
 

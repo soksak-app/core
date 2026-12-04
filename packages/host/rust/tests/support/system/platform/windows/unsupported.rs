@@ -113,3 +113,23 @@ pub fn kill_process_group(_group: i32) -> std::io::Result<()> {
         "process group is not implemented on windows",
     ))
 }
+
+/// Fails the test: process groups are not implemented on Windows.
+pub fn ended_group_signal_answer() -> Result<(), std::io::ErrorKind> {
+    panic!("process group is not implemented on windows")
+}
+
+/// Fails the test: file permission bits are not implemented on Windows.
+pub fn with_file_permissions<T>(_action: impl FnOnce() -> T) -> T {
+    panic!("file permission bits are not implemented on windows")
+}
+
+/// The error by which Windows refuses every footprint reading: the footprint is not implemented on it.
+pub fn footprint_failure_prefix(_pid: u32) -> String {
+    "process footprint is not implemented on windows".to_string()
+}
+
+/// Fails the test: the folder of the crash reports is not implemented on Windows.
+pub fn judge_crash_reports_folder(_answer: Result<std::path::PathBuf, String>) {
+    panic!("crash reports folder is not implemented on windows")
+}

@@ -345,8 +345,13 @@ func TestAWindowWithoutAMainPageStartsWithoutThePageTitleBar(t *testing.T) {
 			t.Fatalf("the start of a window that shows a frame %t set the title bar to %v, want %v", shown, calls.heights, want)
 		}
 		if !shown {
-			if got := titlebarOf(t, window); got != 72 {
-				t.Fatalf("the window has the title bar %v after the start, want 72", got)
+			// The platform holds the row that the start set only when the title bar lies in the page.
+			wantRow := 0.0
+			if testplatform.TitlebarInPage(t) {
+				wantRow = 72
+			}
+			if got := titlebarOf(t, window); got != wantRow {
+				t.Fatalf("the window has the title bar %v after the start, want %v", got, wantRow)
 			}
 		}
 		if err := surfaces.startWorkbenchTitlebar(Record{"textSize": "2"}, shown); err == nil ||

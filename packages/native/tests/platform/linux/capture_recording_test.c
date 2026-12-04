@@ -245,6 +245,15 @@ static gpointer endLater(gpointer data) {
     return NULL;
 }
 
+// The times (CLOCK_MONOTONIC ns) of the after-paint emissions of a frame clock, read before the handler of the recording runs.
+static void notePaint(GdkFrameClock *clock, gpointer data) {
+    (void)clock;
+    struct timespec at;
+    clock_gettime(CLOCK_MONOTONIC, &at);
+    uint64_t time = (uint64_t)at.tv_sec * 1000000000u + (uint64_t)at.tv_nsec;
+    g_array_append_val((GArray *)data, time);
+}
+
 static bool hasPrefix(const char *text, const char *prefix) { return text != NULL && strncmp(text, prefix, strlen(prefix)) == 0; }
 
 int main(int argc, char **argv) {
@@ -265,7 +274,9 @@ int main(int argc, char **argv) {
     char *folder = newFolder(root, "first");
 
     checkStartFails(folder, 10, 0, 5, "capture has no prepared window", "a start without an open fails");
-    checkStartFails(folder, 0, 0, 5, "gap must be a number of milliseconds from 1 to 1000", "a gap of 0 is refused");
+    checkStartFails(folder, -1, 0, 5, "gap must be a number of milliseconds from 1 to 1000", "a gap below 1 is refused");
+    checkStartFails(folder, 0, 1, 0, "a recording without a gap takes frames, not seconds",
+        "a recording without a gap refuses seconds");
     checkStartFails(folder, 10, 1, 5, "give seconds or frames, not both", "seconds and frames are refused together");
     checkStartFails(folder, 10, 0, 0, "a recording needs seconds or frames", "a start without a length is refused");
     checkStartFails(folder, 10, 601, 0, "seconds must be above 0 and at most 600", "more than 600 seconds are refused");
@@ -370,6 +381,53 @@ int main(int argc, char **argv) {
     g_object_unref(parser);
     g_free(linkPath);
 
+    // A recording without a gap takes one still at each frame of the window: still 0 at the start, and each later still at an
+    // after-paint of the frame clock that paints the window, which plans it, with no two stills at the same after-paint. The
+    // handler of the check runs before the handler of the recording, which connects later.
+    char *pacedFolder = newFolder(root, "paced");
+    GdkFrameClock *drawnClock = gdk_window_get_frame_clock(gtk_widget_get_window(GTK_WIDGET(drawn)));
+    GArray *paints = g_array_new(FALSE, FALSE, sizeof(uint64_t));
+    gulong paintHandler = g_signal_connect(drawnClock, "after-paint", G_CALLBACK(notePaint), paints);
+    opened = openWindow(number, false);
+    started = startRecording(pacedFolder, 0, 0, 40, 15);
+    check(opened.ok && started.ok, "a recording without a gap starts", started.error);
+    free(started.error);
+    stopped = stopRecording(sp_capture_clock() + 200, 16);
+    g_signal_handler_disconnect(drawnClock, paintHandler);
+    check(stopped.count >= 3 && stopped.error != NULL && stopped.error[0] == 0, "a recording without a gap writes the stills of its frames",
+        stopped.error);
+    free(stopped.error);
+    rows = readRows(pacedFolder, &failure);
+    bool framed = rows != NULL && json_array_get_length(rows) == 40, unplanned = true;
+    int pacedWritten = 0;
+    guint taken = 0;
+    for (guint index = 0; framed && index < json_array_get_length(rows); index++) {
+        JsonObject *row = json_array_get_object_element(rows, index);
+        const char *outcome = json_object_get_string_member(row, "outcome");
+        framed = framed && json_object_get_null_member(row, "requestedGap");
+        if (strcmp(outcome, "not-requested") == 0) {
+            unplanned = unplanned && json_object_get_null_member(row, "planned");
+            continue;
+        }
+        uint64_t planned = decimal(row, "planned"), requested = decimal(row, "requested");
+        framed = framed && strcmp(outcome, "written") == 0 && planned != 0 && requested >= planned;
+        if (strcmp(outcome, "written") == 0) pacedWritten++;
+        // The after-paints at or before the plan of the still: a still after still 0 follows an after-paint that no still before
+        // it followed.
+        guint before = 0;
+        while (before < paints->len && g_array_index(paints, uint64_t, before) <= planned) before++;
+        if (index > 0) framed = framed && before > taken;
+        taken = before;
+    }
+    char *pacedCounts = g_strdup_printf("%u after-paints, written %d of %d, late %d", paints->len, pacedWritten, stopped.count,
+        sp_capture_late());
+    check(framed && pacedWritten == stopped.count && sp_capture_late() == 0,
+        "each still of a recording without a gap is planned at its own after-paint of the window and none is late", pacedCounts);
+    check(unplanned, "a still of a recording without a gap that was not requested has no planned time", NULL);
+    g_free(pacedCounts);
+    g_array_unref(paints);
+    if (rows != NULL) json_array_unref(rows);
+
     // A transient window that GTK shows during a recording is in the stills after it was shown, in front of the window.
     char *joinedFolder = newFolder(root, "joined");
     opened = openWindow(number, false);
@@ -463,6 +521,7 @@ int main(int argc, char **argv) {
     g_free(framePath);
 
     removeFolder(folder);
+    removeFolder(pacedFolder);
     removeFolder(joinedFolder);
     removeFolder(shortFolder);
     removeFolder(endedFolder);
@@ -470,6 +529,7 @@ int main(int argc, char **argv) {
     removeFolder(displayFolder);
     g_rmdir(root);
     g_free(folder);
+    g_free(pacedFolder);
     g_free(joinedFolder);
     g_free(shortFolder);
     g_free(endedFolder);

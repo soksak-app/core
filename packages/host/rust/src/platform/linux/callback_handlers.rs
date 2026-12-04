@@ -56,13 +56,6 @@ mod unbound {
         native_message(c_ulonglong, *mut c_char);
         native_settled_present(usize, *mut c_void);
         native_settled_present_ended(usize);
-        document_captured(usize, *mut c_char);
-        dock_new_window();
-    }
-
-    #[cfg(feature = "diagnostics")]
-    unbound! {
-        native_input_source_adopted(usize, *mut c_char);
     }
 }
 
@@ -106,17 +99,18 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     core_root_serve: fn(usize, *mut c_char, *mut c_char, *mut *mut c_void, *mut usize, *mut *mut c_char) -> bool = super::document::core_root_serve;
     document_queried: fn(usize, *mut c_char) = super::document::replied;
     document_boxed: fn(usize, *mut c_char) = super::document::replied;
-    document_captured: fn(usize, *mut c_char) = unbound::document_captured;
+    document_captured: fn(usize, *mut c_char) = super::document::replied;
     document_event: fn(usize, *mut c_char) = super::document::event;
     memory_pressure: fn(*mut c_char, c_ulonglong) = super::memory_pressure::reported;
-    dock_new_window: fn() = unbound::dock_new_window;
+    dock_new_window: fn() = super::dock::new_window;
     mouse_buttons_changed: fn(usize, c_ulonglong) = super::mouse_buttons::changed;
     appearance_changed: fn(bool) = super::application_appearance::changed;
+    deep_link_opened: fn(*mut c_char) = super::dock::deep_link_opened;
 });
 
 #[cfg(feature = "diagnostics")]
 callback_table!(DiagnosticCallbacks, DIAGNOSTIC_CALLBACK_NAMES, DIAGNOSTIC_CALLBACKS, {
-    native_input_source_adopted: fn(usize, *mut c_char) = unbound::native_input_source_adopted;
+    native_input_source_adopted: fn(usize, *mut c_char) = super::input_source::adopted;
     window_objects_counted: fn(usize, c_long, c_long, c_long, bool) = super::window_objects::counted;
     page_objects_counted: fn(usize, c_long, c_long, *mut c_char) = super::page_objects::counted;
     delivered_notifications: fn(usize, *mut c_char) = super::capture::delivered;

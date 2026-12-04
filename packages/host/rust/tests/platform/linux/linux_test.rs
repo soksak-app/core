@@ -12,6 +12,9 @@ mod capture_test;
 #[path = "clipboard_test.rs"]
 mod clipboard_test;
 #[cfg(target_os = "linux")]
+#[path = "display_test.rs"]
+mod display_test;
+#[cfg(target_os = "linux")]
 #[path = "dock_test.rs"]
 mod dock_test;
 #[cfg(target_os = "linux")]
@@ -20,6 +23,9 @@ mod gtk_window;
 #[cfg(target_os = "linux")]
 #[path = "image_test.rs"]
 mod image_test;
+#[cfg(all(target_os = "linux", feature = "diagnostics"))]
+#[path = "input_source_test.rs"]
+mod input_source_test;
 #[cfg(target_os = "linux")]
 #[path = "input_test.rs"]
 mod input_test;
@@ -38,6 +44,12 @@ mod process_exit_test;
 #[cfg(target_os = "linux")]
 #[path = "process_footprint_test.rs"]
 mod process_footprint_test;
+#[cfg(target_os = "linux")]
+#[path = "shapes_test.rs"]
+mod shapes_test;
+#[cfg(target_os = "linux")]
+#[path = "ui_queue_test.rs"]
+mod ui_queue_test;
 #[cfg(target_os = "linux")]
 #[path = "webview_test.rs"]
 mod webview_test;
@@ -167,6 +179,9 @@ fn diagnostic_tests() -> Vec<MainTest> {
         ("a_count_wait_answers_the_count_or_its_own_end", || {
             on_display(window_objects_test::a_count_wait_answers_the_count_or_its_own_end)
         }),
+        ("a_role_is_selected_and_read_back_through_ibus", || {
+            on_display(input_source_test::a_role_is_selected_and_read_back_through_ibus)
+        }),
     ]
 }
 
@@ -212,6 +227,17 @@ fn service_tests() -> Vec<MainTest> {
                 )
             },
         ),
+        (
+            "the_launcher_actions_hold_the_new_window_item_and_run_it",
+            || {
+                // GLib reads the data folder of the user once, so the test sets it before GTK starts, while the process runs
+                // only this thread.
+                let data = soksak_host_test_support::folder::Folder::new();
+                // SAFETY: no other thread of the process reads the environment at this point.
+                unsafe { std::env::set_var("XDG_DATA_HOME", data.path()) };
+                on_display(dock_test::the_launcher_actions_hold_the_new_window_item_and_run_it)
+            },
+        ),
     ]
 }
 
@@ -225,6 +251,27 @@ fn webview_tests() -> Vec<MainTest> {
         ("the_host_places_surface_hosts_and_shapes", || {
             on_display(webview_test::the_host_places_surface_hosts_and_shapes)
         }),
+        ("the_host_places_a_web_view_of_the_framework", || {
+            on_display(webview_test::the_host_places_a_web_view_of_the_framework)
+        }),
+        ("the_host_raises_a_web_view_of_the_framework", || {
+            on_display(webview_test::the_host_raises_a_web_view_of_the_framework)
+        }),
+        ("the_host_rounds_the_corners_of_a_web_view", || {
+            on_display(webview_test::the_host_rounds_the_corners_of_a_web_view)
+        }),
+        ("the_host_ignores_the_page_focus_of_a_web_view", || {
+            on_display(webview_test::the_host_ignores_the_page_focus_of_a_web_view)
+        }),
+        ("the_host_registers_the_input_of_a_web_view", || {
+            on_display(webview_test::the_host_registers_the_input_of_a_web_view)
+        }),
+        ("the_host_ends_the_input_registration_of_a_web_view", || {
+            on_display(webview_test::the_host_ends_the_input_registration_of_a_web_view)
+        }),
+        ("the_host_renders_a_web_view_while_occluded", || {
+            on_display(webview_test::the_host_renders_a_web_view_while_occluded)
+        }),
         ("the_host_presents_an_image_region", || {
             on_display(image_test::the_host_presents_an_image_region)
         }),
@@ -232,9 +279,33 @@ fn webview_tests() -> Vec<MainTest> {
             on_display(image_test::a_frame_line_brings_its_transfer_image)
         }),
         (
+            "a_failed_receive_of_the_service_is_an_error_that_names_the_receive",
+            || {
+                on_display(
+                    image_test::a_failed_receive_of_the_service_is_an_error_that_names_the_receive,
+                )
+            },
+        ),
+        (
             "a_memfd_frame_presents_the_transfer_image_of_its_line",
             || on_display(image_test::a_memfd_frame_presents_the_transfer_image_of_its_line),
         ),
+    ]
+}
+
+/// The tests of the display check, of the UI queue of the library and of the shapes.
+#[cfg(target_os = "linux")]
+fn main_loop_tests() -> Vec<MainTest> {
+    vec![
+        ("the_display_of_the_x_server_passes_the_check", || {
+            on_display(display_test::the_display_of_the_x_server_passes_the_check)
+        }),
+        ("enqueued_work_runs_on_the_main_thread_in_its_order", || {
+            on_display(ui_queue_test::enqueued_work_runs_on_the_main_thread_in_its_order)
+        }),
+        ("a_window_without_a_main_web_view_refuses_a_shape", || {
+            on_display(shapes_test::a_window_without_a_main_web_view_refuses_a_shape)
+        }),
     ]
 }
 
@@ -243,6 +314,7 @@ fn webview_tests() -> Vec<MainTest> {
 fn tests() -> Vec<MainTest> {
     [
         window_tests(),
+        main_loop_tests(),
         window_number_tests(),
         capture_tests(),
         diagnostic_tests(),
@@ -258,6 +330,7 @@ fn tests() -> Vec<MainTest> {
 fn tests() -> Vec<MainTest> {
     [
         window_tests(),
+        main_loop_tests(),
         input_tests(),
         webview_tests(),
         service_tests(),

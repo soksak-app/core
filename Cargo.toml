@@ -1,7 +1,7 @@
 # The Rust workspace. Its crates share one Cargo.lock and one target/ folder.
 [workspace]
 resolver = "2"
-members = ["apps/gpuikit", "apps/tauriv2", "packages/host/rust", "packages/host/rust/tests/support", "packages/host/tauriv2", "packages/host/tauriv2/tests/fixtures/window-race", "packages/host/gpuikit", "packages/sok/rust"]
+members = ["apps/gpuikit", "apps/tauriv2", "packages/host/rust", "packages/host/rust/tests/support", "packages/host/tauriv2", "packages/host/tauriv2/tests/fixtures/window-race", "packages/host/gpuikit", "packages/sok/rust", "packages/workbench-gpuikit"]
 
 # The crates of the workspace that a member outside their package folders uses, such as the fixture program of a test.
 [workspace.dependencies]
@@ -52,13 +52,17 @@ strip = false
 # wry 0.58.2 calls NSApplication activate (activateIgnoringOtherApps: before macOS 14) at the creation of a webview that
 # is visible and focused, which the default attributes and the webviews of Tauri are, and macOS grants that activation
 # when no other application is active, so a background Tauri host that opens a window or a view can come to the front
-# (docs/spec/hosts.md#launch-activation). On Linux wry 0.58.2 sets the GdkWindow of the X window that it is given on its
-# GtkWindow without registering the GtkWindow as its widget, so GTK finds no widget for the focus and key events of that
-# window and the web view of a foreign container takes no key, text or focus input. The fork release
-# wry-v0.58.2-soksak.2, built on tag wry-v0.58.2, merges two patches: launch-activation makes no activation call at the
-# creation and leaves the activation to the show of the window (test creation_activation), and foreign-window-widget
-# registers the GtkWindow on that GdkWindow when it is realized and unregisters it before the close (test
-# foreign_window_widget). The override is removed when a wry release on crates.io carries the changes.
+# (docs/spec/hosts.md#launch-activation). On Linux wry 0.58.2 gives the GtkWindow of a web view on an X window the
+# GdkWindow of that X window, which GDK did not create: GDK gives it no frame clock and no widget, so GTK finds no
+# widget for the focus and key events of that window, GDK logs `_gdk_frame_clock_freeze: assertion 'GDK_IS_FRAME_CLOCK
+# (clock)' failed` when the GtkWindow asks for a new size, and the drop destroys the container through Xlib and leaves
+# one empty GtkWindow for each web view. The fork release wry-v0.58.2-soksak.3, built on tag wry-v0.58.2, merges three
+# patches: launch-activation makes no activation call at the creation and leaves the activation to the show of the
+# window (test creation_activation); foreign-window-widget makes the GtkWindow the widget of its GdkWindow (test
+# foreign_window_widget); container-window gives the GtkWindow a GdkWindow of its own, with a frame clock and registered
+# by GTK, reparented into the X window it is given, and destroys the GtkWindow at the drop (test container_window),
+# which replaces the registration of foreign-window-widget. The override is removed when a wry release on crates.io
+# carries the changes.
 [patch.crates-io]
 tao = { git = "https://github.com/min-0-max/tao", tag = "tao-v0.38.0-soksak.1" }
-wry = { git = "https://github.com/min-0-max/wry", tag = "wry-v0.58.2-soksak.2" }
+wry = { git = "https://github.com/min-0-max/wry", tag = "wry-v0.58.2-soksak.3" }

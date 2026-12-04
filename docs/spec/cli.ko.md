@@ -8,7 +8,7 @@
 
 `sok`은 macOS와 Linux에서 실행된다. platform key는 `arm64`나 `x64`를 쓴 `<os>-<arch>`다([설치](installation.ko.md)). Linux에서 설정 폴더는 `$XDG_CONFIG_HOME` 아래, 그것이 없으면 `~/.config` 아래의 애플리케이션 식별자이고, 엔드포인트는 macOS처럼 Unix socket이다([엔드포인트](endpoint.ko.md)). Windows에서 설정 폴더는 Go의 `os.UserConfigDir`이 이름하듯 `%AppData%` 아래의 애플리케이션 식별자다. private event-log 디렉터리나 파일, process ownership lock file, 사용자 setup lock은 process 사용자 하나에게만 모든 권한을 주는 보호된 access list를 가지며 이는 mode 0700과 0600의 접근이고, 기존 파일은 그 access list를 유지한다. 이 파일들은 읽기, 쓰기, 삭제를 공유하므로 process lock의 소유자가 파일을 잡은 채 지운다. index lock은 파일의 모든 byte에 거는 배타 `LockFileEx`이고 Rust의 `File::lock`도 같은 lock을 걸며, process lock은 [주소 확인](endpoint.ko.md#주소-확인)이 이름 붙인 byte를 잠근다. monotonic clock은 `QueryUnbiasedInterruptTimePrecise`의 nanosecond다. endpoint 연결, application bundle, 사용자 PATH 등록, process 교체는 `<operation> is not implemented on windows`를 보고한다. Event-log 준비 실패는 표준 오류에 보고한 뒤 기록 없이 명령을 실행하며, process-lock 실패는 쓰기 명령을 거부한다.
 
-현재 Linux와 Windows platform 구현은 process 종료 대기를 지원하지 않는다고 보고한다. interrupt signal을 감시하지 않는 Rust CLI의 Windows platform은 기다림이 시작 전에 SIGINT와 SIGTERM을 감시하므로 interrupt signal이 지원되지 않는다고 먼저 보고한다. 따라서 해당 시스템에서 `sok process wait`는 명시적인 오류로 실패한다. macOS에서는 kernel process-exit notification을 사용한다.
+macOS는 kernel process-exit notification으로 기다리고, Linux는 process의 pidfd에서 기다리며 `poll`은 process가 끝나면 그 pidfd를 readable로 보고한다. 없는 process에 대해 `pidfd_open`은 `ESRCH`로 답하며, 그 process는 끝난 것이다. Windows platform 구현은 process 종료 대기를 지원하지 않는다고 보고한다. interrupt signal을 감시하지 않는 Rust CLI의 Windows platform은 기다림이 시작 전에 SIGINT와 SIGTERM을 감시하므로 interrupt signal이 지원되지 않는다고 먼저 보고한다. 따라서 Windows에서 `sok process wait`는 명시적인 오류로 실패한다.
 
 ## 명령
 
@@ -316,7 +316,7 @@ MCP 등록은 `claude` 명령의 user scope에 있는 항목 `soksak`이고, `cl
 
 #### 사용자 PATH 등록
 
-macOS host와 Linux host는 login shell을 읽은 뒤 `setup-changed`를 보내기 전에 사용자의 PATH 등록을 맞춘다. 등록에는 사용자 권한을 쓴다. Shell의 PATH에 작동하는 soksak 실행 파일이 있으면 사용하며, 다른 설치된 host의 실행 파일도 같은 규칙을 따른다. 충돌하는 명령이나 파일을 보고하고 그 항목은 바꾸지 않는다.
+macOS host와 Linux host는 login shell을 읽은 뒤 `setup-changed`를 보내기 전에 사용자의 PATH 등록을 맞춘다. 등록에는 사용자 권한을 쓴다. 등록은 process의 effective user가 소유한 home에서만 파일을 바꾸고, 다른 home은 아무것도 쓰기 전에 `<home>: the home belongs to another user than this process`로 거부한다. 사람의 `HOME`을 유지하는 `sudo` 아래의 process는 다른 user의 link, startup file, record를 남겨 사람이 더 이상 바꿀 수 없게 하기 때문이며, rustup installer도 같은 이유로 `HOME`이 effective user의 home과 다르면 멈춘다(`do_anti_sudo_check`). Home을 소유한 process는 그 home에 등록하며, root의 home에 등록하는 root도 같다. Shell의 PATH에 작동하는 soksak 실행 파일이 있으면 사용하며, 다른 설치된 host의 실행 파일도 같은 규칙을 따른다. 충돌하는 명령이나 파일을 보고하고 그 항목은 바꾸지 않는다.
 
 사용자 수준 setup record는 그 shell의 사용자 설정 폴더에 있는 `app.soksak/agent-setup.json`이다. 사용자 설정 폴더는 platform이 shell의 `HOME`과 변수로 정한다. macOS에서는 `~/Library/Application Support`이고, Linux에서는 `XDG_CONFIG_HOME`이 절대 경로이면 그 폴더, 아니면 `~/.config`이다. 이것은 Linux에서 `sok`의 설정 폴더도 찾는 XDG Base Directory Specification의 규칙이다. 현재 형식은 `{"format":1,"path":{"enabled":true,"profiles":[]}}`이다. `profiles` 배열은 soksak이 쓴 블록을 가진 shell 시작 파일의 절대 경로를 나열한다. 파일이 없으면 활성 상태이고 소유한 파일이 없다. 설정을 적용하기 전에 preference 변경을 저장하고 같은 사용자의 애플리케이션 사이에서 작업을 직렬화한다. Record는 mode 0600으로 원자적으로 쓴다.
 

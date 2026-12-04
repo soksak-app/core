@@ -135,11 +135,13 @@ export async function processStacks(pid, file, { platform = process.platform } =
 }
 
 /**
- * The JSON AST, as text, that the Objective-C compiler of the platform with its system frameworks dumps for the translation unit
- * `file` of the folder `cwd`, with the `-D` flags `defines` and the include folders `includes`.
+ * The JSON AST, as text, that the compiler of the native library of the platform dumps for the translation unit `file` of the
+ * folder `cwd`, with the `-D` flags `defines` and the include folders `includes`: an Objective-C unit with the Apple frameworks on
+ * macOS and a C unit with the toolkit headers of the Linux library on Linux. With `filter`, the text holds only the declarations
+ * whose name contains `filter`, each a JSON object of its own, also those of the system headers (clang `-ast-dump-filter`).
  */
-export async function objectiveCSyntaxTree(file, { platform = process.platform, cwd, defines = [], includes = [] } = {}) {
-  return (await implementation('objectiveCSyntaxTree', platform))(file, { cwd, defines, includes });
+export async function nativeSyntaxTree(file, { platform = process.platform, cwd, defines = [], includes = [], filter } = {}) {
+  return (await implementation('nativeSyntaxTree', platform))(file, { cwd, defines, includes, filter });
 }
 
 /** Reads the executable the kernel associates with the live PID. */

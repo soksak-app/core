@@ -1,5 +1,5 @@
-// The colour space of a window is the ICC profile that a colour manager declares for the monitor that holds most of it in a
-// property of the root window: _ICC_PROFILE for the first monitor that the X server lists and _ICC_PROFILE_<n> for the monitor n
+// The colour space of a window is the ICC profile that a colour manager declares for the monitor that holds most of it, or for a
+// window that no monitor holds the monitor nearest to its centre, in a property of the root window: _ICC_PROFILE for the first monitor that the X server lists and _ICC_PROFILE_<n> for the monitor n
 // (ICC Profiles in X Specification 0.4, window_facts.h). The check sets the properties as a colour manager does, with profiles
 // that lcms2 makes, divides the screen of Xvfb into two RandR monitors for the second one, and removes the properties and the
 // monitors at its end, so the next check finds the screen of Xvfb as it was.
@@ -202,11 +202,20 @@ int main(int argc, char **argv) {
         text);
     free(text);
 
+    // A window that no monitor holds takes the monitor nearest to its centre, as gdk_display_get_monitor_at_window does.
     gtk_window_move(paged.window, SCREEN_WIDTH + 100, 100);
     moved = (positionWait){paged.window, SCREEN_WIDTH + 100, 100};
-    eventWait("the window lies outside every monitor", positionIs, &moved);
+    eventWait("the window lies outside every monitor on the right", positionIs, &moved);
     text = facts(paged.window);
-    check(text == NULL, "a window that no monitor holds has no colour space", text);
+    check(factsAre(text, grayName, gray, grayLength),
+        "a window that no monitor holds has the profile of the monitor nearest to it on the right", text);
+    free(text);
+    gtk_window_move(paged.window, -1000, 100);
+    moved = (positionWait){paged.window, -1000, 100};
+    eventWait("the window lies outside every monitor on the left", positionIs, &moved);
+    text = facts(paged.window);
+    check(factsAre(text, "sRGB built-in", srgb, srgbLength),
+        "a window that no monitor holds has the profile of the monitor nearest to it on the left", text);
     free(text);
 
     deleteProperty(leftProperty);

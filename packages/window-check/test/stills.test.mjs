@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { lostStills, readStills, requireNoLostStills } from "../stills.mjs";
+import { lostStills, readStills, requireNoLostStills, stillCounts } from "../stills.mjs";
 import { writeStillRecording } from "../still-recording.mjs";
 
 function rows(t, stills) {
@@ -37,6 +37,41 @@ test("a recording judged at every still fails with the stills that it lost", (t)
     /^Error: the recording lost 2 stills of the reload: still 1 planned at 8\.0ms failed \(the window server returned no image\), still 3 planned at 24\.0ms was not requested$/);
   assert.throws(() => requireNoLostStills(rows(t, { until: 40, failed: [1], notRequested: [3] }), "the modal", { from: 20 }),
     /^Error: the recording lost 1 stills of the modal: still 3 planned/);
+});
+
+// A recording without a gap plans each still at the frame of the window that requested it, so its rows name no gap, no still of it is
+// late, and a still that it did not request has no planned time (docs/spec/diagnostics.md, stills.jsonl).
+test("the still rows of a recording without a gap name no gap, are never late and plan only the requested stills", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "soksak-stills-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const { stills, late } = writeStillRecording(directory, { gap: null, frameTimes: [0, 10, 27, 40, 50], stoppedAt: 3, took: 0.5 });
+  const read = readStills(stills);
+  assert.deepEqual(read.map(({ index, planned, requested, gap, late: lateRow, outcome }) => ({ index, planned, requested, gap, late: lateRow, outcome })), [
+    { index: 0, planned: 0, requested: 0, gap: null, late: false, outcome: "written" },
+    { index: 1, planned: 10, requested: 10, gap: null, late: false, outcome: "written" },
+    { index: 2, planned: 27, requested: 27, gap: null, late: false, outcome: "written" },
+    { index: 3, planned: null, requested: null, gap: null, late: false, outcome: "not-requested" },
+    { index: 4, planned: null, requested: null, gap: null, late: false, outcome: "not-requested" },
+  ]);
+  assert.deepEqual(stillCounts(stills), { late, longestGap: 17 });
+  requireNoLostStills(read, "the frames");
+});
+
+function changedFrameRow(t, change) {
+  const directory = mkdtempSync(join(tmpdir(), "soksak-stills-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const { stills } = writeStillRecording(directory, { gap: null, frameTimes: [0, 10, 27], stoppedAt: 2 });
+  const list = readFileSync(stills, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  change(list);
+  writeFileSync(stills, list.map((row) => JSON.stringify(row)).join("\n") + "\n");
+  return () => readStills(stills);
+}
+
+test("a still row of a recording without a gap that plans a still it did not request, or no plan of a requested one, is refused", (t) => {
+  assert.throws(changedFrameRow(t, (list) => { list[2].planned = "27000000"; }),
+    /^Error: still row 2 of .* is not-requested in a recording without a gap and has the planned time "27000000"$/);
+  assert.throws(changedFrameRow(t, (list) => { list[1].planned = null; }),
+    /^Error: still row 1 of .* has the planned time null, not an exact decimal mach time$/);
 });
 
 // A still row whose fields contradict each other or its outcome is no still of the recording: the reader refuses it and names
@@ -86,7 +121,8 @@ test("a requested still row without its window list, or an unrequested one with 
 });
 
 test("a still row whose gap or timebase is invalid, or whose timebase differs from the first row, is refused", (t) => {
-  assert.throws(changedRow(t, (list) => { list[0].requestedGap = 0; }), /^Error: still row 0 of .* has the gap 0, not a positive number of ms$/);
+  assert.throws(changedRow(t, (list) => { list[0].requestedGap = 0; }), /^Error: still row 0 of .* has the gap 0, not a positive number of ms or null$/);
+  assert.throws(changedRow(t, (list) => { list[1].requestedGap = null; }), /^Error: still row 1 of .* has the gap null, not the gap 8 of the first row$/);
   assert.throws(changedRow(t, (list) => { list[0].machTimebaseNumerator = 0; }), /^Error: still row 0 of .* has the mach timebase 0\/1, not positive integers$/);
   assert.throws(changedRow(t, (list) => { list[1].machTimebaseDenominator = 3; }), /^Error: still row 1 of .* has the mach timebase 1\/3, not the 1\/1 of the first row$/);
 });
@@ -100,6 +136,19 @@ test("a failed still row whose windows could not be taken has no completion time
     /^Error: still row 1 of .* failed before its windows were taken and has the window list null, not \[\]$/);
   assert.throws(changedRow(t, (list) => { list[1].windows = []; }), /^Error: still row 1 of .* has the window list \[\], not window numbers$/);
   assert.throws(changedRow(t, (list) => { list[0].completed = null; }), /^Error: still row 0 of .* is written without its completed time$/);
+});
+
+// The close of the recorded window fails the stills that were not requested yet (docs/spec/diagnostics.md, stills.jsonl): such a
+// still has no request or completion time and took no window.
+test("a failed still row that was never requested has no times and no window list", (t) => {
+  const failed = (list) => { Object.assign(list[2], { outcome: "failed", error: "the recorded window 7 closed" }); };
+  const rows = changedRow(t, failed)();
+  assert.deepEqual({ requested: rows[2].requested, completed: rows[2].completed, windows: rows[2].windows, outcome: rows[2].outcome },
+    { requested: null, completed: null, windows: null, outcome: "failed" });
+  assert.throws(changedRow(t, (list) => { failed(list); list[2].completed = "17000000"; }),
+    /^Error: still row 2 of .* failed without its request and has the completed time "17000000"$/);
+  assert.throws(changedRow(t, (list) => { failed(list); list[2].windows = []; }),
+    /^Error: still row 2 of .* failed without its request and has the window list \[\]$/);
 });
 
 // The stage times of a still row bracket the processing of the still after its completion and the write of its frame (docs/spec/diagnostics.md, stills.jsonl): each is an exact decimal mach time or null for a

@@ -1132,10 +1132,9 @@ func (s *Surfaces) closeSurfaceDocuments(surface, caller string) {
 	s.closeSurfaceDocumentsWith(surface, caller, system.CloseDocument)
 }
 
-// closeSurfaceDocumentsWith ends the view and the documents of surface in the host state and closes each document region with
-// closeDocument, which is the native close of the platform. caller names the cause of the close for host.view.killed. The documents
-// close before the window change is announced. Call it on the UI thread.
-func (s *Surfaces) closeSurfaceDocumentsWith(surface, caller string, closeDocument func(unsafe.Pointer)) {
+// endSurfaceDocuments ends the view, the presentation wait and the request logs of the documents of surface in the host state, before
+// their document regions close. caller names the cause of the close for host.view.killed. Call it on the UI thread.
+func (s *Surfaces) endSurfaceDocuments(surface, caller string) {
 	// The view of the surface closes with its documents (docs/spec/logging.md#principles), so no presentation can end its wait.
 	s.viewRecords().recordEnd(surface, caller)
 	s.endPresentationWait(surface, "closed")
@@ -1144,6 +1143,13 @@ func (s *Surfaces) closeSurfaceDocumentsWith(surface, caller string, closeDocume
 	}
 	// The regions close with their documents, so their request logs are released.
 	s.streams.RemoveSurface(surface)
+}
+
+// closeSurfaceDocumentsWith ends the view and the documents of surface in the host state and closes each document region with
+// closeDocument, which is the native close of the platform. caller names the cause of the close for host.view.killed. The documents
+// close before the window change is announced. Call it on the UI thread.
+func (s *Surfaces) closeSurfaceDocumentsWith(surface, caller string, closeDocument func(unsafe.Pointer)) {
+	s.endSurfaceDocuments(surface, caller)
 	handles := s.documents.RemoveSurface(surface)
 	for _, handle := range handles {
 		closeDocument(handle)

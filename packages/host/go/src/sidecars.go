@@ -3313,7 +3313,7 @@ func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte, image *os
 	body := ReadMessageBody(output.Body)
 	if body.image != nil || body.imageMalformed {
 		if image != nil {
-			body.giveTransferImage(image)
+			body.GiveTransferImage(image)
 			image = nil
 		}
 	}

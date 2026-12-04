@@ -109,6 +109,23 @@ static bool loadedAt(void *view) {
 
 static bool mapped(void *widget) { return gtk_widget_get_mapped(widget); }
 
+// The number that the page of the view writes to its title at each of its animation frames, or -1 before the first.
+static long frameCount(WebKitWebView *view) {
+    const char *title = webkit_web_view_get_title(view);
+    return title && title[0] != '\0' ? strtol(title, NULL, 10) : -1;
+}
+
+typedef struct {
+    WebKitWebView *view;
+    long after;
+} framesWait;
+
+// Whether the page drew 3 animation frames after the count of the wait, a count that only a page that renders reaches.
+static bool framesDrawn(void *context) {
+    framesWait *wait = context;
+    return frameCount(wait->view) >= wait->after + 3;
+}
+
 // The widget whose GdkWindow GDK gives a pointer at (x, y) of the window: the X server moves the pointer there, and GDK finds the
 // window under it through the order and the input regions of its windows.
 static GtkWidget *widgetAt(GtkWindow *window, int x, int y) {
@@ -235,6 +252,39 @@ int main(int argc, char **argv) {
     check(hitView(window.window, 60, 70) == (gint64)(uintptr_t)first, "the hit test finds the view", NULL);
     check(hitView(window.window, 20, 70) == (gint64)(uintptr_t)window.webview, "the hit test beside the view finds the main page",
           NULL);
+    // The page of a modal does not give the modal the keyboard by itself: WebKitGTK focuses a web view for its page with
+    // gtk_widget_grab_focus outside an input event, as this call does.
+    GtkWidget *keyboardBefore = gtk_window_get_focus(window.window);
+    gtk_widget_grab_focus(GTK_WIDGET(first));
+    check(gtk_window_get_focus(window.window) == keyboardBefore &&
+              testRecordFind("native.webview.page_focus_refused", NULL, NULL) != NULL,
+          "a focus of the modal outside an input event leaves the keyboard where it is", NULL);
+    // The corner radius of a modal clips its drawing, so the main page shows in its corners.
+    mainWindowWaitPixel(window.window, 60, 70, 0xff0000, "the modal shows its page");
+    unsigned long page = mainWindowPixel(window.window, 20, 70);
+    modalViewConfigure(first, "First", 20);
+    mainWindowWaitPixel(window.window, 31, 42, page, "the round corner of the modal shows the main page");
+    check(mainWindowPixel(window.window, 60, 70) == 0xff0000, "the modal draws inside its round corners", NULL);
+    modalViewConfigure(first, "First", 0);
+    mainWindowWaitPixel(window.window, 31, 42, 0xff0000, "the radius 0 draws the square corners of the modal");
+    check(true, "the modal with the radius 0 draws its square corners", NULL);
+    // WebKitGTK renders a mapped web view of a window that another window covers, so a modal draws its animation frames while a
+    // window covers its window, as the macOS library makes a modal render while its window is occluded.
+    nativeWebviewEval(first,
+        "(function frame(count) { document.title = String(count); requestAnimationFrame(() => frame(count + 1)); })(0); 0");
+    framesWait started = {first, -1};
+    eventWait("the modal draws animation frames", framesDrawn, &started);
+    GtkWidget *cover = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_set_default_size(GTK_WINDOW(cover), 400, 320);
+    gtk_window_move(GTK_WINDOW(cover), 0, 0);
+    gtk_widget_show(cover);
+    eventWait("the cover window is mapped", mapped, cover);
+    XSync(GDK_WINDOW_XDISPLAY(gtk_widget_get_window(cover)), False);
+    check(mainWindowPixel(window.window, 60, 70) != 0xff0000, "the cover window covers the modal", NULL);
+    framesWait covered = {first, frameCount(first)};
+    eventWait("the covered modal draws animation frames", framesDrawn, &covered);
+    check(true, "the page of a covered modal draws its animation frames", NULL);
+    gtk_widget_destroy(cover);
 
     nativeWebviewBackground(first, true);
     nativeWebviewEval(first, "window.webkit.messageHandlers.soksak.postMessage('background ' + window.__soksakBackground)");

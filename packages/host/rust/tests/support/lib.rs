@@ -40,3 +40,7 @@ pub use platform as endpoint_client;
 
 #[path = "platform/native_event.rs"]
 pub mod native_event;
+
+/// The image frames of the envelope tests: the token of the platform kind and the transfer image that comes with it.
+#[path = "platform/image_frame.rs"]
+pub mod image_frame;

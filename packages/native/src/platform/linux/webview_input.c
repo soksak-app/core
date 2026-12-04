@@ -2,13 +2,17 @@
 #include "webview_input.h"
 #include "webview_dialogs.h"
 
+#include <stdlib.h>
 #include <string.h>
 
+#include "application_log.h"
+#include "event_ring.h"
 #include "window_objects_linux.h"
 
 #define RECEIPT_HANDLER "soksakInputReceipt"
 #define STATE_KEY "sp-webview-input"
 #define MANAGER_KEY "sp-webview-input-view"
+#define PAGE_FOCUS_KEY "sp-webview-page-focus-ignored"
 
 // The receipt script. A listener of the capture phase on the window, which the script adds before any script of the document
 // runs, hears each pointerdown and pointerup of the document first; it reports only a trusted event.
@@ -39,7 +43,7 @@ typedef struct {
     gulong messageHandler;
     GList *ends;  // sp_webview_input_end, in the order of their observation
     GList *waits; // receiptWait, in the order of their sends
-    bool ended;   // the view was destroyed or its web process ended
+    bool ended;   // the view was destroyed or closed
     char *endText;
 } viewInput;
 
@@ -77,13 +81,24 @@ static void freeState(gpointer data) {
     g_free(state);
 }
 
-static void viewDestroyed(GtkWidget *widget, viewInput *state) {
-    (void)widget;
+// The first end of the web view, its destroy or its close as a document, ends its registration and its waits; a later end calls
+// nothing.
+static void endView(viewInput *state, const char *text) {
     if (state->ended) return;
     state->ended = true;
-    state->endText = g_strdup("the web view was destroyed");
+    state->endText = g_strdup(text);
     stopRegistration(state);
     endAll(state, state->endText);
+}
+
+static void viewDestroyed(GtkWidget *widget, viewInput *state) {
+    (void)widget;
+    endView(state, "the web view was destroyed");
+}
+
+void webviewInputClosed(WebKitWebView *view) {
+    viewInput *state = g_object_get_data(G_OBJECT(view), STATE_KEY);
+    if (state) endView(state, "the web view was closed");
 }
 
 static const char *terminationName(WebKitWebProcessTerminationReason reason) {
@@ -117,7 +132,14 @@ static viewInput *stateOf(WebKitWebView *view) {
 
 static void receiptEnded(void *context, const char *end);
 
+// Ends a wait at its receipt or, without the receipt, at end, which the application log keeps as an error of the web view input in
+// the form of macOS (docs/spec/diagnostics.md).
 static void finishWait(viewInput *state, receiptWait *wait, bool received, const char *end) {
+    if (!received) {
+        char *text = g_strdup_printf("wait for %s ended: %s", wait->type, end);
+        sp_log_error("webview input", text);
+        g_free(text);
+    }
     state->waits = g_list_remove(state->waits, wait);
     if (wait->end && received) webviewInputForgetEnd(wait->end);
     wait->end = NULL;
@@ -218,6 +240,11 @@ void webviewInputForgetEnd(sp_webview_input_end *token) {
 void webviewInputSendThen(WebKitWebView *view, const char *type, sp_webview_input_send send, sp_webview_input_received done,
     void *context) {
     viewInput *state = stateOf(view);
+    // A web view that ended has no document to receive the event, so the event is not sent.
+    if (state->ended) {
+        done(context, false, state->endText);
+        return;
+    }
     if (!state->manager) {
         sp_input_send sent = send(context);
         done(context, sent == SP_INPUT_SEND_DELIVERED,
@@ -233,7 +260,6 @@ void webviewInputSendThen(WebKitWebView *view, const char *type, sp_webview_inpu
     wait->context = context;
     state->waits = g_list_append(state->waits, wait);
     wait->end = webviewInputObserveEnd(view, receiptEnded, wait);
-    if (!wait->end) return; // the view ended before the send, and receiptEnded answered
     sp_input_send sent = send(context);
     if (sent == SP_INPUT_SEND_DELIVERED) return;
     if (!g_list_find(state->waits, wait)) return; // an end that the send caused answered the wait
@@ -241,4 +267,52 @@ void webviewInputSendThen(WebKitWebView *view, const char *type, sp_webview_inpu
     wait->end = NULL;
     finishWait(state, wait, false,
         sent == SP_INPUT_SEND_REFUSED ? "the event was not sent" : "the event reached another widget than the web view");
+}
+
+// The depth of the moves of the keyboard that the library makes (sp_widget_take_focus).
+static unsigned keyboardMoves;
+
+// Whether GTK dispatches an input event that gives a widget the keyboard: a press, a release, a key or a touch.
+static bool dispatchesInput(void) {
+    GdkEvent *event = gtk_get_current_event();
+    if (!event) return false;
+    GdkEventType type = gdk_event_get_event_type(event);
+    gdk_event_free(event);
+    switch (type) {
+    case GDK_BUTTON_PRESS:
+    case GDK_2BUTTON_PRESS:
+    case GDK_3BUTTON_PRESS:
+    case GDK_BUTTON_RELEASE:
+    case GDK_KEY_PRESS:
+    case GDK_KEY_RELEASE:
+    case GDK_TOUCH_BEGIN:
+    case GDK_TOUCH_END:
+        return true;
+    default:
+        return false;
+    }
+}
+
+static void pageFocusRequested(GtkWidget *view, gpointer data) {
+    (void)data;
+    if (keyboardMoves > 0 || dispatchesInput()) return;
+    g_signal_stop_emission_by_name(view, "grab-focus");
+    sp_event(SP_CLASS_INPUT, SP_EVENT_DEBUG, "native.webview.page_focus_refused", "{}");
+}
+
+bool sp_webview_ignore_page_focus(void *view, char **error) {
+    if (!WEBKIT_IS_WEB_VIEW(view)) {
+        *error = strdup("the page focus names no web view");
+        return false;
+    }
+    if (g_object_get_data(G_OBJECT(view), PAGE_FOCUS_KEY)) return true;
+    g_object_set_data(G_OBJECT(view), PAGE_FOCUS_KEY, GINT_TO_POINTER(1));
+    g_signal_connect(view, "grab-focus", G_CALLBACK(pageFocusRequested), NULL);
+    return true;
+}
+
+void sp_widget_take_focus(GtkWidget *widget) {
+    keyboardMoves++;
+    gtk_widget_grab_focus(widget);
+    keyboardMoves--;
 }

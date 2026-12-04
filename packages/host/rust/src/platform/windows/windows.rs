@@ -954,7 +954,14 @@ impl Platform for Windows {
     fn install_fatal_handlers(&self) -> Result<(), String> {
         standard_error::install_fatal_handlers()
     }
-    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
+    /// The jump list takes the application identifier that set_application_identifier set; on Windows receive_deep_links
+    /// receives the deep links, and open_link is not read.
+    fn install_dock_menu(
+        &self,
+        _identifier: &str,
+        new_window: Box<dyn Fn()>,
+        _open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
         dock::install_menu(new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {

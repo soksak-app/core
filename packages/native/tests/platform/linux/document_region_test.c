@@ -3,7 +3,8 @@
 // creation states its cause; the region serves the files of its plugin at soksak://<plugin>/<path> and refuses a file of another
 // owner, a path with a dot segment and a missing file with an error record; it loads http, https, file and soksak addresses only,
 // reports its state, follows the session history, takes its insets in the plane, hides, zooms its page, follows the appearance,
-// blurs its page while a dialog is open and ends with its close and with the end of its surface host, which closes its view too.
+// blurs its page while a dialog is open and ends with its close and with the end of its surface host, which closes its view too;
+// the end of its store reports after the WebKit network process of the store exited.
 #define _GNU_SOURCE
 #include "document_view.h"
 #include "host_api_document.h"
@@ -15,12 +16,16 @@
 #include "support/main_window.h"
 #include "support/records.h"
 
+#include <errno.h>
 #include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
 #include <math.h>
+#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/pidfd.h>
+#include <unistd.h>
 
 #define UNUSED_V(result, name, parameters) static result unused_##name parameters {}
 #define UNUSED_R(result, name, parameters) static result unused_##name parameters { return 0; }
@@ -130,6 +135,51 @@ static void countFinalization(gpointer data) { (*(int *)data)++; }
 static void markFinalization(gpointer object) {
     finalized = 0;
     g_object_set_data_full(G_OBJECT(object), "finalization", &finalized, countFinalization);
+}
+
+// The child process of the check that holds the file path open, or 0 when no child holds it. The WebKit network process of a store
+// holds the cookie database of the store open while the store lives.
+static pid_t childHolding(const char *path) {
+    pid_t holder = 0;
+    GDir *processes = g_dir_open("/proc", 0, NULL);
+    for (const char *name; processes && !holder && (name = g_dir_read_name(processes));) {
+        if (!g_ascii_isdigit(name[0])) continue;
+        char *statPath = g_build_filename("/proc", name, "stat", NULL);
+        char *stat = NULL;
+        bool child = false;
+        if (g_file_get_contents(statPath, &stat, NULL, NULL)) {
+            const char *end = strrchr(stat, ')');
+            int parent = 0;
+            child = end && sscanf(end + 1, " %*c %d", &parent) == 1 && parent == getpid();
+        }
+        g_free(stat);
+        g_free(statPath);
+        if (!child) continue;
+        char *fdPath = g_build_filename("/proc", name, "fd", NULL);
+        GDir *descriptors = g_dir_open(fdPath, 0, NULL);
+        for (const char *fd; descriptors && !holder && (fd = g_dir_read_name(descriptors));) {
+            char *link = g_build_filename(fdPath, fd, NULL);
+            char *target = g_file_read_link(link, NULL);
+            if (target && strcmp(target, path) == 0) holder = atoi(name);
+            g_free(target);
+            g_free(link);
+        }
+        if (descriptors) g_dir_close(descriptors);
+        g_free(fdPath);
+    }
+    if (processes) g_dir_close(processes);
+    return holder;
+}
+
+// Whether the process has ended: it no longer exists, or the kernel reports its end on its process file descriptor while it waits
+// for its parent.
+static bool processEnded(pid_t pid) {
+    int fd = pidfd_open(pid, 0);
+    if (fd < 0) return errno == ESRCH;
+    struct pollfd ready = {.fd = fd, .events = POLLIN};
+    bool ended = poll(&ready, 1, 0) == 1;
+    close(fd);
+    return ended;
 }
 
 static bool stored(void *data) { return ((const char *)data)[0] != '\0'; }
@@ -314,11 +364,28 @@ int main(int argc, char **argv) {
     mainWindowWaitPixel(window.window, 15, 25, page, "the closed region draws nothing");
     check(reports == before, "a closed region reports no state", NULL);
 
+    // The store ends after the WebKit network process of its web context ended, which holds its cookie database, so nothing writes
+    // into its directory afterward. A store that is ending counts as open, refuses a second end and creates no document.
+    char *resolvedStore = realpath(store, NULL);
+    char *cookies = g_build_filename(resolvedStore ? resolvedStore : store, "cookies.sqlite", NULL);
+    free(resolvedStore);
+    pid_t network = childHolding(cookies);
+    check(network > 0, "a WebKit network process holds the cookie database of the store", cookies);
     markFinalization(context);
     sp_document_store_close(store, storeClosed, NULL);
+    check(storeEnd[0] == '\0' && sp_document_store_is_open(store), "a store that is ending counts as open", storeEnd);
+    sp_document_store_close(store, storeClosed, NULL);
+    check(strcmp(storeEnd, "the store of the directory is already ending") == 0, "a store that is ending refuses a second end",
+          storeEnd);
+    storeEnd[0] = '\0';
+    check(documentCreate(surface, store, folder, "demo", "label", NULL, false, 7) == NULL &&
+              strstr(main_sp_document_last_error(), "is ending") != NULL,
+          "a store that is ending creates no document", main_sp_document_last_error());
     eventWait("the store ends", stored, storeEnd);
     check(strcmp(storeEnd, "closed") == 0 && finalized == 1, "the store of the directory ends and releases its web context",
           storeEnd);
+    check(network > 0 && processEnded(network), "the WebKit network process of the store ended before the store end", cookies);
+    g_free(cookies);
     storeEnd[0] = '\0';
     sp_document_store_close(store, storeClosed, NULL);
     check(strstr(storeEnd, "no data store of the directory") != NULL, "a directory without a store is refused", storeEnd);
@@ -345,13 +412,21 @@ int main(int argc, char **argv) {
     refusal = sp_document_binary_put(heldView, "a", 1, "text/plain", NULL);
     check(refusal && strcmp(refusal, "the document region is closed") == 0, "the end of a surface host closes its view", refusal);
     free(refusal);
+    // A close of a document after the end of its surface host names a closed region, so the library refuses it with an error
+    // record (docs/spec/host-contract.md#contract-cases).
+    testRecordsClear();
+    main_sp_document_close(held);
+    const test_record *closeRefusal = testRecordFind("native.record.error", "text", "the close names no open document region");
+    const char *closeWhere = closeRefusal ? testRecordString(closeRefusal, "where") : NULL;
+    check(closeWhere && strcmp(closeWhere, "document view") == 0,
+          "a close of a document after the end of its surface host is refused with an error record", NULL);
+    g_object_unref(held);
+    g_object_unref(heldView);
+    check(finalized == 2, "the end of a surface host releases the web views of its documents", NULL);
     storeEnd[0] = '\0';
     sp_document_store_close(hostStore, storeClosed, NULL);
     eventWait("the store of the ended host ends", stored, storeEnd);
     check(strcmp(storeEnd, "closed") == 0, "the store of the documents of an ended surface host ends", storeEnd);
-    g_object_unref(held);
-    g_object_unref(heldView);
-    check(finalized == 2, "the end of a surface host releases the web views of its documents", NULL);
     g_free(hostStore);
 
     mainWindowEnd();

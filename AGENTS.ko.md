@@ -9,6 +9,7 @@
 - 현재 계약을 충족하는 가장 단순한 구현을 고르되, 줄인 구현은 쓰지 않는다. 오래된 코드 경로는 제거하고 호환 계층·fallback·하위 호환성을 두지 않으며, 이전 형식을 읽던 코드를 제거한다. 읽는 쪽은 현재 저장 형식만 받고, 다른 형식은 파일과 발견 내용을 밝히는 명시적 오류로 거부한다. release version이 0.0.x인 동안 저장 형식이 바뀌어도 migration을 싣지 않으며(code도 data도 아님), 이전 형식 파일(tracked이거나 사람 소유)은 같은 변경에서 현재 형식으로 고친다. 변환 code는 없으며 사람에게 파일을 다시 만들라고 요구하지 않는다. 불확실한 미래 요구를 위한 추상화, 설정, 간접 참조는 만들지 않으며, 교체가 필요한 임시 구현 대신 지속 가능한 구조를 택한다.
 - 네이티브 bundle build는 [네이티브 bundle build](docs/operations/examples.ko.md#네이티브-bundle-build) 절차를 따른다.
 - 유지되는 library가 제공하는 기능은 그 library를 쓴다. 계약을 충족하는 library가 없을 때만 직접 작성하고, 충족하지 못하는 요구를 code에 적는다.
+- 외부 library의 결함은 제품의 기능이 결함 있는 경로에 의존할 때만 작업 대상이다. 의존하는 기능이 없으면 제품은 그 경로를 거부하거나 끄고, 있으면 platform과 유지되는 project가 제공하는 방식으로 그 기능을 제공한다. fork, patch, upstream report는 그 방식도 그 경로에 의존할 때만 따른다.
 - 외부 library에 필요하지만 그 interface로 할 수 없는 변경은 GitHub 계정 `min-0-max` 아래의 fork에서 한다. upstream release를 바탕으로 용도마다 patch branch 하나를 두고, patch branch들을 merge한 branch 하나를 두며, manifest는 그 branch의 release tag를 고정한다. upstream 저장소에 pull request를 보내지 않는다. manifest는 각 patch와 그 이유, fork를 없앨 upstream release를 적는다.
 - 상태 변화는 event로 발행하고 구독자가 처리한다. event 원천이 없을 때만 polling이나 timer를 쓰고 이유를 적는다. 작업은 멱등하게 하고, 각 발생은 검색하지 않고도 event, status, log로 기계적으로 관측 가능하게 한다.
 - 어떤 code도 `ps`, `kill`, `pgrep`, `lsof`를 subprocess로 시작하지 않는다. process는 platform interface나 native library로 읽고, `kill(2)`로 signal을 보내고, child는 그 wait status로 판정한다. Node는 [process table](docs/spec/verification.ko.md#process-table) module로 읽으며, `make check-process-tools`가 Go, Rust, Node source에서 이를 강제한다.

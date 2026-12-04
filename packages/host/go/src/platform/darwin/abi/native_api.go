@@ -139,7 +139,7 @@ type NativeFunctions struct {
 	HostProcessFootprint                   func(int32, *uint64, *int32, *uint32, *uint32, *int32, *int64) int32
 	ImageCreate                            func(unsafe.Pointer, *byte, uintptr, uintptr) unsafe.Pointer
 	InjectPointer                          func(uintptr, *byte, float64, float64, int32, int32, float64, float64, int32, uintptr)
-	InstallDockMenu                        func() bool
+	InstallDockMenu                        func(*byte) *byte
 	InstallMainThread                      func(uintptr, uintptr)
 	InstallQuitRequest                     func() bool
 	MainThreadInstalled                    func(*bool, *bool)

@@ -448,3 +448,7 @@ fn install_claude(
         )),
     }
 }
+
+#[cfg(test)]
+#[path = "registration_test.rs"]
+mod tests;

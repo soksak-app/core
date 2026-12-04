@@ -303,8 +303,8 @@ type Capturer interface {
 	// that holds the window.
 	CaptureOpen(windowNumber int, display bool) error
 	// CaptureStart starts the recording of the prepared window in directory and returns once still 0 is written; a failed still 0
-	// fails the start and ends the recording. gap is the time in ms between the requests of two stills, and the length is
-	// seconds or frames, the other 0.
+	// fails the start and ends the recording. gap is the time in ms between the requests of two stills, or 0 for a still at each
+	// frame of the window, and the length is seconds or frames, the other 0.
 	CaptureStart(directory string, gap, seconds float64, frames int, token uint64) error
 	// CaptureStop ends the recording and returns the number of written frames. With after above 0 (ms, on the clock of
 	// CaptureClock), the recording continues until a still requested at or after after has completed; with 0 it requests no
@@ -977,8 +977,11 @@ type Platform interface {
 	// descriptor (docs/spec/hosts.md#application-log).
 	ReplaceStandardError(file *os.File) error
 
-	// InstallDock registers the Dock menu. The new window item calls newWindow.
-	InstallDock(newWindow func()) error
+	// InstallDock registers the Dock menu of the application identifier. The new window item calls newWindow. On macOS the Dock menu
+	// belongs to the bundle that runs, which the system knows by its identifier; on Linux the identifier names the desktop entry and
+	// the name on the session bus of the launcher actions (docs/spec/hosts.md#linux-state), whose application passes the address of
+	// each deep link of the desktop to openLink (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links.
+	InstallDock(identifier string, newWindow func(), openLink func(string)) error
 	// DockItems returns the titles of the Dock menu items as a JSON array. Call it on the UI thread.
 	DockItems() (string, error)
 	// MenuItems returns the application menu as a JSON array. Each submenu is {title, items: [{title, key}]}.

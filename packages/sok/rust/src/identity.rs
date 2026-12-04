@@ -22,3 +22,7 @@ pub fn identity() -> &'static str {
         RELEASE_IDENTIFIER
     }
 }
+
+#[cfg(test)]
+#[path = "identity_test.rs"]
+mod tests;

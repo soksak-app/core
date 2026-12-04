@@ -168,6 +168,12 @@ pub fn kill_process_group(group: i32) -> std::io::Result<()> {
     }
 }
 
+/// The answer of Darwin to a signal to a process group whose processes have all ended and whose last member is not reaped yet:
+/// EPERM, because Darwin delivers a group signal to no zombie and the group exists until its last member is reaped.
+pub fn ended_group_signal_answer() -> Result<(), std::io::ErrorKind> {
+    Err(std::io::ErrorKind::PermissionDenied)
+}
+
 /// Raises SIGTERM in this process, the termination signal of the system.
 pub fn raise_termination() -> std::io::Result<()> {
     if unsafe { libc::raise(libc::SIGTERM) } == 0 {
@@ -180,6 +186,34 @@ pub fn raise_termination() -> std::io::Result<()> {
 /// Whether an ended process ended by SIGTERM.
 pub fn ended_by_termination(status: ExitStatus) -> bool {
     status.signal() == Some(libc::SIGTERM)
+}
+
+/// Runs `action` and returns its result. The file permission bits bind each process of Darwin except one of uid 0, which
+/// passes them, and Darwin has no capability that a process of uid 0 can remove for an action; so a test that runs as uid 0
+/// fails here.
+pub fn with_file_permissions<T>(action: impl FnOnce() -> T) -> T {
+    assert!(
+        unsafe { libc::geteuid() } != 0,
+        "a process of uid 0 passes the file permission bits on darwin"
+    );
+    action()
+}
+
+/// The start of the error of a footprint reading of the process pid that does not exist: Darwin reads the footprint through
+/// the task name port of the process, and task_name_for_pid refuses a pid without a process.
+pub fn footprint_failure_prefix(pid: u32) -> String {
+    format!("task_name_for_pid for pid {pid}: kern_return ")
+}
+
+/// Judges the answer of the platform for the folder of the crash reports: Darwin writes them to the folder
+/// `Library/Logs/DiagnosticReports` of the home folder of the user.
+pub fn judge_crash_reports_folder(answer: Result<std::path::PathBuf, String>) {
+    let directory = answer.unwrap();
+    assert!(directory.is_absolute(), "{directory:?}");
+    assert!(
+        directory.ends_with("Library/Logs/DiagnosticReports"),
+        "{directory:?}"
+    );
 }
 
 /// Makes command start as it is: the termination that a child raises reaches only that child on this system.

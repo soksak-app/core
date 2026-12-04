@@ -1,5 +1,5 @@
-//! The close of a surface on the main thread (close_surface): it ends the records of the surface in the window records that the close
-//! took, and it tells the page of the window only while the window is open.
+//! The close of a surface on the main thread (end_removed_surface): it ends the records of the surface in the window records that the
+//! layout turn holds, and it tells the page of the window only while the window is open.
 
 use std::sync::Arc;
 

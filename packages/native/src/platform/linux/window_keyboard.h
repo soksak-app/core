@@ -28,6 +28,13 @@ void sp_window_focus_surface(GtkWidget *surface, bool awaitsRegion);
 // sp_window_focus_workbench describes. A region that closed by the time the move runs leaves the keyboard to its surface host.
 void sp_window_focus_region(GtkWidget *region);
 
+// A view, a document region or an image region of the surface host surface held the keyboard of its window and closed or hid, and
+// GTK left the window without a focus widget: the keyboard goes on inside the surface (sp_surface_give_keyboard of
+// webview_geometry.h), as a move of the keyboard that sp_window_focus_workbench describes, which waits for the release of an open
+// left press (docs/spec/native-surfaces.md#keyboard-of-a-surface). The move is no call of a host, so it changes no last move, and a
+// move that waited gives the keyboard only when the moves before it at the release left the window without a focus widget.
+void sp_window_focus_surface_after_close(GtkWidget *surface);
+
 // The surface host surface closes: a last move to it becomes a move to the workbench, and a keyboard inside it goes to the
 // workbench now, unless a move waits for the release of a press. Call it before the host leaves its window.
 void sp_window_surface_closing(GtkWidget *surface);
@@ -81,14 +88,15 @@ void sp_window_keys_wait_for_decision(GtkWindow *window);
 // Reads the key wait of window: returns whether its keys wait, and sets *decision and *modal to what they wait for.
 bool sp_window_keys_wait_state(GtkWindow *window, bool *decision, bool *modal);
 
-// Delivers a key event that waited, which the caller of sp_window_keys_take made for window. The delivery owns no event: the key
-// wait frees it after the call.
-typedef void (*sp_window_key_deliver)(GtkWindow *window, GdkEvent *event);
+// Ends a key event that waited, which the caller of sp_window_keys_take made for window: it delivers the event when dropped is
+// false, and when dropped is true the close of window dropped the event before its turn. context is the context of
+// sp_window_keys_take, which the call ends. The call owns no event: the key wait frees it after the call.
+typedef void (*sp_window_key_deliver)(GtkWindow *window, GdkEvent *event, void *context, bool dropped);
 
-// The key wait of window takes the key event event when the keys of window wait, and then owns it; deliver gives it to window when
-// the wait ends. injected tells a key of sp_input_key from a key of the X server. Returns false, and takes nothing, when the keys
-// of window do not wait.
-bool sp_window_keys_take(GtkWindow *window, GdkEvent *event, bool injected, sp_window_key_deliver deliver);
+// The key wait of window takes the key event event when the keys of window wait, and then owns it; deliver is called once for it,
+// with context, when the wait ends or the close of window drops it. injected tells a key of sp_input_key from a key of the X server.
+// Returns false, and takes nothing, when the keys of window do not wait.
+bool sp_window_keys_take(GtkWindow *window, GdkEvent *event, bool injected, sp_window_key_deliver deliver, void *context);
 
 // A press of window: it ends the wait for the decision of the workbench, so the keys that waited go before the press. The caller
 // delivers the press after the call.

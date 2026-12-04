@@ -436,6 +436,20 @@ impl Platform for Windows {
         soksak_host::deep_link::receive_later_starts(&app)
     }
 
+    /// Installs the jump list of the application identifier of the build, the Dock menu of Windows, through the host platform
+    /// operation, as the other hosts install it; on Windows `register_deep_links` receives the deep links.
+    fn install_dock(
+        &self,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
+        soksak_host::platform::current()?.install_dock_menu(
+            soksak_sok::identity::identity(),
+            new_window,
+            open_link,
+        )
+    }
+
     /// The dialog of a panel runs on a thread of its own, and the calling thread waits for it.
     fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String> {
         panels::choose_folder(window, title)

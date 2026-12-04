@@ -1,7 +1,8 @@
 // The window facts read the window from GTK and its place among the windows of the X server, and a window shows on the screen
 // while a part of it is not covered (docs/spec/hosts.md#linux-state). A read that fails returns its reason through the host API,
 // and a window destroyed between the two parts of a read has the order null. The facts mark the web view of a document region
-// with document true and count it in documentWebviews, apart from the app DOM (docs/spec/native-surfaces.md).
+// with document true and count it in documentWebviews, apart from the app DOM (docs/spec/native-surfaces.md), and report the blur
+// of the dialog background of each web view in blurred.
 #define _GNU_SOURCE
 #include "document_view.h"
 #include "host_api_webview.h"
@@ -297,6 +298,41 @@ int main(int argc, char **argv) {
         "the facts mark the web view of a document region with document true and the main web view with document false", text);
     check(json_object_get_int_member(state, "appDomWebviews") == 1 && json_object_get_int_member(state, "documentWebviews") == 1,
         "the facts count the web view of a document region in documentWebviews and the main web view in appDomWebviews", text);
+    g_free(text);
+    // The row of a document web view reports the blur of the dialog background (sp_document_background), and the main web view,
+    // whose page draws the blur of its own dialog, carries none.
+    for (int blur = 1; blur >= 0; blur--) {
+        sp_document_background(region, blur);
+        state = facts(composed.window, parser);
+        mainRow = webviewRow(state, composed.webview);
+        regionRow = webviewRow(state, region);
+        text = json_to_string(json_parser_get_root(parser), FALSE);
+        check(json_object_has_member(regionRow, "blurred") && json_object_has_member(mainRow, "blurred") &&
+                  json_object_get_boolean_member(regionRow, "blurred") == (blur == 1) &&
+                  !json_object_get_boolean_member(mainRow, "blurred"),
+            blur ? "the row of a blurred document web view reports blurred true and the main web view false"
+                 : "the row of a document web view without the blur reports blurred false", text);
+        g_free(text);
+    }
+    // The responder names the surface host that holds the focus widget, the view of its row in nativeSurfaces, and 0 when no
+    // surface holds the focus widget, as the main web view does not.
+    gtk_window_set_focus(composed.window, GTK_WIDGET(region));
+    state = facts(composed.window, parser);
+    JsonObject *responder = json_object_get_object_member(state, "responder");
+    text = json_to_string(json_parser_get_root(parser), FALSE);
+    check(json_object_has_member(responder, "surface") &&
+              json_object_get_int_member(responder, "surface") == (gint64)(uintptr_t)surface &&
+              json_object_get_int_member(responder, "webview") == (gint64)(uintptr_t)region &&
+              !json_object_get_boolean_member(responder, "main"),
+        "the responder in the web view of a document region names the surface that holds the region", text);
+    g_free(text);
+    gtk_window_set_focus(composed.window, GTK_WIDGET(composed.webview));
+    state = facts(composed.window, parser);
+    responder = json_object_get_object_member(state, "responder");
+    text = json_to_string(json_parser_get_root(parser), FALSE);
+    check(json_object_has_member(responder, "surface") && json_object_get_int_member(responder, "surface") == 0 &&
+              json_object_get_boolean_member(responder, "main"),
+        "the responder in the main web view names no surface", text);
     g_free(text);
     sp_document_close(region);
     state = facts(composed.window, parser);

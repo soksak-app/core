@@ -24,9 +24,11 @@ objc2 = { version = "0.6", features = ["exception"] }
 block2 = "0.6"
 core-foundation = "0.10"
 
-# The Linux system calls of the tests (platform/linux/system.rs) go through libc, as on macOS.
+# The Linux system calls of the tests (platform/linux/system.rs) go through libc, as on macOS, and the calls on the capability
+# sets of a thread through caps.
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
+caps = "0.5"
 # The gzip tar release of a Linux application folder (docs/spec/installation.md#application-forms).
 tar = "0.4"
 flate2 = "1"

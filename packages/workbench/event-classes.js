@@ -127,6 +127,7 @@ const EXACT = new Map([
   ["native.surface.keys_delivered", "input"],
   ["native.surface.keys_dropped", "input"],
   ["native.webview.input", "lifecycle"],
+  ["native.webview.page_focus_refused", "input"],
   ["native.webview.process_ended", "lifecycle"],
   ["native.window_server.modifications", "lifecycle"],
   ["native.window.deminiaturized", "lifecycle"],

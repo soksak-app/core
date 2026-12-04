@@ -1,11 +1,39 @@
-//! The heartbeat of a stall of the host on Linux: the native library answers the heartbeat on the main thread in C and reads the
-//! state of the default GLib main context (stall_watch.h). The sample of the stacks of every thread is not implemented on Linux
-//! (unsupported).
+//! The heartbeat and the sample of a stall of the host on Linux: the native library answers the heartbeat on the main thread in C
+//! and reads the state of the default GLib main context (stall_watch.h), and it samples the kernel state and the stacks of every
+//! thread of this process (stall_sample.h, docs/spec/hosts.md#linux-thread-sample).
+
+use std::ffi::{CStr, CString, c_char, c_void};
+use std::os::unix::ffi::OsStrExt;
 
 unsafe extern "C" {
     fn sp_stall_heartbeat(now: *mut u64, answered: *mut u64);
     fn sp_stall_await_awake();
     fn sp_stall_schedule(priority: *mut i32, cpu_ns: *mut u64) -> i32;
+    fn sp_stall_sample(path: *const c_char, error: *mut *mut c_char) -> bool;
+    fn free(pointer: *mut c_void);
+}
+
+/// Writes the kernel state of every thread of this process and the stacks of the threads that answer the sample signal, sampled
+/// for one second, to path.
+pub fn sample_threads(path: &std::path::Path) -> Result<(), String> {
+    let target = CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| "thread sample: the path holds a NUL character".to_string())?;
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: target is a NUL-terminated path, and error receives a text of the library on a failure.
+    let sampled = unsafe { sp_stall_sample(target.as_ptr(), &mut error) };
+    if error.is_null() {
+        return if sampled {
+            Ok(())
+        } else {
+            Err("the native library reported a failure without its error text".into())
+        };
+    }
+    // SAFETY: the library answers a NUL-terminated text that it allocated with malloc, which is freed once.
+    let reason = unsafe { CStr::from_ptr(error) }
+        .to_string_lossy()
+        .into_owned();
+    unsafe { free(error.cast()) };
+    Err(reason)
 }
 
 /// The time of the call and the time of the last answer, on the clock of `sp_mono_ns`.

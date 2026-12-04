@@ -579,22 +579,6 @@ fn no_source_runs_sudo() {
     assert_eq!(named, Vec::<String>::new(), "sources that name sudo");
 }
 
-// contract: cli.identity.build-identifier
-#[test]
-fn the_build_identifier_follows_the_dev_feature() {
-    // A debug build sets dev and runs beside the installed application; a diagnostic release without dev reads the
-    // configuration folder of the installed application.
-    if cfg!(feature = "dev") && cfg!(feature = "gpuikit") {
-        assert_eq!(soksak_sok::identity::identity(), "app.soksak.gpuikit.dev");
-    } else if cfg!(feature = "dev") {
-        assert_eq!(soksak_sok::identity::identity(), "app.soksak.tauri.dev");
-    } else if cfg!(feature = "gpuikit") {
-        assert_eq!(soksak_sok::identity::identity(), "app.soksak.gpuikit");
-    } else {
-        assert_eq!(soksak_sok::identity::identity(), "app.soksak.tauri");
-    }
-}
-
 // The producer of a watch that ends sends status.ended, and the watch ends with exit status 1 and the error that names the
 // status and the reason (docs/spec/exposure.md#methods).
 // contract: endpoint.status.ended-ends-a-watch

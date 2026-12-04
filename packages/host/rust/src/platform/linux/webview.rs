@@ -16,6 +16,21 @@ unsafe extern "C" {
     fn main_sp_window_modal_hold_end(window: usize);
     fn sp_window_keyboard_after_modal(window: *mut c_void, closing: *mut c_void) -> bool;
     fn sp_window_focus_webview(view: *mut c_void, error: *mut *mut c_char) -> bool;
+    fn sp_webview_place(
+        view: *mut c_void,
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+        error: *mut *mut c_char,
+    ) -> bool;
+    fn sp_webview_raise(view: *mut c_void, error: *mut *mut c_char) -> bool;
+    fn sp_webview_round_corners(view: *mut c_void, radius: f64, error: *mut *mut c_char) -> bool;
+    fn sp_webview_ignore_page_focus(view: *mut c_void, error: *mut *mut c_char) -> bool;
+    fn webviewInputRegister(view: *mut c_void) -> *mut c_char;
+    fn webviewInputUnregister(view: *mut c_void);
+    fn sp_webview_render_occluded(view: *mut c_void, render: bool, error: *mut *mut c_char)
+    -> bool;
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
     fn main_sp_surface_create(window: usize) -> *mut c_void;
@@ -29,6 +44,19 @@ unsafe extern "C" {
     fn main_webviewSetSurfaceHidden(view: *mut c_void, hidden: bool);
     fn main_webviewSetSurfaceAlpha(view: *mut c_void, alpha: f64);
     fn main_webviewSetSurfaceOverlays(view: *mut c_void, values: *const f64, count: usize);
+    fn main_sp_webview_collect_garbage(view: *mut c_void) -> bool;
+    fn main_sp_webview_observe_process_end(
+        view: usize,
+        ended: extern "C" fn(*mut c_void, *const c_char),
+        release: extern "C" fn(*mut c_void),
+        context: *mut c_void,
+    ) -> bool;
+}
+
+// The library returns the reason of a refused input registration from g_strdup, which g_free frees.
+#[link(name = "glib-2.0")]
+unsafe extern "C" {
+    fn g_free(memory: *mut c_void);
 }
 
 /// Returns the address of the `WebKitWebView` widget of the web view, the widget to which GTK gives the input of the web view.
@@ -53,6 +81,18 @@ pub fn set_main_appearance(view: &PlatformWebview, dark: bool) -> Result<(), Str
         return Err("the window has no registered main web view".into());
     }
     Ok(())
+}
+
+/// Sends the JavaScript garbage collection request to the web process of the web view, which runs a full collection before it
+/// handles a later message of the web view. The library writes the reason of a refusal, and a failure of the request in the web
+/// process, to the application log.
+pub fn collect_garbage(view: &PlatformWebview) -> Result<(), String> {
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    if unsafe { main_sp_webview_collect_garbage(view.inner()) } {
+        Ok(())
+    } else {
+        Err("the JavaScript garbage collection request is refused: the application log states the reason".into())
+    }
 }
 
 /// The function that receives the files dropped on the main web view. It stays alive while the library uses it, and the library
@@ -122,11 +162,19 @@ pub fn keyboard_after_modal(window: Handle) {
 pub fn focus(webview: &PlatformWebview) -> Result<(), String> {
     let mut error: *mut c_char = std::ptr::null_mut();
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
-    if unsafe { sp_window_focus_webview(webview.inner(), &mut error) } {
+    let focused = unsafe { sp_window_focus_webview(webview.inner(), &mut error) };
+    answer(focused, error, "sp_window_focus_webview")
+}
+
+/// The answer of a library function that returns false with a reason that malloc allocated, which this call frees.
+fn answer(done: bool, error: *mut c_char, function: &str) -> Result<(), String> {
+    if done {
         return Ok(());
     }
     if error.is_null() {
-        return Err("sp_window_focus_webview refused the web view without its reason".into());
+        return Err(format!(
+            "{function} refused the web view without its reason"
+        ));
     }
     // SAFETY: the library returns a NUL-terminated text that malloc allocated, which the caller frees.
     let text = unsafe { CStr::from_ptr(error) }
@@ -135,6 +183,76 @@ pub fn focus(webview: &PlatformWebview) -> Result<(), String> {
     // SAFETY: error came from malloc in the library and is freed once.
     unsafe { libc::free(error.cast()) };
     Err(text)
+}
+
+/// Places a web view of the framework at the frame in the coordinates of the main page of its window (sp_webview_place). Call it
+/// on the main thread.
+pub fn place(webview: &PlatformWebview, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let placed = unsafe { sp_webview_place(webview.inner(), x, y, w, h, &mut error) };
+    answer(placed, error, "sp_webview_place")
+}
+
+/// Puts a web view of the framework on top of the web views beside it (sp_webview_raise). Call it on the main thread.
+pub fn raise(webview: &PlatformWebview) -> Result<(), String> {
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let raised = unsafe { sp_webview_raise(webview.inner(), &mut error) };
+    answer(raised, error, "sp_webview_raise")
+}
+
+/// Makes a web view draw inside its frame with corners of radius, in logical pixels (sp_webview_round_corners). Call it on the main
+/// thread.
+pub fn round_corners(webview: &PlatformWebview, radius: f64) -> Result<(), String> {
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let rounded = unsafe { sp_webview_round_corners(webview.inner(), radius, &mut error) };
+    answer(rounded, error, "sp_webview_round_corners")
+}
+
+/// With render, keeps a web view rendering while other windows cover its window; without, ends that request
+/// (sp_webview_render_occluded). Call it on the main thread.
+pub fn render_occluded(webview: &PlatformWebview, render: bool) -> Result<(), String> {
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let taken = unsafe { sp_webview_render_occluded(webview.inner(), render, &mut error) };
+    answer(taken, error, "sp_webview_render_occluded")
+}
+
+/// Keeps the page of a web view from giving the web view the keyboard of its window (sp_webview_ignore_page_focus), and returns
+/// true, as the macOS module does when WebKit takes the request. Call it on the main thread.
+pub fn ignore_page_focus(webview: &PlatformWebview) -> Result<bool, String> {
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let ignored = unsafe { sp_webview_ignore_page_focus(webview.inner(), &mut error) };
+    answer(ignored, error, "sp_webview_ignore_page_focus").map(|()| true)
+}
+
+/// Registers the input of a web view (webviewInputRegister): the library then answers a press or a release into its page after the
+/// document received it and routes its file choosers and downloads through the dialogs of its window. A registered web view keeps
+/// its registration, and the call returns true, as the macOS module does when WebKit takes the registration. Call it on the main
+/// thread.
+pub fn register_input(webview: &PlatformWebview) -> Result<bool, String> {
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let refused = unsafe { webviewInputRegister(webview.inner()) };
+    if refused.is_null() {
+        return Ok(true);
+    }
+    // SAFETY: the library returns a NUL-terminated text from g_strdup, which the caller frees.
+    let text = unsafe { CStr::from_ptr(refused) }
+        .to_string_lossy()
+        .into_owned();
+    // SAFETY: refused came from g_strdup in the library and is freed once.
+    unsafe { g_free(refused.cast()) };
+    Err(text)
+}
+
+/// Ends the input registration of a web view before the web view closes (webviewInputUnregister); a web view without a
+/// registration keeps none, as on macOS. Call it on the main thread.
+pub fn unregister_input(webview: &PlatformWebview) {
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, and the library reads its registration on the main thread.
+    unsafe { webviewInputUnregister(webview.inner()) };
 }
 
 /// Creates a surface host in the window composition of window (docs/spec/native-surfaces.md#surface-host-container). The library
@@ -234,6 +352,37 @@ pub fn modal_hold(window: Handle) {
 pub fn modal_hold_end(window: Handle) {
     // SAFETY: as in focus_workbench.
     unsafe { main_sp_window_modal_hold_end(window) }
+}
+
+/// The function of a process end observation, which the library calls with the reason of each end.
+struct ProcessEnded(Box<dyn Fn(&str)>);
+
+extern "C" fn process_ended(context: *mut c_void, reason: *const c_char) {
+    // SAFETY: the context is the function of an observation that the library has not released, and the reason is a static
+    // NUL-terminated text of the library.
+    let (ended, reason) = unsafe { (&*(context as *const ProcessEnded), CStr::from_ptr(reason)) };
+    (ended.0)(&reason.to_string_lossy());
+}
+
+extern "C" fn process_end_released(context: *mut c_void) {
+    // SAFETY: the library releases the context once, after which it calls no end.
+    drop(unsafe { Box::from_raw(context as *mut ProcessEnded) });
+}
+
+/// Calls ended on the main thread with the reason each time the web process of the `WebKitWebView` at webview ends
+/// (webview_process_end.h). The observation ends with the web view, and the library then releases ended.
+pub fn observe_web_process_end(webview: Handle, ended: Box<dyn Fn(&str)>) -> Result<(), String> {
+    super::native::start()?;
+    let context = Box::into_raw(Box::new(ProcessEnded(ended))) as *mut c_void;
+    // SAFETY: webview is the address of a WebKitWebView, and the library keeps the context until it calls process_end_released.
+    if unsafe {
+        main_sp_webview_observe_process_end(webview, process_ended, process_end_released, context)
+    } {
+        return Ok(());
+    }
+    // SAFETY: the library refused the observation, so it holds no reference to the context.
+    drop(unsafe { Box::from_raw(context as *mut ProcessEnded) });
+    Err("the end of the web process cannot be observed: the view is no web view".into())
 }
 
 #[cfg(test)]

@@ -17,8 +17,17 @@ use std::thread::JoinHandle;
 
 use serde_json::{Value, json};
 
+#[path = "platform/platform.rs"]
+mod platform;
+
+use platform::start_time;
+
 unsafe extern "C" {
-    fn soksak_process_set_display_name(display_name: *const c_char, error: *mut c_char, error_capacity: usize) -> i32;
+    fn soksak_process_set_display_name(
+        display_name: *const c_char,
+        error: *mut c_char,
+        error_capacity: usize,
+    ) -> i32;
 }
 
 /// The displayName of sidecar.json, embedded at build time.
@@ -26,13 +35,17 @@ const DISPLAY_NAME: &str = env!("AGENTPROBE_DISPLAY_NAME");
 
 /// Registers the declared display name of the sidecar before it reads its input (docs/spec/process-identity.md).
 fn set_display_name() -> Result<(), String> {
-    let name = CString::new(DISPLAY_NAME).map_err(|error| format!("display name {DISPLAY_NAME}: {error}"))?;
+    let name = CString::new(DISPLAY_NAME)
+        .map_err(|error| format!("display name {DISPLAY_NAME}: {error}"))?;
     let mut error = [0 as c_char; 512];
     // SAFETY: the name is NUL-terminated and the error buffer has the capacity passed.
-    let status = unsafe { soksak_process_set_display_name(name.as_ptr(), error.as_mut_ptr(), error.len()) };
+    let status =
+        unsafe { soksak_process_set_display_name(name.as_ptr(), error.as_mut_ptr(), error.len()) };
     if status != 0 {
         // SAFETY: the function writes a NUL-terminated diagnostic into the buffer on failure.
-        let text = unsafe { std::ffi::CStr::from_ptr(error.as_ptr()) }.to_string_lossy().into_owned();
+        let text = unsafe { std::ffi::CStr::from_ptr(error.as_ptr()) }
+            .to_string_lossy()
+            .into_owned();
         return Err(format!("display name {DISPLAY_NAME}: {text}"));
     }
     Ok(())
@@ -58,7 +71,9 @@ type Output = Arc<Mutex<std::io::Stdout>>;
 
 /// Writes one message line of the sidecar. A failed write means that the host no longer reads, so the sidecar ends.
 fn write(output: &Output, message: Value) {
-    let mut out = output.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut out = output
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Err(error) = writeln!(out, "{message}").and_then(|()| out.flush()) {
         eprintln!("write a message: {error}");
         std::process::exit(1);
@@ -73,34 +88,6 @@ type Running = Arc<Mutex<Option<Child>>>;
 /// each, by process id. A process is recorded before the next line of the host is read and removed under the lock of its Running
 /// when it is reaped, so a process query never names a reaped process.
 type Started = Arc<Mutex<HashMap<u32, (String, i64)>>>;
-
-/// The size of `struct kinfo_proc` of `sys/sysctl.h` and the offset of `kp_proc.p_starttime` in it, a `struct timeval` of an 8-byte
-/// second and a 4-byte microsecond. The crate libc declares no `kinfo_proc` for Apple platforms, so these values come from the
-/// header; a sysctl answer of another size is an error.
-const KINFO_PROC_SIZE: usize = 648;
-const KINFO_PROC_STARTED: usize = 0;
-
-/// The start time of the process `pid` in milliseconds since the Unix epoch, from the process table of the `kern.proc.pid` sysctl,
-/// which the host reads too (docs/spec/sidecars.md#process-identity).
-fn start_time(pid: u32) -> Result<i64, String> {
-    let mut name = [libc::CTL_KERN, libc::KERN_PROC, libc::KERN_PROC_PID, pid as libc::c_int];
-    let mut buffer = [0u8; KINFO_PROC_SIZE];
-    let mut size = KINFO_PROC_SIZE;
-    // SAFETY: name has the four integers of the request, and buffer has the size that size states.
-    let result = unsafe {
-        libc::sysctl(name.as_mut_ptr(), name.len() as libc::c_uint, buffer.as_mut_ptr().cast(), &raw mut size, std::ptr::null_mut(), 0)
-    };
-    if result != 0 {
-        return Err(format!("read process {pid}: {}", std::io::Error::last_os_error()));
-    }
-    if size != KINFO_PROC_SIZE {
-        return Err(format!("read process {pid}: the process table answered {size} of {KINFO_PROC_SIZE} bytes"));
-    }
-    // The process table holds the integers in the byte order of the machine, which is little-endian on every Mac.
-    let seconds = i64::from_le_bytes(buffer[KINFO_PROC_STARTED..KINFO_PROC_STARTED + 8].try_into().expect("eight bytes"));
-    let micros = i32::from_le_bytes(buffer[KINFO_PROC_STARTED + 8..KINFO_PROC_STARTED + 12].try_into().expect("four bytes"));
-    Ok(seconds * 1000 + i64::from(micros) / 1000)
-}
 
 /// The state of the sidecar: its output, its SOKSAK_CONFIG_DIR, the running processes by surface, the processes that it started and
 /// the threads that wait for them, which the end of the sidecar joins so that it ends after the reports that they have begun.
@@ -118,7 +105,8 @@ impl Sidecar {
         let Some(config) = &self.config else {
             return Err("the host started the sidecar without SOKSAK_CONFIG_DIR".to_string());
         };
-        let me = std::env::current_exe().map_err(|error| format!("the path of the sidecar: {error}"))?;
+        let me =
+            std::env::current_exe().map_err(|error| format!("the path of the sidecar: {error}"))?;
         let mut child = Command::new(me)
             .arg("--process")
             .arg(sok)
@@ -134,14 +122,32 @@ impl Sidecar {
             Err(error) => {
                 // The process is not recorded, so it is ended and reaped before the error is answered.
                 let ended = child.kill().and_then(|()| child.wait().map(|_| ()));
-                return Err(format!("process of {surface}: {error}{}", ended.err().map(|error| format!("; end it: {error}")).unwrap_or_default()));
+                return Err(format!(
+                    "process of {surface}: {error}{}",
+                    ended
+                        .err()
+                        .map(|error| format!("; end it: {error}"))
+                        .unwrap_or_default()
+                ));
             }
         };
-        self.started.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).insert(pid, (surface.to_string(), started));
-        let mut stdout = child.stdout.take().expect("the output of the process is piped");
-        let mut stderr = child.stderr.take().expect("the error output of the process is piped");
+        self.started
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert(pid, (surface.to_string(), started));
+        let mut stdout = child
+            .stdout
+            .take()
+            .expect("the output of the process is piped");
+        let mut stderr = child
+            .stderr
+            .take()
+            .expect("the error output of the process is piped");
         let cell: Running = Arc::new(Mutex::new(Some(child)));
-        self.running.entry(surface.to_string()).or_default().push(cell.clone());
+        self.running
+            .entry(surface.to_string())
+            .or_default()
+            .push(cell.clone());
         let output = self.output.clone();
         let records = self.started.clone();
         let surface = surface.to_string();
@@ -185,10 +191,17 @@ impl Sidecar {
                 if let Err(error) = child.wait() {
                     failures.push(format!("wait for process {}: {error}", child.id()));
                 }
-                self.started.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).remove(&child.id());
+                self.started
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .remove(&child.id());
             }
         }
-        if failures.is_empty() { Ok(()) } else { Err(failures.join("; ")) }
+        if failures.is_empty() {
+            Ok(())
+        } else {
+            Err(failures.join("; "))
+        }
     }
 
     /// Applies one line of the host.
@@ -219,23 +232,41 @@ impl Sidecar {
         let body = &message["body"];
         let result = match (body["operation"].as_str(), body["sok"].as_str()) {
             (Some("start"), Some(sok)) => self.start(surface, sok),
-            (Some("start"), None) => Err(format!("start needs sok, the path of the sok program, not {}", body["sok"])),
+            (Some("start"), None) => Err(format!(
+                "start needs sok, the path of the sok program, not {}",
+                body["sok"]
+            )),
             _ => Err(format!("unknown operation {}", body["operation"])),
         };
         if let Err(error) = result {
-            write(&self.output, json!({"surface": surface, "body": {"error": error}}));
+            write(
+                &self.output,
+                json!({"surface": surface, "body": {"error": error}}),
+            );
         }
     }
 
     /// Answers the process query of the host for the process `process`: its surface and start time when the sidecar started it and has
     /// not reaped it, else the surface null (docs/spec/sidecars.md#process-identity).
     fn answer_process(&self, process: &Value, request: &Value, text: &str) {
-        let (Some(pid), Some(request)) = (process.as_u64().and_then(|pid| u32::try_from(pid).ok()), request.as_u64()) else {
-            eprintln!("the host sent a process query without a process id and a request number: {text}");
+        let (Some(pid), Some(request)) = (
+            process.as_u64().and_then(|pid| u32::try_from(pid).ok()),
+            request.as_u64(),
+        ) else {
+            eprintln!(
+                "the host sent a process query without a process id and a request number: {text}"
+            );
             return;
         };
-        let answer = match self.started.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).get(&pid) {
-            Some((surface, started)) => json!({"process": pid, "request": request, "surface": surface, "started": started}),
+        let answer = match self
+            .started
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get(&pid)
+        {
+            Some((surface, started)) => {
+                json!({"process": pid, "request": request, "surface": surface, "started": started})
+            }
             None => json!({"process": pid, "request": request, "surface": null}),
         };
         write(&self.output, answer);
@@ -259,7 +290,13 @@ impl Sidecar {
 
 /// The report of a process that ended with `status`: its first line holds its configuration directory and the rest of its output is
 /// the output of `sok context`. A process whose replacement failed, or that ended before its first line, is an error with its error output.
-fn report(surface: &str, sok: &str, output: &[u8], errors: &[u8], status: std::process::ExitStatus) -> Value {
+fn report(
+    surface: &str,
+    sok: &str,
+    output: &[u8],
+    errors: &[u8],
+    status: std::process::ExitStatus,
+) -> Value {
     let errors = String::from_utf8_lossy(errors).into_owned();
     if status.code() == Some(127) && errors.starts_with(&format!("run {sok}: ")) {
         return json!({"error": format!("process of {surface}: {}", errors.trim_end())});
@@ -270,7 +307,9 @@ fn report(surface: &str, sok: &str, output: &[u8], errors: &[u8], status: std::p
     };
     let variables: Value = match serde_json::from_str(first) {
         Ok(value) => value,
-        Err(error) => return json!({"error": format!("process of {surface}: its first line {first:?} is not JSON: {error}")}),
+        Err(error) => {
+            return json!({"error": format!("process of {surface}: its first line {first:?} is not JSON: {error}")});
+        }
     };
     json!({
         "event": "process",
@@ -297,7 +336,9 @@ fn main() {
     let mut sidecar = Sidecar {
         output: Arc::new(Mutex::new(std::io::stdout())),
         // The host sets SOKSAK_CONFIG_DIR when it starts the sidecar; an empty value names no directory.
-        config: std::env::var("SOKSAK_CONFIG_DIR").ok().filter(|value| !value.is_empty()),
+        config: std::env::var("SOKSAK_CONFIG_DIR")
+            .ok()
+            .filter(|value| !value.is_empty()),
         running: HashMap::new(),
         started: Arc::new(Mutex::new(HashMap::new())),
         waits: Vec::new(),

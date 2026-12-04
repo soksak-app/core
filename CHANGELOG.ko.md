@@ -57,6 +57,124 @@
 - F1798-90-6-2-1: Windows에서 Go와 Rust 호스트가 service process의 끝을 그 process handle로 기다리고, sidecar의 stop이 그 기다림을 끝낸다.
 - F1798-90-6-3: Windows에서 Go와 Rust 호스트의 process entry가 다른 account의 process를 포함한 모든 process의 parent와 시작 시각을 kernel의 process 목록에서 읽는다.
 - F1798-90-1-7: Go와 Rust host의 애플리케이션 인자가 Windows가 scheme의 program을 시작할 때 주는 deep link scheme 주소 하나를 받는다. Windows에서 GPUI adapter는 현재 사용자의 scheme을 등록하고 자기 시작의 주소를 host에 전달하며, 나중의 시작은 message-only window로 자기 주소를 실행 중인 process에 전달하고 끝난다.
+- F1798-227: Linux host는 native library로 deep link를 받는다.
+- F1798-229: Linux library가 page process의 종료를 관찰한다.
+- F1798-233: Linux library가 fatal signal handler를 설치한다.
+- F1798-10-2-3: sok의 module이 test를 가진다.
+- F1798-10-2-5: 생성된 event class file이 생성됨으로 표시된다.
+- F1798-1-4: gpuikit layout model이 모든 layout case를 통과한다.
+- F1798-10-2-2: 공유, Linux, fault code의 host module이 test를 가진다.
+- F1798-223: host test library를 쓰는 Rust host test가 Linux에서 build된다.
+- F1798-1-4: gpuikit의 Rust layout model이 grid, invariant, window sidebars case를 통과한다.
+- F1798-41: raster probe sidecar가 Linux에서 build되고 돈다.
+- F1798-225: macOS의 Rust host는 native library로 shape를 만든다.
+- F1798-23: push range test는 전역 git 설정을 읽지 않는다.
+- F1798-222: process lock의 open 실패는 file과 이유를 쓴다.
+- F1798-224: 모든 Makefile target은 cargo target folder의 sok를 실행한다.
+- F1798-217: 한국어 process identity 명세는 영어 명세와 같다.
+- F1798-91: Rust crash child test가 Linux에서 돈다.
+- F1798-154: Linux 문서는 binary path로 온 upload를 저장한다.
+- F1798-213: Rust test가 surface sync의 close 순서를 검사한다.
+- F1798-209: 잡힌 lock의 읽기 실패는 Rust와 Go에서 같은 text를 쓴다.
+- F1798-210: Makefile은 cargo target folder에서 실행 파일을 복사한다.
+- F1798-220: binary path는 자기 plugin의 문서에만 답한다.
+- F1798-205: Linux activity observer는 foreign top-level window의 focus를 판정한다.
+- F1798-206: `launcher_test`는 launcher가 만든 application의 activation을 다룬다.
+- F1798-187: 검사가 Linux Go binding을 C 선언과 대조한다.
+- F1798-188: host file 검사에서 각 host file이 counterpart를 가진다.
+- F1798-211: process identity 명세는 version의 출처를 가리킨다.
+- F1798-212: native modal 명세는 Wails의 Linux web view를 쓴다.
+- F1798-215: Go host는 Linux arm64용으로 빌드된다.
+- F1798-48: gap 없는 window recording은 window frame마다 still을 찍는다.
+- F1798-174: Linux 화면 밖 window의 color space는 가장 가까운 monitor의 것이다.
+- F1798-195: surface를 빼는 Go sync는 surface 전에 region을 닫는다.
+- F1798-170: process identity package test는 system의 native test를 돌린다.
+- F1798-171: fixture sidecar는 cargo target folder에서 실행 파일을 가져온다.
+- F1798-186: Rust host는 Linux에서 web view input을 등록한다.
+- F1798-202: 실패한 process lock 호출은 Go처럼 reason을 쓴다.
+- F1798-203: `make check-fallbacks`가 fallback 검사를 돌린다.
+- F1798-72: Linux gpuikit의 child web view는 GDK critical message 없이 보인다.
+- F1798-182: Linux child web view의 close는 GtkWindow를 푼다.
+- F1798-183: X window 위에 만든 wry web view는 frame clock을 가진 GdkWindow를 가진다.
+- F1798-201: Linux gpuikit의 web view close는 파괴를 wry에 맡긴다.
+- F1798-185: Linux document region은 page focus를 무시한다.
+- F1798-197: `make check-unsupported-items`가 미구현 operation audit를 돌린다.
+- F1798-204: 미구현 operation audit는 test support를 읽는다고 명시한다.
+- F1798-181: Linux active application은 focus를 가진 GPUI window를 센다.
+- F1798-191: Linux gpuikit host의 activation 하나는 record 하나를 쓴다.
+- F1798-198: window observation test는 case 끝까지 foreign window를 연다.
+- F1798-199: Rust thread sample test는 한 번에 하나씩 sample한다.
+- F1798-168: Go process lock 실패는 모든 system에서 path와 reason을 밝힌다.
+- F1798-196: Linux sok start는 이름으로 activation variable을 찾는다.
+- F1798-165: Linux host는 web view의 JavaScript garbage를 수집한다.
+- F1798-166: Linux document region은 viewport marker와 covered drawing을 그린다.
+- F1798-192: Linux library는 주입된 key의 key record를 쓴다.
+- F1798-193: specification은 보내지 않은 press의 답을 명시한다.
+- F1798-169: display run은 자기 폴더를 지우고 실패한 run의 log를 남긴다.
+- F1798-175: Go test는 test platform의 title bar를 읽는다.
+- F1798-177: Go test는 test platform에서 거부를 가져온다.
+- F1798-178: full-screen test는 보이지 않는 window를 쓴다.
+- F1798-141: Linux host는 멈춘 process의 thread를 sample한다.
+- F1798-173: Linux data store는 network process 뒤에 끝난다.
+- F1798-176: Linux window fact는 document view의 blur를 보고한다.
+- F1798-184: core는 event check가 C source를 읽는 kit 0.0.22를 pin한다.
+- F1798-112: 끝난 web view로의 send는 그 end로 답한다.
+- F1798-113: 숨은 Linux window로의 scroll은 받지 않은 것이다.
+- F1798-114: Linux input record는 macOS 형식을 따른다.
+- F1798-115: foreign container helper는 wry의 순서로 container를 끝낸다.
+- F1798-116: specification은 닫히는 view의 keyboard 이동을 명시한다.
+- F1798-117: 닫힌 view는 press가 놓일 때 keyboard를 surface에 준다.
+- F1798-118: keyboard test는 keyboard를 가진 view와 document region을 닫는다.
+- F1798-119: 제거된 surface는 region 뒤에 닫힌다.
+- F1798-190: `make check-tests`가 통과한다.
+- F1798-179: native test interface는 host test의 WebKit process를 끝낸다.
+- F1798-172: Linux에서 handle 0의 window를 보이면 아무것도 보이지 않는다.
+- F1798-167: 모든 host가 application identifier를 받는 `installDockMenu`로 launcher action을 설치한다.
+- F1798-42: Linux window facts는 responder surface를 밝힌다.
+- F1798-52: Gpuikit 창의 wait와 still은 그것을 그리는 frame clock을 쓴다.
+- F1798-53: Gpuikit 창의 상태는 GPUI 창을 따른다.
+- F1798-54: Linux에서 gpuikit 창의 close는 web view를 먼저 닫는다.
+- F1798-55: Failure table check는 Linux source를 읽는다.
+- F1798-81: Linux view의 close는 그 process의 load를 기다린다.
+- F1798-87: Main-thread audit은 Linux layer를 읽는다.
+- F1798-89: 감시하는 Go entry의 read는 변경이 아니다.
+- F1798-110: Rust Linux recording에 unit test가 있다.
+- F1798-142: Linux host는 framework web view를 배치하고 순서를 정하고 둥글게 하고 격리한다.
+- F1798-162: Display session의 IBus portal이 시작한다.
+- F1798-163: Go host는 실패한 service receive를 보고한다.
+- F1798-164: Darwin binding check는 macOS에서만 돈다.
+- F1798-33: Go host test의 native test interface가 Linux에 있다.
+- F1798-35: Platform file check는 한 system의 test file 이름을 거부한다.
+- F1798-47: Linux library는 GDK가 display를 연 뒤 screen과 keymap을 관찰한다.
+- F1798-49: Still reader는 요청되지 않은 failed still을 받는다.
+- F1798-50: 명세는 system별 still clock을 밝힌다.
+- F1798-51: Linux activity 판단은 한 변경의 focus event를 기다린다.
+- F1798-41: Process identity library와 agent probe가 Linux에서 빌드된다.
+- F1798-45: Program run의 process group은 F1798-123으로 Linux에 있다.
+- F1798-46: Program run test는 run이 시작 전에 실패하면 바로 끝난다.
+- F1798-156: Setup test는 root에서 쓸 수 없는 skill file을 판단한다.
+- F1798-157: User PATH 등록은 다른 user의 home만 거부한다.
+- F1798-140: 두 host는 Linux launcher action을 Dock menu로 설치한다.
+- F1798-145: 두 host의 image test는 platform의 token을 쓴다.
+- F1798-152: Gpuikit host는 Linux file panel을 보인다.
+- F1798-153: 공유 native library는 Linux에서 document region을 capture한다.
+- F1798-155: Window check는 Linux processor의 performance core CPU 시간을 센다.
+- F1798-158: Makefile의 Go build flag는 system을 따른다.
+- F1798-159: Gpuikit build는 각 feature 목록을 통째로 넘긴다.
+- F1798-127: Group 종료 test는 system별 답을 판단한다.
+- F1798-130: Folder test는 uid 0에서 통과한다.
+- F1798-137: Footprint test는 system별 오류를 판단한다.
+- F1798-138: 두 Linux host는 두 번째 memory pressure start를 macOS처럼 거부한다.
+- F1798-136: Linux library는 상대 core pattern의 crash folder를 정한다.
+- F1798-132: Linux `sok` module은 process의 끝을 기다린다.
+- F1798-131: Linux `sok` module은 service process를 검사한다.
+- F1798-161: 2.54.2 전 WebKitGTK의 web view는 부분 다시 그리기를 바르게 그린다.
+- F1798-139: Linux에서 두 host는 IBus로 keyboard input source를 나열하고 고른다.
+- F1798-150: Linux에서 `sok app relaunch`와 두 host의 relaunch 준비는 application folder를 시작하고, activation 없는 start는 activation 변수를 넘기지 않는다.
+- F1798-149: 각 application의 Linux build는 application folder를 쓰고, release job은 그것을 gzip tar로 게시한다.
+- F1798-148: Linux에서 host test를 따로 또는 반복해 돌리는 make target은 Linux display에서 test를 돌린다.
+- F1798-147: main web view의 native 검사는 registration이 dispose에서 끝나고 web view가 그 뒤에 finalize되는지 판단한다.
+- F1798-146: 두 host의 sidecar 환경 test는 start file이 PATH 앞에 folder를 넣는 system에서도 통과한다.
 - F1798-151: `sok-test-app`의 window check는 gzip tar release의 Linux application을 실행하고, Linux process의 footprint, 그 peak, runnable 시간을 procfs에서 읽는다.
 - F1798-135: Linux에서 두 host는 sidecar의 memfd를 붙들어 lease된 image frame을 표시하고, 붙들기를 끝내는 각 frame을 알린다.
 - F1798-134: application update는 두 언어에서 gzip tar로 release되는 Linux application folder를 staging하고, 확인하고, 적용한다.

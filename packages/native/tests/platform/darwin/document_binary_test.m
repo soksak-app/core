@@ -1,12 +1,15 @@
 // Checks the binary store of a document region (docs/spec/native-surfaces.md#document-regions): a plugin page uploads bytes
 // by POST to soksak://<plugin>/.binary and downloads them by GET to soksak://<plugin>/.binary/<id>, the host refuses an upload
-// over 16 MiB, a page over 64 MiB, an upload for another plugin's origin and an id that is not stored, a download releases
+// over 16 MiB, a page over 64 MiB, an upload for another plugin's origin, each request that a page of another origin sends
+// in a region of the plugin and an id that is not stored, a download releases
 // its id, a native take returns the bytes and releases the id, a native put stores bytes under a new id with the bounds of
 // an upload, closing the region releases every id it holds, and the
 // upload body reader reads a streamed body, refuses one over the limit after one chunk past it, reports a read failure,
 // and refuses a request with neither body form.
 #import <Cocoa/Cocoa.h>
+#import <Network/Network.h>
 #import <WebKit/WebKit.h>
+#import "support/records.h"
 #import "support/temporary_folder.h"
 #import "document_upload_body.h"
 #import "document_view.h"
@@ -194,6 +197,110 @@ static void checkUploadBodies(void) {
         [NSString stringWithFormat:@"a request with neither body gives the 400 text: %@", error.localizedDescription ?: @"no error"]);
 }
 
+// The page of another origin that a region of the plugin loads: it answers each command with one message, after it fetches,
+// loads as an image or uploads to the binary path of the plugin, and it navigates its main document to the binary path.
+static NSString *const kOtherOriginPage = @"<!doctype html><title>web</title><script>"
+    "addEventListener('message', async (event) => {"
+    "if (event.source !== window || !event.data || !event.data.run) return;"
+    "const command = event.data;"
+    "const address = `soksak://probe/.binary/${command.id}`;"
+    "let result;"
+    "if (command.run === 'fetch') { try { await fetch(address); result = 'answered'; } catch (error) { result = 'network error'; } }"
+    "else if (command.run === 'image') { await new Promise((settle) => {"
+    " const image = new Image(); image.onload = image.onerror = settle; image.src = address; }); result = 'settled'; }"
+    "else if (command.run === 'upload') { try {"
+    " await fetch('soksak://probe/.binary', { method: 'POST', body: new Uint8Array([1, 2, 3]) }); result = 'answered'; }"
+    " catch (error) { result = 'network error'; } }"
+    "else if (command.run === 'navigate') { location.href = address; return; }"
+    "else result = 'unknown command ' + command.run;"
+    "postMessage({ result }, location.origin); });"
+    "</script>";
+
+// Answers each request of the local HTTP server with the page of another origin.
+static nw_listener_t serveOtherOrigin(void) {
+    nw_parameters_t parameters = nw_parameters_create_secure_tcp(NW_PARAMETERS_DISABLE_PROTOCOL, NW_PARAMETERS_DEFAULT_CONFIGURATION);
+    nw_parameters_set_local_endpoint(parameters, nw_endpoint_create_host("127.0.0.1", "0"));
+    nw_listener_t server = nw_listener_create(parameters);
+    nw_listener_set_queue(server, dispatch_get_main_queue());
+    nw_listener_set_new_connection_handler(server, ^(nw_connection_t connection) {
+        nw_connection_set_queue(connection, dispatch_get_main_queue());
+        nw_connection_start(connection);
+        nw_connection_receive(connection, 1, 65536, ^(dispatch_data_t content, nw_content_context_t context, bool complete, nw_error_t error) {
+            NSData *body = [kOtherOriginPage dataUsingEncoding:NSUTF8StringEncoding];
+            NSString *head = [NSString stringWithFormat:@"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
+                "Content-Length: %lu\r\nConnection: close\r\n\r\n", (unsigned long)body.length];
+            NSMutableData *response = [NSMutableData dataWithData:[head dataUsingEncoding:NSUTF8StringEncoding]];
+            [response appendData:body];
+            dispatch_data_t out = dispatch_data_create(response.bytes, response.length, dispatch_get_main_queue(),
+                DISPATCH_DATA_DESTRUCTOR_DEFAULT);
+            nw_connection_send(connection, out, NW_CONNECTION_FINAL_MESSAGE_CONTEXT, true, ^(nw_error_t sent) {
+                nw_connection_cancel(connection);
+            });
+        });
+    });
+    __block BOOL ready = NO;
+    nw_listener_set_state_changed_handler(server, ^(nw_listener_state_t state, nw_error_t error) {
+        if (state == nw_listener_state_ready) ready = YES;
+    });
+    nw_listener_start(server);
+    eventWait(@"the HTTP server starts", ^BOOL { return ready; });
+    return server;
+}
+
+// The binary path refuses each request of a page of another origin in a region of the plugin with 403, before the method and
+// the body: a fetch, which sends the Origin of the page, an image, which sends no Origin and is judged by the main document, an
+// upload and a navigation of the main document to the path. The id of a native put stays stored.
+static void checkOtherOrigin(void *surface, NSString *store, NSString *folder) {
+    nw_listener_t server = serveOtherOrigin();
+    NSString *origin = [NSString stringWithFormat:@"http://127.0.0.1:%d", nw_listener_get_port(server)];
+    NSString *page = [origin stringByAppendingString:@"/page.html"];
+    void *document = sp_document_create(surface, store.fileSystemRepresentation, folder.fileSystemRepresentation, "probe", NULL, NULL,
+        false, changed, NULL);
+    check(document != NULL, @"a region of the plugin for a page of another origin is created");
+    sp_document_set_message(document, message, NULL);
+    sp_document_place(document, 0, 0, 0, 0, true);
+    check(sp_document_load(document, page.UTF8String), @"a region loads the page of another origin");
+    eventWait(@"the page of another origin loads", ^BOOL{ return [latest[@"title"] isEqual:@"web"] && [latest[@"loading"] isEqual:@NO]; });
+    char putId[33] = {0};
+    char *putError = sp_document_binary_put(document, "web", 3, "text/plain", putId);
+    check(putError == NULL, [NSString stringWithFormat:@"a native put into the region of the page of another origin: %s", putError ?: "ok"]);
+    free(putError);
+    NSString *address = [NSString stringWithFormat:@"soksak://probe/.binary/%s", putId];
+    NSString *download = [NSString stringWithFormat:@"%@ is sent by %@, not by a document of plugin probe", address, origin];
+    NSString *upload = [NSString stringWithFormat:@"soksak://probe/.binary is sent by %@, not by a document of plugin probe", origin];
+    NSArray<NSArray<NSString *> *> *cases = @[
+        @[ @"fetch", download, @"a download that the page of another origin fetches is refused" ],
+        @[ @"image", download, @"a download that an image of the page of another origin loads is refused" ],
+        @[ @"upload", upload, @"an upload of the page of another origin is refused" ],
+    ];
+    for (NSArray<NSString *> *item in cases) {
+        __block NSDictionary *answer = nil;
+        NSString *records = capturedRecords(^{ answer = ask(document, @{ @"run": item[0], @"id": @(putId) }); });
+        check([records containsString:item[1]], [NSString stringWithFormat:@"%@: %@", item[2], records]);
+        if (![item[0] isEqual:@"image"])
+            check([answer[@"result"] isEqual:@"network error"], [NSString stringWithFormat:@"the page of another origin reads no answer: %@", answer]);
+    }
+    NSString *records = capturedRecords(^{
+        NSData *json = [NSJSONSerialization dataWithJSONObject:@{ @"run": @"navigate", @"id": @(putId) } options:0 error:nil];
+        NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
+        check(sp_document_post(document, text.UTF8String), @"the page of another origin receives the navigation command");
+        eventWait(@"the navigation to the binary path ends", ^BOOL{ return [latest[@"url"] isEqual:address] && [latest[@"loading"] isEqual:@NO]; });
+    });
+    // WKWebView.URL is the address of the navigation or still the page that navigates when the request starts, so the reason
+    // names the load of the main document or the origin of the page.
+    NSString *load = [NSString stringWithFormat:@"%@ is a load of the main document, not a request of a document of plugin probe", address];
+    check([records containsString:download] || [records containsString:load],
+        [NSString stringWithFormat:@"a navigation of the page of another origin to the binary path is refused: %@", records]);
+    void *bytes = NULL;
+    size_t length = 0;
+    const char *error = sp_document_binary_take(document, putId, &bytes, &length);
+    check(error == NULL && length == 3 && memcmp(bytes, "web", 3) == 0,
+        [NSString stringWithFormat:@"the refused requests keep the id stored: %s", error ?: "ok"]);
+    free(bytes);
+    sp_document_close(document);
+    nw_listener_cancel(server);
+}
+
 int main(void) { @autoreleasepool {
     checkUploadBodies();
     [NSApplication sharedApplication];
@@ -354,6 +461,7 @@ int main(void) { @autoreleasepool {
             [NSString stringWithFormat:@"a put into a closed region is refused: %s", closedPut ?: "stored"]);
         free(closedPut);
         [region release];
+        checkOtherOrigin(surface, store, folder);
     }
     // The store ends before the check removes its folder, so the network process writes nothing into it afterward.
     sp_document_store_close(store.fileSystemRepresentation, recordStoreClosed, NULL);

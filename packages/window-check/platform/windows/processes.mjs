@@ -204,7 +204,7 @@ function requireOneCoreKind() {
     classes.add(information[offset + CPU_SET.efficiencyClass]);
   }
   if (classes.size > 1) {
-    throw new Error(`performanceCpuSeconds is not readable on a processor with cores of different kinds (the efficiency classes ${[...classes].sort((a, b) => a - b).join(" and ")} of GetSystemCpuSetInformation): `
+    throw new Error(`the CPU time on the performance cores is not countable on a processor with cores of different kinds (the efficiency classes ${[...classes].sort((a, b) => a - b).join(" and ")} of GetSystemCpuSetInformation): `
       + "Windows gives the CPU time of a process without the cores that ran it");
   }
 }
@@ -221,10 +221,9 @@ function readHandleFields(row, fields) {
         if (fields.peakFootprintBytes) row.peakFootprintBytes = counters.peakPrivate;
       }
     }
-    if (fields.cpuSeconds || fields.performanceCpuSeconds) {
+    if (fields.cpuSeconds) {
       const seconds = cpuSecondsOf(handle, row.pid);
-      if (seconds !== null && fields.cpuSeconds) row.cpuSeconds = seconds;
-      if (seconds !== null && fields.performanceCpuSeconds) row.performanceCpuSeconds = seconds;
+      if (seconds !== null) row.cpuSeconds = seconds;
     }
     if (fields.command) {
       const line = commandLineOf(handle);
@@ -238,8 +237,8 @@ function readHandleFields(row, fields) {
  * The processes of the system: `{pid, ppid, pgid, state, name}` with `pgid` null, because a process of Windows belongs to no process
  * group, `state` `running`, because the snapshot lists no process that ended, and `name` the file name of its executable, and with
  * `command` (the arguments joined by spaces), `executable` (the path that the process executes, or null), `residentKb` (its working
- * set), `cpuSeconds`, `footprintBytes` (its private commit), `peakFootprintBytes` (the peak of its private commit) and
- * `performanceCpuSeconds` (its CPU time on a processor whose cores are of one kind) when `fields` names them. Windows gives no time that
+ * set), `cpuSeconds`, `footprintBytes` (its private commit) and `peakFootprintBytes` (the peak of its private commit) when `fields`
+ * names them. Windows gives no time that
  * the threads of a process waited for a CPU, so a read of `runnableSeconds` is an error. A value that the system does not give to this
  * user, such as a figure of a protected process, is absent from its row; such a process has its name in parentheses as its command and
  * a null executable. A process that ends while the table is read is left out.
@@ -248,9 +247,8 @@ export function processes(fields = {}) {
   if (fields.runnableSeconds) {
     throw new Error("runnableSeconds is not readable on Windows: the system gives no time that the threads of a process waited for a CPU");
   }
-  if (fields.performanceCpuSeconds) requireOneCoreKind();
   const handled = fields.command || fields.executable || fields.residentKb || fields.cpuSeconds || fields.footprintBytes
-    || fields.peakFootprintBytes || fields.performanceCpuSeconds;
+    || fields.peakFootprintBytes;
   const rows = [];
   for (const entry of allProcesses()) {
     const view = new DataView(entry.buffer);
@@ -269,6 +267,42 @@ export function processes(fields = {}) {
     rows.push(row);
   }
   return rows;
+}
+
+/** The CPU time of pid in seconds, or null when the process ended or the system does not open it for this user. */
+function cpuSecondsOfPid(pid) {
+  const seconds = withProcess(pid, PROCESS_QUERY_LIMITED_INFORMATION, (handle) => cpuSecondsOf(handle, pid));
+  return seconds === ENDED || seconds === DENIED ? null : seconds;
+}
+
+/**
+ * Starts a count of the CPU time on the performance cores of the processes `pids`: `read()` gives a Map from each pid that lives and
+ * that this user may read to the difference of its CPU time from its CPU time at the start, and `close()` ends the count. Windows gives
+ * the CPU time of a process without the cores that ran it, so the count requires a processor whose cores are of one kind, on which
+ * every CPU time is time on a performance core, and fails on another.
+ */
+export function countPerformanceCpuTime(pids) {
+  requireOneCoreKind();
+  const start = new Map();
+  for (const pid of pids) {
+    const seconds = cpuSecondsOfPid(pid);
+    if (seconds !== null) start.set(pid, seconds);
+  }
+  let closed = false;
+  return {
+    read() {
+      if (closed) throw new Error("the count of the CPU time on the performance cores is closed");
+      const counted = new Map();
+      for (const [pid, from] of start) {
+        const seconds = cpuSecondsOfPid(pid);
+        if (seconds !== null) counted.set(pid, seconds - from);
+      }
+      return counted;
+    },
+    close() {
+      closed = true;
+    },
+  };
 }
 
 /** The 64-bit value at `address` of the process of `handle`. */

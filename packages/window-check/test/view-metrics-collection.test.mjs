@@ -113,7 +113,7 @@ test("shared width drag plan rejects invalid card boundaries", { timeout: 5000 }
 });
 
 test("the exported lifecycle collector forwards the selected card ID to its first recording", { timeout: 5000 }, async (t) => {
-  // The case holds the read of the grid, the start of the recording (which the display of the window refuses) and the open of the view in
+  // The case holds the read of the grid, the start of the recording (which the window server refuses) and the open of the view in
   // the card that the grid selects: the host refuses the open, and the request names the selected card.
   const { session } = await playSession(t, Session, "window-check-view-start-card", "mygo");
   await assert.rejects(collectViewStartAndMemory(t, session, {

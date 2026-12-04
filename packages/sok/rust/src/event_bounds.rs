@@ -124,3 +124,7 @@ impl Fields {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "event_bounds_test.rs"]
+mod tests;

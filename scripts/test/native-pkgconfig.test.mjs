@@ -49,6 +49,34 @@ test("generated pkg-config file follows a relocated workspace", { timeout: 10000
   assert.equal(statSync(pc).mtimeMs, written, "an unchanged pkg-config file was rewritten");
 });
 
+test("gpuikit app and bundled CLI Cargo commands pass each feature list whole", { timeout: 10000 }, () => {
+  const builds = [
+    ["build-gpuikit", [], "gpuikit,diagnostics,dev"],
+    ["build-gpuikit-release", ["DIAGNOSTIC_RELEASE=0.0.1"], "gpuikit,diagnostics"],
+    ["build-gpuikit-release", ["DIAGNOSTIC_RELEASE="], "gpuikit"],
+  ];
+  for (const [target, variables, features] of builds) {
+    const output = execFileSync("make", ["-n", "-o", "check-cargo", "-o", "build-native", "-o", "build", "-o", "copy-frontend-gpuikit", ...variables, target], {
+      cwd: workspace, encoding: "utf8",
+    });
+    const cargo = output.split(/\r?\n/).filter((line) => /\bcargo build\b.*-p (?:sok-gpuikit|soksak-sok)(?:\s|$)/.test(line));
+    assert.equal(cargo.length, 2, `${target} ${variables.join(" ")} must expand to one app build and one bundled CLI build:\n${output}`);
+    for (const command of cargo) {
+      // The arguments of cargo build up to the copy of the bundled CLI: the feature lists, and every other argument that is not
+      // --locked, --release or the package.
+      const words = command.replace(/^.*?\bcargo build\b/, "").replace(/&&.*$/, "").trim().split(/\s+/);
+      const lists = [];
+      const others = [];
+      for (let index = 0; index < words.length; index += 1) {
+        if (words[index] === "--features") lists.push(words[++index]);
+        else if (words[index] === "-p") index += 1;
+        else if (!["--locked", "--release"].includes(words[index])) others.push(words[index]);
+      }
+      assert.deepEqual({ lists, others }, { lists: [features], others: [] }, `${target} ${variables.join(" ")}: ${command}`);
+    }
+  }
+});
+
 test("Tauri app and bundled CLI Cargo commands use the declared deployment target", { timeout: 10000 }, () => {
   for (const target of ["build-tauriv2", "build-tauriv2-release"]) {
     const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "-o", "copy-frontend-tauriv2", target], {
@@ -113,12 +141,13 @@ test("the mygo application stages its view root, not a main page", { timeout: 10
     // Linker flags have their own exact assertions; keep the existing tag, source and bundle-path assertions independent of argument position.
     return commands.map((command) => command.replace(/(?:^|\s)-ldflags "[^"]*"/, ''));
   };
-  const build = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "build-mygo"], { cwd: workspace, encoding: "utf8" });
+  // The mygo application bundle is built on macOS, so `SYSTEM=Darwin` selects the Go flags of macOS on every system that runs the check.
+  const build = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "SYSTEM=Darwin", "build-mygo"], { cwd: workspace, encoding: "utf8" });
   const debug = builds(build);
   assert.match(debug[0], /go build -C apps\/mygo -tags "diagnostics dev" -o \S+\/Contents\/MacOS\/sok-mygo \.\/src$/, debug[0]);
   assert.match(debug[1], /go build -C packages\/sok\/go\s+-tags "diagnostics dev mygo" -o \S+\/Contents\/MacOS\/sok \.\/src\/cmd\/sok$/, debug[1]);
   for (const diagnostics of ["", "1"]) {
-    const release = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", `DIAGNOSTIC_RELEASE=${diagnostics}`, "build-mygo-release"], { cwd: workspace, encoding: "utf8" });
+    const release = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "SYSTEM=Darwin", `DIAGNOSTIC_RELEASE=${diagnostics}`, "build-mygo-release"], { cwd: workspace, encoding: "utf8" });
     const commands = builds(release, true);
     const appTags = diagnostics ? String.raw`-tags diagnostics\s+` : '';
     const cliTags = diagnostics ? 'diagnostics mygo' : 'mygo';

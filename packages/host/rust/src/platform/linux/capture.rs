@@ -1,8 +1,9 @@
 //! The window capture calls of packages/native (host_api_capture.h, capture.h). A still, and the open, the start and the stop of
 //! a recording, wait for steps on the main thread or for the stills of the recording, so the library runs each on a thread of its
 //! own and answers the context of the call with one capture_answered callback (callback_handlers.rs); the caller waits for that
-//! answer on its own thread. The layout trace and the settle state of the layout transactions (surface_layout_linux.h) are read
-//! through their host API functions.
+//! answer on its own thread. The calls of the recording go through the functions of a `Recording` value, and `RECORDING` holds
+//! the functions of the library, so the unit tests build a recording whose functions answer as the library answers. The layout
+//! trace and the settle state of the layout transactions (surface_layout_linux.h) are read through their host API functions.
 
 use std::collections::VecDeque;
 use std::ffi::{CStr, CString, c_char, c_int, c_long, c_void};
@@ -74,8 +75,8 @@ pub fn still(window_number: isize, path: &str) -> Result<(), String> {
             "still capture failed: a still is taken off the main thread, because it waits for steps on the main thread".into(),
         );
     }
-    let target =
-        CString::new(path).map_err(|_| "still capture failed: path contains NUL".to_owned())?;
+    let target = CString::new(path)
+        .map_err(|_| "still capture failed: the path holds a NUL character".to_owned())?;
     let (sender, answer) = mpsc::sync_channel::<Answer>(1);
     let context = Box::into_raw(Box::new(sender)) as usize;
     // SAFETY: the library copies the path before the call returns and answers the context once through capture_answered.
@@ -120,137 +121,173 @@ fn answer_result(operation: &str, answer: Answer) -> Result<(), String> {
     }
 }
 
-/// Prepares the window with the window number as a capture target. With display, it captures the windows of this application on
-/// the monitor that holds the window.
-pub fn open(window_number: isize, display: bool) -> Result<(), String> {
-    let operation = "capture open failed";
-    // SAFETY: the library answers the context once through capture_answered.
-    let answer = call(operation, |context| unsafe {
-        scheduleCaptureOpen(window_number as c_long, display, context)
-    })?;
-    answer_result(operation, answer)
+/// The functions of the library that the recording calls (host_api_capture.h, capture.h).
+pub struct Recording {
+    schedule_open: unsafe extern "C" fn(c_long, bool, usize),
+    schedule_start: unsafe extern "C" fn(*const c_char, f64, f64, c_int, u64, usize),
+    schedule_stop: unsafe extern "C" fn(f64, u64, usize),
+    hold_new_window: unsafe extern "C" fn(*mut *mut c_char) -> bool,
+    schedule_wait_new_window: unsafe extern "C" fn(u64, usize),
+    release_new_window: unsafe extern "C" fn(),
+    end_wait: unsafe extern "C" fn(u64, *const c_char),
+    free: unsafe extern "C" fn(*mut c_void),
+    missed: unsafe extern "C" fn() -> c_int,
+    late: unsafe extern "C" fn() -> c_int,
+    longest_gap: unsafe extern "C" fn() -> f64,
+    clock: unsafe extern "C" fn() -> f64,
 }
 
-/// Starts the recording of the prepared window in directory and returns once still 0 is written. A directory that contains a NUL
-/// character is refused.
-pub fn start(
-    directory: &str,
-    gap: f64,
-    seconds: f64,
-    frames: i32,
-    token: u64,
-) -> Result<(), String> {
-    let operation = "capture start failed";
-    let where_to =
-        CString::new(directory).map_err(|_| format!("{operation}: directory contains NUL"))?;
-    // SAFETY: the library copies the directory before the call returns and answers the context once through capture_answered.
-    let answer = call(operation, |context| unsafe {
-        scheduleCaptureStart(where_to.as_ptr(), gap, seconds, frames, token, context)
-    })?;
-    answer_result(operation, answer)
-}
+/// The recording through the functions of the library.
+pub static RECORDING: Recording = Recording {
+    schedule_open: scheduleCaptureOpen,
+    schedule_start: scheduleCaptureStart,
+    schedule_stop: scheduleCaptureStop,
+    hold_new_window: main_sp_capture_hold_new_window,
+    schedule_wait_new_window: scheduleCaptureWaitNewWindow,
+    release_new_window: releaseCaptureNewWindow,
+    end_wait: endCaptureWait,
+    free,
+    missed: sp_capture_missed,
+    late: sp_capture_late,
+    longest_gap: sp_capture_longest_gap,
+    clock: sp_capture_clock,
+};
 
-/// Stops the recording and returns the number of written frames. With after above 0 (ms), it continues until a still requested
-/// at or after after has completed; with 0 it requests no later still. The error of the recording fails the stop, which has
-/// ended the recording all the same.
-pub fn stop(after: f64, token: u64) -> Result<i32, String> {
-    let operation = "capture stop failed";
-    // SAFETY: the library answers the context once through capture_answered.
-    let answer = call(operation, |context| unsafe {
-        scheduleCaptureStop(after, token, context)
-    })?;
-    match answer.failure {
-        Some(failure) => Err(format!("{operation}: {failure}")),
-        None => i32::try_from(answer.result).map_err(|_| {
-            format!(
-                "{operation}: the native library answered {} frames",
-                answer.result
-            )
-        }),
+impl Recording {
+    /// Prepares the window with the window number as a capture target. With display, it captures the windows of this application
+    /// on the monitor that holds the window.
+    pub fn open(&self, window_number: isize, display: bool) -> Result<(), String> {
+        let operation = "capture open failed";
+        // SAFETY: the library answers the context once through capture_answered.
+        let answer = call(operation, |context| unsafe {
+            (self.schedule_open)(window_number as c_long, display, context)
+        })?;
+        answer_result(operation, answer)
     }
-}
 
-/// Holds the next show of a window that is not mapped, for the recording of a new window from its first still. Call it on the main
-/// thread.
-pub fn hold_new_window() -> Result<(), String> {
-    let operation = "capture hold of a new window failed";
-    let mut error: *mut c_char = std::ptr::null_mut();
-    // SAFETY: error receives a text of the library on a failure.
-    let held = unsafe { main_sp_capture_hold_new_window(&mut error) };
-    if error.is_null() {
-        return if held {
-            Ok(())
-        } else {
-            Err(format!("{operation}: native failure has no reason"))
+    /// Starts the recording of the prepared window in directory and returns once still 0 is written. A directory that holds a NUL
+    /// character is refused.
+    pub fn start(
+        &self,
+        directory: &str,
+        gap: f64,
+        seconds: f64,
+        frames: i32,
+        token: u64,
+    ) -> Result<(), String> {
+        let operation = "capture start failed";
+        let where_to = CString::new(directory)
+            .map_err(|_| format!("{operation}: the directory holds a NUL character"))?;
+        // SAFETY: the library copies the directory before the call returns and answers the context once through
+        // capture_answered.
+        let answer = call(operation, |context| unsafe {
+            (self.schedule_start)(where_to.as_ptr(), gap, seconds, frames, token, context)
+        })?;
+        answer_result(operation, answer)
+    }
+
+    /// Stops the recording and returns the number of written frames. With after above 0 (ms), it continues until a still
+    /// requested at or after after has completed; with 0 it requests no later still. The error of the recording fails the stop,
+    /// which has ended the recording all the same.
+    pub fn stop(&self, after: f64, token: u64) -> Result<i32, String> {
+        let operation = "capture stop failed";
+        // SAFETY: the library answers the context once through capture_answered.
+        let answer = call(operation, |context| unsafe {
+            (self.schedule_stop)(after, token, context)
+        })?;
+        match answer.failure {
+            Some(failure) => Err(format!("{operation}: {failure}")),
+            None => i32::try_from(answer.result).map_err(|_| {
+                format!(
+                    "{operation}: the native library answered {} frames",
+                    answer.result
+                )
+            }),
+        }
+    }
+
+    /// Holds the next show of a window that is not mapped, for the recording of a new window from its first still. Call it on the
+    /// main thread.
+    pub fn hold_new_window(&self) -> Result<(), String> {
+        let operation = "capture hold of a new window failed";
+        let mut error: *mut c_char = std::ptr::null_mut();
+        // SAFETY: error receives a text of the library on a failure.
+        let held = unsafe { (self.hold_new_window)(&mut error) };
+        if error.is_null() {
+            return if held {
+                Ok(())
+            } else {
+                Err(format!("{operation}: native failure has no reason"))
+            };
+        }
+        // SAFETY: the library answers a NUL-terminated text that it allocated with malloc, which is freed once.
+        let reason = unsafe { CStr::from_ptr(error) }
+            .to_string_lossy()
+            .into_owned();
+        unsafe { (self.free)(error.cast()) };
+        Err(format!("{operation}: {reason}"))
+    }
+
+    /// Waits until a show was held and returns the X window number of the held window. The library waits on a thread of its own,
+    /// so the call runs off the main thread, which shows the window. The end of the wait of token (end_wait) ends the hold and
+    /// fails the wait with `no new window was shown before <reason>`.
+    pub fn wait_new_window(&self, token: u64) -> Result<isize, String> {
+        let operation = "capture wait for a new window failed";
+        // SAFETY: the library answers the context once through capture_answered.
+        let answer = call(operation, |context| unsafe {
+            (self.schedule_wait_new_window)(token, context)
+        })?;
+        match (answer.result, answer.failure) {
+            (_, Some(failure)) => Err(failure),
+            (number, None) if number > 0 => Ok(number as isize),
+            (number, None) => Err(format!(
+                "{operation}: native failure has no reason (result {number})"
+            )),
+        }
+    }
+
+    /// Ends the hold of a new window at once, from any thread: a held window goes on screen.
+    pub fn release_new_window(&self) {
+        // SAFETY: the library ends the hold on the main thread.
+        unsafe { (self.release_new_window)() }
+    }
+
+    /// Ends the wait of the capture call of token with reason. A reason that holds a NUL character ends it without its text.
+    pub fn end_wait(&self, token: u64, reason: &str) {
+        // default: a reason that holds a NUL character ends the wait without its text, as the native end names "its wait ended".
+        let text = CString::new(reason).ok();
+        // SAFETY: the library copies the reason before the call returns.
+        unsafe {
+            (self.end_wait)(
+                token,
+                text.as_ref().map_or(std::ptr::null(), |text| text.as_ptr()),
+            )
         };
     }
-    // SAFETY: the library answers a NUL-terminated text that it allocated with malloc, which is freed once.
-    let reason = unsafe { CStr::from_ptr(error) }
-        .to_string_lossy()
-        .into_owned();
-    unsafe { free(error.cast()) };
-    Err(format!("{operation}: {reason}"))
-}
 
-/// Waits until a show was held and returns the X window number of the held window. The library waits on a thread of its own, so
-/// the call runs off the main thread, which shows the window. The end of the wait of token (end_wait) ends the hold and fails the
-/// wait with `no new window was shown before <reason>`.
-pub fn wait_new_window(token: u64) -> Result<isize, String> {
-    let operation = "capture wait for a new window failed";
-    // SAFETY: the library answers the context once through capture_answered.
-    let answer = call(operation, |context| unsafe {
-        scheduleCaptureWaitNewWindow(token, context)
-    })?;
-    match (answer.result, answer.failure) {
-        (_, Some(failure)) => Err(failure),
-        (number, None) if number > 0 => Ok(number as isize),
-        (number, None) => Err(format!(
-            "{operation}: native failure has no reason (result {number})"
-        )),
+    /// The number of planned stills of the recording stopped last without a written frame.
+    pub fn missed(&self) -> i32 {
+        // SAFETY: the library reads its counts under its own lock.
+        unsafe { (self.missed)() }
     }
-}
 
-/// Ends the hold of a new window at once, from any thread: a held window goes on screen.
-pub fn release_new_window() {
-    // SAFETY: the library ends the hold on the main thread.
-    unsafe { releaseCaptureNewWindow() }
-}
+    /// The number of stills of the recording stopped last requested more than one gap after their planned time.
+    pub fn late(&self) -> i32 {
+        // SAFETY: the library reads its counts under its own lock.
+        unsafe { (self.late)() }
+    }
 
-/// Ends the wait of the capture call of token with reason. A reason that holds a NUL character ends it without its text.
-pub fn end_wait(token: u64, reason: &str) {
-    // default: a reason that holds a NUL character ends the wait without its text, as the native end names "its wait ended".
-    let text = CString::new(reason).ok();
-    // SAFETY: the library copies the reason before the call returns.
-    unsafe {
-        endCaptureWait(
-            token,
-            text.as_ref().map_or(std::ptr::null(), |text| text.as_ptr()),
-        )
-    };
-}
+    /// The longest interval (ms) between the request times of two consecutive written frames of the recording stopped last.
+    pub fn longest_gap(&self) -> f64 {
+        // SAFETY: the library reads its counts under its own lock.
+        unsafe { (self.longest_gap)() }
+    }
 
-/// The number of planned stills of the recording stopped last without a written frame.
-pub fn missed() -> i32 {
-    // SAFETY: the library reads its counts under its own lock.
-    unsafe { sp_capture_missed() }
-}
-
-/// The number of stills of the recording stopped last requested more than one gap after their planned time.
-pub fn late() -> i32 {
-    // SAFETY: the library reads its counts under its own lock.
-    unsafe { sp_capture_late() }
-}
-
-/// The longest interval (ms) between the request times of two consecutive written frames of the recording stopped last.
-pub fn longest_gap() -> f64 {
-    // SAFETY: the library reads its counts under its own lock.
-    unsafe { sp_capture_longest_gap() }
-}
-
-/// The current time (ms) on the clock of the request and completion times of the stills, CLOCK_MONOTONIC.
-pub fn clock() -> f64 {
-    // SAFETY: the clock reads no state of the library.
-    unsafe { sp_capture_clock() }
+    /// The current time (ms) on the clock of the request and completion times of the stills, CLOCK_MONOTONIC.
+    pub fn clock(&self) -> f64 {
+        // SAFETY: the clock reads no state of the library.
+        unsafe { (self.clock)() }
+    }
 }
 
 /// The done of each list of the delivered notifications that the library has not answered, in the order of the calls: the library
@@ -392,3 +429,7 @@ pub fn layout_trace_stop() -> Result<Vec<LayoutRecord>, String> {
 #[cfg(test)]
 #[path = "capture_layout_test.rs"]
 mod layout_test;
+
+#[cfg(test)]
+#[path = "capture_test.rs"]
+mod tests;

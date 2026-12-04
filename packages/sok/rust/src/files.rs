@@ -59,3 +59,7 @@ pub(crate) fn utf8_path(path: PathBuf) -> Result<PathBuf, String> {
         Err(escaped(path.as_os_str().as_encoded_bytes()))
     }
 }
+
+#[cfg(test)]
+#[path = "files_test.rs"]
+mod tests;

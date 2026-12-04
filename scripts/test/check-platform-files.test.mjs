@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { auditPlatformSelection, auditPlatformSource } from "../check-platform-files.mjs";
+import { auditPlatformFileName, auditPlatformSelection, auditPlatformSource } from "../check-platform-files.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -11,6 +11,20 @@ test("platform audit finds no selectors outside platform directories", { timeout
   const output = `${result.stdout}\n${result.stderr}`;
   assert.equal(result.status, 0, output);
   assert.match(output, /Platform checks passed: \d+ files/);
+});
+
+test("platform audit finds a file name of one operating system outside platform directories", { timeout: 2000 }, () => {
+  for (const path of ["packages/host/go/src/window_darwin.go", "packages/host/go/src/window_linux_test.go",
+    "packages/host/go/tests/process_darwin_arm64.go", "packages/host/go/tests/process_windows_amd64_test.go",
+    "packages/host/rust/src/watch_linux.rs", "packages/native/src/capture_macos.m", "packages/native/include/observe_unix.h",
+    "packages/host/rust/tests/watch_linux_test.rs"]) {
+    assert.deepEqual(auditPlatformFileName(path), [`${path}: operating system file suffix`], path);
+  }
+  for (const path of ["packages/host/go/src/window.go", "packages/host/go/src/window_test.go",
+    "packages/host/go/src/window_amd64.go", "packages/host/go/src/window_amd64_test.go",
+    "packages/host/go/src/linux_test.go", "packages/host/go/src/window_linux.ts"]) {
+    assert.deepEqual(auditPlatformFileName(path), [], path);
+  }
 });
 
 test("platform audit permits direct runtime metadata but rejects all other selectors", { timeout: 2000 }, () => {

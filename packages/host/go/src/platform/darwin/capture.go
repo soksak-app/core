@@ -17,14 +17,15 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
-// Reads and releases the capture error of a call that the caller owns.
+// Reads and releases the capture error of a call that the caller owns. operation is the prefix of the error text, as every
+// recording module writes it.
 func captureCallError(operation string, success bool, nativeError *byte) error {
 	if nativeError != nil {
 		defer native.Free(unsafe.Pointer(nativeError))
-		return fmt.Errorf("capture %s: %s", operation, native.GoString(nativeError))
+		return fmt.Errorf("%s: %s", operation, native.GoString(nativeError))
 	}
 	if !success {
-		return fmt.Errorf("capture %s failed without a native reason", operation)
+		return fmt.Errorf("%s: native failure has no reason", operation)
 	}
 	return nil
 }
@@ -62,13 +63,13 @@ func goHost_capture_answered(context uintptr, result int64, failure *byte) {
 	done(captureAnswer{result: result, failure: native.GoString(failure), failed: failure != nil})
 }
 
-// captureAnswerError is the error of the answer of an open or a still.
+// captureAnswerError is the error of the answer of an open, a start or a still. operation is the prefix of the error text.
 func captureAnswerError(operation string, answer captureAnswer) error {
 	if answer.failed {
-		return fmt.Errorf("capture %s: %s", operation, answer.failure)
+		return fmt.Errorf("%s: %s", operation, answer.failure)
 	}
 	if answer.result == 0 {
-		return fmt.Errorf("capture %s failed without a native reason", operation)
+		return fmt.Errorf("%s: native failure has no reason", operation)
 	}
 	return nil
 }
@@ -77,25 +78,25 @@ func (implementation) CaptureOpen(windowNumber int, display bool) error {
 	answer := awaitCaptureAnswer(func(context uintptr) {
 		diagnosticNative.ScheduleCaptureOpen(int64(windowNumber), bool(display), context)
 	})
-	return captureAnswerError("open", answer)
+	return captureAnswerError("capture open failed", answer)
 }
 
 func (implementation) CaptureStart(directory string, gap, seconds float64, frames int, token uint64) error {
 	if strings.IndexByte(directory, 0) >= 0 {
-		return errors.New("capture start: directory contains NUL")
+		return errors.New("capture start failed: the directory holds a NUL character")
 	}
 	where := native.CString(directory)
 	defer native.Free(unsafe.Pointer(where))
 	answer := awaitCaptureAnswer(func(context uintptr) {
 		diagnosticNative.ScheduleCaptureStart(where, float64(gap), float64(seconds), int32(frames), token, context)
 	})
-	return captureAnswerError("start", answer)
+	return captureAnswerError("capture start failed", answer)
 }
 
 func (implementation) CaptureStop(after float64, token uint64) (int, error) {
 	answer := awaitCaptureAnswer(func(context uintptr) { diagnosticNative.ScheduleCaptureStop(float64(after), token, context) })
 	if answer.failed {
-		return int(answer.result), fmt.Errorf("capture stop: %s", answer.failure)
+		return int(answer.result), fmt.Errorf("capture stop failed: %s", answer.failure)
 	}
 	return int(answer.result), nil
 }
@@ -104,7 +105,7 @@ func (implementation) CaptureStop(after float64, token uint64) (int, error) {
 func (implementation) CaptureHoldNewWindow() error {
 	var nativeError *byte
 	held := bool(diagnosticNative.MainSpCaptureHoldNewWindow(&nativeError))
-	return captureCallError("hold of a new window", held, nativeError)
+	return captureCallError("capture hold of a new window failed", held, nativeError)
 }
 
 // CaptureWaitNewWindow waits until a show was held and returns the window server number of that window.
@@ -206,12 +207,12 @@ func layoutRecords(values []float64, count int) ([]platform.LayoutRecord, error)
 
 func (implementation) CaptureStill(windowNumber int, path string) error {
 	if strings.IndexByte(path, 0) >= 0 {
-		return errors.New("still capture: path contains NUL")
+		return errors.New("still capture failed: the path holds a NUL character")
 	}
 	target := native.CString(path)
 	defer native.Free(unsafe.Pointer(target))
 	answer := awaitCaptureAnswer(func(context uintptr) {
 		diagnosticNative.ScheduleCaptureStill(int64(windowNumber), target, context)
 	})
-	return captureAnswerError("still", answer)
+	return captureAnswerError("still capture failed", answer)
 }

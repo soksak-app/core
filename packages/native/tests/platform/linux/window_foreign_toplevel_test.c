@@ -6,17 +6,24 @@
 // gtk_window_move and gdk_window_resize. The check makes that structure in a top-level window that a client of its own creates,
 // as GPUI creates its window through a connection of its own. Xvfb runs no window manager, so the top-level window is a child of
 // the root window and the stacking order, the position and the input focus are the ones that the library requests.
+#include "capture.h"
+#include "host_api_capture.h"
+#include "host_api_system.h"
 #include "host_api_webview.h"
 #include "host_api_window.h"
+#include "observe.h"
 #include "support/event_wait.h"
 #include "support/foreign_window.h"
 #include "support/main_window.h"
+#include "surface_layout_linux.h"
 #include "window_facts.h"
 #include "window_reveal.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
+#include <cairo.h>
 #include <gdk/gdkx.h>
+#include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -133,6 +140,92 @@ static bool memberIs(JsonObject *object, const char *name, gint64 value) {
     return json_object_has_member(object, name) && json_object_get_int_member(object, name) == value;
 }
 
+// The answer of a presentation wait or a timed wait of the layout transactions.
+typedef struct {
+    bool answered;
+    double time;
+    char *failure;
+} layoutAnswer;
+static void layoutDone(const char *failure, void *context) {
+    layoutAnswer *answer = context;
+    answer->answered = true;
+    answer->failure = g_strdup(failure);
+}
+static void layoutTimed(double time, const char *failure, void *context) {
+    layoutAnswer *answer = context;
+    answer->time = time;
+    layoutDone(failure, context);
+}
+static bool layoutAnswered(void *context) { return ((layoutAnswer *)context)->answered; }
+static void layoutReady(bool allowed, void *context) { layoutDone(allowed ? NULL : "refused", context); }
+
+typedef struct {
+    const char *source;
+    unsigned long long count;
+} countWait;
+static bool counted(void *context) {
+    countWait *wait = context;
+    return sp_observe_count(wait->source) >= wait->count;
+}
+
+// The boolean fact name of the facts of window, whose surfaces view holds; ends the check when the facts are no JSON object.
+static bool factOf(GtkWindow *window, GtkWidget *view, const char *name) {
+    char *text = sp_window_facts(window, view);
+    JsonParser *parser = json_parser_new();
+    if (text == NULL || !json_parser_load_from_data(parser, text, -1, NULL)) {
+        fprintf(stderr, "FAIL: the window facts are no JSON object: %s\n", text ? text : "(null)");
+        exit(1);
+    }
+    sp_facts_free(text);
+    JsonObject *facts = json_node_get_object(json_parser_get_root(parser));
+    bool fact = json_object_get_boolean_member(facts, name);
+    g_object_unref(parser);
+    return fact;
+}
+
+// Sets _NET_WM_STATE of window to the states named in states, as a window manager sets it on a client window that it manages.
+static void setWindowStates(Display *client, Window window, const char *const *states, int count) {
+    Atom atoms[4];
+    for (int at = 0; at < count; at++) atoms[at] = XInternAtom(client, states[at], False);
+    XChangeProperty(client, window, XInternAtom(client, "_NET_WM_STATE", False), XA_ATOM, 32, PropModeReplace,
+                    (unsigned char *)atoms, count);
+    XSync(client, False);
+}
+
+// A still of window number, which the library takes off the main thread.
+typedef struct {
+    long number;
+    const char *path;
+    bool done;
+    char *error;
+    bool written;
+} stillCall;
+static gpointer takeStill(gpointer data) {
+    stillCall *call = data;
+    call->written = sp_capture_still(call->number, call->path, &call->error);
+    call->done = true;
+    eventWake();
+    return NULL;
+}
+static bool stillDone(void *data) { return ((stillCall *)data)->done; }
+
+// The pixel of the PNG image at path at (x, y) as 0xRRGGBB, or -1 when the image cannot be read or is smaller; *width and *height
+// are the size of the image.
+static long imagePixel(const char *path, int x, int y, int *width, int *height) {
+    cairo_surface_t *image = cairo_image_surface_create_from_png(path);
+    *width = cairo_image_surface_get_width(image);
+    *height = cairo_image_surface_get_height(image);
+    long pixel = -1;
+    if (cairo_surface_status(image) == CAIRO_STATUS_SUCCESS && x < cairo_image_surface_get_width(image) &&
+        y < cairo_image_surface_get_height(image)) {
+        cairo_surface_flush(image);
+        const uint8_t *row = cairo_image_surface_get_data(image) + y * cairo_image_surface_get_stride(image);
+        pixel = (long)(*(const uint32_t *)(row + x * 4) & 0xffffff);
+    }
+    cairo_surface_destroy(image);
+    return pixel;
+}
+
 int main(int argc, char **argv) {
     mainWindowStart(&argc, &argv);
 
@@ -211,6 +304,26 @@ int main(int argc, char **argv) {
 
     // The top-level window, which no GtkWindow of the application is, holds the input focus, so GTK reports no active window.
     eventWait("the GTK windows lose the input focus to the top-level window", noneActive, NULL);
+    // The window state is the state of the top-level window: it is the key window of an active application while it holds the
+    // input focus.
+    check(factOf(main.window, box, "key"), "a window whose top-level window holds the input focus is the key window");
+    check(factOf(main.window, box, "active"), "the application whose top-level window holds the input focus is active");
+    check(!factOf(main.window, box, "zoomed"), "a window whose top-level window has no maximized state is not zoomed");
+    const char *const maximized[] = {"_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ"};
+    setWindowStates(framework, top, maximized, 2);
+    check(factOf(main.window, box, "zoomed"), "a window whose top-level window has the maximized state is zoomed");
+    setWindowStates(framework, top, maximized, 1);
+    check(!factOf(main.window, box, "zoomed"), "a window whose top-level window is maximized only vertically is not zoomed");
+    setWindowStates(framework, top, NULL, 0);
+    // The application is really active while the X server focuses its top-level window, so the show of another window of it gives
+    // that window the input focus.
+    check(main_sp_application_active(), "the application whose top-level window holds the input focus is really active");
+    gtk_widget_hide(GTK_WIDGET(other.window));
+    main_sp_window_show((uintptr_t)other.window);
+    XSync(display(), False);
+    XGetInputFocus(display(), &focus, &revert);
+    check(focus == xid(other.window),
+          "the show of a window of an application whose top-level window holds the input focus gives it the input focus");
 
     // Another application takes the input focus, and the other window of the application lies in front of the top-level window.
     gtk_window_present(other.window);
@@ -242,6 +355,66 @@ int main(int argc, char **argv) {
     check(requestedOpacity(top) == -1, "the revealed top-level window asks for no opacity, which is opaque");
     check(requestedOpacity(xid(main.window)) == -1, "the revealed container asks for no opacity");
     mainWindowWaitPixel(main.window, 100, 100, 0x00ff00, "the container of the revealed window shows its page");
+
+    // GDK gives the foreign GdkWindow of the container no frame clock, so the presentation waits of the layout transactions and the
+    // still of the window wait for the paints of the frame clock that paints the main web view.
+    layoutAnswer presented = {0};
+    sp_surface_layout_after_presentation(main.webview, layoutDone, &presented);
+    eventWait("the presentation wait of the main web view in a foreign top-level window", layoutAnswered, &presented);
+    check(presented.failure == NULL, "the presentation wait of the main web view in a foreign top-level window ends at its paint");
+    if (presented.failure) fprintf(stderr, "presentation failure: %s\n", presented.failure);
+    g_free(presented.failure);
+    unsigned long long settledFrames = sp_observe_count("surface_layout.settled_frame");
+    layoutAnswer settled = {0};
+    sp_surface_layout_after_settled(main.window, sp_surface_layout_main_presentation(main.webview), layoutTimed, &settled);
+    eventWait("the settled wait of a window in a foreign top-level window", layoutAnswered, &settled);
+    check(settled.failure == NULL && sp_observe_count("surface_layout.settled_frame") == settledFrames + 1,
+          "the settled wait of a window in a foreign top-level window ends at the paint of the next frame");
+    g_free(settled.failure);
+    layoutAnswer refreshed = {0};
+    sp_surface_layout_after_refresh(main.window, layoutTimed, &refreshed);
+    eventWait("the refresh wait of a window in a foreign top-level window", layoutAnswered, &refreshed);
+    check(refreshed.failure == NULL && refreshed.time > 0, "the refresh wait of a window in a foreign top-level window ends at a frame");
+    if (refreshed.failure) fprintf(stderr, "refresh failure: %s\n", refreshed.failure);
+    g_free(refreshed.failure);
+    surfaceLayoutTraceStart();
+    layoutAnswer begun = {0};
+    sp_surface_layout_begin(main.window, 70, layoutReady, &begun);
+    eventWait("the traced transaction of a window in a foreign top-level window starts", layoutAnswered, &begun);
+    size_t tracePaints = sp_surface_layout_trace_paints();
+    unsigned long long tracePainted = sp_observe_count("surface_layout.trace_paint");
+    check(begun.failure == NULL && surfaceLayoutCommit(main.window, 70), "the traced transaction of a window in a foreign top-level window commits");
+    bool traceWaits = sp_surface_layout_trace_paints() == tracePaints + 1;
+    check(traceWaits, "the traced commit of a window in a foreign top-level window waits for the paint that shows it");
+    if (traceWaits) {
+        countWait painted = {"surface_layout.trace_paint", tracePainted + 1};
+        eventWait("the paint that shows the traced commit of a window in a foreign top-level window", counted, &painted);
+    }
+    double records[SURFACE_LAYOUT_TRACE_STAGES];
+    check(surfaceLayoutTraceStop(records, 1) == 1 && records[0] == 70 && records[8] > 0 && records[9] > 0,
+          "the trace of a window in a foreign top-level window records the paint that shows its commit");
+    char *folder = g_dir_make_tmp("window-foreign-toplevel-XXXXXX", NULL);
+    char *path = g_build_filename(folder, "still.png", NULL);
+    long numbers[2] = {0};
+    check(windowNumbers((uintptr_t)main.window, numbers, 2) == 1 && numbers[0] == (long)top,
+          "the window number of a window in a foreign top-level window is the top-level window");
+    stillCall still = {numbers[0], path, false, NULL, false};
+    GThread *stillThread = g_thread_new("still", takeStill, &still);
+    eventWait("the still of a window in a foreign top-level window", stillDone, &still);
+    g_thread_join(stillThread);
+    check(still.written, "the still of a window in a foreign top-level window is written");
+    if (!still.written) fprintf(stderr, "still error: %s\n", still.error ? still.error : "(none)");
+    free(still.error);
+    int width = 0, height = 0;
+    check(imagePixel(path, MAIN_X + 100, MAIN_Y + 100, &width, &height) == 0x00ff00,
+          "the still of a window in a foreign top-level window shows its page");
+    check(width == TOP_WIDTH && height == TOP_HEIGHT, "the still of a window in a foreign top-level window is the top-level window");
+    check(imagePixel(path, SIDE_X + 100, MAIN_Y + 100, &width, &height) == 0x0000ff,
+          "the still of a window in a foreign top-level window shows the other container of the top-level window");
+    g_remove(path);
+    g_rmdir(folder);
+    g_free(path);
+    g_free(folder);
 
     // The facts of the window are those of the top-level window.
     char *text = sp_window_facts(main.window, gtk_bin_get_child(GTK_BIN(main.window)));

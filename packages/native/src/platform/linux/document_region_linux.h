@@ -1,6 +1,7 @@
 // The parts of a document region on Linux that its files share (document_region.c, document_scheme.c, document_blur.c,
-// document_page.c, document_binary.c). The functions of document_view.h are the interface of the regions; this header holds
-// their record and the functions between the files. Every function runs on the thread that runs the default GLib main context.
+// document_page.c, document_binary.c, document_capture.c). The functions of document_view.h are the interface of the regions;
+// this header holds their record and the functions between the files. Every function runs on the thread that runs the default
+// GLib main context.
 #pragma once
 
 #include <gtk/gtk.h>
@@ -34,6 +35,9 @@ typedef struct {
     // Whether the document is a view (docs/spec/native-surfaces.md#view-surfaces), whether it shares the WebContent process of the
     // views of its plugin, and whether its first document committed, which it keeps.
     bool isView, sharesProcess, viewCommitted;
+    // Whether the page code of the current document of a view has sent a channel message other than view.ready, which tells that its
+    // module graph no longer waits for a load (docs/spec/native-surfaces.md#view-surfaces).
+    bool pageCodeStarted;
     // The path of the page that the view loaded last, which receives the view import map, or NULL.
     char *viewPage;
     // The outcome of each request of the current view page and of the files that it requested, by address, or NULL before the first
@@ -90,6 +94,12 @@ typedef struct {
     // (document_binary.c).
     GHashTable *binaries;
     gsize binaryTotal;
+    // The captures of the region in the order of their requests: the first one runs, and the others wait for it, or NULL before the
+    // first capture (document_capture.c). Each capture holds a reference of the web view, so the queue is empty when the record is
+    // released.
+    GQueue *captures;
+    // The draw handler of the viewport marker, or 0 while the marker is off (document_viewport_marker.c).
+    gulong viewportMarker;
 } sp_document_region;
 
 // The record of the open region handle, or NULL with an error record that names the operation for a handle of no open region.

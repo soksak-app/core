@@ -10,7 +10,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { processRuns } from "@soksak/window-check/process-group.mjs";
-import { releasePlatform } from "../platform/platform.js";
+import { currentSystem, releasePlatform } from "../platform/platform.js";
 import { FIXTURES, STEP_TIMEOUT_MS, listedManifests, pluginManifest, WRONG_SHA256, buildFixtureRegistry, fixturePluginIds, fixtureRegistry, fixtureSources, main, nextPatch, npmSidecarRelease, pluginEntry,
   readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, withRevoked, withWrongHash } from "../fixture-registry.mjs";
 import { startGithubStub } from "@soksak/kit/github-stub";
@@ -115,6 +115,30 @@ test("the build script of each Go fixture sidecar outside go.work builds the exe
     assert.equal(run.status, 0, `${relative(FIXTURES, dir)}: the build script failed: ${run.stderr.trim()}`);
     const { executable } = JSON.parse(readFileSync(join(dir, "sidecar.json"), "utf8"));
     assert.ok(existsSync(join(dir, executable)), `${relative(FIXTURES, dir)}: the build made no ${executable}`);
+  }
+});
+
+// cargo writes the executable into the target folder that CARGO_TARGET_DIR or the cargo configuration names, and only without them
+// into target/ of the workspace, so the build script of a Rust fixture sidecar copies it from the folder that cargo metadata reports.
+test("the build script of each Rust fixture sidecar of this system copies the executable from the target folder that cargo reports", { timeout: 600000 }, (t) => {
+  // The os field of package.json takes the values of process.platform, which currentSystem returns.
+  const system = currentSystem();
+  const rustSidecars = fixtureSources().sidecars.filter((dir) => existsSync(join(dir, "Cargo.toml"))
+    && JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).os.includes(system));
+  assert.ok(rustSidecars.length > 0, `e2e/fixtures/sidecars holds no Rust sidecar for ${system}`);
+  // A run that declares its target folder builds there; any other run builds in a disposable folder outside every fixture folder.
+  let targetDir = process.env.CARGO_TARGET_DIR;
+  if (!targetDir) {
+    targetDir = mkdtempSync(join(tmpdir(), "fixture-sidecar-target-"));
+    t.after(() => rmSync(targetDir, { recursive: true, force: true }));
+  }
+  for (const dir of rustSidecars) {
+    const { executable } = JSON.parse(readFileSync(join(dir, "sidecar.json"), "utf8"));
+    rmSync(join(dir, executable), { force: true });
+    const run = spawnSync("pnpm", ["--dir", dir, "run", "build"], { encoding: "utf8", env: { ...process.env, CARGO_TARGET_DIR: targetDir } });
+    assert.equal(run.status, 0, `${relative(FIXTURES, dir)}: the build script failed: ${run.stderr.trim()}`);
+    const built = join(targetDir, "release", basename(executable));
+    assert.ok(readFileSync(join(dir, executable)).equals(readFileSync(built)), `${relative(FIXTURES, dir)}: ${executable} differs from ${built}`);
   }
 });
 

@@ -29,10 +29,15 @@ func memoryPressureReported(level *byte, seq uint64) {
 }
 
 // OnMemoryPressure starts the source of the process; report runs on the main thread with each report. The function is set
-// before the start, because the library reports on the main thread, and a refused start removes it.
+// before the start, because the library reports on the main thread, and a refused start removes it. The library keeps one
+// source for the process: a start while it runs is answered by the refusal of the library, as on macOS, and the running source
+// keeps its function.
 func (implementation) OnMemoryPressure(report func(level string, seq uint64)) error {
 	if memoryPressureReport != nil {
-		return errors.New("the memory pressure source is already started")
+		if startMemoryPressure() {
+			return errors.New("the memory pressure library started a second source")
+		}
+		return errors.New("failed to start the memory pressure source")
 	}
 	memoryPressureReport = report
 	if !startMemoryPressure() {

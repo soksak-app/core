@@ -330,6 +330,42 @@ pub fn a_frame_line_brings_its_transfer_image() -> Result<(), String> {
     Ok(())
 }
 
+/// A receive that recvmsg fails gives no byte and an error that names the receive of the service. The supplier closes the
+/// connection while bytes of the host wait unread in its socket, so the kernel resets the connection and recvmsg fails with
+/// ECONNRESET (unix(7)).
+pub fn a_failed_receive_of_the_service_is_an_error_that_names_the_receive() -> Result<(), String> {
+    use std::io::Write;
+    let platform = soksak_host::platform::current()?;
+    let folder = soksak_host_test_support::folder::Folder::new();
+    let address = folder.path().join("service.sock");
+    let listener =
+        std::os::unix::net::UnixListener::bind(&address).map_err(|error| error.to_string())?;
+    let mut stream = platform.connect_service(&address.to_string_lossy())?;
+    let (supplier, _) = listener.accept().map_err(|error| error.to_string())?;
+    stream
+        .write_all(b"{\"unread\":true}\n")
+        .map_err(|error| error.to_string())?;
+    drop(supplier);
+    let mut buffer = [0u8; 1024];
+    match stream.receive(&mut buffer) {
+        Err(error)
+            if error.kind() == std::io::ErrorKind::ConnectionReset
+                && error
+                    .to_string()
+                    .starts_with("cannot receive from the service: ") =>
+        {
+            Ok(())
+        }
+        Err(error) => Err(format!(
+            "the failed receive gave the error {error} of kind {:?}, want a reset that names the receive of the service",
+            error.kind()
+        )),
+        Ok((read, image)) => Err(format!(
+            "the receive gave {read} bytes and the transfer image {image:?}, want a failure"
+        )),
+    }
+}
+
 /// A memfd token presents the transfer image of its line, whose descriptor the decision holds, and a memfd token without a
 /// transfer image is answered `notFound`; an IOSurface token is answered `unsupported` on Linux
 /// (docs/spec/native-surfaces.md#image-frames-on-linux).

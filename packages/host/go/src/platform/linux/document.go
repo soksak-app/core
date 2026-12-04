@@ -4,8 +4,7 @@ package linux
 
 // The document regions and the views of the surfaces, the core root and the view import map of the native view handler
 // (host_api_document.h). The library runs each operation on the main thread and answers through the callbacks of
-// callback_handlers.go with the handle that the call took. The capture of a region, the covered drawing and the viewport marker are
-// not implemented on Linux (unsupported.go).
+// callback_handlers.go with the handle that the call took.
 
 import (
 	"encoding/json"
@@ -34,6 +33,7 @@ var (
 	documentAddScript              func(document unsafe.Pointer, source string)
 	documentQuery                  func(document unsafe.Pointer, context uintptr)
 	documentBoxes                  func(document unsafe.Pointer, selector, properties string, context uintptr)
+	documentCapture                func(document unsafe.Pointer, options, path string, context uintptr)
 	documentBinaryTake             func(document unsafe.Pointer, id string, bytes *unsafe.Pointer, length *uintptr) *byte
 	documentBinaryPut              func(document unsafe.Pointer, bytes *byte, length uintptr, contentType string, id *byte) *byte
 	mainSpDocumentLoad             func(document unsafe.Pointer, url string) bool
@@ -65,6 +65,7 @@ func init() {
 	bind("documentAddScript", &documentAddScript)
 	bind("documentQuery", &documentQuery)
 	bind("documentBoxes", &documentBoxes)
+	bind("documentCapture", &documentCapture)
 	bind("documentBinaryTake", &documentBinaryTake)
 	bind("documentBinaryPut", &documentBinaryPut)
 	bind("main_sp_document_load", &mainSpDocumentLoad)
@@ -154,8 +155,8 @@ func viewResponsiveness(context uintptr, responsive bool) {
 	receive(responsive)
 }
 
-// documentReplied is the callback document_queried and document_boxed: it gives the one reply of a call to its receiver and
-// deletes the handle of the call.
+// documentReplied is the callback document_queried, document_boxed and document_captured: it gives the one reply of a call to its
+// receiver and deletes the handle of the call.
 func documentReplied(context uintptr, text *byte) {
 	handle := handles.Handle(context)
 	reply := handle.Value().(func(string))
@@ -361,6 +362,19 @@ func (implementation) BoxDocument(document unsafe.Pointer, selector, properties 
 		}
 	}
 	documentBoxes(document, selector, properties, uintptr(handles.NewHandle(reply)))
+}
+
+// CaptureDocument writes the capture of the region as a PNG file at path, with options the JSON object of the capture options;
+// reply receives the JSON reply of native once, as {path}, {frames, count} or {error}. A text that a C text cannot carry is
+// refused with its error, and the native layer receives no call.
+func (implementation) CaptureDocument(document unsafe.Pointer, options, path string, reply func(value string)) error {
+	for _, text := range []struct{ what, value string }{{"the capture options", options}, {"the capture path", path}} {
+		if err := withoutNul(text.what, text.value); err != nil {
+			return err
+		}
+	}
+	documentCapture(document, options, path, uintptr(handles.NewHandle(reply)))
+	return nil
 }
 
 // DocumentInteractionState returns the session state of the region as base64, empty when the region has loaded nothing; ok is

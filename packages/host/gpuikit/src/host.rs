@@ -304,8 +304,9 @@ pub fn run(frontend: Arc<dyn Assets>) {
                 Setup {
                     frontend,
                     installed_directory,
-                    // The Apple event handler of register_deep_links receives the link that launched the application
-                    // and every link that arrives while it runs.
+                    // On macOS the Apple event handler of register_deep_links receives the link that launched the
+                    // application and every link that arrives while it runs; on Linux the installation of the Dock menu in
+                    // the setup receives them (docs/spec/hosts.md#linux-deep-links).
                     deep_links: Box::new(|_host| {}),
                 },
             ),

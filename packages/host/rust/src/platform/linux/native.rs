@@ -125,3 +125,7 @@ extern "C" fn run_on_main(task: Task, context: *mut c_void) {
         std::process::abort();
     }
 }
+
+#[cfg(test)]
+#[path = "native_test.rs"]
+mod native_test;

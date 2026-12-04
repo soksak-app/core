@@ -69,24 +69,30 @@ fn script(project: &Path, relative: &str, body: &str) {
 /// A program that starts a child in the background, writes the identifier of the child to its first argument and waits.
 const HOLDING_BODY: &str = "sleep 60 & echo $! > \"$1\"\nwait";
 
+/// Starts a run of the holding program and waits until the program writes the identifier of its child to marker. It fails the
+/// test with the answer of the run when the run ends before that, and fails it when the program has not written the identifier
+/// within 10 seconds, so a run that fails before its start ends the test at once.
 fn start_holding(
     runs: &Arc<ProgramRuns>,
     project: &Path,
     id: u64,
     marker: &Path,
-) -> JoinHandle<Result<Finished, String>> {
+) -> (JoinHandle<Result<Finished, String>>, u32) {
     let runs = Arc::clone(runs);
     let request = request(id, "run", &[marker.to_str().unwrap()], project);
-    std::thread::spawn(move || runs.run(request))
-}
-
-fn wait_for_child(marker: &Path) -> u32 {
+    let handle = std::thread::spawn(move || runs.run(request));
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         if let Ok(text) = std::fs::read_to_string(marker)
             && let Some(pid) = text.strip_suffix('\n')
         {
-            return pid.parse().unwrap();
+            return (handle, pid.parse().unwrap());
+        }
+        if handle.is_finished() {
+            panic!(
+                "the run ended before its start: {:?}",
+                handle.join().unwrap()
+            );
         }
         assert!(
             Instant::now() < deadline,
@@ -463,11 +469,8 @@ fn the_fifth_open_run_of_a_surface_is_refused_and_the_first_four_continue() {
     let handles: Vec<_> = markers
         .iter()
         .enumerate()
-        .map(|(index, marker)| start_holding(&runs, project.path(), index as u64 + 1, marker))
+        .map(|(index, marker)| start_holding(&runs, project.path(), index as u64 + 1, marker).0)
         .collect();
-    for marker in &markers {
-        wait_for_child(marker);
-    }
     let fifth = runs
         .run(request(
             5,
@@ -503,8 +506,7 @@ fn a_view_call_identifier_that_names_an_open_run_is_refused() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("marker-open");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    wait_for_child(&marker);
+    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
     let again = runs
         .run(request(
             1,
@@ -529,8 +531,7 @@ fn a_cancel_sends_the_kill_to_the_group_and_sends_no_reply() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    let child = wait_for_child(&marker);
+    let (handle, child) = start_holding(&runs, project.path(), 1, &marker);
     runs.cancel(SURFACE, 1);
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::Cancelled));
@@ -546,8 +547,7 @@ fn the_end_of_the_view_ends_its_open_runs_with_process_ended() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    let child = wait_for_child(&marker);
+    let (handle, child) = start_holding(&runs, project.path(), 1, &marker);
     runs.end_view(SURFACE);
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::ProcessEnded));
@@ -562,8 +562,7 @@ fn the_close_of_a_surface_ends_its_open_runs_with_surface_closed() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    wait_for_child(&marker);
+    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
     runs.end_surface(SURFACE);
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::SurfaceClosed));
@@ -585,8 +584,7 @@ fn the_end_of_a_window_ends_its_open_runs_with_window_closed() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    wait_for_child(&marker);
+    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
     runs.end_window();
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::WindowClosed));
@@ -639,8 +637,7 @@ fn a_placement_that_leaves_out_a_surface_ends_its_open_runs() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    wait_for_child(&marker);
+    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
     runs.retain(&["another-surface"]);
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::SurfaceClosed));
@@ -697,8 +694,7 @@ fn a_repeated_cancel_ends_the_run_once_and_a_cancel_of_another_id_changes_nothin
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    wait_for_child(&marker);
+    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
     runs.cancel(SURFACE, 2);
     runs.cancel(SURFACE, 1);
     runs.cancel(SURFACE, 1);

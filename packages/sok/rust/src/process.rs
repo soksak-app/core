@@ -121,3 +121,7 @@ fn run_wait(
 fn decimal_digits(value: &str) -> bool {
     !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit())
 }
+
+#[cfg(test)]
+#[path = "process_test.rs"]
+mod tests;

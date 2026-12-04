@@ -14,9 +14,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "application_log.h"
+#include "process_exit.h"
+#include "surface_layout_linux.h"
 #include "webview_geometry.h"
+#include "webview_input.h"
+#include "webview_paint.h"
+#include "window_keyboard.h"
 
 // The script world of the host in a document.
 const char *const sp_document_world = "soksak-document";
@@ -39,6 +45,10 @@ static GHashTable *openRegions;
 // One web context per store directory, by the canonical directory. Two contexts of one directory would write the same files
 // separately, so the documents of one directory share one context. A store stays until sp_document_store_close ends it.
 static GHashTable *stores;
+
+// The stores that sp_document_store_close is ending, by the canonical directory: the end of each (storeEnd). A store that is ending
+// creates no document and refuses a second end.
+static GHashTable *endingStores;
 
 // The cause of the last failed creation, and the cause that the next creation fails with (sp_document_fail_creation_for_test).
 static char *creationFailure;
@@ -86,6 +96,9 @@ static char *canonicalDirectory(const char *path) {
     return key;
 }
 
+// The cookie database of the store of directory, a canonical directory.
+static char *cookieDatabase(const char *directory) { return g_build_filename(directory, "cookies.sqlite", NULL); }
+
 // The web context of the store directory, made with its website data manager at the first use. The data manager keeps the site
 // data, local storage and the databases in the directory and its caches in the folder cache inside it, and the cookie manager
 // keeps the cookies in cookies.sqlite of the directory, because WebKitGTK keeps cookies in memory unless a file is set.
@@ -93,6 +106,11 @@ static WebKitWebContext *storeContext(const char *path) {
     char *directory = canonicalDirectory(path);
     if (!directory) {
         setCreationFailure(g_strdup_printf("the data store directory %s is not an absolute path with an existing parent", path));
+        return NULL;
+    }
+    if (endingStores && g_hash_table_contains(endingStores, directory)) {
+        setCreationFailure(g_strdup_printf("the data store of the directory %s is ending", directory));
+        g_free(directory);
         return NULL;
     }
     if (!stores) stores = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_object_unref);
@@ -111,7 +129,7 @@ static WebKitWebContext *storeContext(const char *path) {
         webkit_website_data_manager_new("base-data-directory", directory, "base-cache-directory", cache, NULL);
     g_free(cache);
     context = webkit_web_context_new_with_website_data_manager(manager);
-    char *cookies = g_build_filename(directory, "cookies.sqlite", NULL);
+    char *cookies = cookieDatabase(directory);
     webkit_cookie_manager_set_persistent_storage(webkit_website_data_manager_get_cookie_manager(manager), cookies,
         WEBKIT_COOKIE_PERSISTENT_STORAGE_SQLITE);
     g_free(cookies);
@@ -143,8 +161,12 @@ static gboolean deliverReport(gpointer data) {
     return G_SOURCE_REMOVE;
 }
 
-// Combines the changes of one turn of the main context into one report.
+static void endHeldCloses(void);
+
+// Combines the changes of one turn of the main context into one report. Every change of the load state of a document is reported,
+// so the report also ends the held closes that no load holds any more.
 void sp_document_report(sp_document_region *region) {
+    endHeldCloses();
     if (region->closed || region->report) return;
     region->report = g_idle_add(deliverReport, region);
 }
@@ -272,6 +294,7 @@ static void loadChanged(WebKitWebView *view, WebKitLoadEvent event, gpointer dat
         g_free(region->committed);
         region->committed = g_strdup(webkit_web_view_get_uri(region->view));
         if (region->isView) region->viewCommitted = true;
+        region->pageCodeStarted = false;
         sp_document_committed(region);
         break;
     case WEBKIT_LOAD_FINISHED:
@@ -407,10 +430,11 @@ static void viewMessaged(WebKitUserContentManager *manager, WebKitJavascriptResu
     (void)manager;
     sp_document_region *region = data;
     JSCValue *value = webkit_javascript_result_get_js_value(result);
+    char *eventText = NULL;
     if (jsc_value_is_object(value)) {
         JSCValue *event = jsc_value_object_get_property(value, "event");
         JSCValue *reason = jsc_value_object_get_property(value, "reason");
-        char *eventText = jsc_value_is_string(event) ? jsc_value_to_string(event) : NULL;
+        eventText = jsc_value_is_string(event) ? jsc_value_to_string(event) : NULL;
         char *reasonText = jsc_value_is_string(reason) ? jsc_value_to_string(reason) : NULL;
         if (g_strcmp0(eventText, "view.error") == 0 && reasonText && g_str_has_suffix(reasonText, " failed to load")) {
             char *requests = sp_document_describe_outcomes(region);
@@ -419,11 +443,17 @@ static void viewMessaged(WebKitUserContentManager *manager, WebKitJavascriptResu
             g_free(text);
             g_free(requests);
         }
-        g_free(eventText);
         g_free(reasonText);
         g_object_unref(event);
         g_object_unref(reason);
     }
+    // The channel script sends view.ready before the page code runs, so the first other message tells that the code of the page
+    // runs and its module graph no longer waits for a load of another page of its process.
+    if (!region->pageCodeStarted && g_strcmp0(eventText, "view.ready") != 0) {
+        region->pageCodeStarted = true;
+        endHeldCloses();
+    }
+    g_free(eventText);
     char *json = jsc_value_to_json(value, 0);
     JSCContext *context = jsc_value_get_context(value);
     if (jsc_context_get_exception(context)) jsc_context_clear_exception(context);
@@ -480,13 +510,11 @@ static WebKitWebView *sharingView(const char *plugin, WebKitWebContext *web) {
     return found;
 }
 
-// The web view of a document is destroyed, by the close of the document or by the end of its surface host, which destroys the web
-// views that it holds: the document leaves the open documents, reports nothing after it, stops its load and releases its binary
-// ids, so no record of an open document keeps a web view that ended.
-static void documentDestroyed(GtkWidget *widget, gpointer data) {
-    sp_document_region *region = data;
+// Ends the document of a region: it leaves the open documents, reports nothing after it, receives no message of its page and no
+// signal of its web view, and releases its binary ids, so no record of an open document keeps a web view that ended.
+static void endDocument(sp_document_region *region) {
     region->closed = true;
-    g_hash_table_remove(openRegions, widget);
+    g_hash_table_remove(openRegions, region->view);
     if (region->report) g_source_remove(region->report);
     region->report = 0;
     g_signal_handler_disconnect(region->plane, region->planeWidth);
@@ -494,8 +522,69 @@ static void documentDestroyed(GtkWidget *widget, gpointer data) {
     g_signal_handlers_disconnect_by_data(region->manager, region);
     g_signal_handlers_disconnect_by_data(webkit_web_view_get_back_forward_list(region->view), region);
     g_signal_handlers_disconnect_by_data(region->view, region);
-    webkit_web_view_stop_loading(region->view);
     sp_document_binary_release(region);
+}
+
+// The closed views whose page stays until no view that shares their WebContent process loads (sp_document_close). The array holds a
+// reference to each web view, which is out of its surface host.
+static GPtrArray *heldCloses;
+
+// Whether an open view that shares the WebContent process of the closing view loads its page. Views share a process when both were
+// created with sharesProcess for the same plugin and web context (sharingView).
+static bool loadsBesideClosing(sp_document_region *closing) {
+    if (!closing->sharesProcess || !openRegions) return false; // silent: a view with its own process gives no other view its loads
+    GHashTableIter iterator;
+    gpointer key;
+    g_hash_table_iter_init(&iterator, openRegions);
+    while (g_hash_table_iter_next(&iterator, &key, NULL)) {
+        sp_document_region *open = sp_document_region_of_view(key);
+        if (!open || open == closing || !open->isView || !open->sharesProcess || strcmp(open->plugin, closing->plugin) != 0 ||
+            webkit_web_view_get_context(key) != webkit_web_view_get_context(closing->view))
+            continue;
+        // WebKit ends the load of a page while its module graph still waits for a module load that another page of the process
+        // runs, so a page whose code has not started counts as a page that loads.
+        if (webkit_web_view_is_loading(key) || open->requested || !open->pageCodeStarted) return true;
+    }
+    return false; // silent: no view of the process loads, so the close stops the view at once
+}
+
+static void writeHeldClose(sp_document_region *region, const char *what) {
+    const char *address = webkit_web_view_get_uri(region->view);
+    char *text = g_strdup_printf("%s page %s: %s", region->plugin, address ? address : "(no page)", what);
+    sp_log_info("document view", text);
+    g_free(text);
+}
+
+// Ends the held closes whose process has no view that loads: each page stops and its web view is destroyed and released. The change
+// of the load state of a view, the first message of its page code and the close of a view call it, because each can end the loads
+// of a process.
+static void endHeldCloses(void) {
+    if (!heldCloses) return;
+    for (guint at = 0; at < heldCloses->len;) {
+        WebKitWebView *view = g_ptr_array_index(heldCloses, at);
+        sp_document_region *region = g_object_get_data(G_OBJECT(view), regionKey);
+        if (loadsBesideClosing(region)) {
+            at++;
+            continue;
+        }
+        writeHeldClose(region, "the held close ends");
+        g_ptr_array_remove_index(heldCloses, at);
+        webkit_web_view_stop_loading(view);
+        gtk_widget_destroy(GTK_WIDGET(view));
+        g_object_unref(view);
+    }
+}
+
+int sp_document_held_closes_for_test(void) { return heldCloses ? (int)heldCloses->len : 0; }
+
+// The web view of a document is destroyed, by the close of the document or by the end of its surface host, which destroys the web
+// views that it holds: the document ends and stops its load, and the held closes that waited for a load of it are judged again.
+static void documentDestroyed(GtkWidget *widget, gpointer data) {
+    (void)widget;
+    sp_document_region *region = data;
+    endDocument(region);
+    webkit_web_view_stop_loading(region->view);
+    endHeldCloses();
 }
 
 void *sp_document_create(void *surface, const char *directory, const char *folder, const char *plugin, const char *label,
@@ -534,6 +623,15 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
         ? g_object_new(WEBKIT_TYPE_WEB_VIEW, "related-view", related, "user-content-manager", manager, NULL)
         : g_object_new(WEBKIT_TYPE_WEB_VIEW, "web-context", web, "user-content-manager", manager, NULL);
     g_object_unref(manager);
+    // The page of a document does not give its web view the keyboard of the window, as on macOS: a press of a person and a move of
+    // the library do (docs/spec/native-surfaces.md#document-regions).
+    char *pageFocus = NULL;
+    if (!sp_webview_ignore_page_focus(view, &pageFocus)) {
+        char *cause = g_strdup_printf("the page focus of the document stays allowed: %s", pageFocus);
+        free(pageFocus);
+        g_object_unref(g_object_ref_sink(view));
+        return creationFails(cause);
+    }
     sp_document_region *region = g_new0(sp_document_region, 1);
     region->view = view;
     region->manager = manager;
@@ -580,6 +678,8 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
     region->planeWidth = g_signal_connect(plane, "notify::width-request", G_CALLBACK(planeResized), region);
     region->planeHeight = g_signal_connect(plane, "notify::height-request", G_CALLBACK(planeResized), region);
     sp_document_blur_install(region);
+    // The blur draws the full web view first when it applies; otherwise a region drawn again shows the page in its place.
+    sp_webview_paint_install(view);
 
     // The region is hidden until the page places it as shown. A view draws the declared overlays of its composition in its own
     // document, so it stands in its surface host below the native plane, which the overlay mask cuts.
@@ -732,11 +832,29 @@ void sp_document_close(void *document) {
     GtkWidget *top = gtk_widget_get_toplevel(view);
     GtkWidget *focus = GTK_IS_WINDOW(top) ? gtk_window_get_focus(GTK_WINDOW(top)) : NULL;
     bool holdsKeyboard = focus && (focus == view || gtk_widget_is_ancestor(focus, view));
-    // The plane, or the surface host of a view, holds the only reference to the web view, so its removal releases the view and its
-    // record; its destroy ends the document (documentDestroyed).
-    gtk_widget_destroy(view);
-    // The keyboard of a document that closes goes on inside its surface, which stays open, as that of an image region that closes.
-    if (holdsKeyboard) sp_surface_give_keyboard(surface, false);
+    // A view out of its window never presents and receives no input, so its close ends its layout joins and its input waits in this
+    // turn, also when its page stays.
+    sp_surface_layout_view_closed(region->view);
+    webviewInputClosed(region->view);
+    if (region->isView && loadsBesideClosing(region)) {
+        // WebKit gives a page that loads a resource the load of the same address that another page of its WebContent process runs
+        // (CachedResourceLoader::determineRevalidationPolicy uses a resource that is still loading), and the stop of the page that
+        // runs that load fails the load for both pages. The destroy of a web view closes its page, so this view ends its document and
+        // leaves its surface host but keeps its web view until no view that shares its process loads
+        // (docs/spec/native-surfaces.md#view-surfaces).
+        endDocument(region);
+        if (!heldCloses) heldCloses = g_ptr_array_new();
+        g_ptr_array_add(heldCloses, g_object_ref(region->view));
+        gtk_container_remove(GTK_CONTAINER(region->parent), view);
+        writeHeldClose(region, "the close waits for the loads of the views of its process");
+    } else {
+        // The plane, or the surface host of a view, holds the only reference to the web view, so its removal releases the view and
+        // its record; its destroy ends the document (documentDestroyed).
+        gtk_widget_destroy(view);
+    }
+    // The keyboard of a document that closes goes on inside its surface, which stays open, as that of an image region that closes,
+    // after the release of an open left press.
+    if (holdsKeyboard) sp_window_focus_surface_after_close(surface);
 }
 
 void sp_document_region_free(gpointer data) {
@@ -750,6 +868,7 @@ void sp_document_region_free(gpointer data) {
     if (region->outcomes) g_hash_table_unref(region->outcomes);
     sp_document_page_free(region);
     sp_document_binary_release(region);
+    if (region->captures) g_queue_free(region->captures);
     g_free(region);
 }
 
@@ -788,8 +907,120 @@ void sp_document_add_user_script(void *document, const char *source) {
     webkit_user_script_unref(script);
 }
 
+// The end of one data store: the canonical directory, the receiver of the end, and the WebKit network process that it waits for.
+typedef struct {
+    char *directory;
+    sp_document_store_closed closed;
+    void *context;
+    pid_t network;
+} storeEnd;
+
+// Removes the end from the ending stores, reports error or the end to its receiver and releases the end.
+static void finishStoreEnd(storeEnd *end, const char *error) {
+    g_hash_table_remove(endingStores, end->directory);
+    end->closed(end->context, error);
+    g_free(end->directory);
+    g_free(end);
+}
+
+static void networkProcessExited(void *context, bool exited) {
+    storeEnd *end = context;
+    if (exited) {
+        finishStoreEnd(end, NULL);
+        return;
+    }
+    char *text = g_strdup_printf("the exit of the WebKit network process %d of the store is not observed", (int)end->network);
+    finishStoreEnd(end, text);
+    g_free(text);
+}
+
+// The child process of this process that holds the file path open, or 0 when none does; error receives the cause when the process
+// table of the kernel cannot be read. A child that ends while its descriptors are listed holds nothing.
+static pid_t childHolding(const char *path, char **error) {
+    GError *failure = NULL;
+    GDir *processes = g_dir_open("/proc", 0, &failure);
+    if (!processes) {
+        *error = g_strdup_printf("the process table /proc is not read: %s", failure->message);
+        g_error_free(failure);
+        return 0;
+    }
+    pid_t self = getpid(), holder = 0;
+    for (const char *name; !holder && (name = g_dir_read_name(processes));) {
+        if (!g_ascii_isdigit(name[0])) continue;
+        char *statPath = g_build_filename("/proc", name, "stat", NULL);
+        char *stat = NULL;
+        bool child = false;
+        if (g_file_get_contents(statPath, &stat, NULL, NULL)) {
+            // The name of the command stands in parentheses and can hold any character, so the fields start after the last one.
+            const char *fields = strrchr(stat, ')');
+            int parent = 0;
+            child = fields && sscanf(fields + 1, " %*c %d", &parent) == 1 && parent == self;
+        }
+        g_free(stat);
+        g_free(statPath);
+        if (!child) continue;
+        char *descriptorPath = g_build_filename("/proc", name, "fd", NULL);
+        GDir *descriptors = g_dir_open(descriptorPath, 0, NULL);
+        for (const char *descriptor; descriptors && !holder && (descriptor = g_dir_read_name(descriptors));) {
+            char *link = g_build_filename(descriptorPath, descriptor, NULL);
+            char *target = g_file_read_link(link, NULL);
+            if (target && strcmp(target, path) == 0) holder = (pid_t)strtol(name, NULL, 10);
+            g_free(target);
+            g_free(link);
+        }
+        if (descriptors) g_dir_close(descriptors);
+        g_free(descriptorPath);
+    }
+    g_dir_close(processes);
+    return holder;
+}
+
+// The answer of the network process of the store to the fetch. The network process handles the messages of the store in order, so
+// by this answer it has created the session of the store and holds the cookie database of the store open. WebKitGTK starts one
+// network process for each website data manager and ends it when the manager is finalized, which the release of the web context
+// of the store does once no web view holds the context; the end waits for the exit of that process, after which nothing writes
+// into the directory.
+static void storeFetched(GObject *source, GAsyncResult *result, gpointer data) {
+    storeEnd *end = data;
+    GError *failure = NULL;
+    GList *records = webkit_website_data_manager_fetch_finish(WEBKIT_WEBSITE_DATA_MANAGER(source), result, &failure);
+    g_list_free_full(records, (GDestroyNotify)webkit_website_data_unref);
+    if (failure) {
+        char *text = g_strdup_printf("the website data of the store is not fetched: %s", failure->message);
+        g_error_free(failure);
+        finishStoreEnd(end, text);
+        g_free(text);
+        return;
+    }
+    char *cookies = cookieDatabase(end->directory);
+    char *error = NULL;
+    end->network = childHolding(cookies, &error);
+    if (!end->network) {
+        char *text = error ? error : g_strdup_printf("no WebKit network process holds the cookie database %s of the store", cookies);
+        g_free(cookies);
+        finishStoreEnd(end, text);
+        g_free(text);
+        return;
+    }
+    g_free(cookies);
+    g_hash_table_remove(stores, end->directory);
+    sp_process_when_exited(end->network, networkProcessExited, end);
+}
+
+bool sp_document_store_is_open(const char *directory) {
+    char *key = canonicalDirectory(directory);
+    bool open = key && ((stores && g_hash_table_contains(stores, key)) || (endingStores && g_hash_table_contains(endingStores, key)));
+    g_free(key);
+    return open;
+}
+
 void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context) {
     char *key = canonicalDirectory(directory);
+    if (key && endingStores && g_hash_table_contains(endingStores, key)) {
+        g_free(key);
+        closed(context, "the store of the directory is already ending");
+        return;
+    }
     WebKitWebContext *web = key && stores ? g_hash_table_lookup(stores, key) : NULL;
     if (!web) {
         char *text = g_strdup_printf("no data store of the directory %s is open", directory ? directory : "(none)");
@@ -809,7 +1040,10 @@ void sp_document_store_close(const char *directory, sp_document_store_closed clo
             return;
         }
     }
-    g_hash_table_remove(stores, key);
-    g_free(key);
-    closed(context, NULL);
+    if (!endingStores) endingStores = g_hash_table_new(g_str_hash, g_str_equal);
+    storeEnd *end = g_new0(storeEnd, 1);
+    *end = (storeEnd){.directory = key, .closed = closed, .context = context};
+    g_hash_table_insert(endingStores, key, end);
+    webkit_website_data_manager_fetch(webkit_web_context_get_website_data_manager(web), WEBKIT_WEBSITE_DATA_COOKIES, NULL,
+        storeFetched, end);
 }

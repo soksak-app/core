@@ -52,3 +52,6 @@ char *inputPageEvaluate(inputPage *page, const char *script);
 
 // Destroys the window and waits until its web view was destroyed, which ends the presses and the waits of its input.
 void inputPageClose(inputPage *page);
+
+// Frees page, whose window was destroyed by another function, such as foreignContainerEnd of foreign_window.h.
+void inputPageForget(inputPage *page);

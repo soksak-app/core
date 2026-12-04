@@ -8,16 +8,10 @@ use std::sync::{Arc, Mutex};
 
 use soksak_host::framework::Manager;
 
-// The test framework of the library names the framework and the menu of the host through these paths.
-mod framework {
-    pub use soksak_host::framework::*;
-}
-mod menu {
-    pub use soksak_host::menu::*;
-}
 use soksak_host_test_support::test_framework;
 
 use soksak_host_test_support::main_thread;
+use soksak_host_test_support::platform::surface_drawing;
 
 use test_framework::Task;
 
@@ -34,13 +28,34 @@ impl Drop for Stop {
 }
 
 // A task that the framework runs before the next post sees the window still ready when the start runs in that post, and
-// not ready when the start ran before it, off the main thread, where the native layout ends the process with its record.
+// not ready when the start ran before it, off the main thread, where the native layout ends the process with its record. The
+// window is a real window of the host test library, because the end of the earlier page passes the window to the native
+// keyboard, which reads the object of the window.
 // contract: page.start.native-calls-are-main-thread-steps
 fn the_start_of_a_page_runs_as_a_step_of_the_main_thread() -> Result<(), String> {
+    let (native, main) = surface_drawing::create_main_window(500.0, 400.0, "main-page.html")?;
+    let frontend = Arc::new(test_framework::FixtureFrontend::with_main_webview(
+        native.address(),
+        main as usize,
+        Ok(1),
+    ));
+    let (checked, closed) = surface_drawing::release_pool(|| {
+        let checked = start_in_window(frontend.clone());
+        let closed = surface_drawing::close_window(native);
+        frontend.destroyed();
+        (checked, closed)
+    });
+    let ended = surface_drawing::end_native_test();
+    checked.and(closed).and(ended)
+}
+
+/// Starts the page of the window frontend on another thread while this thread runs the posts of the host, and judges the step
+/// that the start ran in.
+fn start_in_window(frontend: Arc<test_framework::FixtureFrontend>) -> Result<(), String> {
     let (app, framework) = test_framework::application_with_queue();
     let (main_sender, posts) = mpsc::channel::<Task>();
     framework.post_to(main_sender.clone());
-    framework.add_window(Arc::new(test_framework::FixtureFrontend::new(Ok(1))));
+    framework.add_window(frontend);
     soksak_host::manage_start_state(&app);
     // The start reads the workspace of a folder that does not exist, so its snapshot fails and the start answers with that error.
     app.manage(soksak_host::workspace::Workspace::new(

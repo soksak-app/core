@@ -1,0 +1,24 @@
+[package]
+name = "soksak-workbench-gpuikit"
+version = "0.0.67"
+edition = "2024"
+description = "The workbench of the gpuikit host, drawn with GPUI elements"
+
+[lib]
+path = "src/workbench.rs"
+
+[dependencies]
+# The layout model keeps the member order of the stored card data, as a stored layout holds it.
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[dev-dependencies]
+# Each case of a shared case file runs as one named test, which the built-in harness cannot generate from data.
+libtest-mimic = "0.8"
+
+[[test]]
+name = "layout_cases_test"
+path = "tests/layout_cases_test.rs"
+harness = false
+
+[lints]
+workspace = true

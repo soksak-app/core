@@ -617,10 +617,18 @@ test("the fixture registry target builds the sidecar fixtures and the registry w
   assert.match(planned.stdout, /for dir in e2e\/fixtures\/sidecars\/\S+.*pnpm --dir "\$dir" run build[^\n]*\nnode scripts\/fixture-registry/,
     "the sidecar fixtures build before the registry");
   assert.doesNotMatch(planned.stdout, /soksak-sok|workspace-registry/);
-  const debug = spawnSync("make", ["--no-print-directory", "-n", "build-fixture-registry"], { encoding: "utf8" });
+  // The debug build gives the sok of the target folder that cargo metadata reports, which CARGO_TARGET_DIR names here. make -n runs
+  // the line of $(MAKE), so the planned registry build shows the path of that sok.
+  const debug = spawnSync("make", ["--no-print-directory", "-n", "build-fixture-registry"],
+    { encoding: "utf8", env: { ...process.env, CARGO_TARGET_DIR: "/elsewhere/cargo-target" } });
   assert.equal(debug.status, 0, debug.stderr);
   assert.match(debug.stdout, /build --locked -p soksak-sok/);
-  assert.match(debug.stdout, /build-fixture-registry-from-sok FIXTURE_SOK=target\/debug\/sok FIXTURE_REGISTRY=target\/fixture-registry/);
+  assert.match(debug.stdout, /build-fixture-registry-from-sok FIXTURE_SOK="\$target\/debug\/sok" FIXTURE_REGISTRY=target\/fixture-registry/);
+  assert.match(debug.stdout, /node scripts\/fixture-registry\.mjs --sok "\/elsewhere\/cargo-target\/debug\/sok" --out "target\/fixture-registry"/);
+  const unnamed = spawnSync("make", ["--no-print-directory", "build-fixture-registry-from-sok", "FIXTURE_REGISTRY=/run/fixture-registry"],
+    { encoding: "utf8" });
+  assert.equal(unnamed.status, 2, unnamed.stdout + unnamed.stderr);
+  assert.match(unnamed.stderr, /build-fixture-registry-from-sok requires FIXTURE_SOK=PATH/);
 });
 
 test("the plan installs every fixture plugin of e2e/fixtures by default", { timeout: 5000 }, async () => {

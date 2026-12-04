@@ -12,14 +12,18 @@ path = "src/host.rs"
 [features]
 diagnostics = ["soksak-sok/diagnostics", "soksak-host-test-support/diagnostics"]
 dev = ["soksak-sok/dev"]
-# host-test links the native host test library (packages/native/tests/platform/darwin/support) for the tests that run a handled crash child.
+# host-test links the native host test library of macOS (packages/native/tests/platform/darwin/support) for the tests that run a
+# handled crash child or a window of the test library; on Linux those tests start the child through the standard library and load
+# the test library of Linux by its soname (tests/support/platform/linux/surface_drawing.rs), so the feature links nothing.
 host-test = []
 # test-seam exposes the buffered error records of the host to the tests of the framework adapters.
 test-seam = []
 
-# The fatal tests start a child whose crash exceptions the host test library answers; they need host-test.
+# The fatal tests start a child whose crash exceptions the host test library answers; they need host-test. An Objective-C exception
+# exists only on macOS, so the exception test sits under platform/darwin and names its path.
 [[test]]
 name = "fatal_exception_test"
+path = "tests/platform/darwin/fatal_exception_test.rs"
 required-features = ["host-test"]
 
 [[test]]
@@ -52,6 +56,13 @@ required-features = ["host-test"]
 # main thread of its process with a real window; it answers --list and --exact as the harness does.
 [[test]]
 name = "window_close_layout_test"
+harness = false
+required-features = ["host-test"]
+
+# The close of a surface that a sync removes runs the native layer, which runs only on the main thread, so this target runs its tests
+# on the main thread of its process with a real window of the host test library; it answers --list and --exact as the harness does.
+[[test]]
+name = "surfaces_sync_close_test"
 harness = false
 required-features = ["host-test"]
 
@@ -93,6 +104,20 @@ path = "tests/platform/darwin/system/folder_identity_test.rs"
 name = "linux_platform_test"
 path = "tests/platform/linux/linux_test.rs"
 harness = false
+
+# AppKit and the shared native library run on the main thread of the process, so the tests of the macOS module run there (harness =
+# false) with real windows of the native host test library, which the feature host-test links. The target holds its tests only on
+# macOS.
+[[test]]
+name = "darwin_platform_test"
+path = "tests/platform/darwin/darwin_test.rs"
+harness = false
+required-features = ["host-test"]
+
+# The tests of the entrance of the threads sit in the folder of their module, src/routine/.
+[[test]]
+name = "routine_test"
+path = "tests/routine/routine_test.rs"
 
 # The start of the process reads the arguments of the process, so this target runs its test without the harness, whose arguments the
 # start would refuse, and the test runs the start in a child of the same binary without arguments; it answers --list and --exact as
@@ -243,6 +268,11 @@ sha2 = "0.10"
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # The stall watch test runs the main run loop of its child process on the main thread (tests/stall_watch_test.rs).
 core-foundation = "0.10"
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# The unit tests include the system calls of the test support (tests/support/system/platform/linux/system.rs), which set the
+# capability sets of a thread through caps.
+caps = "0.5"
 
 
 [lints]

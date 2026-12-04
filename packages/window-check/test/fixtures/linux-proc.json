@@ -29,14 +29,13 @@
     },
     "different capacities": {
       "devices/system/cpu/cpu0/cpu_capacity": "1024\n",
-      "devices/system/cpu/cpu1/cpu_capacity": "1024\n",
-      "devices/system/cpu/cpu2/cpu_capacity": "446\n"
+      "devices/system/cpu/cpu1/cpu_capacity": "446\n"
     },
     "atom cores": {
       "devices/system/cpu/cpu0/cpu_capacity": "1024\n",
       "devices/system/cpu/cpu1/cpu_capacity": "1024\n",
-      "devices/cpu_core/cpus": "0-1\n",
-      "devices/cpu_atom/cpus": "2-3\n"
+      "devices/cpu_core/cpus": "0\n",
+      "devices/cpu_atom/cpus": "1\n"
     }
   }
 }

@@ -147,6 +147,10 @@ fn layout_records(values: &[f64], count: usize) -> Result<Vec<LayoutRecord>, Str
 #[path = "capture_layout_test.rs"]
 mod layout_test;
 
+#[cfg(test)]
+#[path = "capture_test.rs"]
+mod tests;
+
 /// The error that the last capture call without an error output recorded (sp_capture_error), None when it succeeded.
 fn last_error() -> Option<String> {
     let error = unsafe { CStr::from_ptr(sp_capture_error()) };
@@ -179,7 +183,7 @@ pub fn open(window_number: isize, display: bool) -> Result<(), String> {
 }
 
 /// Starts the recording of the prepared window in directory and returns once still 0 is written. A directory that
-/// contains a NUL character is refused.
+/// holds a NUL character is refused.
 pub fn start(
     directory: &str,
     gap: f64,
@@ -188,7 +192,7 @@ pub fn start(
     token: u64,
 ) -> Result<(), String> {
     let where_to = CString::new(directory)
-        .map_err(|_| "capture start failed: directory contains NUL".to_owned())?;
+        .map_err(|_| "capture start failed: the directory holds a NUL character".to_owned())?;
     let mut error = std::ptr::null_mut();
     let started =
         unsafe { sp_capture_start(where_to.as_ptr(), gap, seconds, frames, token, &mut error) };
@@ -262,8 +266,8 @@ pub fn end_wait(token: u64, reason: &str) {
 /// Takes one still image of the window with the window number and its child windows without giving it focus and writes
 /// it as PNG to path.
 pub fn still(window_number: isize, path: &str) -> Result<(), String> {
-    let target =
-        CString::new(path).map_err(|_| "still capture failed: path contains NUL".to_owned())?;
+    let target = CString::new(path)
+        .map_err(|_| "still capture failed: the path holds a NUL character".to_owned())?;
     let mut error = std::ptr::null_mut();
     let written = unsafe { sp_capture_still(window_number as c_long, target.as_ptr(), &mut error) };
     call_result("still capture failed", written, error)

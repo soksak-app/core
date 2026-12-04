@@ -355,3 +355,7 @@ pub fn run_logged(
 ) -> i32 {
     logged(args, stdout, stderr, options, &crate::run)
 }
+
+#[cfg(test)]
+#[path = "logged_test.rs"]
+mod tests;

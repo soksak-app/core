@@ -618,7 +618,8 @@ clean:
 	@rm -rf $(BUILD)
 
 # Test support owns its native state and depends only on system frameworks.
-# Dynamic output stays outside the static -l search directory.
+# Dynamic output stays outside the static -l search directory. The Linux test support is built by the Linux rules below.
+ifneq ($(SYSTEM),Linux)
 HOST_TEST_BUILD := $(BUILD)/host-tests
 HOST_TEST_LIBRARY := $(HOST_TEST_BUILD)/libhost_test.a
 HOST_TEST_DYNAMIC := $(HOST_TEST_BUILD)/dynamic/libhost_test.dylib
@@ -661,17 +662,19 @@ $(BUILD)/host_test_api_test: tests/platform/darwin/host_test_api_test.m $(HOST_T
 
 test-host-test: build-host-test $(BUILD)/host_test_api_test
 	@$(BUILD)/host_test_api_test
+endif
 
 # The Linux implementation (docs/spec/hosts.md#linux-state). It builds a shared object, because the mygo adapter loads it through
 # purego; the Rust and Go host libraries link it through pkg-config. pkg-config provides the flags of GTK 3, WebKitGTK 4.1,
 # Xlib, XInput2, XRandR, whose monitors number the colour profiles of the monitors, the XCB extensions, json-glib, and LZ4, zlib
 # and lcms2, which encode the frames of a recording and the colour profile of its stills and read the colour profile of a monitor,
-# and libsecret, which reaches the Secret Service of the secret store, and its failure ends make with its message.
+# libsecret, which reaches the Secret Service of the secret store, and libdw of elfutils, which unwinds and names the stacks of a
+# thread sample, and its failure ends make with its message.
 ifeq ($(SYSTEM),Linux)
-LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi xrandr x11-xcb xcb xcb-composite xcb-res json-glib-1.0 liblz4 zlib lcms2 libsecret-1
+LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi xrandr x11-xcb xcb xcb-composite xcb-res json-glib-1.0 liblz4 zlib lcms2 libsecret-1 libdw
 LINUX_FLAGS     := $(shell pkg-config --cflags $(LINUX_PACKAGES))
 ifneq ($(.SHELLSTATUS),0)
-$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1, Xlib, XInput2, XRandR, XCB, json-glib, LZ4, zlib, lcms2 and libsecret)
+$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1, Xlib, XInput2, XRandR, XCB, json-glib, LZ4, zlib, lcms2, libsecret and libdw)
 endif
 LINUX_LIBS      := $(shell pkg-config --libs $(LINUX_PACKAGES))
 LINUX_SOURCES   := $(wildcard src/platform/linux/*.c)
@@ -689,9 +692,20 @@ $(LINUX_BUILD)/%.o: src/platform/linux/%.c $(wildcard include/*.h src/platform/l
 	@mkdir -p $(@D)
 	@$(CC) $(LINUX_CFLAGS) -c $< -o $@
 
+# The web process extension (src/platform/linux/web_process_extension.h): a shared object of its own in the folder web-process/
+# beside the library, because WebKitGTK loads every shared object of the extension folder of a web context into each of its web
+# processes. The library refuses its collection requests when the file is missing, so the library depends on it.
+LINUX_WEB_PROCESS_PACKAGES  := webkit2gtk-web-extension-4.1
+LINUX_WEB_PROCESS_EXTENSION := $(BUILD)/web-process/libsoksak-linux-web-process.so
+
+$(LINUX_WEB_PROCESS_EXTENSION): $(wildcard src/platform/linux/web_process/*.c) src/platform/linux/web_process_extension.h src/platform/linux/private/javascriptcore.h Makefile
+	@mkdir -p $(@D)
+	@$(CC) -std=gnu11 -fPIC -Wall -Werror -O2 -shared -Wl,-z,defs $(shell pkg-config --cflags $(LINUX_WEB_PROCESS_PACKAGES)) \
+	  $(wildcard src/platform/linux/web_process/*.c) $(shell pkg-config --libs $(LINUX_WEB_PROCESS_PACKAGES)) -o $@
+
 # -z defs refuses a reference that no linked library defines, so a function that the library calls and nothing defines fails
 # the link instead of the load.
-$(LINUX_LIBRARY): $(LINUX_OBJECTS)
+$(LINUX_LIBRARY): $(LINUX_OBJECTS) $(LINUX_WEB_PROCESS_EXTENSION)
 	@$(CC) -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux.so $(LINUX_OBJECTS) $(LINUX_LIBS) -lm -o $@
 
 $(LINUX_PKGCONFIG): pkgconfig-current | $(BUILD)
@@ -738,6 +752,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   window_color_space_test \
   window_fullscreen_test \
   event_ring_test \
+  application_log_fatal_test \
   observe_test \
   memory_pressure_test \
   appearance_test \
@@ -748,14 +763,15 @@ NATIVE_LINUX_TESTS = main_thread_test \
   page_objects_test \
   window_objects_test \
   host_api_dock_test \
+  launcher_test \
   host_api_bundle_location_test \
   application_menu_test \
   document_view_import_map_test \
   core_root_buffer_test \
   stall_watch_test \
+  stall_sample_test \
   connection_activity_test \
   diagnostic_reports_test \
-  unsupported_test \
   host_api_symbols_test \
   frame_clock_presentation_test \
   input_inject_test \
@@ -773,31 +789,58 @@ NATIVE_LINUX_TESTS = main_thread_test \
   image_region_test \
   input_text_test \
   input_reference_test \
+  input_source_test \
   clipboard_test \
   clipboard_store_test \
   secret_test \
   display_session_secret_test \
   link_test \
   webview_geometry_test \
+  webview_paint_test \
   native_webview_test \
+  framework_webview_test \
+  webview_page_focus_test \
+  webview_collect_garbage_test \
+  webview_process_end_test \
   webview_dialogs_test \
   surface_keyboard_test \
   host_api_shapes_test \
   document_region_test \
   document_page_test \
   document_binary_test \
+  document_capture_test \
+  document_viewport_marker_test \
+  document_draw_covered_test \
   document_session_test \
-  view_channel_test
+  view_channel_test \
+  host_test_api_test \
+  document_view_held_close_test
 
 $(LINUX_BUILD)/host_api_symbols_test: tests/platform/linux/host_api_symbols_test.c $(LINUX_LIBRARY) $(LINUX_HOST_API_NAMES)
 	@$(CC) $(LINUX_CFLAGS) -DLINUX_LIBRARY='"$(LINUX_LIBRARY)"' -DHOST_API_NAMES='"$(LINUX_HOST_API_NAMES)"' $< -ldl -o $@
 
-# The support of the checks: the waits, the window of a framework and the window of a check of input.
-LINUX_TEST_SUPPORT := $(wildcard tests/platform/linux/support/*.c)
+# The support of the checks: the waits, the window of a framework and the window of a check of input. The native test interface of
+# the host tests is a library of its own (build-host-test below).
+LINUX_TEST_SUPPORT := $(filter-out tests/platform/linux/support/host_test_api.c,$(wildcard tests/platform/linux/support/*.c))
+
+# The native test interface of the host tests (tests/platform/linux/support/host_test_api.h): a shared object beside the shared
+# object of the library, which the window facade of the Go host library loads by its soname through the same run path and which
+# links libsoksak-linux.so, so it calls the functions of the library that the process loaded.
+LINUX_HOST_TEST_LIBRARY := $(BUILD)/libsoksak-linux-host-test.so
+
+.PHONY: build-host-test
+build-host-test: $(LINUX_HOST_TEST_LIBRARY)
+
+$(LINUX_HOST_TEST_LIBRARY): tests/platform/linux/support/host_test_api.c tests/platform/linux/support/host_test_api.h tests/platform/linux/fixtures/main-page.html $(LINUX_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h) Makefile
+	@$(CC) $(LINUX_CFLAGS) -DSP_HOST_TEST_FIXTURES='"$(CURDIR)/tests/platform/linux/fixtures"' -I$(CURDIR)/tests/platform/linux -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux-host-test.so $< -L$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
+
+$(LINUX_BUILD)/host_test_api_test: tests/platform/linux/host_test_api_test.c $(LINUX_TEST_SUPPORT) $(LINUX_HOST_TEST_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
+	@$(CC) $(LINUX_CFLAGS) -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux-host-test -lsoksak-linux $(LINUX_LIBS) -o $@
 
 # A check of the input of a person makes that input in the X server through XTEST, as a person's mouse makes it there; the
 # library makes its own input in the process and links no XTEST.
-$(LINUX_BUILD)/input_pointers_test $(LINUX_BUILD)/mouse_buttons_test $(LINUX_BUILD)/mouse_watch_test $(LINUX_BUILD)/window_keyboard_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xtst)
+$(LINUX_BUILD)/input_pointers_test $(LINUX_BUILD)/mouse_buttons_test $(LINUX_BUILD)/mouse_watch_test $(LINUX_BUILD)/window_keyboard_test \
+  $(LINUX_BUILD)/webview_page_focus_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xtst)
 
 $(LINUX_BUILD)/document_view_import_map_test: tests/platform/linux/document_view_import_map_test.c $(LINUX_TEST_SUPPORT) $(LINUX_LIBRARY) $(VIEW_PAGE_CASES) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
 	@$(CC) $(LINUX_CFLAGS) -DVIEW_PAGE_CASES='"$(VIEW_PAGE_CASES)"' -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@

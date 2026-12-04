@@ -382,6 +382,29 @@ func heldRefusal(directory string, contents []byte) error {
 	return fmt.Errorf("configuration directory %s is already owned by a live process; process.lock is not the current form: %s", directory, reportedContent(contents))
 }
 
+// heldLockContents reads the lock file at path, which another process holds. It reports false when the file is gone: its owner
+// removes it before it unlocks. A failed read names the file and the reason, as the Rust host words it.
+func heldLockContents(path string) ([]byte, bool, error) {
+	contents, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, fmt.Errorf("%s: %s", path, osReason(err))
+	}
+	return contents, true, nil
+}
+
+// staleLockContents reads the free lock file at path through file, which holds its lock. A failed read names the file and the
+// reason, as the Rust host words it.
+func staleLockContents(file *os.File, path string) ([]byte, error) {
+	contents, err := io.ReadAll(file)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %s", path, osReason(err))
+	}
+	return contents, nil
+}
+
 func acquireProcessLock(directory string) (*processLock, error) {
 	system, err := platform.Current()
 	if err != nil {
@@ -397,8 +420,9 @@ func acquireProcessLock(directory string) (*processLock, error) {
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
+		// A failed open names the file and the reason, as the Rust host words it.
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %s", path, osReason(err))
 		}
 		locked, err := system.TryLockFile(file)
 		if err != nil {
@@ -406,15 +430,15 @@ func acquireProcessLock(directory string) (*processLock, error) {
 		}
 		if !locked {
 			// The owner removes the file before it unlocks, so a file that is gone now was released.
-			contents, readErr := os.ReadFile(path)
-			if errors.Is(readErr, os.ErrNotExist) {
+			contents, present, readErr := heldLockContents(path)
+			if readErr != nil {
+				return nil, errors.Join(readErr, file.Close())
+			}
+			if !present {
 				if err := file.Close(); err != nil {
 					return nil, err
 				}
 				continue
-			}
-			if readErr != nil {
-				return nil, errors.Join(readErr, file.Close())
 			}
 			return nil, errors.Join(heldRefusal(directory, contents), file.Close())
 		}
@@ -435,7 +459,7 @@ func acquireProcessLock(directory string) (*processLock, error) {
 		var unrecordedEnd *UnrecordedEnd
 		if existed {
 			// The contents are read through the locked file, so they cannot change while they are checked.
-			contents, err := io.ReadAll(file)
+			contents, err := staleLockContents(file, path)
 			if err != nil {
 				return nil, errors.Join(err, file.Close())
 			}

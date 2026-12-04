@@ -301,11 +301,19 @@ fn the_sidecar_environment_is_the_login_shell_environment_without_the_variables_
         environment.get("HOME"),
         Some(&h.home().display().to_string())
     );
+    // The start files of the system, such as one that loads Nix, can add folders before and after the folders of the home, so the
+    // test judges that the PATH holds the two folders that the .zprofile of the home adds next to each other, in their order.
+    let added = [
+        h.sok.parent().unwrap().display().to_string(),
+        h.home().join("tools").display().to_string(),
+    ];
     assert!(
-        environment
-            .get("PATH")
-            .is_some_and(|path| path.starts_with(&h.sok.parent().unwrap().display().to_string())),
-        "the PATH of the start files: {environment:?}"
+        environment.get("PATH").is_some_and(|path| path
+            .split(':')
+            .collect::<Vec<_>>()
+            .windows(2)
+            .any(|pair| pair == added)),
+        "the PATH of the start files lacks {added:?}: {environment:?}"
     );
     for name in ["PWD", "SHLVL", "_"] {
         assert_eq!(
@@ -371,8 +379,12 @@ fn setup_records_a_skill_file_that_cannot_be_written() {
         .set_file_mode(&folder, 0o555)
         .unwrap();
     let (setups, changed) = h.setups();
-    setups.start();
-    changed.recv().unwrap();
+    // A process of uid 0 passes the mode, so the start runs bound by the file permission bits; its thread takes the
+    // capabilities of the thread that starts it.
+    soksak_host_test_support::test_system::with_file_permissions(|| {
+        setups.start();
+        changed.recv().unwrap();
+    });
     soksak_host::platform::current()
         .unwrap()
         .set_file_mode(&folder, 0o755)

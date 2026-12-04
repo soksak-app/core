@@ -169,3 +169,7 @@ fn end(panic: Panic) -> ! {
     }
     std::process::exit(PANIC_STATUS);
 }
+
+#[cfg(test)]
+#[path = "routine_test.rs"]
+mod tests;

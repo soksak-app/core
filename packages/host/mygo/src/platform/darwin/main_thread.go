@@ -23,6 +23,7 @@ func init() {
 		if err != nil {
 			return abi.NativeFunctions{}, err
 		}
+		functions.InstallDockMenu = installDockMenu(callbacks.DockNewWindow)
 		if err = functions.Validate(); err != nil {
 			return abi.NativeFunctions{}, err
 		}

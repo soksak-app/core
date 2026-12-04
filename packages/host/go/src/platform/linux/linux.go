@@ -6,7 +6,5 @@
 // framework adapter (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
 // termination signals, the fatal signal records, and the process groups and the exits of child processes use the POSIX and system
 // call interfaces of Linux. The directory identity reads the filesystem UUID and the file handle of a directory through the system
-// calls of Linux, and the operating system version reads os-release. Every other operation returns a "not
-// implemented on linux" error from unsupported.go before it calls the library, whose functions of those operations end the
-// process.
+// calls of Linux, and the operating system version reads os-release.
 package linux

@@ -342,7 +342,8 @@ func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.Fil
 	control := make([]byte, unix.CmsgSpace(2*4))
 	read, controlRead, flags, _, err := socket.ReadMsgUnix(buffer, control)
 	if err != nil {
-		return read, nil, err
+		// A failed recvmsg returns the byte count -1, which is no count of received bytes, so the failure gives none.
+		return 0, nil, fmt.Errorf("cannot receive from the service: %w", err)
 	}
 	messages, err := unix.ParseSocketControlMessage(control[:controlRead])
 	if err != nil {

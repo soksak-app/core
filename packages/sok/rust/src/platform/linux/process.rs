@@ -106,7 +106,9 @@ impl Platform for Linux {
         match file.try_lock() {
             Ok(()) => Ok(true),
             Err(std::fs::TryLockError::WouldBlock) => Ok(false),
-            Err(std::fs::TryLockError::Error(error)) => Err(format!("{}: {error}", path.display())),
+            Err(std::fs::TryLockError::Error(error)) => {
+                Err(crate::files::file_error(path.display(), &error))
+            }
         }
     }
 
@@ -233,9 +235,12 @@ impl Platform for Linux {
         std::os::unix::fs::symlink(target, link)
     }
 
-    fn runs_as_root(&self) -> Result<bool, String> {
+    fn owns_folder(&self, path: &std::path::Path) -> Result<bool, String> {
+        use std::os::unix::fs::MetadataExt;
+        let info = std::fs::symlink_metadata(path)
+            .map_err(|error| crate::files::file_error(path.display(), &error))?;
         // SAFETY: geteuid reads the effective uid and takes no arguments or memory.
-        Ok(unsafe { libc::geteuid() } == 0)
+        Ok(info.uid() == unsafe { libc::geteuid() })
     }
 
     fn extract_bundle(
@@ -246,16 +251,145 @@ impl Platform for Linux {
         application::extract(release, folder)
     }
 
+    /// Reads the process from the process table of Linux, `/proc` (proc(5)), through a descriptor of the folder `/proc/<pid>`,
+    /// so both files that it reads describe one process: a read through the folder of a process that ended answers ESRCH, also
+    /// after another process received the pid. A pid that the table does not list has ended, and so has a process that it lists
+    /// as a zombie (`Z`) or dead (`X`), or with the flag PF_EXITING, which the kernel sets when the process begins its exit; a
+    /// process of another user did not publish the endpoint, and a folder or a file that the kernel refuses to open for this user
+    /// (the mount option `hidepid`) describes such a process. The owner is the effective user of the `Uid` line of `status`,
+    /// which stays the user of the process also when the process is not dumpable and its folder belongs to root. The start time
+    /// is field 22 of `stat`, the clock ticks from the boot, added to the boot time; a process that started later than
+    /// `published` received the pid after the publisher ended. The field counts whole ticks, so a process that started in
+    /// the tick of the publication counts as started before it: a service publishes within milliseconds of its start, while a
+    /// pid reused in that tick needs the publisher to end and the pid to return within it.
     fn service_process_exists(
         &self,
-        _pid: u32,
-        _published: std::time::SystemTime,
+        pid: u32,
+        published: std::time::SystemTime,
     ) -> Result<bool, String> {
-        Err("service process inspection is not implemented on linux".into())
+        if pid == 0 || pid > i32::MAX as u32 {
+            return Ok(false);
+        }
+        let folder_path = std::path::PathBuf::from(format!("/proc/{pid}"));
+        let folder = match std::fs::File::open(&folder_path) {
+            Ok(folder) => folder,
+            Err(error) if process_absent_or_refused(&error) => return Ok(false),
+            Err(error) => {
+                return Err(format!(
+                    "cannot inspect service process {pid}: {}",
+                    crate::files::file_error(folder_path.display(), &error)
+                ));
+            }
+        };
+        let files = read_process_file(self, pid, &folder, &folder_path, "stat").and_then(|stat| {
+            Ok(match stat {
+                Some(stat) => read_process_file(self, pid, &folder, &folder_path, "status")?
+                    .map(|status| (stat, status)),
+                None => None,
+            })
+        });
+        let closed = self
+            .close_file(folder, &folder_path)
+            .map_err(|error| format!("cannot inspect service process {pid}: close {error}"));
+        let Some((stat, status)) = files? else {
+            closed?;
+            return Ok(false);
+        };
+        closed?;
+        let stat_path = folder_path.join("stat");
+        // The command name of field 2 is in parentheses and may hold spaces and parentheses, so the fields after it start
+        // after its last closing parenthesis; fields[0] is field 3, the state, which the read of field 22 shows to exist.
+        let fields: Vec<&str> = stat
+            .rsplit_once(')')
+            .map(|(_, rest)| rest.split_whitespace().collect())
+            .ok_or_else(|| {
+                format!(
+                    "cannot inspect service process {pid}: {} has no command field",
+                    stat_path.display()
+                )
+            })?;
+        let field = |number: usize| {
+            fields
+                .get(number - 3)
+                .ok_or_else(|| {
+                    format!(
+                        "cannot inspect service process {pid}: {} has no field {number}",
+                        stat_path.display()
+                    )
+                })
+                .and_then(|value| {
+                    value.parse::<u64>().map_err(|error| {
+                        format!(
+                            "cannot inspect service process {pid}: field {number} of {}: {error}",
+                            stat_path.display()
+                        )
+                    })
+                })
+        };
+        let flags = field(9)?;
+        let ticks = field(22)?;
+        let owner = effective_user(pid, &status, &folder_path.join("status"))?;
+        // SAFETY: sysconf only reads a value of the system.
+        let per_second = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
+        if per_second <= 0 {
+            return Err(format!(
+                "cannot inspect service process {pid}: the clock ticks per second are unknown: {}",
+                std::io::Error::last_os_error()
+            ));
+        }
+        let per_second = per_second as u64;
+        let started = boot_time(pid)?
+            + std::time::Duration::from_secs(ticks / per_second)
+            + std::time::Duration::from_nanos((ticks % per_second) * 1_000_000_000 / per_second);
+        let ended = matches!(fields[0], "Z" | "X" | "x") || flags & PF_EXITING != 0;
+        // SAFETY: geteuid reads the effective user of this process.
+        let user = u64::from(unsafe { libc::geteuid() });
+        Ok(owner == user && !ended && started <= published)
     }
 
-    fn wait_process_end(&self, _pid: i32) -> Result<(), String> {
-        Err("waiting for a process end is not implemented on linux".into())
+    /// Waits on a pidfd of the process, which poll reports readable when the process ends, also while it stays a zombie, so
+    /// no timer asks whether it ended. A process that does not exist has ended; pidfd_open answers ESRCH for it.
+    fn wait_process_end(&self, pid: i32) -> Result<(), String> {
+        if pid <= 0 {
+            return Ok(());
+        }
+        let failed = |operation: &str, error: std::io::Error| {
+            format!("cannot wait for process {pid}: {operation}: {error}")
+        };
+        // SAFETY: pidfd_open only creates a descriptor of the process.
+        let descriptor = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
+        if descriptor < 0 {
+            let error = std::io::Error::last_os_error();
+            if error.raw_os_error() == Some(libc::ESRCH) {
+                return Ok(());
+            }
+            return Err(failed("pidfd_open", error));
+        }
+        let process = descriptor as libc::c_int;
+        let mut entry = libc::pollfd {
+            fd: process,
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let result = loop {
+            // SAFETY: entry is the one entry that the call states, and the pidfd is open; a timeout of -1 waits for the end.
+            if unsafe { libc::poll(&mut entry, 1, -1) } < 0 {
+                let error = std::io::Error::last_os_error();
+                if error.raw_os_error() == Some(libc::EINTR) {
+                    continue;
+                }
+                break Err(failed("poll", error));
+            }
+            break Ok(());
+        };
+        // SAFETY: process is the descriptor that pidfd_open returned above, which nothing else owns.
+        if unsafe { libc::close(process) } < 0 {
+            return result.and(Err(failed(
+                "close the pidfd",
+                std::io::Error::last_os_error(),
+            )));
+        }
+        result
     }
 
     fn copy_bundle(
@@ -322,4 +456,121 @@ impl Platform for Linux {
             crate::files::os_reason(&error)
         )
     }
+}
+
+/// PF_EXITING of `<linux/sched.h>`, which the `libc` crate does not declare: the process is in its exit.
+const PF_EXITING: u64 = 0x4;
+
+/// Whether an error of a file of `/proc/<pid>` means that the table does not list the process (ENOENT, ESRCH) or that the
+/// kernel refuses to describe it to this user (EACCES, EPERM).
+fn process_absent_or_refused(error: &std::io::Error) -> bool {
+    matches!(
+        error.raw_os_error(),
+        Some(libc::ENOENT | libc::ESRCH | libc::EACCES | libc::EPERM)
+    )
+}
+
+/// Reads the file `name` of the folder of the process `pid`. A process that the table no longer lists, or that the kernel
+/// refuses to describe, answers None.
+fn read_process_file(
+    platform: &Linux,
+    pid: u32,
+    folder: &std::fs::File,
+    folder_path: &std::path::Path,
+    name: &str,
+) -> Result<Option<String>, String> {
+    use std::io::Read;
+    let path = folder_path.join(name);
+    let failed = |error: &std::io::Error| {
+        format!(
+            "cannot inspect service process {pid}: {}",
+            crate::files::file_error(path.display(), error)
+        )
+    };
+    let mut file = match rustix::fs::openat(
+        folder,
+        name,
+        rustix::fs::OFlags::RDONLY | rustix::fs::OFlags::CLOEXEC,
+        rustix::fs::Mode::empty(),
+    ) {
+        Ok(descriptor) => std::fs::File::from(descriptor),
+        Err(error) => {
+            let error = std::io::Error::from(error);
+            return if process_absent_or_refused(&error) {
+                Ok(None)
+            } else {
+                Err(failed(&error))
+            };
+        }
+    };
+    let mut text = String::new();
+    let read = file.read_to_string(&mut text);
+    platform
+        .close_file(file, &path)
+        .map_err(|error| format!("cannot inspect service process {pid}: close {error}"))?;
+    match read {
+        Ok(_) => Ok(Some(text)),
+        Err(error) if process_absent_or_refused(&error) => Ok(None),
+        Err(error) => Err(failed(&error)),
+    }
+}
+
+/// Reads the effective user, the second number of the `Uid` line, from the status file at `path`.
+fn effective_user(pid: u32, status: &str, path: &std::path::Path) -> Result<u64, String> {
+    let line = status
+        .lines()
+        .find_map(|line| line.strip_prefix("Uid:"))
+        .ok_or_else(|| {
+            format!(
+                "cannot inspect service process {pid}: {} has no Uid line",
+                path.display()
+            )
+        })?;
+    line.split_whitespace()
+        .nth(1)
+        .ok_or_else(|| {
+            format!(
+                "cannot inspect service process {pid}: the Uid line of {} has no effective user",
+                path.display()
+            )
+        })?
+        .parse::<u32>()
+        .map(u64::from)
+        .map_err(|error| {
+            format!(
+                "cannot inspect service process {pid}: the Uid line of {}: {error}",
+                path.display()
+            )
+        })
+}
+
+/// The time of the boot of the system on the system clock: CLOCK_REALTIME less CLOCK_BOOTTIME, the time since the boot that
+/// the start times of `/proc` count.
+fn boot_time(pid: u32) -> Result<std::time::SystemTime, String> {
+    let read = |clock: libc::clockid_t, name: &str| {
+        let mut now = libc::timespec {
+            tv_sec: 0,
+            tv_nsec: 0,
+        };
+        // SAFETY: clock_gettime writes only the timespec that is passed.
+        if unsafe { libc::clock_gettime(clock, &mut now) } != 0 {
+            return Err(format!(
+                "cannot inspect service process {pid}: the {name} clock cannot be read: {}",
+                std::io::Error::last_os_error()
+            ));
+        }
+        Ok(std::time::Duration::new(
+            now.tv_sec as u64,
+            now.tv_nsec as u32,
+        ))
+    };
+    let now = read(libc::CLOCK_REALTIME, "system")?;
+    let since_boot = read(libc::CLOCK_BOOTTIME, "boot")?;
+    (std::time::UNIX_EPOCH + now)
+        .checked_sub(since_boot)
+        .ok_or_else(|| {
+            format!(
+                "cannot inspect service process {pid}: the system clock is earlier than the boot"
+            )
+        })
 }

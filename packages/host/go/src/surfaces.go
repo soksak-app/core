@@ -2031,8 +2031,30 @@ func (kind WindowNativeKind) String() string {
 	}
 }
 
-// CloseWindowSurfaces closes, for each logical surface of the closing window, its document regions and image regions and then closes the surface. Surfaces are closed in id
-// order.
+// CloseSurfaceNatives closes the document regions and the image regions of surface and then surface, whose handle is handle, and returns each
+// failure with its object kind. The registries give up the regions of the surface before their natives close. The close of a window and the
+// removal of a surface by a sync both close a surface through this sequence, because the platform refuses the close of a document region whose
+// surface closed. A failed close does not stop the others. close closes one native object and is called on the UI thread.
+func CloseSurfaceNatives(surface string, handle unsafe.Pointer, documents *Documents, images *Images, close func(WindowNative) error) []string {
+	var natives []WindowNative
+	for _, region := range documents.RemoveSurface(surface) {
+		natives = append(natives, WindowNative{Kind: WindowNativeDocument, Handle: region})
+	}
+	for _, region := range images.RemoveSurface(surface) {
+		natives = append(natives, WindowNative{Kind: WindowNativeImage, Handle: region})
+	}
+	natives = append(natives, WindowNative{Kind: WindowNativeSurface, Handle: handle})
+	var failures []string
+	for _, native := range natives {
+		if err := close(native); err != nil {
+			failures = append(failures, fmt.Sprintf("surface %q: closing the %s: %v", surface, native.Kind, err))
+		}
+	}
+	return failures
+}
+
+// CloseWindowSurfaces closes, for each logical surface of the closing window, its document regions and image regions and then closes the surface
+// (CloseSurfaceNatives). Surfaces are closed in id order.
 //
 // A logical surface holds a main web view and a document region has its own web content process, so a surface and a region that are not closed leave the web view and its web content process after the window
 // closed. Even when one object cannot be closed, the rest are closed and all failures are returned.
@@ -2045,21 +2067,9 @@ func CloseWindowSurfaces(surfaces map[string]unsafe.Pointer, documents *Document
 	sort.Strings(ids)
 	var failures []string
 	for _, id := range ids {
-		var natives []WindowNative
 		// The streams and the request logs of the surface end with its documents.
 		streams.RemoveSurface(id)
-		for _, handle := range documents.RemoveSurface(id) {
-			natives = append(natives, WindowNative{Kind: WindowNativeDocument, Handle: handle})
-		}
-		for _, handle := range images.RemoveSurface(id) {
-			natives = append(natives, WindowNative{Kind: WindowNativeImage, Handle: handle})
-		}
-		natives = append(natives, WindowNative{Kind: WindowNativeSurface, Handle: surfaces[id]})
-		for _, native := range natives {
-			if err := close(native); err != nil {
-				failures = append(failures, fmt.Sprintf("surface %q: closing the %s: %v", id, native.Kind, err))
-			}
-		}
+		failures = append(failures, CloseSurfaceNatives(id, surfaces[id], documents, images, close)...)
 	}
 	if len(failures) > 0 {
 		return errors.New(strings.Join(failures, "; "))
@@ -2191,13 +2201,31 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 			continue
 		}
 		s.setElement(id, SurfaceElement{})
-		s.closeSurfaceDocuments(id, "surface-removed")
-		s.images.CloseSurface(id, func(handle unsafe.Pointer) {
-			system.CloseImage(handle)
-			s.windowChanged()
+		s.endSurfaceDocuments(id, "surface-removed")
+		// The regions close in this step before their surface, as at the close of the window: the platform refuses the close of a
+		// document region whose surface closed.
+		regions := false
+		failures := CloseSurfaceNatives(id, view.handle, s.documents, s.images, func(native WindowNative) error {
+			switch native.Kind {
+			case WindowNativeDocument:
+				regions = true
+				system.CloseDocument(native.Handle)
+			case WindowNativeImage:
+				regions = true
+				system.CloseImage(native.Handle)
+			default:
+				s.closeRegisteredSurface(runOnUI, view)
+			}
+			return nil
 		})
+		// A failed close is written to the application log, and the sync still removes the surface.
+		if len(failures) > 0 {
+			LogError("surface close", errors.New(strings.Join(failures, "; ")))
+		}
 		s.images.EndGeneration(id)
-		s.closeRegisteredSurface(runOnUI, view)
+		if regions {
+			s.windowChanged()
+		}
 		delete(s.views, id)
 		s.mu.Lock()
 		delete(s.compositions, id)

@@ -184,36 +184,32 @@ fn start_detached(command: &mut Command, subject: &str, event: &str) -> Result<C
 }
 
 /// Prepares the command that starts the application again after this process `pid` has ended
-/// (docs/spec/endpoint.md#diagnostic-builds): `sok app relaunch` of the running bundle, which the relaunch does not
-/// change, with the arguments of the application.
+/// (docs/spec/endpoint.md#diagnostic-builds): `sok app relaunch` of the running application, which the relaunch does not
+/// change, with the arguments of the application. The running application and its sok are those of the platform
+/// (docs/spec/installation.md#application-forms).
 pub fn prepare_relaunch(
     executable: &Path,
     pid: u32,
     arguments: &[String],
 ) -> Result<Command, String> {
-    let not_bundled = || {
-        format!(
-            "application relaunch: {} does not run from an application bundle",
-            executable.display()
-        )
-    };
-    let macos = executable.parent().ok_or_else(not_bundled)?;
-    let target = macos
-        .parent()
-        .and_then(Path::parent)
-        .filter(|target| {
-            target
-                .extension()
-                .is_some_and(|extension| extension == "app")
-        })
-        .filter(|_| macos.file_name().is_some_and(|name| name == "MacOS"))
-        .ok_or_else(not_bundled)?;
-    let mut command = Command::new(macos.join("sok"));
+    let applications = soksak_sok::platform::current()
+        .map_err(|error| format!("application relaunch: {error}"))?;
+    let target = applications
+        .executable_bundle(executable)
+        .map_err(|error| format!("application relaunch: {error}"))?
+        .ok_or_else(|| {
+            format!(
+                "application relaunch: {} does not run from an application bundle",
+                executable.display()
+            )
+        })?;
+    // sok is beside the executable of the application on every platform.
+    let mut command = Command::new(executable.with_file_name("sok"));
     command
         .args(["app", "relaunch", "--wait"])
         .arg(pid.to_string())
         .arg("--target")
-        .arg(target);
+        .arg(&target);
     if !arguments.is_empty() {
         command.arg("--").args(arguments);
     }

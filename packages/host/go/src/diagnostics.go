@@ -1469,8 +1469,9 @@ type captureStartOptions struct {
 // The largest number of stills that a recording plans (packages/native/include/capture.h).
 const capturePlanLimit = 4096
 
-// parseCapturePlan reads the plan of the stills of a recording, gap and seconds or frames, and refuses it with the messages of the
-// native start (packages/native/include/capture.h) before any window is held or prepared.
+// parseCapturePlan reads the plan of the stills of a recording, an optional gap and seconds or frames, and refuses it with the
+// messages of the native start (packages/native/include/capture.h) before any window is held or prepared. A plan without a gap
+// takes a still at each frame of the window, Gap 0, and its length is frames.
 func parseCapturePlan(params json.RawMessage) (CapturePlan, error) {
 	var request struct {
 		Gap     json.RawMessage `json:"gap"`
@@ -1490,9 +1491,13 @@ func parseCapturePlan(params json.RawMessage) (CapturePlan, error) {
 		}
 		return *value, true
 	}
-	gap, ok := number(request.Gap)
-	if !present(request.Gap) || !ok || gap < 1 || gap > 1000 {
-		return CapturePlan{}, rpcError(codeInvalidParams, "gap must be a number of milliseconds from 1 to 1000")
+	var gap float64
+	if present(request.Gap) {
+		value, ok := number(request.Gap)
+		if !ok || value < 1 || value > 1000 {
+			return CapturePlan{}, rpcError(codeInvalidParams, "gap must be a number of milliseconds from 1 to 1000")
+		}
+		gap = value
 	}
 	plan := CapturePlan{Gap: gap}
 	hasSeconds, hasFrames := present(request.Seconds), present(request.Frames)
@@ -1501,6 +1506,10 @@ func parseCapturePlan(params json.RawMessage) (CapturePlan, error) {
 	}
 	if !hasSeconds && !hasFrames {
 		return CapturePlan{}, rpcError(codeInvalidParams, "a recording needs seconds or frames")
+	}
+	// The frames of a window come at times that no plan knows, so a length in seconds gives no number of stills.
+	if gap == 0 && hasSeconds {
+		return CapturePlan{}, rpcError(codeInvalidParams, "a recording without a gap takes frames, not seconds")
 	}
 	if hasSeconds {
 		seconds, ok := number(request.Seconds)

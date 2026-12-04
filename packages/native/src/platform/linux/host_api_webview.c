@@ -1,6 +1,7 @@
 #include "host_api_webview.h"
 #include "application_log.h"
 #include "main_thread_linux.h"
+#include "web_process_extension.h"
 #include "webview_geometry.h"
 #include "window_facts.h"
 #include "window_keyboard.h"
@@ -23,6 +24,23 @@ void *main_sp_window_main_webview(uintptr_t window) {
     mainWebviewCall call = {.window = window};
     hostRunOnMain(mainWebviewOnMain, &call);
     return call.main;
+}
+
+// The JavaScript garbage collection of the web process of a web view (web_process_extension.h).
+typedef struct {
+    void *view;
+    bool sent;
+} collectCall;
+
+static void collectGarbageOnMain(void *context) {
+    collectCall *call = context;
+    call->sent = sp_webview_collect_garbage(call->view);
+}
+
+bool main_sp_webview_collect_garbage(void *view) {
+    collectCall call = {.view = view};
+    hostRunOnMain(collectGarbageOnMain, &call);
+    return call.sent;
 }
 
 // The keyboard of the workbench (window_keyboard.h).

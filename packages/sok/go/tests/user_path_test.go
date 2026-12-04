@@ -10,6 +10,7 @@ import (
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 	"github.com/soksak-app/core/packages/sok/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 )
 
 // userPathRecord is the setup record of the user PATH registration in the user configuration folder that the platform gives for
@@ -198,5 +199,25 @@ func TestUserPathEditsTheStartupFilesOfTheLoginShell(t *testing.T) {
 	_, err := sok.ConfigureUserPath(environment, "/bin/tcsh", executable, nil)
 	if want := "the login shell /bin/tcsh does not support soksak PATH registration"; err == nil || err.Error() != want {
 		t.Fatalf("the login shell tcsh: %v, want %s", err, want)
+	}
+}
+
+// contract: cli.setup.user-path-registration
+func TestUserPathRegistrationRefusesAHomeOfAnotherUser(t *testing.T) {
+	parent := newAgentHome(t).home
+	executable := copyExecutable(t, repositoryFile(t, "docs/spec/cases/setup/fixture.sh"),
+		filepath.Join(parent, "Applications", "Test.app", "Contents", "MacOS", "sok"))
+	home, err := testplatform.ForeignOwnerDirectory(parent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := "/usr/bin:/bin"
+	environment := sok.AgentEnvironment{Home: &home, Path: &paths}
+	_, err = sok.ConfigureUserPath(environment, "/bin/zsh", executable, nil)
+	if want := home + ": the home belongs to another user than this process"; err == nil || err.Error() != want {
+		t.Fatalf("the home of another user: %v, want %s", err, want)
+	}
+	if _, err := os.Lstat(filepath.Join(home, ".local")); !os.IsNotExist(err) {
+		t.Fatalf("the refused registration created %s: %v", filepath.Join(home, ".local"), err)
 	}
 }

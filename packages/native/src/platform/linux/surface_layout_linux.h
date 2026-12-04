@@ -14,12 +14,13 @@
 // with a context pointer where the macOS implementation takes a block. Call every function on the thread that runs the default
 // GLib main context, which also runs every function that they call back.
 //
-// The presentation update of a web view on Linux is the paint of its toplevel window that follows the second animation frame of
-// its page after the request: the second animation frame runs only after the page finished the rendering update that the first
-// one began, so that update holds the document as it was at the request, and the next paint of the window is the first one that
-// can show it. WebKitGTK states no end of the presentation of a rendering update, so the wait does not guarantee that this paint
-// shows the update: that needs the end of the next presentation update of a patch of the WebKit fork (F1798-20-19). A page whose
-// window is not mapped runs no animation frame, so its wait ends after the window is mapped.
+// The presentation update of a web view on Linux is the paint of the frame clock that paints the web view (sp_widget_frame_clock
+// of window_facts_linux.h) that follows the second animation frame of its page after the request: the second animation frame runs
+// only after the page finished the rendering update that the first one began, so that update holds the document as it was at the
+// request, and the next paint of the web view is the first one that can show it. WebKitGTK states no end of the presentation of a
+// rendering update, so the wait does not guarantee that this paint shows the update: that needs the end of the next presentation
+// update of a patch of the WebKit fork (F1798-20-19). A page whose window is not mapped runs no animation frame, so its wait ends
+// after the window is mapped.
 
 // The observer of the layout transactions of the process, as surfaceLayoutObserve of the macOS implementation. The transaction of
 // a window calls sp_surface_layout_started when a preparation of the window starts, before its ready, and sp_surface_layout_ended
@@ -57,6 +58,11 @@ bool sp_surface_layout_join_view(GtkWindow *owner, uint64_t ticket, WebKitWebVie
 // on and before the keys that wait for the decision of the workbench go, so GTK delivers those keys and the press to the widgets
 // under the layout that the end committed.
 void sp_surface_layout_end_by_input(void);
+
+// Ends each open join of the web view view with the reason closed, as its destroy does, because a view out of its window never
+// presents. The close of a document view calls it in the turn of the close, also when the page of the view stays until the loads of
+// the views of its process end (document_view.h).
+void sp_surface_layout_view_closed(WebKitWebView *view);
 
 // Ends the join of the web view view in the open transaction of owner without a presentation; the join calls nothing afterward.
 // Returns false when the view has no open join of owner.
@@ -108,9 +114,10 @@ typedef void (*sp_surface_layout_timed)(double time, const char *failure, void *
 void sp_surface_layout_after_settled(GtkWindow *window, sp_surface_presentation *present, sp_surface_layout_timed done,
     void *context);
 
-// done(time, NULL) runs once at the next frame of the frame clock of window, with the frame time of that frame plus the refresh
-// interval that the frame clock holds for the window (ms, CLOCK_MONOTONIC), so a caller paces work by the frames of the window and
-// assumes no refresh rate. A window that is not mapped has no frame: done(0, failure) runs at once.
+// done(time, NULL) runs once at the next frame of the frame clock that paints window (sp_window_frame_clock of
+// window_facts_linux.h), with the frame time of that frame plus the refresh interval that the frame clock holds for the window
+// (ms, CLOCK_MONOTONIC), so a caller paces work by the frames of the window and assumes no refresh rate. A window that is not
+// mapped has no frame: done(0, failure) runs at once.
 void sp_surface_layout_after_refresh(GtkWindow *window, sp_surface_layout_timed done, void *context);
 
 // The number of traced commits whose paint the layout trace waits for: each is released at the paint that shows it, or when the

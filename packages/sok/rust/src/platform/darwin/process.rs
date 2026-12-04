@@ -111,7 +111,9 @@ impl Platform for Darwin {
         match file.try_lock() {
             Ok(()) => Ok(true),
             Err(std::fs::TryLockError::WouldBlock) => Ok(false),
-            Err(std::fs::TryLockError::Error(error)) => Err(format!("{}: {error}", path.display())),
+            Err(std::fs::TryLockError::Error(error)) => {
+                Err(crate::files::file_error(path.display(), &error))
+            }
         }
     }
 
@@ -228,9 +230,12 @@ impl Platform for Darwin {
         std::os::unix::fs::symlink(target, link)
     }
 
-    fn runs_as_root(&self) -> Result<bool, String> {
+    fn owns_folder(&self, path: &std::path::Path) -> Result<bool, String> {
+        use std::os::unix::fs::MetadataExt;
+        let info = std::fs::symlink_metadata(path)
+            .map_err(|error| crate::files::file_error(path.display(), &error))?;
         // SAFETY: geteuid reads the effective uid and takes no arguments or memory.
-        Ok(unsafe { libc::geteuid() } == 0)
+        Ok(info.uid() == unsafe { libc::geteuid() })
     }
 
     /// Extracts the zip with ditto, which keeps the modes and the signature of the bundle.

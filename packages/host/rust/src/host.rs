@@ -40,6 +40,13 @@ use platform as host_platform;
 #[allow(dead_code)]
 mod test_framework;
 
+// The image frames of the platform kind that the image unit tests present (images_test.rs).
+#[cfg(test)]
+#[path = "../tests/support/platform/image_frame.rs"]
+// The fixture is also a module of the test support crate, whose integration tests use the items that these unit tests do not.
+#[allow(dead_code)]
+mod test_image_frame;
+
 // The recorder of the sidecar unit tests; a test source of this crate names it through this module.
 #[cfg(test)]
 #[path = "../tests/support/sidecar_recorder.rs"]
@@ -468,11 +475,17 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
         move |name, payload| windows::notify_windows(&appearance_app, name, payload),
     )?;
     let dock = app.clone();
-    app.install_dock(move || {
-        if let Err(error) = windows::window_new_on_main(dock.clone()) {
-            log_error("window new", error);
-        }
-    })?;
+    // On Linux the installation of the Dock menu also receives the deep links of the desktop, which wait in the deep link queue until
+    // the first window is ready (docs/spec/hosts.md#linux-deep-links).
+    let links = app.clone();
+    app.install_dock(
+        move || {
+            if let Err(error) = windows::window_new_on_main(dock.clone()) {
+                log_error("window new", error);
+            }
+        },
+        move |address| deep_link::open(&links, address),
+    )?;
     // Before the page sends the setting language, the menu is built in the system language. The language state
     // is shared by set_menu_language and the host.menu report (docs/spec/host-contract.md).
     let language = menu::initial_language()?;

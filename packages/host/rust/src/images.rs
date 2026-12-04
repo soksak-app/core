@@ -1914,36 +1914,6 @@ pub fn detach(webview: &Webview, request: Request) -> Result<(), String> {
     Ok(())
 }
 
-/// Closes every image region of a surface. The registry is removed at once, and only the native close runs on the main
-/// thread.
-pub(crate) fn close_surface(window: &crate::framework::Window, surface: &str) {
-    let Ok(data) = window_data(window) else {
-        return;
-    };
-    let Ok(platform) = platform::current() else {
-        return;
-    };
-    let host = window.clone();
-    let surface = surface.to_string();
-    data.images.begin_generation(&surface);
-    let handles = data.images.remove_surface(&surface);
-
-    log_failure(
-        "image close",
-        window
-            .post(move || {
-                if handles.is_empty() {
-                    return;
-                }
-                for handle in handles {
-                    log_failure("image close", platform.close_image(handle));
-                }
-                exposure::window_changed(&host);
-            })
-            .map_err(|e| e.to_string()),
-    );
-}
-
 /// The result of the decision on an image envelope.
 #[derive(Debug)]
 pub enum Decision {

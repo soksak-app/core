@@ -10,6 +10,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/sok/go/src"
 )
 
 // Framework is the mygo application as the Framework port of the language host library.
@@ -97,16 +98,18 @@ func (*Framework) SetMenu(menus []host.Menu) error {
 	return nil
 }
 
-// DockNewWindow is the title of the new window item of the Dock menu.
-const DockNewWindow = "새 창"
-
-// InstallDock installs the Dock menu. The application delegate of mygo answers the Dock menu request, so the menu is a menu of
-// the framework (docs/operations/private-native-apis.md#mygo-host).
-func (*Framework) InstallDock(newWindow func()) error {
-	mygo.App.Dock.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
-		{Label: DockNewWindow, Click: func(*mygo.MenuItem, *mygo.Window) { newWindow() }},
-	}))
-	return nil
+// InstallDock installs the Dock menu of the application identifier of this build through the host platform operation. On macOS the
+// darwin layer of the adapter gives that operation the Dock menu of mygo (platform/darwin/dock.go).
+func (f *Framework) InstallDock(newWindow func(), openLink func(string)) error {
+	system, err := platform.Current()
+	if err != nil {
+		return err
+	}
+	identifier, err := sok.IdentityOf(f.ApplicationName())
+	if err != nil {
+		return err
+	}
+	return system.InstallDock(identifier, newWindow, openLink)
 }
 
 // NewWindow creates a hidden window whose content reaches under a hidden title bar and draws while it is occluded, because the

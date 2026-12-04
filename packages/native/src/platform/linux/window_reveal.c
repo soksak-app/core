@@ -22,16 +22,6 @@
 #include <string.h>
 #include <webkit2/webkit2.h>
 
-static bool applicationActive(void) {
-    GList *toplevels = gtk_window_list_toplevels();
-    bool active = false;
-    for (GList *item = toplevels; item; item = item->next) {
-        if (gtk_window_is_active(item->data)) active = true;
-    }
-    g_list_free(toplevels);
-    return active;
-}
-
 // Returns a new text that the caller frees with free.
 static char *failureText(const char *format, ...) G_GNUC_PRINTF(1, 2);
 static char *failureText(const char *format, ...) {
@@ -58,15 +48,12 @@ static void reportFailure(const char *where, char *failure) {
 // X window and cannot be foreign, because a GtkWindow takes a foreign GdkWindow only at its realize. Returns false and sets
 // *failure (freed with free) when the X server answers the read of the window tree with an error.
 static bool topLevelOf(GtkWindow *window, Window *top, bool *foreign, char **failure) {
-    *top = None;
-    *foreign = false;
-    *failure = NULL;
-    if (!gtk_widget_get_realized(GTK_WIDGET(window))) return true;
-    uint32_t foreignTop = 0;
-    if (!sp_window_foreign_top(window, &foreignTop, failure)) return false;
-    *foreign = foreignTop != 0;
-    *top = *foreign ? foreignTop : GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(window)));
-    return true;
+    uint32_t number = 0;
+    bool read = sp_window_number(window, &number, failure);
+    GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
+    *top = number;
+    *foreign = native != NULL && gdk_window_get_window_type(native) == GDK_WINDOW_FOREIGN;
+    return read;
 }
 
 // The child of the root window that holds window, the stacking order of the X server being the order of the children of the root
@@ -253,6 +240,8 @@ GtkWindow *sp_window_show_release_held(void) {
 }
 
 void sp_window_show(GtkWindow *window) {
+    // The handle 0 names no window: a framework can show a window before it exists, and the show has nothing to put on screen.
+    if (!window) return;
     GtkWidget *widget = GTK_WIDGET(window);
     if (showHold.set && !gtk_widget_get_mapped(widget)) {
         showHold.set = false;
@@ -271,7 +260,7 @@ void sp_window_show(GtkWindow *window) {
         reportFailure("window show", failure);
         return;
     }
-    if (applicationActive()) {
+    if (sp_application_active()) {
         // gtk_window_present of a hidden window only maps it and leaves the input focus to a window manager, so the window is
         // mapped first and the present of the mapped window raises it and asks for the input focus: through _NET_ACTIVE_WINDOW
         // when a window manager supports it, and from the X server otherwise. A foreign GdkWindow is a child window of its

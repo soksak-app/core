@@ -325,18 +325,30 @@ func TestDialogsAttachToTheWindow(t *testing.T) {
 	}
 }
 
+// The adapter installs the Dock menu through the host platform operation, so the platform reads the new window item and runs it as
+// the system does: the Dock menu of the mygo Dock API on macOS and the launcher actions of the desktop entry on Linux.
 // contract: mygo.framework.dock-menu-has-the-new-window-item
 func TestTheDockMenuHasTheNewWindowItem(t *testing.T) {
 	framework := adapter.NewFramework(&support.SceneWorkbench{})
-	opened := make(chan struct{}, 1)
-	if err := framework.InstallDock(func() { opened <- struct{}{} }); err != nil {
+	system, err := platform.Current()
+	if err != nil {
 		t.Fatal(err)
 	}
-	items := mygo.App.Dock.Menu().Items()
-	if len(items) != 1 || items[0].Label != adapter.DockNewWindow {
-		t.Fatalf("the Dock menu has %d items", len(items))
+	opened := make(chan struct{}, 1)
+	var installed error
+	framework.Step(func() { installed = framework.InstallDock(func() { opened <- struct{}{} }, func(string) {}) })
+	if installed != nil {
+		t.Fatal(installed)
 	}
-	items[0].Click(items[0], nil)
+	var items string
+	framework.Step(func() { items, err = system.DockItems() })
+	if want := `["새 창"]`; err != nil || items != want {
+		t.Fatalf("the Dock menu has the items %s, %v, want %s", items, err, want)
+	}
+	framework.Step(func() { err = system.DockSelect("새 창") })
+	if err != nil {
+		t.Fatal(err)
+	}
 	<-opened
 }
 

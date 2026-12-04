@@ -769,10 +769,7 @@ impl Platform for Darwin {
     }
 
     fn create_shape(&self, window: Handle, frame: Frame) -> Result<Handle, String> {
-        match shapes::create(window, frame) {
-            0 => Err("AppKit created no shape view in the content view of the window".into()),
-            shape => Ok(shape),
-        }
+        shapes::create(window, frame)
     }
     fn place_shape(&self, shape: Handle, frame: Frame) -> Result<(), String> {
         shapes::place(shape, frame);
@@ -1059,7 +1056,12 @@ impl Platform for Darwin {
         standard_error::install_fatal_handlers();
         Ok(())
     }
-    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
+    fn install_dock_menu(
+        &self,
+        _identifier: &str,
+        new_window: Box<dyn Fn()>,
+        _open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
         dock::install(new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {

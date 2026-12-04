@@ -8,11 +8,22 @@ import { applicationExecutables, releaseKey } from './platform/platform.js';
 import { hashFile, hashTree } from './candidate-identity.mjs';
 import { RELEASE_PACKAGES, releaseFileName } from './pack-release-packages.mjs';
 
-/** The hosts of a candidate in sorted order: each has its release job, its release artifact and its applications in the window checks. */
+/** The hosts of a candidate in sorted order: each has a release job and a release artifact on each candidate platform and its applications in the window checks. */
 export const CANDIDATE_HOSTS = Object.freeze(['mygo', 'tauriv2', 'wailsv3']);
 
-/** The platform of the candidate release artifacts; the platform operations of the release keys are those of this platform. */
-export const CANDIDATE_PLATFORM = Object.freeze({ platform: 'darwin', arch: 'arm64' });
+/**
+ * The platforms of the candidate release artifacts (docs/spec/installation.md#application-forms): each names the platform operations
+ * of its release keys, the extension of its release file, the application that the release holds, and the command that lists the
+ * entries of a release and the command that extracts it into a folder.
+ */
+export const CANDIDATE_PLATFORMS = Object.freeze([
+  Object.freeze({ platform: 'darwin', arch: 'arm64', extension: 'zip', application: 'soksak.app',
+    list: (path) => ['unzip', ['-Z1', path]], extract: (path, folder) => ['unzip', ['-q', path, '-d', folder]],
+    accepted: (entry) => entry.startsWith('soksak.app/') || entry.startsWith('__MACOSX/') }),
+  Object.freeze({ platform: 'linux', arch: 'arm64', extension: 'tar.gz', application: 'soksak',
+    list: (path) => ['tar', ['-tzf', path]], extract: (path, folder) => ['tar', ['-xzf', path, '-C', folder]],
+    accepted: (entry) => entry === 'soksak/' || entry.startsWith('soksak/') }),
+]);
 
 const sorted = (values) => [...values].sort();
 const sameSet = (actual, expected) => Array.isArray(actual) && new Set(actual).size === actual.length
@@ -20,33 +31,41 @@ const sameSet = (actual, expected) => Array.isArray(actual) && new Set(actual).s
 
 async function jsonFile(path) { return JSON.parse(await readFile(path, 'utf8')); }
 
-/** The exact published release filenames, one bundle of each candidate host and the packages, derived from the candidate's own package declarations. */
+/** The release file of the application of `host` on the candidate platform `target` for `version`. */
+const applicationFile = (version, host, target) => `soksak-${version}-${releaseKey(host, target)}.${target.extension}`;
+
+/** The exact published release filenames, one application of each candidate host on each candidate platform and the packages, derived from the candidate's own package declarations. */
 export async function candidateAssetNames(root) {
   const manifests = await Promise.all(RELEASE_PACKAGES.map((folder) => jsonFile(join(root, folder, 'package.json'))));
   const version = manifests[0].version;
   if (!/^\d+\.\d+\.\d+$/.test(version) || manifests.some((m) => m.version !== version)) throw new Error('candidate package versions differ');
-  return { version, names: [...CANDIDATE_HOSTS.map((host) => `soksak-${version}-${releaseKey(host, CANDIDATE_PLATFORM)}.zip`),
+  return { version, names: [...CANDIDATE_PLATFORMS.flatMap((target) => CANDIDATE_HOSTS.map((host) => applicationFile(version, host, target))),
     ...manifests.map((m) => releaseFileName(m.name, version))].sort() };
 }
 
-/** Hashes the downloaded files and their complete extracted bundles; no candidate is rebuilt for publication. */
+/** Hashes the downloaded files and their complete extracted applications; no candidate is rebuilt for publication. */
 export async function candidateFiles(root, directory) {
   const { version, names } = await candidateAssetNames(root);
   const actual = (await readdir(directory)).sort();
   if (!sameSet(actual, names)) throw new Error(`candidate release files must be exactly ${names.join(', ')}`);
   const assets = await Promise.all(names.map(async (name) => ({ name, sha256: await hashFile(join(directory, name)) })));
   const bundles = [];
-  for (const app of CANDIDATE_HOSTS) {
-    const path = join(directory, `soksak-${version}-${releaseKey(app, CANDIDATE_PLATFORM)}.zip`);
-    const entries = execFileSync('unzip', ['-Z1', path], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean);
-    if (!entries.length || entries.some((entry) => entry.startsWith('/') || entry.includes('\\') || entry.split('/').includes('..')
-      || (!entry.startsWith('soksak.app/') && !entry.startsWith('__MACOSX/')))) throw new Error(`${path}: unexpected release member path`);
-    const temporary = await mkdtemp(join(tmpdir(), 'soksak-publish-bundle-'));
-    try {
-      execFileSync('unzip', ['-q', path, '-d', temporary], { stdio: 'pipe' });
-      const bundle = join(temporary, 'soksak.app');
-      bundles.push({ app, bundleSha256: await hashTree(bundle), executableSha256: await hashFile((await applicationExecutables(bundle, app, CANDIDATE_PLATFORM)).application) });
-    } finally { await rm(temporary, { recursive: true, force: true }); }
+  for (const target of CANDIDATE_PLATFORMS) {
+    for (const app of CANDIDATE_HOSTS) {
+      const path = join(directory, applicationFile(version, app, target));
+      const [list, listArgs] = target.list(path);
+      const entries = execFileSync(list, listArgs, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean);
+      if (!entries.length || entries.some((entry) => entry.startsWith('/') || entry.includes('\\') || entry.split('/').includes('..')
+        || !target.accepted(entry))) throw new Error(`${path}: unexpected release member path`);
+      const temporary = await mkdtemp(join(tmpdir(), 'soksak-publish-bundle-'));
+      try {
+        const [extract, extractArgs] = target.extract(path, temporary);
+        execFileSync(extract, extractArgs, { stdio: 'pipe' });
+        const bundle = join(temporary, target.application);
+        bundles.push({ platform: target.platform, app, bundleSha256: await hashTree(bundle),
+          executableSha256: await hashFile((await applicationExecutables(bundle, app, target)).application) });
+      } finally { await rm(temporary, { recursive: true, force: true }); }
+    }
   }
   return { assets, bundles };
 }

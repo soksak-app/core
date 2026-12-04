@@ -41,33 +41,35 @@ export function stillFields(written, completed) {
 
 /**
  * Writes a recording into `frames`: still i is planned at i·gap from 0 until `until` (ms) and requested at its plan, or `late`
- * ms later for the indices in `lateBy`, and completes `took` ms after its request. The stills of
- * `failed` fail and those of `notRequested`, and every still from the index `stoppedAt` on (a recording stopped before the end
- * of its plan), are not requested; neither writes a frame. `windows` is the window list of each still. Returns the stop reply of
- * the host, which names the recorded window `window` (null for a recording of the display).
+ * ms later for the indices in `lateBy`, and completes `took` ms after its request. A recording without a gap (`gap` null) plans
+ * still i at `frameTimes[i]` (ms), the frame of the window that requested it, and a still that it did not request has no plan.
+ * The stills of `failed` fail and those of `notRequested`, and every still from the index `stoppedAt` on (a recording stopped
+ * before the end of its plan), are not requested; neither writes a frame. `windows` is the window list of each still. Returns the
+ * stop reply of the host, which names the recorded window `window` (null for a recording of the display).
  */
-export function writeStillRecording(frames, { gap = 8, until, took = 0.5, failed = [], notRequested = [],
+export function writeStillRecording(frames, { gap = 8, until, frameTimes = [], took = 0.5, failed = [], notRequested = [],
   stoppedAt = Infinity, lateBy = {}, windows = [7], window = 7 } = {}) {
   mkdirSync(frames, { recursive: true });
   const rows = [];
-  for (let index = 0; index * gap <= until; index++) {
-    const planned = index * gap;
+  const planned = (index) => gap === null ? frameTimes[index] : index * gap;
+  for (let index = 0; gap === null ? index < frameTimes.length : index * gap <= until; index++) {
     if (index >= stoppedAt || notRequested.includes(index)) {
-      rows.push({ index, planned: ns(planned), requested: null, completed: null, outcome: "not-requested", error: null,
-        frame: null, windows: null, requestedGap: gap, machTimebaseNumerator: 1, machTimebaseDenominator: 1, ...stillFields(false) });
+      rows.push({ index, planned: gap === null ? null : ns(planned(index)), requested: null, completed: null,
+        outcome: "not-requested", error: null, frame: null, windows: null, requestedGap: gap, machTimebaseNumerator: 1,
+        machTimebaseDenominator: 1, ...stillFields(false) });
       continue;
     }
-    const requested = planned + (lateBy[index] ?? 0);
+    const requested = planned(index) + (lateBy[index] ?? 0);
     const completed = requested + took;
     if (failed.includes(index)) {
-      rows.push({ index, planned: ns(planned), requested: ns(requested), completed: ns(completed), outcome: "failed",
+      rows.push({ index, planned: ns(planned(index)), requested: ns(requested), completed: ns(completed), outcome: "failed",
         error: "the window server returned no image", frame: null, windows, requestedGap: gap, machTimebaseNumerator: 1,
         machTimebaseDenominator: 1, ...stillFields(false) });
       continue;
     }
     const frame = `frame-${String(index).padStart(4, "0")}.bgra`;
     writeFileSync(join(frames, frame), stillFrame(requested, completed));
-    rows.push({ index, planned: ns(planned), requested: ns(requested), completed: ns(completed), outcome: "written",
+    rows.push({ index, planned: ns(planned(index)), requested: ns(requested), completed: ns(completed), outcome: "written",
       error: null, frame, windows, requestedGap: gap, machTimebaseNumerator: 1, machTimebaseDenominator: 1,
       ...stillFields(true, ns(completed)) });
   }
@@ -78,5 +80,5 @@ export function writeStillRecording(frames, { gap = 8, until, took = 0.5, failed
   if (written.length > 0) writeFileSync(join(frames, FIXTURE_PROFILE_FILE), FIXTURE_PROFILE);
   const longestGap = Math.max(0, ...written.slice(1).map((row, i) => Number(BigInt(row.requested) - BigInt(written[i].requested)) / 1e6));
   return { frames, stills, window, count: written.length, missed: rows.length - written.length,
-    late: Object.keys(lateBy).filter((index) => lateBy[index] > gap).length, longestGap };
+    late: gap === null ? 0 : Object.keys(lateBy).filter((index) => lateBy[index] > gap).length, longestGap };
 }

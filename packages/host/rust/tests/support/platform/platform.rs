@@ -14,11 +14,16 @@ mod implementation;
 
 pub use implementation::*;
 
-/// The window drawing of the surface tests on macOS; the test files that include this module name it here, so the operating
-/// system condition stays in the platform directory.
+/// The windows of the surface tests (tests/surface_fixture_test.rs, tests/surfaces_sync_close_test.rs): a real window with its main
+/// web view from the host test library of the system, the turns of its main loop and the end of its data stores. The test files
+/// name the module here, so the operating system condition stays in the platform directory.
 #[cfg(target_os = "macos")]
 #[allow(dead_code)]
 #[path = "darwin/surface_drawing.rs"]
+pub mod surface_drawing;
+
+#[cfg(target_os = "linux")]
+#[path = "linux/surface_drawing.rs"]
 pub mod surface_drawing;
 
 /// The operating system key of the sidecar folders of the installation (docs/spec/installation.md).
@@ -97,8 +102,9 @@ pub use main_thread_targets as view_binary;
 #[cfg(target_os = "linux")]
 pub use main_thread_targets as window_close_layout;
 
-/// The child whose crash exception port the host test library services (tests/fatal_exception_test.rs,
-/// tests/fatal_signal_test.rs). Linux and Windows take it from their unsupported modules.
+/// The child whose crash the test handles, so the system records no crash of it (tests/fatal_exception_test.rs,
+/// tests/fatal_signal_test.rs): on macOS the host test library services its crash exception port, and on Linux it starts with no
+/// core dump. Windows takes it from its unsupported module.
 #[cfg(target_os = "macos")]
 #[path = "darwin/crash_child.rs"]
 pub mod crash_child;

@@ -168,6 +168,12 @@ pub fn kill_process_group(group: i32) -> std::io::Result<()> {
     }
 }
 
+/// The answer of Linux to a signal to a process group whose processes have all ended and whose last member is not reaped yet:
+/// success, because Linux delivers a group signal to a zombie of the group; ESRCH comes only after its last member was reaped.
+pub fn ended_group_signal_answer() -> Result<(), std::io::ErrorKind> {
+    Ok(())
+}
+
 /// Raises SIGTERM in this process, the termination signal of the system.
 pub fn raise_termination() -> std::io::Result<()> {
     if unsafe { libc::raise(libc::SIGTERM) } == 0 {
@@ -180,6 +186,81 @@ pub fn raise_termination() -> std::io::Result<()> {
 /// Whether an ended process ended by SIGTERM.
 pub fn ended_by_termination(status: ExitStatus) -> bool {
     status.signal() == Some(libc::SIGTERM)
+}
+
+/// Runs `action` on the calling thread while the file permission bits bind the thread as they bind a process of an ordinary
+/// user, and returns its result. A process of uid 0 passes the permission bits by the capabilities CAP_DAC_OVERRIDE and
+/// CAP_DAC_READ_SEARCH, so a mode that refuses a read, a write or a removal refuses nothing to it. Linux keeps the capability
+/// sets for each thread, and a thread that the calling thread starts takes its sets: the function removes both capabilities
+/// from the effective set of the calling thread for the action and gives the earlier set back after it, also when the action
+/// panics. A thread without them keeps its set.
+pub fn with_file_permissions<T>(action: impl FnOnce() -> T) -> T {
+    use caps::{CapSet, Capability};
+    /// Gives the effective set back when the action returns or unwinds.
+    struct Restore(caps::CapsHashSet);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            if let Err(error) = caps::set(None, CapSet::Effective, &self.0) {
+                let message = format!("give the file capabilities back: {error}");
+                // A panic during the unwinding of a failed assertion aborts the process, so that case reports on stderr.
+                if std::thread::panicking() {
+                    eprintln!("{message}");
+                } else {
+                    panic!("{message}");
+                }
+            }
+        }
+    }
+    let held = caps::read(None, CapSet::Effective)
+        .unwrap_or_else(|error| panic!("read the effective capabilities: {error}"));
+    let mut bound = held.clone();
+    bound.remove(&Capability::CAP_DAC_OVERRIDE);
+    bound.remove(&Capability::CAP_DAC_READ_SEARCH);
+    caps::set(None, CapSet::Effective, &bound)
+        .unwrap_or_else(|error| panic!("remove the file capabilities: {error}"));
+    let _restore = Restore(held);
+    action()
+}
+
+/// The start of the error of a footprint reading of the process pid that does not exist: Linux reads the footprint from
+/// /proc/<pid>/status first, and a pid without a process has no such file.
+pub fn footprint_failure_prefix(pid: u32) -> String {
+    format!("read /proc/{pid}/status: ")
+}
+
+/// Judges the answer of the platform for the folder of the crash reports against the core dump pattern of the kernel
+/// (core(5)). A pattern that starts with '|' pipes the dumps to a handler: systemd-coredump keeps them in
+/// /var/lib/systemd/coredump and apport in /var/crash, and another handler has no known folder. Another pattern names a file
+/// whose folder is absolute or relative to the working folder of the crashed process, which is the working folder of this
+/// process; a folder that a specifier names is not one folder, and the platform refuses it.
+pub fn judge_crash_reports_folder(answer: Result<std::path::PathBuf, String>) {
+    let pattern = std::fs::read_to_string("/proc/sys/kernel/core_pattern").unwrap();
+    let pattern = pattern.trim_end();
+    let expected = if let Some(command) = pattern.strip_prefix('|') {
+        let program = command.split([' ', '\t']).next().unwrap();
+        match Path::new(program)
+            .file_name()
+            .and_then(|name| name.to_str())
+        {
+            Some("systemd-coredump") => Some(std::path::PathBuf::from("/var/lib/systemd/coredump")),
+            Some("apport") => Some(std::path::PathBuf::from("/var/crash")),
+            _ => None,
+        }
+    } else {
+        let folder = Path::new(pattern).parent().unwrap();
+        if folder.to_str().unwrap().contains('%') {
+            None
+        } else {
+            Some(std::env::current_dir().unwrap().join(folder))
+        }
+    };
+    match expected {
+        Some(folder) => assert_eq!(answer, Ok(folder), "core dump pattern {pattern:?}"),
+        None => {
+            let error = answer.unwrap_err();
+            assert!(error.contains(pattern), "{error}");
+        }
+    }
 }
 
 /// Makes command start as it is: the termination that a child raises reaches only that child on this system.

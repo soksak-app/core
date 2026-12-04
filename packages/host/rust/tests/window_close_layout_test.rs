@@ -3,8 +3,6 @@
 //! the main queue of the UI works. The native layout runs only on the main thread, so this target runs its tests on the main thread of
 //! its process (`harness = false`). The same case runs in the Go host.
 
-use soksak_host_test_support::main_thread;
-
 use soksak_host_test_support::platform::window_close_layout as system;
 
 fn main() {

@@ -35,7 +35,8 @@ pub extern "C" fn reported(level: *mut c_char, sequence: c_ulonglong) {
 }
 
 /// Starts the memory pressure source; report runs on the main thread with each report. The function is set before the start,
-/// and a refused start removes it. Call it on the main thread.
+/// and a refused start removes it. The library keeps one source for the process: a start while it runs is answered by the
+/// refusal of the library, as on macOS, and the running source keeps its function. Call it on the main thread.
 pub fn start(report: crate::memory_pressure::Report) -> Result<(), String> {
     let started = REPORT.with(|slot| {
         let mut slot = slot.borrow_mut();
@@ -46,7 +47,11 @@ pub fn start(report: crate::memory_pressure::Report) -> Result<(), String> {
         false
     });
     if started {
-        return Err("the memory pressure source is already started".into());
+        // SAFETY: the function takes no arguments.
+        if unsafe { startMemoryPressure() } {
+            return Err("the memory pressure library started a second source".into());
+        }
+        return Err("failed to start the memory pressure source".into());
     }
     // SAFETY: the function takes no arguments.
     if unsafe { startMemoryPressure() } {

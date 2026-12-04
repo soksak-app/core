@@ -22,22 +22,26 @@
 #include "input_press_context.h"
 #include "surface_layout_linux.h"
 #include "webview_geometry.h"
+#include "webview_input.h"
 #include "window_facts.h"
 
-// One key that waits: the event and the function that gives it to its window.
+// One key that waits: the event and the function that gives it to its window with its context.
 typedef struct {
     GdkEvent *event;
     sp_window_key_deliver deliver;
+    void *context;
     bool injected;
     unsigned long number; // the number of the piece in the process, which its records of native.input.held carry
 } keyPiece;
 
 // One move of the keyboard of a window: to an image region and its surface host, to a surface host, which the move holds, or to
-// the workbench when surface is NULL.
+// the workbench when surface is NULL. A move without focus runs only while the window has no focus widget, as the move after the
+// close of a widget of a surface that held the keyboard (sp_window_focus_surface_after_close).
 typedef struct {
     GtkWidget *surface;
     bool awaitsRegion;
     GtkWidget *region;
+    bool withoutFocus;
 } keyboardMove;
 
 // The keyboard state of one window: its key wait, the last move of its keyboard, which the end of a modal runs, and the moves that
@@ -119,13 +123,17 @@ static void freePiece(keyPiece *piece) {
     g_free(piece);
 }
 
+// The close of the window of a key that waits drops the key, which its function hears.
+static void dropPiece(GtkWindow *window, keyPiece *piece) {
+    recordPiece(window, piece, "dropped");
+    piece->deliver(window, piece->event, piece->context, true);
+    freePiece(piece);
+}
+
 // The close of a window drops the keys that wait and records how many.
 static void dropKeys(GtkWindow *window, windowKeyboard *keyboard) {
     unsigned count = 0;
-    for (keyPiece *piece; (piece = g_queue_pop_head(&keyboard->keys)); count++) {
-        recordPiece(window, piece, "dropped");
-        freePiece(piece);
-    }
+    for (keyPiece *piece; (piece = g_queue_pop_head(&keyboard->keys)); count++) dropPiece(window, piece);
     if (count == 0) return;
     char fields[64];
     snprintf(fields, sizeof fields, "{\"count\":%u,\"reason\":\"closed\"}", count);
@@ -144,9 +152,10 @@ static GtkWindow *windowOfEvent(GdkWindow *surface) {
 
 static void pressEnded(GtkWindow *window, bool lost);
 
-static void deliverPerson(GtkWindow *window, GdkEvent *event) {
+static void deliverPerson(GtkWindow *window, GdkEvent *event, void *context, bool dropped) {
     (void)window;
-    gtk_main_do_event(event);
+    (void)context;
+    if (!dropped) gtk_main_do_event(event);
 }
 
 // The event function of GDK once a key wait, a keyboard move that waits for a release or a layout transaction existed in the
@@ -163,7 +172,7 @@ static void dispatchEvent(GdkEvent *event) {
         GtkWindow *window = windowOfEvent(event->key.window);
         // GDK frees its event after this function returns, so the wait keeps a copy.
         GdkEvent *copy = gdk_event_copy(event);
-        if (window && sp_window_keys_take(window, copy, false, deliverPerson)) return;
+        if (window && sp_window_keys_take(window, copy, false, deliverPerson, NULL)) return;
         gdk_event_free(copy);
         break;
     }
@@ -227,13 +236,14 @@ void sp_window_dispatch_event(GdkEvent *event) {
     else gtk_main_do_event(event);
 }
 
-bool sp_window_keys_take(GtkWindow *window, GdkEvent *event, bool injected, sp_window_key_deliver deliver) {
+bool sp_window_keys_take(GtkWindow *window, GdkEvent *event, bool injected, sp_window_key_deliver deliver, void *context) {
     windowKeyboard *keyboard = keyboardOf(window, false);
     // silent: a window whose keys do not wait takes no key, and the caller keeps and delivers the event.
     if (!keyboard || !keyboard->waiting) return false;
     keyPiece *piece = g_new0(keyPiece, 1);
     piece->event = event;
     piece->deliver = deliver;
+    piece->context = context;
     piece->injected = injected;
     piece->number = ++pieces;
     g_queue_push_tail(&keyboard->keys, piece);
@@ -253,8 +263,7 @@ static void giveKeys(GtkWindow *window, windowKeyboard *keyboard) {
     for (keyPiece *piece; (piece = g_queue_pop_head(&keys));) {
         windowKeyboard *now = keyboardOf(window, false);
         if (!now) {
-            recordPiece(window, piece, "dropped");
-            freePiece(piece);
+            dropPiece(window, piece);
             continue;
         }
         if (now->waiting) {
@@ -263,7 +272,7 @@ static void giveKeys(GtkWindow *window, windowKeyboard *keyboard) {
             continue;
         }
         recordPiece(window, piece, piece->injected ? "ran" : "returned");
-        piece->deliver(window, piece->event);
+        piece->deliver(window, piece->event, piece->context, false);
         freePiece(piece);
     }
     g_object_unref(window);
@@ -404,7 +413,7 @@ static void focusWorkbenchNow(GtkWindow *window) {
         sp_log_error("workbench keyboard", "the window has no widget of the workbench that takes the keyboard");
         return;
     }
-    gtk_widget_grab_focus(target);
+    sp_widget_take_focus(target);
     if (gtk_window_get_focus(window) != target) {
         char text[128];
         snprintf(text, sizeof text, "%s refused the keyboard", G_OBJECT_TYPE_NAME(target));
@@ -419,6 +428,8 @@ static bool leftPressOpen(GtkWindow *window) { return (sp_input_person_buttons()
 // Gives the keyboard of window to the target of move now. A surface that left the window, as one that closed while its move
 // waited, leaves the keyboard to the workbench.
 static void runMoveNow(GtkWindow *window, const keyboardMove *move) {
+    // silent: a move that ran before this one at the release placed the keyboard, which this move then leaves where it is.
+    if (move->withoutFocus && gtk_window_get_focus(window)) return;
     // A region that closed while its move waited leaves the keyboard to its surface.
     if (move->region && sp_region_is(move->region) && gtk_widget_get_toplevel(move->region) == GTK_WIDGET(window))
         sp_surface_give_region_keyboard(move->region);
@@ -435,7 +446,9 @@ static void runKeyboardMove(GtkWindow *window, const keyboardMove *move) {
     windowKeyboard *keyboard = keyboardOf(window, true);
     if (leftPressOpen(window)) {
         sp_window_input_watch();
-        g_queue_push_tail(&keyboard->waitingMoves, newMove(move->surface, move->awaitsRegion, move->region));
+        keyboardMove *waiting = newMove(move->surface, move->awaitsRegion, move->region);
+        waiting->withoutFocus = move->withoutFocus;
+        g_queue_push_tail(&keyboard->waitingMoves, waiting);
         return;
     }
     runMoveNow(window, move);
@@ -475,6 +488,14 @@ void sp_window_focus_surface(GtkWidget *surface, bool awaitsRegion) {
         return;
     }
     moveKeyboard(GTK_WINDOW(top), surface, awaitsRegion, NULL);
+}
+
+void sp_window_focus_surface_after_close(GtkWidget *surface) {
+    GtkWidget *top = gtk_widget_get_toplevel(surface);
+    // silent: a surface outside a window holds no keyboard of a window.
+    if (!GTK_IS_WINDOW(top)) return;
+    const keyboardMove move = {surface, false, NULL, true};
+    runKeyboardMove(GTK_WINDOW(top), &move);
 }
 
 void sp_window_focus_region(GtkWidget *region) {
@@ -519,7 +540,7 @@ bool sp_window_focus_webview(void *view, char **error) {
         *error = strdup("the web view is not in a shown window");
         return false;
     }
-    gtk_widget_grab_focus(widget);
+    sp_widget_take_focus(widget);
     GtkWidget *focus = gtk_window_get_focus(GTK_WINDOW(top));
     if (focus != widget) {
         char text[160];

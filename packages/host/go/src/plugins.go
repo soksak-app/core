@@ -12,7 +12,6 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/fsnotify/fsnotify"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
@@ -111,14 +110,8 @@ func (p *Plugins) WatchFolders(ctx context.Context, changed func(int)) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("watch %s: %w", dir, err)
 	}
-	watcher, err := fsnotify.NewWatcher()
+	watcher, err := entryWatcher(dir)
 	if err != nil {
-		return fmt.Errorf("watch %s: %w", dir, err)
-	}
-	if err := watcher.Add(dir); err != nil {
-		if closeErr := watcher.Close(); closeErr != nil {
-			LogError("plugin folders", fmt.Errorf("watch %s: close: %w", dir, closeErr))
-		}
 		return fmt.Errorf("watch %s: %w", dir, err)
 	}
 	last, err := sok.PluginFolders(p.configDir)

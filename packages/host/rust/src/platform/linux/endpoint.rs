@@ -416,6 +416,14 @@ impl TransferImage {
     }
 }
 
+/// A transfer image from the descriptor of a sealed memfd, as the reader of a persistent connection makes it from a received
+/// descriptor; the tests of the image envelopes make the transfer image of their frame with it.
+impl From<OwnedFd> for TransferImage {
+    fn from(image: OwnedFd) -> Self {
+        TransferImage(image)
+    }
+}
+
 impl PersistentStream for PersistentUnixStream {
     fn try_clone(&self) -> Result<Box<dyn PersistentStream>, String> {
         self.0
@@ -453,7 +461,10 @@ impl PersistentStream for PersistentUnixStream {
             }
             let error = std::io::Error::last_os_error();
             if error.kind() != std::io::ErrorKind::Interrupted {
-                return Err(error);
+                return Err(std::io::Error::new(
+                    error.kind(),
+                    format!("cannot receive from the service: {error}"),
+                ));
             }
         };
         let mut images = Vec::new();

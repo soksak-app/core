@@ -2,7 +2,7 @@
 // (scripts/check-unsupported-items.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { unimplementedOperations, missingItems } from "../check-unsupported-items.mjs";
+import { checkedSources, unimplementedOperations, missingItems } from "../check-unsupported-items.mjs";
 
 const goSource = `package windows
 
@@ -84,5 +84,27 @@ test("shared code that answers not implemented without naming the system fails",
   ]);
   assert.deepEqual(missingItems(entries, ""), [
     "packages/host/go/src/diagnostics.go:2: `the action of a person` (`personAction`) answers that it is not implemented without naming its system",
+  ]);
+});
+
+test("the check reads the sources and the support code of the tests, without the test files", () => {
+  const paths = [
+    "packages/host/rust/src/platform/windows/unsupported.rs",
+    "packages/sok/go/src/platform/windows/unsupported.go",
+    "scripts/check-unsupported-items.mjs",
+    "packages/host/rust/tests/support/platform/windows/application.rs",
+    "packages/host/go/tests/platform/main_loop_other.go",
+    "packages/host/go/src/platform/windows/unsupported_test.go",
+    "scripts/test/check-unsupported-items.test.mjs",
+    "packages/workbench/node_modules/platform/windows/index.js",
+    "packages/host/rust/src/platform/windows/README.md",
+    "docs/spec/hosts.md",
+  ];
+  assert.deepEqual(checkedSources(paths), [
+    "packages/host/rust/src/platform/windows/unsupported.rs",
+    "packages/sok/go/src/platform/windows/unsupported.go",
+    "scripts/check-unsupported-items.mjs",
+    "packages/host/rust/tests/support/platform/windows/application.rs",
+    "packages/host/go/tests/platform/main_loop_other.go",
   ]);
 });

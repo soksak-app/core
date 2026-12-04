@@ -124,7 +124,7 @@ func (darwin) TryLockFile(file *os.File) (bool, error) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("%s cannot be locked: %w", file.Name(), err)
+		return false, fmt.Errorf("%s: %w", file.Name(), err)
 	}
 	return true, nil
 }
@@ -226,6 +226,15 @@ func (darwin) ReplaceProcess(path string, args, env []string) error {
 
 // UserPath is nil: the login shells of macOS read the startup files that the user PATH registration edits.
 func (darwin) UserPath() error { return nil }
+
+// OwnsFolder compares the owner that lstat reads with the effective uid.
+func (darwin) OwnsFolder(path string) (bool, error) {
+	var stat unix.Stat_t
+	if err := unix.Lstat(path, &stat); err != nil {
+		return false, &os.PathError{Op: "lstat", Path: path, Err: err}
+	}
+	return int(stat.Uid) == os.Geteuid(), nil
+}
 
 // UserConfigFolder is the folder of the user configuration of macOS, ~/Library/Application Support.
 func (darwin) UserConfigFolder(home string, _ map[string]string) (string, error) {

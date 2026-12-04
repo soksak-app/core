@@ -1,6 +1,9 @@
 #include "support/foreign_window.h"
 
 #include <gdk/gdkx.h>
+#include <stdbool.h>
+
+#include "support/event_wait.h"
 
 // Sets the foreign GdkWindow of the container as the window of the GtkWindow at its realize, as wry does.
 static void realizeForeign(GtkWidget *widget, gpointer data) { gtk_widget_set_window(widget, g_object_ref(data)); }
@@ -25,4 +28,23 @@ void foreignContainer(GtkWindow *window, Window top, int x, int y, int width, in
     XSync(display, False);
 }
 
-void foreignContainerEnd(GtkWindow *window) { gdk_window_set_user_data(gtk_widget_get_window(GTK_WIDGET(window)), window); }
+static void windowDestroyed(GtkWidget *widget, gpointer data) {
+    (void)widget;
+    *(bool *)data = true;
+}
+static bool isDestroyed(void *data) { return *(bool *)data; }
+
+void foreignContainerEnd(GtkWindow *window) {
+    GdkWindow *foreign = gtk_widget_get_window(GTK_WIDGET(window));
+    gdk_window_set_user_data(foreign, window);
+    // wry destroys its web view before the container, so GDK destroys the X windows of the web view itself.
+    gtk_widget_destroy(gtk_bin_get_child(GTK_BIN(window)));
+    // GDK hears the DestroyNotify of the container only through the structure events of its own connection.
+    gdk_window_set_events(foreign, gdk_window_get_events(foreign) | GDK_STRUCTURE_MASK);
+    bool destroyed = false;
+    g_signal_connect(window, "destroy", G_CALLBACK(windowDestroyed), &destroyed);
+    Display *display = GDK_WINDOW_XDISPLAY(foreign);
+    XDestroyWindow(display, GDK_WINDOW_XID(foreign));
+    XSync(display, False);
+    eventWait("the destruction of the GtkWindow of the ended container", isDestroyed, &destroyed);
+}

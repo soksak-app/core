@@ -16,7 +16,7 @@ func init() {
 
 // diagnosticCallbacks are the entries of SP_HOST_DIAGNOSTIC_CALLBACKS in the order of the header.
 var diagnosticCallbacks = []callback{
-	{"native_input_source_adopted", func(uintptr, *byte) { abortArrival("native_input_source_adopted") }},
+	{"native_input_source_adopted", inputSourceAdopted},
 	{"window_objects_counted", windowObjectsCounted},
 	{"page_objects_counted", pageObjectsCounted},
 	{"delivered_notifications", deliveredNotifications},

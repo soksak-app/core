@@ -8,11 +8,11 @@
 //
 //   node scripts/check-host-files.mjs
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { objectiveCSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
+import { currentSystem, nativeSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
 import { tableCells } from "./markdown-table.mjs";
 import { urlPath } from "./url-path.mjs";
 
@@ -154,9 +154,9 @@ export function auditHostPairs(tracked, pairs, hostsMarkdown = readFileSync(`${R
 // declaration starts a line with func, and a Rust declaration is the word fn before a name whose signature is followed by a body
 // ({), not by ; as a trait method without a body is. A Go interface declares its methods without func lines, so a Rust file that
 // declares only a trait of methods without a body is no module either, and a default trait method with a body is a function. A ;
-// inside the parentheses or brackets of a signature, as in an array type [u8; 4], does not end it. A Go file whose first line is
-// the standard header of generated code is no module, because the check of its generator verifies it and no person edits it; Rust
-// has no standard header of generated code.
+// inside the parentheses or brackets of a signature, as in an array type [u8; 4], does not end it. A file whose first line is the
+// standard header of generated code of its language, `// Code generated ... DO NOT EDIT.` in Go and `// @generated` in Rust, which
+// rustfmt recognizes, is no module, because the check of its generator verifies it and no person edits it.
 const MODULE_DECLARATION = {
   go: (code) => /^func\s/m.test(code),
   rust: (code) => [...code.matchAll(/\bfn\s+[A-Za-z_]\w*/g)].some((match) => {
@@ -171,11 +171,11 @@ const MODULE_DECLARATION = {
     return false;
   }),
 };
-const GENERATED_GO = /^\/\/ Code generated .* DO NOT EDIT\.$/;
+const GENERATED = { go: /^\/\/ Code generated .* DO NOT EDIT\.$/, rust: /^\/\/ @generated\b/ };
 
 /**
  * Returns an error for each module of a package of pairs without its test file (docs/spec/verification.md#language-parity, rule 2).
- * A generated Go file is no module.
+ * A generated file is no module.
  * The test file of src/<folder>/<module>.<ext> is <module>_test.<ext> in src/<folder>/ beside it, in tests/<folder>/, or in
  * tests/<folder>/<module>/, the folder that holds the child test module of a Rust module that Cargo would otherwise build as its own
  * integration test. A test file of another folder does not count, so a module and a module of the same name in another folder each
@@ -198,7 +198,7 @@ export function untestedModules(tracked, pairs, read) {
         throw new Error(`${path}: ${error.message}`, { cause: error });
       }
       const language = ext === "go" ? "go" : "rust";
-      if (language === "go" && GENERATED_GO.test(text.split("\n", 1)[0])) continue;
+      if (GENERATED[language].test(text.split("\n", 1)[0])) continue;
       if (!MODULE_DECLARATION[language](withoutComments(text, language))) continue;
       const test = `${module}_test.${ext}`;
       const folders = [`src/${folder}`, `tests/${folder}`, `tests/${folder}${module}/`];
@@ -472,8 +472,19 @@ const NATIVE_HOST_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/darwin\/(
 const directLayerFile = (path) => path.startsWith(MAIN_THREAD_LAYER) && !path.slice(MAIN_THREAD_LAYER.length).includes("/");
 const bindingFile = (path) => path.startsWith(MAIN_THREAD_BINDINGS) && !path.slice(MAIN_THREAD_BINDINGS.length).includes("/") && path.endsWith(".go");
 const mainThreadImplementation = (path) => directLayerFile(path) || bindingFile(path) || NATIVE_HOST_IMPLEMENTATIONS.test(path);
-const mainThreadSource = (path) => mainThreadImplementation(path) || NATIVE_HEADERS.test(path);
 const NATIVE_HEADERS = /^packages\/native\/(include|src\/platform\/darwin)\/.+\.h$/;
+// The Linux layer of packages/native holds the host API functions that the Go and the Rust language host libraries call: the
+// canonical host_api implementations and webview.c. The
+// host API declaration names them, and the headers of include/ and of the Linux layer declare the native functions.
+const LINUX_LAYER = "packages/native/src/platform/linux/";
+const LINUX_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/linux\/(?:host_api_[^/]+|webview)\.c$/;
+const LINUX_HEADERS = /^packages\/native\/(include|src\/platform\/linux)\/.+\.h$/;
+const HOST_API = "packages/native/host_api.json";
+// The unit that the Linux audit writes into its folder to read the declarations of include/host_api.h, which declares every function
+// of the host API declaration.
+const HOST_API_UNIT = "packages/native/host_api_declarations.c";
+const mainThreadSource = (path) => mainThreadImplementation(path) || NATIVE_HEADERS.test(path) || LINUX_IMPLEMENTATIONS.test(path)
+  || LINUX_HEADERS.test(path) || path === HOST_API;
 const WORKER_WRAPPERS = new Set(["hostRunOnWorker", "ON_WORKER"]);
 const MAIN_WRAPPERS = new Set(["hostRunOnMain", "ON_MAIN"]);
 
@@ -486,7 +497,7 @@ const COMMAND_SOURCES = "packages/host/tauriv2/src/";
  */
 export function auditPrefixes(tracked) {
   const audits = [
-    ["the main-thread audit", [MAIN_THREAD_LAYER, MAIN_THREAD_BINDINGS, "packages/native/src/platform/darwin/host_api_"]],
+    ["the main-thread audit", [MAIN_THREAD_LAYER, MAIN_THREAD_BINDINGS, "packages/native/src/platform/darwin/host_api_", `${LINUX_LAYER}host_api_`]],
     ["the undecoded command argument audit", [COMMAND_SOURCES]],
     ["the unimplemented-marker check", PRODUCT_DIRS.map((dir) => `${dir}/`)],
   ];
@@ -497,6 +508,7 @@ export function auditPrefixes(tracked) {
         if (!path.startsWith(prefix)) return false;
         if (prefix === MAIN_THREAD_BINDINGS) return bindingFile(path);
         if (prefix === "packages/native/src/platform/darwin/host_api_") return NATIVE_HOST_IMPLEMENTATIONS.test(path);
+        if (prefix === `${LINUX_LAYER}host_api_`) return LINUX_IMPLEMENTATIONS.test(path);
         return true;
       });
       if (!selected) errors.push(`${audit} selects no file with the prefix ${prefix}`);
@@ -543,7 +555,7 @@ const mainThreadFree = (name) => Object.keys(MAIN_THREAD_FREE)
   .some((key) => key.endsWith("*") ? name.startsWith(key.slice(0, -1)) : name === key);
 
 // The preamble file starts with the prolog of cgo, which includes stddef.h; the macros of the #cgo CFLAGS lines are passed to the
-// compiler of the platform (objectiveCSyntaxTree of scripts/platform/platform.js).
+// compiler of the platform (nativeSyntaxTree of scripts/platform/platform.js).
 const PREAMBLE_PROLOG = "#include <stddef.h>\n";
 
 /**
@@ -641,16 +653,19 @@ function enclosing(entry) {
  * - No native function, no Objective-C message and no block runs inside hostRunOnWorker or ON_WORKER.
  *
  * go/parser reads the Go files (scripts/cgo-sources.go): the preamble, the #cgo CFLAGS, the //export functions and the calls of
- * C functions. The Objective-C compiler of the platform (clang with the Apple frameworks on macOS; objectiveCSyntaxTree of
+ * C functions. The Objective-C compiler of the platform (clang with the Apple frameworks on macOS; nativeSyntaxTree of
  * scripts/platform/platform.js) reads each preamble and each Objective-C file and dumps its AST as JSON, with the macros expanded
  * and each called function resolved to its declaration; a function that a header of packages/native declares is a native function.
  * Two other parsers do not meet the check: cmd/cgo translates a package only with the pkg-config package soksak-darwin, which
  * packages/native installs with the built library and the structure job of CI does not build; tree-sitter-objc does not expand
  * ON_MAIN and ON_WORKER, whose first argument is a type, and does not resolve which header declares a called function. The
- * files are written to a temporary folder of their own, which the audit removes. A platform without that compiler rejects with
- * PlatformOperationNotImplemented.
+ * files are written to a temporary folder of their own, which the audit removes.
+ *
+ * The audit reads the layer of the platform that runs it, because each layer compiles only against the system headers of its own
+ * platform: the darwin layer against the Apple frameworks, which only macOS has, and the Linux layer against GTK 3 and WebKitGTK
+ * 4.1 (auditLinuxFolder). A platform without a compiler of its layer rejects with PlatformOperationNotImplemented.
  */
-export async function auditMainThreadCalls(sources, { platform } = {}) {
+export async function auditMainThreadCalls(sources, { platform = currentSystem() } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "main-thread-audit-"));
   try {
     for (const [path, text] of Object.entries(sources)) {
@@ -658,7 +673,8 @@ export async function auditMainThreadCalls(sources, { platform } = {}) {
       mkdirSync(dirname(join(folder, path)), { recursive: true });
       writeFileSync(join(folder, path), text);
     }
-    return await auditFolder(folder, Object.keys(sources), platform);
+    const audit = platform === "linux" ? auditLinuxFolder : auditFolder;
+    return await audit(folder, Object.keys(sources), platform);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -689,7 +705,7 @@ async function auditFolder(folder, paths, platform) {
   for (const unit of units) {
     let dump;
     try {
-      dump = await objectiveCSyntaxTree(unit.file, { platform, cwd: folder, defines, includes: [...nativeIncludes, join(folder, MAIN_THREAD_LAYER)] });
+      dump = await nativeSyntaxTree(unit.file, { platform, cwd: folder, defines, includes: [...nativeIncludes, join(folder, MAIN_THREAD_LAYER)] });
     } catch (error) {
       if (error instanceof PlatformOperationNotImplemented) throw error;
       throw new Error(`${unit.path}: clang failed: ${error.stderr || error.message}`, { cause: error });
@@ -776,10 +792,508 @@ async function auditFolder(folder, paths, platform) {
 }
 
 /**
+ * The native functions of the Linux library that a host calls directly, as the host API declares them, because they use no GTK,
+ * GDK or WebKitGTK state; a name that ends with * covers the functions with that prefix. Each value states why the function needs
+ * no thread.
+ */
+export const LINUX_MAIN_THREAD_FREE = {
+  sp_block_async_signals: "startup masks asynchronous signals with pthread_sigmask on the calling thread, which it refuses unless that thread is the main thread, and uses no GTK state",
+  sp_termination_signals_record: "startup installs the recorder of the senders of the termination signals with sigaction, which any thread may call, and uses no GTK state",
+  sp_termination_signal_sender: "the routine of a termination signal reads the sender that the signal handler stored in a sig_atomic_t, which any thread reads",
+  hostInstallMainThread: "startup stores the two main-thread functions before the host starts, without calling a task",
+  hostMainThreadInstalled: "startup reads the two stored main-thread functions without calling a task",
+  "sp_event_*": "the event ring and its policy are atomic state and a pipe that any thread writes and the host drains",
+  sp_mono_ns: "the clock reads clock_gettime of CLOCK_MONOTONIC, which any thread reads",
+  sp_observe_flush: "the observation counters are atomic, the table of the sources has a lock, and the flush writes them to the event ring",
+  sp_core_root_buffer_create: "the resolver buffer is mapped with mmap in the own process, which any thread may call, and its error goes to the event ring",
+  sp_core_root_buffer_release: "the resolver buffer is unmapped with munmap in the own process, which any thread may call, and its error goes to the event ring",
+  sp_diagnostic_reports_directory: "the folder is read from /proc/sys/kernel/core_pattern, a file that any thread reads",
+  "sp_capture_*": "the window recording and the still capture keep their state under the lock of capture.c, wait for their stills on the calling thread, and put their GTK work on the default main context with sp_ui_enqueue, so a task of hostRunOnMain that called them would hold the main thread while those stills complete",
+  sp_facts_free: "the function frees a string that a native function returned",
+  sp_window_facts_finish: "the host reads the GTK facts in a task of hostRunOnMain (main_sp_window_facts_begin) and, after the task, reads the order of the window from the X server through a connection of its own, which XCB allows on any thread, so the main thread does not wait for the X server",
+  sp_input_source_role_identifier: "the role lookup reads a constant table of role and input source identifier strings without IBus or GTK state",
+  sp_input_source_identifier_role: "the identifier lookup reads a constant table of role and input source identifier strings without IBus or GTK state",
+  "sp_secret_*": "the secret store calls the synchronous functions of libsecret, each of which runs a main context of its own until the Secret Service answers, and uses no GTK state; it runs on the calling thread so that the wait for the service does not hold the main thread",
+  sp_ui_enqueue: "the function attaches an idle source to the default main context, which g_source_attach does from any thread",
+  sp_stall_heartbeat: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it reads atomics that the poll function of the default main context writes",
+  sp_stall_schedule: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it reads /proc/self/stat, which any thread reads",
+  sp_stall_await_awake: "the stall watch blocks its own thread on a condition until the default main context wakes; on the main thread the function would wait for itself",
+  sp_connection_activity_hold: "the endpoint calls it on the goroutine or thread of a connection when the first connection opens and when the last one closes, and it changes a state under a lock and writes the change to the event ring",
+};
+
+const linuxMainThreadFree = (name) => Object.keys(LINUX_MAIN_THREAD_FREE)
+  .some((key) => key.endsWith("*") ? name.startsWith(key.slice(0, -1)) : name === key);
+
+// GTK, GDK and WebKitGTK are not thread safe: their functions run only on the thread of the default main context, the main thread
+// (docs/spec/hosts.md#linux-state). A function of these libraries is a toolkit function of the audit, as an NS function is on macOS.
+const TOOLKIT_FUNCTION = /^(?:gtk|gdk|webkit)_/;
+const TOOLKIT_NAMES = { gtk: "GTK", gdk: "GDK", webkit: "WebKitGTK" };
+const LINUX_WRAPPERS = new Set(["hostRunOnWorker", "hostRunOnMain"]);
+
+/** Returns the name of the function that the expression `node` names, through casts and parentheses, or undefined. */
+function referencedFunction(node) {
+  if (node === undefined) return undefined;
+  if (node.kind === "DeclRefExpr") return node.referencedDecl?.kind === "FunctionDecl" ? node.referencedDecl.name : undefined;
+  if (node.kind === "ImplicitCastExpr" || node.kind === "CStyleCastExpr" || node.kind === "ParenExpr" || node.kind === "UnaryOperator") {
+    return referencedFunction(node.inner?.[0]);
+  }
+  return undefined;
+}
+
+/**
+ * Returns the errors of the main-thread rule of the Linux layer of packages/native, which both language host libraries call
+ * through the host API declaration. A task of main_thread_linux.h is a C function that hostRunOnWorker or hostRunOnMain receives
+ * with its context, because Linux has no blocks, so a task of the audit is a function whose name is the first argument of one of
+ * those calls, and a use runs in a task when the definition of the task holds it:
+ *
+ * - A registered host callback (sp_host_callback_*, sp_host_diagnostic_callback_*) is referenced only in a task of
+ *   hostRunOnWorker, so its Go or Rust function runs on the worker while the main thread waits in C.
+ * - A task of hostRunOnWorker calls no native function and no GTK, GDK or WebKitGTK function.
+ * - A host API function that the layer defines calls no native function and no GTK, GDK or WebKitGTK function outside a task of
+ *   hostRunOnMain, directly or through another function of the layer; a task is not called, so the audit does not follow the
+ *   reference that passes it to hostRunOnMain.
+ * - A host API function that the layer does not define is a function of a system library, or a native function or a toolkit
+ *   function that LINUX_MAIN_THREAD_FREE lists with its reason.
+ *
+ * clang reads each host_api implementation and webview.c with the toolkit headers of the Linux library (nativeSyntaxTree of
+ * scripts/platform/platform.js) and dumps its AST as JSON, with the macros expanded and each called function resolved to its
+ * declaration; a function that a header of packages/native declares is a native function. A static function is known by its unit
+ * and its name, because several units define static functions of the same name.
+ */
+async function auditLinuxFolder(folder, paths, platform) {
+  const units = paths.filter((path) => LINUX_IMPLEMENTATIONS.test(path)).sort();
+  if (units.length === 0) return [];
+  const declaration = JSON.parse(readFileSync(join(folder, HOST_API), "utf8"));
+  const entries = [...declaration.core, ...declaration.diagnostics];
+  const nativeFolder = join(folder, "packages/native/");
+  const includes = [join(nativeFolder, "include/"), join(folder, LINUX_LAYER)];
+  const native = new Set();
+  const callbackEntries = new Set();
+  // The definitions by key (`<unit>#<name>` for a static function, the name otherwise) and the static names of each unit.
+  const definitions = new Map();
+  const statics = new Map(units.map((unit) => [unit, new Set()]));
+  const workerTasks = new Set();
+  const mainTasks = new Set();
+  const uses = [];
+  // The declarations of the host API name the native function of each entry that no unit defines.
+  writeFileSync(join(folder, HOST_API_UNIT), '#include "host_api.h"\n');
+  statics.set(HOST_API_UNIT, new Set());
+  const dumps = [];
+  for (const unit of [...units, HOST_API_UNIT]) {
+    let dump;
+    try {
+      dump = await nativeSyntaxTree(unit, { platform, cwd: folder, defines: [], includes });
+    } catch (error) {
+      if (error instanceof PlatformOperationNotImplemented) throw error;
+      throw new Error(`${unit}: clang failed: ${error.stderr || error.message}`, { cause: error });
+    }
+    dumps.push({ unit, nodes: astNodes(JSON.parse(dump)) });
+  }
+  for (const { unit, nodes } of dumps) {
+    const main = join(folder, unit);
+    for (const entry of nodes) {
+      const { node } = entry;
+      const place = entry.place && { ...entry.place, file: entry.place.file === undefined ? undefined : resolve(folder, entry.place.file) };
+      if (node.kind === "FunctionDecl" && place?.file?.startsWith(nativeFolder) && place.file !== main) native.add(node.name);
+      if (node.kind === "FunctionDecl" && place?.file === join(nativeFolder, "include/host_callbacks.h")
+          && (node.name?.startsWith("sp_host_callback_") || node.name?.startsWith("sp_host_diagnostic_callback_"))) callbackEntries.add(node.name);
+      if (place?.file !== main) continue;
+      if (node.kind === "FunctionDecl" && node.storageClass === "static") statics.get(unit).add(node.name);
+      if (node.kind === "FunctionDecl" && node.inner?.some((child) => child.kind === "CompoundStmt")) {
+        definitions.set(node.storageClass === "static" ? `${unit}#${node.name}` : node.name, { path: unit, line: place.line, name: node.name });
+      }
+    }
+  }
+  const key = (unit, name) => statics.get(unit)?.has(name) ? `${unit}#${name}` : name;
+  for (const { unit, nodes } of dumps) {
+    const main = join(folder, unit);
+    for (const entry of nodes) {
+      const { node } = entry;
+      const place = entry.place && { ...entry.place, file: entry.place.file === undefined ? undefined : resolve(folder, entry.place.file) };
+      if (place?.file !== main) continue;
+      const definition = entry.parents.findLast((parent) => parent.kind === "FunctionDecl")?.name;
+      if (definition === undefined) continue;
+      const at = { path: unit, line: place.line, definition: key(unit, definition) };
+      if (node.kind === "DeclRefExpr" && node.referencedDecl?.kind === "FunctionDecl") uses.push({ kind: "reference", name: node.referencedDecl.name, ...at });
+      if (node.kind !== "CallExpr") continue;
+      const name = calleeName(node);
+      if (name === undefined) continue;
+      uses.push({ kind: "call", name, target: key(unit, name), ...at });
+      if (LINUX_WRAPPERS.has(name)) {
+        const task = referencedFunction(node.inner?.[1]);
+        if (task !== undefined) (name === "hostRunOnWorker" ? workerTasks : mainTasks).add(key(unit, task));
+      }
+    }
+  }
+  const isNative = (name) => native.has(name) && !callbackEntries.has(name) && !linuxMainThreadFree(name) && !LINUX_WRAPPERS.has(name);
+  const toolkit = (name) => TOOLKIT_FUNCTION.test(name) && !linuxMainThreadFree(name);
+  const toolkitName = (name) => TOOLKIT_NAMES[name.slice(0, name.indexOf("_"))];
+  const errors = [];
+  for (const use of uses) {
+    if (use.kind === "reference" && callbackEntries.has(use.name) && !workerTasks.has(use.definition)) {
+      errors.push({ path: use.path, line: use.line, text: `${use.name} is a registered host callback and is referenced outside a task of hostRunOnWorker` });
+    }
+    if (use.kind === "call" && workerTasks.has(use.definition) && (isNative(use.name) || toolkit(use.name))) {
+      const task = definitions.get(use.definition)?.name ?? use.definition;
+      errors.push({ path: use.path, line: use.line, text: `${use.name} runs on the worker in the task ${task} of hostRunOnWorker; run it through hostRunOnMain` });
+    }
+  }
+  // Returns the chain of calls by which the function of the key runs a native or a toolkit function on its calling thread.
+  const found = new Map();
+  const callingThreadUse = (definition, visiting = new Set()) => {
+    if (found.has(definition)) return found.get(definition);
+    if (visiting.has(definition)) return undefined;
+    visiting.add(definition);
+    let chain;
+    for (const use of uses) {
+      if (chain !== undefined) break;
+      if (use.definition !== definition || use.kind !== "call" || LINUX_WRAPPERS.has(use.name)) continue;
+      if (definitions.has(use.target) && use.target !== definition) {
+        const inner = callingThreadUse(use.target, visiting);
+        if (inner) chain = `calls ${use.name} (line ${use.line}), which ${inner}`;
+      } else if (isNative(use.name)) chain = `calls the native function ${use.name} (line ${use.line})`;
+      else if (toolkit(use.name)) chain = `calls the ${toolkitName(use.name)} function ${use.name} (line ${use.line})`;
+    }
+    found.set(definition, chain);
+    return chain;
+  };
+  for (const name of entries) {
+    const defined = definitions.get(name);
+    if (defined !== undefined) {
+      const chain = callingThreadUse(name);
+      if (chain) errors.push({ path: defined.path, line: defined.line, text: `the host API function ${name} ${chain} outside a task of hostRunOnMain` });
+    } else if (isNative(name) || toolkit(name)) {
+      errors.push({ path: HOST_API, line: 0, text: `the host API declares the native function ${name}, which a host calls directly; list it with its reason in LINUX_MAIN_THREAD_FREE or declare a host API function that runs it through hostRunOnMain` });
+    }
+  }
+  const lines = errors
+    .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
+    .map((error) => error.line === 0 ? `${error.path}: ${error.text}` : `${error.path}:${error.line}: ${error.text}`);
+  return lines.filter((line, index) => lines.indexOf(line) === index);
+}
+
+// The Linux layer of the Go language host library binds the functions of the shared native library through purego with hand-written
+// function types (bind of native.go), so the binding audit compares each of them with the C declaration of its symbol.
+const GO_LINUX_LAYER = "packages/host/go/src/platform/linux/";
+const goLinuxBinding = (path) => path.startsWith(GO_LINUX_LAYER) && !path.slice(GO_LINUX_LAYER.length).includes("/")
+  && path.endsWith(".go") && !path.endsWith("_test.go");
+// The headers that declare the functions of the Linux library: every header of its Linux layer, the host API declaration and the
+// host callback table. The other headers of include/ hold the blocks of the darwin layer, which a C compiler rejects.
+const LINUX_DECLARATION_HEADERS = ["host_api.h", "host_callbacks.h"];
+const bindingSource = (path) => goLinuxBinding(path) || LINUX_HEADERS.test(path);
+// The probes are declarations of the unit whose types clang writes without the typedefs of their top level.
+const PUREGO_PROBE = "sp_purego_probe_";
+const PUREGO_UNIT = "purego_bindings.c";
+
+/**
+ * The functions of the system libraries that the Linux layer of the Go language host library binds, each with the header that
+ * declares it. Every other bound symbol is a function that a header of the Linux layer of packages/native, host_api.h or
+ * host_callbacks.h declares.
+ */
+export const LINUX_SYSTEM_FUNCTIONS = {
+  free: "stdlib.h",
+  strdup: "string.h",
+  getpwuid_r: "pwd.h",
+  gdk_set_allowed_backends: "gdk/gdk.h",
+};
+
+// The scalar types of C and of Go as class, size in bytes and signedness, for the LP64 data model of the 64-bit Linux systems that
+// purego supports. The signedness of char is that of the system, so a char takes a Go integer of either signedness.
+const C_SCALARS = {
+  _Bool: ["bool", 1, false],
+  char: ["int", 1, undefined],
+  "signed char": ["int", 1, true],
+  "unsigned char": ["int", 1, false],
+  short: ["int", 2, true],
+  "unsigned short": ["int", 2, false],
+  int: ["int", 4, true],
+  "unsigned int": ["int", 4, false],
+  long: ["int", 8, true],
+  "unsigned long": ["int", 8, false],
+  "long long": ["int", 8, true],
+  "unsigned long long": ["int", 8, false],
+  float: ["float", 4, true],
+  double: ["float", 8, true],
+};
+const GO_SCALARS = {
+  bool: ["bool", 1, false],
+  int8: ["int", 1, true],
+  uint8: ["int", 1, false],
+  byte: ["int", 1, false],
+  int16: ["int", 2, true],
+  uint16: ["int", 2, false],
+  int32: ["int", 4, true],
+  uint32: ["int", 4, false],
+  int64: ["int", 8, true],
+  uint64: ["int", 8, false],
+  int: ["int", 8, true],
+  uint: ["int", 8, false],
+  uintptr: ["int", 8, false],
+  float32: ["float", 4, true],
+  float64: ["float", 8, true],
+};
+// The Go types that hold an address of any type.
+const GO_ADDRESSES = new Set(["unsafe.Pointer", "uintptr"]);
+const HOST_LAYOUT = "structs.HostLayout";
+
+/** A type name that the audit has not resolved yet: a typedef that a probe resolves, or a struct tag whose definition it reads. */
+class PendingType extends Error {
+  constructor(kind, name) {
+    super(`${kind} ${name} is not resolved`);
+    this.kind = kind;
+    this.name = name;
+  }
+}
+
+/** Returns the position of the opening parenthesis of the last parenthesized group of a C type text that ends with ")". */
+function lastGroup(text) {
+  let depth = 0;
+  for (let index = text.length - 1; index >= 0; index -= 1) {
+    if (text[index] === ")") depth += 1;
+    else if (text[index] === "(" && --depth === 0) return index;
+  }
+  return -1;
+}
+
+/**
+ * Returns the C type of a type text as clang writes it: void, a scalar, a pointer to a type, a struct or union, a function or an
+ * enum. A typedef takes its type from typedefs; a typedef that it lacks throws PendingType.
+ */
+function cType(text, typedefs) {
+  const plain = text.replace(/\b(?:restrict|__restrict|volatile)\b/g, " ").replace(/\s+/g, " ").trim();
+  if (plain.endsWith(")")) return /\(\*\)$/.test(plain.slice(0, lastGroup(plain)).trim()) ? { kind: "pointer", pointee: { kind: "function" }, constant: false } : { kind: "function" };
+  const pointer = /^(.*)\*(?: const)?$/.exec(plain);
+  if (pointer) {
+    const pointee = pointer[1].trim();
+    const constant = /^const\b|\bconst$/.test(pointee);
+    return { kind: "pointer", pointee: cType(pointee.replace(/^const\b|\bconst$/g, "").trim(), typedefs), constant };
+  }
+  const base = plain.replace(/\bconst\b/g, " ").replace(/\s+/g, " ").trim();
+  if (base === "void") return { kind: "void" };
+  if (Object.hasOwn(C_SCALARS, base)) {
+    const [kind, size, signed] = C_SCALARS[base];
+    return { kind: "scalar", class: kind, size, signed };
+  }
+  const tag = /^(struct|union) (\S+)$/.exec(base);
+  if (tag) return { kind: tag[1], tag: tag[2] };
+  if (/^enum /.test(base)) return { kind: "enum" };
+  if (!typedefs.has(base)) throw new PendingType("typedef", base);
+  const target = typedefs.get(base);
+  return typeof target === "string" ? cType(target, typedefs) : target;
+}
+
+/**
+ * Returns undefined when the Go type go holds the C type c, and otherwise the reason that follows the two type texts in the error,
+ * which is empty when the types differ in kind. A parameter or a result (place "value") passes a scalar by its class, size and
+ * signedness and an address by any of its Go forms; a pointed type or a field of a struct (place "memory") is compared by its class
+ * and size. A struct needs the field structs.HostLayout and the fields of the C struct in their order.
+ */
+function goHolds(c, go, place, resolved) {
+  if (c.kind === "scalar") {
+    const scalar = go.kind === "name" ? GO_SCALARS[go.name] : undefined;
+    if (scalar === undefined || scalar[0] !== c.class || scalar[1] !== c.size) return "";
+    return place === "value" && c.signed !== undefined && scalar[2] !== c.signed ? "" : undefined;
+  }
+  if (c.kind === "pointer") {
+    if (go.kind === "name" && GO_ADDRESSES.has(go.name)) return undefined;
+    if (place === "value" && go.kind === "name" && go.name === "string") {
+      return c.constant && c.pointee.kind === "scalar" && c.pointee.size === 1 && c.pointee.class === "int" ? undefined : "";
+    }
+    if (go.kind !== "pointer") return "";
+    const pointee = c.pointee;
+    if (pointee.kind === "void") return undefined;
+    if (pointee.kind === "function" || pointee.kind === "enum") return "";
+    return goHolds(pointee, go.elem, "memory", resolved);
+  }
+  if (c.kind === "struct") {
+    if (go.kind !== "struct") return "";
+    const record = resolved.record(c.tag);
+    const layout = go.fields.filter((field) => field.name === "_" && field.type.kind === "name" && field.type.name === HOST_LAYOUT);
+    if (layout.length === 0) return `, which has no field ${HOST_LAYOUT}`;
+    const fields = go.fields.filter((field) => !layout.includes(field));
+    if (fields.length !== record.length) return `, which has ${fields.length} fields where C has ${record.length}`;
+    for (const [index, field] of fields.entries()) {
+      const reason = goHolds(cType(record[index].text, resolved.typedefs), field.type, "memory", resolved);
+      if (reason !== undefined) return `, whose field ${field.name} is ${field.type.text} where the field ${record[index].name} of C is ${record[index].text}`;
+    }
+    return undefined;
+  }
+  return "";
+}
+
+/** Returns the JSON objects of a dump that clang wrote with -ast-dump-filter, one object for each declaration. */
+function filteredDeclarations(text) {
+  const trimmed = text.trim();
+  return trimmed === "" ? [] : JSON.parse(`[${trimmed.replace(/\n}\n{/g, "\n},\n{")}]`);
+}
+
+/**
+ * Returns the errors of the binding audit of the Linux layer of the Go language host library (docs/spec/hosts.md#linux-state).
+ * sources maps repository paths to their text; the audit reads the Go files of packages/host/go/src/platform/linux and the
+ * headers of packages/native.
+ *
+ * - Each bind("<symbol>", &<variable>) of a Go file names a function that the Linux library declares in a header of its Linux
+ *   layer, host_api.h or host_callbacks.h, or a function of a system library that LINUX_SYSTEM_FUNCTIONS lists with its header.
+ * - The function type of the variable has the parameters of the C declaration in their number and order, and the result of it.
+ * - A scalar takes the Go type of its class, size and signedness; an address takes unsafe.Pointer, uintptr, a Go pointer to a type
+ *   of the size and class of the pointed C type, or, for const char *, a Go string; a struct takes a Go struct with the field
+ *   structs.HostLayout and the fields of the C struct in their order.
+ *
+ * go/parser reads the Go files (scripts/purego-bindings.go), and clang reads the declarations through nativeSyntaxTree of
+ * scripts/platform/platform.js. A probe declaration of the unit, extern __typeof__(<symbol>) or extern __typeof__(<typedef>), gives
+ * each parameter and each typedef the type of its top level without the typedefs; a struct of a system header, which the
+ * precompiled system headers hold, is read from a dump of the declarations of its name, whose unit computes the size of the struct
+ * so that clang reads its fields from the precompiled headers. The files are written to a temporary folder
+ * of their own, which the audit removes.
+ */
+export async function auditLinuxBindings(sources, { platform = currentSystem() } = {}) {
+  const folder = mkdtempSync(join(tmpdir(), "purego-binding-audit-"));
+  try {
+    for (const [path, text] of Object.entries(sources)) {
+      if (!bindingSource(path)) continue;
+      mkdirSync(dirname(join(folder, path)), { recursive: true });
+      writeFileSync(join(folder, path), text);
+    }
+    const goFiles = Object.keys(sources).filter(goLinuxBinding).sort();
+    if (goFiles.length === 0) return [];
+    const bindings = JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/purego-bindings.go`],
+      { cwd: folder, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 }));
+    const nativeFolder = join(folder, "packages/native/");
+    const includes = [join(nativeFolder, "include/"), join(folder, LINUX_LAYER)];
+    const headers = [...LINUX_DECLARATION_HEADERS.filter((name) => existsSync(join(nativeFolder, "include", name))),
+      ...readdirSync(join(folder, LINUX_LAYER)).filter((name) => name.endsWith(".h")).sort()];
+    const systemHeaders = [...new Set(bindings.filter((binding) => Object.hasOwn(LINUX_SYSTEM_FUNCTIONS, binding.symbol))
+      .map((binding) => LINUX_SYSTEM_FUNCTIONS[binding.symbol]))].sort();
+    const dump = async (probes, filter) => {
+      writeFileSync(join(folder, PUREGO_UNIT), [...headers.map((name) => `#include "${name}"`), ...systemHeaders.map((name) => `#include <${name}>`),
+        ...probes, ""].join("\n"));
+      try {
+        return await nativeSyntaxTree(PUREGO_UNIT, { platform, cwd: folder, defines: [], includes, filter });
+      } catch (error) {
+        if (error instanceof PlatformOperationNotImplemented) throw error;
+        throw new Error(`${PUREGO_UNIT}: clang failed: ${error.stderr || error.message}`, { cause: error });
+      }
+    };
+    // The functions that the headers of the Linux library declare.
+    const declared = new Set(astNodes(JSON.parse(await dump([]))).filter(({ node, place }) => node.kind === "FunctionDecl"
+      && place?.file !== undefined && resolve(folder, place.file).startsWith(nativeFolder)).map(({ node }) => node.name));
+    const errors = [];
+    const probed = [];
+    for (const binding of bindings) {
+      if (declared.has(binding.symbol) || Object.hasOwn(LINUX_SYSTEM_FUNCTIONS, binding.symbol)) probed.push(binding);
+      else errors.push({ binding, text: `${binding.symbol} has no C declaration: no header of the Linux library, host_api.h or host_callbacks.h declares it, and LINUX_SYSTEM_FUNCTIONS does not list it` });
+    }
+    const typeProbes = [];
+    const records = new Map();
+    for (let pass = 0; ; pass += 1) {
+      const entries = astNodes(JSON.parse(await dump([
+        ...probed.map((binding, index) => `extern __typeof__(${binding.symbol}) ${PUREGO_PROBE}${index};`),
+        ...typeProbes.map((name, index) => `extern __typeof__(${name}) ${PUREGO_PROBE}type_${index};`),
+      ])));
+      const nodes = entries.map(({ node }) => node);
+      const byId = new Map(nodes.map((node) => [node.id, node]));
+      const typedefs = new Map();
+      for (const node of nodes) {
+        if (node.kind !== "TypedefDecl") continue;
+        const owned = (node.inner ?? []).flatMap(function tags(child) { return [child, ...(child.inner ?? []).flatMap(tags)]; })
+          .find((child) => child.ownedTagDecl?.kind === "RecordDecl")?.ownedTagDecl;
+        const record = owned && byId.get(owned.id);
+        typedefs.set(node.name, record && !record.name ? { kind: record.tagUsed, tag: `#${record.id}` } : node.type.desugaredQualType ?? node.type.qualType);
+        if (record && !record.name) records.set(`#${record.id}`, record);
+      }
+      const probes = new Map(nodes.filter((node) => node.name?.startsWith(PUREGO_PROBE)).map((node) => [node.name, node]));
+      typeProbes.forEach((name, index) => {
+        const probe = probes.get(`${PUREGO_PROBE}type_${index}`);
+        typedefs.set(name, probe.type.desugaredQualType ?? probe.type.qualType);
+      });
+      // A struct of a header of the library is in the dump; a struct of the precompiled system headers is there without its fields.
+      for (const { node, place } of entries) {
+        if (node.kind === "RecordDecl" && node.name && node.completeDefinition && place?.file !== undefined
+          && resolve(folder, place.file).startsWith(nativeFolder)) records.set(node.name, node);
+      }
+      const resolved = {
+        typedefs,
+        record: (tag) => {
+          const node = records.get(tag);
+          if (node === undefined) throw new PendingType("struct", tag);
+          return (node.inner ?? []).filter((child) => child.kind === "FieldDecl").map((child) => {
+            if (child.isBitfield) throw new Error(`the struct ${tag} has the bit field ${child.name}, which the binding audit has no rule for`);
+            return { name: child.name, text: child.type.qualType };
+          });
+        },
+      };
+      const pending = new Map();
+      const found = [];
+      for (const [index, binding] of probed.entries()) {
+        const probe = probes.get(`${PUREGO_PROBE}${index}`);
+        try {
+          found.push(...compareBinding(binding, probe, resolved));
+        } catch (error) {
+          if (!(error instanceof PendingType)) throw error;
+          pending.set(`${error.kind} ${error.name}`, error);
+        }
+      }
+      if (pending.size === 0) {
+        errors.push(...found);
+        break;
+      }
+      if (pass === 8) throw new Error(`the binding audit resolves no type of ${[...pending.keys()].join(", ")} after ${pass} passes`);
+      for (const { kind, name } of pending.values()) {
+        if (kind === "typedef") {
+          typeProbes.push(name);
+          continue;
+        }
+        // The fields of a struct of the precompiled headers enter the dump when the unit computes its layout.
+        const layout = `enum { ${PUREGO_PROBE}layout = sizeof(struct ${name}) };`;
+        const record = filteredDeclarations(await dump([layout], name)).find((node) => node.kind === "RecordDecl" && node.name === name && node.completeDefinition);
+        if (record === undefined) throw new Error(`the binding audit finds no definition of the struct ${name}`);
+        records.set(name, record);
+      }
+    }
+    const lines = errors
+      .sort((a, b) => a.binding.file.localeCompare(b.binding.file) || a.binding.line - b.binding.line)
+      .map((error) => `${error.binding.file}:${error.binding.line}: ${error.text}`);
+    return lines.filter((line, index) => lines.indexOf(line) === index);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+/** Returns the errors of one binding against the probe declaration of its symbol, in the order of the parameters and the result. */
+function compareBinding(binding, probe, resolved) {
+  const errors = [];
+  const fail = (text) => errors.push({ binding, text });
+  const { symbol } = binding;
+  if (probe.variadic) return [{ binding, text: `${symbol} takes a variable number of arguments in C, which purego does not call` }];
+  const functionType = probe.type.desugaredQualType ?? probe.type.qualType;
+  const result = functionType.slice(0, lastGroup(functionType)).trim();
+  const parameters = (probe.inner ?? []).filter((node) => node.kind === "ParmVarDecl").map((node) => node.type.qualType);
+  if (result.includes("(")) return [{ binding, text: `${symbol} returns the function type ${result} in C, which the binding audit has no rule for` }];
+  if (binding.results.length > 1) fail(`${symbol} returns ${binding.results.length} values in Go, where C returns one`);
+  const cResult = cType(result, resolved.typedefs);
+  const goResult = binding.results[0];
+  if (cResult.kind === "void" && goResult !== undefined) fail(`${symbol} returns nothing in C and ${goResult.text} in Go`);
+  else if (cResult.kind !== "void" && goResult === undefined) fail(`${symbol} returns ${result} in C and nothing in Go`);
+  else if (goResult !== undefined) {
+    const reason = goHolds(cResult, goResult, "value", resolved);
+    if (reason !== undefined) fail(`${symbol} returns ${result} in C and ${goResult.text} in Go${reason}`);
+  }
+  if (parameters.length !== binding.params.length) {
+    fail(`${symbol} takes ${parameters.length} parameters in C and ${binding.params.length} in Go`);
+    return errors;
+  }
+  for (const [index, text] of parameters.entries()) {
+    const reason = goHolds(cType(text, resolved.typedefs), binding.params[index], "value", resolved);
+    if (reason !== undefined) fail(`the parameter ${index + 1} of ${symbol} is ${text} in C and ${binding.params[index].text} in Go${reason}`);
+  }
+  return errors;
+}
+
+/**
  * Returns the errors of every audit of the host structure for tracked, the repository paths that Git tracks or would track, whose
  * text read(path) returns: errors holds the findings of the prefix, pair, library and command argument audits, then those of the
- * main-thread audit, and markerErrors those of the unimplemented-marker check. The audits other than the main-thread audit read
- * only the tracked files and run on every system. The main-thread audit needs the Objective-C compiler of the platform; where the
+ * main-thread audit and, on Linux, those of the binding audit of the Linux layer, and markerErrors those of the unimplemented-marker
+ * check. The audits other than the main-thread audit and the binding audit read only the tracked files and run on every system. The main-thread audit needs the Objective-C compiler of the platform; where the
  * platform does not implement it, its PlatformOperationNotImplemented is the last error, so the run fails with the operation that
  * the platform lacks after it reported the findings of the other audits. Any other error of an audit is thrown.
  */
@@ -802,6 +1316,11 @@ export async function hostStructureErrors(tracked, read, {
   } catch (error) {
     if (!(error instanceof PlatformOperationNotImplemented)) throw error;
     errors.push(`the main-thread audit: ${error.message}`);
+  }
+  // The headers of the Linux library compile only against GTK 3 and WebKitGTK 4.1, so the binding audit runs on Linux; the darwin
+  // bindings are generated from their headers and compared by check-host-api.mjs on macOS.
+  if ((platform ?? currentSystem()) === "linux") {
+    errors.push(...await auditLinuxBindings(Object.fromEntries(tracked.filter(bindingSource).map((path) => [path, read(path)])), { platform: "linux" }));
   }
   return { errors, markerErrors };
 }

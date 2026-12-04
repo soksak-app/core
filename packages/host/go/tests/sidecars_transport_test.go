@@ -597,8 +597,10 @@ func replacesTheEndpointOfAnotherProcess(t *testing.T, pid int, published time.T
 // contract: sidecars-transport.endpoint.replaces-the-endpoint-of-a-reused-pid
 func TestPersistentTransportReplacesTheEndpointOfAReusedPID(t *testing.T) {
 	// The process that holds the pid of the endpoint starts after the publication time, which the modification time of the
-	// endpoint states. It reads its input, whose write end the check holds, so it runs until the check ends it.
-	published := time.Now()
+	// endpoint states. It reads its input, whose write end the check holds, so it runs until the check ends it. The publication
+	// precedes the start by a second, more than the clock tick in which Linux records a start time
+	// (docs/spec/persistent-services.md#endpoint-publisher).
+	published := time.Now().Add(-time.Second)
 	other := exec.Command("cat")
 	if _, err := other.StdinPipe(); err != nil {
 		t.Fatal(err)
@@ -611,10 +613,23 @@ func TestPersistentTransportReplacesTheEndpointOfAReusedPID(t *testing.T) {
 }
 
 // An endpoint whose pid names a live process of another user is stale, although that process started before the publication:
-// the service runs as the user of the host. 1 is launchd, which root runs.
+// the service runs as the user of the host. A check that root does not run uses process 1, the first process of the system,
+// which root runs; a check that root runs starts a process of the user nobody (65534).
 // contract: sidecars-transport.endpoint.foreign-process-is-not-the-publisher
 func TestPersistentTransportReplacesTheEndpointOfAProcessOfAnotherUser(t *testing.T) {
-	replacesTheEndpointOfAnotherProcess(t, 1, time.Now())
+	if os.Geteuid() != 0 {
+		replacesTheEndpointOfAnotherProcess(t, 1, time.Now())
+		return
+	}
+	other := exec.Command("sleep", "30")
+	if err := testplatform.RunAsNobody(other); err != nil {
+		t.Fatal(err)
+	}
+	if err := other.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { other.Process.Kill(); other.Wait() }()
+	replacesTheEndpointOfAnotherProcess(t, other.Process.Pid, time.Now().Add(time.Minute))
 }
 
 // contract: sidecars-transport.endpoint.live-unreachable-reported-without-replacement

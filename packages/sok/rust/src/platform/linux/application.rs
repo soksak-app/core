@@ -162,16 +162,17 @@ fn executable(folder: &Path) -> Result<PathBuf, String> {
     }
 }
 
+/// The variables of the startup notification that ask the window manager or the compositor to activate the window of a started
+/// application: `DESKTOP_STARTUP_ID` on X11 and `XDG_ACTIVATION_TOKEN` on Wayland. GTK reads them at its start and removes them
+/// from its own environment.
+const ACTIVATION_VARIABLES: [&str; 2] = ["DESKTOP_STARTUP_ID", "XDG_ACTIVATION_TOKEN"];
+
 /// Starts the executable of the application folder with the arguments in a new session, with the standard input and output on
-/// /dev/null and the standard error of sok. Linux has no request that starts an application without activating it, so a start
-/// without activation is an error.
+/// /dev/null and the standard error of sok. A start without activation removes the activation variables from the environment
+/// of the application, so it asks for no activation and the window manager or the compositor keeps the active window; a start
+/// with activation passes the environment of sok unchanged.
 pub fn open(folder: &Path, arguments: &[String], activate: bool) -> Result<(), String> {
     use std::os::unix::process::CommandExt;
-    if !activate {
-        return Err(
-            "starting an application without activating it is not implemented on linux".into(),
-        );
-    }
     let executable = executable(folder)?;
     let mut command = std::process::Command::new(&executable);
     command
@@ -179,6 +180,11 @@ pub fn open(folder: &Path, arguments: &[String], activate: bool) -> Result<(), S
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::inherit());
+    if !activate {
+        for variable in ACTIVATION_VARIABLES {
+            command.env_remove(variable);
+        }
+    }
     // SAFETY: setsid is async-signal-safe and touches no memory of the parent, so it may run between fork and exec.
     unsafe {
         command.pre_exec(|| {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stddef.h>
 
 // Resolves a request of the core root (docs/spec/plugin-processes.md, rule 4) of a view of plugin for the URL path path, which names a
@@ -81,6 +82,10 @@ const char *sp_document_last_error(void);
 // Makes the next creation fail with cause, as a failed creation of the native layer does. Only the owning tests call it.
 void sp_document_fail_creation_for_test(const char *cause);
 
+// The number of closed views whose page waits for the loads of the views of its WebContent process (sp_document_close). Only the
+// owning tests call it.
+int sp_document_held_closes_for_test(void);
+
 // A message of a view page through the sok-view handler (docs/spec/native-surfaces.md#view-surfaces): the JSON object
 // {"message": <value>} for each message that the page posts, or {"error": <reason>} when the value is not JSON. A script message of
 // WebKitGTK names no frame, so every message counts as a message of the main frame (docs/spec/hosts.md#linux-state). json is
@@ -139,6 +144,22 @@ void sp_document_background(void *document, bool enabled);
 // of the dark theme of the GtkSettings of the screen of the document, from which WebKitGTK derives prefers-color-scheme.
 void sp_document_appearance(void *document, bool dark);
 
+// Makes the document regions of window, also those created in it later, keep their documents shown and rendering while another
+// window covers it, or ends that state (docs/spec/native-surfaces.md#document-regions). WebKitGTK 4.1 on GTK 3 hides the document
+// of a web view only while the X window of its toplevel is unmapped, as a window manager unmaps an iconified window, and not
+// while another window covers it, so a document region of a covered window shows its document in either state and the call
+// changes nothing of a region. An unmapped X window has no pixels to draw into, so no state keeps the document of an iconified
+// window shown. Returns false after an error in the application log when window is no GtkWindow.
+bool sp_document_draw_covered(void *window, bool draw);
+
+// Starts or stops the diagnostic viewport marker of the region (docs/spec/native-surfaces.md#document-regions): an opaque cyan
+// border of 2 logical pixels that the web view of the region draws inside its bounds, above its page, after each of its draws. It
+// changes no allocation, visibility or input of the web view, and the end of the web view at the close of the region removes it.
+// Writes the color of the marker to rgb3 and its width to *borderWidth. A repeated start or stop succeeds and changes nothing, and
+// a stop without a region succeeds. Returns false with an error text in *error, which the caller releases with free, when an
+// output is missing, a start names no region or the handle names no open region.
+bool sp_document_viewport_marker(void *document, bool enabled, uint8_t *rgb3, double *borderWidth, char **error);
+
 // Returns the serialized session state of the region (webkit_web_view_session_state_serialize) as base64 in a string that the
 // caller releases with free, an empty string when the region has loaded nothing, or NULL for a closed region.
 char *sp_document_interaction_state(void *document);
@@ -149,17 +170,28 @@ char *sp_document_interaction_state(void *document);
 const char *sp_document_restore(void *document, const char *state);
 
 // Removes and releases the web view. changed is not called afterward. A web view that holds the keyboard of its window gives it to
-// its surface (sp_surface_give_keyboard). The end of the surface host of the document (sp_surface_close) closes the document as
-// well, so a later call with its handle names no open document.
+// its surface (sp_surface_give_keyboard). The close ends the layout joins and the input waits of the web view in its turn. A view
+// that closes while another view of its WebContent process loads keeps its page, out of its surface host and without its channel,
+// until no view of that process loads (docs/spec/native-surfaces.md#view-surfaces). The end of the surface host of the document
+// (sp_surface_close) closes the document as well, so a later call with its handle names no open document.
 void sp_document_close(void *document);
 
 // Called when the data store of a directory has ended. error is NULL, or the reason that the store did not end; it is released
 // when the call returns.
 typedef void (*sp_document_store_closed)(void *context, const char *error);
 
-// Ends the web context and the website data manager of directory: closed is called with NULL when the context is released, or
-// with the reason that it is not: a directory without a store, as given, or an open document of the directory.
+// Ends the web context and the website data manager of directory, so its folder can be removed: closed is called with NULL after
+// the context is released and the WebKit network process of the store, which WebKitGTK ends when the website data manager is
+// finalized, has exited, so nothing writes into the directory any more. A web view that a caller still holds keeps the context,
+// and the end waits until it is released. Documents of a directory whose store is ending are not created. closed is called with
+// the reason that the store does not end: a directory without a store, as given, a store that is already ending, an open document
+// of the directory, a failed fetch of the website data of the store, no network process that holds the cookie database of the
+// store, or an exit of that process that is not observed.
 void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context);
+
+// Whether a data store of directory is open: a document of the directory created it and no sp_document_store_close ended it. A
+// store that is ending counts as open.
+bool sp_document_store_is_open(const char *directory);
 
 // A message of a plugin document: the JSON object {"message": <value>} for each message that the document posts to its own
 // window, or {"error": <reason>} when its data is not JSON or a post of the host fails. json is released when the call returns.
@@ -214,6 +246,24 @@ typedef void (*sp_document_boxes_reply)(void *context, const char *json);
 // Measures the elements of the main frame document of the region that match selector: properties is a JSON array of CSS property
 // names. A fixed script of the script world of the host runs the measurement, so the page supplies no code. reply is called once.
 void sp_document_boxes(void *document, const char *selector, const char *properties, sp_document_boxes_reply reply, void *context);
+
+// The reply of sp_document_capture: the JSON object {"path": <file>} of the PNG that was written, {"frames": [<file>, ...],
+// "count": <n>} of a sequence, or {"error": <text>}. json is released when the call returns. Called once, after sp_document_capture
+// returns.
+typedef void (*sp_document_capture_reply)(void *context, const char *json);
+
+// Writes the image of the web view of the region to path as a PNG, through webkit_web_view_get_snapshot
+// (docs/spec/native-surfaces.md#region-capture). options is the JSON object of the capture options; its mode is still, scroll or
+// sequence, and any other mode replies with an error and writes no file. A still takes the viewport. A scroll takes the viewport at
+// each step from the top to the bottom of the document, stitches the steps into one PNG of the whole document with the width of
+// the region, and restores the scroll position; a document no taller than the region takes one still. A sequence takes a still
+// every `every` milliseconds at the frames of the frame clock of the window, at most `count` of them and for at most `for`
+// milliseconds, writes frame n beside path as <stem>-<n>.png and replies with the frames; its minimum every is one frame of the
+// refresh rate that the monitor of the window reports at the request, and a monitor that reports none refuses every sequence. The
+// image has the region rectangle at device pixels. A region that is not shown, a closed region and a region with no document reply
+// with their error text without writing a file. A capture that starts while another capture of the region runs waits for it. The
+// caller creates the folder of path. reply is called once.
+void sp_document_capture(void *document, const char *options, const char *path, sp_document_capture_reply reply, void *context);
 
 // Takes the bytes that the binary store of the region keeps under id and releases the id (docs/spec/native-surfaces.md#document-regions).
 // Returns NULL and sets bytes to a copy that the caller releases with free and length to its size, or returns the static reason of

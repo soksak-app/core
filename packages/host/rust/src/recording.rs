@@ -82,7 +82,8 @@ pub struct Target {
 }
 
 /// The plan of the stills of a recording: `gap` is the time in ms from the request of one still to the request of the
-/// next, and the length is `seconds` or `frames`, the other 0.
+/// next, or 0 for a recording that takes a still at each frame of the window, and the length is `seconds` or `frames`, the
+/// other 0; a plan without a gap has `frames`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Plan {
     pub gap: f64,

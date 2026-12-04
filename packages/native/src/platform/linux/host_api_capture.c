@@ -7,11 +7,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "application_log.h"
 #include "capture.h"
 #include "host_callbacks.h"
 #include "main_thread_linux.h"
 #include "notifications.h"
 #include "surface_layout.h"
+#include "window_facts_linux.h"
 
 // The callbacks run their Go functions on the worker, and the native calls of this file that use GTK run on the main thread
 // (main_thread_linux.h). A still, and the open, the start and the stop of a recording, wait for steps on the main thread or for
@@ -48,14 +50,20 @@ typedef struct {
     int count;
 } windowNumbersCall;
 
+// The window number of window (sp_window_number), 0 for a window that is not realized. A read of the window tree that the X server
+// answers with an error gives 0, and the application log records it.
 static long windowNumberOf(GtkWidget *window) {
-    GdkWindow *native = gtk_widget_get_window(window);
-    return native != NULL && GDK_IS_X11_WINDOW(native) ? (long)gdk_x11_window_get_xid(native) : 0;
+    uint32_t number = 0;
+    char *failure = NULL;
+    if (!sp_window_number(GTK_WINDOW(window), &number, &failure)) sp_log_error("window numbers", failure);
+    free(failure);
+    return number;
 }
 
-// Records at most max X window numbers of this window and the windows that are transient for it, and returns the number recorded.
-// The capture tool names a window by this number, so it reads the page, surfaces and dialogs that the X server holds without
-// moving the window to the front. The window number of the window comes first; a window that GTK has not realized has no number.
+// Records at most max window numbers (sp_window_number) of this window and the windows that are transient for it, and returns the
+// number recorded. The capture tool names a window by this number, so it reads the page, surfaces and dialogs that the X server
+// holds without moving the window to the front. The window number of the window comes first; a window that GTK has not realized
+// has no number.
 static void windowNumbersOnMain(void *context) {
     windowNumbersCall *call = context;
     GtkWidget *window = (GtkWidget *)call->window;

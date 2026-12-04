@@ -1,14 +1,16 @@
 // The display session of a Linux run ends with the run also when SIGKILL ends the run, which the run cannot handle. The test starts
-// a real display run on Xvfb, dbus-daemon and gnome-keyring-daemon, so it is a system owner of Linux that the Linux test target
+// a real display run on Xvfb, dbus-daemon, gnome-keyring-daemon and ibus-daemon, so it is a system owner of Linux that the Linux test target
 // `make -C packages/native test` runs (docs/operations/examples.md#linux-system-packages).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
-import { boundToRun } from '../../../../platform/linux/session.mjs';
+import { processFolderRoot } from '../../../../platform/linux/linux.mjs';
+import { boundToRun, openDisplaySession } from '../../../../platform/linux/session.mjs';
 
 const DISPLAY_RUN = join(import.meta.dirname, '../../../../platform/linux/display-run.mjs');
 /** The time that the processes of the session have to exit after the run ended: the limit of the services of the bus in session.mjs. */
@@ -62,14 +64,14 @@ function signal(pid, name) {
 const COMMAND = 'gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop'
   + ' --method org.freedesktop.DBus.Peer.Ping > /dev/null || exit 1; echo "$$ $XAUTHORITY"; exec sleep 600';
 
-test('SIGKILL of a display run ends Xvfb, the session bus, the services of the bus and the Secret Service of its session', { timeout: 120_000 }, async () => {
+test('SIGKILL of a display run ends Xvfb, the session bus, the services of the bus, the Secret Service and the IBus daemon of its session', { timeout: 120_000 }, async () => {
   const run = spawn(process.execPath, [DISPLAY_RUN, 'sh', '-c', COMMAND], { stdio: ['ignore', 'pipe', 'inherit'] });
   const [command, authority] = (await firstLine(run)).split(' ');
   const groups = new Set();
   try {
     const session = processes().filter((row) => row.ppid === run.pid && row.pid !== Number(command));
-    assert.deepEqual(session.map(({ name }) => name).sort(), ['Xvfb', 'dbus-daemon', 'gnome-keyring-d'],
-      'the display run has other children than Xvfb, dbus-daemon and gnome-keyring-daemon');
+    assert.deepEqual(session.map(({ name }) => name).sort(), ['Xvfb', 'dbus-daemon', 'gnome-keyring-d', 'ibus-daemon'],
+      'the display run has other children than Xvfb, dbus-daemon, gnome-keyring-daemon and ibus-daemon');
     for (const { pgid } of session) groups.add(pgid);
     assert.ok(members(groups).some(({ name }) => name === 'xdg-desktop-por'), 'the bus of the session runs no xdg-desktop-portal');
     run.kill('SIGKILL');
@@ -101,4 +103,61 @@ test('a process that boundToRun starts runs its file only while its parent is th
   assert.deepEqual(await start(process.pid), { code: 0, signal: null, output: 'ran\n' });
   // A parent other than the named run stands for a run that exited before setpriv set the parent death signal.
   assert.deepEqual(await start(1), { code: 1, signal: null, output: '' });
+});
+
+// ibus-daemon has the session bus activate its portal, org.freedesktop.portal.IBus, at its start, and the portal connects to the bus
+// of the daemon through the address file of the daemon, which it finds by its own XDG_CONFIG_HOME, the one of the session bus.
+test('the IBus daemon of a display session starts its portal on the session bus without a failed activation', { timeout: 120_000 }, async () => {
+  const folder = mkdtempSync(join(processFolderRoot(), 'soksak-display-portal-'));
+  try {
+    const session = await openDisplaySession(folder);
+    let waited;
+    try {
+      waited = await new Promise((resolve, reject) => {
+        const wait = spawn('gdbus', ['wait', '--address', session.env.DBUS_SESSION_BUS_ADDRESS, '--timeout', '30', 'org.freedesktop.portal.IBus'],
+          { stdio: ['ignore', 'ignore', 'pipe'] });
+        let reason = '';
+        wait.stderr.setEncoding('utf8');
+        wait.stderr.on('data', (chunk) => { reason += chunk; });
+        wait.once('error', reject);
+        wait.once('exit', (code) => resolve({ code, reason: reason.trim() }));
+      });
+    } finally {
+      await session.end();
+    }
+    const ibusLog = readFileSync(join(folder, 'ibus.log'), 'utf8');
+    const busLog = readFileSync(join(folder, 'bus.log'), 'utf8');
+    assert.equal(ibusLog.includes('portal is not running'), false, `ibus-daemon wrote that its portal does not run: ${ibusLog.trim()}`);
+    assert.equal(/Activated service 'org\.freedesktop\.portal\.IBus' failed/.test(busLog), false,
+      `the session bus failed the activation of the IBus portal: ${busLog.trim()}`);
+    assert.deepEqual(waited, { code: 0, reason: '' }, 'the IBus portal owns no name on the session bus');
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+});
+
+// The session folder holds the X authority file, the keyring and the IBus files of a running session, so a folder that stays after its
+// run is not removed by name by any other process: the run that created it removes it, and keeps the logs of a failed session in
+// the evidence folder.
+test('a display run whose command fails removes its session folder and keeps the logs of the session in the evidence folder', { timeout: 120_000 }, async (t) => {
+  const evidence = mkdtempSync(join(tmpdir(), 'soksak-display-evidence-'));
+  t.after(() => rmSync(evidence, { recursive: true, force: true }));
+  const run = spawn(process.execPath, [DISPLAY_RUN, 'sh', '-c', 'echo "$XAUTHORITY"; exit 3'],
+    { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DISPLAY_RUN_EVIDENCE: evidence } });
+  let output = '';
+  let errors = '';
+  run.stdout.setEncoding('utf8');
+  run.stderr.setEncoding('utf8');
+  run.stdout.on('data', (chunk) => { output += chunk; });
+  run.stderr.on('data', (chunk) => { errors += chunk; });
+  const [code] = await once(run, 'exit');
+  const folder = dirname(output.trim());
+  // The run has ended, so a folder that it left is removed here and the test leaves no folder after a failure.
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  assert.equal(code, 3, errors);
+  assert.match(basename(folder), /^soksak-display-/);
+  assert.equal(existsSync(folder), false, `the session folder ${folder} remains after its run`);
+  const kept = join(evidence, basename(folder));
+  assert.equal(errors, `display-run: the logs of the display session ${folder} are in ${kept}\n`);
+  assert.deepEqual(readdirSync(kept).sort(), ['bus.log', 'ibus.log', 'keyring.log', 'xvfb.log']);
 });

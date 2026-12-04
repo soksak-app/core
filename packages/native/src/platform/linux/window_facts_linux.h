@@ -29,6 +29,14 @@ bool sp_window_register_main(GtkWindow *window, WebKitWebView *main, const char 
 // GDK. Call it on the thread that runs the default GLib main context.
 bool sp_window_foreign_top(GtkWindow *window, uint32_t *top, char **failure);
 
+// The window number of window: the X window that names it to the capture tool (windowNumbers, the still and the recording) and in
+// the settle state of the layout transactions, the top-level window (sp_window_foreign_top) of a GtkWindow around a foreign
+// GdkWindow and the X window of the GdkWindow of any other GtkWindow, so the number of a window of the gpuikit host is the X
+// window of the GPUI window. Sets *number to 0 for a window that is not realized, which has no X window. Returns false and sets
+// *failure (freed with free) when the X server answers the read of the window tree with an error. Call it on the thread that runs
+// the default GLib main context.
+bool sp_window_number(GtkWindow *window, uint32_t *number, char **failure);
+
 // The place of the X window of window in its top-level window (sp_window_foreign_top), in the pixels of GDK: the window coordinates
 // of the top-level window, which the facts, the hit test and the injected pointer input take and give (window_facts.h), are the
 // coordinates of the GdkWindow of window plus this place. Sets *x and *y to 0 for a GtkWindow whose GdkWindow is a window of GDK,
@@ -47,6 +55,25 @@ GdkWindow *sp_window_parent(GdkWindow *window);
 // foreign window these are the children of the root window whose window of creation it is. The caller frees the list with
 // g_list_free.
 GList *sp_window_children(GdkWindow *window);
+
+// The frame clock that paints the GdkWindow of the realized widget: the frame clock of the top-level window of that GdkWindow. GDK
+// gives each top-level GdkWindow a frame clock that paints it and its child windows, and makes a window whose parent is a foreign
+// window a top-level window of its own, so the clock of a widget in a GtkWindow around a foreign GdkWindow is the clock of its own
+// window. GDK freezes the frame clock of a top-level window while it is not mapped, so the function returns NULL for a top-level
+// window that is not viewable, as for a widget that is not realized.
+GdkFrameClock *sp_widget_frame_clock(GtkWidget *widget);
+
+// The frame clock that paints the content of window (sp_widget_frame_clock): the frame clock of its GdkWindow, or for a GtkWindow
+// around a foreign GdkWindow, which GDK gives no frame clock, the frame clock of its main web view, the one that the reveal waits
+// for. NULL as sp_widget_frame_clock gives it, or for a foreign window without a registered main web view.
+GdkFrameClock *sp_window_frame_clock(GtkWindow *window);
+
+// The GdkWindows that paint window, each by its own frame clock: the GdkWindow of window, or for a GtkWindow around a foreign
+// GdkWindow the viewable windows that GTK created in it (sp_window_children). GDK freezes the frame clock of a top-level window
+// while it is not mapped, so a window that is not viewable, such as the GdkWindow that the GtkWindow made for itself before the
+// foreign window replaced it, paints no frame. An empty list for a window that is not realized. The caller frees the list with
+// g_list_free.
+GList *sp_window_painted(GtkWindow *window);
 
 // The origin of the screen coordinates in the coordinates of the root window of display, in the pixels of GDK: the top left of
 // the primary monitor of GDK, which is the RandR monitor that the X server marks primary, or the first monitor when the X server

@@ -1,7 +1,6 @@
 //! The document regions and the views of the surfaces, the core root and the view import map of the native view handler
 //! (host_api_document.h). The library runs each operation on the main thread and answers through the callbacks of
-//! callback_handlers.rs with the context of the call. The capture of a region, the covered drawing and the viewport marker are not
-//! implemented on Linux (unsupported.rs).
+//! callback_handlers.rs with the context of the call.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -41,6 +40,12 @@ unsafe extern "C" {
         properties: *const c_char,
         context: usize,
     );
+    fn documentCapture(
+        document: *mut c_void,
+        options: *const c_char,
+        path: *const c_char,
+        context: usize,
+    );
     fn documentBinaryTake(
         document: *mut c_void,
         id: *const c_char,
@@ -75,6 +80,16 @@ unsafe extern "C" {
     fn main_sp_document_restore(document: *mut c_void, state: *const c_char) -> *const c_char;
     fn strdup(text: *const c_char) -> *mut c_char;
     fn free(pointer: *mut c_void);
+    #[cfg(feature = "diagnostics")]
+    fn main_sp_document_draw_covered(window: usize, draw: bool) -> bool;
+    #[cfg(feature = "diagnostics")]
+    fn main_sp_document_viewport_marker(
+        document: *mut c_void,
+        enabled: bool,
+        rgb3: *mut u8,
+        border_width: *mut f64,
+        error: *mut *mut c_char,
+    ) -> bool;
 }
 
 /// The state receiver of each document handle, the receivers of its messages, streams and events, and the receivers of the view
@@ -138,10 +153,10 @@ pub extern "C" fn responsiveness(context: usize, responsive: bool) {
     callback(responsive);
 }
 
-/// The receiver of one reply of a query or a box query. The library answers each call once.
+/// The receiver of one reply of a query, a box query or a capture. The library answers each call once.
 struct ReplyReceiver(Box<dyn FnOnce(String) + Send>);
 
-/// The callback document_queried and document_boxed: delivers the one reply of a call.
+/// The callback document_queried, document_boxed and document_captured: delivers the one reply of a call.
 pub extern "C" fn replied(context: usize, value: *mut c_char) {
     // SAFETY: the context is the receiver that the call passed with Box::into_raw, and the library answers each call once.
     let receiver = unsafe { Box::from_raw(context as *mut ReplyReceiver) };
@@ -232,6 +247,33 @@ pub fn boxes(
             document as *mut c_void,
             selector.as_ptr(),
             properties.as_ptr(),
+            receiver as usize,
+        )
+    };
+    Ok(())
+}
+
+/// Writes the capture of the region as a PNG file at path, with options the JSON object of the capture options; reply receives the
+/// JSON reply of native once, as {path}, {frames, count} or {error}. Native reads the options and copies the path before the call
+/// returns, so the C strings live only for the call.
+pub fn capture(
+    document: Handle,
+    options: &str,
+    path: &str,
+    reply: Box<dyn FnOnce(String) + Send>,
+) -> Result<(), String> {
+    let options = CString::new(options)
+        .map_err(|_| "options must not contain a NUL character".to_string())?;
+    let path =
+        CString::new(path).map_err(|_| "path must not contain a NUL character".to_string())?;
+    let receiver = Box::into_raw(Box::new(ReplyReceiver(reply)));
+    // SAFETY: the texts live during the call, which reads them, and the library answers the context once through
+    // document_captured.
+    unsafe {
+        documentCapture(
+            document as *mut c_void,
+            options.as_ptr(),
+            path.as_ptr(),
             receiver as usize,
         )
     };
@@ -411,6 +453,61 @@ pub fn background(document: Handle, enabled: bool) {
 pub fn appearance(document: Handle, dark: bool) {
     // SAFETY: the library refuses the handle of a closed region with an error record.
     unsafe { main_sp_document_appearance(document as *mut c_void, dark) }
+}
+
+/// Makes the document regions of the window show their documents while the window is covered, or ends that
+/// (docs/spec/native-surfaces.md#document-regions). The library writes the reason of a refusal to the application log.
+#[cfg(feature = "diagnostics")]
+pub fn draw_covered(window: Handle, draw: bool) -> Result<(), String> {
+    // SAFETY: the library checks on the main thread that the handle names a GtkWindow.
+    if unsafe { main_sp_document_draw_covered(window, draw) } {
+        Ok(())
+    } else {
+        Err("the covered drawing names no window: the application log states the reason".into())
+    }
+}
+
+/// Starts or stops the cyan border that the web view of the document region draws inside its bounds.
+#[cfg(feature = "diagnostics")]
+pub fn viewport_marker(
+    document: Option<Handle>,
+    enabled: bool,
+) -> Result<super::super::DocumentViewportMarker, String> {
+    let document = document.map_or(std::ptr::null_mut(), |handle| handle as *mut c_void);
+    let mut color = [0_u8; 3];
+    let mut border_width_pt = 0.0;
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the library checks the handle against its open regions on the main thread and writes the outputs during the call.
+    let succeeded = unsafe {
+        main_sp_document_viewport_marker(
+            document,
+            enabled,
+            color.as_mut_ptr(),
+            &mut border_width_pt,
+            &mut error,
+        )
+    };
+    if !error.is_null() {
+        // SAFETY: the library returns a NUL-terminated text that malloc allocated, which the caller frees once.
+        let message = unsafe { CStr::from_ptr(error) }.to_bytes().to_vec();
+        unsafe { free(error.cast()) };
+        let message = String::from_utf8(message)
+            .map_err(|invalid| format!("document viewport marker error is not UTF-8: {invalid}"))?;
+        return Err(format!("document viewport marker failed: {message}"));
+    }
+    if !succeeded {
+        return Err("document viewport marker failed without a native error".into());
+    }
+    if !border_width_pt.is_finite() || border_width_pt <= 0.0 {
+        return Err(format!(
+            "document viewport marker returned an invalid border width: {border_width_pt}"
+        ));
+    }
+    Ok(super::super::DocumentViewportMarker {
+        enabled,
+        color,
+        border_width_pt,
+    })
 }
 
 /// Removes the document region and releases its receivers.

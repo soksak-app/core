@@ -6,10 +6,9 @@ package linux
 // `SP_HOST_DIAGNOSTIC_CALLBACKS`, in the order of the header, which callback_handlers_test checks against the header. purego makes
 // a C function of each Go function once; the library copies the table.
 //
-// An entry whose operation this package calls is handled by that operation. Every other entry belongs to an operation that
-// returns "not implemented on linux" before it calls the library, so the library never delivers it; an arrival is a defect of the
-// binding, and its function ends the process with the name of the entry, as the library ends it for a call of an operation that
-// it does not implement.
+// Each entry is handled by the operation of this package that delivers it. An entry that arrives although this package started no
+// operation that delivers it is a defect of the binding, and its function ends the process with the name of the entry
+// (abortArrival), as the library ends it for a call of an operation that it does not implement.
 
 import (
 	"unsafe"
@@ -64,12 +63,13 @@ var callbacks = []callback{
 	{"core_root_serve", coreRootServe},
 	{"document_queried", documentReplied},
 	{"document_boxed", documentReplied},
-	{"document_captured", func(uintptr, *byte) { abortArrival("document_captured") }},
+	{"document_captured", documentReplied},
 	{"document_event", documentDelivered},
 	{"memory_pressure", memoryPressureReported},
-	{"dock_new_window", func() { abortArrival("dock_new_window") }},
+	{"dock_new_window", dockNewWindowArrived},
 	{"mouse_buttons_changed", mouseButtonsChanged},
 	{"appearance_changed", appearanceChanged},
+	{"deep_link_opened", deepLinkOpened},
 }
 
 // table makes the C function of each entry and returns their addresses in the order of the entries. purego keeps each function

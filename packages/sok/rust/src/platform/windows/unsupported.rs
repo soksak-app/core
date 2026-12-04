@@ -26,8 +26,11 @@ pub fn create_symlink(_target: &Path, _link: &Path) -> std::io::Result<()> {
     ))
 }
 
-pub fn runs_as_root() -> Result<bool, String> {
-    Err("the administrator check is not implemented on windows".into())
+pub fn owns_folder(path: &Path) -> Result<bool, String> {
+    Err(format!(
+        "the owner of {} is not implemented on windows",
+        path.display()
+    ))
 }
 
 pub fn extract_bundle(_zip: &Path, _folder: &Path) -> Result<(), String> {

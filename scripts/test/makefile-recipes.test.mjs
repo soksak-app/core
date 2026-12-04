@@ -138,8 +138,15 @@ test("no recipe or variable of the Makefile runs cargo other than through CARGO"
 
 test("each target whose recipe runs CARGO requires check-cargo", () => {
   const text = readFileSync(join(root, "Makefile"), "utf8").replace(/\\\n/g, " ");
-  const cargoVariables = [...text.matchAll(/^([A-Za-z0-9_.-]+) *[:?+]?= .*\$\(CARGO\)/gm)].map((match) => match[1]);
+  const definitions = [...text.matchAll(/^([A-Za-z0-9_.-]+) *[:?+]?= (.*)$/gm)].map((match) => ({ name: match[1], value: match[2] }));
+  const cargoVariables = [];
   const runsCargo = (line) => line.includes("$(CARGO)") || cargoVariables.some((name) => line.includes(`$(call ${name},`) || line.includes(`$(${name})`));
+  // A variable runs cargo when its value runs CARGO or a variable that runs cargo, such as cargo-copy through cargo-target.
+  for (let found = true; found;) {
+    const added = definitions.filter(({ name, value }) => !cargoVariables.includes(name) && runsCargo(value)).map(({ name }) => name);
+    cargoVariables.push(...added);
+    found = added.length > 0;
+  }
   const missing = [];
   let rule = null;
   for (const line of text.split("\n")) {
@@ -153,6 +160,36 @@ test("each target whose recipe runs CARGO requires check-cargo", () => {
   }
   assert.ok(cargoVariables.length > 0, "the Makefile defines no variable that runs $(CARGO)");
   assert.deepEqual(missing, [], `targets that run cargo without check-cargo: ${missing.join(", ")}`);
+});
+
+// cargo writes its executables into the target folder that cargo metadata reports: CARGO_TARGET_DIR, the build.target-dir of the cargo
+// configuration, or target/ of the workspace. A recipe that copies an executable that cargo built takes it from that folder, so a
+// CARGO_TARGET_DIR outside the checkout gives the recipe the executable of its own build (docs/operations/examples.md#temporary-folders).
+test("a recipe copies an executable that cargo built from the target folder that cargo metadata reports", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "soksak-make-target-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const target = join(folder, "elsewhere");
+  mkdirSync(join(target, "release"), { recursive: true });
+  writeFileSync(join(target, "release", "sok-probe"), "built by cargo\n");
+  const probe = join(folder, "probe.mk");
+  writeFileSync(probe, `probe-copy:\n\t@$(call cargo-copy,sok-probe,release,${join(folder, "copied")})\n`);
+  const result = spawnSync("make", ["--no-print-directory", "-f", "Makefile", "-f", probe, "probe-copy"], {
+    cwd: root, encoding: "utf8", timeout: 60000, env: { ...process.env, CARGO_TARGET_DIR: target },
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.ok(existsSync(join(folder, "copied")), `the recipe copied nothing: ${result.stdout}${result.stderr}`);
+  assert.equal(readFileSync(join(folder, "copied"), "utf8"), "built by cargo\n");
+  // Every copy of an executable that cargo built goes through cargo-copy; a copy from a path under target/ of the checkout does not
+  // follow the target folder of cargo.
+  const copies = readFileSync(join(root, "Makefile"), "utf8").replace(/\\\n/g, " ").split("\n")
+    .filter((line) => !/^\s*#/.test(line) && /\bcp\s+"?target\//.test(line)).map((line) => line.trim());
+  assert.deepEqual(copies, [], `recipes that copy from target/ of the checkout:\n${copies.join("\n")}`);
+  // Every recipe and variable that runs or passes an executable that cargo built takes it from the same folder; a path of a cargo
+  // executable under target/ of the checkout names an executable that a CARGO_TARGET_DIR elsewhere does not write.
+  const reads = readFileSync(join(root, "Makefile"), "utf8").replace(/\\\n/g, " ").split("\n")
+    .filter((line) => !/^\s*#/.test(line) && /(?<![\w/$.-])target\/(debug|release)\/sok(-[a-z0-9]+)?(?![\w.$-])/.test(line))
+    .map((line) => line.trim());
+  assert.deepEqual(reads, [], `recipes and variables that read a cargo executable from target/ of the checkout:\n${reads.join("\n")}`);
 });
 
 test("check-cargo stops with a message when neither the PATH of make nor the cargo folder of HOME holds cargo", () => {

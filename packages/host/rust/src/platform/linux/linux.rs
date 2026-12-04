@@ -1,13 +1,13 @@
 //! The Linux implementation.
 //!
 //! The window, window facts, dialog, application menu, main window, input, still capture, recording, notification, quit request, memory pressure, appearance, event ring,
-//! stall watch, core root, clipboard, link and secret store functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
+//! stall watch, core root, clipboard, link, secret store, web view, surface, shape, document region and image region functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
 //! X11) through the functions of its host API declaration (`host_api.json`), as the Go host library calls the library on macOS
 //! (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
-//! termination signals, the fatal signal records, and the process groups, the exits and the output ends of child processes use
+//! termination signals and the process groups, the exits and the output ends of child processes use
 //! the POSIX and system call interfaces of Linux. The directory identity reads the filesystem UUID and the file handle of a
-//! directory through the system calls of Linux, and the operating system version reads os-release. Every other function returns a "not
-//! implemented on linux" error from unsupported before it calls the library, whose functions of those operations end the process.
+//! directory through the system calls of Linux, and the operating system version reads os-release.
+//! The handlers of the native library (`sp_log_install_fatal_handlers`) write the fatal signal records.
 
 use std::fs::Metadata;
 use std::path::Path;
@@ -29,6 +29,9 @@ use super::{
 mod application_appearance;
 #[path = "bundle_location.rs"]
 mod bundle_location;
+#[cfg(test)]
+#[path = "bundle_location_test.rs"]
+mod bundle_location_test;
 #[path = "callback_handlers.rs"]
 mod callback_handlers;
 #[cfg(test)]
@@ -46,8 +49,14 @@ mod child_process_test;
 mod clipboard;
 #[path = "connection_activity.rs"]
 mod connection_activity;
+#[cfg(test)]
+#[path = "connection_activity_test.rs"]
+mod connection_activity_test;
 #[path = "diagnostic_reports.rs"]
 mod diagnostic_reports;
+#[cfg(test)]
+#[path = "diagnostic_reports_test.rs"]
+mod diagnostic_reports_test;
 #[path = "display.rs"]
 mod display;
 #[path = "dock.rs"]
@@ -84,6 +93,9 @@ mod input_reference;
 #[cfg(all(test, feature = "diagnostics"))]
 #[path = "input_reference_test.rs"]
 mod input_reference_test;
+#[cfg(feature = "diagnostics")]
+#[path = "input_source.rs"]
+mod input_source;
 #[cfg(test)]
 #[path = "input_test.rs"]
 mod input_test;
@@ -121,6 +133,9 @@ mod process_exit;
 mod process_footprint;
 #[path = "processor_time.rs"]
 mod processor_time;
+#[cfg(test)]
+#[path = "processor_time_test.rs"]
+mod processor_time_test;
 #[path = "secret.rs"]
 mod secret;
 #[cfg(test)]
@@ -130,6 +145,9 @@ mod secret_test;
 mod shapes;
 #[path = "stall_sample.rs"]
 mod stall_sample;
+#[cfg(test)]
+#[path = "stall_sample_test.rs"]
+mod stall_sample_test;
 #[path = "standard_error.rs"]
 mod standard_error;
 #[path = "system.rs"]
@@ -141,8 +159,6 @@ mod system_test;
 mod termination;
 #[path = "ui_queue.rs"]
 mod ui_queue;
-#[path = "unsupported.rs"]
-mod unsupported;
 #[path = "webview.rs"]
 mod webview;
 #[path = "window.rs"]
@@ -156,6 +172,7 @@ mod window_test;
 
 pub use display::check_display;
 pub use endpoint::TransferImage;
+pub use webview::observe_web_process_end;
 
 /// The token kind of the images that Linux presents: a sealed memfd whose descriptor comes with the line of the envelope
 /// (docs/spec/native-surfaces.md#image-frames-on-linux).
@@ -349,10 +366,10 @@ impl Platform for Linux {
         w: f64,
         h: f64,
     ) -> Result<(), String> {
-        unsupported::place_webview(view, x, y, w, h)
+        webview::place(view, x, y, w, h)
     }
     fn render_occluded(&self, view: &PlatformWebview, render: bool) -> Result<(), String> {
-        unsupported::render_occluded(view, render)
+        webview::render_occluded(view, render)
     }
     fn create_surface(&self, window: Handle) -> Result<Handle, String> {
         webview::create_surface(window)
@@ -424,7 +441,7 @@ impl Platform for Linux {
         Ok(())
     }
     fn sample_threads(&self, path: &std::path::Path) -> Result<(), String> {
-        unsupported::sample_threads(path)
+        stall_sample::sample_threads(path)
     }
 
     fn stall_heartbeat(&self) -> Result<(u64, u64), String> {
@@ -442,14 +459,14 @@ impl Platform for Linux {
         connection_activity::hold_connection_activity(held)
     }
     fn collect_garbage(&self, view: &PlatformWebview) -> Result<(), String> {
-        unsupported::collect_garbage(view)
+        webview::collect_garbage(view)
     }
 
     fn raise_webview(&self, view: &PlatformWebview) -> Result<(), String> {
-        unsupported::raise_webview(view)
+        webview::raise(view)
     }
     fn round_corners(&self, view: &PlatformWebview, radius: f64) -> Result<(), String> {
-        unsupported::round_corners(view, radius)
+        webview::round_corners(view, radius)
     }
     fn focus_webview(&self, view: &PlatformWebview) -> Result<(), String> {
         webview::focus(view)
@@ -552,7 +569,7 @@ impl Platform for Linux {
         path: &str,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::capture_document(document, options, path, reply)
+        document::capture(document, options, path, reply)
     }
     fn box_document(
         &self,
@@ -580,7 +597,7 @@ impl Platform for Linux {
     }
     #[cfg(feature = "diagnostics")]
     fn draw_documents_covered(&self, window: Handle, draw: bool) -> Result<(), String> {
-        unsupported::draw_documents_covered(window, draw)
+        document::draw_covered(window, draw)
     }
     #[cfg(feature = "diagnostics")]
     fn document_viewport_marker(
@@ -588,7 +605,7 @@ impl Platform for Linux {
         document: Option<Handle>,
         enabled: bool,
     ) -> Result<DocumentViewportMarker, String> {
-        unsupported::document_viewport_marker(document, enabled)
+        document::viewport_marker(document, enabled)
     }
     fn set_document_background(&self, document: Handle, enabled: bool) -> Result<(), String> {
         document::background(document, enabled);
@@ -766,13 +783,14 @@ impl Platform for Linux {
     }
 
     fn register_input(&self, view: &PlatformWebview) -> Result<bool, String> {
-        unsupported::register_input(view)
+        webview::register_input(view)
     }
     fn unregister_input(&self, view: &PlatformWebview) -> Result<(), String> {
-        unsupported::unregister_input(view)
+        webview::unregister_input(view);
+        Ok(())
     }
     fn ignore_page_focus(&self, view: &PlatformWebview) -> Result<bool, String> {
-        unsupported::ignore_page_focus(view)
+        webview::ignore_page_focus(view)
     }
     fn watch_input(
         &self,
@@ -815,7 +833,7 @@ impl Platform for Linux {
 
     #[cfg(feature = "diagnostics")]
     fn capture_open(&self, window_number: isize, display: bool) -> Result<(), String> {
-        capture::open(window_number, display)
+        capture::RECORDING.open(window_number, display)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_start(
@@ -826,43 +844,43 @@ impl Platform for Linux {
         frames: i32,
         token: u64,
     ) -> Result<(), String> {
-        capture::start(directory, gap, seconds, frames, token)
+        capture::RECORDING.start(directory, gap, seconds, frames, token)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_stop(&self, after: f64, token: u64) -> Result<i32, String> {
-        capture::stop(after, token)
+        capture::RECORDING.stop(after, token)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_end_wait(&self, token: u64, reason: &str) {
-        capture::end_wait(token, reason);
+        capture::RECORDING.end_wait(token, reason);
     }
     #[cfg(feature = "diagnostics")]
     fn capture_hold_new_window(&self) -> Result<(), String> {
-        capture::hold_new_window()
+        capture::RECORDING.hold_new_window()
     }
     #[cfg(feature = "diagnostics")]
     fn capture_wait_new_window(&self, token: u64) -> Result<isize, String> {
-        capture::wait_new_window(token)
+        capture::RECORDING.wait_new_window(token)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_release_new_window(&self) {
-        capture::release_new_window();
+        capture::RECORDING.release_new_window();
     }
     #[cfg(feature = "diagnostics")]
     fn capture_missed(&self) -> Result<i32, String> {
-        Ok(capture::missed())
+        Ok(capture::RECORDING.missed())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_late(&self) -> Result<i32, String> {
-        Ok(capture::late())
+        Ok(capture::RECORDING.late())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_longest_gap(&self) -> Result<f64, String> {
-        Ok(capture::longest_gap())
+        Ok(capture::RECORDING.longest_gap())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_clock(&self) -> Result<f64, String> {
-        Ok(capture::clock())
+        Ok(capture::RECORDING.clock())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_still(&self, window_number: isize, path: &str) -> Result<(), String> {
@@ -939,25 +957,23 @@ impl Platform for Linux {
     }
     #[cfg(feature = "diagnostics")]
     fn input_source(&self) -> Result<(Option<String>, String), String> {
-        unsupported::input_source()
+        input_source::current()
     }
     #[cfg(feature = "diagnostics")]
     fn select_input_source(
         &self,
-        _role: &str,
+        role: &str,
         adopted: Box<dyn Fn(Result<(), String>)>,
     ) -> super::InputSourceEnd {
-        adopted(unsupported::change_input_source());
-        Box::new(|_| {})
+        input_source::select(role, adopted)
     }
     #[cfg(feature = "diagnostics")]
     fn restore_input_source(
         &self,
-        _source: &str,
+        source: &str,
         adopted: Box<dyn Fn(Result<(), String>)>,
     ) -> super::InputSourceEnd {
-        adopted(unsupported::change_input_source());
-        Box::new(|_| {})
+        input_source::restore(source, adopted)
     }
 
     fn on_termination(&self, quit: Box<dyn Fn(i32, i32) + Send>) -> Result<(), String> {
@@ -1025,13 +1041,19 @@ impl Platform for Linux {
         standard_error::replace(file)
     }
     fn install_fatal_handlers(&self) -> Result<(), String> {
-        standard_error::install_fatal_handlers()
+        standard_error::install_fatal_handlers();
+        Ok(())
     }
-    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
-        dock::install_menu(new_window)
+    fn install_dock_menu(
+        &self,
+        identifier: &str,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
+        dock::install_menu(identifier, new_window, open_link)
     }
     fn dock_items(&self) -> Result<Value, String> {
-        unsupported::dock_items()
+        dock::items()
     }
     fn menu_items(&self) -> Result<Value, String> {
         dock::menu()
@@ -1052,7 +1074,7 @@ impl Platform for Linux {
         Ok(dock::main_window())
     }
     fn dock_select(&self, title: &str) -> Result<(), String> {
-        unsupported::dock_select(title)
+        dock::select(title)
     }
 
     fn clipboard_read(&self, kind: &str) -> Result<ClipboardValue, String> {

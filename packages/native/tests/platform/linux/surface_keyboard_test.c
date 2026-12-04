@@ -1,9 +1,11 @@
 // The keyboard of a surface (docs/spec/native-surfaces.md#keyboard-of-a-surface): a surface that declared an image region holds the
 // keyboard itself and keeps up to 256 keys that its page does not see; a surface without a region gives the keyboard to the main web
-// view, whose page its surface module is, and a surface that holds a view gives it to that view; the close of a view that holds the
-// keyboard gives it to its surface; a move waits for the release of an open left press, and a surface that closed while its
-// move waited leaves the keyboard to the workbench; a surface that closes with the keyboard gives it to the workbench; the close of a
-// surface records the keys that it kept as dropped.
+// view, whose page its surface module is, and a surface that holds a view gives it to that view; the close of a view or of a
+// document region that holds the keyboard gives it to its surface, at the release of an open left press; a move waits for the
+// release of an open left press, and a surface that closed while its move waited leaves the keyboard to the workbench; a surface
+// that closes with the keyboard gives it to the workbench; the close of a surface records the keys that it kept as dropped. The page
+// of a view or of a document region does not give its web view the keyboard (docs/spec/native-surfaces.md#document-regions):
+// WebKitGTK focuses a web view for its page with gtk_widget_grab_focus outside an input event, and the test makes that call.
 #include "document_view.h"
 #include "host_api_document.h"
 #include "host_api_input.h"
@@ -12,6 +14,7 @@
 #include "support/input_page.h"
 #include "support/main_window.h"
 #include "support/records.h"
+#include "webview_input.h"
 
 #include <glib/gstdio.h>
 #include <stdio.h>
@@ -161,6 +164,10 @@ int main(int argc, char **argv) {
     check(inputPageCount(page, "keydown") == keys, "the main web view sees no key of the view", NULL);
     main_sp_surface_focus(plain);
     check(focusOf(page) == main, "a move from the view of a surface gives the keyboard on", NULL);
+    testRecordsClear();
+    gtk_widget_grab_focus(view);
+    check(focusOf(page) == main && testRecordFind("native.webview.page_focus_refused", NULL, NULL) != NULL,
+          "the page of a view does not give its view the keyboard", NULL);
 
     // The close of a view that holds the keyboard gives the keyboard to its surface, which stays open: the surface has no view and
     // no region then, so its page is the main web view.
@@ -168,6 +175,45 @@ int main(int argc, char **argv) {
     check(focusOf(page) == view, "the view that will close holds the keyboard", NULL);
     main_sp_document_close(view);
     check(focusOf(page) == main, "the close of a view that holds the keyboard gives the keyboard to its surface", NULL);
+
+    // The close of a view that holds the keyboard during an open left press moves the keyboard to its surface at the release, as
+    // each move of the keyboard waits for it. The press on the page gives the page the keyboard, so the view takes it during the
+    // press as a click of a person gives it: GTK moves the focus of the window to the widget. The test moves it through the library,
+    // because a move outside an input event is a page focus, which the view ignores.
+    void *pressedView = documentCreate(viewed, store, store, "probe", "label", "", false, 0);
+    check(pressedView != NULL, "the view that closes during a press is created", main_sp_document_last_error());
+    main_sp_document_place(pressedView, 0, 0, 0, 0, true);
+    press(page, 1);
+    sp_widget_take_focus(pressedView);
+    check(focusOf(page) == pressedView, "the view takes the keyboard during the press", NULL);
+    main_sp_document_close(pressedView);
+    check(focusOf(page) == NULL, "the close of a view that holds the keyboard during a press leaves the move to the release", NULL);
+    press(page, 3);
+    check(focusOf(page) == main, "the release gives the keyboard of the closed view to its surface", NULL);
+    main_sp_window_keys_decided(window);
+
+    // The close of a document region that holds the keyboard gives the keyboard to its surface, which stays open and holds a view:
+    // the view of the surface takes it. The region takes the keyboard as a click of a person gives it: GTK moves the focus of the
+    // window to the widget. The test moves it through the library, because a move outside an input event is a page focus, which the
+    // region ignores.
+    void *regioned = shownSurface(window);
+    void *regionedView = documentCreate(regioned, store, store, "probe", "label", "", false, 0);
+    void *documentRegion = documentCreate(regioned, store, store, "probe", "label", NULL, false, 0);
+    check(regionedView && documentRegion, "the view and the document region of a surface are created", main_sp_document_last_error());
+    main_sp_document_place(regionedView, 0, 0, 0, 0, true);
+    main_sp_document_place(documentRegion, 10, 10, 10, 10, true);
+    main_sp_surface_focus(regioned);
+    check(focusOf(page) == regionedView, "the surface of the document region gives the keyboard to its view", NULL);
+    testRecordsClear();
+    gtk_widget_grab_focus(documentRegion);
+    check(focusOf(page) == regionedView && testRecordFind("native.webview.page_focus_refused", NULL, NULL) != NULL,
+          "the page of a document region does not give its region the keyboard", NULL);
+    sp_widget_take_focus(documentRegion);
+    check(focusOf(page) == documentRegion, "the document region takes the keyboard", NULL);
+    main_sp_document_close(documentRegion);
+    check(focusOf(page) == regionedView, "the close of a document region that holds the keyboard gives the keyboard to its surface",
+          NULL);
+    main_sp_surface_close(regioned);
     sp_document_store_close(store, storeClosed, NULL);
     eventWait("the data store of the view ends", stored, storeEnd);
     check(strcmp(storeEnd, "closed") == 0, "the data store of the view ends after the view closes", storeEnd);

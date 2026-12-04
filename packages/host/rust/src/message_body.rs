@@ -64,7 +64,8 @@ impl<'a> MessageBody<'a> {
         }
     }
 
-    /// Gives the body the transfer image that came with the line of its message.
+    /// Gives the body the transfer image that came with the line of its message, as the reader of a persistent connection does;
+    /// the tests of the image envelopes give it the transfer image of their frame.
     pub fn give_transfer_image(&self, image: crate::platform::TransferImage) {
         *self.transfer_image.borrow_mut() = Some(image);
     }
@@ -82,3 +83,7 @@ impl<'a> MessageBody<'a> {
             .and_then(|members| members.get(name).copied())
     }
 }
+
+#[cfg(test)]
+#[path = "message_body_test.rs"]
+mod message_body_test;

@@ -343,6 +343,32 @@ int main(int argc, char **argv) {
     main_sp_region_close(region);
     check(gtk_window_get_focus(page->window) == GTK_WIDGET(page->view), "the close of the focused region gives the keyboard to the page",
         NULL);
+
+    // The hide and the close of a region that holds the keyboard during an open left press move the keyboard to the surface at the
+    // release, as each move of the keyboard waits for it. The press on the page gives the page the keyboard, so the region takes
+    // it during the press as a click of a person gives it: GTK moves the focus of the window to the widget.
+    void *pressed = imageCreate(surface, "pressed", 3, 0);
+    main_sp_region_place(pressed, 10, 20, 30, 40, true);
+    for (int step = 0; step < 2; step++) {
+        expected = answers + 1;
+        injectPointer(window, strdup("main"), 50, 150, 1, 0, 0, 0, 1, 1);
+        eventWait("the press on the page", answered, &expected);
+        gtk_widget_grab_focus(pressed);
+        check(gtk_window_get_focus(page->window) == pressed, "the region takes the keyboard during the press", NULL);
+        if (step == 0) main_sp_region_place(pressed, 10, 20, 30, 40, false);
+        else main_sp_region_close(pressed);
+        check(gtk_window_get_focus(page->window) == NULL, step == 0
+            ? "the hide of a region that holds the keyboard during a press leaves the move to the release"
+            : "the close of a region that holds the keyboard during a press leaves the move to the release", NULL);
+        expected = answers + 1;
+        injectPointer(window, strdup("main"), 50, 150, 3, 0, 0, 0, 1, 1);
+        eventWait("the release on the page", answered, &expected);
+        check(gtk_window_get_focus(page->window) == GTK_WIDGET(page->view), step == 0
+            ? "the release gives the keyboard of the hidden region to its surface"
+            : "the release gives the keyboard of the closed region to its surface", NULL);
+        main_sp_window_keys_decided(window);
+        if (step == 0) main_sp_region_place(pressed, 10, 20, 30, 40, true);
+    }
     testRecordsClear();
     check(main_sp_region_facts(region) == NULL, "a closed region has no facts", NULL);
     check(testRecordFind("native.record.error", NULL, NULL) != NULL, "a call with a closed region is written to the log", NULL);

@@ -606,7 +606,7 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
         return;
     }
     if ([url.path isEqualToString:kBinaryUploadPath] || [url.path hasPrefix:kBinaryDownloadPrefix]) {
-        [self answerBinary:task];
+        [self answerBinary:task view:view];
         return;
     }
     NSArray<NSString *> *parts = [url.path componentsSeparatedByString:@"/"];
@@ -737,15 +737,42 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
     [self note:url outcome:[NSString stringWithFormat:@"served %zu bytes", length]];
 }
 
-// Answers a request of the binary store. An upload answers {id, length}; a download answers the stored bytes and releases
-// the id when the response finishes. Each refusal answers its status with {error} and writes the reason to the log.
-- (void)answerBinary:(id<WKURLSchemeTask>)task {
+// The origin that sent a request of the view: the Origin header, which WebKit gives a request of another origin, or else the
+// origin of the main document of the view, because WebKit gives a request of the origin of the document and an image load no
+// Origin header and WKURLSchemeTask gives no frame of a request. nil when the request without an Origin header is for the
+// address of the main document, which is a load of the main document that no document sends.
+static NSString *senderOrigin(id<WKURLSchemeTask> task, WKWebView *view) {
+    NSString *origin = [task.request valueForHTTPHeaderField:@"Origin"];
+    if (origin) return origin;
+    NSURL *page = view.URL;
+    if ([page isEqual:task.request.URL]) return nil;
+    if (!page) return @"(no document)";
+    if (!page.host) return @"null";
+    return page.port ? [NSString stringWithFormat:@"%@://%@:%@", page.scheme, page.host, page.port]
+                     : [NSString stringWithFormat:@"%@://%@", page.scheme, page.host];
+}
+
+// Answers a request of the binary store that a document of the plugin of the region sends. An upload answers {id, length}; a
+// download answers the stored bytes and releases the id when the response finishes. Each refusal answers its status with {error}
+// and writes the reason to the log.
+- (void)answerBinary:(id<WKURLSchemeTask>)task view:(WKWebView *)view {
     NSURL *url = task.request.URL;
     NSString *method = task.request.HTTPMethod;
     BOOL upload = [url.path isEqualToString:kBinaryUploadPath];
     if (!self.plugin || ![url.host isEqualToString:self.plugin]) {
         [self refuseBinary:task status:403 reason:[NSString stringWithFormat:@"%@ is not a binary path of plugin %@",
             url.absoluteString, self.plugin ?: @"none"]];
+        return;
+    }
+    NSString *sender = senderOrigin(task, view);
+    if (!sender) {
+        [self refuseBinary:task status:403 reason:[NSString stringWithFormat:
+            @"%@ is a load of the main document, not a request of a document of plugin %@", url.absoluteString, self.plugin]];
+        return;
+    }
+    if (![sender isEqualToString:[NSString stringWithFormat:@"%@://%@", kApplicationScheme, self.plugin]]) {
+        [self refuseBinary:task status:403 reason:[NSString stringWithFormat:@"%@ is sent by %@, not by a document of plugin %@",
+            url.absoluteString, sender, self.plugin]];
         return;
     }
     if (![method isEqualToString:upload ? @"POST" : @"GET"]) {

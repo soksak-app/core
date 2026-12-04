@@ -258,7 +258,10 @@ fn folder_errors_name_the_folder_once() {
     fs::create_dir(&closed).unwrap();
     platform.set_file_mode(&closed, 0o0).unwrap();
     let inside = closed.join("child");
-    let result = folder(inside.to_str().unwrap(), root.path());
+    // A process of uid 0 passes the mode, so the read runs bound by the file permission bits.
+    let result = soksak_host_test_support::test_system::with_file_permissions(|| {
+        folder(inside.to_str().unwrap(), root.path())
+    });
     platform.set_file_mode(&closed, 0o700).unwrap();
     assert_eq!(
         result.unwrap_err(),

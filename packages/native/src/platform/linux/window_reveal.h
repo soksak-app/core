@@ -61,7 +61,8 @@ void sp_window_after_reveal(GtkWindow *window, sp_window_revealed done, void *co
 // and the window, which a framework can leave hidden until it shows the window, and no other widget. For a GtkWindow around a
 // foreign GdkWindow it raises, focuses or orders the top-level window of the GdkWindow, which the framework maps itself, and leaves
 // the order of the containers in that window; a failure to read that window is written to the application log as
-// `window show`, and the show then changes nothing.
+// `window show`, and the show then changes nothing. A NULL window, the handle 0, is no window, and its show changes nothing, as the
+// show of a nil window does on macOS.
 //
 // Call it on the thread that runs the default GLib main context.
 void sp_window_show(GtkWindow *window);

@@ -1,7 +1,8 @@
 #pragma once
 
 // Block asynchronous signals on the calling native main thread before starting the framework.
-// Synchronous fault masks stay unchanged. Return 0, -1 off the main thread, or pthread_sigmask's error number.
+// Synchronous fault masks stay unchanged. On Linux the sample signal of a stall stays unblocked after its handler is installed
+// (src/platform/linux/stall_sample.h). Return 0, -1 off the main thread, or the error number of sigaction or pthread_sigmask.
 int sp_block_async_signals(void);
 
 // Records the process that sends each termination signal (SIGTERM, SIGINT, SIGHUP, from si_pid of SA_SIGINFO) and passes each

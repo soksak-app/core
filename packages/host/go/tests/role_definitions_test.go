@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // defineEntry is the definition that core.role.define receives, as the request carries it.
@@ -149,7 +150,13 @@ func TestRoleDefineChangesEachTabThatHoldsTheRole(t *testing.T) {
 	}
 	defer os.Chmod(config, 0o700)
 	before := readFileOrFatal(t, filepath.Join(config, "roles.json"))
-	failure := roleRefusal(t, w, host.WorkspaceRequest{Kind: "roleDefine", ID: "a", Entry: defineEntry("Role A again.", "역할 A 다시.")})
+	// A process of uid 0 passes the mode, so the define runs bound by the file permission bits.
+	var failure string
+	if err := testplatform.WithFilePermissions(func() {
+		failure = roleRefusal(t, w, host.WorkspaceRequest{Kind: "roleDefine", ID: "a", Entry: defineEntry("Role A again.", "역할 A 다시.")})
+	}); err != nil {
+		t.Fatal(err)
+	}
 	if !strings.Contains(failure, "roles: write failed") {
 		t.Fatalf("define of an unwritable roles.json refused with %q, want the write error", failure)
 	}

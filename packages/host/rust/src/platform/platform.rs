@@ -157,6 +157,11 @@ pub use windows::keep_front_on_show;
 #[cfg(target_os = "linux")]
 pub use linux::check_display;
 
+// The framework adapter observes the end of the web process of each web view that it creates, because no framework on Linux
+// reports it (docs/spec/hosts.md#linux-state).
+#[cfg(target_os = "linux")]
+pub use linux::observe_web_process_end;
+
 #[cfg(any(windows, test))]
 #[path = "windows/devtools_input.rs"]
 mod devtools_input;
@@ -1462,8 +1467,17 @@ pub trait Platform: CoreRootHost + Send + Sync {
 
     // Dock
 
-    /// Installs the new window item in the Dock menu. When the item is selected, new_window is called.
-    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String>;
+    /// Installs the new window item in the Dock menu of the application identifier. When the item is selected, new_window is
+    /// called. On macOS the Dock menu belongs to the bundle that runs, which the system knows by its identifier; on Linux the
+    /// identifier names the desktop entry and the name on the session bus of the launcher actions
+    /// (docs/spec/hosts.md#linux-state), whose application passes the address of each deep link of the desktop to open_link
+    /// (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links, and open_link is not read.
+    fn install_dock_menu(
+        &self,
+        identifier: &str,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String>;
 
     // Clipboard. The implementations follow the contract that the caller calls them on the main thread.
     fn clipboard_read(&self, kind: &str) -> Result<ClipboardValue, String>;

@@ -448,10 +448,9 @@ impl Platform for Windows {
         } {
             Ok(()) => Ok(true),
             Err(error) if error.code() == ERROR_LOCK_VIOLATION.to_hresult() => Ok(false),
-            Err(error) => Err(format!(
-                "{}: {}",
+            Err(error) => Err(crate::files::file_error(
                 path.display(),
-                std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF)
+                &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
             )),
         }
     }
@@ -602,8 +601,8 @@ impl Platform for Windows {
         unsupported::create_symlink(target, link)
     }
 
-    fn runs_as_root(&self) -> Result<bool, String> {
-        unsupported::runs_as_root()
+    fn owns_folder(&self, path: &Path) -> Result<bool, String> {
+        unsupported::owns_folder(path)
     }
 
     fn extract_bundle(&self, zip: &Path, folder: &Path) -> Result<(), String> {

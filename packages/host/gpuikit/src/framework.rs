@@ -27,11 +27,12 @@ pub(crate) fn application() -> AppHandle {
         .clone()
 }
 
-/// The item of the dock menu of GPUI, which opens a new window.
+/// The item of the dock menu of GPUI, which opens a new window. The dock menu of GPUI is the Dock menu of macOS
+/// (`platform/darwin/darwin.rs`).
 #[derive(Clone, Debug, PartialEq, Eq, gpui::Action)]
 pub(crate) struct DockNewWindow;
 
-// The new window item of the dock menu, which install_dock holds on the main thread that the
+// The new window item of the dock menu of GPUI, which install_dock holds on the main thread that the
 // dock menu of GPUI runs its items on.
 thread_local! {
     pub(crate) static DOCK_NEW_WINDOW: std::cell::RefCell<Option<Box<dyn Fn()>>> =
@@ -113,20 +114,14 @@ impl port::Framework for Framework {
             .map_err(port::Error::from)
     }
 
-    fn install_dock(&self, new_window: Box<dyn Fn()>) -> port::Result<()> {
-        // The application delegate of GPUI answers the dock menu request, so the menu goes through the
-        // dock menu of GPUI and its action runs the new window item.
-        DOCK_NEW_WINDOW.with(|item| *item.borrow_mut() = Some(new_window));
-        service::post(Box::new(|cx: &mut App| {
-            cx.set_dock_menu(vec![gpui::MenuItem::Action {
-                name: "새 창".into(),
-                action: Box::new(DockNewWindow),
-                os_action: None,
-                checked: false,
-                disabled: false,
-            }]);
-        }))
-        .map_err(port::Error::from)
+    fn install_dock(
+        &self,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> port::Result<()> {
+        crate::platform::current()
+            .install_dock(new_window, open_link)
+            .map_err(port::Error::from)
     }
 
     fn new_window(&self, options: WindowOptions) -> port::Result<Arc<dyn port::Frontend>> {
@@ -262,7 +257,25 @@ fn open_window(
         .update(cx, |_shell, window, cx| {
             window.on_window_should_close(cx, {
                 let record = Arc::clone(&record);
-                move |_, _| !record.closing_kept()
+                move |_, _| {
+                    if record.closing_kept() {
+                        return false;
+                    }
+                    let views = {
+                        let record = Arc::clone(&record);
+                        Box::new(move || record.take_webviews())
+                    };
+                    let remove = Box::new(move || {
+                        let removed = service::post(Box::new(move |cx: &mut App| {
+                            // default: a window that already ended needs no removal.
+                            let _ = handle.update(cx, |_, window, _| window.remove_window());
+                        }));
+                        if let Err(error) = removed {
+                            soksak_host::application_log::log_error("window close", error);
+                        }
+                    });
+                    crate::platform::current().end_window(record.window_handle(), views, remove)
+                }
             });
         })
         .map_err(|_| port::Error::from("the window ended before it opened"))?;

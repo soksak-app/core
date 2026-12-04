@@ -134,7 +134,7 @@ func TestTheMainThreadRunsNoCodeOutsideItsOwnStack(t *testing.T) {
 		{"Dock menu callback", func() error {
 			opened := make(chan struct{})
 			if err := onMain(system, func() error {
-				return system.InstallDock(func() { spin(work); opened <- struct{}{} })
+				return system.InstallDock("app.soksak.wails", func() { spin(work); opened <- struct{}{} }, func(string) {})
 			}); err != nil {
 				return err
 			}

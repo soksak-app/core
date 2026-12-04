@@ -8,6 +8,8 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/ebitengine/purego"
+
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
@@ -160,5 +162,60 @@ func TestTheKeyboardMoveOfAModalGivesTheLibraryOneOrZero(t *testing.T) {
 	(implementation{}).FocusModal(view, false)
 	if !reflect.DeepEqual(asked, []int32{1, 0}) {
 		t.Fatalf("the library was asked %v, want [1 0]", asked)
+	}
+}
+
+// A collection request that the library refuses is an error of the host, and one that the library sends is no error.
+func TestACollectionRequestThatTheLibraryRefusesIsAnError(t *testing.T) {
+	saved := mainSpWebviewCollectGarbage
+	t.Cleanup(func() { mainSpWebviewCollectGarbage = saved })
+	view := unsafe.Pointer(new(byte))
+	var asked unsafe.Pointer
+	mainSpWebviewCollectGarbage = func(given unsafe.Pointer) bool { asked = given; return false }
+	if err := (implementation{}).CollectGarbage(view); err == nil {
+		t.Fatal("a refused collection request answered no error")
+	}
+	if asked != view {
+		t.Fatalf("the library was asked for %p, want %p", asked, view)
+	}
+	mainSpWebviewCollectGarbage = func(unsafe.Pointer) bool { return true }
+	if err := (implementation{}).CollectGarbage(view); err != nil {
+		t.Fatalf("a sent collection request answered %v", err)
+	}
+}
+
+// The end of the web process of a web view reaches the receiver of its observation with the reason, the end of the observation
+// deletes the receiver, and a view that the library refuses is an error that keeps no receiver.
+func TestTheEndOfTheWebProcessOfAWebViewReachesItsReceiver(t *testing.T) {
+	saved := mainSpWebviewObserveProcessEnd
+	t.Cleanup(func() { mainSpWebviewObserveProcessEnd = saved })
+	view := unsafe.Pointer(new(byte))
+	var asked, ended, release, context uintptr
+	mainSpWebviewObserveProcessEnd = func(given, endedCallback, releaseCallback, receiver uintptr) bool {
+		asked, ended, release, context = given, endedCallback, releaseCallback, receiver
+		return true
+	}
+	var reasons []string
+	if err := ObserveWebviewProcessEnd(view, func(reason string) { reasons = append(reasons, reason) }); err != nil {
+		t.Fatal(err)
+	}
+	if asked != uintptr(view) {
+		t.Fatalf("the library was asked for %#x, want %p", asked, view)
+	}
+	reason := []byte("terminated by the API\x00")
+	purego.SyscallN(ended, context, uintptr(unsafe.Pointer(&reason[0])))
+	if !reflect.DeepEqual(reasons, []string{"terminated by the API"}) {
+		t.Fatalf("the receiver got %q, want the reason of the end", reasons)
+	}
+	purego.SyscallN(release, context)
+	if live(context) {
+		t.Fatal("the receiver of a released observation is still live")
+	}
+	mainSpWebviewObserveProcessEnd = func(_, _, _, receiver uintptr) bool { context = receiver; return false }
+	if err := ObserveWebviewProcessEnd(view, func(string) {}); err == nil {
+		t.Fatal("a refused observation answered no error")
+	}
+	if live(context) {
+		t.Fatal("the receiver of a refused observation is still live")
 	}
 }

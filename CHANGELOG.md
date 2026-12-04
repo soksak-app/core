@@ -57,6 +57,124 @@
 - F1798-90-6-2-1: On Windows the Go and Rust hosts wait for the end of a service process on its process handle, and the stop of the sidecars ends the wait.
 - F1798-90-6-3: On Windows the process entry of the Go and Rust hosts reads the parent and the start time of every process, including the processes of other accounts, from the process list of the kernel.
 - F1798-90-1-7: The application arguments of the Go and Rust hosts accept one address of the deep link scheme, which Windows gives when it starts the program of the scheme. On Windows the GPUI adapter registers the scheme for the current user, delivers the address of its start to the host, and a later start delivers its address to the running process through a message-only window and ends.
+- F1798-227: The Linux hosts receive deep links through the native library.
+- F1798-229: The Linux library observes the end of the page process.
+- F1798-233: The Linux library installs the fatal signal handlers.
+- F1798-10-2-3: The modules of sok have their tests.
+- F1798-10-2-5: The generated event class files are marked generated.
+- F1798-1-4: The gpuikit layout model passes every layout case.
+- F1798-10-2-2: Host modules of shared, Linux and fault code have their tests.
+- F1798-223: The Rust host tests that use the host test library build on Linux.
+- F1798-1-4: The Rust layout model of gpuikit passes the grid, invariant and window sidebar cases.
+- F1798-41: The raster probe sidecar builds and runs on Linux.
+- F1798-225: The Rust host of macOS creates shapes through the native library.
+- F1798-23: The push range test reads no global git configuration.
+- F1798-222: A failed open of the process lock names the file and the reason.
+- F1798-224: Every Makefile target runs sok from the cargo target folder.
+- F1798-217: The Korean process identity specification matches the English one.
+- F1798-91: The Rust crash child tests run on Linux.
+- F1798-154: A Linux document stores an upload to the binary path.
+- F1798-213: A Rust test checks the close order of a sync of surfaces.
+- F1798-209: A failed read of a held lock writes the same text in Rust and Go.
+- F1798-210: The Makefile copies executables from the cargo target folder.
+- F1798-220: The binary path answers only the documents of its plugin.
+- F1798-205: The Linux activity observers judge the focus of a foreign top-level window.
+- F1798-206: `launcher_test` covers the activation of a launcher-created application.
+- F1798-187: A check compares the Linux Go bindings with the C declarations.
+- F1798-188: Each host file has its counterpart in the host file check.
+- F1798-211: The process identity specification names the source of its version.
+- F1798-212: The native modal specification states the Linux web views of Wails.
+- F1798-215: The Go host builds for Linux arm64.
+- F1798-48: A window recording without a gap takes a still at each window frame.
+- F1798-174: The colour space of an off-screen window on Linux is that of the nearest monitor.
+- F1798-195: A Go sync that removes a surface closes its regions before the surface.
+- F1798-170: The process identity package test runs the native tests of the system.
+- F1798-171: The fixture sidecars take their executables from the cargo target folder.
+- F1798-186: The Rust host registers web view input on Linux.
+- F1798-202: A failed process lock call names the reason as Go does.
+- F1798-203: `make check-fallbacks` runs the fallback check.
+- F1798-72: A child web view of gpuikit on Linux shows without a GDK critical message.
+- F1798-182: The close of a child web view on Linux frees its GtkWindow.
+- F1798-183: A wry web view built on an X window has a GdkWindow with a frame clock.
+- F1798-201: The gpuikit close of a web view on Linux leaves the destruction to wry.
+- F1798-185: The document regions of Linux ignore the page focus.
+- F1798-197: `make check-unsupported-items` runs the unimplemented operation audit.
+- F1798-204: The unimplemented operation audit states that it reads the test support.
+- F1798-181: The Linux active application counts the focused GPUI window.
+- F1798-191: One activation of the gpuikit host on Linux writes one record.
+- F1798-198: The window observation test keeps its foreign window open until the end of its case.
+- F1798-199: The Rust thread sample tests sample one at a time.
+- F1798-168: The Go process lock failure names the path and the reason on every system.
+- F1798-196: The Linux sok start matches activation variables by name.
+- F1798-165: The Linux hosts collect the JavaScript garbage of a web view.
+- F1798-166: The Linux document regions draw the viewport marker and the covered drawing.
+- F1798-192: The Linux library writes the key records of the injected keys.
+- F1798-193: The specification states the answer of a press that was not sent.
+- F1798-169: A display run removes its own folder and keeps the logs of a failed run.
+- F1798-175: The Go tests read the title bar of the test platform.
+- F1798-177: The Go tests take refusals from the test platform.
+- F1798-178: The full-screen test uses a window that is not shown.
+- F1798-141: The Linux hosts sample the threads of a stalled process.
+- F1798-173: A Linux data store ends after its network process.
+- F1798-176: The Linux window facts report the blur of document views.
+- F1798-184: The core pins kit 0.0.22, whose event check reads the C sources.
+- F1798-112: A send into an ended web view answers its end.
+- F1798-113: A scroll into a hidden Linux window is not received.
+- F1798-114: The Linux input records take the macOS form.
+- F1798-115: The foreign container helper ends containers in the order of wry.
+- F1798-116: The specification states the keyboard move of a closing view.
+- F1798-117: A closed view gives the keyboard to its surface at the release of a press.
+- F1798-118: The keyboard test closes a view and a document region that hold the keyboard.
+- F1798-119: A removed surface closes after its regions.
+- F1798-190: `make check-tests` passes.
+- F1798-179: The native test interface ends the WebKit processes of the host tests.
+- F1798-172: A show of the window of handle 0 shows nothing on Linux.
+- F1798-167: Every host installs the launcher actions through `installDockMenu`, which takes the application identifier.
+- F1798-42: The Linux window facts name the responder surface.
+- F1798-52: The waits and the still of a gpuikit window use the frame clocks that paint it.
+- F1798-53: The window state of a gpuikit window follows the GPUI window.
+- F1798-54: The close of a gpuikit window on Linux closes its web views first.
+- F1798-55: The failure table check reads the Linux sources.
+- F1798-81: The close of a Linux view waits for the loads of its process.
+- F1798-87: The main-thread audit reads the Linux layer.
+- F1798-89: A read of a watched Go entry is no change.
+- F1798-110: The Rust Linux recording has unit tests.
+- F1798-142: The Linux host places, orders, rounds and isolates framework web views.
+- F1798-162: The IBus portal of a display session starts.
+- F1798-163: The Go host reports a failed service receive.
+- F1798-164: The darwin binding checks run only on macOS.
+- F1798-33: The native test interface of the Go host tests exists on Linux.
+- F1798-35: The platform file check rejects test file names of one system.
+- F1798-47: The Linux library observes the screen and keymap once GDK opens the display.
+- F1798-49: The still reader accepts a failed still that was never requested.
+- F1798-50: The specifications state the still clock of each system.
+- F1798-51: The Linux activity judgment waits for the focus events of one change.
+- F1798-41: The process identity library and the agent probe build on Linux.
+- F1798-45: The process groups of a program run exist on Linux through F1798-123.
+- F1798-46: The program run tests end at once when the run fails before its start.
+- F1798-156: The setup tests judge an unwritable skill file as root.
+- F1798-157: The user PATH registration refuses only a home of another user.
+- F1798-140: Both hosts install the launcher actions of Linux as the Dock menu.
+- F1798-145: The image tests of both hosts use the token of the platform.
+- F1798-152: The gpuikit host shows the Linux file panels.
+- F1798-153: The shared native library captures a document region on Linux.
+- F1798-155: The window check counts the CPU time on the performance cores of a Linux processor.
+- F1798-158: The Go build flags of the Makefile follow the system.
+- F1798-159: The gpuikit builds pass each feature list whole.
+- F1798-127: The group end test judges the answer of each system.
+- F1798-130: The folder tests pass as uid 0.
+- F1798-137: The footprint test judges the error of each system.
+- F1798-138: Both Linux hosts refuse a second memory pressure start as macOS does.
+- F1798-136: The Linux library names the crash folder of a relative core pattern.
+- F1798-132: The Linux `sok` modules wait for the end of a process.
+- F1798-131: The Linux `sok` modules inspect a service process.
+- F1798-161: Web views on WebKitGTK before 2.54.2 draw a partial redraw correctly.
+- F1798-139: On Linux both hosts list and select the keyboard input sources through IBus.
+- F1798-150: On Linux `sok app relaunch` and the relaunch preparation of both hosts start the application folder, and a start without activation passes no activation variable.
+- F1798-149: The Linux build of each application writes its application folder, and the release job publishes it as a gzip tar.
+- F1798-148: On Linux the make targets that run host tests alone or repeatedly run them under the Linux display.
+- F1798-147: The native check of the main web view judges that the registration ends at the dispose and that the web view is finalized afterwards.
+- F1798-146: The sidecar environment tests of both hosts pass on a system whose start files put folders in front of the PATH.
 - F1798-151: The window check of `sok-test-app` runs the Linux application from its gzip tar release and reads the footprint, its peak and the runnable time of a Linux process from procfs.
 - F1798-135: On Linux both hosts present a leased image frame by holding the memfd of the sidecar and report each frame they stop holding.
 - F1798-134: The application update stages, checks and applies a Linux application folder, released as a gzip tar, in both languages.

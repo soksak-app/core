@@ -3,6 +3,7 @@
 #include <glib.h>
 #include <stdlib.h>
 #include <string.h>
+#include "launcher.h"
 #include "main_thread_linux.h"
 #include "window_facts.h"
 
@@ -37,6 +38,41 @@ uintptr_t main_sp_app_main_window(void) {
     void *window = NULL;
     hostRunOnMain(mainWindowOnMain, &window);
     return (uintptr_t)window;
+}
+
+// The actions of the launcher, the counterpart of the Dock menu (launcher.h), run on the thread of the default GLib main context.
+typedef struct {
+    const char *text;
+    char *answer;
+    bool selected;
+} launcherCall;
+
+static void launcherInstallOnMain(void *context) {
+    launcherCall *call = context;
+    call->answer = sp_launcher_install(call->text);
+}
+static void launcherItemsOnMain(void *context) { ((launcherCall *)context)->answer = sp_launcher_items(); }
+static void launcherSelectOnMain(void *context) {
+    launcherCall *call = context;
+    call->selected = sp_launcher_select(call->text);
+}
+
+char *installDockMenu(const char *identifier) {
+    launcherCall call = {identifier, NULL, false};
+    hostRunOnMain(launcherInstallOnMain, &call);
+    return call.answer;
+}
+
+char *main_sp_dock_items(void) {
+    launcherCall call = {NULL, NULL, false};
+    hostRunOnMain(launcherItemsOnMain, &call);
+    return call.answer;
+}
+
+bool main_sp_dock_select(const char *title) {
+    launcherCall call = {title, NULL, false};
+    hostRunOnMain(launcherSelectOnMain, &call);
+    return call.selected;
 }
 
 // The primary tag of the preferred language of the person (for example "ko", "ja"), which the caller frees with free. The caller's
