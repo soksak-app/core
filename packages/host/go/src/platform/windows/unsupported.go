@@ -382,10 +382,6 @@ func (implementation) AfterViewPresentation(unsafe.Pointer, func()) bool {
 	return false
 }
 
-func (implementation) StartPageTitlebar(platform.Window, uint64, float64, func(error)) error {
-	return unsupported("start title bar")
-}
-
 func (implementation) AfterRefresh(platform.Window, func(float64, error)) error {
 	return unsupported("display refresh wait")
 }

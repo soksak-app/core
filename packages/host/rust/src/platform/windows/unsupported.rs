@@ -308,15 +308,6 @@ pub fn join_view(
 }
 
 /// A platform without layout transactions has no end of one to tell.
-pub fn start_page_titlebar(
-    _window: Handle,
-    _ticket: u64,
-    _height: f64,
-    _ready: Box<dyn Fn(Result<(), String>)>,
-) -> Result<(), String> {
-    missing("start title bar")
-}
-
 pub fn after_refresh(
     _window: Handle,
     _done: Box<dyn Fn(Result<f64, String>)>,

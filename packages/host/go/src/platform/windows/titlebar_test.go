@@ -8,6 +8,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	sys "golang.org/x/sys/windows"
 )
 
 const wsPopup = 0x80000000
@@ -126,5 +127,86 @@ func TestAWindowInFullScreenKeepsNoTitlebar(t *testing.T) {
 	}
 	if _, err := (implementation{}).TitlebarHeight(platform.Window(small)); err == nil || err.Error() != want {
 		t.Fatalf("error %v, want %q", err, want)
+	}
+}
+
+var (
+	procGetWindowRgn = user32.NewProc("GetWindowRgn")
+	procPtInRegion   = gdi32.NewProc("PtInRegion")
+)
+
+// contract: platform.windows.titlebar.start-page-sets-the-height
+func TestTheStartPageSetsTheTitlebar(t *testing.T) {
+	window := testWindow(t)
+	var answers []error
+	ready := func(err error) { answers = append(answers, err) }
+	if err := (implementation{}).StartPageTitlebar(platform.Window(window), 1, 44, ready); err != nil {
+		t.Fatal(err)
+	}
+	if err := (implementation{}).StartPageTitlebar(platform.Window(window), 2, 10, ready); err != nil {
+		t.Fatal(err)
+	}
+	if len(answers) != 2 || answers[0] != nil || answers[1] == nil {
+		t.Fatalf("answers %v, want the set and then the refusal of 10 points", answers)
+	}
+	if height, err := (implementation{}).TitlebarHeight(platform.Window(window)); err != nil || height != 44 {
+		t.Fatalf("title bar %v, %v, want 44", height, err)
+	}
+}
+
+// coveringChild is a shown child window of window over its whole client area, as the window of a web view lies over it.
+func coveringChild(t *testing.T, window uintptr) uintptr {
+	t.Helper()
+	var client rect
+	procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client)))
+	class, _ := sys.UTF16PtrFromString("STATIC")
+	child, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(class)), 0, 0x50000000, 0, 0, uintptr(client.right), uintptr(client.bottom), window, 0, 0, 0)
+	if child == 0 {
+		t.Fatalf("the test child window was not created: %v", err)
+	}
+	return child
+}
+
+// holds reports whether the region of child holds the screen point (x, y).
+func holds(t *testing.T, child uintptr, x, y int32) bool {
+	t.Helper()
+	region, _, _ := procCreateRectRgn.Call(0, 0, 0, 0)
+	defer procDeleteObject.Call(region)
+	if kind, _, _ := procGetWindowRgn.Call(child, region); kind == 0 {
+		t.Fatalf("the child window %#x has no region", child)
+	}
+	frame, err := windowRect(child)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inside, _, _ := procPtInRegion.Call(region, uintptr(x-frame.left), uintptr(y-frame.top))
+	return inside != 0
+}
+
+// contract: platform.windows.titlebar.children-leave-the-buttons-uncovered
+func TestTheChildWindowsLeaveTheCaptionButtonsUncovered(t *testing.T) {
+	window := transparentShownWindow(t)
+	before := coveringChild(t, window)
+	if err := (implementation{}).SetTitlebarHeight(platform.Window(window), 40); err != nil {
+		t.Fatal(err)
+	}
+	// A child window that the framework adds after the set, as the window of a WebView2, leaves the buttons uncovered too.
+	after := coveringChild(t, window)
+	buttons, err := captionButtonsOnScreen(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	centreX, centreY := (buttons.left+buttons.right)/2, (buttons.top+buttons.bottom)/2
+	frame, err := windowRect(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, child := range []uintptr{before, after} {
+		if holds(t, child, centreX, centreY) {
+			t.Errorf("the child window %#x covers the caption buttons", child)
+		}
+		if !holds(t, child, frame.left+(buttons.left-frame.left)/2, frame.bottom-8) {
+			t.Errorf("the child window %#x leaves out more than the caption buttons", child)
+		}
 	}
 }

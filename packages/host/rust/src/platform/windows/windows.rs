@@ -627,7 +627,7 @@ impl Platform for Windows {
         height: f64,
         ready: Box<dyn Fn(Result<(), String>)>,
     ) -> Result<(), String> {
-        unsupported::start_page_titlebar(window, ticket, height, ready)
+        titlebar::start_page_titlebar(window, ticket, height, ready)
     }
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
         layout::main_presentation(view)

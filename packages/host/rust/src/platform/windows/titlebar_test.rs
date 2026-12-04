@@ -1,5 +1,7 @@
 use super::*;
 
+use std::cell::RefCell;
+
 use ::windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTOPRIMARY, MonitorFromWindow};
 use ::windows::Win32::UI::WindowsAndMessaging::{
     GetClientRect, SendMessageW, SetWindowLongPtrW, WS_POPUP,
@@ -120,4 +122,96 @@ fn a_window_in_full_screen_keeps_no_titlebar() {
         titlebar_height(small.handle()),
         Err(NO_TITLEBAR.to_string())
     );
+}
+
+// contract: platform.windows.titlebar.start-page-sets-the-height
+#[test]
+fn the_start_page_sets_the_titlebar() {
+    let window = TestWindow::new();
+    let answers = std::rc::Rc::new(RefCell::new(Vec::new()));
+    let noting = answers.clone();
+    let ready = move || {
+        let noting = noting.clone();
+        Box::new(move |result: Result<(), String>| noting.borrow_mut().push(result.is_ok()))
+            as Box<dyn Fn(Result<(), String>)>
+    };
+    assert_eq!(
+        start_page_titlebar(window.handle(), 1, 44.0, ready()),
+        Ok(())
+    );
+    assert_eq!(
+        start_page_titlebar(window.handle(), 2, 10.0, ready()),
+        Ok(())
+    );
+    assert_eq!(*answers.borrow(), [true, false]);
+    assert_eq!(titlebar_height(window.handle()), Ok(44.0));
+}
+
+/// A shown child window of window over its whole client area, as the window of a web view lies over it.
+fn covering_child(window: &TestWindow) -> HWND {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, WINDOW_EX_STYLE, WS_CHILD, WS_VISIBLE,
+    };
+    let mut client = RECT::default();
+    unsafe { GetClientRect(window.0, &mut client) }.expect("no client area");
+    unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            ::windows::core::w!("STATIC"),
+            None,
+            WS_CHILD | WS_VISIBLE,
+            0,
+            0,
+            client.right,
+            client.bottom,
+            Some(window.0),
+            None,
+            None,
+            None,
+        )
+    }
+    .expect("the test child window was not created")
+}
+
+/// Whether the region of child holds the screen point (x, y).
+fn holds(child: HWND, x: i32, y: i32) -> bool {
+    use ::windows::Win32::Graphics::Gdi::{GetWindowRgn, PtInRegion};
+    let region = unsafe { CreateRectRgn(0, 0, 0, 0) };
+    let kind = unsafe { GetWindowRgn(child, region) };
+    let frame = frame_of(child).expect("no frame");
+    let inside = unsafe { PtInRegion(region, x - frame.left, y - frame.top) }.as_bool();
+    delete_region(region);
+    assert_ne!(kind, RGN_ERROR, "the child window has no region");
+    inside
+}
+
+// contract: platform.windows.titlebar.children-leave-the-buttons-uncovered
+#[test]
+fn the_child_windows_leave_the_caption_buttons_uncovered() {
+    let window = TestWindow::new();
+    show_transparent(&window);
+    let before = covering_child(&window);
+    assert_eq!(set_titlebar_height(window.handle(), 40.0), Ok(()));
+    // A child window that the framework adds after the set, as the window of a WebView2, leaves the buttons uncovered too.
+    let after = covering_child(&window);
+    let buttons = caption_buttons_on_screen(window.0).expect("no caption buttons");
+    let frame = frame_of(window.0).expect("no frame");
+    let (centre_x, centre_y) = (
+        (buttons.left + buttons.right) / 2,
+        (buttons.top + buttons.bottom) / 2,
+    );
+    for child in [before, after] {
+        assert!(
+            !holds(child, centre_x, centre_y),
+            "a child window covers the caption buttons"
+        );
+        assert!(
+            holds(
+                child,
+                frame.left + (buttons.left - frame.left) / 2,
+                frame.bottom - 8
+            ),
+            "a child window leaves out more than the caption buttons"
+        );
+    }
 }

@@ -21,6 +21,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	sys "golang.org/x/sys/windows"
 )
 
 var (
@@ -28,6 +29,11 @@ var (
 	procDwmDefWindowProc             = dwmapi.NewProc("DwmDefWindowProc")
 	procGetSystemMetricsForDpi       = user32.NewProc("GetSystemMetricsForDpi")
 	procClientToScreen               = user32.NewProc("ClientToScreen")
+	procSetWindowRgn                 = user32.NewProc("SetWindowRgn")
+	gdi32                            = sys.NewLazySystemDLL("gdi32.dll")
+	procCreateRectRgn                = gdi32.NewProc("CreateRectRgn")
+	procCombineRgn                   = gdi32.NewProc("CombineRgn")
+	procDeleteObject                 = gdi32.NewProc("DeleteObject")
 )
 
 // The values of the title bar (winuser.h, dwmapi.h).
@@ -179,6 +185,15 @@ func setTitlebarHeight(window uintptr, height float64) error {
 	if moved, _, err := procSetWindowPos.Call(window, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged); moved == 0 {
 		return fmt.Errorf("window %#x frame change: %w", window, err)
 	}
+	return uncoverButtons(window)
+}
+
+// StartPageTitlebar sets the title bar of the window to height (pt) when a new page starts and calls ready with the result of the set.
+// The platform has no layout transaction to commit the title bar with the first display of the new page; the change is shown at once,
+// and the caption buttons, which the desktop window manager draws at the top of the row at the size of the system, keep their place, so
+// the previous page shows only its row under a caption of the new height until the new page draws. Call it on the UI thread.
+func (implementation) StartPageTitlebar(window platform.Window, _ uint64, height float64, ready func(error)) error {
+	ready(setTitlebarHeight(uintptr(window), height))
 	return nil
 }
 
@@ -292,6 +307,18 @@ var titlebarProcedure = sync.OnceValue(func() uintptr {
 			if err == nil {
 				return hit
 			}
+		case wmSize, wmParentNotify:
+			// A resize moves the caption buttons, and a new child window, such as the window of a WebView2, covers them until its region
+			// leaves them out; the parent notice of a press or a destruction of a child changes neither.
+			if message == wmParentNotify && wParam&0xFFFF != wmCreate {
+				break
+			}
+			// default: DefSubclassProc answers the message, and its value is the whole answer.
+			result, _, _ := procDefSubclassProc.Call(window, message, wParam, lParam)
+			if err := uncoverButtons(window); err != nil {
+				fmt.Fprintf(os.Stderr, "title bar: window %#x: %v\n", window, err)
+			}
+			return result
 		case wmActivate, wmDpiChanged:
 			// The frame of the desktop window manager is extended again at each activation, as its composition asks, and at each change of
 			// the DPI, which changes the title bar in pixels.
@@ -350,4 +377,75 @@ func captionButtons(window uintptr) (platform.Rect, error) {
 		X: float64(bounds.left-offsetX) / scale, Y: float64(bounds.top-offsetY) / scale,
 		W: float64(bounds.right-bounds.left) / scale, H: float64(bounds.bottom-bounds.top) / scale,
 	}, nil
+}
+
+// The values of the child windows and their regions (winuser.h, wingdi.h).
+const (
+	wmCreate       = 0x0001
+	wmSize         = 0x0005
+	wmParentNotify = 0x0210
+	gwChild        = 5
+	gwHwndNext     = 2
+	rgnDiff        = 4
+)
+
+// uncoverButtons gives each child window of window a region without the caption buttons, so a press on a button is delivered to the
+// window, whose hit test answers the button through the desktop window manager, and the buttons show above the page. A child window,
+// such as the window of the main web view, takes the pointer wherever it lies, and the region of a window also bounds its descendant
+// windows, the windows of the browser process of a WebView2 among them.
+func uncoverButtons(window uintptr) error {
+	buttons, err := captionButtonsOnScreen(window)
+	if err != nil {
+		return err
+	}
+	// default: GetWindow answers 0 after the last child window and sets no error that matters here.
+	for child, _, _ := procGetWindow.Call(window, gwChild); child != 0; child, _, _ = procGetWindow.Call(child, gwHwndNext) {
+		if err := leaveOut(child, buttons); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// captionButtonsOnScreen is the area of the caption buttons of window in screen pixels.
+func captionButtonsOnScreen(window uintptr) (rect, error) {
+	var bounds rect
+	// default: DwmGetWindowAttribute reports its failure in the HRESULT that it returns, not through GetLastError.
+	if result, _, _ := procDwmGetWindowAttribute.Call(window, dwmwaCaptionButtonBounds, uintptr(unsafe.Pointer(&bounds)), unsafe.Sizeof(bounds)); failedResult(result) {
+		return rect{}, resultError("DwmGetWindowAttribute(DWMWA_CAPTION_BUTTON_BOUNDS)", result)
+	}
+	frame, err := windowRect(window)
+	if err != nil {
+		return rect{}, err
+	}
+	return rect{bounds.left + frame.left, bounds.top + frame.top, bounds.right + frame.left, bounds.bottom + frame.top}, nil
+}
+
+// leaveOut sets the region of child to its whole frame without area, in screen pixels.
+func leaveOut(child uintptr, area rect) error {
+	frame, err := windowRect(child)
+	if err != nil {
+		return err
+	}
+	whole, _, err := procCreateRectRgn.Call(0, 0, uintptr(frame.right-frame.left), uintptr(frame.bottom-frame.top))
+	if whole == 0 {
+		return fmt.Errorf("region of window %#x: %w", child, err)
+	}
+	hole, _, err := procCreateRectRgn.Call(uintptr(area.left-frame.left), uintptr(area.top-frame.top), uintptr(area.right-frame.left), uintptr(area.bottom-frame.top))
+	if hole == 0 {
+		// default: DeleteObject of a region that this function made frees it, and its result names only whether it was one.
+		procDeleteObject.Call(whole)
+		return fmt.Errorf("region of the caption buttons: %w", err)
+	}
+	// default: CombineRgn answers the kind of the region, ERROR (0) only for an invalid region, which the regions above are not.
+	procCombineRgn.Call(whole, whole, hole, rgnDiff)
+	// default: as above.
+	procDeleteObject.Call(hole)
+	// The system owns the region after SetWindowRgn succeeded.
+	if done, _, err := procSetWindowRgn.Call(child, whole, 1); done == 0 {
+		// default: as above.
+		procDeleteObject.Call(whole)
+		return fmt.Errorf("region of window %#x: %w", child, err)
+	}
+	return nil
 }

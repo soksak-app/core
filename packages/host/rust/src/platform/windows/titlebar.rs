@@ -17,17 +17,19 @@ use ::windows::Win32::Graphics::Dwm::{
     DwmGetWindowAttribute,
 };
 use ::windows::Win32::Graphics::Gdi::{
-    ClientToScreen, GetMonitorInfoW, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromWindow,
+    ClientToScreen, CombineRgn, CreateRectRgn, DeleteObject, GetMonitorInfoW, HRGN,
+    MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromWindow, RGN_DIFF, RGN_ERROR, SetWindowRgn,
 };
 use ::windows::Win32::UI::Controls::MARGINS;
 use ::windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use ::windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    GWL_STYLE, GetWindowLongPtrW, GetWindowRect, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION,
-    HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, IsWindow, IsZoomed, NCCALCSIZE_PARAMS,
-    SM_CXFRAME, SM_CXPADDEDBORDER, SM_CYCAPTION, SM_CYFRAME, SWP_FRAMECHANGED, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SYSTEM_METRICS_INDEX, SetWindowPos, WM_ACTIVATE,
-    WM_DESTROY, WM_DPICHANGED, WM_NCCALCSIZE, WM_NCHITTEST, WS_CAPTION,
+    GW_CHILD, GW_HWNDNEXT, GWL_STYLE, GetWindow, GetWindowLongPtrW, GetWindowRect, HTBOTTOM,
+    HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT,
+    HTTOPRIGHT, IsWindow, IsZoomed, NCCALCSIZE_PARAMS, SM_CXFRAME, SM_CXPADDEDBORDER, SM_CYCAPTION,
+    SM_CYFRAME, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    SYSTEM_METRICS_INDEX, SetWindowPos, WM_ACTIVATE, WM_CREATE, WM_DESTROY, WM_DPICHANGED,
+    WM_NCCALCSIZE, WM_NCHITTEST, WM_PARENTNOTIFY, WM_SIZE, WS_CAPTION,
 };
 
 use crate::platform::{Frame, Handle};
@@ -168,7 +170,22 @@ pub fn set_titlebar_height(window: Handle, height: f64) -> Result<(), String> {
             SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
         )
     }
-    .map_err(|e| format!("window {window:#x} frame change: {e}"))
+    .map_err(|e| format!("window {window:#x} frame change: {e}"))?;
+    uncover_buttons(native)
+}
+
+/// Sets the title bar of the window to height (pt) when a new page starts and calls ready with the result of the set. The platform has no
+/// layout transaction to commit the title bar with the first display of the new page; the change is shown at once, and the caption
+/// buttons, which the desktop window manager draws at the top of the row at the size of the system, keep their place, so the previous
+/// page shows only its row under a caption of the new height until the new page draws. Call it on the UI thread.
+pub fn start_page_titlebar(
+    window: Handle,
+    _ticket: u64,
+    height: f64,
+    ready: Box<dyn Fn(Result<(), String>)>,
+) -> Result<(), String> {
+    ready(set_titlebar_height(window, height));
+    Ok(())
 }
 
 /// The title bar height of window in pixels, 0 for a window whose title bar the page does not set.
@@ -254,6 +271,17 @@ unsafe extern "system" fn procedure(
                 Err(failure) => crate::application_log::log_error("title bar", failure),
             }
         }
+        WM_SIZE | WM_PARENTNOTIFY
+            if message == WM_SIZE || (wparam.0 & 0xFFFF) as u32 == WM_CREATE =>
+        {
+            // A resize moves the caption buttons, and a new child window, such as the window of a WebView2, covers them until its
+            // region leaves them out; the parent notice of a press or a destruction of a child changes neither.
+            let result = unsafe { DefSubclassProc(window, message, wparam, lparam) };
+            if let Err(failure) = uncover_buttons(window) {
+                crate::application_log::log_error("title bar", failure);
+            }
+            return result;
+        }
         WM_ACTIVATE | WM_DPICHANGED => {
             // The frame of the desktop window manager is extended again at each activation, as its composition asks, and at each change
             // of the DPI, which changes the title bar in pixels.
@@ -312,6 +340,93 @@ pub(super) fn caption_buttons(window: Handle) -> Result<Frame, String> {
 /// Whether window has the caption of the system, which holds the caption buttons.
 pub(super) fn has_buttons(window: Handle) -> bool {
     has_caption(hwnd(window))
+}
+
+/// Gives each child window of window a region without the caption buttons, so a press on a button is delivered to the window, whose hit
+/// test answers the button through the desktop window manager, and the buttons show above the page. A child window, such as the window of
+/// the main web view, takes the pointer wherever it lies, and the region of a window also bounds its descendant windows, the windows of
+/// the browser process of a WebView2 among them.
+fn uncover_buttons(window: HWND) -> Result<(), String> {
+    let buttons = caption_buttons_on_screen(window)?;
+    // default: GetWindow answers a null window, which windows reports as an error, after the last child window; that ends the walk.
+    let mut child = unsafe { GetWindow(window, GW_CHILD) }.ok();
+    while let Some(each) = child {
+        leave_out(each, &buttons)?;
+        // default: as above, the null window after the last child window ends the walk.
+        child = unsafe { GetWindow(each, GW_HWNDNEXT) }.ok();
+    }
+    Ok(())
+}
+
+/// The area of the caption buttons of window in screen pixels.
+pub(super) fn caption_buttons_on_screen(window: HWND) -> Result<RECT, String> {
+    let mut bounds = RECT::default();
+    unsafe {
+        DwmGetWindowAttribute(
+            window,
+            DWMWA_CAPTION_BUTTON_BOUNDS,
+            (&raw mut bounds).cast(),
+            std::mem::size_of::<RECT>() as u32,
+        )
+    }
+    .map_err(|e| format!("DwmGetWindowAttribute(DWMWA_CAPTION_BUTTON_BOUNDS): {e}"))?;
+    let frame = frame_of(window)?;
+    Ok(RECT {
+        left: bounds.left + frame.left,
+        top: bounds.top + frame.top,
+        right: bounds.right + frame.left,
+        bottom: bounds.bottom + frame.top,
+    })
+}
+
+/// Sets the region of child to its whole frame without area, in screen pixels.
+fn leave_out(child: HWND, area: &RECT) -> Result<(), String> {
+    let frame = frame_of(child)?;
+    let whole = unsafe { CreateRectRgn(0, 0, frame.right - frame.left, frame.bottom - frame.top) };
+    let hole = unsafe {
+        CreateRectRgn(
+            area.left - frame.left,
+            area.top - frame.top,
+            area.right - frame.left,
+            area.bottom - frame.top,
+        )
+    };
+    if whole.is_invalid() || hole.is_invalid() {
+        let failure = ::windows::core::Error::from_thread();
+        delete_region(whole);
+        delete_region(hole);
+        return Err(format!(
+            "region of window {:#x}: {failure}",
+            child.0 as Handle
+        ));
+    }
+    let kind = unsafe { CombineRgn(Some(whole), Some(whole), Some(hole), RGN_DIFF) };
+    delete_region(hole);
+    if kind == RGN_ERROR {
+        delete_region(whole);
+        return Err(format!(
+            "region of window {:#x}: CombineRgn failed",
+            child.0 as Handle
+        ));
+    }
+    // The system owns the region after SetWindowRgn succeeded.
+    if unsafe { SetWindowRgn(child, Some(whole), true) } == 0 {
+        let failure = ::windows::core::Error::from_thread();
+        delete_region(whole);
+        return Err(format!(
+            "region of window {:#x}: {failure}",
+            child.0 as Handle
+        ));
+    }
+    Ok(())
+}
+
+/// Frees a region that this module made, unless it is none.
+fn delete_region(region: HRGN) {
+    if !region.is_invalid() {
+        // DeleteObject of a region that this module made frees it; its result names only whether it was an object.
+        let _deleted = unsafe { DeleteObject(region.into()) };
+    }
 }
 
 #[cfg(test)]
