@@ -9,6 +9,8 @@ use std::process::{Command, Stdio};
 mod agents;
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "support/signal_end.rs"]
+mod signal_end;
 
 use agents::{Machine, other_files, run_sok, skill_text};
 
@@ -282,8 +284,9 @@ fn the_skill_and_the_instructions_name_the_arrangement_commands() {
     );
 }
 
-// A run that a signal ends names the signal, the time from its start and the bytes of its standard output, so the failure tells an
-// end at the start of the process from an end while it ran.
+// A run that a signal ends names the signal, the time from its start, the bytes of its standard output and its peak resident size and
+// CPU time, and ends with the SOKSAK-SIGNAL-END line that the test runner records, so the failure tells an end at the start of the
+// process from an end while it ran.
 // contract: cli.test-run.signal-names-time-and-output
 #[test]
 fn a_run_that_a_signal_ends_names_its_time_and_output() {
@@ -300,7 +303,45 @@ fn a_run_that_a_signal_ends_names_its_time_and_output() {
         .expect("the text of the failure");
     assert!(
         text.contains("ended by the signal Some(9) without an exit status ")
-            && text.contains(" ms after its start, with 4 bytes of standard output"),
+            && text.contains(
+                " ms after its start, with 4 bytes of standard output, a peak resident size of "
+            ),
         "{text}"
+    );
+    let line = text
+        .lines()
+        .last()
+        .and_then(|line| line.strip_prefix("SOKSAK-SIGNAL-END "))
+        .unwrap_or_else(|| panic!("the failure does not end with the signal line: {text}"));
+    let end: serde_json::Value = serde_json::from_str(line).expect("the signal line is JSON");
+    assert_eq!(
+        (
+            &end["signal"],
+            &end["command"],
+            &end["stdout_bytes"],
+            &end["usage"]["source"]
+        ),
+        (
+            &serde_json::json!(9),
+            &serde_json::json!(r#"sok ["skill", "print"]"#),
+            &serde_json::json!(4),
+            &serde_json::json!("wait4")
+        ),
+        "{line}"
+    );
+    assert!(
+        end["usage"]["peak_resident_bytes"]
+            .as_u64()
+            .is_some_and(|bytes| bytes > 0),
+        "{line}"
+    );
+    assert!(
+        end["usage"]["user_seconds"].as_f64().is_some()
+            && end["usage"]["system_seconds"].as_f64().is_some(),
+        "{line}"
+    );
+    assert!(
+        end["ended_us"].as_u64() >= end["started_us"].as_u64(),
+        "{line}"
     );
 }

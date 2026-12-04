@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1774-108-1: 테스트 runner는 process group을 kill하기 전에 이유, limit, 경과 시간을 알리고(`KILL`), signal로 끝난 test process와 Rust test의 `sok`를 보낸 쪽, 최대 memory와 CPU time, system의 memory 상태, 살아 있는 process, 그 구간의 system log kernel 줄과 함께 기록한다(`SIGNAL`). CI의 host test job은 실패하면 그 기록을 artifact `signal-ends-<job>`으로 남긴다.
 - F1841-1: 버전 0.0.73을 선언한다.
 - F1843: terminal read spec은 `view` event 옆에 sidecar-vt 0.0.53의 event `{event: "alternate", active, history, dropped}`를 alternate 상태의 출처로 명시한다.
 - F1842: 모든 명령 handler는 context에서 `caller`를 받고, core가 요청이 들어온 경로에서 그것을 정한다. 호출한 surface, core, 또는 surface가 없는 endpoint 연결이면 outside다. Go와 Rust endpoint는 전달하는 각 `command.run`에 그것을 더하고 그것을 적은 요청을 거부한다. view 요청은 그것을 view에 전달하고, `@soksak/plugin-api`의 `createExpose`, `view.js`, view command와 mygo workbench가 그것을 요구한다. 이전 core는 caller를 보내지 않으므로, 0.0.73 `@soksak/plugin-api`를 쓰는 plugin은 `engines.soksak`을 `^0.0.73`으로 선언한다.

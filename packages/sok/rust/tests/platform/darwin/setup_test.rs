@@ -9,6 +9,8 @@
 mod agents;
 #[path = "../../support/folder.rs"]
 mod folder;
+#[path = "../../support/signal_end.rs"]
+mod signal_end;
 
 use std::path::Path;
 

@@ -9,6 +9,8 @@ use serde_json::Value;
 
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "support/signal_end.rs"]
+mod signal_end;
 
 #[path = "support/case_player.rs"]
 mod case_player;
@@ -215,11 +217,11 @@ fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> (i32, Strin
     for (name, value) in variables {
         command.env(name, value);
     }
-    let output = command.output().expect("run sok");
+    let ended = signal_end::run(&mut command);
     (
-        output.status.code().expect("status"),
-        String::from_utf8(output.stdout).expect("stdout"),
-        String::from_utf8(output.stderr).expect("stderr"),
+        ended.code(&format!("sok {args:?}")),
+        String::from_utf8(ended.stdout).expect("stdout"),
+        String::from_utf8(ended.stderr).expect("stderr"),
     )
 }
 

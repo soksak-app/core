@@ -12,6 +12,8 @@ mod agents;
 mod case_player;
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "support/signal_end.rs"]
+mod signal_end;
 
 use agents::{Machine, run_sok};
 use case_player::play_case;

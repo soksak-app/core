@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1774-108-1: The test runner announces each kill of a process group with its reason, limit and elapsed time before it sends it (`KILL`), and records each test process that a signal ended, and each `sok` of a Rust test that a signal ended, with the sender, its peak memory and CPU time, the memory state of the system, the processes alive and the kernel lines of the system log of its span (`SIGNAL`); the host test jobs of CI keep the record as the artifact `signal-ends-<job>` when they fail.
 - F1841-1: Declare version 0.0.73.
 - F1843: The terminal read spec names the event `{event: "alternate", active, history, dropped}` of sidecar-vt 0.0.53 as a source of the alternate state beside the `view` events.
 - F1842: The handler of every command receives `caller` in its context, which core sets from the channel of the request: the calling surface, core, or outside for an endpoint connection of no surface. The Go and Rust endpoints add it to each forwarded `command.run` and refuse a request that names one; a view request carries it to the view; `createExpose`, `view.js` and the view commands of `@soksak/plugin-api` and the mygo workbench require it. A plugin that adopts the 0.0.73 `@soksak/plugin-api` declares `engines.soksak` `^0.0.73`, because an earlier core sends no caller.

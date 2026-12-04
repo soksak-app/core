@@ -63,7 +63,7 @@ const MATRIX = [
   lane("platform install", "js-ts", ["scripts/install-platform.mjs"], ["scripts/test/install-platform.test.mjs"]),
   lane("host contract audit", "js-ts", ["scripts/test-hosts.mjs"], ["scripts/test/test-hosts.test.mjs", "scripts/test/view-region-calls.test.mjs", "scripts/test/plugin-host-calls.test.mjs", "scripts/test/fixtures/host-contract-rust/**/*"], { testExtensions: new Set([".mjs", ".rs", ".toml", ".lock"]) }),
 lane("command supervision", "js-ts", ["scripts/test-command.mjs"], ["scripts/test/test-command.test.mjs", "scripts/test/fixtures/test-command/**/*"], { testExtensions: new Set([".mjs", ".cjs"]) }),
-lane("test runner", "js-ts", ["scripts/test-runner.mjs", "scripts/test-event-reporter.mjs", "scripts/rust-tests.mjs", "scripts/macos-minimum.mjs", "scripts/node-warnings.mjs"], ["scripts/test/test-runner.test.mjs", "scripts/test/platform/darwin/test-runner-temporary.test.mjs", "scripts/test/repeat-rust.test.mjs", "scripts/test/macos-minimum.test.mjs", "scripts/test/fixtures/repeat-rust/**/*", "scripts/test/fixtures/test-runner-temporary/**/*"], { sharedTests: true, testExtensions: new Set([".mjs", ".cjs", ".rs", ".c", ".toml", ".lock"]) }),
+lane("test runner", "js-ts", ["scripts/test-runner.mjs", "scripts/test-event-reporter.mjs", "scripts/rust-tests.mjs", "scripts/macos-minimum.mjs", "scripts/node-warnings.mjs", "scripts/signal-observation.mjs", "scripts/platform/darwin/signal-end.mjs", "scripts/platform/linux/signal-end.mjs"], ["scripts/test/test-runner.test.mjs", "scripts/test/signal-observation.test.mjs", "scripts/test/platform/darwin/system/signal-end.test.mjs", "scripts/test/platform/darwin/test-runner-temporary.test.mjs", "scripts/test/repeat-rust.test.mjs", "scripts/test/macos-minimum.test.mjs", "scripts/test/fixtures/repeat-rust/**/*", "scripts/test/fixtures/test-runner-temporary/**/*"], { sharedTests: true, testExtensions: new Set([".mjs", ".cjs", ".rs", ".c", ".toml", ".lock"]) }),
 lane("test discovery", "js-ts", ["scripts/test-discovery.mjs"], ["scripts/test/test-discovery.test.mjs"]),
 lane("node tests", "js-ts", ["scripts/node-tests.mjs"], ["scripts/test/node-tests.test.mjs"]),
 lane("Node execution evidence", "js-ts", ["scripts/node-test-evidence.mjs"], ["scripts/test/node-test-evidence.test.mjs"]),
@@ -7223,7 +7223,7 @@ const FEATURE_LINKS = [
   {
     id: "F767-1",
     implementation: [
-      { file: "scripts/test-runner.mjs", symbol: "function endGroup(pgid, leader, readTable) {" },
+      { file: "scripts/test-runner.mjs", symbol: "function endGroup(pgid, leader, readTable, announce = () => {}) {" },
     ],
     tests: [
       { file: "scripts/test/test-runner.test.mjs", id: "a test over its limit is stopped before the process table is read, and its elapsed time is taken at the stop" },
@@ -18472,6 +18472,25 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1774-108-1",
+    implementation: [
+      { file: "scripts/signal-observation.mjs", symbol: "export function signalRecorder(" },
+      { file: "scripts/test-runner.mjs", symbol: "export function usageSampler({ sample, intervalMs }) {" },
+      { file: "scripts/test-runner.mjs", symbol: "for (const end of ends) await signals.observe({ name: item.name, pgid: child.pid, ...end });" },
+      { file: "scripts/platform/darwin/signal-end.mjs", symbol: "export async function kernelLog({ sinceMs, pid }) {" },
+      { file: "packages/sok/rust/tests/support/signal_end.rs", symbol: "pub fn code(&self, command: &str) -> i32 {" },
+    ],
+    tests: [
+      { file: "scripts/test/test-runner.test.mjs", id: "a test process that another process kills with SIGKILL is recorded with the signal, the sender, its usage, the memory, the processes and the kernel lines" },
+      { file: "scripts/test/test-runner.test.mjs", id: "a kill of the runner at a limit is announced with its reason, its limit and the elapsed time before it is sent, and the record names the runner as the sender" },
+      { file: "scripts/test/test-runner.test.mjs", id: "a program that a test names with a SOKSAK-SIGNAL-END line is recorded with the usage that its parent read" },
+      { file: "scripts/test/test-runner.test.mjs", id: "a run in which no process ends by a signal and the runner kills nothing writes no record" },
+      { file: "packages/sok/rust/tests/skill_test.rs", id: "a_run_that_a_signal_ends_names_its_time_and_output" },
+    ],
+    expected: "Each kill of the runner is announced with its reason, limit and elapsed time before it is sent, and each process that a signal ended is recorded with the signal, the sender, its usage, the memory state, the processes alive and the kernel lines of its span.",
+    levels: ["unit"],
+  },
+  {
     id: "F1774-136",
     implementation: [
       { file: "packages/host/go/src/diagnostics.go", symbol: "--system-notifications must be off" },
@@ -18909,7 +18928,7 @@ const FEATURE_LINKS = [
   {
     id: "F299",
     implementation: [
-      { file: "scripts/test-runner.mjs", symbol: "function endGroup(pgid, leader, readTable)" },
+      { file: "scripts/test-runner.mjs", symbol: "function endGroup(pgid, leader, readTable, announce" },
       { file: "packages/window-check/process-group.mjs", symbol: "export function processTable()" },
     ],
     tests: [
