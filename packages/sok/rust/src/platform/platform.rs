@@ -59,8 +59,8 @@ pub trait Platform {
         target: &std::path::Path,
         link: &std::path::Path,
     ) -> std::io::Result<()>;
-    /// Whether this process runs with the effective user of the administrator (uid 0 on Unix).
-    fn runs_as_root(&self) -> Result<bool, String>;
+    /// Whether the effective user of this process owns the folder at path, read without following a symbolic link at path.
+    fn owns_folder(&self, path: &std::path::Path) -> Result<bool, String>;
     /// Sets the mode of an unpacked file to 0755 for an executable and to 0644 otherwise.
     fn set_executable(&self, path: &std::path::Path, executable: bool) -> Result<(), String>;
     /// Closes the file at path and returns the result. The drop of the standard library discards the result of closing.

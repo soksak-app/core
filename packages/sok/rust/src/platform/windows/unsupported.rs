@@ -112,8 +112,11 @@ impl Platform for Windows {
         ))
     }
 
-    fn runs_as_root(&self) -> Result<bool, String> {
-        Err("the administrator check is not implemented on windows".into())
+    fn owns_folder(&self, path: &std::path::Path) -> Result<bool, String> {
+        Err(format!(
+            "the owner of {} is not implemented on windows",
+            path.display()
+        ))
     }
 
     fn extract_bundle(

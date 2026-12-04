@@ -5,6 +5,8 @@
 mod agents;
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "support/platform/foreign_owner.rs"]
+mod foreign_owner;
 
 use std::path::{Path, PathBuf};
 
@@ -255,5 +257,32 @@ fn user_path_edits_the_startup_files_of_the_login_shell() {
     assert_eq!(
         configure_user_path(&environment, "/bin/tcsh", &sok, None),
         Err("the login shell /bin/tcsh does not support soksak PATH registration".to_string())
+    );
+}
+
+// contract: cli.setup.user-path-registration
+#[test]
+fn user_path_registration_refuses_a_home_of_another_user() {
+    let machine = Machine::new("user-path-foreign-home");
+    let sok = machine.sok_in(&machine.home.join("Applications/Test.app/Contents/MacOS"));
+    let home = foreign_owner::foreign_owner_directory(&machine.home);
+    let environment = Environment {
+        home: Some(home.display().to_string()),
+        path: Some("/usr/bin:/bin".to_string()),
+        claude_config_dir: None,
+        variables: Default::default(),
+    };
+    assert_eq!(
+        configure_user_path(&environment, "/bin/zsh", &sok, None),
+        Err(format!(
+            "{}: the home belongs to another user than this process",
+            home.display()
+        ))
+    );
+    let local = home.join(".local");
+    assert!(
+        std::fs::symlink_metadata(&local).is_err(),
+        "the refused registration created {}",
+        local.display()
     );
 }

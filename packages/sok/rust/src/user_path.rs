@@ -590,10 +590,15 @@ pub(crate) fn configure(
     enabled: Option<bool>,
 ) -> Result<bool, String> {
     let system = platform::current()?;
-    if system.runs_as_root()? {
-        return Err("user PATH registration cannot be changed as root".to_string());
-    }
     let paths = Paths::new(environment)?;
+    // The links, the startup files and the record would belong to the user of the process, such as root under a sudo that keeps the
+    // HOME of the person, and the person could no longer change them.
+    if !system.owns_folder(&paths.home)? {
+        return Err(format!(
+            "{}: the home belongs to another user than this process",
+            paths.home.display()
+        ));
+    }
     let (_, present) = Registration::read(&paths.settings)?;
     if !present && enabled.is_none() && path_command(environment)?.is_some() {
         return Ok(false);

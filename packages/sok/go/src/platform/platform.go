@@ -25,6 +25,9 @@ type Platform interface {
 	// UserPath is nil when this operating system has the user PATH registration, and otherwise the reason that it has none
 	// (docs/spec/cli.md#user-path-registration).
 	UserPath() error
+	// OwnsFolder reports whether the effective user of this process owns the folder at path, read without following a symbolic
+	// link at path.
+	OwnsFolder(path string) (bool, error)
 	// UserConfigFolder is the user configuration folder of the person whose home is home and whose login shell has the variables,
 	// which holds the setup record of the user PATH registration (docs/spec/cli.md#user-path-registration).
 	UserConfigFolder(home string, variables map[string]string) (string, error)

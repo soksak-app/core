@@ -103,6 +103,10 @@ func (windows) UserPath() error {
 	return errors.New("user PATH registration is not implemented on windows")
 }
 
+func (windows) OwnsFolder(path string) (bool, error) {
+	return false, fmt.Errorf("the owner of %s is not implemented on windows", path)
+}
+
 func (windows) UserConfigFolder(string, map[string]string) (string, error) {
 	return "", errors.New("user PATH registration is not implemented on windows")
 }

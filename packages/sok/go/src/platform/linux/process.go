@@ -303,6 +303,15 @@ func (linux) ReplaceProcess(path string, args, env []string) error {
 // UserPath is nil: the login shells of Linux read the startup files that the user PATH registration edits.
 func (linux) UserPath() error { return nil }
 
+// OwnsFolder compares the owner that lstat reads with the effective uid.
+func (linux) OwnsFolder(path string) (bool, error) {
+	var stat unix.Stat_t
+	if err := unix.Lstat(path, &stat); err != nil {
+		return false, &os.PathError{Op: "lstat", Path: path, Err: err}
+	}
+	return int(stat.Uid) == os.Geteuid(), nil
+}
+
 // UserConfigFolder is the folder of the user configuration of the XDG Base Directory Specification: XDG_CONFIG_HOME of the login
 // shell when it is an absolute path, else ~/.config.
 func (linux) UserConfigFolder(home string, variables map[string]string) (string, error) {

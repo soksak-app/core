@@ -316,7 +316,7 @@ MCP 등록은 `claude` 명령의 user scope에 있는 항목 `soksak`이고, `cl
 
 #### 사용자 PATH 등록
 
-macOS host와 Linux host는 login shell을 읽은 뒤 `setup-changed`를 보내기 전에 사용자의 PATH 등록을 맞춘다. 등록에는 사용자 권한을 쓴다. Shell의 PATH에 작동하는 soksak 실행 파일이 있으면 사용하며, 다른 설치된 host의 실행 파일도 같은 규칙을 따른다. 충돌하는 명령이나 파일을 보고하고 그 항목은 바꾸지 않는다.
+macOS host와 Linux host는 login shell을 읽은 뒤 `setup-changed`를 보내기 전에 사용자의 PATH 등록을 맞춘다. 등록에는 사용자 권한을 쓴다. 등록은 process의 effective user가 소유한 home에서만 파일을 바꾸고, 다른 home은 아무것도 쓰기 전에 `<home>: the home belongs to another user than this process`로 거부한다. 사람의 `HOME`을 유지하는 `sudo` 아래의 process는 다른 user의 link, startup file, record를 남겨 사람이 더 이상 바꿀 수 없게 하기 때문이며, rustup installer도 같은 이유로 `HOME`이 effective user의 home과 다르면 멈춘다(`do_anti_sudo_check`). Home을 소유한 process는 그 home에 등록하며, root의 home에 등록하는 root도 같다. Shell의 PATH에 작동하는 soksak 실행 파일이 있으면 사용하며, 다른 설치된 host의 실행 파일도 같은 규칙을 따른다. 충돌하는 명령이나 파일을 보고하고 그 항목은 바꾸지 않는다.
 
 사용자 수준 setup record는 그 shell의 사용자 설정 폴더에 있는 `app.soksak/agent-setup.json`이다. 사용자 설정 폴더는 platform이 shell의 `HOME`과 변수로 정한다. macOS에서는 `~/Library/Application Support`이고, Linux에서는 `XDG_CONFIG_HOME`이 절대 경로이면 그 폴더, 아니면 `~/.config`이다. 이것은 Linux에서 `sok`의 설정 폴더도 찾는 XDG Base Directory Specification의 규칙이다. 현재 형식은 `{"format":1,"path":{"enabled":true,"profiles":[]}}`이다. `profiles` 배열은 soksak이 쓴 블록을 가진 shell 시작 파일의 절대 경로를 나열한다. 파일이 없으면 활성 상태이고 소유한 파일이 없다. 설정을 적용하기 전에 preference 변경을 저장하고 같은 사용자의 애플리케이션 사이에서 작업을 직렬화한다. Record는 mode 0600으로 원자적으로 쓴다.
 

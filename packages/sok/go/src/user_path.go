@@ -370,15 +370,20 @@ func ConfigureUserPath(environment AgentEnvironment, shell, executable string, e
 	if err != nil {
 		return false, err
 	}
-	if os.Geteuid() == 0 {
-		return false, errors.New("user PATH registration cannot be changed as root")
-	}
 	system, err := platform.Current()
 	if err != nil {
 		return false, err
 	}
 	files, err := pathsForUser(system, environment, home)
 	if err != nil {
+		return false, err
+	}
+	// The links, the startup files and the record would belong to the user of the process, such as root under a sudo that keeps the
+	// HOME of the person, and the person could no longer change them.
+	if owned, err := system.OwnsFolder(home); err != nil || !owned {
+		if err == nil {
+			err = fmt.Errorf("%s: the home belongs to another user than this process", home)
+		}
 		return false, err
 	}
 	_, present, err := readUserPathRecord(files.record)

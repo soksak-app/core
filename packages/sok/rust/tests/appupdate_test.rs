@@ -584,8 +584,8 @@ impl Platform for WaitedPlatform {
     ) -> std::io::Result<()> {
         self.system.create_symlink(target, link)
     }
-    fn runs_as_root(&self) -> Result<bool, String> {
-        self.system.runs_as_root()
+    fn owns_folder(&self, path: &std::path::Path) -> Result<bool, String> {
+        self.system.owns_folder(path)
     }
     fn set_executable(&self, path: &std::path::Path, executable: bool) -> Result<(), String> {
         self.system.set_executable(path, executable)
