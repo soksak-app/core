@@ -20919,6 +20919,31 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1835",
+    implementation: [
+      { file: "packages/host/go/src/workspace.go", symbol: "var sectionSurfaceID = regexp.MustCompile(" },
+      { file: "packages/host/rust/src/workspace.rs", symbol: "fn valid_section_surface(id: &str) -> bool {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/workspace_test.go", id: "TestTabSessionNamesASectionSurfaceFile" },
+      { file: "packages/host/rust/tests/workspace_test.rs", id: "tab_session_names_a_section_surface_file" },
+    ],
+    expected: "The Go and Rust hosts accept the section surface id of a window sidebar on each of the four sides, so the section of a top or bottom window sidebar keeps the session history of its document regions.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1836",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "export function validateDiagnostics(manifest, diagnostics) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/exposure.test.mjs", id: "diagnostic declarations extend a plugin with a surface, sections or a service once and are rejected otherwise" },
+      { file: "packages/plugin-api/test/diagnostics-contract.test.mjs", id: "diagnostics validator publishes acceptance and refusal cases" },
+    ],
+    expected: "A plugin whose only view is its service keeps a diagnostic declaration, and the validator refuses the declaration of a plugin without a view with the text that names a surface, sections and a service.",
+    levels: ["unit"],
+  },
+  {
     id: "F1834",
     implementation: [
       { file: "native/darwin/tests/document_caches_test.m", symbol: "static BOOL growthBounded(const long *early, const long *late) {" },
