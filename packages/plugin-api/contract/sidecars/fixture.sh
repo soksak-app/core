@@ -33,7 +33,9 @@
 #   sleep SECONDS            replace the program with sleep (never reads input)
 #   exit CODE                exit with CODE
 #   signal NAME              send the signal NAME to the program
-#   hold PATH                replace the program with cat PATH (never reads input)
+#   hold PATH                replace the program with cat PATH (never reads input); cat keeps
+#                            the standard output of the program open on descriptor 4 until it
+#                            ends, so the reader of the output sees no close before its exit
 #   endpoint SOCKET TOKEN    write the endpoint JSON of protocol 1 with the process id,
 #                            SOCKET and TOKEN; SOCKET and TOKEN take no quote or backslash
 #   hold-memory BYTES SECONDS  replace the program with perl, which holds BYTES of memory and
@@ -186,7 +188,9 @@ run_op() {
     stderr) printf '%s\n' "$rest" >&2 ;;
     stderr-raw) printf '%s' "$rest" >&2 ;;
     write|reply) printf '%s\n' "$rest" ;;
-    hold) need path; end; exec cat "$w" ;;
+    hold) need path; end
+      exec 4>&1
+      exec cat "$w" ;;
     endpoint) need socket; socket=$w; need token; token=$w; end
       case $socket$token in *'"'*|*'\'*) fail "endpoint takes no quote or backslash" ;; esac
       printf '{"protocol":1,"pid":%s,"socket":"%s","token":"%s"}\n' "$$" "$socket" "$token" ;;
