@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-213: Rust test가 surface sync의 close 순서를 검사한다.
+- F1798-209: 잡힌 lock의 읽기 실패는 Rust와 Go에서 같은 text를 쓴다.
+- F1798-210: Makefile은 cargo target folder에서 실행 파일을 복사한다.
 - F1798-220: binary path는 자기 plugin의 문서에만 답한다.
 - F1798-205: Linux activity observer는 foreign top-level window의 focus를 판정한다.
 - F1798-206: `launcher_test`는 launcher가 만든 application의 activation을 다룬다.
