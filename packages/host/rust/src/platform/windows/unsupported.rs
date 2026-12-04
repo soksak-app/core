@@ -700,13 +700,6 @@ pub fn want_image_frame(_image: Handle) -> Result<(), String> {
     missing("image frame request")
 }
 
-pub fn wait_service_process_end(
-    _pid: u32,
-    _stop: &super::super::StopSignal,
-) -> Result<bool, String> {
-    missing("service process wait")
-}
-
 pub fn new_session(_command: &mut std::process::Command) -> Result<(), String> {
     missing("new process session")
 }

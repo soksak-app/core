@@ -1007,7 +1007,7 @@ impl Platform for Windows {
         endpoint::process_entry(pid)
     }
     fn wait_service_process_end(&self, pid: u32, stop: &super::StopSignal) -> Result<bool, String> {
-        unsupported::wait_service_process_end(pid, stop)
+        endpoint::wait_service_process_end(pid, stop)
     }
     fn new_session(&self, command: &mut std::process::Command) -> Result<(), String> {
         unsupported::new_session(command)

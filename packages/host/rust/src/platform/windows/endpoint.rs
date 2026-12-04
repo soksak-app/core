@@ -17,9 +17,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
 use windows::Win32::Foundation::{
     DUPLICATE_SAME_ACCESS, DuplicateHandle, ERROR_BROKEN_PIPE, ERROR_INSUFFICIENT_BUFFER,
-    ERROR_IO_PENDING, ERROR_NOT_FOUND, ERROR_OPERATION_ABORTED, ERROR_PIPE_CONNECTED,
-    ERROR_PIPE_NOT_CONNECTED, HANDLE, HLOCAL, INVALID_HANDLE_VALUE, LocalFree,
-    STATUS_INFO_LENGTH_MISMATCH, WAIT_OBJECT_0, WIN32_ERROR,
+    ERROR_INVALID_PARAMETER, ERROR_IO_PENDING, ERROR_NOT_FOUND, ERROR_OPERATION_ABORTED,
+    ERROR_PIPE_CONNECTED, ERROR_PIPE_NOT_CONNECTED, HANDLE, HLOCAL, INVALID_HANDLE_VALUE,
+    LocalFree, STATUS_INFO_LENGTH_MISMATCH, WAIT_OBJECT_0, WIN32_ERROR,
 };
 use windows::Win32::Security::Authorization::{
     ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
@@ -37,7 +37,8 @@ use windows::Win32::System::Pipes::{
     PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT,
 };
 use windows::Win32::System::Threading::{
-    CreateEventW, GetCurrentProcess, INFINITE, OpenProcessToken, SetEvent, WaitForMultipleObjects,
+    CreateEventW, GetCurrentProcess, INFINITE, OpenProcess, OpenProcessToken, PROCESS_SYNCHRONIZE,
+    SetEvent, WaitForMultipleObjects,
 };
 use windows::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
 use windows::core::{PCWSTR, PWSTR};
@@ -575,6 +576,68 @@ fn process_table() -> Result<Vec<u64>, String> {
         return Ok(buffer);
     }
 }
+
+/// Waits for the handle of the service process `pid`, which the system signals when the process ends, or for `stop`, which
+/// sets an event of the same wait. A process that does not exist has ended; OpenProcess answers ERROR_INVALID_PARAMETER for it.
+pub fn wait_service_process_end(pid: u32, stop: &super::super::StopSignal) -> Result<bool, String> {
+    if pid == 0 {
+        return Ok(true);
+    }
+    let failed =
+        |error: windows::core::Error| format!("cannot wait for service process {pid}: {error}");
+    // SAFETY: OpenProcess returns a new handle that is owned below.
+    let process = match unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, pid) } {
+        Ok(process) => process,
+        Err(error) if is(&error, ERROR_INVALID_PARAMETER) => return Ok(true),
+        Err(error) => return Err(failed(error)),
+    };
+    // SAFETY: process is the handle that OpenProcess opened, and nothing else owns it.
+    let process = unsafe { OwnedHandle::from_raw_handle(process.0) };
+    // The event closes when the function returns, after the watch below is dropped, so no wake sets a closed or reused handle.
+    let wake = event()
+        .map_err(|error| format!("cannot wait for service process {pid}: stop event: {error}"))?;
+    // A set that fails leaves the wait to the end of the process, and the wait returns that failure with its answer.
+    let trigger_failure = Arc::new(Mutex::new(None::<String>));
+    let failure = Arc::clone(&trigger_failure);
+    let raw_wake = wake.as_raw_handle() as usize;
+    let Some(watch) = stop.watch(move || {
+        // SAFETY: the event stays open while the watch lives.
+        if let Err(error) = unsafe { SetEvent(HANDLE(raw_wake as *mut _)) } {
+            // default: the slot holds only the text of the failure, which a panic does not tear.
+            *failure.lock().unwrap_or_else(PoisonError::into_inner) = Some(error.to_string());
+        }
+    }) else {
+        return Ok(false);
+    };
+    // SAFETY: both handles are open.
+    let waited = unsafe { WaitForMultipleObjects(&[raw(&process), raw(&wake)], false, INFINITE) };
+    let ended = if waited == WAIT_OBJECT_0 {
+        Ok(true)
+    } else if waited.0 == WAIT_OBJECT_0.0 + 1 {
+        Ok(false)
+    } else {
+        Err(format!(
+            "cannot wait for service process {pid}: {}",
+            std::io::Error::last_os_error()
+        ))
+    };
+    drop(watch);
+    let trigger_failure = trigger_failure
+        .lock()
+        // default: the slot holds only the text of the failure, which a panic does not tear.
+        .unwrap_or_else(PoisonError::into_inner)
+        .take();
+    match (ended, trigger_failure) {
+        (Ok(_), Some(error)) => Err(format!(
+            "cannot wake the wait for service process {pid}: {error}"
+        )),
+        (ended, _) => ended,
+    }
+}
+
+#[cfg(test)]
+#[path = "endpoint_test.rs"]
+mod endpoint_test;
 
 #[cfg(test)]
 #[path = "peer_process_test.rs"]
