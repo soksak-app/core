@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-124: Linux에서 두 host는 directory의 identity와 운영체제의 version을 주므로, Linux에서 project clone과 workspace가 동작한다.
+- F1798-123: Linux에서 두 host는 sidecar를 새 process group에서 시작하고, 그 group에 signal을 보내고 기다리며, service process의 끝을 기다린다.
 - F1798-84: Linux에서 surface host의 끝은 그것이 가진 view와 document region을 닫으므로, 열린 document의 기록이 끝난 web view를 가리키지 않는다.
 - F1798-83: Linux에서 keyboard를 가진 view나 document region의 close는 keyboard를 그 surface에 준다.
 - F1798-86: Linux에서 web view에 도착하지 않은 press나 release는 그 이유를 application log에 쓴다.
