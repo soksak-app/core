@@ -241,11 +241,11 @@ test("host structure audit reports the pair findings and the main-thread audit t
     "packages/host/gpuikit/src/host.rs", "packages/host/gpuikit/src/frontend.rs", "apps/gpuikit/src/main.rs", "apps/gpuikit/runtime/index.js",
     "packages/native/src/platform/darwin/host_api_window.m",
   ];
-  const { errors, markerErrors } = await hostStructureErrors(tracked, () => "", { pairs: languagePairs(PARITY), hostsMarkdown: TWO_TABLES, platform: "linux" });
+  const { errors, markerErrors } = await hostStructureErrors(tracked, () => "", { pairs: languagePairs(PARITY), hostsMarkdown: TWO_TABLES, platform: "win32" });
   assert.ok(errors.includes("packages/host/go/src/extra: no counterpart in packages/host/rust"), errors.join("\n"));
   assert.ok(errors.includes("the main-thread audit selects no file with the prefix packages/host/go/src/platform/darwin/"), errors.join("\n"));
   // The audit that the platform does not implement fails with the error of its operation after the findings of the other audits.
-  assert.equal(errors.at(-1), "the main-thread audit: objectiveCSyntaxTree is not implemented on linux");
+  assert.equal(errors.at(-1), "the main-thread audit: nativeSyntaxTree is not implemented on win32");
   assert.deepEqual(markerErrors, []);
 });
 
@@ -253,8 +253,12 @@ test("a prefix audit of the host structure fails when a prefix selects no file",
   const { auditPrefixes } = await import("../check-host-files.mjs");
   const tracked = ["packages/host/go/src/platform/darwin/window.go", "packages/host/tauriv2/src/host.rs", "packages/host/go/src/host.go",
     "packages/host/rust/src/host.rs", "packages/host/wailsv3/src/host.go", "packages/host/mygo/src/host.go", "packages/native/src/platform/darwin/a.m", "packages/workbench-mygo/src/layout/grid.go",
-    "packages/host/wailsv3/src/platform/darwin/bindings/native_api.go", "packages/native/src/platform/darwin/host_api_window.m"];
+    "packages/host/wailsv3/src/platform/darwin/bindings/native_api.go", "packages/native/src/platform/darwin/host_api_window.m",
+    "packages/native/src/platform/linux/host_api_window.c"];
   assert.deepEqual(auditPrefixes(tracked), []);
+  assert.deepEqual(auditPrefixes(tracked.map((path) => path.replace("linux/host_api_window.c", "linux/host_api_window.h"))), [
+    "the main-thread audit selects no file with the prefix packages/native/src/platform/linux/host_api_",
+  ]);
   assert.deepEqual(auditPrefixes(tracked.filter((path) => !path.includes("/platform/darwin/"))), [
     "the main-thread audit selects no file with the prefix packages/host/go/src/platform/darwin/",
     "the main-thread audit selects no file with the prefix packages/host/wailsv3/src/platform/darwin/bindings/",

@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { objectiveCSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
+import { currentSystem, nativeSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
 import { tableCells } from "./markdown-table.mjs";
 import { urlPath } from "./url-path.mjs";
 
@@ -472,8 +472,19 @@ const NATIVE_HOST_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/darwin\/(
 const directLayerFile = (path) => path.startsWith(MAIN_THREAD_LAYER) && !path.slice(MAIN_THREAD_LAYER.length).includes("/");
 const bindingFile = (path) => path.startsWith(MAIN_THREAD_BINDINGS) && !path.slice(MAIN_THREAD_BINDINGS.length).includes("/") && path.endsWith(".go");
 const mainThreadImplementation = (path) => directLayerFile(path) || bindingFile(path) || NATIVE_HOST_IMPLEMENTATIONS.test(path);
-const mainThreadSource = (path) => mainThreadImplementation(path) || NATIVE_HEADERS.test(path);
 const NATIVE_HEADERS = /^packages\/native\/(include|src\/platform\/darwin)\/.+\.h$/;
+// The Linux layer of packages/native holds the host API functions that the Go and the Rust language host libraries call: the
+// canonical host_api implementations, webview.c and unsupported.c, which answers the operations that Linux does not implement. The
+// host API declaration names them, and the headers of include/ and of the Linux layer declare the native functions.
+const LINUX_LAYER = "packages/native/src/platform/linux/";
+const LINUX_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/linux\/(?:host_api_[^/]+|webview|unsupported)\.c$/;
+const LINUX_HEADERS = /^packages\/native\/(include|src\/platform\/linux)\/.+\.h$/;
+const HOST_API = "packages/native/host_api.json";
+// The unit that the Linux audit writes into its folder to read the declarations of include/host_api.h, which declares every function
+// of the host API declaration.
+const HOST_API_UNIT = "packages/native/host_api_declarations.c";
+const mainThreadSource = (path) => mainThreadImplementation(path) || NATIVE_HEADERS.test(path) || LINUX_IMPLEMENTATIONS.test(path)
+  || LINUX_HEADERS.test(path) || path === HOST_API;
 const WORKER_WRAPPERS = new Set(["hostRunOnWorker", "ON_WORKER"]);
 const MAIN_WRAPPERS = new Set(["hostRunOnMain", "ON_MAIN"]);
 
@@ -486,7 +497,7 @@ const COMMAND_SOURCES = "packages/host/tauriv2/src/";
  */
 export function auditPrefixes(tracked) {
   const audits = [
-    ["the main-thread audit", [MAIN_THREAD_LAYER, MAIN_THREAD_BINDINGS, "packages/native/src/platform/darwin/host_api_"]],
+    ["the main-thread audit", [MAIN_THREAD_LAYER, MAIN_THREAD_BINDINGS, "packages/native/src/platform/darwin/host_api_", `${LINUX_LAYER}host_api_`]],
     ["the undecoded command argument audit", [COMMAND_SOURCES]],
     ["the unimplemented-marker check", PRODUCT_DIRS.map((dir) => `${dir}/`)],
   ];
@@ -497,6 +508,7 @@ export function auditPrefixes(tracked) {
         if (!path.startsWith(prefix)) return false;
         if (prefix === MAIN_THREAD_BINDINGS) return bindingFile(path);
         if (prefix === "packages/native/src/platform/darwin/host_api_") return NATIVE_HOST_IMPLEMENTATIONS.test(path);
+        if (prefix === `${LINUX_LAYER}host_api_`) return LINUX_IMPLEMENTATIONS.test(path);
         return true;
       });
       if (!selected) errors.push(`${audit} selects no file with the prefix ${prefix}`);
@@ -543,7 +555,7 @@ const mainThreadFree = (name) => Object.keys(MAIN_THREAD_FREE)
   .some((key) => key.endsWith("*") ? name.startsWith(key.slice(0, -1)) : name === key);
 
 // The preamble file starts with the prolog of cgo, which includes stddef.h; the macros of the #cgo CFLAGS lines are passed to the
-// compiler of the platform (objectiveCSyntaxTree of scripts/platform/platform.js).
+// compiler of the platform (nativeSyntaxTree of scripts/platform/platform.js).
 const PREAMBLE_PROLOG = "#include <stddef.h>\n";
 
 /**
@@ -641,16 +653,19 @@ function enclosing(entry) {
  * - No native function, no Objective-C message and no block runs inside hostRunOnWorker or ON_WORKER.
  *
  * go/parser reads the Go files (scripts/cgo-sources.go): the preamble, the #cgo CFLAGS, the //export functions and the calls of
- * C functions. The Objective-C compiler of the platform (clang with the Apple frameworks on macOS; objectiveCSyntaxTree of
+ * C functions. The Objective-C compiler of the platform (clang with the Apple frameworks on macOS; nativeSyntaxTree of
  * scripts/platform/platform.js) reads each preamble and each Objective-C file and dumps its AST as JSON, with the macros expanded
  * and each called function resolved to its declaration; a function that a header of packages/native declares is a native function.
  * Two other parsers do not meet the check: cmd/cgo translates a package only with the pkg-config package soksak-darwin, which
  * packages/native installs with the built library and the structure job of CI does not build; tree-sitter-objc does not expand
  * ON_MAIN and ON_WORKER, whose first argument is a type, and does not resolve which header declares a called function. The
- * files are written to a temporary folder of their own, which the audit removes. A platform without that compiler rejects with
- * PlatformOperationNotImplemented.
+ * files are written to a temporary folder of their own, which the audit removes.
+ *
+ * The audit reads the layer of the platform that runs it, because each layer compiles only against the system headers of its own
+ * platform: the darwin layer against the Apple frameworks, which only macOS has, and the Linux layer against GTK 3 and WebKitGTK
+ * 4.1 (auditLinuxFolder). A platform without a compiler of its layer rejects with PlatformOperationNotImplemented.
  */
-export async function auditMainThreadCalls(sources, { platform } = {}) {
+export async function auditMainThreadCalls(sources, { platform = currentSystem() } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "main-thread-audit-"));
   try {
     for (const [path, text] of Object.entries(sources)) {
@@ -658,7 +673,8 @@ export async function auditMainThreadCalls(sources, { platform } = {}) {
       mkdirSync(dirname(join(folder, path)), { recursive: true });
       writeFileSync(join(folder, path), text);
     }
-    return await auditFolder(folder, Object.keys(sources), platform);
+    const audit = platform === "linux" ? auditLinuxFolder : auditFolder;
+    return await audit(folder, Object.keys(sources), platform);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -689,7 +705,7 @@ async function auditFolder(folder, paths, platform) {
   for (const unit of units) {
     let dump;
     try {
-      dump = await objectiveCSyntaxTree(unit.file, { platform, cwd: folder, defines, includes: [...nativeIncludes, join(folder, MAIN_THREAD_LAYER)] });
+      dump = await nativeSyntaxTree(unit.file, { platform, cwd: folder, defines, includes: [...nativeIncludes, join(folder, MAIN_THREAD_LAYER)] });
     } catch (error) {
       if (error instanceof PlatformOperationNotImplemented) throw error;
       throw new Error(`${unit.path}: clang failed: ${error.stderr || error.message}`, { cause: error });
@@ -772,6 +788,187 @@ async function auditFolder(folder, paths, platform) {
   const lines = errors
     .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
     .map((error) => `${error.path}:${error.line}: ${error.text}`);
+  return lines.filter((line, index) => lines.indexOf(line) === index);
+}
+
+/**
+ * The native functions of the Linux library that a host calls directly, as the host API declares them, because they use no GTK,
+ * GDK or WebKitGTK state; a name that ends with * covers the functions with that prefix. Each value states why the function needs
+ * no thread.
+ */
+export const LINUX_MAIN_THREAD_FREE = {
+  sp_block_async_signals: "startup masks asynchronous signals with pthread_sigmask on the calling thread, which it refuses unless that thread is the main thread, and uses no GTK state",
+  sp_termination_signals_record: "startup installs the recorder of the senders of the termination signals with sigaction, which any thread may call, and uses no GTK state",
+  sp_termination_signal_sender: "the routine of a termination signal reads the sender that the signal handler stored in a sig_atomic_t, which any thread reads",
+  hostInstallMainThread: "startup stores the two main-thread functions before the host starts, without calling a task",
+  hostMainThreadInstalled: "startup reads the two stored main-thread functions without calling a task",
+  "sp_event_*": "the event ring and its policy are atomic state and a pipe that any thread writes and the host drains",
+  sp_mono_ns: "the clock reads clock_gettime of CLOCK_MONOTONIC, which any thread reads",
+  sp_observe_flush: "the observation counters are atomic, the table of the sources has a lock, and the flush writes them to the event ring",
+  sp_core_root_buffer_create: "the resolver buffer is mapped with mmap in the own process, which any thread may call, and its error goes to the event ring",
+  sp_core_root_buffer_release: "the resolver buffer is unmapped with munmap in the own process, which any thread may call, and its error goes to the event ring",
+  sp_diagnostic_reports_directory: "the folder is read from /proc/sys/kernel/core_pattern, a file that any thread reads",
+  "sp_capture_*": "the window recording and the still capture keep their state under the lock of capture.c, wait for their stills on the calling thread, and put their GTK work on the default main context with sp_ui_enqueue, so a task of hostRunOnMain that called them would hold the main thread while those stills complete",
+  sp_facts_free: "the function frees a string that a native function returned",
+  sp_window_facts_finish: "the host reads the GTK facts in a task of hostRunOnMain (main_sp_window_facts_begin) and, after the task, reads the order of the window from the X server through a connection of its own, which XCB allows on any thread, so the main thread does not wait for the X server",
+  sp_input_source_role_identifier: "the role lookup reads a constant table of role and input source identifier strings without IBus or GTK state",
+  sp_input_source_identifier_role: "the identifier lookup reads a constant table of role and input source identifier strings without IBus or GTK state",
+  "sp_secret_*": "the secret store calls the synchronous functions of libsecret, each of which runs a main context of its own until the Secret Service answers, and uses no GTK state; it runs on the calling thread so that the wait for the service does not hold the main thread",
+  sp_ui_enqueue: "the function attaches an idle source to the default main context, which g_source_attach does from any thread",
+  sp_stall_heartbeat: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it reads atomics that the poll function of the default main context writes",
+  sp_stall_schedule: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it reads /proc/self/stat, which any thread reads",
+  sp_stall_await_awake: "the stall watch blocks its own thread on a condition until the default main context wakes; on the main thread the function would wait for itself",
+  sp_connection_activity_hold: "the endpoint calls it on the goroutine or thread of a connection when the first connection opens and when the last one closes, and it changes a state under a lock and writes the change to the event ring",
+};
+
+const linuxMainThreadFree = (name) => Object.keys(LINUX_MAIN_THREAD_FREE)
+  .some((key) => key.endsWith("*") ? name.startsWith(key.slice(0, -1)) : name === key);
+
+// GTK, GDK and WebKitGTK are not thread safe: their functions run only on the thread of the default main context, the main thread
+// (docs/spec/hosts.md#linux-state). A function of these libraries is a toolkit function of the audit, as an NS function is on macOS.
+const TOOLKIT_FUNCTION = /^(?:gtk|gdk|webkit)_/;
+const TOOLKIT_NAMES = { gtk: "GTK", gdk: "GDK", webkit: "WebKitGTK" };
+const LINUX_WRAPPERS = new Set(["hostRunOnWorker", "hostRunOnMain"]);
+
+/** Returns the name of the function that the expression `node` names, through casts and parentheses, or undefined. */
+function referencedFunction(node) {
+  if (node === undefined) return undefined;
+  if (node.kind === "DeclRefExpr") return node.referencedDecl?.kind === "FunctionDecl" ? node.referencedDecl.name : undefined;
+  if (node.kind === "ImplicitCastExpr" || node.kind === "CStyleCastExpr" || node.kind === "ParenExpr" || node.kind === "UnaryOperator") {
+    return referencedFunction(node.inner?.[0]);
+  }
+  return undefined;
+}
+
+/**
+ * Returns the errors of the main-thread rule of the Linux layer of packages/native, which both language host libraries call
+ * through the host API declaration. A task of main_thread_linux.h is a C function that hostRunOnWorker or hostRunOnMain receives
+ * with its context, because Linux has no blocks, so a task of the audit is a function whose name is the first argument of one of
+ * those calls, and a use runs in a task when the definition of the task holds it:
+ *
+ * - A registered host callback (sp_host_callback_*, sp_host_diagnostic_callback_*) is referenced only in a task of
+ *   hostRunOnWorker, so its Go or Rust function runs on the worker while the main thread waits in C.
+ * - A task of hostRunOnWorker calls no native function and no GTK, GDK or WebKitGTK function.
+ * - A host API function that the layer defines calls no native function and no GTK, GDK or WebKitGTK function outside a task of
+ *   hostRunOnMain, directly or through another function of the layer; a task is not called, so the audit does not follow the
+ *   reference that passes it to hostRunOnMain.
+ * - A host API function that the layer does not define is a function of a system library, or a native function or a toolkit
+ *   function that LINUX_MAIN_THREAD_FREE lists with its reason.
+ *
+ * clang reads each host_api implementation and webview.c with the toolkit headers of the Linux library (nativeSyntaxTree of
+ * scripts/platform/platform.js) and dumps its AST as JSON, with the macros expanded and each called function resolved to its
+ * declaration; a function that a header of packages/native declares is a native function. A static function is known by its unit
+ * and its name, because several units define static functions of the same name.
+ */
+async function auditLinuxFolder(folder, paths, platform) {
+  const units = paths.filter((path) => LINUX_IMPLEMENTATIONS.test(path)).sort();
+  if (units.length === 0) return [];
+  const declaration = JSON.parse(readFileSync(join(folder, HOST_API), "utf8"));
+  const entries = [...declaration.core, ...declaration.diagnostics];
+  const nativeFolder = join(folder, "packages/native/");
+  const includes = [join(nativeFolder, "include/"), join(folder, LINUX_LAYER)];
+  const native = new Set();
+  const callbackEntries = new Set();
+  // The definitions by key (`<unit>#<name>` for a static function, the name otherwise) and the static names of each unit.
+  const definitions = new Map();
+  const statics = new Map(units.map((unit) => [unit, new Set()]));
+  const workerTasks = new Set();
+  const mainTasks = new Set();
+  const uses = [];
+  // The declarations of the host API name the native function of each entry that no unit defines.
+  writeFileSync(join(folder, HOST_API_UNIT), '#include "host_api.h"\n');
+  statics.set(HOST_API_UNIT, new Set());
+  const dumps = [];
+  for (const unit of [...units, HOST_API_UNIT]) {
+    let dump;
+    try {
+      dump = await nativeSyntaxTree(unit, { platform, cwd: folder, defines: [], includes });
+    } catch (error) {
+      if (error instanceof PlatformOperationNotImplemented) throw error;
+      throw new Error(`${unit}: clang failed: ${error.stderr || error.message}`, { cause: error });
+    }
+    dumps.push({ unit, nodes: astNodes(JSON.parse(dump)) });
+  }
+  for (const { unit, nodes } of dumps) {
+    const main = join(folder, unit);
+    for (const entry of nodes) {
+      const { node } = entry;
+      const place = entry.place && { ...entry.place, file: entry.place.file === undefined ? undefined : resolve(folder, entry.place.file) };
+      if (node.kind === "FunctionDecl" && place?.file?.startsWith(nativeFolder) && place.file !== main) native.add(node.name);
+      if (node.kind === "FunctionDecl" && place?.file === join(nativeFolder, "include/host_callbacks.h")
+          && (node.name?.startsWith("sp_host_callback_") || node.name?.startsWith("sp_host_diagnostic_callback_"))) callbackEntries.add(node.name);
+      if (place?.file !== main) continue;
+      if (node.kind === "FunctionDecl" && node.storageClass === "static") statics.get(unit).add(node.name);
+      if (node.kind === "FunctionDecl" && node.inner?.some((child) => child.kind === "CompoundStmt")) {
+        definitions.set(node.storageClass === "static" ? `${unit}#${node.name}` : node.name, { path: unit, line: place.line, name: node.name });
+      }
+    }
+  }
+  const key = (unit, name) => statics.get(unit)?.has(name) ? `${unit}#${name}` : name;
+  for (const { unit, nodes } of dumps) {
+    const main = join(folder, unit);
+    for (const entry of nodes) {
+      const { node } = entry;
+      const place = entry.place && { ...entry.place, file: entry.place.file === undefined ? undefined : resolve(folder, entry.place.file) };
+      if (place?.file !== main) continue;
+      const definition = entry.parents.findLast((parent) => parent.kind === "FunctionDecl")?.name;
+      if (definition === undefined) continue;
+      const at = { path: unit, line: place.line, definition: key(unit, definition) };
+      if (node.kind === "DeclRefExpr" && node.referencedDecl?.kind === "FunctionDecl") uses.push({ kind: "reference", name: node.referencedDecl.name, ...at });
+      if (node.kind !== "CallExpr") continue;
+      const name = calleeName(node);
+      if (name === undefined) continue;
+      uses.push({ kind: "call", name, target: key(unit, name), ...at });
+      if (LINUX_WRAPPERS.has(name)) {
+        const task = referencedFunction(node.inner?.[1]);
+        if (task !== undefined) (name === "hostRunOnWorker" ? workerTasks : mainTasks).add(key(unit, task));
+      }
+    }
+  }
+  const isNative = (name) => native.has(name) && !callbackEntries.has(name) && !linuxMainThreadFree(name) && !LINUX_WRAPPERS.has(name);
+  const toolkit = (name) => TOOLKIT_FUNCTION.test(name) && !linuxMainThreadFree(name);
+  const toolkitName = (name) => TOOLKIT_NAMES[name.slice(0, name.indexOf("_"))];
+  const errors = [];
+  for (const use of uses) {
+    if (use.kind === "reference" && callbackEntries.has(use.name) && !workerTasks.has(use.definition)) {
+      errors.push({ path: use.path, line: use.line, text: `${use.name} is a registered host callback and is referenced outside a task of hostRunOnWorker` });
+    }
+    if (use.kind === "call" && workerTasks.has(use.definition) && (isNative(use.name) || toolkit(use.name))) {
+      const task = definitions.get(use.definition)?.name ?? use.definition;
+      errors.push({ path: use.path, line: use.line, text: `${use.name} runs on the worker in the task ${task} of hostRunOnWorker; run it through hostRunOnMain` });
+    }
+  }
+  // Returns the chain of calls by which the function of the key runs a native or a toolkit function on its calling thread.
+  const found = new Map();
+  const callingThreadUse = (definition, visiting = new Set()) => {
+    if (found.has(definition)) return found.get(definition);
+    if (visiting.has(definition)) return undefined;
+    visiting.add(definition);
+    let chain;
+    for (const use of uses) {
+      if (chain !== undefined) break;
+      if (use.definition !== definition || use.kind !== "call" || LINUX_WRAPPERS.has(use.name)) continue;
+      if (definitions.has(use.target) && use.target !== definition) {
+        const inner = callingThreadUse(use.target, visiting);
+        if (inner) chain = `calls ${use.name} (line ${use.line}), which ${inner}`;
+      } else if (isNative(use.name)) chain = `calls the native function ${use.name} (line ${use.line})`;
+      else if (toolkit(use.name)) chain = `calls the ${toolkitName(use.name)} function ${use.name} (line ${use.line})`;
+    }
+    found.set(definition, chain);
+    return chain;
+  };
+  for (const name of entries) {
+    const defined = definitions.get(name);
+    if (defined !== undefined) {
+      const chain = callingThreadUse(name);
+      if (chain) errors.push({ path: defined.path, line: defined.line, text: `the host API function ${name} ${chain} outside a task of hostRunOnMain` });
+    } else if (isNative(name) || toolkit(name)) {
+      errors.push({ path: HOST_API, line: 0, text: `the host API declares the native function ${name}, which a host calls directly; list it with its reason in LINUX_MAIN_THREAD_FREE or declare a host API function that runs it through hostRunOnMain` });
+    }
+  }
+  const lines = errors
+    .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
+    .map((error) => error.line === 0 ? `${error.path}: ${error.text}` : `${error.path}:${error.line}: ${error.text}`);
   return lines.filter((line, index) => lines.indexOf(line) === index);
 }
 

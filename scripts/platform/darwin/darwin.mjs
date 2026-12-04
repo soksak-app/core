@@ -23,7 +23,7 @@ export function processFolderRoot() {
  * The JSON AST of clang for the Objective-C translation unit `file`, compiled as cgo compiles the darwin layer: with blocks, with the
  * modules of the Apple frameworks (`#import <Cocoa/Cocoa.h>`) and for the macOS minimum of the Makefile, without warnings.
  */
-export async function objectiveCSyntaxTree(file, { cwd, defines, includes }) {
+export async function nativeSyntaxTree(file, { cwd, defines, includes }) {
   const args = ['-x', 'objective-c', '-fmodules', '-fblocks', `-mmacosx-version-min=${macosMinimum()}`, '-w', '-fsyntax-only',
     '-Xclang', '-ast-dump=json', ...defines, ...includes.flatMap((folder) => ['-I', folder]), file];
   const { stdout } = await promisify(execFile)('clang', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 30 });

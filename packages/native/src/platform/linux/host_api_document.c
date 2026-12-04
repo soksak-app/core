@@ -165,30 +165,55 @@ static void closeOnMain(void *document) { sp_document_close(document); }
 
 void main_sp_document_close(void *document) { hostRunOnMain(closeOnMain, document); }
 
-// A text of a region for a host callback (uintptr_t context, char *text), which runs on the worker.
+// A text of a region and the context of its host callback (uintptr_t context, char *text). Each task names its callback, so the
+// main-thread audit sees that the callback runs on the worker (docs/spec/hosts.md#main-thread-of-the-wails-host).
 typedef struct {
-    void (*callback)(uintptr_t context, char *text);
     void *context;
     const char *text;
 } textCall;
 
-static void textOnWorker(void *context) {
-    textCall *call = context;
-    call->callback((uintptr_t)call->context, (char *)call->text);
+static void documentMessageOnWorker(void *data) {
+    textCall *call = data;
+    sp_host_callback_document_message((uintptr_t)call->context, (char *)call->text);
 }
 
-static void deliver(void (*callback)(uintptr_t, char *), void *context, const char *text) {
-    textCall call = {callback, context, text};
-    hostRunOnWorker(textOnWorker, &call);
+static void documentStreamOnWorker(void *data) {
+    textCall *call = data;
+    sp_host_callback_document_stream((uintptr_t)call->context, (char *)call->text);
 }
 
-static void documentMessage(void *context, const char *json) { deliver(sp_host_callback_document_message, context, json); }
-static void documentStream(void *context, const char *json) { deliver(sp_host_callback_document_stream, context, json); }
-static void documentEvent(void *context, const char *json) { deliver(sp_host_callback_document_event, context, json); }
-static void documentQueried(void *context, const char *json) { deliver(sp_host_callback_document_queried, context, json); }
-static void documentBoxed(void *context, const char *json) { deliver(sp_host_callback_document_boxed, context, json); }
-static void documentCaptured(void *context, const char *json) { deliver(sp_host_callback_document_captured, context, json); }
-static void viewMessage(void *context, const char *json) { deliver(sp_host_callback_view_message, context, json); }
+static void documentEventOnWorker(void *data) {
+    textCall *call = data;
+    sp_host_callback_document_event((uintptr_t)call->context, (char *)call->text);
+}
+
+static void documentQueriedOnWorker(void *data) {
+    textCall *call = data;
+    sp_host_callback_document_queried((uintptr_t)call->context, (char *)call->text);
+}
+
+static void documentBoxedOnWorker(void *data) {
+    textCall *call = data;
+    sp_host_callback_document_boxed((uintptr_t)call->context, (char *)call->text);
+}
+
+static void documentCapturedOnWorker(void *data) {
+    textCall *call = data;
+    sp_host_callback_document_captured((uintptr_t)call->context, (char *)call->text);
+}
+
+static void viewMessageOnWorker(void *data) {
+    textCall *call = data;
+    sp_host_callback_view_message((uintptr_t)call->context, (char *)call->text);
+}
+
+static void documentMessage(void *context, const char *json) { hostRunOnWorker(documentMessageOnWorker, &(textCall){context, json}); }
+static void documentStream(void *context, const char *json) { hostRunOnWorker(documentStreamOnWorker, &(textCall){context, json}); }
+static void documentEvent(void *context, const char *json) { hostRunOnWorker(documentEventOnWorker, &(textCall){context, json}); }
+static void documentQueried(void *context, const char *json) { hostRunOnWorker(documentQueriedOnWorker, &(textCall){context, json}); }
+static void documentBoxed(void *context, const char *json) { hostRunOnWorker(documentBoxedOnWorker, &(textCall){context, json}); }
+static void documentCaptured(void *context, const char *json) { hostRunOnWorker(documentCapturedOnWorker, &(textCall){context, json}); }
+static void viewMessage(void *context, const char *json) { hostRunOnWorker(viewMessageOnWorker, &(textCall){context, json}); }
 
 static void viewEndedOnWorker(void *context) { sp_host_callback_view_ended((uintptr_t)context); }
 
