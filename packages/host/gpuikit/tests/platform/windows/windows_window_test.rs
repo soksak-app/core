@@ -397,9 +397,41 @@ fn the_deep_link_of_a_later_start_arrives_at_the_listening_process() -> Result<(
     Ok(())
 }
 
+// The host library on Windows reads the main web view as an ICoreWebView2Controller, so the registration of the main web view of
+// the adapter passes the controller of a child web view of a GPUI window.
+// contract: gpuikit.platform.windows-main-web-view-registers-its-controller
+#[cfg(windows)]
+fn the_main_web_view_registers_with_the_identity_of_the_host() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::windows;
+
+    with_window(|gpui_window, _| {
+        let parent = windows::parent_window(gpui_window)?;
+        let builder = wry::WebViewBuilder::new().with_html("<!doctype html><body></body>");
+        let bounds = wry::Rect {
+            position: wry::dpi::LogicalPosition::new(VIEW.0, VIEW.1).into(),
+            size: wry::dpi::LogicalSize::new(VIEW.2, VIEW.3).into(),
+        };
+        let view = windows::build_child(builder, &parent, bounds)
+            .map_err(|failure| format!("child web view: {failure}"))?;
+        let handles = windows::webview_handles(&view)?;
+        let (_, main) = windows::main_registration(&view)?;
+        if main != handles.controller as usize {
+            return Err(format!(
+                "the registration passes {main:#x} as the main web view, not the controller {:#x} (the ICoreWebView2 is {:#x})",
+                handles.controller as usize, handles.webview as usize
+            ));
+        }
+        Ok(())
+    })
+}
+
 fn main() {
     #[cfg(windows)]
     main_thread::run(&[
+        (
+            "the_main_web_view_registers_with_the_identity_of_the_host",
+            the_main_web_view_registers_with_the_identity_of_the_host,
+        ),
         (
             "the_deep_link_of_a_later_start_arrives_at_the_listening_process",
             the_deep_link_of_a_later_start_arrives_at_the_listening_process,

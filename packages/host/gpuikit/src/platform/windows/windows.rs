@@ -247,13 +247,19 @@ pub fn webview_handles(view: &WebView) -> Result<PlatformWebview, String> {
     })
 }
 
-/// Registers the ICoreWebView2 of view as the main web view of its window in the host library.
-fn register_main(view: &WebView) -> Result<(), String> {
+/// The window and the main web view that [`register_main`] passes to `set_main_webview` for view. The main web view is the
+/// identity that the host gives the web view (`view_id`): on Windows the host reads the main web view as an
+/// ICoreWebView2Controller, and the address of another interface makes its calls run methods of that other interface.
+pub fn main_registration(view: &WebView) -> Result<(usize, usize), String> {
     let handles = webview_handles(view)?;
-    soksak_host::platform::current()
-        .and_then(|platform| {
-            platform.set_main_webview(handles.window as usize, handles.webview as usize)
-        })
+    let main = soksak_host::platform::current()?.view_id(&handles)?;
+    Ok((handles.window as usize, main))
+}
+
+/// Registers view as the main web view of its window in the host library.
+fn register_main(view: &WebView) -> Result<(), String> {
+    main_registration(view)
+        .and_then(|(window, main)| soksak_host::platform::current()?.set_main_webview(window, main))
         .map_err(|error| format!("main webview: {error}"))
 }
 
