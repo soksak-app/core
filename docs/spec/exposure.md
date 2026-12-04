@@ -250,6 +250,8 @@ The handler of every command, a core command, a command that a module surface or
 
 The host adds `caller` to each `command.run` that it forwards from the endpoint to the main page or to the mygo workbench, and a `command.run` of the endpoint whose request has the member `caller` is refused with -32602 `command.run takes no caller: the application sets it`. A forwarded `command.run` without a valid `caller` is refused with -32602 `command.run for <name> requires a caller`, by the registry of the page and by the mygo workbench. A command of a view receives the caller through the view request ([view commands](native-surfaces.md#view-surfaces)). The reason is that a command that acts for its caller, such as the view of a session that shows the session in the tab of the view, does not trust a surface that the request names: such a parameter lets any caller act for another surface. A `host.*` command runs on the host, which has no handler context.
 
+The registry of `@soksak/plugin-api` 0.0.73 and later refuses a forwarded run without a caller, and a core before 0.0.73 sends none, so a plugin that adopts the 0.0.73 `@soksak/plugin-api` declares `engines.soksak` `^0.0.73` ([repositories](plugins.md#repositories)). A plugin on an earlier `@soksak/plugin-api` ignores the member and runs on 0.0.73 as before.
+
 ## Tab memory
 
 The [memory saver](plugins.md#memory-saver) of the main page has these entries.

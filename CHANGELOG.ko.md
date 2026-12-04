@@ -6,7 +6,7 @@
 ## 2026-12-05
 - F1841-1: 버전 0.0.73을 선언한다.
 - F1843: terminal read spec은 `view` event 옆에 sidecar-vt 0.0.53의 event `{event: "alternate", active, history, dropped}`를 alternate 상태의 출처로 명시한다.
-- F1842: 모든 명령 handler는 context에서 `caller`를 받고, core가 요청이 들어온 경로에서 그것을 정한다. 호출한 surface, core, 또는 surface가 없는 endpoint 연결이면 outside다. Go와 Rust endpoint는 전달하는 각 `command.run`에 그것을 더하고 그것을 적은 요청을 거부한다. view 요청은 그것을 view에 전달하고, `@soksak/plugin-api`의 `createExpose`, `view.js`, view command와 mygo workbench가 그것을 요구한다.
+- F1842: 모든 명령 handler는 context에서 `caller`를 받고, core가 요청이 들어온 경로에서 그것을 정한다. 호출한 surface, core, 또는 surface가 없는 endpoint 연결이면 outside다. Go와 Rust endpoint는 전달하는 각 `command.run`에 그것을 더하고 그것을 적은 요청을 거부한다. view 요청은 그것을 view에 전달하고, `@soksak/plugin-api`의 `createExpose`, `view.js`, view command와 mygo workbench가 그것을 요구한다. 이전 core는 caller를 보내지 않으므로, 0.0.73 `@soksak/plugin-api`를 쓰는 plugin은 `engines.soksak`을 `^0.0.73`으로 선언한다.
 - F1840: tab의 view는 view call `tab.params {params}`로 자기 tab의 인자를 바꾼다. 인자는 `surface.params`로 검사하고 `core.grid`, 저장된 layout, `core.layout.open`과 tab action의 일치 판단이 그것을 읽는다. `@soksak/plugin-api`의 test host는 fixture `tabParams`로 이 call을 처리하고, mygo workbench는 `surface.params`가 이름하지 않은 tab 인자를 거부한다.
 - F1838: service 규칙은 두 workbench가 하는 대로 project home을 둘러봐도 창과 그 service의 project가 유지된다고 말한다. service는 창이 다른 project를 보이거나 더는 project를 갖지 않을 때 다시 시작한다.
 - F1833: service의 owned session은 복원된 tab의 session처럼 page 다시 읽기와 application 재시작을 넘어 남는다. Go와 Rust host는 retain 목록과 별도로 열린 창의 service session을 유지하고, 두 workbench는 자기 창의 service session을 채택한다.
