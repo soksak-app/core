@@ -1,13 +1,12 @@
 //! The Linux implementation.
 //!
 //! The window, window facts, dialog, application menu, main window, input, still capture, recording, notification, quit request, memory pressure, appearance, event ring,
-//! stall watch, core root, clipboard, link and secret store functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
+//! stall watch, core root, clipboard, link, secret store, web view, surface, shape, document region and image region functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
 //! X11) through the functions of its host API declaration (`host_api.json`), as the Go host library calls the library on macOS
 //! (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
 //! termination signals, the fatal signal records, and the process groups, the exits and the output ends of child processes use
 //! the POSIX and system call interfaces of Linux. The directory identity reads the filesystem UUID and the file handle of a
-//! directory through the system calls of Linux, and the operating system version reads os-release. Every other function returns a "not
-//! implemented on linux" error from unsupported before it calls the library, whose functions of those operations end the process.
+//! directory through the system calls of Linux, and the operating system version reads os-release.
 
 use std::fs::Metadata;
 use std::path::Path;
@@ -147,8 +146,6 @@ mod system_test;
 mod termination;
 #[path = "ui_queue.rs"]
 mod ui_queue;
-#[path = "unsupported.rs"]
-mod unsupported;
 #[path = "webview.rs"]
 mod webview;
 #[path = "window.rs"]
@@ -766,7 +763,7 @@ impl Platform for Linux {
     }
 
     fn register_input(&self, view: &PlatformWebview) -> Result<bool, String> {
-        unsupported::register_input(view)
+        webview::register_input(view)
     }
     fn unregister_input(&self, view: &PlatformWebview) -> Result<(), String> {
         webview::unregister_input(view);

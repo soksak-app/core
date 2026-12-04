@@ -27,6 +27,7 @@ unsafe extern "C" {
     fn sp_webview_raise(view: *mut c_void, error: *mut *mut c_char) -> bool;
     fn sp_webview_round_corners(view: *mut c_void, radius: f64, error: *mut *mut c_char) -> bool;
     fn sp_webview_ignore_page_focus(view: *mut c_void, error: *mut *mut c_char) -> bool;
+    fn webviewInputRegister(view: *mut c_void) -> *mut c_char;
     fn webviewInputUnregister(view: *mut c_void);
     fn sp_webview_render_occluded(view: *mut c_void, render: bool, error: *mut *mut c_char)
     -> bool;
@@ -44,6 +45,12 @@ unsafe extern "C" {
     fn main_webviewSetSurfaceAlpha(view: *mut c_void, alpha: f64);
     fn main_webviewSetSurfaceOverlays(view: *mut c_void, values: *const f64, count: usize);
     fn main_sp_webview_collect_garbage(view: *mut c_void) -> bool;
+}
+
+// The library returns the reason of a refused input registration from g_strdup, which g_free frees.
+#[link(name = "glib-2.0")]
+unsafe extern "C" {
+    fn g_free(memory: *mut c_void);
 }
 
 /// Returns the address of the `WebKitWebView` widget of the web view, the widget to which GTK gives the input of the web view.
@@ -214,6 +221,25 @@ pub fn ignore_page_focus(webview: &PlatformWebview) -> Result<bool, String> {
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
     let ignored = unsafe { sp_webview_ignore_page_focus(webview.inner(), &mut error) };
     answer(ignored, error, "sp_webview_ignore_page_focus").map(|()| true)
+}
+
+/// Registers the input of a web view (webviewInputRegister): the library then answers a press or a release into its page after the
+/// document received it and routes its file choosers and downloads through the dialogs of its window. A registered web view keeps
+/// its registration, and the call returns true, as the macOS module does when WebKit takes the registration. Call it on the main
+/// thread.
+pub fn register_input(webview: &PlatformWebview) -> Result<bool, String> {
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let refused = unsafe { webviewInputRegister(webview.inner()) };
+    if refused.is_null() {
+        return Ok(true);
+    }
+    // SAFETY: the library returns a NUL-terminated text from g_strdup, which the caller frees.
+    let text = unsafe { CStr::from_ptr(refused) }
+        .to_string_lossy()
+        .into_owned();
+    // SAFETY: refused came from g_strdup in the library and is freed once.
+    unsafe { g_free(refused.cast()) };
+    Err(text)
 }
 
 /// Ends the input registration of a web view before the web view closes (webviewInputUnregister); a web view without a
