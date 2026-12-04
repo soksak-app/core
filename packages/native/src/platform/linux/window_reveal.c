@@ -495,6 +495,7 @@ typedef struct {
     gulong loadHandler;
     gulong mapHandler;
     gulong paintHandler;
+    gulong unrealizeHandler;
     gulong destroyHandler;
 } windowReveal;
 
@@ -509,6 +510,7 @@ static void revealFree(gpointer data) {
     if (reveal->loadHandler) g_signal_handler_disconnect(reveal->main, reveal->loadHandler);
     if (reveal->mapHandler) g_signal_handler_disconnect(reveal->main, reveal->mapHandler);
     if (reveal->destroyHandler) g_signal_handler_disconnect(reveal->window, reveal->destroyHandler);
+    if (reveal->unrealizeHandler) g_signal_handler_disconnect(reveal->main, reveal->unrealizeHandler);
     if (reveal->paintHandler) g_signal_handler_disconnect(reveal->clock, reveal->paintHandler);
     if (reveal->clock) g_object_unref(reveal->clock);
     g_object_unref(reveal->main);
@@ -537,15 +539,7 @@ static void revealPainted(GdkFrameClock *clock, gpointer data) {
     revealEnd(reveal, true);
 }
 
-// Waits for the next after-paint of the frame clock that paints the mapped main web view and asks the clock for a paint, so a frame
-// comes also when nothing of the window changed. That is the frame clock of the window, except in a GtkWindow around a foreign
-// GdkWindow, which has no frame clock: GDK makes a window whose parent is foreign a top-level window of its own with a frame clock
-// of its own, so the GdkWindow of the main web view paints by that clock.
-static void revealAfterPaint(windowReveal *reveal) {
-    reveal->clock = g_object_ref(gdk_window_get_frame_clock(gtk_widget_get_window(GTK_WIDGET(reveal->main))));
-    reveal->paintHandler = g_signal_connect(reveal->clock, "after-paint", G_CALLBACK(revealPainted), reveal);
-    gdk_frame_clock_request_phase(reveal->clock, GDK_FRAME_CLOCK_PHASE_PAINT);
-}
+static void revealAfterPaint(windowReveal *reveal);
 
 static void revealMapped(GtkWidget *widget, gpointer data) {
     (void)widget;
@@ -553,6 +547,32 @@ static void revealMapped(GtkWidget *widget, gpointer data) {
     g_signal_handler_disconnect(reveal->main, reveal->mapHandler);
     reveal->mapHandler = 0;
     revealAfterPaint(reveal);
+}
+
+// The unrealize of the main web view destroys its GdkWindow, and GDK disposes the frame clock of a top-level GdkWindow that it
+// destroys, which removes the handlers of the clock. GTK 3 unrealizes a widget in its dispose before it emits destroy, so the destroy
+// of the window comes after the clock lost the paint handler. The handler of the unrealize runs before the GdkWindow is destroyed,
+// so the reveal ends its paint wait there and waits for the next map of the main web view, which comes with a new GdkWindow.
+static void revealUnrealized(GtkWidget *widget, gpointer data) {
+    (void)widget;
+    windowReveal *reveal = data;
+    g_signal_handler_disconnect(reveal->main, reveal->unrealizeHandler);
+    reveal->unrealizeHandler = 0;
+    g_signal_handler_disconnect(reveal->clock, reveal->paintHandler);
+    reveal->paintHandler = 0;
+    g_clear_object(&reveal->clock);
+    reveal->mapHandler = g_signal_connect(reveal->main, "map", G_CALLBACK(revealMapped), reveal);
+}
+
+// Waits for the next after-paint of the frame clock that paints the mapped main web view and asks the clock for a paint, so a frame
+// comes also when nothing of the window changed. That is the frame clock of the window, except in a GtkWindow around a foreign
+// GdkWindow, which has no frame clock: GDK makes a window whose parent is foreign a top-level window of its own with a frame clock
+// of its own, so the GdkWindow of the main web view paints by that clock.
+static void revealAfterPaint(windowReveal *reveal) {
+    reveal->clock = g_object_ref(gdk_window_get_frame_clock(gtk_widget_get_window(GTK_WIDGET(reveal->main))));
+    reveal->paintHandler = g_signal_connect(reveal->clock, "after-paint", G_CALLBACK(revealPainted), reveal);
+    reveal->unrealizeHandler = g_signal_connect(reveal->main, "unrealize", G_CALLBACK(revealUnrealized), reveal);
+    gdk_frame_clock_request_phase(reveal->clock, GDK_FRAME_CLOCK_PHASE_PAINT);
 }
 
 // The load of the main web view ended: the window is revealed after the next paint of the main web view, which waits for the map of

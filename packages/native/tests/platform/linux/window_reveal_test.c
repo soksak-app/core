@@ -132,6 +132,21 @@ int main(int argc, char **argv) {
     check(late.revealed && late.opacity == 1 && gtk_widget_get_mapped(GTK_WIDGET(loaded.window)),
           "a window whose page loaded is revealed after its map");
 
+    // A window that is destroyed while its reveal waits for the paint of its main web view answers its waits as not revealed. The
+    // destroy unrealizes the main web view, which disposes the frame clock of the window before the destroy signal.
+    mainWindow painting = mainWindowCreate(400, 300, 320, 240, green);
+    registerMain(painting);
+    main_sp_window_show((uintptr_t)painting.window);
+    eventWait("the painting window is mapped", mapped, painting.window);
+    mainWindowWaitLoaded(painting);
+    check(reveal(painting.window, &error) && error == NULL, "the reveal of a mapped window whose page loaded starts");
+    revealWait unpainted = {.window = painting.window};
+    sp_window_after_reveal(painting.window, answered, &unpainted);
+    check(!unpainted.answered, "the reveal of a mapped window waits for the paint of its main web view");
+    gtk_widget_destroy(GTK_WIDGET(painting.window));
+    check(unpainted.answered && !unpainted.revealed,
+          "the destroy of a window that waits for the paint of its reveal answers its wait as not revealed");
+
     // A window that is destroyed before its reveal answers its waits as not revealed.
     mainWindow closed = mainWindowCreate(0, 300, 320, 240, green);
     registerMain(closed);

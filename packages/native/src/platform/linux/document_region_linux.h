@@ -23,7 +23,7 @@ typedef struct {
     WebKitUserContentManager *manager;
     GtkWidget *surface;
     // The native plane of the surface host, whose size the region follows, and the widget that holds the web view: the plane for a
-    // region, the surface host for a view (sp_surface_place_view).
+    // region, the surface host for a view (sp_surface_place_view). NULL after the plane was destroyed.
     GtkWidget *plane;
     GtkWidget *parent;
     sp_document_changed changed;
@@ -69,8 +69,8 @@ typedef struct {
     // The address of the link under the pointer, or NULL.
     char *link;
     double scrollX, scrollY;
-    // The handlers of the size of the plane.
-    gulong planeWidth, planeHeight;
+    // The handlers of the size of the plane and of its destroy, which ends them; 0 after they ended.
+    gulong planeWidth, planeHeight, planeDestroy;
     // The receivers of the messages of a plugin document, of the streams and of the events (document_page.c).
     sp_document_message message;
     void *messageContext;

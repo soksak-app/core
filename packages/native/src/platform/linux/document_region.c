@@ -397,7 +397,7 @@ static void scrolled(WebKitUserContentManager *manager, WebKitJavascriptResult *
 // one that the page hides, is hidden, so WebKit makes its document hidden. The page of a surface is the main page, whose CSS pixel is
 // a logical pixel of the composition (webview_geometry.h).
 static void applyInsets(sp_document_region *region) {
-    if (!region->placed) return;
+    if (!region->placed || !region->plane) return;
     int width = 0, height = 0;
     gtk_widget_get_size_request(region->plane, &width, &height);
     double regionWidth = floor(width - region->left - region->right), regionHeight = floor(height - region->top - region->bottom);
@@ -510,6 +510,24 @@ static WebKitWebView *sharingView(const char *plugin, WebKitWebContext *web) {
     return found;
 }
 
+// Ends the observation of the plane by the region. The plane of a view is a sibling of the web view in the surface host, so the
+// destroy of the host can destroy and free the plane before the web view, whose destroy ends the document: the observation ends at
+// the destroy of the plane, while the plane still holds its handlers, or at the end of the document, whichever comes first.
+static void endPlaneObservation(sp_document_region *region) {
+    if (!region->planeDestroy) return;
+    g_signal_handler_disconnect(region->plane, region->planeWidth);
+    g_signal_handler_disconnect(region->plane, region->planeHeight);
+    g_signal_handler_disconnect(region->plane, region->planeDestroy);
+    region->planeWidth = region->planeHeight = region->planeDestroy = 0;
+}
+
+static void planeDestroyed(GtkWidget *plane, gpointer data) {
+    (void)plane;
+    sp_document_region *region = data;
+    endPlaneObservation(region);
+    region->plane = NULL;
+}
+
 // Ends the document of a region: it leaves the open documents, reports nothing after it, receives no message of its page and no
 // signal of its web view, and releases its binary ids, so no record of an open document keeps a web view that ended.
 static void endDocument(sp_document_region *region) {
@@ -517,8 +535,7 @@ static void endDocument(sp_document_region *region) {
     g_hash_table_remove(openRegions, region->view);
     if (region->report) g_source_remove(region->report);
     region->report = 0;
-    g_signal_handler_disconnect(region->plane, region->planeWidth);
-    g_signal_handler_disconnect(region->plane, region->planeHeight);
+    endPlaneObservation(region);
     g_signal_handlers_disconnect_by_data(region->manager, region);
     g_signal_handlers_disconnect_by_data(webkit_web_view_get_back_forward_list(region->view), region);
     g_signal_handlers_disconnect_by_data(region->view, region);
@@ -677,6 +694,7 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
     g_signal_connect(webkit_web_view_get_back_forward_list(view), "changed", G_CALLBACK(historyChanged), region);
     region->planeWidth = g_signal_connect(plane, "notify::width-request", G_CALLBACK(planeResized), region);
     region->planeHeight = g_signal_connect(plane, "notify::height-request", G_CALLBACK(planeResized), region);
+    region->planeDestroy = g_signal_connect(plane, "destroy", G_CALLBACK(planeDestroyed), region);
     sp_document_blur_install(region);
     // The blur draws the full web view first when it applies; otherwise a region drawn again shows the page in its place.
     sp_webview_paint_install(view);

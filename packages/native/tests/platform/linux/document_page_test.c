@@ -336,6 +336,8 @@ int main(int argc, char **argv) {
     GdkEvent *press = gdk_event_new(GDK_BUTTON_PRESS);
     press->button.button = 1;
     press->button.window = g_object_ref(gtk_widget_get_window(GTK_WIDGET(region)));
+    // WebKitGTK reads the source of the device of a button event, as the X server gives it to GDK.
+    gdk_event_set_device(press, gdk_seat_get_pointer(gdk_display_get_default_seat(gtk_widget_get_display(GTK_WIDGET(region)))));
     gboolean handled = FALSE;
     g_signal_emit_by_name(region, "button-press-event", press, &handled);
     gdk_event_free(press);
