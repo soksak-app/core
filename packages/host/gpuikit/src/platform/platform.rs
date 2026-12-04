@@ -17,7 +17,8 @@ use wry::WebView;
 pub(crate) type WindowListener = Box<dyn Fn(&WindowEvent) + Send + Sync>;
 
 /// The operations of one operating system. A window is the native window that `native_window` read from a GPUI window, and a
-/// web view is a wry web view that `main_webview` or `add_child` created; each operation runs on the main thread.
+/// web view is a wry web view that `main_webview` or `add_child` created; each operation runs on the main thread, except the
+/// panels, which run on the calling thread and show the panel on the thread that the system requires.
 pub(crate) trait Platform: Send + Sync {
     /// The GPUI application of the system, with the toolkit of the web views prepared for its windows.
     fn application(&self) -> Result<gpui::Application, String>;

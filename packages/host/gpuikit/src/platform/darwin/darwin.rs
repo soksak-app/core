@@ -597,20 +597,24 @@ impl Platform for Darwin {
         Ok(())
     }
 
+    /// AppKit shows a panel on the main thread.
     fn choose_folder(
         &self,
         window: *mut c_void,
         title: &str,
     ) -> Result<Option<std::path::PathBuf>, String> {
-        choose_folder(window, title)
+        let (window, title) = (window as usize, title.to_string());
+        crate::service::on_main(move || choose_folder(window as *mut c_void, &title))?
     }
 
+    /// AppKit shows a panel on the main thread.
     fn save_file(
         &self,
         window: *mut c_void,
         name: &str,
         directory: Option<std::path::PathBuf>,
     ) -> Result<Option<std::path::PathBuf>, String> {
-        save_file(window, name, directory)
+        let (window, name) = (window as usize, name.to_string());
+        crate::service::on_main(move || save_file(window as *mut c_void, &name, directory))?
     }
 }

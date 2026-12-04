@@ -6,6 +6,7 @@
 ## 2026-12-04
 - F1798-90-2-47-1: The program names and the PATH search of the Go and Rust sok read PATHEXT with the one reading of each language and return the error of a value that is no Unicode text; the file modes of both hosts take the program judgment of the sok platform.
 - F1798-90-5-2: On Windows the Go and Rust hosts deliver the press, the move and the scroll of `diagnostics.input.person` through `SendInput` at the screen pixel of the point, to the window under the pointer as the mouse of a person is delivered.
+- F1798-90-1-6: On Windows the folder and the save panels of the GPUI adapter are the file dialogs of the system owned by the window, shown on a thread of their own while GPUI keeps its message loop; they return the chosen path, none for a cancel, and each failure of the dialog.
 - F1798-90-2-49: Every test target of the Rust sok compiles on Windows: the Unix-only operations of the tests sit behind the platform files of the test support, and F1798-90-2-50 records the operations that Windows lacks there.
 - F1798-90-2-48: The Windows UI queue of the Go and Rust hosts no longer has the delayed add that no Windows wait used, so the Rust host passes clippy with warnings as errors on Windows.
 - F1798-90-2-47: On Windows the Go and Rust sok search each folder of PATH for a command with each extension of PATHEXT, so they find `sok.exe`, `claude.cmd` and `codex.exe`.

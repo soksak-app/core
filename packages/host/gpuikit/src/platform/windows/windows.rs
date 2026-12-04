@@ -2,8 +2,8 @@
 //! message loop of the main thread also runs the WebView2 controllers of the wry web views, the window operations on the
 //! HWND of a GPUI window, which is the window of this implementation, and the wry web views, WebView2 controllers in container
 //! windows that wry creates as children of that HWND; the window that the host library reads is the container of the main web
-//! view. The operations that this implementation does not
-//! implement return `<operation> is not implemented on windows` from unsupported.rs.
+//! view. The application menu is the menu bar of each GPUI window (menu.rs), and the folder and the save panels are the file
+//! dialogs of the system owned by the window (panels.rs).
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
@@ -27,8 +27,8 @@ use super::{Platform, WindowListener};
 
 #[path = "menu.rs"]
 pub mod menu;
-#[path = "unsupported.rs"]
-mod unsupported;
+#[path = "panels.rs"]
+pub mod panels;
 #[path = "window.rs"]
 pub mod window;
 
@@ -436,16 +436,18 @@ impl Platform for Windows {
         soksak_host::deep_link::receive_later_starts(&app)
     }
 
+    /// The dialog of a panel runs on a thread of its own, and the calling thread waits for it.
     fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String> {
-        unsupported::choose_folder(window, title)
+        panels::choose_folder(window, title)
     }
 
+    /// The dialog of a panel runs on a thread of its own, and the calling thread waits for it.
     fn save_file(
         &self,
         window: *mut c_void,
         name: &str,
         directory: Option<PathBuf>,
     ) -> Result<Option<PathBuf>, String> {
-        unsupported::save_file(window, name, directory)
+        panels::save_file(window, name, directory)
     }
 }

@@ -1,6 +1,5 @@
 //! The GPUI application as the Framework port of the language host library.
 
-use std::ffi::c_void;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -82,18 +81,17 @@ impl port::Framework for Framework {
             .ok_or_else(|| port::Error::from("the system names no home directory of the user"))
     }
 
+    /// The platform shows the panel on the thread that its system requires.
     fn choose_folder(&self, window: &port::Window, title: &str) -> port::Result<Option<PathBuf>> {
         let parent = crate::frontend::record(window.label())
             .ok_or_else(|| port::Error::from(format!("window {} is not open", window.label())))?
-            .window_handle() as usize;
-        let title = title.to_string();
-        service::on_main(move || {
-            crate::platform::current().choose_folder(parent as *mut c_void, &title)
-        })
-        .map_err(port::Error::from)?
-        .map_err(port::Error::from)
+            .window_handle();
+        crate::platform::current()
+            .choose_folder(parent, title)
+            .map_err(port::Error::from)
     }
 
+    /// The platform shows the panel on the thread that its system requires.
     fn save_file(
         &self,
         window: &port::Window,
@@ -102,14 +100,10 @@ impl port::Framework for Framework {
     ) -> port::Result<Option<PathBuf>> {
         let parent = crate::frontend::record(window.label())
             .ok_or_else(|| port::Error::from(format!("window {} is not open", window.label())))?
-            .window_handle() as usize;
-        let name = name.to_string();
-        let directory = directory.map(std::path::Path::to_path_buf);
-        service::on_main(move || {
-            crate::platform::current().save_file(parent as *mut c_void, &name, directory)
-        })
-        .map_err(port::Error::from)?
-        .map_err(port::Error::from)
+            .window_handle();
+        crate::platform::current()
+            .save_file(parent, name, directory.map(std::path::Path::to_path_buf))
+            .map_err(port::Error::from)
     }
 
     fn set_menu(&self, menus: Vec<soksak_host::menu::Menu>) -> port::Result<()> {

@@ -528,9 +528,213 @@ fn the_menu_bar_of_the_window_runs_the_items_of_the_host() -> Result<(), String>
     })
 }
 
+/// The visible dialog that window owns, or None. Windows reports no event when a thread of the process opens a dialog, so the
+/// panel test looks for it.
+#[cfg(windows)]
+fn owned_dialog(window: usize) -> Result<Option<usize>, String> {
+    use ::windows::Win32::Foundation::{HWND, LPARAM};
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GW_OWNER, GetClassNameW, GetWindow, IsWindowVisible,
+    };
+    use ::windows::core::BOOL;
+
+    /// The owner that the enumeration looks for and the dialog that it found.
+    struct Search {
+        owner: usize,
+        found: Option<usize>,
+    }
+
+    unsafe extern "system" fn visit(candidate: HWND, search: LPARAM) -> BOOL {
+        // SAFETY: the enumeration passes the search of owned_dialog, which lives during EnumWindows.
+        let search = unsafe { &mut *(search.0 as *mut Search) };
+        let mut class = [0u16; 16];
+        // SAFETY: the candidate is a top-level window that the enumeration names.
+        let owned = unsafe { GetWindow(candidate, GW_OWNER) }
+            .is_ok_and(|owner| owner.0 as usize == search.owner)
+            && unsafe { IsWindowVisible(candidate) }.as_bool();
+        // SAFETY: as above, and class holds the name.
+        let length = unsafe { GetClassNameW(candidate, &mut class) };
+        if owned && String::from_utf16_lossy(&class[..length.max(0) as usize]) == "#32770" {
+            search.found = Some(candidate.0 as usize);
+        }
+        BOOL(1)
+    }
+
+    let mut search = Search {
+        owner: window,
+        found: None,
+    };
+    // SAFETY: the procedure reads the search only during the call.
+    unsafe { EnumWindows(Some(visit), LPARAM(&mut search as *mut Search as isize)) }
+        .map_err(|error| format!("enumerate the windows: {error}"))?;
+    Ok(search.found)
+}
+
+/// Waits for the dialog that window owns, checks that the window is disabled while it shows, sends it command and returns its
+/// title.
+#[cfg(windows)]
+fn answer_panel(window: usize, command: i32) -> Result<String, String> {
+    use ::windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use ::windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled;
+    use ::windows::Win32::UI::WindowsAndMessaging::{GetWindowTextW, PostMessageW, WM_COMMAND};
+
+    let started = std::time::Instant::now();
+    let dialog = loop {
+        if let Some(dialog) = owned_dialog(window)? {
+            break HWND(dialog as *mut std::ffi::c_void);
+        }
+        if started.elapsed() > LIMIT {
+            return Err(format!("no dialog of the window showed within {LIMIT:?}"));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    };
+    let mut title = [0u16; 256];
+    // SAFETY: the dialog is a window, and title holds its text.
+    let length = unsafe { GetWindowTextW(dialog, &mut title) };
+    // SAFETY: as above.
+    let enabled = unsafe { IsWindowEnabled(HWND(window as *mut std::ffi::c_void)) }.as_bool();
+    // SAFETY: as above; the dialog handles the command in its own thread.
+    unsafe {
+        PostMessageW(
+            Some(dialog),
+            WM_COMMAND,
+            WPARAM(command as usize),
+            LPARAM(0),
+        )
+    }
+    .map_err(|error| format!("answer the dialog: {error}"))?;
+    if enabled {
+        return Err("the window stays enabled while its dialog shows".to_string());
+    }
+    Ok(String::from_utf16_lossy(&title[..length.max(0) as usize]))
+}
+
+// The folder and the save panels are the file dialogs of the system owned by the window, which they disable while they show; a
+// cancel answers no path, and the save answers the chosen path. The panels run on threads other than the main thread of GPUI,
+// which keeps its message loop while they show.
+// contract: gpuikit.platform.windows-panels-are-dialogs-of-the-window
+#[cfg(windows)]
+fn the_panels_of_the_window_return_the_chosen_path_or_none() -> Result<(), String> {
+    use ::windows::Win32::UI::WindowsAndMessaging::{IDCANCEL, IDOK};
+    use soksak_host_gpuikit::platform::windows::{self, panels};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let error: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(Some(
+        "the application ended before the panels answered".to_string(),
+    )));
+    let application = windows::application()?;
+    let shared = Rc::clone(&error);
+    application.run(move |cx: &mut gpui::App| {
+        let error = shared;
+        let bounds = gpui::Bounds {
+            origin: gpui::Point::new(gpui::px(100.), gpui::px(100.)),
+            size: gpui::Size::new(gpui::px(640.), gpui::px(480.)),
+        };
+        let opened = cx
+            .open_window(
+                gpui::WindowOptions {
+                    window_bounds: Some(gpui::WindowBounds::Windowed(bounds)),
+                    ..Default::default()
+                },
+                |_, cx| cx.new(|_| Empty),
+            )
+            .map_err(|failure| format!("open window: {failure}"))
+            .and_then(|opened| {
+                opened
+                    .update(cx, |_, gpui_window, _| {
+                        windows::parent_window(gpui_window).map(|parent| parent.window() as usize)
+                    })
+                    .map_err(|failure| format!("window update: {failure}"))
+                    .and_then(|window| window)
+            });
+        let window = match opened {
+            Ok(window) => window,
+            Err(failure) => {
+                *error.borrow_mut() = Some(failure);
+                return cx.quit();
+            }
+        };
+        let (sender, answers) = std::sync::mpsc::channel::<Result<(), String>>();
+        std::thread::spawn(move || {
+            let checked = (|| {
+                let folder =
+                    tempfile::tempdir().map_err(|failure| format!("temp dir: {failure}"))?;
+                let answering = std::thread::spawn(move || answer_panel(window, IDCANCEL.0));
+                let chosen =
+                    panels::choose_folder(window as *mut std::ffi::c_void, "soksak 폴더 test");
+                let title = answering
+                    .join()
+                    .map_err(|_| "the folder answer ended with a panic".to_string())??;
+                if chosen?.is_some() {
+                    return Err("the cancelled folder panel answered a path".to_string());
+                }
+                if title != "soksak 폴더 test" {
+                    return Err(format!("the folder panel is titled {title:?}"));
+                }
+                let answering = std::thread::spawn(move || answer_panel(window, IDOK.0));
+                let chosen = panels::save_file(
+                    window as *mut std::ffi::c_void,
+                    "chosen.txt",
+                    Some(folder.path().to_path_buf()),
+                );
+                answering
+                    .join()
+                    .map_err(|_| "the save answer ended with a panic".to_string())??;
+                // The dialog answers the long form of the folder, which the temporary folder may name in its short form.
+                let place = |path: &std::path::Path| std::fs::canonicalize(path).ok();
+                match chosen? {
+                    Some(path)
+                        if path.file_name() == Some("chosen.txt".as_ref())
+                            && path.parent().and_then(place).is_some()
+                            && path.parent().and_then(place) == place(folder.path()) =>
+                    {
+                        Ok(())
+                    }
+                    other => Err(format!(
+                        "the save panel answered {other:?}, not chosen.txt in {:?}",
+                        folder.path()
+                    )),
+                }
+            })();
+            // default: a receiver that ended keeps no answer, because the test already ended.
+            let _ = sender.send(checked);
+        });
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |cx| {
+            let started = std::time::Instant::now();
+            // The main thread runs the message loop of GPUI while it waits, so it polls the answer of the test thread.
+            let answer = loop {
+                match answers.try_recv() {
+                    Ok(answer) => break answer,
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        break Err("the panel thread ended without an answer".to_string());
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                }
+                if started.elapsed() > LIMIT * 3 {
+                    break Err(format!("the panels did not answer within {:?}", LIMIT * 3));
+                }
+                executor.timer(std::time::Duration::from_millis(50)).await;
+            };
+            *error.borrow_mut() = answer.err();
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
+    });
+    match error.borrow_mut().take() {
+        Some(failure) => Err(failure),
+        None => Ok(()),
+    }
+}
+
 fn main() {
     #[cfg(windows)]
     main_thread::run(&[
+        (
+            "the_panels_of_the_window_return_the_chosen_path_or_none",
+            the_panels_of_the_window_return_the_chosen_path_or_none,
+        ),
         (
             "the_menu_bar_of_the_window_runs_the_items_of_the_host",
             the_menu_bar_of_the_window_runs_the_items_of_the_host,
