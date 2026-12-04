@@ -28,6 +28,9 @@ use super::{
 mod application_appearance;
 #[path = "bundle_location.rs"]
 mod bundle_location;
+#[cfg(test)]
+#[path = "bundle_location_test.rs"]
+mod bundle_location_test;
 #[path = "callback_handlers.rs"]
 mod callback_handlers;
 #[cfg(test)]
@@ -45,8 +48,14 @@ mod child_process_test;
 mod clipboard;
 #[path = "connection_activity.rs"]
 mod connection_activity;
+#[cfg(test)]
+#[path = "connection_activity_test.rs"]
+mod connection_activity_test;
 #[path = "diagnostic_reports.rs"]
 mod diagnostic_reports;
+#[cfg(test)]
+#[path = "diagnostic_reports_test.rs"]
+mod diagnostic_reports_test;
 #[path = "display.rs"]
 mod display;
 #[path = "dock.rs"]
@@ -123,6 +132,9 @@ mod process_exit;
 mod process_footprint;
 #[path = "processor_time.rs"]
 mod processor_time;
+#[cfg(test)]
+#[path = "processor_time_test.rs"]
+mod processor_time_test;
 #[path = "secret.rs"]
 mod secret;
 #[cfg(test)]
