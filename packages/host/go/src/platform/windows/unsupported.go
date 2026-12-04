@@ -117,23 +117,14 @@ func (implementation) SecretGet(string, string) ([]byte, bool, error) {
 func (implementation) SecretDelete(string, string) error {
 	return unsupported("secret store")
 }
-func (implementation) ConfigureMainWindow(platform.Window, bool) error {
-	return unsupported("main window configuration")
-}
 func (implementation) RevealAfterLoad(platform.Window) error {
 	return unsupported("window reveal")
 }
 func (implementation) PlaceNewWindow(platform.Window) error {
 	return unsupported("new window placement")
 }
-func (implementation) SetMainWebview(platform.Window) error {
-	return unsupported("main webview identity")
-}
 func (implementation) FileDrop(unsafe.Pointer, func(string)) error {
 	return unsupported("file drop")
-}
-func (implementation) MainWebview(platform.Window) (unsafe.Pointer, error) {
-	return nil, unsupported("main webview identity")
 }
 func (implementation) SampleThreads(string) error {
 	return unsupported("thread sampling")

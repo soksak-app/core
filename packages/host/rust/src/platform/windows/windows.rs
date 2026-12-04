@@ -105,7 +105,7 @@ impl Platform for Windows {
         unsupported::window_color_space(window)
     }
     fn set_main_webview(&self, window: Handle, main: Handle) -> Result<(), String> {
-        unsupported::set_main_webview(window, main)
+        webview::set_main(window, main)
     }
     fn reveal_after_load(&self, window: Handle) -> Result<(), String> {
         unsupported::reveal_after_load(window)

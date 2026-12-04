@@ -27,9 +27,6 @@ pub fn place_new_window(_window: Handle) -> Result<(), String> {
 pub fn reveal_after_load(_window: Handle) -> Result<(), String> {
     missing("window reveal")
 }
-pub fn set_main_webview(_window: Handle, _main: Handle) -> Result<(), String> {
-    missing("main webview identity")
-}
 pub fn set_main_appearance(_view: &PlatformWebview, _dark: bool) -> Result<(), String> {
     missing("main webview appearance")
 }
