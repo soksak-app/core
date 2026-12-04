@@ -48,6 +48,25 @@ GdkWindow *sp_window_parent(GdkWindow *window);
 // g_list_free.
 GList *sp_window_children(GdkWindow *window);
 
+// The frame clock that paints the GdkWindow of the realized widget: the frame clock of the top-level window of that GdkWindow. GDK
+// gives each top-level GdkWindow a frame clock that paints it and its child windows, and makes a window whose parent is a foreign
+// window a top-level window of its own, so the clock of a widget in a GtkWindow around a foreign GdkWindow is the clock of its own
+// window. GDK freezes the frame clock of a top-level window while it is not mapped, so the function returns NULL for a top-level
+// window that is not viewable, as for a widget that is not realized.
+GdkFrameClock *sp_widget_frame_clock(GtkWidget *widget);
+
+// The frame clock that paints the content of window (sp_widget_frame_clock): the frame clock of its GdkWindow, or for a GtkWindow
+// around a foreign GdkWindow, which GDK gives no frame clock, the frame clock of its main web view, the one that the reveal waits
+// for. NULL as sp_widget_frame_clock gives it, or for a foreign window without a registered main web view.
+GdkFrameClock *sp_window_frame_clock(GtkWindow *window);
+
+// The GdkWindows that paint window, each by its own frame clock: the GdkWindow of window, or for a GtkWindow around a foreign
+// GdkWindow the viewable windows that GTK created in it (sp_window_children). GDK freezes the frame clock of a top-level window
+// while it is not mapped, so a window that is not viewable, such as the GdkWindow that the GtkWindow made for itself before the
+// foreign window replaced it, paints no frame. An empty list for a window that is not realized. The caller frees the list with
+// g_list_free.
+GList *sp_window_painted(GtkWindow *window);
+
 // The origin of the screen coordinates in the coordinates of the root window of display, in the pixels of GDK: the top left of
 // the primary monitor of GDK, which is the RandR monitor that the X server marks primary, or the first monitor when the X server
 // marks none (docs/spec/exposure.md, docs/spec/hosts.md#linux-state). A point of the screen coordinates is the point of the root

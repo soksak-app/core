@@ -1062,6 +1062,32 @@ GList *sp_window_children(GdkWindow *window) {
     return g_list_reverse(children);
 }
 
+GdkFrameClock *sp_widget_frame_clock(GtkWidget *widget) {
+    if (!gtk_widget_get_realized(widget)) return NULL;
+    GdkWindow *top = gdk_window_get_toplevel(gtk_widget_get_window(widget));
+    return gdk_window_is_viewable(top) ? gdk_window_get_frame_clock(top) : NULL;
+}
+
+GdkFrameClock *sp_window_frame_clock(GtkWindow *window) {
+    GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
+    if (native == NULL || gdk_window_get_window_type(native) != GDK_WINDOW_FOREIGN)
+        return sp_widget_frame_clock(GTK_WIDGET(window));
+    GtkWidget *main = sp_window_main_webview(window);
+    return main != NULL ? sp_widget_frame_clock(main) : NULL;
+}
+
+GList *sp_window_painted(GtkWindow *window) {
+    GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
+    if (native == NULL) return NULL;
+    if (gdk_window_get_window_type(native) != GDK_WINDOW_FOREIGN) return g_list_prepend(NULL, native);
+    GList *children = sp_window_children(native), *painted = NULL;
+    for (GList *item = children; item != NULL; item = item->next) {
+        if (gdk_window_is_viewable(item->data)) painted = g_list_prepend(painted, item->data);
+    }
+    g_list_free(children);
+    return g_list_reverse(painted);
+}
+
 // Sets *x and *y to the top left of the realized widget in the coordinates of the X window of its toplevel window, as
 // gtk_widget_translate_coordinates gives them: the allocation of a widget without a window of its own lies in the window of its
 // parent, and each window lies at its position in the window that GTK created it in (sp_window_parent). GDK treats a window whose

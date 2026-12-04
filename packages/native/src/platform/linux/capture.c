@@ -17,6 +17,7 @@
 #include "observe_glib.h"
 #include "stall_watch.h"
 #include "ui_queue.h"
+#include "window_facts_linux.h"
 #include "window_order.h"
 #include "window_reveal.h"
 
@@ -231,29 +232,34 @@ static void unmapped(GtkWidget *window, gpointer data) {
     finishStep(request);
 }
 
-// Makes GTK draw every window of the still in its next frame and finishes once the frame clock of each one ended that frame.
+// Makes GTK draw every window of the still in its next frame and finishes once each frame clock that paints them ended that frame.
+// A GtkWindow around a foreign GdkWindow paints by the frame clocks of the windows that GTK created in it (sp_window_painted).
 static void drawStep(stillRequest *request) {
     sp_stall_mark_capture_work();
     for (guint at = 0; at < request->windows->len; at++) {
         GtkWidget *window = g_ptr_array_index(request->windows, at);
         gulong unmap = g_signal_connect(window, "unmap", G_CALLBACK(unmapped), request);
         g_array_append_val(request->unmapHandlers, unmap);
-        GdkWindow *native = gtk_widget_get_window(window);
-        if (!gtk_widget_get_mapped(window) || native == NULL) {
+        GList *drawn = gtk_widget_get_mapped(window) ? sp_window_painted(GTK_WINDOW(window)) : NULL;
+        if (drawn == NULL) {
             captureFailure(&request->failure, "window %u is not on screen", g_array_index(request->numbers, uint32_t, at));
             finishStep(request);
             return;
         }
-        GdkFrameClock *clock = gdk_window_get_frame_clock(native);
-        bool known = false;
-        for (guint other = 0; other < request->clocks->len; other++) known = known || g_ptr_array_index(request->clocks, other) == clock;
-        gdk_window_invalidate_rect(native, NULL, TRUE);
-        if (known) continue;
-        g_ptr_array_add(request->clocks, g_object_ref(clock));
-        gulong handler = g_signal_connect(clock, "after-paint", G_CALLBACK(painted), request);
-        g_array_append_val(request->clockHandlers, handler);
-        request->pendingPaints++;
-        gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_PAINT);
+        for (GList *item = drawn; item != NULL; item = item->next) {
+            GdkFrameClock *clock = gdk_window_get_frame_clock(item->data);
+            bool known = false;
+            for (guint other = 0; other < request->clocks->len; other++)
+                known = known || g_ptr_array_index(request->clocks, other) == clock;
+            gdk_window_invalidate_rect(item->data, NULL, TRUE);
+            if (known) continue;
+            g_ptr_array_add(request->clocks, g_object_ref(clock));
+            gulong handler = g_signal_connect(clock, "after-paint", G_CALLBACK(painted), request);
+            g_array_append_val(request->clockHandlers, handler);
+            request->pendingPaints++;
+            gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_PAINT);
+        }
+        g_list_free(drawn);
     }
 }
 
@@ -843,7 +849,6 @@ static void settleStill(recording *r, guint index, int outcome, const char *erro
     g_cond_broadcast(&recordingChanged);
     g_mutex_unlock(&recordingLock);
     if (error != NULL) emitLifecycle(r, "still-failed", SP_EVENT_WARN, index, error);
-    else if (index == 0) emitLifecycle(r, "first-still", SP_EVENT_DEBUG, 0, NULL);
 }
 
 static void setStage(recording *r, guint index, int stage, uint64_t time) {
@@ -1480,7 +1485,6 @@ static int finishRecording(recording *r) {
     char *reason = failed ? g_strdup(recordingError->str) : NULL;
     g_mutex_unlock(&recordingLock);
     // A recording with an error ends at warn: a failure that is not a lost still was stored as an error where it happened.
-    emitLifecycle(r, "end", failed ? SP_EVENT_WARN : SP_EVENT_DEBUG, -1, reason);
     g_free(reason);
     g_mutex_lock(&recordingLock);
     if (current == r) current = NULL;
@@ -1769,7 +1773,6 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
     r->session = g_strdup_printf("capture-%" G_GUINT64_FORMAT, ++sessionSequence);
     current = r;
     g_mutex_unlock(&recordingLock);
-    emitLifecycle(r, "start", SP_EVENT_DEBUG, -1, NULL);
     onMain(attachStep, r);
 
     // The plan starts at the request of still 0; the thread of the plan requests stills 1 and later at their planned times whether
@@ -1836,7 +1839,6 @@ int sp_capture_stop(double after, uint64_t token) {
     }
     g_mutex_unlock(&recordingLock);
     char *stopReason = after > 0 ? g_strdup_printf("after %.3f ms", after) : NULL;
-    emitLifecycle(r, "stop", SP_EVENT_DEBUG, -1, stopReason);
     g_free(stopReason);
     if (after > 0) {
         // Waits until a still requested at or after after completed, the plan ended without one, or the recording ended.
