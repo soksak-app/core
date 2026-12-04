@@ -674,9 +674,10 @@ void sp_surface_region_removing(GtkWidget *surface, GtkWidget *region) {
     GtkWidget *top = gtk_widget_get_toplevel(surface);
     // silent: a region that does not hold the keyboard of a window moves no keyboard when it leaves.
     if (!GTK_IS_WINDOW(top) || gtk_window_get_focus(GTK_WINDOW(top)) != region) return;
-    // The keyboard of a region that closes goes on inside its surface: to another shown region or to the page of the surface.
+    // The keyboard of a region that closes goes on inside its surface, to another shown region or to the page of the surface, after
+    // the release of an open left press.
     gtk_window_set_focus(GTK_WINDOW(top), NULL);
-    sp_surface_give_keyboard(surface, false);
+    sp_window_focus_surface_after_close(surface);
 }
 
 // The GdkWindow of the native plane stands above that of the view of its host: GDK puts a window on top of its siblings when it

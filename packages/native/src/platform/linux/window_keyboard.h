@@ -28,6 +28,13 @@ void sp_window_focus_surface(GtkWidget *surface, bool awaitsRegion);
 // sp_window_focus_workbench describes. A region that closed by the time the move runs leaves the keyboard to its surface host.
 void sp_window_focus_region(GtkWidget *region);
 
+// A view, a document region or an image region of the surface host surface held the keyboard of its window and closed or hid, and
+// GTK left the window without a focus widget: the keyboard goes on inside the surface (sp_surface_give_keyboard of
+// webview_geometry.h), as a move of the keyboard that sp_window_focus_workbench describes, which waits for the release of an open
+// left press (docs/spec/native-surfaces.md#keyboard-of-a-surface). The move is no call of a host, so it changes no last move, and a
+// move that waited gives the keyboard only when the moves before it at the release left the window without a focus widget.
+void sp_window_focus_surface_after_close(GtkWidget *surface);
+
 // The surface host surface closes: a last move to it becomes a move to the workbench, and a keyboard inside it goes to the
 // workbench now, unless a move waits for the release of a press. Call it before the host leaves its window.
 void sp_window_surface_closing(GtkWidget *surface);

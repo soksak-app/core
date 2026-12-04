@@ -34,11 +34,13 @@ typedef struct {
 } keyPiece;
 
 // One move of the keyboard of a window: to an image region and its surface host, to a surface host, which the move holds, or to
-// the workbench when surface is NULL.
+// the workbench when surface is NULL. A move without focus runs only while the window has no focus widget, as the move after the
+// close of a widget of a surface that held the keyboard (sp_window_focus_surface_after_close).
 typedef struct {
     GtkWidget *surface;
     bool awaitsRegion;
     GtkWidget *region;
+    bool withoutFocus;
 } keyboardMove;
 
 // The keyboard state of one window: its key wait, the last move of its keyboard, which the end of a modal runs, and the moves that
@@ -420,6 +422,8 @@ static bool leftPressOpen(GtkWindow *window) { return (sp_input_person_buttons()
 // Gives the keyboard of window to the target of move now. A surface that left the window, as one that closed while its move
 // waited, leaves the keyboard to the workbench.
 static void runMoveNow(GtkWindow *window, const keyboardMove *move) {
+    // silent: a move that ran before this one at the release placed the keyboard, which this move then leaves where it is.
+    if (move->withoutFocus && gtk_window_get_focus(window)) return;
     // A region that closed while its move waited leaves the keyboard to its surface.
     if (move->region && sp_region_is(move->region) && gtk_widget_get_toplevel(move->region) == GTK_WIDGET(window))
         sp_surface_give_region_keyboard(move->region);
@@ -436,7 +440,9 @@ static void runKeyboardMove(GtkWindow *window, const keyboardMove *move) {
     windowKeyboard *keyboard = keyboardOf(window, true);
     if (leftPressOpen(window)) {
         sp_window_input_watch();
-        g_queue_push_tail(&keyboard->waitingMoves, newMove(move->surface, move->awaitsRegion, move->region));
+        keyboardMove *waiting = newMove(move->surface, move->awaitsRegion, move->region);
+        waiting->withoutFocus = move->withoutFocus;
+        g_queue_push_tail(&keyboard->waitingMoves, waiting);
         return;
     }
     runMoveNow(window, move);
@@ -476,6 +482,14 @@ void sp_window_focus_surface(GtkWidget *surface, bool awaitsRegion) {
         return;
     }
     moveKeyboard(GTK_WINDOW(top), surface, awaitsRegion, NULL);
+}
+
+void sp_window_focus_surface_after_close(GtkWidget *surface) {
+    GtkWidget *top = gtk_widget_get_toplevel(surface);
+    // silent: a surface outside a window holds no keyboard of a window.
+    if (!GTK_IS_WINDOW(top)) return;
+    const keyboardMove move = {surface, false, NULL, true};
+    runKeyboardMove(GTK_WINDOW(top), &move);
 }
 
 void sp_window_focus_region(GtkWidget *region) {

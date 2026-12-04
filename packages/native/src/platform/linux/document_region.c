@@ -20,6 +20,7 @@
 #include "webview_geometry.h"
 #include "webview_input.h"
 #include "webview_paint.h"
+#include "window_keyboard.h"
 
 // The script world of the host in a document.
 const char *const sp_document_world = "soksak-document";
@@ -828,8 +829,9 @@ void sp_document_close(void *document) {
         // its record; its destroy ends the document (documentDestroyed).
         gtk_widget_destroy(view);
     }
-    // The keyboard of a document that closes goes on inside its surface, which stays open, as that of an image region that closes.
-    if (holdsKeyboard) sp_surface_give_keyboard(surface, false);
+    // The keyboard of a document that closes goes on inside its surface, which stays open, as that of an image region that closes,
+    // after the release of an open left press.
+    if (holdsKeyboard) sp_window_focus_surface_after_close(surface);
 }
 
 void sp_document_region_free(gpointer data) {

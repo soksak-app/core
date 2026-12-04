@@ -1,8 +1,8 @@
 // The keyboard of a surface (docs/spec/native-surfaces.md#keyboard-of-a-surface): a surface that declared an image region holds the
 // keyboard itself and keeps up to 256 keys that its page does not see; a surface without a region gives the keyboard to the main web
 // view, whose page its surface module is, and a surface that holds a view gives it to that view; the close of a view that holds the
-// keyboard gives it to its surface; a move waits for the release of an open left press, and a surface that closed while its
-// move waited leaves the keyboard to the workbench; a surface that closes with the keyboard gives it to the workbench; the close of a
+// keyboard gives it to its surface, at the release of an open left press; a move waits for the release of an open left press, and a
+// surface that closed while its move waited leaves the keyboard to the workbench; a surface that closes with the keyboard gives it to the workbench; the close of a
 // surface records the keys that it kept as dropped.
 #include "document_view.h"
 #include "host_api_document.h"
@@ -168,6 +168,21 @@ int main(int argc, char **argv) {
     check(focusOf(page) == view, "the view that will close holds the keyboard", NULL);
     main_sp_document_close(view);
     check(focusOf(page) == main, "the close of a view that holds the keyboard gives the keyboard to its surface", NULL);
+
+    // The close of a view that holds the keyboard during an open left press moves the keyboard to its surface at the release, as
+    // each move of the keyboard waits for it. The press on the page gives the page the keyboard, so the view takes it during the
+    // press as a click of a person gives it: GTK moves the focus of the window to the widget.
+    void *pressedView = documentCreate(viewed, store, store, "probe", "label", "", false, 0);
+    check(pressedView != NULL, "the view that closes during a press is created", main_sp_document_last_error());
+    main_sp_document_place(pressedView, 0, 0, 0, 0, true);
+    press(page, 1);
+    gtk_widget_grab_focus(pressedView);
+    check(focusOf(page) == pressedView, "the view takes the keyboard during the press", NULL);
+    main_sp_document_close(pressedView);
+    check(focusOf(page) == NULL, "the close of a view that holds the keyboard during a press leaves the move to the release", NULL);
+    press(page, 3);
+    check(focusOf(page) == main, "the release gives the keyboard of the closed view to its surface", NULL);
+    main_sp_window_keys_decided(window);
     sp_document_store_close(store, storeClosed, NULL);
     eventWait("the data store of the view ends", stored, storeEnd);
     check(strcmp(storeEnd, "closed") == 0, "the data store of the view ends after the view closes", storeEnd);

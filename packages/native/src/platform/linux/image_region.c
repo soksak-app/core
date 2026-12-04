@@ -657,11 +657,11 @@ static void applyPlace(imageRegion *region) {
     bool shows = region->wanted && region->width >= 1 && region->height >= 1;
     if (!shows) {
         // GTK unsets the focus of a window whose focus widget hides, and the keyboard then goes on inside the surface, to another
-        // shown region or to the page, by the rule of sp_surface_give_keyboard.
+        // shown region or to the page, by the rule of sp_surface_give_keyboard, after the release of an open left press.
         GtkWidget *top = gtk_widget_get_toplevel(region->widget);
         bool held = GTK_IS_WINDOW(top) && gtk_window_get_focus(GTK_WINDOW(top)) == region->widget;
         gtk_widget_hide(region->widget);
-        if (held) sp_surface_give_keyboard(region->surface, false);
+        if (held) sp_window_focus_surface_after_close(region->surface);
         return;
     }
     // The region takes its allocation at once, so that its raster and a frame of that raster hold before the next layout of the
