@@ -113,12 +113,13 @@ test("the mygo application stages its view root, not a main page", { timeout: 10
     // Linker flags have their own exact assertions; keep the existing tag, source and bundle-path assertions independent of argument position.
     return commands.map((command) => command.replace(/(?:^|\s)-ldflags "[^"]*"/, ''));
   };
-  const build = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "build-mygo"], { cwd: workspace, encoding: "utf8" });
+  // The mygo application bundle is built on macOS, so `SYSTEM=Darwin` selects the Go flags of macOS on every system that runs the check.
+  const build = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "SYSTEM=Darwin", "build-mygo"], { cwd: workspace, encoding: "utf8" });
   const debug = builds(build);
   assert.match(debug[0], /go build -C apps\/mygo -tags "diagnostics dev" -o \S+\/Contents\/MacOS\/sok-mygo \.\/src$/, debug[0]);
   assert.match(debug[1], /go build -C packages\/sok\/go\s+-tags "diagnostics dev mygo" -o \S+\/Contents\/MacOS\/sok \.\/src\/cmd\/sok$/, debug[1]);
   for (const diagnostics of ["", "1"]) {
-    const release = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", `DIAGNOSTIC_RELEASE=${diagnostics}`, "build-mygo-release"], { cwd: workspace, encoding: "utf8" });
+    const release = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "SYSTEM=Darwin", `DIAGNOSTIC_RELEASE=${diagnostics}`, "build-mygo-release"], { cwd: workspace, encoding: "utf8" });
     const commands = builds(release, true);
     const appTags = diagnostics ? String.raw`-tags diagnostics\s+` : '';
     const cliTags = diagnostics ? 'diagnostics mygo' : 'mygo';

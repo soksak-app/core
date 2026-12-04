@@ -287,11 +287,14 @@ BENCH_RUST_PACKAGE ?= soksak-host-tauriv2
 ifneq ($(origin TEST_TARGET),undefined)
 export TEST_TARGET
 endif
+# The system that runs make, as uname -s names it. The test runners and the Go build flags differ by it; a value on the command
+# line selects the commands of another system, which make -n prints.
+SYSTEM := $(shell uname -s)
 # On Linux the runners of the Rust and Go tests (test-rust-alone, repeat-rust, repeat-go, repeat-go-package and the host runs of
 # scripts/test-hosts.mjs) run under the display session (LINUX_DISPLAY), because a host test that starts GTK, such as the start of
 # a host with its activity observers, opens the X11 display of DISPLAY (docs/spec/hosts.md#linux-state). Other systems run them
 # directly.
-ifeq ($(shell uname -s),Linux)
+ifeq ($(SYSTEM),Linux)
 TEST_DISPLAY = $(LINUX_DISPLAY) env
 endif
 ifneq ($(origin RUST_PROFILE),undefined)
@@ -469,7 +472,7 @@ test-go-linux: build-native
 	@echo "START: Go host library Linux platform tests under Xvfb"
 	@for diagnostic in '' diagnostics; do \
 	  $(LINUX_DISPLAY) env CGO_ENABLED=0 GOOS=linux go test -C packages/host/go $${diagnostic:+-tags $$diagnostic} \
-	    -ldflags "-r $$(dirname "$$(pkg-config --variable=shared_library soksak-linux)")" ./src/platform/linux/ ./tests/platform/linux/ || exit 1; \
+	    -ldflags "$(GO_INTERNAL_LINK)" ./src/platform/linux/ ./tests/platform/linux/ || exit 1; \
 	done
 	@echo "PASS: Go host library Linux platform tests under Xvfb"
 
@@ -574,6 +577,18 @@ comma := ,
 # The system that runs make; a build target writes the application of this system (docs/spec/installation.md#application-forms).
 SYSTEM := $(shell uname -s)
 export PKG_CONFIG_PATH := $(CURDIR)/packages/native/build
+ifeq ($(SYSTEM),Linux)
+# The Go host library of Linux loads the shared library of the pkg-config package soksak-linux by its soname at run time and links
+# no part of it, so a Go command takes no macOS minimum and no library hash. Each Go link, with cgo and without, gives the folder of
+# that shared library as the run path of the executable (docs/spec/hosts.md#linux-state). Before build-native has written the
+# package, pkg-config reports that it is missing and the link takes no run path, which a package that loads no library needs.
+GO_CFLAGS    = -O2 -g
+# The environment of a Go command; the argument adds to CGO_CFLAGS. Cgo links also pass GO_LINK.
+go-env       = CGO_CFLAGS="$(GO_CFLAGS)$(if $(1), $(1))"
+GO_ENV       = $(call go-env)
+GO_LINK      = $(addprefix -r ,$(patsubst %/,%,$(dir $(shell PKG_CONFIG_PATH='$(PKG_CONFIG_PATH)' pkg-config --variable=shared_library soksak-linux))))
+GO_INTERNAL_LINK = $(GO_LINK)
+else
 # go build puts CGO_CFLAGS into the cache key but not the contents of the static libraries that cgo links.
 # Putting the library hash into CGO_CFLAGS recompiles and relinks the cgo packages when a library changes.
 GO_CFLAGS    = -O2 -g -mmacosx-version-min=$(MACOS_MINIMUM)
@@ -583,6 +598,7 @@ GO_ENV       = $(call go-env,-DSOKSAK_DARWIN_LIBRARY=$$(shasum -a 256 packages/n
 GO_LINK      = -extldflags=-mmacosx-version-min=$(MACOS_MINIMUM)
 # The cgo-free Go linker does not read MACOSX_DEPLOYMENT_TARGET.
 GO_INTERNAL_LINK = -macos=$(MACOS_MINIMUM)
+endif
 CARGO_ENV    = MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM)
 
 ifneq ($(SYSTEM),Linux)
