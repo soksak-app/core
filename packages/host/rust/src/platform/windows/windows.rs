@@ -31,6 +31,8 @@ mod application_appearance;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
+#[path = "diagnostic_reports.rs"]
+mod diagnostic_reports;
 #[path = "dock.rs"]
 mod dock;
 #[path = "document.rs"]
@@ -51,6 +53,8 @@ mod mouse_watch_windows;
 mod private_files;
 #[path = "show_windows.rs"]
 mod show_windows;
+#[path = "standard_error.rs"]
+mod standard_error;
 #[path = "termination.rs"]
 mod termination;
 #[path = "ui_thread.rs"]
@@ -882,10 +886,10 @@ impl Platform for Windows {
         unsupported::observe_activity()
     }
     fn replace_standard_error(&self, file: &std::fs::File) -> Result<(), String> {
-        unsupported::replace_standard_error(file)
+        standard_error::replace(file)
     }
     fn install_fatal_handlers(&self) -> Result<(), String> {
-        unsupported::install_fatal_handlers()
+        standard_error::install_fatal_handlers()
     }
     fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
         unsupported::install_dock_menu(new_window)
@@ -925,7 +929,7 @@ impl Platform for Windows {
         unsupported::open_link(url)
     }
     fn diagnostic_reports_directory(&self) -> Result<std::path::PathBuf, String> {
-        unsupported::diagnostic_reports_directory()
+        diagnostic_reports::directory()
     }
     fn watch_buttons(&self, changed: Box<dyn Fn(u64) + Send + Sync>) -> Result<(), String> {
         mouse_watch_windows::watch_buttons(changed)

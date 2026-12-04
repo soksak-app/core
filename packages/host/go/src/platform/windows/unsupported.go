@@ -152,9 +152,6 @@ func (implementation) ClipboardRead(string) (platform.ClipboardValue, error) {
 }
 func (implementation) ClipboardWriteText(string) error { return unsupported("clipboard text write") }
 func (implementation) OpenLink(string) error           { return unsupported("link open") }
-func (implementation) DiagnosticReportsDirectory() (string, error) {
-	return "", unsupported("crash reports")
-}
 func (implementation) StartNotifications(func(string)) error {
 	return unsupported("system notifications")
 }
@@ -196,10 +193,6 @@ func (implementation) CheckDisplay() error { return nil }
 
 func (implementation) ObserveActivity() error {
 	return unsupported("activity observers")
-}
-
-func (implementation) ReplaceStandardError(*os.File) error {
-	return unsupported("standard error replacement")
 }
 
 func (implementation) DockItems() (string, error) {
