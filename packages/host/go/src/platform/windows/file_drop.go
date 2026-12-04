@@ -14,6 +14,7 @@ package windows
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"net/url"
@@ -353,9 +354,7 @@ const (
 	shellItemArrayGetCount      = 7
 	shellItemArrayGetItemAt     = 8
 	shellItemGetDisplayName     = 5
-	shellItemGetAttributes      = 6
 	sigdnDesktopAbsoluteParsing = 0x80028000
-	sfgaoFileSystem             = 0x40000000
 )
 
 var (
@@ -364,10 +363,11 @@ var (
 	procCoTaskMemFree                        = ole32.NewProc("CoTaskMemFree")
 )
 
-// shellItemPaths returns the paths of the file system of the shell items of data, or nil when data offers no shell item or an item that
-// is no item of the file system, as a virtual item of the shell, which no file URL names. The path of an item is its parsing name
-// relative to the desktop, which the shell builds from the names of the folders of the item at any length; the path of the file system of
-// an item (SIGDN_FILESYSPATH) holds at most 260 characters.
+// shellItemPaths returns the paths of the shell items of data, or nil when data holds no shell item. The path of an item is its parsing
+// name relative to the desktop, which the shell builds from the names of the folders of the item at any length; the path of the file
+// system of an item (SIGDN_FILESYSPATH) holds at most 260 characters. An item that is no file of the file system, as a virtual item of the
+// shell, has a parsing name that is no absolute path, which no file URL names, and its drag is refused with an error that names it, as a
+// shell item array without items and a failed read are.
 func shellItemPaths(data uintptr) ([][]uint16, error) {
 	var items uintptr
 	// default: data that holds no shell item offers no path, which leaves the drag without files.
@@ -379,42 +379,45 @@ func shellItemPaths(data uintptr) ([][]uint16, error) {
 	if result := comCall(items, shellItemArrayGetCount, uintptr(unsafe.Pointer(&count))); failedResult(result) {
 		return nil, resultError("IShellItemArray::GetCount", result)
 	}
+	if count == 0 {
+		return nil, errors.New("the dropped shell item array holds no item")
+	}
 	paths := make([][]uint16, 0, count)
 	for index := uint32(0); index < count; index++ {
-		path, filesystem, err := shellItemPath(items, index)
-		if err != nil || !filesystem {
+		path, err := shellItemPath(items, index)
+		if err != nil {
 			return nil, err
 		}
 		paths = append(paths, path)
 	}
-	if len(paths) == 0 {
-		return nil, nil
-	}
 	return paths, nil
 }
 
-// shellItemPath returns the parsing name of the item at index of items, and whether the item is an item of the file system.
-func shellItemPath(items uintptr, index uint32) ([]uint16, bool, error) {
+// shellItemPath returns the parsing name of the item at index of items, which must be an absolute path of the file system.
+func shellItemPath(items uintptr, index uint32) ([]uint16, error) {
 	var item uintptr
 	if result := comCall(items, shellItemArrayGetItemAt, uintptr(index), uintptr(unsafe.Pointer(&item))); failedResult(result) {
-		return nil, false, resultError("IShellItemArray::GetItemAt", result)
+		return nil, resultError("IShellItemArray::GetItemAt", result)
 	}
 	defer comCall(item, slotRelease)
-	var attributes uint32
-	if result := comCall(item, shellItemGetAttributes, sfgaoFileSystem, uintptr(unsafe.Pointer(&attributes))); failedResult(result) {
-		return nil, false, resultError("IShellItem::GetAttributes", result)
-	}
-	if attributes&sfgaoFileSystem == 0 {
-		return nil, false, nil
-	}
 	var name uintptr
 	if result := comCall(item, shellItemGetDisplayName, sigdnDesktopAbsoluteParsing, uintptr(unsafe.Pointer(&name))); failedResult(result) {
-		return nil, false, resultError("IShellItem::GetDisplayName", result)
+		return nil, resultError("IShellItem::GetDisplayName", result)
 	}
 	path := wideAt(name)
 	// default: CoTaskMemFree returns nothing and sets no error.
 	procCoTaskMemFree.Call(name)
-	return path, true, nil
+	if !absoluteWide(path) {
+		return nil, fmt.Errorf("the dropped item %s is no file of the file system", string(utf16.Decode(path)))
+	}
+	return path, nil
+}
+
+// absoluteWide reports whether the UTF-16 path is absolute: a drive letter with a colon and a backslash, or a share (\\server).
+func absoluteWide(path []uint16) bool {
+	drive := len(path) >= 3 && (path[0]|0x20 >= 'a' && path[0]|0x20 <= 'z') && path[1] == ':' && path[2] == '\\'
+	share := len(path) >= 3 && path[0] == '\\' && path[1] == '\\' && path[2] != '?'
+	return drive || share
 }
 
 // wideAt copies the NUL-terminated wide text at address, which is memory of COM and not of Go, without its NUL.

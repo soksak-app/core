@@ -27,7 +27,7 @@ use ::windows::Win32::System::Ole::{
     CF_HDROP, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl,
     OleInitialize, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop,
 };
-use ::windows::Win32::System::SystemServices::{MODIFIERKEYS_FLAGS, SFGAO_FILESYSTEM};
+use ::windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
 use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
 use ::windows::Win32::UI::Shell::{
     DefSubclassProc, DragQueryFileW, HDROP, IShellItemArray, RemoveWindowSubclass,
@@ -247,10 +247,11 @@ fn hdrop_paths(data: &IDataObject) -> Option<Vec<OsString>> {
     (!paths.is_empty()).then_some(paths)
 }
 
-/// The paths of the file system of the shell items of data, or None when data offers no shell item or an item that is no item of the
-/// file system, as a virtual item of the shell, which no file URL names. The path of an item is its parsing name relative to the desktop,
-/// which the shell builds from the names of the folders of the item at any length; the path of the file system of an item
-/// (`SIGDN_FILESYSPATH`) holds at most 260 characters.
+/// The paths of the shell items of data, or None when data holds no shell item. The path of an item is its parsing name relative to the
+/// desktop, which the shell builds from the names of the folders of the item at any length; the path of the file system of an item
+/// (`SIGDN_FILESYSPATH`) holds at most 260 characters. An item that is no file of the file system, as a virtual item of the shell, has a
+/// parsing name that is no absolute path, which no file URL names, and its drag is refused with an error that names it, as a shell item
+/// array without items and a failed read are.
 fn shell_item_paths(data: &IDataObject) -> Result<Option<Vec<OsString>>, String> {
     // default: data that holds no shell item offers no path, which leaves the drag without files.
     let Ok(items) = (unsafe { SHCreateShellItemArrayFromDataObject::<_, IShellItemArray>(data) })
@@ -258,22 +259,26 @@ fn shell_item_paths(data: &IDataObject) -> Result<Option<Vec<OsString>>, String>
         return Ok(None);
     };
     let count = unsafe { items.GetCount() }.map_err(|e| error("IShellItemArray::GetCount", e))?;
+    if count == 0 {
+        return Err("the dropped shell item array holds no item".into());
+    }
     let mut paths = Vec::with_capacity(count as usize);
     for index in 0..count {
         let item = unsafe { items.GetItemAt(index) }
             .map_err(|e| error("IShellItemArray::GetItemAt", e))?;
-        let attributes = unsafe { item.GetAttributes(SFGAO_FILESYSTEM) }
-            .map_err(|e| error("IShellItem::GetAttributes", e))?;
-        if attributes & SFGAO_FILESYSTEM != SFGAO_FILESYSTEM {
-            return Ok(None);
-        }
         let name = unsafe { item.GetDisplayName(SIGDN_DESKTOPABSOLUTEPARSING) }
             .map_err(|e| error("IShellItem::GetDisplayName", e))?;
         let path = OsString::from_wide(unsafe { name.as_wide() });
         unsafe { CoTaskMemFree(Some(name.0 as *const c_void)) };
+        if !std::path::Path::new(&path).is_absolute() {
+            return Err(format!(
+                "the dropped item {} is no file of the file system",
+                path.to_string_lossy()
+            ));
+        }
         paths.push(path);
     }
-    Ok((!paths.is_empty()).then_some(paths))
+    Ok(Some(paths))
 }
 
 /// The file URL of path: a directory ends with a slash, as the drop of the other systems writes it.
