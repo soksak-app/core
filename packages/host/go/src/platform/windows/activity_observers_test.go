@@ -239,7 +239,9 @@ func TestTheForegroundRecordsTheApplicationAndItsWindows(t *testing.T) {
 	var first, second, shell uintptr
 	onUI(t, func() {
 		first, second = shownTestWindow(t), shownTestWindow(t)
-		shell, _, _ = procGetShellWindow.Call()
+		// default: GetShellWindow answers 0 when no shell window exists and sets no error; the test fails on 0 below.
+		found, _, _ := procGetShellWindow.Call()
+		shell = found
 	})
 	if shell == 0 {
 		t.Fatal("no shell window to give the foreground to")

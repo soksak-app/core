@@ -73,13 +73,19 @@ pub fn replace(file: &std::fs::File) -> Result<(), String> {
     }
     // SAFETY: both descriptors are open descriptors of the C runtime.
     let copied = unsafe { _dup2(descriptor, 2) };
-    let error = std::io::Error::last_os_error();
-    // SAFETY: the descriptor whose copy is descriptor 2 is closed once; its close releases only its own handle, and descriptor 2
-    // keeps the copy, so no result of it changes the standard error.
-    unsafe { _close(descriptor) };
+    let copy_error = std::io::Error::last_os_error();
+    // SAFETY: the descriptor whose copy is descriptor 2 is closed once, also after a failed _dup2; its close releases only its own
+    // handle, and descriptor 2 keeps the copy.
+    let closed = unsafe { _close(descriptor) };
+    let close_error = std::io::Error::last_os_error();
     if copied != 0 {
         return Err(format!(
-            "replace standard error of the C runtime: _dup2: {error}"
+            "replace standard error of the C runtime: _dup2: {copy_error}"
+        ));
+    }
+    if closed != 0 {
+        return Err(format!(
+            "replace standard error of the C runtime: _close: {close_error}"
         ));
     }
     Ok(())
@@ -191,15 +197,16 @@ unsafe extern "system" fn fatal_exception(pointers: *const EXCEPTION_POINTERS) -
     // nowhere to report to.
     // SAFETY: the standard handle is read and written without memory of the caller other than the line.
     if let Ok(handle) = unsafe { GetStdHandle(STD_ERROR_HANDLE) } {
-        // silent: the process ends after this filter, so a failed write of its record has no place that could take its error.
-        let _ = unsafe {
+        unsafe {
             windows::Win32::Storage::FileSystem::WriteFile(
                 handle,
                 Some(&line[..length]),
                 None,
                 None,
             )
-        };
+        }
+        // silent: the process ends after this filter, so a failed write of its record has no place that could take its error.
+        .ok();
     }
     match PREVIOUS.get() {
         // SAFETY: the previous filter takes the pointers of the exception as this one does.

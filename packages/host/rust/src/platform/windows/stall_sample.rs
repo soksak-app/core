@@ -7,7 +7,6 @@
 //! while this thread allocates; dbghelp walks each stack (`StackWalk64`) and names its frames.
 
 use std::collections::{BTreeMap, HashMap};
-use std::fmt::Write as _;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -41,8 +40,10 @@ static ANSWERED: AtomicU64 = AtomicU64::new(0);
 /// record, and the answer stays late as for a UI thread that does not run.
 pub fn stall_heartbeat() -> Result<(u64, u64), String> {
     let now = super::events::monotonic_ns()?;
-    // default: a stored answer stays; only the first heartbeat sets the time.
-    let _ = ANSWERED.compare_exchange(0, now, Ordering::SeqCst, Ordering::SeqCst);
+    ANSWERED
+        .compare_exchange(0, now, Ordering::SeqCst, Ordering::SeqCst)
+        // default: a stored answer stays; only the first heartbeat sets the time.
+        .ok();
     if !PENDING.swap(true, Ordering::SeqCst)
         && let Err(error) = super::ui_thread::post_stall_heartbeat()
     {
@@ -181,16 +182,13 @@ fn sample_text(pid: u32, snapshots: &[Vec<ThreadSample>]) -> String {
     );
     for (thread, stacks) in threads {
         let count: usize = stacks.values().sum();
-        // default: writing into a String does not fail.
-        let _ = write!(text, "\nThread {thread}: in {count} snapshots\n");
+        text.push_str(&format!("\nThread {thread}: in {count} snapshots\n"));
         let mut stacks: Vec<_> = stacks.into_iter().collect();
         stacks.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
         for (frames, found) in stacks {
-            // default: writing into a String does not fail.
-            let _ = writeln!(text, "  {found} of {count}:");
+            text.push_str(&format!("  {found} of {count}:\n"));
             for frame in frames {
-                // default: writing into a String does not fail.
-                let _ = writeln!(text, "    {frame}");
+                text.push_str(&format!("    {frame}\n"));
             }
         }
     }
