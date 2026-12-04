@@ -4,17 +4,26 @@ use std::sync::OnceLock;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use ::windows::Win32::Foundation::{POINT, RECT};
+use ::windows::Win32::Graphics::Gdi::ClientToScreen;
 use ::windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
-use ::windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+use ::windows::Win32::System::Threading::GetCurrentProcessId;
+use ::windows::Win32::UI::Input::KeyboardAndMouse::{
+    INPUT, INPUT_0, INPUT_MOUSE, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+    MOUSEEVENTF_MOVE, MOUSEEVENTF_VIRTUALDESK, MOUSEINPUT, SendInput,
+};
 use ::windows::Win32::UI::TextServices::{
     CLSID_TF_InputProcessorProfiles, GUID_TFCAT_TIP_KEYBOARD, ITfInputProcessorProfileMgr,
     TF_INPUTPROCESSORPROFILE, TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE,
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    BringWindowToTop, CW_USEDEFAULT, CreateWindowExW, DestroyWindow, DispatchMessageW, EnumWindows,
-    GWL_EXSTYLE, GetMessageW, GetShellWindow, GetWindowLongPtrW, IsWindowVisible, MSG,
-    RegisterClassExW, SW_MINIMIZE, SW_RESTORE, SendMessageW, SetForegroundWindow, ShowWindowAsync,
-    WINDOW_EX_STYLE, WNDCLASSEXW, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
+    CW_USEDEFAULT, CreateWindowExW, DestroyWindow, DispatchMessageW, EnumWindows, GA_ROOT,
+    GWL_EXSTYLE, GetAncestor, GetClientRect, GetCursorPos, GetMessageW, GetShellWindow,
+    GetSystemMetrics, GetWindowLongPtrW, HWND_NOTOPMOST, HWND_TOPMOST, IsWindowVisible, MSG,
+    RegisterClassExW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+    SW_MINIMIZE, SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW,
+    SetForegroundWindow, SetWindowPos, ShowWindowAsync, WINDOW_EX_STYLE, WNDCLASSEXW,
+    WS_OVERLAPPEDWINDOW, WS_VISIBLE, WindowFromPoint,
 };
 use ::windows::core::{BOOL, PCWSTR};
 use serde_json::Value;
@@ -164,28 +173,135 @@ fn destroy(window: usize) {
     unsafe { DestroyWindow(HWND(window as *mut _)) }.expect("the test window is destroyed");
 }
 
-/// Makes window the foreground window. The system lets the process that holds the foreground input set the foreground, so the UI
-/// thread shares the input state of the foreground thread for the call. Call it on the UI thread.
+/// Makes window the foreground window as a person does, and returns once the observers recorded it as the key window when it is a
+/// window of this process. The system gives the foreground to the window that a person presses, and lets the process that is in
+/// front give it to another window (SetForegroundWindow); it refuses SetForegroundWindow to any other process, such as a test
+/// process that a shell in the background started. So while another process is in front, a window of this process is pressed
+/// through the input of the system, as diagnostics.input.person presses; while this process is in front, it sets the foreground.
+/// Call it on the test thread, so the UI thread handles the press.
 fn bring_to_front(window: usize) {
-    let window = HWND(window as *mut _);
-    let thread = unsafe { GetWindowThreadProcessId(GetForegroundWindow(), None) };
-    let own = unsafe { GetCurrentThreadId() };
-    let attached = thread != 0 && thread != own;
-    if attached {
-        unsafe { AttachThreadInput(own, thread, true) }
-            .ok()
-            .expect("the input of the foreground thread is attached");
+    let native = HWND(window as *mut _);
+    let own = unsafe { GetCurrentProcessId() };
+    let front = unsafe { GetForegroundWindow() };
+    if window_process(front) == own {
+        assert!(
+            unsafe { SetForegroundWindow(native) }.as_bool(),
+            "the system refused the foreground to the window {window:#x} while the window {:#x} of this process is in front",
+            front.0 as usize
+        );
+        return;
     }
-    unsafe { BringWindowToTop(window) }.expect("the window is brought to the top");
-    let set = unsafe { SetForegroundWindow(window) }.as_bool();
-    if attached {
-        unsafe { AttachThreadInput(own, thread, false) }
-            .ok()
-            .expect("the input of the foreground thread is detached");
+    assert_eq!(
+        window_process(native),
+        own,
+        "the window {window:#x} of another process takes the foreground only while this process is in front, and the window {:#x} of process {} is in front",
+        front.0 as usize,
+        window_process(front)
+    );
+    let from = record_count();
+    raise(native, HWND_TOPMOST);
+    let point = window_center(native);
+    let under = unsafe { GetAncestor(WindowFromPoint(point), GA_ROOT) };
+    if under != native {
+        raise(native, HWND_NOTOPMOST);
+        panic!(
+            "the window {:#x} covers the point {point:?} of the window {window:#x}, so a press does not reach it",
+            under.0 as usize
+        );
     }
+    let mut cursor = POINT::default();
+    unsafe { GetCursorPos(&mut cursor) }.expect("the place of the cursor");
+    send_person(true, point);
+    // The cursor goes back where it was, so the press leaves the desktop as it found it.
+    send_person(false, cursor);
+    wait_record(
+        from,
+        "key of the pressed window",
+        window_record("native.window.key", window),
+    );
+    raise(native, HWND_NOTOPMOST);
+}
+
+/// Places window first among the windows of its band: HWND_TOPMOST above every window that is not topmost, so a press reaches it,
+/// and HWND_NOTOPMOST back among them.
+fn raise(window: HWND, band: HWND) {
+    unsafe {
+        SetWindowPos(
+            window,
+            Some(band),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    }
+    .expect("the window was not placed in its band");
+}
+
+/// The centre of the client area of window on the screen.
+fn window_center(window: HWND) -> POINT {
+    let mut client = RECT::default();
+    unsafe { GetClientRect(window, &mut client) }.expect("the client area of the window");
+    let mut point = POINT {
+        x: client.right / 2,
+        y: client.bottom / 2,
+    };
     assert!(
-        set,
-        "the window {window:?} did not become the foreground window"
+        unsafe { ClientToScreen(window, &mut point) }.as_bool(),
+        "the client area of the window {:#x} has no place on the screen",
+        window.0 as usize
+    );
+    point
+}
+
+/// Sends the press or the move of a person at point through the input of the system: a move of the pointer to the point in absolute
+/// coordinates of the virtual desktop and, for a press, the down and the up of the left button there, as diagnostics.input.person
+/// sends them. The person input is a module of the diagnostic builds, and this test runs in every build, so it builds the inputs.
+fn send_person(press: bool, point: POINT) {
+    let (left, top, width, height) = unsafe {
+        (
+            GetSystemMetrics(SM_XVIRTUALSCREEN),
+            GetSystemMetrics(SM_YVIRTUALSCREEN),
+            GetSystemMetrics(SM_CXVIRTUALSCREEN),
+            GetSystemMetrics(SM_CYVIRTUALSCREEN),
+        )
+    };
+    assert!(width > 0 && height > 0, "the virtual desktop has no size");
+    // The system maps the coordinate n to the pixel n * length / 65536, rounded down, so the pixel takes the quotient rounded up.
+    let absolute = |offset: i32, length: i32| {
+        ((i64::from(offset) * 65536 + i64::from(length) - 1) / i64::from(length)).clamp(0, 65535)
+            as i32
+    };
+    let place = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+    let mut flags = vec![place];
+    if press {
+        flags.push(place | MOUSEEVENTF_LEFTDOWN);
+        flags.push(place | MOUSEEVENTF_LEFTUP);
+    }
+    let inputs: Vec<INPUT> = flags
+        .into_iter()
+        .map(|flags| INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 {
+                mi: MOUSEINPUT {
+                    dx: absolute(point.x - left, width),
+                    dy: absolute(point.y - top, height),
+                    mouseData: 0,
+                    dwFlags: flags,
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        })
+        .collect();
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    assert_eq!(
+        sent as usize,
+        inputs.len(),
+        "SendInput inserted {sent} of the {} inputs of the person: {}",
+        inputs.len(),
+        ::windows::core::Error::from_thread()
     );
 }
 
@@ -264,14 +380,14 @@ fn the_foreground_records_the_application_and_its_windows() {
 
     // Another process takes the foreground, so the application resigns active with that process in front.
     let from = record_count();
-    on_ui(move || bring_to_front(first));
+    bring_to_front(first);
     wait_record(
         from,
         "key of the first window",
         window_record("native.window.key", first),
     );
     let from = record_count();
-    on_ui(move || bring_to_front(shell));
+    bring_to_front(shell);
     wait_record(
         from,
         "resign key of the first window",
@@ -285,7 +401,7 @@ fn the_foreground_records_the_application_and_its_windows() {
 
     // A window of the application takes the foreground back: the application activates with the process that was in front.
     let from = record_count();
-    on_ui(move || bring_to_front(second));
+    bring_to_front(second);
     let activated = wait_record(from, "activation", |name, fields| {
         name == "native.app.activated"
             && fields["previous_pid"] == shell_process
@@ -308,7 +424,7 @@ fn the_foreground_records_the_application_and_its_windows() {
 
     // A move between two windows of the application changes the key window and not the active state.
     let from = record_count();
-    on_ui(move || bring_to_front(first));
+    bring_to_front(first);
     wait_record(
         from,
         "resign key of the second window",
@@ -430,11 +546,8 @@ fn the_change_of_the_keyboard_layout_is_recorded() {
     let _serial = serial();
     observe_on_test_thread();
     // TSF reports the profiles of a thread whose window has the focus.
-    let window = on_ui(|| {
-        let window = test_window();
-        bring_to_front(window);
-        window
-    });
+    let window = on_ui(test_window);
+    bring_to_front(window);
     wait_record(
         0,
         "key of the window",
