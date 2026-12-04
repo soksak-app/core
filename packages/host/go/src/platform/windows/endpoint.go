@@ -2,7 +2,8 @@
 
 package windows
 
-// The named pipe of the local endpoint and the process entries of the process table of Windows (docs/spec/endpoint.md#transport).
+// The named pipe of the local endpoint, the process entries of the process table of Windows and the wait for the end of a service
+// process (docs/spec/endpoint.md#transport).
 //
 // The standard library has no named pipe listener, so the listener is the one of go-winio, which creates the first instance of the
 // name with FILE_CREATE, the disposition that fails when the name exists, and every instance with PIPE_REJECT_REMOTE_CLIENTS.
@@ -17,6 +18,7 @@ import (
 
 	"github.com/Microsoft/go-winio"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/host/go/src/routine"
 	"golang.org/x/sys/windows"
 )
 
@@ -121,6 +123,61 @@ func processTable() ([]byte, error) {
 			return nil, fmt.Errorf("cannot read the process table: %w", err)
 		}
 		return unsafe.Slice((*byte)(unsafe.Pointer(&buffer[0])), len(buffer)*8), nil
+	}
+}
+
+// WaitServiceProcessEnd waits for the handle of the service process pid, which the system signals when the process ends, or for
+// stop, which sets an event of the same wait. A process that does not exist has ended; OpenProcess answers
+// ERROR_INVALID_PARAMETER for it.
+func (implementation) WaitServiceProcessEnd(pid int, stop <-chan struct{}) (ended bool, err error) {
+	if pid <= 0 || pid > 0xFFFFFFFF {
+		return true, nil
+	}
+	process, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
+	if errors.Is(err, windows.ERROR_INVALID_PARAMETER) {
+		return true, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("cannot wait for service process %d: %w", pid, err)
+	}
+	defer closeWaitHandle(&err, pid, "process", process)
+	wake, err := windows.CreateEvent(nil, 1, 0, nil)
+	if err != nil {
+		return false, fmt.Errorf("cannot wait for service process %d: stop event: %w", pid, err)
+	}
+	defer closeWaitHandle(&err, pid, "stop event", wake)
+	// The event is set before it closes: the wait ends the stop goroutine and waits for it. A set that fails leaves the wait to
+	// the end of the process, and the wait returns that failure with its answer.
+	done, triggered := make(chan struct{}), make(chan error, 1)
+	routine.Go("service-process-wait-stop", func() {
+		select {
+		case <-stop:
+			triggered <- windows.SetEvent(wake)
+		case <-done:
+			triggered <- nil
+		}
+	})
+	event, err := windows.WaitForMultipleObjects([]windows.Handle{process, wake}, false, windows.INFINITE)
+	close(done)
+	triggerErr := <-triggered
+	switch {
+	case err != nil:
+		err = fmt.Errorf("cannot wait for service process %d: %w", pid, err)
+	case event == windows.WAIT_OBJECT_0:
+		ended = true
+	case event != windows.WAIT_OBJECT_0+1:
+		err = fmt.Errorf("cannot wait for service process %d: the wait answered %#x", pid, event)
+	}
+	if triggerErr != nil && err == nil {
+		err = fmt.Errorf("cannot wake the wait for service process %d: %w", pid, triggerErr)
+	}
+	return ended, err
+}
+
+// closeWaitHandle closes a handle of the wait for pid and joins a failure to err.
+func closeWaitHandle(err *error, pid int, name string, handle windows.Handle) {
+	if closeErr := windows.CloseHandle(handle); closeErr != nil {
+		*err = errors.Join(*err, fmt.Errorf("cannot wait for service process %d: close the %s: %w", pid, name, closeErr))
 	}
 }
 

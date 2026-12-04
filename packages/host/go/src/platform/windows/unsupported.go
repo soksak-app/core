@@ -527,10 +527,6 @@ func (implementation) DestroyShape(unsafe.Pointer) {
 	unreachable("native shape destroy")
 }
 
-func (implementation) WaitServiceProcessEnd(int, <-chan struct{}) (bool, error) {
-	return false, unsupported("service process wait")
-}
-
 func (implementation) NewSession(*exec.Cmd) error {
 	return unsupported("new process session")
 }
