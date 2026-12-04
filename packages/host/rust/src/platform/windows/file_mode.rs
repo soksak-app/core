@@ -55,11 +55,24 @@ pub(super) fn program_extension(path: &Path, extensions: Option<&str>) -> bool {
         })
 }
 
-/// The program extensions of the process: PATHEXT, or the default list when it is not set.
-fn program_extensions() -> Option<String> {
-    std::env::var("PATHEXT")
-        .ok()
-        .filter(|value| !value.is_empty())
+/// The program extensions of the process: PATHEXT, or None when it is not set or empty, which leaves the default list.
+fn program_extensions() -> Result<Option<String>, String> {
+    program_extensions_of(std::env::var("PATHEXT"))
+}
+
+/// The program extensions of a read of PATHEXT. A value that is no Unicode text is an error, because no list of extensions can be read
+/// from it and the default list would decide the execute bits of every file in its place.
+pub(super) fn program_extensions_of(
+    read: Result<String, std::env::VarError>,
+) -> Result<Option<String>, String> {
+    match read {
+        Ok(value) => Ok((!value.is_empty()).then_some(value)),
+        Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(std::env::VarError::NotUnicode(value)) => Err(format!(
+            "PATHEXT holds no Unicode text: {}",
+            value.to_string_lossy()
+        )),
+    }
 }
 
 /// The rwx bits of an access mask, with x only where execute counts.
@@ -132,7 +145,7 @@ pub fn file_mode(path: &Path) -> Result<u32, String> {
     let metadata =
         std::fs::metadata(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let execute_counts =
-        metadata.is_dir() || program_extension(path, program_extensions().as_deref());
+        metadata.is_dir() || program_extension(path, program_extensions()?.as_deref());
     with_security(path, |descriptor, owner| {
         let dacl = access_list(descriptor)
             .map_err(|error| format!("{}: access list: {error}", path.display()))?

@@ -85,3 +85,25 @@ fn a_missing_file_has_no_mode() {
     assert!(file_mode(&missing).is_err());
     assert!(set_file_mode(&missing, 0o600).is_err());
 }
+
+// contract: platform.windows.file-mode.program-extensions
+#[test]
+fn a_pathext_that_is_no_unicode_text_is_an_error() {
+    use std::os::windows::ffi::OsStringExt;
+    assert_eq!(
+        program_extensions_of(Ok(".EXE;.CMD".into())),
+        Ok(Some(".EXE;.CMD".to_string()))
+    );
+    assert_eq!(program_extensions_of(Ok(String::new())), Ok(None));
+    assert_eq!(
+        program_extensions_of(Err(std::env::VarError::NotPresent)),
+        Ok(None)
+    );
+    let value = std::ffi::OsString::from_wide(&[0x2E, 0xD800]);
+    let refused = program_extensions_of(Err(std::env::VarError::NotUnicode(value)))
+        .expect_err("a PATHEXT that is no Unicode text was taken");
+    assert!(
+        refused.starts_with("PATHEXT holds no Unicode text"),
+        "{refused}"
+    );
+}
