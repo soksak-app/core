@@ -470,6 +470,11 @@ function collectNativeListeners(registrations) {
   return { settled, remove };
 }
 
+/* The replacement of the params of a tab, which the plane registers: the view call tab.params of a tab view runs it
+   (docs/spec/plugins.md#pluginjson). */
+let tabParamsReplacer = () => { throw new Error("the params of a tab are replaced by the plane, which registered no replacement"); };
+export function onTabParams(replace) { tabParamsReplacer = replace; }
+
 function answerViewCalls(surface, scoped, page, context, closing, registrations) {
   // context.tab holds the tab state only when the plugin declares surface.unload, so a view call reads the same handlers.
   const { tab } = context;
@@ -576,7 +581,8 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
     surface: surface.surfaceId,
     pending,
     // The focus of the view is recorded for its surface (view-focus.js), which validates the value of the call tab.focus.
-    tab: { ...tab, focus: (value) => setViewFocus(surface.surfaceId, value) },
+    tab: { ...tab, focus: (value) => setViewFocus(surface.surfaceId, value),
+      replaceParams: (params) => tabParamsReplacer(surface.surfaceId, params) },
     // Page notices belong to no card, so their source is the plugin (docs/spec/notifications.md#plugin-notices).
     page: { notify: (fields) => reportPageNotice(fields, surface.pluginId), progress: reportProgress, done: reportDone },
     contributions: context.contributions,

@@ -476,3 +476,31 @@ test("openView with serviceStart mounts the service of a plugin, which serves it
   assert.equal(view.observed.tab.title, null, "the refused title reaches no tab");
   await view.close();
 });
+
+// A view of a tab replaces the parameters of its own tab with tab.params {params}, which the test host checks against the surface.params
+// that its fixture tabParams declares, as the workbench checks them; a section and a dialog are refused (docs/spec/plugins.md#pluginjson).
+test("tab.params replaces the params of the tab of the view after the checks of the workbench and is refused outside a tab", { timeout: 5000 }, async () => {
+  const tabParams = { type: "object", properties: { tab: { type: "string" } } };
+  const view = await openView("probe", { start: START, host: fixtures({ tabParams }) });
+  try {
+    assert.equal(await view.bridge.calls.request("tab.params", { params: { tab: "tab-bbbbb1" } }), null);
+    assert.deepEqual(view.observed.tab.params, { tab: "tab-bbbbb1" });
+    await assert.rejects(view.bridge.calls.request("tab.params", { params: { tab: 5 } }), { message: "params do not match probe surface.params" });
+    await assert.rejects(view.bridge.calls.request("tab.params", { params: { other: "x" } }),
+      { message: "params do not match probe surface.params: unknown parameter other" });
+    await assert.rejects(view.bridge.calls.request("tab.params", { tab: "tab-bbbbb1" }), { message: "view call tab.params takes only params" });
+    assert.equal(await view.bridge.calls.request("tab.params", { params: null }), null);
+    assert.equal(view.observed.tab.params, null, "null removes the params");
+    await view.settled();
+  } finally {
+    await view.close();
+  }
+  const section = await openView("probe", { start: { ...START, surface: "spc-aaaaaa/left/probe.tree", section: { name: "probe.tree" } },
+    host: fixtures({ surface: "spc-aaaaaa/left/probe.tree", tabParams }) });
+  try {
+    await assert.rejects(section.bridge.calls.request("tab.params", { params: { tab: "x" } }), { message: "view call tab.params is served to a tab only" });
+    await section.settled();
+  } finally {
+    await section.close();
+  }
+});

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -1307,6 +1308,57 @@ func (s *Shell) addTab(id, plugin string, params json.RawMessage) (string, error
 	return tab.ID, nil
 }
 
+// replaceTabParams replaces the params of the tab id with params, checked as the open of a tab checks them, so core.grid, the stored
+// layout and the matching of core.layout.open and of the tab actions read them; null removes them, and equal params change nothing. The
+// tab keeps its identifier, its view and the session that it shows (docs/spec/plugins.md#pluginjson).
+func (s *Shell) replaceTabParams(id string, params json.RawMessage) error {
+	card := s.cardOfTab(id)
+	if card == "" {
+		return fmt.Errorf("tab %s is not in the layout of window %s", id, s.options.Name)
+	}
+	data, err := s.cardData(card)
+	if err != nil {
+		return err
+	}
+	index := slices.IndexFunc(data.Tabs, func(tab layout.Tab) bool { return tab.ID == id })
+	if index < 0 {
+		return fmt.Errorf("tab %s is not in the layout of window %s", id, s.options.Name)
+	}
+	tab := &data.Tabs[index]
+	known, err := s.knownPlugin(tab.Plugin)
+	if err != nil {
+		return err
+	}
+	checked, err := checkTabParams(known, params)
+	if err != nil {
+		return err
+	}
+	stored, err := jsonValue(tab.Rest["params"])
+	if err != nil {
+		return fmt.Errorf("the params of tab %s: %w", id, err)
+	}
+	wanted, err := jsonValue(checked)
+	if err != nil {
+		return err
+	}
+	if reflect.DeepEqual(stored, wanted) {
+		return nil
+	}
+	if checked == nil {
+		delete(tab.Rest, "params")
+	} else {
+		if tab.Rest == nil {
+			tab.Rest = map[string]json.RawMessage{}
+		}
+		tab.Rest["params"] = checked
+	}
+	if err := s.storeCard(card, data); err != nil {
+		return err
+	}
+	s.settle()
+	return nil
+}
+
 // checkTabParams returns params of a new tab of plugin, nil without params. They match surface.params of the plugin
 // (docs/spec/plugins.md#pluginjson).
 func checkTabParams(plugin *LoadedPlugin, params json.RawMessage) (json.RawMessage, error) {
@@ -1328,6 +1380,17 @@ func checkTabParams(plugin *LoadedPlugin, params json.RawMessage) (json.RawMessa
 	}
 	if !matched {
 		return nil, fmt.Errorf("params do not match %s surface.params", plugin.ID)
+	}
+	// The first member in code point order that the properties of the declaration do not name is refused, as the parameters of a command
+	// are refused (docs/spec/plugins.md#pluginjson).
+	// default: a declaration without properties names no parameter.
+	declared, _ := plugin.Params.(map[string]any)["properties"].(map[string]any)
+	if members, ok := value.(map[string]any); ok {
+		for _, key := range slices.Sorted(maps.Keys(members)) {
+			if _, named := declared[key]; !named {
+				return nil, fmt.Errorf("params do not match %s surface.params: unknown parameter %s", plugin.ID, key)
+			}
+		}
 	}
 	return params, nil
 }

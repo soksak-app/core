@@ -6156,7 +6156,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1106",
-    implementation: [{ file: "packages/workbench/tab-params.js", symbol: "function mismatch(plugin, declaration, params) {" }],
+    implementation: [{ file: "packages/plugin-api/index.js", symbol: "export function tabParamsProblem(plugin, declaration, params) {" }],
     tests: [{ file: "packages/workbench/test/tab-params.test.mjs", id: "params with a member that the declaration does not name do not match it, in a new tab and in a stored tab" }],
     expected: "A tab parameter that the properties of surface.params do not name fails a new tab and opens a stored tab as a placeholder with the reason.",
     levels: ["unit"],
@@ -20916,6 +20916,22 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionOpensOneTabOfTheDeclaringPlugin" },
     ],
     expected: "A plugin declares tabActions, which both workbenches draw on the matching tabs and run from the declaration without a page of the plugin.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1840",
+    implementation: [
+      { file: "packages/workbench/plane.js", symbol: "export function replaceTabParams(tabId, params) {" },
+      { file: "packages/workbench-mygo/src/shell_project.go", symbol: "func (s *Shell) replaceTabParams(id string, params json.RawMessage) error {" },
+      { file: "packages/plugin-api/index.js", symbol: "export function tabParamsProblem(plugin, declaration, params) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/layout-operations.test.mjs", id: "the params that the view of a tab replaces are held by the layout, matched by core.layout.open and checked as an open checks them" },
+      { file: "packages/workbench-mygo/tests/layout_apply_sessions_test.go", id: "TestTheViewOfATabReplacesTheParamsOfItsTab" },
+      { file: "packages/workbench-mygo/tests/card_sidebars_test.go", id: "TestASectionIsRefusedTheParamsOfATab" },
+      { file: "packages/plugin-api/test/testing-host.test.mjs", id: "tab.params replaces the params of the tab of the view after the checks of the workbench and is refused outside a tab" },
+    ],
+    expected: "The view of a tab replaces the params of its tab, which the layout, core.grid and the matching read, in both workbenches and the test host.",
     levels: ["unit"],
   },
   {

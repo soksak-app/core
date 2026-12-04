@@ -2013,6 +2013,28 @@ function checkSchema(where, schema) {
 }
 
 /**
+ * Why the parameters of a tab of plugin, whose surface.params is declaration, do not match it, or null when they match: no declaration,
+ * the schema check, then the first member in code point order that the properties of the declaration do not name, as the parameters of
+ * a command are refused (docs/spec/plugins.md#pluginjson). The workbench and the test host refuse a tab with this text.
+ */
+export function tabParamsProblem(plugin, declaration, params) {
+  if (!declaration) return `plugin ${plugin} declares no tab params`;
+  if (!matchesSchema(declaration, params)) return `params do not match ${plugin} surface.params`;
+  // default: a declaration without properties names no parameter.
+  const declared = declaration.properties ?? {};
+  const unknown = Object.keys(params).sort().find((key) => !Object.hasOwn(declared, key));
+  return unknown === undefined ? null : `params do not match ${plugin} surface.params: unknown parameter ${unknown}`;
+}
+
+/** Checks the parameters of a tab of plugin against declaration and returns a copy, or null for absent parameters. */
+export function checkTabParams(plugin, declaration, params) {
+  if (params === undefined || params === null) return null;
+  const problem = tabParamsProblem(plugin, declaration, params);
+  if (problem) throw new Error(problem);
+  return structuredClone(params);
+}
+
+/**
  * Returns whether the value satisfies the schema. properties checks only the keys that the value has, and an object lacks no key
  * that required names.
  */

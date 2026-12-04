@@ -393,6 +393,17 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
     case "tab.focus":
       tab.focus(params);
       return null;
+    // A view of a tab replaces the parameters of its own tab; the workbench checks them against surface.params and stores them with the
+    // tab, and a section or a dialog has no tab whose parameters it could replace (docs/spec/plugins.md#pluginjson).
+    case "tab.params": {
+      const fields = params !== null && typeof params === "object" && !Array.isArray(params) ? params : null;
+      if (fields === null || !Object.hasOwn(fields, "params") || Object.keys(fields).length !== 1) {
+        throw new TypeError(`view call ${command} takes only params`);
+      }
+      if (surface.includes("/") || typeof tab?.replaceParams !== "function") throw new Error(`view call ${command} is served to a tab only`);
+      await tab.replaceParams(fields.params);
+      return null;
+    }
     case "tab.footer":
       tab.footer(params);
       return null;

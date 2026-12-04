@@ -37,7 +37,7 @@ import { issueId } from "./ids.js";
 import { drawActivity } from "./activity.js";
 import { bind, delegate, mark, run, runOn } from "./commands.js";
 import { fillPicker, pickerAnswer, pickerColumns, pickerGroups, pickerItems } from "./picker-layer.js";
-import { emptySlot, mountSurface, mountedSurface, placePluginPlaceholder, surfaceForTab } from "./surface-modules.js";
+import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceholder, surfaceForTab } from "./surface-modules.js";
 import { onDialogChange } from "./dialogs.js";
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
@@ -2851,6 +2851,24 @@ export function tabInLayout(id) {
   const named = layoutTab(id);
   if (named === null) throw new Error(`tab ${id} is not in the layout of window ${nameOfWindow()}`);
   return { card: named.card.id, tab: named.tab.id, plugin: named.tab.plugin };
+}
+
+/**
+ * The view call tab.params: replaces the params of the tab with params, checked as the open of a tab checks them, so core.grid, the
+ * saved layout and the matching of core.layout.open and of the tab actions read them; null removes them, and equal params change
+ * nothing. The tab keeps its identifier, its view and the session that it shows (docs/spec/plugins.md#pluginjson).
+ */
+onTabParams((tabId, params) => replaceTabParams(tabId, params));
+export function replaceTabParams(tabId, params) {
+  const named = layoutTab(tabId);
+  if (named === null) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
+  const { tab } = named;
+  const wanted = checkTabParams(tab.plugin, plugin(tab.plugin).params, params);
+  // default: a tab stored without params has the params null.
+  if (sameJson(tab.params ?? null, wanted)) return;
+  if (wanted === null) delete tab.params;
+  else tab.params = wanted;
+  settle();
 }
 
 /** core.layout.select: makes the tab active and its card focused; a tab that is already so is left as it is. Returns {card, tab}. */

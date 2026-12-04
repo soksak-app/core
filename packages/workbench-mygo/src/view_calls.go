@@ -820,6 +820,20 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		}
 		s.options.Report(fmt.Sprintf("surface %s %s: %s", call.Surface, fields.Where, fields.Text))
 		done()
+	case "tab.params":
+		// A view of a tab replaces the params of its own tab (docs/spec/plugins.md#pluginjson).
+		var fields map[string]json.RawMessage
+		err := json.Unmarshal(call.Params, &fields)
+		if _, named := fields["params"]; err != nil || len(fields) != 1 || !named {
+			return fmt.Errorf("view call %s takes only params", call.Command)
+		}
+		if strings.Contains(call.Surface, "/") {
+			return fmt.Errorf("view call %s is served to a tab only", call.Command)
+		}
+		if err := s.replaceTabParams(call.Surface, fields["params"]); err != nil {
+			return err
+		}
+		done()
 	case "tab.title", "tab.footer", "tab.directory", "tab.error":
 		value, err := text()
 		if err != nil {

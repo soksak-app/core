@@ -2,7 +2,7 @@
 // release that it pins: answerViewCall of this package receives the options that createTestHost builds, from in-memory parts that the
 // fixtures define, and the host events of the view reach the view through the subscriptions of createViewSubscriptions.
 // The module is not a page module: the page imports no part of it (PAGE_IMPORTS of index.js).
-import { checkProjectData, declarationKey, declarationMap, EXPOSE_KINDS, modulePath, resolveContributions, sameJson } from "./index.js";
+import { checkProjectData, checkTabParams, declarationKey, declarationMap, EXPOSE_KINDS, modulePath, resolveContributions, sameJson } from "./index.js";
 import { coreExposure } from "./exposure-check.js";
 import { checkViewFocus, pluginNativeGate } from "./view-answer.js";
 import { createViewSubscriptions } from "./view-events.js";
@@ -78,6 +78,8 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *     run               true when a run continues at the start of the view (false when none)
  *     shortcuts         the rows of the shortcut table of the window
  *     state             {read(), write(value)}, present only when the plugin declares surface.unload
+ *     tabParams         the surface.params declaration of the plugin, which the view call tab.params is checked against, or absent for a
+ *                       plugin without one
  *     menu              {declared, frame}: whether the plugin declares the surface menu, and the applied frame {x, y} at the start, or null
  *     faults            {route: message}: the route rejects with the message; `command.runtime.log` refuses each batch of the page log with its message, and `command.runtime.data.get` refuses each read of the project data
  *     onDataRead        fn(key, reads, write(value)): runs after each read of a project data key by the view, with the read count of the key;
@@ -98,7 +100,7 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *
  *     options   the options of answerViewCall (view-answer.js of this package)
  *     observed  page: the lists notify, progress and done of the page notices
-     observed  tab: the last title, footer, directory, modified, error and focus, and the lists notify, progress, done and keep
+     observed  tab: the last title, footer, directory, modified, error, focus and params, and the lists notify, progress, done and keep
  *               data: each stored value {key, value}; sidecar: each send {sidecar, id, body, cids}; commands: each run {name, params,
  *               cids, surface}; document: the host calls of the view in order, native calls as {name, payload} and pushes as
  *               {name: "viewEvent", payload: {event, data}}; errors: each report line; links: each opened URL; programs: each run {name, args};
@@ -141,7 +143,7 @@ export function createTestHost(fixtures) {
   // default: a name is declared when the plugin, core, a dependency of the plugin or a plugin that a category setting names declares it.
   const declares = (kind, name) => pluginDeclared.has(declarationKey(kind, name)) || coreDeclared.has(declarationKey(kind, name)) || dependencyDeclared.has(declarationKey(kind, name));
   const observed = {
-    tab: { title: null, footer: null, directory: null, modified: null, error: null, focus: null, notify: [], progress: [], done: [], keep: [] },
+    tab: { title: null, footer: null, directory: null, modified: null, error: null, focus: null, params: null, notify: [], progress: [], done: [], keep: [] },
     page: { notify: [], progress: [], done: [] },
     data: [], sidecar: [], commands: [], document: [], errors: [], links: [], programs: [], dialogs: [], closes: [], failures: [], events: [], contributions: [], timers: [],
   };
@@ -382,6 +384,8 @@ export function createTestHost(fixtures) {
     done: (id, kind, title) => { observed.tab.done.push({ id, kind, title }); },
     keep: (reason, on) => { observed.tab.keep.push({ reason, on }); },
     focus: (value) => { observed.tab.focus = checkViewFocus(value); },
+    // The parameters of the tab are checked against the surface.params that the fixture tabParams declares, as the workbench checks them.
+    replaceParams: (params) => { observed.tab.params = checkTabParams(plugin, fixtures.tabParams, params); },
   };
   if (fixtures.state !== undefined) {
     tab.state = {

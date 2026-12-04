@@ -585,3 +585,16 @@ func TestASectionOfAFractionalShareIsDeclaredWhereItIsDrawn(t *testing.T) {
 		}
 	}
 }
+
+// A section has no tab whose params its view could replace (docs/spec/plugins.md#pluginjson).
+// contract: tab-params.replaces-the-params-of-the-tab
+func TestASectionIsRefusedTheParamsOfATab(t *testing.T) {
+	f, stored := surfaceShellOf(t, sidebarsInstalled)
+	left := f.sectionOf("left", "fieldprobe.bookmarks").SurfaceID
+	f.shell.Event("view-call", []any{map[string]any{"surface": left, "plugin": "fieldprobe", "generation": 1, "id": 5, "command": "tab.params", "params": map[string]any{"params": nil}}})
+	f.settle()
+	reply := viewReply(t, stored, left, "tab.params")
+	if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != "view call tab.params is served to a tab only" {
+		t.Fatalf("tab.params of the section %s answered %v", left, reply)
+	}
+}
