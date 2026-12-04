@@ -20798,6 +20798,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1813",
+    implementation: [{ file: "packages/workbench/index.html", symbol: "/* The shell of the page is mounted after the start error handler is installed, so an error of the mount is recorded. */" }],
+    tests: [{ file: "packages/workbench/test/page-start-errors.test.mjs", id: "the first module of the start document installs the handler" }],
+    expected: "The start error handler is the first import of the start document, before the shell mount.",
+    levels: ["unit"],
+  },
+  {
     id: "F1812",
     implementation: [{ file: "packages/window-check/platform/darwin/processes.mjs", symbol: "if (fields.peakFootprintBytes) row.peakFootprintBytes = Number(figures.getBigUint64(RUSAGE.peakFootprint, true));" }],
     tests: [{ file: "packages/window-check/test/platform/darwin/system/process-footprint.test.mjs", id: "the physical footprint and its lifetime peak of a process grow by the memory that it touched" }],

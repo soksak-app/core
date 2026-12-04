@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1813: The start document mounts the shell after the start error handler, and the first-import test counts a bare import.
 - F1812: The footprint test reads one process before and after it touches 64 MiB, and compares the lifetime peak after the touch with the footprint before it.
 - F1811: Every visible object that the code pass of F1789 found outside the component set is drawn by a component, and the window batch passed on the three hosts.
 - F1811-3: The body of the web workbench page holds scripts only: `shell` of `components-shell.js` creates the background, the project home, the chrome bar, the work area with the plane, its rail, drop preview, picker and focus mark, and the status bars, and `make check-components` reports any other element of the body.

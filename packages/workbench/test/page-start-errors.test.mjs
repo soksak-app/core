@@ -60,7 +60,8 @@ test("nothing is written after the page has drawn its first screen", async (t) =
 
 test("the first module of the start document installs the handler", () => {
   const html = pageMarkup();
-  const imports = [...html.matchAll(/^import [^\n]*from "([^"]+)"/gm)].map((match) => match[1]);
+  // A bare import, which takes no binding, is a module of the start as well.
+  const imports = [...html.matchAll(/^import (?:[^\n]*from )?"([^"]+)"/gm)].map((match) => match[1]);
   assert.equal(imports[0], "./page-start-errors-install.js");
 });
 

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1813: start document는 start error handler 뒤에 shell을 mount하고, 첫 import test는 bare import도 센다.
 - F1812: footprint test는 한 process를 64 MiB를 만지기 전과 후에 읽고, touch 뒤의 lifetime peak를 touch 전의 footprint와 비교한다.
 - F1811: F1789의 code 점검이 component set 밖에서 찾은 visible object를 모두 component가 그리고, window batch가 세 host에서 통과했다.
 - F1811-3: web workbench page의 body는 script만 가진다. `components-shell.js`의 `shell`이 background, project home, chrome bar, plane과 그 rail, drop preview, picker, focus mark를 가진 work area, status bar를 만들고, `make check-components`는 body의 다른 element를 모두 보고한다.
