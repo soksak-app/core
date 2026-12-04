@@ -927,10 +927,15 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
         addMember(builder, "main");
         json_builder_add_boolean_value(builder, webview == sp_window_main_webview(window));
         // A web view is the web view of a document region when it holds the record of an open region (document_region_linux.h).
-        bool document = sp_document_region_of_view(WEBKIT_WEB_VIEW(webview)) != NULL;
+        sp_document_region *region = sp_document_region_of_view(WEBKIT_WEB_VIEW(webview));
+        bool document = region != NULL;
         if (document) documents++;
         addMember(builder, "document");
         json_builder_add_boolean_value(builder, document);
+        // A document web view that the host blurs while a dialog is open draws its blurred image (sp_document_background); no
+        // other web view carries that blur.
+        addMember(builder, "blurred");
+        json_builder_add_boolean_value(builder, document && region->blurred);
         json_builder_end_object(builder);
     }
     json_builder_end_array(builder);
