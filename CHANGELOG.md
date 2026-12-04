@@ -3,6 +3,12 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-04
+- F1798-57: The display session of the Linux window checks starts `gnome-keyring-daemon` with an unlocked keyring of the run and waits until it owns `org.freedesktop.secrets`, so the secret store works in the session; before, the bus activated the daemon without an unlocked default collection.
+- F1798-58: On Linux the shared native library stores each clipboard that it wrote through the clipboard manager before the process ends, so the text stays after the application ends; without a clipboard manager the application log records that the text ends with the process.
+- F1798-59: On Linux the window facts give the position of a web view and a native surface relative to the top-level window, also when their container lies in a foreign top-level window, and fail with the reason when the position cannot be read; before, a failed translation gave (0, 0).
+- F1798-60: On Linux the screens, the window frame, the pointer and the window move use coordinates with the origin at the top left of the primary display.
+
 ## 2026-12-03
 - F1798-20-9: On Linux the shared native library places surface hosts with their window and DOM overlays, their keyboard and shapes in a `GtkOverlay` around the main web view, routes the injected pointer and the hit test of a window as GDK routes the pointer of a person, and the Rust and Go host libraries bind these operations. The shared Rust module gives a shape frame in page coordinates and the macOS module converts it; a shape or a surface host that a library does not create is an error in both languages. The Linux window test of the GPUI framework adapter finds the main web view inside its composition.
 - F1798-20-17: On Linux the shared native library lists the screens with their refresh rates through XRandR, reads the refresh rate and the content size of a window, hit tests, moves, raises and lowers a window, reports its colour space from the ICC profile of its monitor and switches it to full screen through `_NET_WM_STATE`; the Rust and Go host libraries bind these operations, and the Go binding of the window facts passes the error argument of the library. The unsupported test calls the Dock menu, which Linux has no counterpart for.

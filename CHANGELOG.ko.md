@@ -3,6 +3,12 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-04
+- F1798-57: Linux 창 검사의 display session은 run의 unlock된 keyring으로 `gnome-keyring-daemon`을 시작하고 그것이 `org.freedesktop.secrets`를 소유할 때까지 기다리므로, session에서 secret store가 동작한다. 이전에는 bus가 unlock된 default collection 없이 daemon을 활성화했다.
+- F1798-58: Linux에서 공유 native library는 process가 끝나기 전에 자신이 쓴 clipboard를 clipboard manager로 저장하므로, application이 끝난 뒤에도 text가 남는다. clipboard manager가 없으면 application log가 text가 process와 함께 끝난다고 기록한다.
+- F1798-59: Linux의 창 사실은 web view와 native surface의 위치를 top-level window 기준으로 주고, 그 container가 외부 top-level window 안에 있을 때도 그렇다. 위치를 읽지 못하면 이유와 함께 실패한다. 이전에는 실패한 변환이 (0, 0)을 주었다.
+- F1798-60: Linux에서 screen, window frame, pointer, window 이동은 primary display의 왼쪽 위를 원점으로 하는 좌표를 쓴다.
+
 ## 2026-12-03
 - F1798-20-9: Linux에서 공유 native library는 window overlay와 DOM overlay, keyboard, shape를 가진 surface host를 main web view를 감싼 `GtkOverlay`에 두고, 주입한 pointer와 창의 hit test를 GDK가 사람의 pointer를 보내듯이 보내며, Rust와 Go host library가 이 operation들을 bind한다. 공유 Rust module은 shape frame을 page 좌표로 주고 macOS module이 변환하며, library가 만들지 않은 shape나 surface host는 두 언어에서 오류다. GPUI framework adapter의 Linux 창 test는 main web view를 그 composition 안에서 찾는다.
 - F1798-20-17: Linux에서 공유 native library는 XRandR로 주사율을 가진 화면 목록을 보고, 창의 주사율과 content 크기를 읽으며, 창을 hit test하고 옮기고 올리고 내리며, monitor의 ICC profile로 창의 colour space를 보고하고, `_NET_WM_STATE`로 창을 전체 화면으로 바꾼다. Rust와 Go host library가 이 operation들을 bind하며, 창 사실의 Go binding은 library의 error 인자를 넘긴다. unsupported test는 Linux에 대응하는 것이 없는 Dock menu를 부른다.
