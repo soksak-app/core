@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1811-3: web workbench page의 body는 script만 가진다. `components-shell.js`의 `shell`이 background, project home, chrome bar, plane과 그 rail, drop preview, picker, focus mark를 가진 work area, status bar를 만들고, `make check-components`는 body의 다른 element를 모두 보고한다.
 - F1811-2: `make check-components`가 mygo component file 밖의 Painter를 보고하고, rail과 focus mark, boundary line, divider grip, surface spinner, sidebar grip dot, plain control의 focus ring을 component가 그린다.
 - F1811-1: 새 계정의 식별자 field는 Text component의 field이고, home 검색 field는 native workbench가 그리는 대로 app.css의 look만 받는다.
 - F1810: core 0.0.67을 릴리즈했다.

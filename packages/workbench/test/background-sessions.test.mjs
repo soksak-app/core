@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const owner = "fixture-session";
 const other = "fixture-document";
@@ -31,7 +32,7 @@ test("a background session opens only for a tab without a mounted surface and en
   // The host calls and events of the page are answered by the page-wire case of this test (docs/spec/cases/page-wire/README.md). The case is
   // selected before the modules that read the host are imported.
   const wire = selectPageWire("background-sessions-context");
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/?project=prj-session", pretendToBeVisual: true });
   // matchMedia, which JSDOM does not have. The view uses it only to subscribe to resolution changes.
   dom.window.matchMedia = (query) => ({ media: query, matches: true,

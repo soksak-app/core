@@ -7,6 +7,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { recordsOf, shownRecord } from "./support/records.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-placeholder-error";
 const missingId = "fixture-not-registered";
@@ -17,7 +18,7 @@ test("a placeholder whose install state cannot be read is an error shown once, a
   // The host calls of the page are answered by the page-wire case (docs/spec/cases/page-wire/README.md). The case is selected before the modules of the page
   // are imported, because host.js reads the host when it is imported. The host answers the read of the install state with the error of an installed.json that is not valid JSON.
   const wire = selectPageWire("plane-placeholder-error");
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   // matchMedia, which JSDOM does not have. The view uses it only to subscribe to resolution changes, and this test does not change the resolution.
   dom.window.matchMedia = (query) => ({ media: query, matches: true,

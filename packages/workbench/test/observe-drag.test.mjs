@@ -5,12 +5,13 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 // observe.js registers its listener of diagnostics-tick once, when it is imported, so the three tests share one case: its notices are
 // the steps of the drags in the order of the tests.
 const wire = selectPageWire("observe-drag-ticks");
 // The plane module binds the elements of the workbench document when it is imported, so the document is the one of index.html.
-const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
+const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;

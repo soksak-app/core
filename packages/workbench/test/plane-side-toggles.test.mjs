@@ -8,6 +8,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { recordsOf, shownRecord } from "./support/records.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-side-toggles";
 const setId = "fixture-set";
@@ -16,7 +17,7 @@ test("a draw keeps the pressed card header fold control in the document", { time
   // The host calls of the page are answered by the page-wire case (docs/spec/cases/page-wire/README.md). The case is selected before the modules of the page
   // are imported, because host.js reads the host when it is imported.
   const wire = selectPageWire("plane-side-toggles");
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   // matchMedia, which JSDOM does not have. The view uses it only to subscribe to resolution changes, and this test does not change the resolution.
   dom.window.matchMedia = (query) => ({ media: query, matches: true,

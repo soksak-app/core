@@ -6,8 +6,9 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 
 import { storedFileErrors } from "../host-store.js";
+import { pageMarkup } from "./support/page-markup.mjs";
 
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = pageMarkup();
 
 test("a snapshot lists the error of a refused projects.json and of a refused settings.json", { timeout: 1000 }, () => {
   assert.deepEqual(storedFileErrors({ projects: [], common: {} }), []);

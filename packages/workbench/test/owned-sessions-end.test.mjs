@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const SESSION = "fixture-session";
 const SIDECAR = "@scope/fixture-sidecar";
@@ -16,7 +17,7 @@ const wire = selectPageWire("owned-sessions-end");
 wire.declareReply("sidecarSessions", { result: { sessions: [{ session: "ses-keep", surface: "tab-aaaaa1", root: "/work/project", creation: "c-keep", size: { width: 640, height: 384, scale: 2 }, plugin: "fixture-session", program: null, params: { program: "claude", role: "manager-lead" } }] } });
 wire.declareReply("sidecarListen", { result: null });
 
-const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const markup = pageMarkup();
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
 for (const [name, value] of Object.entries({ window: dom.window, document: dom.window.document, location: dom.window.location,

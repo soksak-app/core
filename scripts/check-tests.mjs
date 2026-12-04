@@ -20798,6 +20798,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1811-3",
+    implementation: [
+      { file: "scripts/check-components.mjs", symbol: "export function auditPageMarkup(file, text) {" },
+      { file: "packages/workbench/components-shell.js", symbol: "export function shell(doc = document) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-components.test.mjs", id: "an element of the body of the workbench page other than a script is a finding at its line, and a script is not" },
+      { file: "scripts/test/check-components.test.mjs", id: "every visible object of the workbench modules is drawn through a component of the set" },
+    ],
+    expected: "The body of the workbench page holds scripts only, and the component shell of components-shell.js creates the shell of the page.",
+    levels: ["unit"],
+  },
+  {
     id: "F1811-2",
     implementation: [{ file: "scripts/check-components.mjs", symbol: "const MYGO_PAINTER = /\\*ui\\.Painter\\b/;" }],
     tests: [{ file: "scripts/test/check-components.test.mjs", id: "a mygo function or callback that takes a Painter paints in a draw source and is a finding, and in a component file is not" }],

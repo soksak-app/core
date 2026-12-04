@@ -8,8 +8,9 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { Soksak } from "soksak";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
-const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const markup = pageMarkup();
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
 for (const [name, value] of Object.entries({ window: dom.window, document: dom.window.document, location: dom.window.location,

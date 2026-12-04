@@ -6,9 +6,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 test("core.settings reports the common value of a setting that the project overrides", { timeout: 5000 }, async () => {
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/" });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;

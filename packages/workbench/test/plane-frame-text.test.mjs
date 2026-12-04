@@ -8,6 +8,7 @@ import { JSDOM } from "jsdom";
 import { host, selectPageWire } from "@soksak/runtime";
 import { HostWorkspaceStore } from "../host-store.js";
 import { recordsOf, shownRecord } from "./support/records.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-frame-text";
 
@@ -15,7 +16,7 @@ test("a frame factor change prepares the row of the next draw and writes the fac
   // The host calls of the page are answered by the page-wire case (docs/spec/cases/page-wire/README.md). The case is selected before the modules of the page
   // are imported, because host.js reads the host when it is imported.
   const wire = selectPageWire("plane-frame-text");
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,
     addEventListener: () => {}, removeEventListener: () => {} });

@@ -5,6 +5,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 
 import { installPageStartErrors } from "../page-start-errors.js";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 /** A document window with its own listeners, and the lines that the handler of the start writes. */
 function fixture(t) {
@@ -58,13 +59,13 @@ test("nothing is written after the page has drawn its first screen", async (t) =
 });
 
 test("the first module of the start document installs the handler", () => {
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const html = pageMarkup();
   const imports = [...html.matchAll(/^import [^\n]*from "([^"]+)"/gm)].map((match) => match[1]);
   assert.equal(imports[0], "./page-start-errors-install.js");
 });
 
 test("the settings listener is connected before a command can change a setting", () => {
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const html = pageMarkup();
   assert.ok(html.indexOf("onSettingsChange(() => {") < html.indexOf("installCoreExposure({"),
     "a setting that core.settings.set changes before the listener is connected is not drawn");
 });

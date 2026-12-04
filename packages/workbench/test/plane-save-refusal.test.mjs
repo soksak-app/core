@@ -12,6 +12,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const behaviorName = "a save refused with a cause longer than the tab error limit shows the operation and the cause, and nothing is unhandled";
 const pluginId = "fixture-close-modified";
@@ -27,7 +28,7 @@ wire.declareReply("overlayShow", { result: { x: 2, y: 2, w: 1, h: 1 } });
 const drained = () => new Promise((resolve) => setImmediate(resolve));
 
 test(behaviorName, { timeout: 5000 }, async (t) => {
-  const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
+  const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });
   t.after(() => dom.window.close());
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener() {}, removeEventListener() {} });
   for (const [name, value] of Object.entries({ window: dom.window, document: dom.window.document,

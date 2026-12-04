@@ -10,6 +10,7 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { host, selectPageWire } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const PROJECT = {
   id: "prj-one", root: "/work/one", identity: "1:1", title: "one", color: "#fff", named: 1,
@@ -165,7 +166,7 @@ const namesFrom = (from) => wire.calls.slice(from).map(({ name }) => name);
 test("the page and the harness start the stores through one function", () => {
   // The page start is index.html's call of startPageStores; the harness starts through the same function, so it cannot read the store
   // in another order or with another set of host calls (page-start.js).
-  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const page = pageMarkup();
   assert.match(page, /await startPageStores\(/, "index.html starts the stores without the shared start function");
   const harness = readFileSync(new URL("./projects-switch.test.mjs", import.meta.url), "utf8");
   assert.match(harness, /startPageStores\(/, "the harness starts the stores without the shared start function");

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1811-3: The body of the web workbench page holds scripts only: `shell` of `components-shell.js` creates the background, the project home, the chrome bar, the work area with the plane, its rail, drop preview, picker and focus mark, and the status bars, and `make check-components` reports any other element of the body.
 - F1811-2: `make check-components` reports a Painter outside a mygo component file, and components draw the rail with the focus mark, the boundary lines, the divider grips, the surface spinner, the sidebar grip dots and the focus ring of a plain control.
 - F1811-1: The identifier field of a new account is the field of the Text component, and the home search field takes its look from app.css alone, as the native workbench draws it.
 - F1810: Core 0.0.67 is released.

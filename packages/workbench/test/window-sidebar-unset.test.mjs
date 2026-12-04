@@ -7,6 +7,7 @@ import test from "node:test";
 import { drained } from "./support/drained.mjs";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-unset";
 const otherId = "fixture-other";
@@ -15,7 +16,7 @@ const setId = "fixture-unset-set";
 const wire = selectPageWire("window-sidebar-unset-session");
 
 test("core.sidebars reports a window sidebar that shows no set with its rectangle and a null set", { timeout: 5000 }, async () => {
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,
     addEventListener: () => {}, removeEventListener: () => {} });

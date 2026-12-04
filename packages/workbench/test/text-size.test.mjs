@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { TEXT_STEPS, effectiveTextScope, nextTextSize, onTextScope, pressesFrame, setTextScope, textScope } from "../text-size.js";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 test("text size moves through the declared steps and stops at the ends", () => {
   assert.deepEqual(TEXT_STEPS, [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3]);
@@ -40,7 +41,7 @@ test("without a pressed place the scope is the focused card, and the frame when 
 
 // The stage around the plane is the frame, as the bars are, and a press inside the plane is not (docs/spec/text-size.md#scope).
 test("a press on the stage around the plane or on a bar presses the frame, and a press inside the plane does not", () => {
-  const { document } = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8")).window;
+  const { document } = new JSDOM(pageMarkup()).window;
   const stage = document.querySelector(".stage");
   assert.equal(pressesFrame(document.querySelector(".chrome-bar")), true, "a press on the frame bar does not press the frame");
   assert.equal(pressesFrame(stage), true, "a press on the stage around the plane does not press the frame");

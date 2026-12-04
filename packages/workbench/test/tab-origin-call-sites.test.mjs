@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import test, { after } from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const plainId = "fixture-origin-plain";
 const viewId = "fixture-origin-view";
@@ -18,7 +19,7 @@ const MISSING = 'surface "%ID%": view start origin is missing';
 const wire = selectPageWire("tab-origin-call-sites-session");
 
 // The page of the window is drawn in this document, which the plane reads at its import (plane.js).
-const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const markup = pageMarkup();
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true,
   addEventListener: () => {}, removeEventListener: () => {} });

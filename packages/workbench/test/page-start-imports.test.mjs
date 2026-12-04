@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { pageMarkup } from "./support/page-markup.mjs";
 import { importSpecifiers } from "@soksak/plugin-api";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
 
@@ -40,7 +41,7 @@ test("the first window of a main page reads no module of the settings tab or the
 
 /** Starts the core commands in the document of the main page, without a host. */
 async function start(t) {
-  const dom = new JSDOM(read("index.html"), { url: "http://localhost/" });
+  const dom = new JSDOM(pageMarkup(), { url: "http://localhost/" });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,
     addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;

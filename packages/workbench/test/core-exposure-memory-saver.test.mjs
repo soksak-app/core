@@ -6,9 +6,10 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { EXPOSURE_ERRORS } from "@soksak/plugin-api";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 test("installCoreExposure refuses a page without its memory saver and installs the entries of a page that gives it", { timeout: 5000 }, async (t) => {
-  const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/" });
+  const dom = new JSDOM(pageMarkup(), { url: "http://localhost/" });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,
     addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;

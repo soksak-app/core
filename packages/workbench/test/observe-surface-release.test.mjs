@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 // The plane module binds the elements of the workbench document when it is imported, so the document is the one of index.html.
-const { window } = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/" });
+const { window } = new JSDOM(pageMarkup(), { url: "http://localhost/" });
 globalThis.window = window;
 globalThis.document = window.document;
 globalThis.getComputedStyle = window.getComputedStyle.bind(window);

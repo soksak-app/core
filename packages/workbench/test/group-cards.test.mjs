@@ -10,8 +10,9 @@ import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
 import { CHROME, THEME_BORDER_WIDTHS } from "../chrome-metrics.js";
 import { minimumCardWidth } from "../head-fit.js";
+import { pageMarkup } from "./support/page-markup.mjs";
 
-const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const markup = pageMarkup();
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
 for (const [name, value] of Object.entries({ window: dom.window, document: dom.window.document, location: dom.window.location,

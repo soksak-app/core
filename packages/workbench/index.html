@@ -28,6 +28,7 @@
      and WebKit keeps the previous page of a reload on screen (docs/spec/native-host.md#page-start). The module runs after the document
      is fully read. -->
 <script type="module" blocking="render">
+import "./shell-mount.js";
 /* environment.json is loaded first. The modules below read the registered plugins and the defaults
    at the time a function is called. */
 import { pageStart } from "./page-start-errors-install.js";
@@ -747,54 +748,7 @@ addEventListener("pagehide", () => endNotices());
 </script>
 </head>
 <body data-screen="home">
-<!-- The application background. compositor.js cuts the rectangles of the native surfaces out of it. -->
-<div class="app-background" aria-hidden="true"></div>
-<section id="home" aria-label="프로젝트 홈"></section>
-
-
-
-<!-- Window chrome. The brand, the project tabs and the frequently used switches.
-     Depending on the settings, the project tabs stand here or go to the vertical rail on the left. -->
-<header class="chrome-bar" data-expose="core.chrome.bar">
-  <!-- The area that drags the window. It covers all the empty space of the bar, and the buttons and tabs are placed above it.
-       If the bar itself were marked, the mark would be inherited by the children and the window
-       would move even when a button is pressed. -->
-  <div class="chrome-bar__drag" id="winDrag"></div>
-  <!-- soksak logo. The color of the icon tile is fixed, and the letters follow the .brand color of app.css by mode. -->
-  <div class="brand" data-expose="core.chrome.projects" role="img" aria-label="soksak">
-    <svg class="brand__logo" aria-hidden="true"></svg>
-  </div>
-  <div class="tabs tabs--project" id="projectBar"></div>
-  <div class="settings-chip" id="settingsChip" hidden></div>
-  <div class="chrome-bar__acts" id="chromeActs"></div>
-</header>
-
-<!-- When the project tabs stand on the left, the rail is created at the first place inside this. It starts above the space row
-     and goes down to the bottom, because a project contains spaces. -->
-<div class="workarea" id="workarea">
-  <!-- The content of the settings tab, mounted while the tab is in front (docs/spec/settings.md#opening-and-closing). -->
-  <section class="settings-tab" id="settingsTab" aria-label="설정" hidden></section>
-  <div class="work" id="work">
-  <!-- The hint of a closed settings tab on the work screen (docs/spec/settings.md#opening-and-closing). -->
-  <div class="closed-hint" id="closedHint" hidden></div>
-  <!-- Space row. The planes inside one project. -->
-  <div class="tabs tabs--space" id="spaceBar"></div>
-
-<main class="stage"><div class="sidebar-edges" id="sidebarEdges"></div><div class="plane" id="plane">
-  <svg class="rail" id="rail"><path id="railPath"></path></svg>
-  <div class="drop" id="drop" data-expose="core.drop" hidden></div>
-  <div class="picker" id="picker" data-native-modal="menu" hidden></div>
-  <div class="focus-mark" id="focusMark" hidden></div>
-</div></main>
-  <!-- The project tabs at the bottom (settings projectTabs = bottom). Hidden in the other places. -->
-  <div class="tabs tabs--project tabs--bottom" id="projectRow" hidden></div>
-  </div>
-</div>
-<!-- The status bar of the window: the project, the cards, the theme and the mode (docs/spec/external-sidebars.md#status-bar).
-     It is a child of the body after the work area, so it stays visible while the settings tab is in front. -->
-<div id="statusBar" hidden></div>
-<div id="homeStatus" hidden></div>
-
+<!-- The shell of the page is the component shell of components-shell.js, which shell-mount.js mounts before these scripts. -->
 <!-- Every application uses the same document. The runtime differences are handled by @soksak/runtime, and
      the plugins and defaults are set by environment.json. -->
 <script src="./background.js"></script>

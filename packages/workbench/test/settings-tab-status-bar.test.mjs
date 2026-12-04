@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 test("the status bar is outside the work screen, so the settings tab in front keeps it visible", () => {
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const html = pageMarkup();
   const doc = new JSDOM(html).window.document;
   const work = doc.getElementById("work");
   const bar = doc.getElementById("statusBar");

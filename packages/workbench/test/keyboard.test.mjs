@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-keyboard";
 // The host calls of the page are answered by the case of this test; it is selected before host.js is imported, because the page reads the host when it is imported.
@@ -13,7 +14,7 @@ const wire = selectPageWire("keyboard-follow-ring");
 
 /** The page over the host of the case. The modules hold their state for the whole file. */
 async function page() {
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,
     addEventListener: () => {}, removeEventListener: () => {} });
@@ -421,7 +422,7 @@ test("the ring moves in one function of the plane", () => {
 });
 
 test("the page answers each placement and each responder move to the keyboard", () => {
-  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const page = pageMarkup();
   assert.match(page, /held: \(surfaceIds\) => \{ hostHeld = surfaceIds; \}/);
   assert.match(page, /if \(record\.drawn\) await keyboardPlaced\([^\n]*, hostHeld\);/);
   // The field of a rename leaves the document in this draw, and a removal does not always report the lost focus.

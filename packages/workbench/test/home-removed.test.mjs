@@ -7,11 +7,12 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { host, selectPageWire } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const wire = selectPageWire("home-removed-project");
 // The folder answer of the host for the missing root: it names another folder (root and identity), which the home reads as a missing folder.
 wire.declareReply("projectFolder", { result: { root: "/work/a", identity: "1:1" } });
-const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
+const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
