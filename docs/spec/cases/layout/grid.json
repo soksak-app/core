@@ -400,6 +400,16 @@
   {"call":"rules","returns":[{"key":"vx:1","axis":"x","line":1,"virtual":true,"x":399.5,"y":0,"w":1,"h":600},{"key":"sx:1:0","axis":"x","line":1,"virtual":false,"x":399.5,"y":0,"w":1,"h":600}]},
   {"call":"dividers","returns":[{"key":"x:1:0","axis":"x","line":1,"x":394.5,"y":0,"w":11,"h":600}]}
  ]},
+ {"name":"an insert that leaves a card a part of a px below the minimum is refused","options":{"width":1296,"height":600,"gap":12,"minWidth":127,"minHeight":96},"state":{"root":{"cut":"x","kids":[{"share":0.44,"node":{"card":"main"}},{"share":0.12,"node":{"card":"thin"}},{"share":0.44,"node":{"card":"rest"}}]}},"steps":[
+  {"call":"insertAt","args":["x",0,{"id":"left","size":201.74}],"returns":null},
+  {"call":"insertAt","args":["x",0,{"id":"left","size":201.6}],"returns":"left"}
+ ]},
+ {"name":"an insert that leaves a card exactly at the minimum holds","options":{"width":1000,"height":800},"state":{"root":{"cut":"y","kids":[{"share":0.25,"node":{"card":"a"}},{"share":0.25,"node":{"card":"b"}},{"share":0.5,"node":{"card":"c"}}]}},"steps":[
+  {"call":"insertAt","args":["y",3,{"id":"bottom","size":190}],"returns":"bottom"},
+  {"call":"setFixed","args":["bottom",true],"returns":true},
+  {"call":"insertAt","args":["y",0,{"id":"top","size":130}],"returns":"top"},
+  {"call":"rects","returns":{"a":{"x":0,"y":154,"w":1000,"h":96},"b":{"x":0,"y":274,"w":1000,"h":96},"c":{"x":0,"y":394,"w":1000,"h":192},"bottom":{"x":0,"y":610,"w":1000,"h":190},"top":{"x":0,"y":0,"w":1000,"h":130}}}
+ ]},
  {"name":"a move takes a card to a side of another and keeps its id and payload","options":{"width":1000,"height":800,"gap":10,"minWidth":60,"minHeight":60},"state":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","data":{"tabs":["one"]}}},{"share":0.5,"node":{"card":"c","height":200}}]}},{"share":0.5,"node":{"card":"b"}}]}},"steps":[
   {"call":"canMove","args":["a","b","right"],"returns":true},
   {"call":"move","args":["a","b","right"],"returns":true},

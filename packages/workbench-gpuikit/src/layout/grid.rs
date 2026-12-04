@@ -2031,7 +2031,9 @@ impl Grid {
             .collect()
     }
 
-    /// Whether every card has an area and every card that was there the smaller of its size and the minimum.
+    /// Whether every card has an area and every card that was there the smaller of its size and the minimum. A card
+    /// drawn below that size by no more than a relative 1e-9 of it still has it: the fractions of a cut round in their
+    /// last bits ([the rules](../../../../packages/soksak/docs/layout.md#the-rules)).
     fn still_fits(
         &self,
         axis: Axis,
@@ -2045,7 +2047,10 @@ impl Grid {
             .iter()
             .all(|(id, now)| match before.get(id) {
                 None => true,
-                Some(was) => *now >= self.min_on(axis).min(*was) - 0.01,
+                Some(was) => {
+                    let floor = self.min_on(axis).min(*was);
+                    *now >= floor - floor * 1e-9
+                }
             })
     }
 

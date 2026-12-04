@@ -114,6 +114,13 @@ Nothing is rewritten: set the gap back and the card is drawn what it was, to the
 last bit. A card that must keep a size whatever the gap declares one with `setSize`,
 which is drawn as declared at any `gap`.
 
+An operation takes a card below the minimum when it draws the card below the
+smaller of the minimum and the size the card was drawn at before by more than a
+relative 1e-9 of that size. The fractions of a cut round in their last bits, so
+a card that the fractions put exactly at the minimum can be drawn a few bits
+below it; the relative 1e-9 holds such a card and no card that is a part of a px
+below the minimum.
+
 A card that arrives takes its size by the rule of an ADD
 ([add and remove](#add-and-remove)).
 

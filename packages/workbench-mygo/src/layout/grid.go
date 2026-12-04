@@ -1057,7 +1057,8 @@ func (g *Grid) hasArea(flat map[string]bool) bool {
 	return true
 }
 
-// stillFits is whether every card still has the smaller of the size it had and the minimum size.
+// stillFits is whether every card still has the smaller of the size it had and the minimum size. A card drawn below that size by no
+// more than a relative 1e-9 of it still has it: the fractions of a cut round in their last bits (packages/soksak/docs/layout.md#the-rules).
 func (g *Grid) stillFits(axis Axis, before map[string]float64, flat map[string]bool) bool {
 	if !g.hasArea(flat) {
 		return false
@@ -1067,7 +1068,8 @@ func (g *Grid) stillFits(axis Axis, before map[string]float64, flat map[string]b
 		if !ok {
 			continue
 		}
-		if now < math.Min(g.minOn(axis), was) {
+		floor := math.Min(g.minOn(axis), was)
+		if now < floor-floor*1e-9 {
 			return false
 		}
 	}

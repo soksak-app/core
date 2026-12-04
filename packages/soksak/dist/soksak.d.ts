@@ -471,7 +471,9 @@ export declare class Soksak {
      * Whether every card still has the smaller of the size it had and the minimum.
      *
      * A new line adds a gap, taken from the sharing slots, so a split can reduce a
-     * card elsewhere on the plane.
+     * card elsewhere on the plane. A card drawn below that size by no more than a
+     * relative 1e-9 of it still has it: the fractions of a cut round in their last
+     * bits (packages/soksak/docs/layout.md#the-rules).
      */
     private stillFits;
     /** Whether `split` of the card `id` along `axis` would succeed. */

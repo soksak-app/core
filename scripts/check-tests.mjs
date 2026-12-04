@@ -1147,7 +1147,7 @@ const FEATURE_LINKS = [
   {
     id: "F1415-3",
     implementation: [
-      { file: "packages/workbench-mygo/src/layout/grid.go", symbol: "if now < math.Min(g.minOn(axis), was) {" },
+      { file: "packages/workbench-mygo/src/layout/grid.go", symbol: "if now < floor-floor*1e-9 {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/layout/minimum_test.go", id: "TestInsertionRefusesACardBelowItsMinimumWithinTheTolerance" },
