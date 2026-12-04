@@ -828,13 +828,13 @@ impl Platform for Windows {
         window::instant_window_resize()
     }
     fn pull_native_events(&self, buffer: &mut [u8]) -> Result<usize, String> {
-        unsupported::pull_native_events(buffer)
+        events::pull(buffer)
     }
     fn native_event_wake(&self) -> Result<NativeEventWait, String> {
-        unsupported::native_event_wake()
+        events::wake()
     }
     fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String> {
-        unsupported::set_native_event_policy(levels)
+        events::set_policy(levels)
     }
     fn watch_file(
         &self,
@@ -847,13 +847,13 @@ impl Platform for Windows {
         events::monotonic_ns()
     }
     fn set_event_boot(&self, boot: &str) -> Result<(), String> {
-        unsupported::set_event_boot(boot)
+        events::set_boot(boot)
     }
     fn take_native_event_loss(&self, channel: u8) -> Result<(u64, u64), String> {
-        unsupported::take_native_event_loss(channel)
+        events::take_loss(channel)
     }
     fn flush_native_observers(&self) -> Result<(), String> {
-        unsupported::flush_native_observers()
+        events::flush_observers()
     }
     fn observe_activity(&self) -> Result<(), String> {
         unsupported::observe_activity()
