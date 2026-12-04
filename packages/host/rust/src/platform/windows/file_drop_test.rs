@@ -319,6 +319,6 @@ fn a_drop_of_a_path_of_260_characters_or_more_delivers_the_path() {
         .expect("the test data object was not made");
     unsafe { ILFree(Some(item.cast_const())) };
     // The shell items of the data hold the path whatever its length.
-    assert_eq!(shell_item_paths(&data), Some(vec![long.clone()]));
-    assert_eq!(dropped_paths(&data), Some(vec![long]));
+    assert_eq!(shell_item_paths(&data), Ok(Some(vec![long.clone()])));
+    assert_eq!(dropped_paths(&data), Ok(Some(vec![long])));
 }

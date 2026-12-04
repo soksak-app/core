@@ -284,10 +284,10 @@ func descendantWindows(window uintptr) []uintptr {
 // droppedPaths returns the file paths that the data object data offers, or nil when it offers none or an item without a path of the file
 // system. The shell offers the paths of the files that a person drags as CF_HDROP, whose names DragQueryFileW gives at the length that it
 // reports; File Explorer builds no CF_HDROP when a path holds 260 characters or more, and then the paths are read from the shell items of
-// the data, which have no such limit.
-func droppedPaths(data uintptr) []string {
+// the data, which have no such limit. A read of the shell items that fails is an error.
+func droppedPaths(data uintptr) ([]string, error) {
 	if paths := hdropPaths(data); paths != nil {
-		return paths
+		return paths, nil
 	}
 	return shellItemPaths(data)
 }
@@ -320,10 +320,12 @@ func hdropPaths(data uintptr) []string {
 
 // The values of the shell items of a drop (shobjidl.h).
 const (
-	shellItemArrayGetCount  = 7
-	shellItemArrayGetItemAt = 8
-	shellItemGetDisplayName = 5
-	sigdnFileSysPath        = 0x80058000
+	shellItemArrayGetCount      = 7
+	shellItemArrayGetItemAt     = 8
+	shellItemGetDisplayName     = 5
+	shellItemGetAttributes      = 6
+	sigdnDesktopAbsoluteParsing = 0x80028000
+	sfgaoFileSystem             = 0x40000000
 )
 
 var (
@@ -332,39 +334,57 @@ var (
 	procCoTaskMemFree                        = ole32.NewProc("CoTaskMemFree")
 )
 
-// shellItemPaths returns the paths of the file system of the shell items of data, or nil when data offers no item or an item without
-// such a path, as a virtual item of the shell, which no file URL names.
-func shellItemPaths(data uintptr) []string {
+// shellItemPaths returns the paths of the file system of the shell items of data, or nil when data offers no shell item or an item that
+// is no item of the file system, as a virtual item of the shell, which no file URL names. The path of an item is its parsing name
+// relative to the desktop, which the shell builds from the names of the folders of the item at any length; the path of the file system of
+// an item (SIGDN_FILESYSPATH) holds at most 260 characters.
+func shellItemPaths(data uintptr) ([]string, error) {
 	var items uintptr
-	// default: SHCreateShellItemArrayFromDataObject reports its failure in the HRESULT, and data without shell items offers no path.
+	// default: data that holds no shell item offers no path, which leaves the drag without files.
 	if result, _, _ := procSHCreateShellItemArrayFromDataObject.Call(data, uintptr(unsafe.Pointer(&iidShellItemArray)), uintptr(unsafe.Pointer(&items))); failedResult(result) {
-		return nil
+		return nil, nil
 	}
 	defer comCall(items, slotRelease)
 	var count uint32
 	if result := comCall(items, shellItemArrayGetCount, uintptr(unsafe.Pointer(&count))); failedResult(result) {
-		return nil
+		return nil, resultError("IShellItemArray::GetCount", result)
 	}
 	paths := make([]string, 0, count)
 	for index := uint32(0); index < count; index++ {
-		var item uintptr
-		if result := comCall(items, shellItemArrayGetItemAt, uintptr(index), uintptr(unsafe.Pointer(&item))); failedResult(result) {
-			return nil
+		path, filesystem, err := shellItemPath(items, index)
+		if err != nil || !filesystem {
+			return nil, err
 		}
-		var name uintptr
-		result := comCall(item, shellItemGetDisplayName, sigdnFileSysPath, uintptr(unsafe.Pointer(&name)))
-		comCall(item, slotRelease)
-		if failedResult(result) {
-			return nil
-		}
-		paths = append(paths, sys.UTF16ToString(wideAt(name)))
-		// default: CoTaskMemFree returns nothing and sets no error.
-		procCoTaskMemFree.Call(name)
+		paths = append(paths, path)
 	}
 	if len(paths) == 0 {
-		return nil
+		return nil, nil
 	}
-	return paths
+	return paths, nil
+}
+
+// shellItemPath returns the parsing name of the item at index of items, and whether the item is an item of the file system.
+func shellItemPath(items uintptr, index uint32) (string, bool, error) {
+	var item uintptr
+	if result := comCall(items, shellItemArrayGetItemAt, uintptr(index), uintptr(unsafe.Pointer(&item))); failedResult(result) {
+		return "", false, resultError("IShellItemArray::GetItemAt", result)
+	}
+	defer comCall(item, slotRelease)
+	var attributes uint32
+	if result := comCall(item, shellItemGetAttributes, sfgaoFileSystem, uintptr(unsafe.Pointer(&attributes))); failedResult(result) {
+		return "", false, resultError("IShellItem::GetAttributes", result)
+	}
+	if attributes&sfgaoFileSystem == 0 {
+		return "", false, nil
+	}
+	var name uintptr
+	if result := comCall(item, shellItemGetDisplayName, sigdnDesktopAbsoluteParsing, uintptr(unsafe.Pointer(&name))); failedResult(result) {
+		return "", false, resultError("IShellItem::GetDisplayName", result)
+	}
+	path := sys.UTF16ToString(wideAt(name))
+	// default: CoTaskMemFree returns nothing and sets no error.
+	procCoTaskMemFree.Call(name)
+	return path, true, nil
 }
 
 // wideAt copies the NUL-terminated wide text at address, which is memory of COM and not of Go, without its NUL.
@@ -561,7 +581,11 @@ var dropTargetVtable = sync.OnceValue(func() *[7]uintptr {
 	enter := syscall.NewCallback(func(this, data, _, _, effect uintptr) uintptr {
 		if target := dropTargetOf(this); target != nil {
 			target.effect = dropEffectNone
-			if droppedPaths(data) != nil {
+			paths, err := droppedPaths(data)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "file drop: %v\n", err)
+			}
+			if paths != nil {
 				target.effect = dropEffectCopy
 			}
 			writeEffect(effect, target.effect)
@@ -587,7 +611,10 @@ var dropTargetVtable = sync.OnceValue(func() *[7]uintptr {
 			return 0
 		}
 		target.effect = dropEffectNone
-		paths := droppedPaths(data)
+		paths, err := droppedPaths(data)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "file drop: %v\n", err)
+		}
 		if paths == nil {
 			writeEffect(effect, dropEffectNone)
 			return 0

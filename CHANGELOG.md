@@ -6,6 +6,7 @@
 ## 2026-12-04
 - F1798-90-2-45: On Windows the Rust host starts a declared program with `CreateProcessW`, so its command line begins with the declared name as in the Go host, in its job and with only its standard handles.
 - F1798-90-2-39: On Windows the Rust host receives the deep links of later starts with the mechanism that the GPUI adapter had, and the Tauri and GPUI adapters call it before they open the configuration directory.
+- F1798-90-2-43: On Windows the file drop of the Go and Rust hosts reads the path of a shell item as its parsing name, which the shell gives at any length, so a dropped path of 260 characters or more is delivered.
 - F1798-90-2-42: On Windows the Go and Rust hosts set the title bar when a page starts, and give the child windows of the window, the window of the main web view among them, a region without the caption buttons, so a press on a button is delivered to the button of the system.
 - F1798-90-2-41: The page posts its drawing notice through the channel of the engine in force, the WebView2 web message on Windows, and the Go and Rust hosts on Windows end the drawing wait of a ticket at the presentation after its notice.
 - F1798-90-2-43: On Windows the file drop of the Go and Rust hosts reads the paths from the shell items of a drag that offers no `CF_HDROP`, as File Explorer offers a path of 260 characters or more, so such a path is delivered.

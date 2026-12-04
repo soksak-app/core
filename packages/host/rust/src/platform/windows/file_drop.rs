@@ -25,11 +25,11 @@ use ::windows::Win32::System::Ole::{
     CF_HDROP, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl,
     OleInitialize, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop,
 };
-use ::windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
+use ::windows::Win32::System::SystemServices::{MODIFIERKEYS_FLAGS, SFGAO_FILESYSTEM};
 use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
 use ::windows::Win32::UI::Shell::{
     DefSubclassProc, DragQueryFileW, HDROP, IShellItemArray, RemoveWindowSubclass,
-    SHCreateShellItemArrayFromDataObject, SIGDN_FILESYSPATH, SetWindowSubclass,
+    SHCreateShellItemArrayFromDataObject, SIGDN_DESKTOPABSOLUTEPARSING, SetWindowSubclass,
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{EnumChildWindows, WM_DESTROY};
 use ::windows::core::{BOOL, Interface, Ref, implement};
@@ -198,9 +198,12 @@ unsafe extern "system" fn destroyed(
 /// The file paths that data offers, or None when it offers none or an item without a path of the file system. The shell offers the
 /// paths of the files that a person drags as `CF_HDROP`, whose names DragQueryFileW gives at the length that it reports; File Explorer
 /// builds no `CF_HDROP` when a path holds 260 characters or more, and then the paths are read from the shell items of the data, which
-/// have no such limit.
-pub(super) fn dropped_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
-    hdrop_paths(data).or_else(|| shell_item_paths(data))
+/// have no such limit. A read of the shell items that fails is an error.
+pub(super) fn dropped_paths(data: &IDataObject) -> Result<Option<Vec<PathBuf>>, String> {
+    match hdrop_paths(data) {
+        Some(paths) => Ok(Some(paths)),
+        None => shell_item_paths(data),
+    }
 }
 
 /// The paths of the `CF_HDROP` of data, or None when data offers none.
@@ -226,20 +229,35 @@ fn hdrop_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
     (!paths.is_empty()).then_some(paths)
 }
 
-/// The paths of the file system of the shell items of data, or None when data offers no item or an item without such a path, as a
-/// virtual item of the shell, which no file URL names.
-fn shell_item_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
-    let items: IShellItemArray = unsafe { SHCreateShellItemArrayFromDataObject(data) }.ok()?;
-    let count = unsafe { items.GetCount() }.ok()?;
+/// The paths of the file system of the shell items of data, or None when data offers no shell item or an item that is no item of the
+/// file system, as a virtual item of the shell, which no file URL names. The path of an item is its parsing name relative to the desktop,
+/// which the shell builds from the names of the folders of the item at any length; the path of the file system of an item
+/// (`SIGDN_FILESYSPATH`) holds at most 260 characters.
+fn shell_item_paths(data: &IDataObject) -> Result<Option<Vec<PathBuf>>, String> {
+    // default: data that holds no shell item offers no path, which leaves the drag without files.
+    let Ok(items) = (unsafe { SHCreateShellItemArrayFromDataObject::<_, IShellItemArray>(data) })
+    else {
+        return Ok(None);
+    };
+    let count = unsafe { items.GetCount() }.map_err(|e| error("IShellItemArray::GetCount", e))?;
     let mut paths = Vec::with_capacity(count as usize);
     for index in 0..count {
-        let item = unsafe { items.GetItemAt(index) }.ok()?;
-        let name = unsafe { item.GetDisplayName(SIGDN_FILESYSPATH) }.ok()?;
+        let item = unsafe { items.GetItemAt(index) }
+            .map_err(|e| error("IShellItemArray::GetItemAt", e))?;
+        let attributes = unsafe { item.GetAttributes(SFGAO_FILESYSTEM) }
+            .map_err(|e| error("IShellItem::GetAttributes", e))?;
+        if attributes & SFGAO_FILESYSTEM != SFGAO_FILESYSTEM {
+            return Ok(None);
+        }
+        let name = unsafe { item.GetDisplayName(SIGDN_DESKTOPABSOLUTEPARSING) }
+            .map_err(|e| error("IShellItem::GetDisplayName", e))?;
         let path = unsafe { name.to_string() };
         unsafe { CoTaskMemFree(Some(name.0 as *const c_void)) };
-        paths.push(PathBuf::from(path.ok()?));
+        paths.push(PathBuf::from(
+            path.map_err(|e| error("the parsing name of a shell item", e))?,
+        ));
     }
-    (!paths.is_empty()).then_some(paths)
+    Ok((!paths.is_empty()).then_some(paths))
 }
 
 /// The file URL of path: a directory ends with a slash, as the drop of the other systems writes it.
@@ -355,7 +373,14 @@ impl IDropTarget_Impl for Target_Impl {
         _point: &POINTL,
         effect: *mut DROPEFFECT,
     ) -> ::windows::core::Result<()> {
-        let files = data.as_ref().and_then(dropped_paths).is_some();
+        let files = match data.as_ref().map(dropped_paths) {
+            Some(Ok(paths)) => paths.is_some(),
+            Some(Err(failure)) => {
+                crate::application_log::log_error("file drop", failure);
+                false
+            }
+            None => false,
+        };
         self.effect.set(if files {
             DROPEFFECT_COPY
         } else {
@@ -388,12 +413,16 @@ impl IDropTarget_Impl for Target_Impl {
         effect: *mut DROPEFFECT,
     ) -> ::windows::core::Result<()> {
         self.effect.set(DROPEFFECT_NONE);
-        match data.as_ref().and_then(dropped_paths) {
-            Some(paths) => {
+        match data.as_ref().map(dropped_paths) {
+            Some(Ok(Some(paths))) => {
                 answer(effect, DROPEFFECT_COPY);
                 self.deliver(&paths, *point);
             }
-            None => answer(effect, DROPEFFECT_NONE),
+            Some(Err(failure)) => {
+                crate::application_log::log_error("file drop", failure);
+                answer(effect, DROPEFFECT_NONE);
+            }
+            Some(Ok(None)) | None => answer(effect, DROPEFFECT_NONE),
         }
         Ok(())
     }

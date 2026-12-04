@@ -296,10 +296,10 @@ func TestADropOfAPathOf260CharactersOrMoreDeliversThePath(t *testing.T) {
 	}
 	defer comCall(data, slotRelease)
 	// The shell items of the data hold the path whatever its length.
-	if got := shellItemPaths(data); !slices.Equal(got, []string{long}) {
-		t.Fatalf("shell item paths %q, want %q", got, long)
+	if got, err := shellItemPaths(data); err != nil || !slices.Equal(got, []string{long}) {
+		t.Fatalf("shell item paths %q, %v, want %q", got, err, long)
 	}
-	if got := droppedPaths(data); !slices.Equal(got, []string{long}) {
-		t.Fatalf("dropped paths %q, want %q", got, long)
+	if got, err := droppedPaths(data); err != nil || !slices.Equal(got, []string{long}) {
+		t.Fatalf("dropped paths %q, %v, want %q", got, err, long)
 	}
 }

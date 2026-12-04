@@ -6,6 +6,7 @@
 ## 2026-12-04
 - F1798-90-2-45: Windows에서 Rust host가 선언된 program을 `CreateProcessW`로 시작하므로 Go host처럼 command line이 선언된 이름으로 시작하며, job 안에서 standard handle만 가진다.
 - F1798-90-2-39: Windows에서 Rust host가 GPUI adapter에 있던 장치로 나중 시작의 deep link를 받고, Tauri와 GPUI adapter는 구성 디렉터리를 열기 전에 그것을 부른다.
+- F1798-90-2-43: Windows에서 Go와 Rust host의 file drop은 shell item의 경로를 shell이 어떤 길이로든 주는 parsing name으로 읽으므로, 놓인 260자 이상의 경로가 전달된다.
 - F1798-90-2-42: Windows에서 Go와 Rust host는 page가 시작될 때 title bar를 설정하고, main web view의 창을 포함한 창의 child 창에 caption button을 뺀 region을 주므로, button의 press는 system의 button에 전달된다.
 - F1798-90-2-41: page는 쓰고 있는 engine의 channel, Windows에서는 WebView2 web message로 drawing notice를 보내고, Windows의 Go와 Rust host는 ticket의 drawing wait를 그 notice 뒤의 presentation에서 끝낸다.
 - F1798-90-2-43: Windows에서 Go와 Rust host의 file drop은 File Explorer가 260자 이상의 경로에 그러듯 `CF_HDROP`을 주지 않는 drag의 경로를 shell item에서 읽으므로, 그런 경로도 전달된다.
