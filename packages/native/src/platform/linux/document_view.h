@@ -149,7 +149,8 @@ char *sp_document_interaction_state(void *document);
 const char *sp_document_restore(void *document, const char *state);
 
 // Removes and releases the web view. changed is not called afterward. A web view that holds the keyboard of its window gives it to
-// its surface (sp_surface_give_keyboard).
+// its surface (sp_surface_give_keyboard). The end of the surface host of the document (sp_surface_close) closes the document as
+// well, so a later call with its handle names no open document.
 void sp_document_close(void *document);
 
 // Called when the data store of a directory has ended. error is NULL, or the reason that the store did not end; it is released

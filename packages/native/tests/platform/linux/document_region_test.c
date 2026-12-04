@@ -3,7 +3,7 @@
 // creation states its cause; the region serves the files of its plugin at soksak://<plugin>/<path> and refuses a file of another
 // owner, a path with a dot segment and a missing file with an error record; it loads http, https, file and soksak addresses only,
 // reports its state, follows the session history, takes its insets in the plane, hides, zooms its page, follows the appearance,
-// blurs its page while a dialog is open and ends with its close.
+// blurs its page while a dialog is open and ends with its close and with the end of its surface host, which closes its view too.
 #define _GNU_SOURCE
 #include "document_view.h"
 #include "host_api_document.h"
@@ -121,6 +121,10 @@ static void removeTree(const char *path) {
     }
     if (g_remove(path) != 0) fprintf(stderr, "FAIL: %s is not removed\n", path);
 }
+
+// The number of the marked web views that were finalized.
+static int finalized;
+static void countFinalization(gpointer data) { (*(int *)data)++; }
 
 static bool stored(void *data) { return ((const char *)data)[0] != '\0'; }
 static char storeEnd[256];
@@ -312,6 +316,37 @@ int main(int argc, char **argv) {
     storeEnd[0] = '\0';
     sp_document_store_close(store, storeClosed, NULL);
     check(strstr(storeEnd, "no data store of the directory") != NULL, "a directory without a store is refused", storeEnd);
+
+    // The end of a surface host closes the documents that it holds, a region of its plane and its view, as their close does, so no
+    // record of an open document keeps a web view of a host that ended. The check holds a reference to each web view, so it reads
+    // their records after the end; GObject notifies a weak pointer at the dispose, so a mark of the data of each web view tells its
+    // finalization.
+    char *hostStore = g_build_filename(root, "host-data", NULL);
+    void *ending = main_sp_surface_create((uintptr_t)window.window);
+    main_webviewSetSurfaceHidden(ending, false);
+    void *held = documentCreate(ending, hostStore, folder, "demo", "label", NULL, false, 7);
+    void *heldView = documentCreate(ending, hostStore, folder, "demo", "label", "", false, 7);
+    check(held && heldView, "the region and the view of the ending surface are created", main_sp_document_last_error());
+    finalized = 0;
+    g_object_set_data_full(g_object_ref(held), "finalization", &finalized, countFinalization);
+    g_object_set_data_full(g_object_ref(heldView), "finalization", &finalized, countFinalization);
+    main_sp_surface_close(ending);
+    // A put without an id buffer reaches no web view: it names a closed document or refuses the missing buffer of an open one.
+    char *refusal = sp_document_binary_put(held, "a", 1, "text/plain", NULL);
+    check(refusal && strcmp(refusal, "the document region is closed") == 0, "the end of a surface host closes the region of its plane",
+          refusal);
+    free(refusal);
+    refusal = sp_document_binary_put(heldView, "a", 1, "text/plain", NULL);
+    check(refusal && strcmp(refusal, "the document region is closed") == 0, "the end of a surface host closes its view", refusal);
+    free(refusal);
+    storeEnd[0] = '\0';
+    sp_document_store_close(hostStore, storeClosed, NULL);
+    eventWait("the store of the ended host ends", stored, storeEnd);
+    check(strcmp(storeEnd, "closed") == 0, "the store of the documents of an ended surface host ends", storeEnd);
+    g_object_unref(held);
+    g_object_unref(heldView);
+    check(finalized == 2, "the end of a surface host releases the web views of its documents", NULL);
+    g_free(hostStore);
 
     mainWindowEnd();
     removeTree(root);

@@ -51,7 +51,8 @@ void sp_surface_mark_dialog(void *surface);
 // host draws and takes the pointer only inside the rectangle.
 void sp_surface_set_clip(void *surface, bool clipped, double x, double y, double width, double height);
 
-// Removes the surface host from its container and destroys it. Records the keys that it kept as native.surface.keys_dropped with
+// Removes the surface host from its container and destroys it with the widgets that it holds, so the document regions of its plane
+// and its view close as sp_document_close closes them. Records the keys that it kept as native.surface.keys_dropped with
 // reason "closed".
 void sp_surface_close(void *surface);
 

@@ -480,6 +480,24 @@ static WebKitWebView *sharingView(const char *plugin, WebKitWebContext *web) {
     return found;
 }
 
+// The web view of a document is destroyed, by the close of the document or by the end of its surface host, which destroys the web
+// views that it holds: the document leaves the open documents, reports nothing after it, stops its load and releases its binary
+// ids, so no record of an open document keeps a web view that ended.
+static void documentDestroyed(GtkWidget *widget, gpointer data) {
+    sp_document_region *region = data;
+    region->closed = true;
+    g_hash_table_remove(openRegions, widget);
+    if (region->report) g_source_remove(region->report);
+    region->report = 0;
+    g_signal_handler_disconnect(region->plane, region->planeWidth);
+    g_signal_handler_disconnect(region->plane, region->planeHeight);
+    g_signal_handlers_disconnect_by_data(region->manager, region);
+    g_signal_handlers_disconnect_by_data(webkit_web_view_get_back_forward_list(region->view), region);
+    g_signal_handlers_disconnect_by_data(region->view, region);
+    webkit_web_view_stop_loading(region->view);
+    sp_document_binary_release(region);
+}
+
 void *sp_document_create(void *surface, const char *directory, const char *folder, const char *plugin, const char *label,
     const char *channel, bool sharesProcess, sp_document_changed changed, void *context) {
     // WebKitGTK gives the WebContent process no display label through a public interface (docs/spec/hosts.md#linux-state).
@@ -554,6 +572,7 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
     g_signal_connect(view, "notify::is-web-process-responsive", G_CALLBACK(responsivenessChanged), region);
     g_signal_connect(view, "load-failed", G_CALLBACK(loadFailed), region);
     g_signal_connect(view, "decide-policy", G_CALLBACK(decidePolicy), region);
+    g_signal_connect(view, "destroy", G_CALLBACK(documentDestroyed), region);
     static const char *const observed[] = {"notify::uri", "notify::title", "notify::is-loading", "notify::estimated-load-progress"};
     for (size_t index = 0; index < G_N_ELEMENTS(observed); index++)
         g_signal_connect(view, observed[index], G_CALLBACK(stateChanged), region);
@@ -707,17 +726,6 @@ const char *sp_document_restore(void *document, const char *state) {
 void sp_document_close(void *document) {
     sp_document_region *region = sp_document_region_of(document, "the close");
     if (!region) return;
-    region->closed = true;
-    g_hash_table_remove(openRegions, document);
-    if (region->report) g_source_remove(region->report);
-    region->report = 0;
-    g_signal_handler_disconnect(region->plane, region->planeWidth);
-    g_signal_handler_disconnect(region->plane, region->planeHeight);
-    g_signal_handlers_disconnect_by_data(region->manager, region);
-    g_signal_handlers_disconnect_by_data(webkit_web_view_get_back_forward_list(region->view), region);
-    g_signal_handlers_disconnect_by_data(region->view, region);
-    webkit_web_view_stop_loading(region->view);
-    sp_document_binary_release(region);
     // GTK unsets the focus of the window when the web view that holds it leaves the window, so the keyboard is read before.
     GtkWidget *view = GTK_WIDGET(region->view);
     GtkWidget *surface = region->surface;
@@ -725,7 +733,7 @@ void sp_document_close(void *document) {
     GtkWidget *focus = GTK_IS_WINDOW(top) ? gtk_window_get_focus(GTK_WINDOW(top)) : NULL;
     bool holdsKeyboard = focus && (focus == view || gtk_widget_is_ancestor(focus, view));
     // The plane, or the surface host of a view, holds the only reference to the web view, so its removal releases the view and its
-    // record.
+    // record; its destroy ends the document (documentDestroyed).
     gtk_widget_destroy(view);
     // The keyboard of a document that closes goes on inside its surface, which stays open, as that of an image region that closes.
     if (holdsKeyboard) sp_surface_give_keyboard(surface, false);
