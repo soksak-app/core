@@ -474,10 +474,10 @@ const bindingFile = (path) => path.startsWith(MAIN_THREAD_BINDINGS) && !path.sli
 const mainThreadImplementation = (path) => directLayerFile(path) || bindingFile(path) || NATIVE_HOST_IMPLEMENTATIONS.test(path);
 const NATIVE_HEADERS = /^packages\/native\/(include|src\/platform\/darwin)\/.+\.h$/;
 // The Linux layer of packages/native holds the host API functions that the Go and the Rust language host libraries call: the
-// canonical host_api implementations, webview.c and unsupported.c, which answers the operations that Linux does not implement. The
+// canonical host_api implementations and webview.c. The
 // host API declaration names them, and the headers of include/ and of the Linux layer declare the native functions.
 const LINUX_LAYER = "packages/native/src/platform/linux/";
-const LINUX_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/linux\/(?:host_api_[^/]+|webview|unsupported)\.c$/;
+const LINUX_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/linux\/(?:host_api_[^/]+|webview)\.c$/;
 const LINUX_HEADERS = /^packages\/native\/(include|src\/platform\/linux)\/.+\.h$/;
 const HOST_API = "packages/native/host_api.json";
 // The unit that the Linux audit writes into its folder to read the declarations of include/host_api.h, which declares every function

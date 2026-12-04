@@ -98,6 +98,8 @@ typedef struct {
     // first capture (document_capture.c). Each capture holds a reference of the web view, so the queue is empty when the record is
     // released.
     GQueue *captures;
+    // The draw handler of the viewport marker, or 0 while the marker is off (document_viewport_marker.c).
+    gulong viewportMarker;
 } sp_document_region;
 
 // The record of the open region handle, or NULL with an error record that names the operation for a handle of no open region.

@@ -3,25 +3,9 @@
 
 use crate::framework::PlatformWebview;
 
-#[cfg(feature = "diagnostics")]
-use super::super::Handle;
-
 /// Returns an error that contains operation in its name.
 fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on linux"))
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn draw_documents_covered(_window: Handle, _draw: bool) -> Result<(), String> {
-    missing("covered document drawing")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn document_viewport_marker(
-    _document: Option<Handle>,
-    _enabled: bool,
-) -> Result<super::super::DocumentViewportMarker, String> {
-    missing("document viewport marker")
 }
 
 pub fn register_input(_view: &PlatformWebview) -> Result<bool, String> {

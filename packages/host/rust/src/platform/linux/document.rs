@@ -81,6 +81,16 @@ unsafe extern "C" {
     fn main_sp_document_restore(document: *mut c_void, state: *const c_char) -> *const c_char;
     fn strdup(text: *const c_char) -> *mut c_char;
     fn free(pointer: *mut c_void);
+    #[cfg(feature = "diagnostics")]
+    fn main_sp_document_draw_covered(window: usize, draw: bool) -> bool;
+    #[cfg(feature = "diagnostics")]
+    fn main_sp_document_viewport_marker(
+        document: *mut c_void,
+        enabled: bool,
+        rgb3: *mut u8,
+        border_width: *mut f64,
+        error: *mut *mut c_char,
+    ) -> bool;
 }
 
 /// The state receiver of each document handle, the receivers of its messages, streams and events, and the receivers of the view
@@ -444,6 +454,61 @@ pub fn background(document: Handle, enabled: bool) {
 pub fn appearance(document: Handle, dark: bool) {
     // SAFETY: the library refuses the handle of a closed region with an error record.
     unsafe { main_sp_document_appearance(document as *mut c_void, dark) }
+}
+
+/// Makes the document regions of the window show their documents while the window is covered, or ends that
+/// (docs/spec/native-surfaces.md#document-regions). The library writes the reason of a refusal to the application log.
+#[cfg(feature = "diagnostics")]
+pub fn draw_covered(window: Handle, draw: bool) -> Result<(), String> {
+    // SAFETY: the library checks on the main thread that the handle names a GtkWindow.
+    if unsafe { main_sp_document_draw_covered(window, draw) } {
+        Ok(())
+    } else {
+        Err("the covered drawing names no window: the application log states the reason".into())
+    }
+}
+
+/// Starts or stops the cyan border that the web view of the document region draws inside its bounds.
+#[cfg(feature = "diagnostics")]
+pub fn viewport_marker(
+    document: Option<Handle>,
+    enabled: bool,
+) -> Result<super::super::DocumentViewportMarker, String> {
+    let document = document.map_or(std::ptr::null_mut(), |handle| handle as *mut c_void);
+    let mut color = [0_u8; 3];
+    let mut border_width_pt = 0.0;
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the library checks the handle against its open regions on the main thread and writes the outputs during the call.
+    let succeeded = unsafe {
+        main_sp_document_viewport_marker(
+            document,
+            enabled,
+            color.as_mut_ptr(),
+            &mut border_width_pt,
+            &mut error,
+        )
+    };
+    if !error.is_null() {
+        // SAFETY: the library returns a NUL-terminated text that malloc allocated, which the caller frees once.
+        let message = unsafe { CStr::from_ptr(error) }.to_bytes().to_vec();
+        unsafe { free(error.cast()) };
+        let message = String::from_utf8(message)
+            .map_err(|invalid| format!("document viewport marker error is not UTF-8: {invalid}"))?;
+        return Err(format!("document viewport marker failed: {message}"));
+    }
+    if !succeeded {
+        return Err("document viewport marker failed without a native error".into());
+    }
+    if !border_width_pt.is_finite() || border_width_pt <= 0.0 {
+        return Err(format!(
+            "document viewport marker returned an invalid border width: {border_width_pt}"
+        ));
+    }
+    Ok(super::super::DocumentViewportMarker {
+        enabled,
+        color,
+        border_width_pt,
+    })
 }
 
 /// Removes the document region and releases its receivers.

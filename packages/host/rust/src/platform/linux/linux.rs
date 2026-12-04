@@ -580,7 +580,7 @@ impl Platform for Linux {
     }
     #[cfg(feature = "diagnostics")]
     fn draw_documents_covered(&self, window: Handle, draw: bool) -> Result<(), String> {
-        unsupported::draw_documents_covered(window, draw)
+        document::draw_covered(window, draw)
     }
     #[cfg(feature = "diagnostics")]
     fn document_viewport_marker(
@@ -588,7 +588,7 @@ impl Platform for Linux {
         document: Option<Handle>,
         enabled: bool,
     ) -> Result<DocumentViewportMarker, String> {
-        unsupported::document_viewport_marker(document, enabled)
+        document::viewport_marker(document, enabled)
     }
     fn set_document_background(&self, document: Handle, enabled: bool) -> Result<(), String> {
         document::background(document, enabled);

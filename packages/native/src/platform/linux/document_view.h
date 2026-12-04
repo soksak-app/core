@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stddef.h>
 
 // Resolves a request of the core root (docs/spec/plugin-processes.md, rule 4) of a view of plugin for the URL path path, which names a
@@ -142,6 +143,22 @@ void sp_document_background(void *document, bool enabled);
 // Sets the appearance that the document uses. GTK 3 has one theme for the windows of a process, so the call sets the preference
 // of the dark theme of the GtkSettings of the screen of the document, from which WebKitGTK derives prefers-color-scheme.
 void sp_document_appearance(void *document, bool dark);
+
+// Makes the document regions of window, also those created in it later, keep their documents shown and rendering while another
+// window covers it, or ends that state (docs/spec/native-surfaces.md#document-regions). WebKitGTK 4.1 on GTK 3 hides the document
+// of a web view only while the X window of its toplevel is unmapped, as a window manager unmaps an iconified window, and not
+// while another window covers it, so a document region of a covered window shows its document in either state and the call
+// changes nothing of a region. An unmapped X window has no pixels to draw into, so no state keeps the document of an iconified
+// window shown. Returns false after an error in the application log when window is no GtkWindow.
+bool sp_document_draw_covered(void *window, bool draw);
+
+// Starts or stops the diagnostic viewport marker of the region (docs/spec/native-surfaces.md#document-regions): an opaque cyan
+// border of 2 logical pixels that the web view of the region draws inside its bounds, above its page, after each of its draws. It
+// changes no allocation, visibility or input of the web view, and the end of the web view at the close of the region removes it.
+// Writes the color of the marker to rgb3 and its width to *borderWidth. A repeated start or stop succeeds and changes nothing, and
+// a stop without a region succeeds. Returns false with an error text in *error, which the caller releases with free, when an
+// output is missing, a start names no region or the handle names no open region.
+bool sp_document_viewport_marker(void *document, bool enabled, uint8_t *rgb3, double *borderWidth, char **error);
 
 // Returns the serialized session state of the region (webkit_web_view_session_state_serialize) as base64 in a string that the
 // caller releases with free, an empty string when the region has loaded nothing, or NULL for a closed region.

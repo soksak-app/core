@@ -771,7 +771,6 @@ NATIVE_LINUX_TESTS = main_thread_test \
   stall_sample_test \
   connection_activity_test \
   diagnostic_reports_test \
-  unsupported_test \
   host_api_symbols_test \
   frame_clock_presentation_test \
   input_inject_test \
@@ -808,6 +807,8 @@ NATIVE_LINUX_TESTS = main_thread_test \
   document_page_test \
   document_binary_test \
   document_capture_test \
+  document_viewport_marker_test \
+  document_draw_covered_test \
   document_session_test \
   view_channel_test \
   host_test_api_test \
