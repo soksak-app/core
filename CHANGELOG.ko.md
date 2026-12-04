@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-63: Linux에서 주입된 pointer input은 외부 top-level window 안의 web view에서도 hit test와 같은 window 변환으로 top-level window의 window 좌표를 받는다.
+- F1798-65: Linux의 창 사실은 열린 document region의 web view를 `document` true로 표시하고 `documentWebviews`에 센다.
+- F1798-67: Linux에서 layout trace paint record는 그 window의 frame clock이 paint 전에 끝날 때도 해제되고, 그런 끝마다 `surface_layout.trace_clock_end`로 센다.
+- F1798-20-16: Linux에서 image region은 그 plane이 먼저 realize되었을 때도 빈 input region을 적용하므로, region 위의 press가 page에 도착한다.
 - F1798-20-16: Linux에서 공유 native library는 image region을 surface host의 native plane에 배치하고 memfd frame을 present하며 composition 단계를 region과 web view에 전달한다. Rust와 Go host는 각 envelope 줄을 그 descriptor와 함께 `recvmsg`로 읽고 `memfd` token을 받는다.
 - F1798-20-9: Linux에서 닫힌 view는 그 layout join을 끝내고, settled wait는 modal과 reveal 단계를 가지며, layout trace와 settle state가 transaction을 읽고, surface를 가진 창의 workbench에서 press를 놓으면 결정 wait가 열리며, `modalAligned`는 사각형을 device pixel에 맞춘다.
 - F1798-20-15: Linux에서 공유 native library는 document region을 data store directory마다 web context와 website data manager를 가진 WebKitGTK web view로 배치하고, `soksak://`로 plugin folder를 제공하며, 그 load, zoom, history, 배치, blur, appearance, close, page channel, binary store, session state를 구현한다. Rust와 Go host library가 이를 바인딩한다. WebKitGTK 2.52가 `Blob` body를 읽을 때 process를 끝내므로 binary path의 upload는 501로 거부된다.

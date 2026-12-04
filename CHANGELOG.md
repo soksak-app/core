@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-63: On Linux injected pointer input takes window coordinates of the top-level window, also for a web view in a foreign top-level window, through the same window translation as the hit test.
+- F1798-65: On Linux the window facts mark the web view of an open document region with `document` true and count it in `documentWebviews`.
+- F1798-67: On Linux a layout trace paint record is freed also when the frame clock of its window ends before its paint, and each such end is counted as `surface_layout.trace_clock_end`.
+- F1798-20-16: On Linux an image region applies its empty input region also when its plane was realized before it, so a press over the region reaches the page.
 - F1798-20-16: On Linux the shared native library places image regions in the native plane of their surface host, presents memfd frames and gives composition steps to regions and web views; the Rust and Go hosts read each envelope line with its descriptor through `recvmsg` and accept the `memfd` token.
 - F1798-20-9: On Linux a closed view ends its layout joins, the settled wait has its modal and reveal stages, the layout trace and settle state read the transactions, the release of a press on the workbench of a window with a surface opens the decision wait, and `modalAligned` fits rectangles to device pixels.
 - F1798-20-15: On Linux the shared native library places document regions as WebKitGTK web views with a web context and website data manager for each data store directory, serves the plugin folder through `soksak://`, and implements their load, zoom, history, place, blur, appearance, close, page channel, binary store and session state; the Rust and Go host libraries bind them. An upload through the binary path is refused with 501, because WebKitGTK 2.52 ends the process when it reads a `Blob` body.
