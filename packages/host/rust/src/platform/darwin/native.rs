@@ -1,5 +1,5 @@
-//! The start of the native library in this process: the main-thread functions of the host (main_thread.h), installed once before
-//! the first call of the library, as the Linux module installs them.
+//! The start of the native library in this process: the main-thread functions and the callback tables of the host (main_thread.h,
+//! host_callbacks.h), installed once before the first call of the library, as the Linux module installs them.
 //!
 //! The operations of the library that the Go host of macOS also calls (host_api_*.h) run their body through `hostRunOnMain` and
 //! their callbacks through `hostRunOnWorker`, and a call of either before its installation ends the process. Rust code of the host
@@ -7,6 +7,7 @@
 //! thread: on that thread it runs the block at once, and on another thread it hands the block to the main queue of the library and
 //! waits until the block returned.
 
+use std::ffi::{CStr, c_char};
 use std::sync::OnceLock;
 
 use block2::Block;
@@ -14,13 +15,20 @@ use block2::Block;
 unsafe extern "C" {
     fn installMainThread(worker: usize, main: usize);
     fn mainThreadInstalled(worker: *mut bool, main: *mut bool);
+    fn sp_host_callbacks_install(
+        callbacks: *const super::callback_handlers::Callbacks,
+    ) -> *const c_char;
+    #[cfg(feature = "diagnostics")]
+    fn sp_host_diagnostic_callbacks_install(
+        callbacks: *const super::callback_handlers::DiagnosticCallbacks,
+    ) -> *const c_char;
 }
 
 /// The result of the start, which every later call of `start` returns.
 static STARTED: OnceLock<Result<(), String>> = OnceLock::new();
 
-/// Installs the main-thread functions once. They are functions of this module, so they stay valid until the process ends, as the
-/// library requires.
+/// Installs the main-thread functions and the callback tables once. The functions are functions of this module and the tables are
+/// statics, so they stay valid until the process ends, as the library requires.
 pub fn start() -> Result<(), String> {
     STARTED
         .get_or_init(|| {
@@ -39,9 +47,29 @@ pub fn start() -> Result<(), String> {
                     "the native library did not install the main-thread functions (worker {worker}, main {main})"
                 ));
             }
+            // SAFETY: the table is a static whose functions live as long as the process; the library copies it.
+            installed(
+                "native callbacks",
+                unsafe { sp_host_callbacks_install(&super::callback_handlers::CALLBACKS) },
+            )?;
+            #[cfg(feature = "diagnostics")]
+            // SAFETY: as above, for the table of the diagnostic callbacks.
+            installed("native diagnostic callbacks", unsafe {
+                sp_host_diagnostic_callbacks_install(&super::callback_handlers::DIAGNOSTIC_CALLBACKS)
+            })?;
             Ok(())
         })
         .clone()
+}
+
+/// Reads the answer of a table installation: NULL is success, and an error is a static text of the library.
+fn installed(table: &str, failure: *const c_char) -> Result<(), String> {
+    if failure.is_null() {
+        return Ok(());
+    }
+    // SAFETY: the library answers a static NUL-terminated text.
+    let reason = unsafe { CStr::from_ptr(failure) }.to_string_lossy();
+    Err(format!("{table}: {reason}"))
 }
 
 /// Whether the calling thread is the main thread of the process.

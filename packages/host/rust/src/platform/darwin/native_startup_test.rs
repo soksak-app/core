@@ -1,4 +1,6 @@
-use super::{is_main_thread, mainThreadInstalled, start};
+use std::ffi::c_char;
+
+use super::{installed, is_main_thread, mainThreadInstalled, start};
 
 // The start of the native library runs once: each later call answers the result of the first, and the started library holds
 // the worker function and the main function.
@@ -20,4 +22,15 @@ fn the_native_start_runs_once() {
 #[test]
 fn a_started_thread_is_not_the_main_thread() {
     assert!(!std::thread::spawn(is_main_thread).join().unwrap());
+}
+
+// The answer of a table installation is success without a failure text and an error that names the table with one.
+#[test]
+fn a_table_installation_answers_its_failure_text() {
+    assert_eq!(installed("native callbacks", std::ptr::null()), Ok(()));
+    let refused = c"refused";
+    assert_eq!(
+        installed("native callbacks", refused.as_ptr() as *const c_char),
+        Err("native callbacks: refused".to_string())
+    );
 }

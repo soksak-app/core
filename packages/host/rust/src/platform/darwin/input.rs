@@ -3,18 +3,17 @@
 //! A surface is a native view, so input on a surface is not delivered to the page and only the window receives it.
 //! Pointer routing uses one private WebKit input API in packages/native.
 
-use std::cell::Cell;
-use std::ffi::{CString, c_char, c_void};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::ffi::{CString, c_char, c_int, c_void};
 
 use crate::framework::PlatformWebview;
 use block2::RcBlock;
-use objc2::msg_send;
-use objc2::runtime::{AnyClass, AnyObject, Bool};
+use objc2::runtime::Bool;
 
 use super::super::{
     ButtonHeld, Delivery, FrontmostApplication, Handle, Key, Pointer, PointerHeld, TextInput,
 };
-use super::{NSPoint, NSRect};
 
 unsafe extern "C" {
     fn sp_input_pointer_then(
@@ -398,116 +397,74 @@ pub fn ignore_page_focus(view: &PlatformWebview) -> bool {
     unsafe { webviewIgnorePageFocus(view.inner().cast()).as_bool() }
 }
 
-/// Passes the target view and the position of the input that the window receives.
-///
-/// pressed receives the list of view addresses from the view that received the input to the window content view. The
-/// target view that AppKit decided is compared with the views that this application created, so coordinates are not
-/// converted. Key input targets the first responder of the window. A page that takes the focus by itself (for example a
-/// page that focuses a search field) also updates the selected surface of the page model through this path.
-///
-/// pointed receives each step of a left-button drag as (phase, x, y). The phase is 0 press, 1 move, 2 release, and y is
-/// relative to the top of the content view. The grab area of a boundary is wider than the gap between cards, so when
-/// the gap is one line the whole grab area lies over a surface and the page does not receive the press. This path
-/// therefore converts and passes the coordinates, and the caller converts them to page coordinates.
-///
-/// The monitor returns the event unchanged, so the original target view also receives the event.
+/// The receivers of one watch of surfaceWatchMouse, whose address is the owner of the watch.
+struct Watch {
+    pressed: Box<dyn Fn(Vec<Handle>) -> bool>,
+    pointed: Box<dyn Fn(u8, f64, f64)>,
+}
+
+thread_local! {
+    /// The owner of each watch by its monitor. The library runs the callbacks of a watch on the main thread, which also starts
+    /// and ends the watches.
+    static WATCHES: RefCell<HashMap<Handle, usize>> = RefCell::new(HashMap::new());
+}
+
+/// The callback surface_pressed: gives the surface host of a press to the watch of owner. The library already decided that the
+/// view is a surface host, so the answer of pressed is not used.
+pub extern "C" fn surface_pressed(owner: usize, view: *mut c_void) {
+    // SAFETY: owner is the address of the Watch that watch made, which unwatch frees after the library ended the watch.
+    let watch = unsafe { &*(owner as *const Watch) };
+    (watch.pressed)(vec![view as Handle]);
+}
+
+/// The callback surface_point: gives a step of the drag of a press over a surface host to the watch of owner.
+pub extern "C" fn surface_point(owner: usize, phase: c_int, x: f64, y: f64) {
+    // SAFETY: as in surface_pressed.
+    let watch = unsafe { &*(owner as *const Watch) };
+    let Ok(phase) = u8::try_from(phase) else {
+        panic!("surface_point reported the unknown phase {phase}");
+    };
+    (watch.pointed)(phase, x, y);
+}
+
+/// Watches the presses of the left button over the surface hosts of the window and their drags with surfaceWatchMouse of the
+/// library, as the Go host of macOS watches them, and returns the monitor. pressed receives the surface host of a press, and
+/// pointed the phases of its drag (0 press, 1 move, 2 release) in the coordinates of the page of the main web view. A press in the
+/// page is the input of the page and reaches neither. Call it on the main thread.
 pub fn watch(
     window: Handle,
     pressed: Box<dyn Fn(Vec<Handle>) -> bool>,
     pointed: Box<dyn Fn(u8, f64, f64)>,
-) -> Handle {
-    const NS_EVENT_MASK_LEFT_MOUSE_DOWN: u64 = 1 << 1;
-    const NS_EVENT_MASK_LEFT_MOUSE_UP: u64 = 1 << 2;
-    const NS_EVENT_MASK_LEFT_MOUSE_DRAGGED: u64 = 1 << 6;
-    const NS_EVENT_MASK_KEY_DOWN: u64 = 1 << 10;
-    const NS_EVENT_TYPE_LEFT_MOUSE_DOWN: u64 = 1;
-    const NS_EVENT_TYPE_LEFT_MOUSE_UP: u64 = 2;
-    const NS_EVENT_TYPE_LEFT_MOUSE_DRAGGED: u64 = 6;
-
-    let window = window as *mut AnyObject;
-    // Records whether the button was pressed in a view of this application. A drag that started in the page is handled
-    // by the page. Delivering that drag would add a message to the thread that redraws the screen for every pointer
-    // move.
-    let dragging = Cell::new(false);
-    let handler = RcBlock::new(move |event: *mut AnyObject| -> *mut AnyObject {
-        unsafe {
-            if event.is_null() {
-                return event;
-            }
-            let from: *mut AnyObject = msg_send![event, window];
-            if from != window {
-                return event;
-            }
-            let content: *mut AnyObject = msg_send![window, contentView];
-            if content.is_null() {
-                return event;
-            }
-            let kind: u64 = msg_send![event, type];
-            let point: NSPoint = msg_send![event, locationInWindow];
-            let bounds: NSRect = msg_send![content, bounds];
-            // A move and a release do not decide the view again. The press decided whether the drag is one that this
-            // application delivers.
-            if kind == NS_EVENT_TYPE_LEFT_MOUSE_DRAGGED || kind == NS_EVENT_TYPE_LEFT_MOUSE_UP {
-                if dragging.get() {
-                    let phase = if kind == NS_EVENT_TYPE_LEFT_MOUSE_DRAGGED {
-                        1
-                    } else {
-                        2
-                    };
-                    pointed(phase, point.x, bounds.size.y - point.y);
-                    if kind == NS_EVENT_TYPE_LEFT_MOUSE_UP {
-                        dragging.set(false);
-                    }
-                }
-                return event;
-            }
-            let mut view: *mut AnyObject = if kind == NS_EVENT_TYPE_LEFT_MOUSE_DOWN {
-                msg_send![content, hitTest: point]
-            } else {
-                let first: *mut AnyObject = msg_send![window, firstResponder];
-                let class = AnyClass::get(c"NSView").expect("NSView");
-                let is_view: bool = msg_send![first, isKindOfClass: class];
-                if is_view { first } else { std::ptr::null_mut() }
-            };
-            let mut chain = Vec::new();
-            while !view.is_null() {
-                chain.push(view as Handle);
-                if view == content {
-                    break;
-                }
-                view = msg_send![view, superview];
-            }
-            let ours = pressed(chain);
-            if kind == NS_EVENT_TYPE_LEFT_MOUSE_DOWN {
-                dragging.set(ours);
-                if ours {
-                    pointed(0, point.x, bounds.size.y - point.y);
-                }
-            }
-            event
-        }
-    });
-    unsafe {
-        let class = AnyClass::get(c"NSEvent").expect("NSEvent");
-        let monitor: *mut AnyObject = msg_send![
-            class,
-            addLocalMonitorForEventsMatchingMask: NS_EVENT_MASK_LEFT_MOUSE_DOWN
-                | NS_EVENT_MASK_LEFT_MOUSE_DRAGGED
-                | NS_EVENT_MASK_LEFT_MOUSE_UP
-                | NS_EVENT_MASK_KEY_DOWN,
-            handler: &*handler,
-        ];
-        monitor as Handle
+) -> Result<Handle, String> {
+    unsafe extern "C" {
+        fn surfaceWatchMouse(window: usize, owner: usize) -> usize;
     }
+    let owner = Box::into_raw(Box::new(Watch { pressed, pointed })) as usize;
+    // SAFETY: window is the address of an NSWindow, and the library keeps owner as a number until surfaceUnwatchMouse.
+    let monitor = unsafe { surfaceWatchMouse(window, owner) };
+    if monitor == 0 {
+        // SAFETY: the library refused the watch, so it holds no reference to owner.
+        drop(unsafe { Box::from_raw(owner as *mut Watch) });
+        return Err(format!(
+            "surfaceWatchMouse refused the window {window:#x}: AppKit added no event monitor"
+        ));
+    }
+    WATCHES.with(|watches| watches.borrow_mut().insert(monitor, owner));
+    Ok(monitor)
 }
 
-/// Removes an input monitor. 0 is ignored.
-pub fn unwatch(monitor: Handle) {
-    if monitor == 0 {
-        return;
+/// Ends the watch of monitor and frees its receivers. A monitor that no watch holds returns an error. Call it on the main thread.
+pub fn unwatch(monitor: Handle) -> Result<(), String> {
+    unsafe extern "C" {
+        fn surfaceUnwatchMouse(monitor: usize);
     }
-    unsafe {
-        let class = AnyClass::get(c"NSEvent").expect("NSEvent");
-        let _: () = msg_send![class, removeMonitor: monitor as *mut AnyObject];
-    }
+    let owner = WATCHES
+        .with(|watches| watches.borrow_mut().remove(&monitor))
+        .ok_or_else(|| format!("the monitor {monitor:#x} names no surface input watch"))?;
+    // SAFETY: monitor is a watch of the library that has not ended; the library runs no callback of it after this call, because
+    // the callbacks run on the main thread, which runs this call.
+    unsafe { surfaceUnwatchMouse(monitor) };
+    // SAFETY: owner is the Watch of the ended watch.
+    drop(unsafe { Box::from_raw(owner as *mut Watch) });
+    Ok(())
 }

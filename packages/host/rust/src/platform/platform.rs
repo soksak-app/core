@@ -1142,9 +1142,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn ignore_page_focus(&self, view: &PlatformWebview) -> Result<bool, String>;
     /// Watches the input of the window and returns the address of the monitor.
     ///
-    /// pressed receives the list of addresses from the view that received the input to the content view, and returns
-    /// true when the input is in a view of this application. pointed receives the phases of a left-button drag that
-    /// started in that view (0 press, 1 move, 2 release) and the coordinates relative to the top of the content view.
+    /// pressed receives a list of view addresses and returns true when the input is in a view of this application: on macOS
+    /// and Linux the native library reports only a press of the left button over a surface host, and the list holds that
+    /// surface host. pointed receives the phases of a left-button drag that started in that view (0 press, 1 move, 2 release)
+    /// and the coordinates relative to the top of the content view.
     fn watch_input(
         &self,
         window: Handle,

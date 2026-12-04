@@ -71,6 +71,11 @@ mod link;
 #[path = "application_appearance.rs"]
 mod application_appearance;
 mod bundle_location;
+#[path = "callback_handlers.rs"]
+mod callback_handlers;
+#[cfg(test)]
+#[path = "callback_handlers_test.rs"]
+mod callback_handlers_test;
 #[path = "connection_activity.rs"]
 mod connection_activity;
 #[path = "events.rs"]
@@ -149,47 +154,11 @@ impl Drop for super::WindowFactsRead {
 #[path = "window_objects.rs"]
 mod window_objects;
 
-/// The point that AppKit returns for the event location. It is declared because objc2 must know the layout of the
-/// message return value.
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct NSPoint {
-    x: f64,
-    y: f64,
-}
-
-unsafe impl objc2::Encode for NSPoint {
-    const ENCODING: objc2::Encoding =
-        objc2::Encoding::Struct("CGPoint", &[<f64 as objc2::Encode>::ENCODING; 2]);
-}
-
-/// A rectangle in AppKit coordinates. It is declared for the same reason as NSPoint.
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct NSRect {
-    origin: NSPoint,
-    size: NSPoint,
-}
-
-impl From<Frame> for NSRect {
-    fn from((x, y, w, h): Frame) -> Self {
-        NSRect {
-            origin: NSPoint { x, y },
-            size: NSPoint { x: w, y: h },
-        }
-    }
-}
-
-unsafe impl objc2::Encode for NSRect {
-    const ENCODING: objc2::Encoding =
-        objc2::Encoding::Struct("CGRect", &[NSPoint::ENCODING, NSPoint::ENCODING]);
-}
-
 /// The macOS platform implementation.
 pub struct Darwin;
 
-/// Returns the macOS implementation after the start of the native library: the main-thread functions of the host are installed
-/// once, and a failure of that start is the error of every call.
+/// Returns the macOS implementation after the start of the native library: the main-thread functions and the callback table of
+/// the host are installed once, and a failure of that start is the error of every call.
 pub fn current() -> Result<&'static dyn Platform, String> {
     native::start()?;
     Ok(&Darwin)
@@ -805,11 +774,10 @@ impl Platform for Darwin {
         pressed: Box<dyn Fn(Vec<Handle>) -> bool>,
         pointed: Box<dyn Fn(u8, f64, f64)>,
     ) -> Result<Handle, String> {
-        Ok(input::watch(window, pressed, pointed))
+        input::watch(window, pressed, pointed)
     }
     fn unwatch_input(&self, monitor: Handle) -> Result<(), String> {
-        input::unwatch(monitor);
-        Ok(())
+        input::unwatch(monitor)
     }
     fn input_pointer(
         &self,
