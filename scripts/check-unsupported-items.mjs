@@ -3,11 +3,12 @@
 // the answer names its system. A platform implements each operation of its interface or answers `<operation> is not implemented
 // on <os>`; an answer without an item leaves the operation missing with no work that adds it.
 //
-// The check reads the tracked sources of the packages, applications and scripts, without the tests. Under `platform/<os>/` it takes
-// each operation from a call of the helpers `unsupported("<operation>")` and `missing("<operation>")` and from a string that holds
-// `<operation> is not implemented on <os>`. Elsewhere it takes only such a string that names no system, because code that runs on
-// every system cannot answer for one system without naming it. An open item (`[ ]`, `[~]` or `[!]`) of docs/features.md builds an operation when it
-// names the operation or the function that answers it in a code span and names the system of the platform.
+// The check reads the tracked sources of the packages, applications and scripts, with the support code of their tests and without
+// the test files. Under `platform/<os>/` it takes each operation from a call of the helpers `unsupported("<operation>")` and
+// `missing("<operation>")` and from a string that holds `<operation> is not implemented on <os>`. Elsewhere it takes only such a
+// string that names no system, because code that runs on every system cannot answer for one system without naming it. An open item
+// (`[ ]`, `[~]` or `[!]`) of docs/features.md builds an operation when it names the operation or the function that answers it in a
+// code span and names the system of the platform.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -113,11 +114,18 @@ export function missingItems(entries, features) {
   return findings;
 }
 
-function main() {
-  const files = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8" })
-    .split("\0")
+/** The paths of paths that the check reads: the sources of the packages, applications and scripts, and the support code of
+ * their tests, without the test files (`_test.<ext>`, `.test.js`, `.test.mjs`). An answer of the support code of a test under
+ * `platform/<os>/` leaves a test that cannot run on that system, which is missing work as an operation of a host is, so an open
+ * item builds it as well. */
+export function checkedSources(paths) {
+  return paths
     .filter((path) => /^(?:packages|apps|scripts)\//.test(path) && /\.(?:go|rs|c|m|mjs|js)$/.test(path))
     .filter((path) => !/_test\.\w+$|\.test\.m?js$|(?:^|\/)(?:node_modules|dist)\//.test(path));
+}
+
+function main() {
+  const files = checkedSources(execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8" }).split("\0"));
   const entries = files.flatMap((path) => unimplementedOperations(path, readFileSync(`${ROOT}${path}`, "utf8")));
   const findings = missingItems(entries, readFileSync(`${ROOT}docs/features.md`, "utf8"));
   if (findings.length > 0) {
