@@ -198,3 +198,9 @@ pub fn with_file_permissions<T>(action: impl FnOnce() -> T) -> T {
     );
     action()
 }
+
+/// The start of the error of a footprint reading of the process pid that does not exist: Darwin reads the footprint through
+/// the task name port of the process, and task_name_for_pid refuses a pid without a process.
+pub fn footprint_failure_prefix(pid: u32) -> String {
+    format!("task_name_for_pid for pid {pid}: kern_return ")
+}

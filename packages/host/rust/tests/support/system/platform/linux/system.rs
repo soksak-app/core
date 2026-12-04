@@ -221,3 +221,9 @@ pub fn with_file_permissions<T>(action: impl FnOnce() -> T) -> T {
     let _restore = Restore(held);
     action()
 }
+
+/// The start of the error of a footprint reading of the process pid that does not exist: Linux reads the footprint from
+/// /proc/<pid>/status first, and a pid without a process has no such file.
+pub fn footprint_failure_prefix(pid: u32) -> String {
+    format!("read /proc/{pid}/status: ")
+}
