@@ -64,6 +64,19 @@ fn owner_text() -> String {
     )
 }
 
+/// Opens process.lock of the configuration directory and takes the lock of the platform on it, the lock that a running host
+/// holds (docs/spec/endpoint.md#discovery). The lock is held until the returned file closes.
+fn hold_process_lock(config: &Path) -> fs::File {
+    let path = config.join("process.lock");
+    let owner = fs::File::open(&path).unwrap();
+    let held = soksak_sok::platform::current()
+        .unwrap()
+        .try_lock_file(&owner, &path)
+        .unwrap();
+    assert!(held, "another open file holds process.lock");
+    owner
+}
+
 // contract: cli.plugin.writing-commands-own-the-configuration
 #[test]
 fn a_plugin_command_refuses_while_another_process_owns_the_configuration() {
@@ -72,8 +85,7 @@ fn a_plugin_command_refuses_while_another_process_owns_the_configuration() {
     installed_of_two_plugins(&config);
     // A live process (this test) owns the configuration directory through its advisory lock, as a running host does.
     fs::write(config.join("process.lock"), owner_text()).unwrap();
-    let owner = std::fs::File::open(config.join("process.lock")).unwrap();
-    owner.try_lock().unwrap();
+    let _owner = hold_process_lock(&config);
     let (code, _, stderr) = run_cli(&config, &["plugin", "disable", "probe"]);
     assert_eq!(code, 1, "{stderr}");
     let want = format!(
@@ -115,8 +127,7 @@ fn run_plugin_action_takes_no_lock_beside_a_live_owner() {
     installed_of_two_plugins(&config);
     // The host's own lock is present and held by this live process.
     fs::write(config.join("process.lock"), owner_text()).unwrap();
-    let owner = std::fs::File::open(config.join("process.lock")).unwrap();
-    owner.try_lock().unwrap();
+    let _owner = hold_process_lock(&config);
     if let Err(error) = run_plugin_action(&config, "disable", "probe", "", "", &Default::default())
     {
         panic!("the host entry refused beside its own lock: {error}");

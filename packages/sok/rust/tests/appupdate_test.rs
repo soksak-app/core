@@ -631,6 +631,9 @@ impl Platform for WaitedPlatform {
     fn lock_file(&self, file: &std::fs::File) -> Result<(), String> {
         self.system.lock_file(file)
     }
+    fn try_lock_file(&self, file: &std::fs::File, path: &std::path::Path) -> Result<bool, String> {
+        self.system.try_lock_file(file, path)
+    }
     fn same_file(&self, file: &std::fs::File, path: &std::path::Path) -> Result<bool, String> {
         self.system.same_file(file, path)
     }

@@ -88,6 +88,16 @@ impl Platform for Darwin {
         }
     }
 
+    /// Takes `flock(LOCK_EX|LOCK_NB)` on the file through the standard library, the lock that the host takes. A lock held by
+    /// another open file is reported as false, not as an error.
+    fn try_lock_file(&self, file: &std::fs::File, path: &std::path::Path) -> Result<bool, String> {
+        match file.try_lock() {
+            Ok(()) => Ok(true),
+            Err(std::fs::TryLockError::WouldBlock) => Ok(false),
+            Err(std::fs::TryLockError::Error(error)) => Err(format!("{}: {error}", path.display())),
+        }
+    }
+
     fn same_file(&self, file: &std::fs::File, path: &std::path::Path) -> Result<bool, String> {
         use std::os::unix::fs::MetadataExt;
         let opened = file

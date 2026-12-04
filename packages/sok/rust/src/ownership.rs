@@ -3,7 +3,7 @@
 //! owner's pid, and a free lock file is taken over and rewritten with the owner of this command. The release removes the file
 //! while it still holds the lock, then unlocks (docs/spec/endpoint.md#discovery, docs/spec/installation.md).
 
-use std::fs::{self, File, TryLockError};
+use std::fs::{self, File};
 use std::io::{Seek, SeekFrom, Write};
 use std::path::Path;
 
@@ -70,18 +70,14 @@ pub(crate) fn own_configuration(config_dir: &Path) -> Result<Box<dyn FnOnce() + 
     let system = platform::current()?;
     for _ in 0..LOCK_ATTEMPTS {
         let file: File = system.open_process_lock_file(&path)?;
-        match file.try_lock() {
-            Ok(()) => {}
-            Err(TryLockError::WouldBlock) => {
-                // The owner removes the file before it unlocks, so a file that is gone now was released.
-                let contents = match fs::read(&path) {
-                    Ok(contents) => contents,
-                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                    Err(error) => return Err(format!("{}: {error}", path.display())),
-                };
-                return Err(held_refusal(config_dir, &contents));
-            }
-            Err(TryLockError::Error(error)) => return Err(format!("{}: {error}", path.display())),
+        if !system.try_lock_file(&file, &path)? {
+            // The owner removes the file before it unlocks, so a file that is gone now was released.
+            let contents = match fs::read(&path) {
+                Ok(contents) => contents,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(format!("{}: {error}", path.display())),
+            };
+            return Err(held_refusal(config_dir, &contents));
         }
         // The file at path was replaced after this open, so the lock is on a file that no longer names the lock.
         if !system.same_file(&file, &path)? {

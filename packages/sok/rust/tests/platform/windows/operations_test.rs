@@ -3,6 +3,7 @@
 #[path = "../../support/folder.rs"]
 mod folder;
 
+use std::io::Write;
 use std::time::Duration;
 
 use folder::Folder;
@@ -85,6 +86,69 @@ fn a_lock_excludes_another_open_file_until_its_close() {
     assert!(
         platform.same_file(&other, &renamed).expect("same file"),
         "the renamed path does not name the open file"
+    );
+}
+
+// contract: endpoint.process.lock-mode-0600
+#[test]
+fn a_held_process_lock_keeps_its_owner_readable() {
+    let folder = Folder::new("process-lock");
+    let path = folder.path().join("process.lock");
+    let platform = platform::current().expect("select platform");
+    let holder = platform.open_process_lock_file(&path).expect("open holder");
+    assert!(
+        platform.try_lock_file(&holder, &path).expect("first lock"),
+        "the first open file did not take the free process lock"
+    );
+    (&holder)
+        .write_all(br#"{"pid":1}"#)
+        .expect("write the owner");
+    let other = platform.open_process_lock_file(&path).expect("open other");
+    assert!(
+        !platform.try_lock_file(&other, &path).expect("second lock"),
+        "a second open file took the held process lock"
+    );
+    assert_eq!(
+        std::fs::read(&path).expect("read the owner of the held lock"),
+        br#"{"pid":1}"#
+    );
+}
+
+// contract: cli.plugin.writing-commands-own-the-configuration
+#[test]
+fn a_writing_command_beside_a_held_process_lock_names_its_owner() {
+    let config = Folder::new("process-lock-held");
+    let path = config.path().join("process.lock");
+    let platform = platform::current().expect("select platform");
+    let holder = platform.open_process_lock_file(&path).expect("open holder");
+    assert!(
+        platform.try_lock_file(&holder, &path).expect("lock"),
+        "the holder did not take the free process lock"
+    );
+    let owner = format!(r#"{{"pid":{},"boot":"1-1"}}"#, std::process::id());
+    (&holder)
+        .write_all(owner.as_bytes())
+        .expect("write the owner");
+    let args: Vec<String> = ["plugin", "disable", "probe", "--config-dir", config.text()]
+        .iter()
+        .map(|arg| arg.to_string())
+        .collect();
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let options = soksak_sok::Options {
+        identifier: "com.soksak.test",
+        core_version: "0.0.2",
+        config_dir_variable: None,
+    };
+    let code = soksak_sok::run(&args, &mut stdout, &mut stderr, &options);
+    let stderr = String::from_utf8(stderr).expect("stderr is UTF-8");
+    assert_eq!(code, 1, "{stderr}");
+    assert_eq!(
+        stderr,
+        format!(
+            "sok: configuration directory {} is already owned by process {}\n",
+            config.text(),
+            std::process::id()
+        )
     );
 }
 

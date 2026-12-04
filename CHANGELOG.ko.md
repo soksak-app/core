@@ -6,6 +6,7 @@
 ## 2026-12-04
 - F1798-90-3-2-1: Windows에서 Wails adapter가 Wails fork release `v3.1.0-soksak.2`로 각 창의 WebView2를 platform에 넘기고 창을 host로 보인다.
 - F1798-90-2-20: Windows는 thread에 비동기 signal을 전달하지 않으므로, Go host의 비동기 signal에 대한 main thread guard는 Windows에서 mask 없이 main thread에서 성공하고 다른 thread에서 실패한다.
+- F1798-90-2-33: Windows에서 Rust sok의 쓰기 명령이 새 platform 연산 `try_lock_file`로 host가 잠그는 한 byte에 `LockFileEx`로 process lock을 잡으므로, 다른 open이 잡힌 lock의 owner를 읽고 두 번째 명령은 owner를 밝히는 문구로 거부된다.
 - F1798-90-2-8: Windows에서 Go와 Rust host는 application과 그 창의 활동(활성화, key 창, 최소화, display와 keyboard layout의 변경)을 다른 system의 native activity observer와 같은 event와 등록 기록으로 기록한다.
 - F1798-90-2-9: 두 언어의 sok library가 Windows에서 동작한다. release key, monotonic clock, 파일 lock, private event-log·lock 파일, process 확인과 대기, interrupt, 설정 폴더, 파일 동일성, volume의 읽기 전용 flag가 동작한다.
 - F1798-90-2-12: Windows에서 Go와 Rust host는 어떤 내용의 끝보다도 뒤인 한 byte에 `LockFileEx`로 파일을 잠그므로, 두 번째 시작이 잡힌 `process.lock`의 내용을 읽고 소유자를 밝힌다. Rust process lock은 새 platform 연산 `try_lock_file`로 lock을 잡는다.
