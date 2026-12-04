@@ -4,6 +4,11 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-47: The Linux library observes the screen and keymap once GDK opens the display.
+- F1798-49: The still reader accepts a failed still that was never requested.
+- F1798-50: The specifications state the still clock of each system.
+- F1798-51: The Linux activity judgment waits for the focus events of one change.
+- F1798-41: The process identity library and the agent probe build on Linux.
 - F1798-45: The process groups of a program run exist on Linux through F1798-123.
 - F1798-46: The program run tests end at once when the run fails before its start.
 - F1798-156: The setup tests judge an unwritable skill file as root.

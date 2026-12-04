@@ -4,6 +4,11 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-47: Linux library는 GDK가 display를 연 뒤 screen과 keymap을 관찰한다.
+- F1798-49: Still reader는 요청되지 않은 failed still을 받는다.
+- F1798-50: 명세는 system별 still clock을 밝힌다.
+- F1798-51: Linux activity 판단은 한 변경의 focus event를 기다린다.
+- F1798-41: Process identity library와 agent probe가 Linux에서 빌드된다.
 - F1798-45: Program run의 process group은 F1798-123으로 Linux에 있다.
 - F1798-46: Program run test는 run이 시작 전에 실패하면 바로 끝난다.
 - F1798-156: Setup test는 root에서 쓸 수 없는 skill file을 판단한다.
