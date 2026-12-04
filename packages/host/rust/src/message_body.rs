@@ -83,3 +83,7 @@ impl<'a> MessageBody<'a> {
             .and_then(|members| members.get(name).copied())
     }
 }
+
+#[cfg(test)]
+#[path = "message_body_test.rs"]
+mod message_body_test;

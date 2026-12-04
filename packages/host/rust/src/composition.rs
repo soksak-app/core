@@ -425,5 +425,5 @@ pub fn place(webview: &Webview, request: CompositionPlaceRequest) -> Result<(), 
 }
 
 #[cfg(test)]
-#[path = "composition_overlay_test.rs"]
-mod overlay_test;
+#[path = "composition_test.rs"]
+mod composition_test;

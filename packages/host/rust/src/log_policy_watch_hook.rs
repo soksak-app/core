@@ -34,3 +34,7 @@ pub fn observe(watched: &[PathBuf]) {
 #[cfg(test)]
 #[path = "log_policy_watch_hook_lock_test.rs"]
 mod lock_test;
+
+#[cfg(test)]
+#[path = "log_policy_watch_hook_test.rs"]
+mod log_policy_watch_hook_test;

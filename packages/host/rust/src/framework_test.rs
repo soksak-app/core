@@ -1,5 +1,5 @@
 //! The Frontend port of the Rust host has set_background(Option<Color>) -> Result<()>. The Rust hosts parse the colour text before the
-//! call, so the port takes a parsed colour, while the Go port takes the text and returns an error (framework_background_test.go).
+//! call, so the port takes a parsed colour, while the Go port takes the text and returns an error (framework_test.go).
 
 use crate::framework::{Color, Frontend, Result};
 

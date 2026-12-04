@@ -793,5 +793,5 @@ impl Webview {
 }
 
 #[cfg(test)]
-#[path = "framework_background_test.rs"]
-mod framework_background_test;
+#[path = "framework_test.rs"]
+mod framework_test;

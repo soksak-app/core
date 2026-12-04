@@ -30,3 +30,7 @@ pub(crate) fn observe_stale_lock(directory: &Path) {
 #[cfg(test)]
 #[path = "process_lock_hook_lock_test.rs"]
 mod lock_test;
+
+#[cfg(test)]
+#[path = "process_lock_hook_test.rs"]
+mod process_lock_hook_test;
