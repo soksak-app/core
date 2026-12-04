@@ -580,6 +580,9 @@ type Shell struct {
 	cardFrames map[string]layout.Rect
 	binder     *Binder
 	keys       *Shortcuts
+	// hintKeys holds the key text of the platform of each command whose key a hint of the project home or the status bar names, read
+	// once from the shortcut table; a command whose key is empty has the text "" and its hint is left out (docs/spec/projects.md#project-home).
+	hintKeys map[string]string
 	// textFocused tells that a text input of the window has focus in the frame, so the rows whose condition names no text input do not hold.
 	textFocused bool
 	calls       *Calls
@@ -921,6 +924,12 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	}, func(_ string, err error) { s.fail(err) })
 	if err != nil {
 		return nil, err
+	}
+	s.hintKeys = map[string]string{}
+	for _, name := range []string{"core.home.search.focus", "core.home.confirm", "core.settings.open"} {
+		if s.hintKeys[name], err = ShortcutText(options.Declared.Shortcuts, name); err != nil {
+			return nil, err
+		}
 	}
 	if s.tabs != nil {
 		s.errors.StartToastExpiry(func(ms int64, expire func()) func() {

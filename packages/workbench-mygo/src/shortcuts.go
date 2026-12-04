@@ -45,14 +45,33 @@ func ParseShortcut(text string) (ui.Modifiers, ui.Key, error) {
 	return 0, 0, fmt.Errorf("shortcut %s has the unknown key %s", text, name)
 }
 
-// shortcutModifierText are the macOS symbols of the modifiers in their display order, and shortcutKeyText those of the named keys of
-// shortcuts.json. A key outside the table has no key text.
-var shortcutModifierText = [][2]string{{"ctrl", "⌃"}, {"opt", "⌥"}, {"shift", "⇧"}, {"cmd", "⌘"}}
+// keyTextTable is the key text of one platform (docs/spec/exposure.md#keyboard-shortcuts): the modifiers in their display order with their
+// text, the text after each modifier, and the text of the named keys of shortcuts.json. A key outside the table has no key text.
+type keyTextTable struct {
+	modifiers [][2]string
+	after     string
+	keys      map[string]string
+}
 
-var shortcutKeyText = map[string]string{"Backspace": "⌫", "Enter": "↩", "Escape": "⎋", "Tab": "⇥", "ArrowUp": "↑", "ArrowDown": "↓", "ArrowLeft": "←", "ArrowRight": "→"}
+// macKeyText is the key text of macOS, and namedKeyText that of Linux and Windows, where cmd and ctrl are both the Control key.
+var macKeyText = keyTextTable{
+	modifiers: [][2]string{{"ctrl", "⌃"}, {"opt", "⌥"}, {"shift", "⇧"}, {"cmd", "⌘"}},
+	keys:      map[string]string{"Backspace": "⌫", "Enter": "↩", "Escape": "⎋", "Tab": "⇥", "ArrowUp": "↑", "ArrowDown": "↓", "ArrowLeft": "←", "ArrowRight": "→"},
+}
 
-// ShortcutText is the macOS key text, such as ⌘F, of the one key of the entries of table whose command is name, or "" while that key is
-// empty; a name with no key or with more than one key is an error that names it (docs/spec/settings.md#controls).
+var namedKeyText = keyTextTable{
+	modifiers: [][2]string{{"cmd", "Ctrl"}, {"ctrl", "Ctrl"}, {"opt", "Alt"}, {"shift", "Shift"}},
+	after:     "+",
+	keys:      map[string]string{"Backspace": "Backspace", "Enter": "Enter", "Escape": "Escape", "Tab": "Tab", "ArrowUp": "↑", "ArrowDown": "↓", "ArrowLeft": "←", "ArrowRight": "→"},
+}
+
+// macKeys tells whether the workbench shows the macOS key text: the shortcuts bind cmd as ui.Cmd, which is the Command key (ui.Super) on
+// macOS and the Control key elsewhere, so the key text names the key that the binding reads.
+var macKeys = ui.Cmd == ui.Super
+
+// ShortcutText is the key text of the platform, such as ⌘F on macOS and Ctrl+F elsewhere, of the one key of the entries of table whose
+// command is name, or "" while that key is empty; a name with no key or with more than one key is an error that names it
+// (docs/spec/settings.md#controls).
 func ShortcutText(table []Shortcut, name string) (string, error) {
 	var keys []string
 	for _, entry := range table {
@@ -66,11 +85,12 @@ func ShortcutText(table []Shortcut, name string) (string, error) {
 	if len(keys) > 1 {
 		return "", fmt.Errorf("the shortcut %s has %d keys in shortcuts.json: %s", name, len(keys), strings.Join(keys, ", "))
 	}
-	return shortcutKeyTextOf(name, keys[0])
+	return KeyText(name, keys[0], macKeys)
 }
 
-// ShortcutTextOf is the macOS key text of the one entry of table whose command is name and whose params hold param with value, such as
-// ⌘B for core.sidebar.toggle with side left, or "" while its key is empty. No entry or more than one entry is an error that names them.
+// ShortcutTextOf is the key text of the platform of the one entry of table whose command is name and whose params hold param with value,
+// such as ⌘B for core.sidebar.toggle with side left on macOS, or "" while its key is empty. No entry or more than one entry is an error
+// that names them.
 func ShortcutTextOf(table []Shortcut, name, param, value string) (string, error) {
 	var keys []string
 	for _, entry := range table {
@@ -81,35 +101,43 @@ func ShortcutTextOf(table []Shortcut, name, param, value string) (string, error)
 	if len(keys) != 1 {
 		return "", fmt.Errorf("the shortcut %s with %s %s has %d entries in shortcuts.json, not one", name, param, value, len(keys))
 	}
-	return shortcutKeyTextOf(name, keys[0])
+	return KeyText(name, keys[0], macKeys)
 }
 
-// shortcutKeyTextOf is the macOS key text of shortcut, a shortcuts.json key of the shortcut name, or "" when shortcut is empty.
-func shortcutKeyTextOf(name, shortcut string) (string, error) {
+// KeyText is the key text of shortcut, a key in the form of shortcuts.json that name names in errors, or "" when shortcut is empty. mac
+// selects the macOS key text, and the Linux and Windows key text otherwise (docs/spec/exposure.md#keyboard-shortcuts).
+func KeyText(name, shortcut string, mac bool) (string, error) {
 	if shortcut == "" {
 		return "", nil
+	}
+	table := namedKeyText
+	if mac {
+		table = macKeyText
 	}
 	parts := strings.Split(shortcut, "+")
 	key, modifiers := parts[len(parts)-1], parts[:len(parts)-1]
 	for _, part := range modifiers {
-		if !slices.ContainsFunc(shortcutModifierText, func(pair [2]string) bool { return pair[0] == part }) {
+		if !slices.ContainsFunc(table.modifiers, func(pair [2]string) bool { return pair[0] == part }) {
 			return "", fmt.Errorf("the shortcut %s has the modifier %s, which has no key text", name, part)
 		}
 	}
+	if !mac && slices.Contains(modifiers, "cmd") && slices.Contains(modifiers, "ctrl") {
+		return "", fmt.Errorf("the shortcut %s has cmd and ctrl, which are both the Control key on Linux and Windows", name)
+	}
 	var text strings.Builder
-	for _, pair := range shortcutModifierText {
+	for _, pair := range table.modifiers {
 		if slices.Contains(modifiers, pair[0]) {
-			text.WriteString(pair[1])
+			text.WriteString(pair[1] + table.after)
 		}
 	}
 	if len([]rune(key)) == 1 {
 		return text.String() + strings.ToUpper(key), nil
 	}
-	symbol, ok := shortcutKeyText[key]
+	named, ok := table.keys[key]
 	if !ok {
 		return "", fmt.Errorf("the shortcut %s has the key %s, which has no key text", name, key)
 	}
-	return text.String() + symbol, nil
+	return text.String() + named, nil
 }
 
 // boundShortcut is a row of the workbench with its key and its condition.

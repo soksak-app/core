@@ -17,7 +17,8 @@ func (s *Shell) statusBarHeight() float32 {
 }
 
 // drawStatusBar draws the status bar at the bottom edge of the window: the name of the project, Card n for the content cards of the grid,
-// the theme and the mode of the window separated by ·, and at the right the key hint ⌘, Settings (docs/spec/external-sidebars.md#status-bar).
+// the theme and the mode of the window separated by ·, and at the right the key hint of the settings, the key of core.settings.open in the key
+// text of the platform, which is left out while that key is empty (docs/spec/external-sidebars.md#status-bar).
 // Its texts are read when it draws.
 func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 	height := s.statusBarHeight()
@@ -45,7 +46,9 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 		s.statusText(c, "core.statusbar.cards", fmt.Sprintf("카드 %d", s.statusCards()), s.palette.Fg3)
 		s.statusText(c, "core.statusbar.theme", theme+" · "+mode, s.palette.Fg3)
 		statusSpacer(c)
-		s.statusText(c, "", "⌘, 설정", muted)
+		if key := s.hintKeys["core.settings.open"]; key != "" {
+			s.statusText(c, "", key+" 설정", muted)
+		}
 	})
 }
 

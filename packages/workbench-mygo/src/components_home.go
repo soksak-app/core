@@ -47,10 +47,13 @@ func (s *Shell) drawHomeSearch(c *ui.Context) {
 		if field.Changed() {
 			run(map[string]string{"query": query})
 		}
-		// The caption is the shortcut of core.home.search.focus (docs/spec/projects.md#project-home).
+		// The caption is the key of core.home.search.focus in the key text of the platform, and no caption while that key is empty
+		// (docs/spec/projects.md#project-home).
 		ui.Icon(c, s.designIcon("search")).Absolute().Left(m.homeSearchIconX).Top(m.homeSearchIconY).Size(m.space4, m.space4).TextColor(s.palette.Muted)
-		ui.Text(c, "⌘O").Absolute().Right(m.homeSearchKeyEnd).Top(m.homeSearchKeyTop).NoWrap().LineHeight(m.lineHeight).
-			FontSize(s.settingsText("set-text-kbd")).TextColor(s.palette.Muted)
+		if key := s.hintKeys["core.home.search.focus"]; key != "" {
+			ui.Text(c, key).Absolute().Right(m.homeSearchKeyEnd).Top(m.homeSearchKeyTop).NoWrap().LineHeight(m.lineHeight).
+				FontSize(s.settingsText("set-text-kbd")).TextColor(s.palette.Muted)
+		}
 	})
 }
 
@@ -283,12 +286,16 @@ func (s *Shell) drawHomeRemove(c *ui.Context, project projectRecord) ui.Element 
 }
 
 // drawHomeKeys draws the key hint line as the footer of the launcher (docs/design/settings-projects-plugins.html, .ln-foot): each key is a chip, and its
-// label follows it, and the pairs are apart by home-foot-gap. Only the keys that the home binds are named.
+// label follows it, and the pairs are apart by home-foot-gap. Only the keys that the home binds are named: the keys of core.home.confirm
+// and core.settings.open are in the key text of the platform, and a pair whose key is empty is left out (docs/spec/projects.md#project-home).
 func (s *Shell) drawHomeKeys(c *ui.Context) {
 	m := s.metrics
-	pairs := []struct{ key, label string }{{"↑↓", "이동"}, {"Enter", "열기"}, {"⌘⌫", "목록에서 빼기"}, {"⌘,", "설정 · 플러그인"}}
+	pairs := []struct{ key, label string }{{"↑↓", "이동"}, {"Enter", "열기"}, {s.hintKeys["core.home.confirm"], "목록에서 빼기"}, {s.hintKeys["core.settings.open"], "설정 · 플러그인"}}
 	ui.Row(c).Gap(m.homeFootGap).Padding(m.homeFootPadY, m.homeFootPadX, m.homeFootPadY, m.homeFootPadX).AlignItems(ui.Center).Children(func() {
 		for _, pair := range pairs {
+			if pair.key == "" {
+				continue
+			}
 			ui.Row(c).Gap(m.homeKbdGap).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, pair.key).Font(s.settingsMono()).FontSize(s.settingsText("set-text-kbd")).LineHeight(m.lineHeight).
 					Padding(0, m.homeKbdPadX, 0, m.homeKbdPadX).Radius(m.homeKbdR).Border(s.palette.BorderWidth, s.palette.Edge).TextColor(s.palette.Fg2)

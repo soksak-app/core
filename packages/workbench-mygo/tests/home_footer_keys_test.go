@@ -8,11 +8,12 @@ import (
 
 // The key hint line of the project home draws each key as its own chip, followed by its label, in the order of the design's
 // footer (docs/design/settings-projects-plugins.html, .ln-foot: kbd, then the label, with a gap of 14 points between the pairs).
+// The keys of core.home.confirm and core.settings.open are in the key text of the platform (docs/spec/projects.md#project-home).
 func TestTheHomeKeyHintDrawsEachKeyAsAChipBeforeItsLabel(t *testing.T) {
 	f := newShell(t, &storedHost{})
 	f.run("core.projects.browse", nil)
 	f.settle()
-	pairs := [][2]string{{"↑↓", "이동"}, {"Enter", "열기"}, {"⌘⌫", "목록에서 빼기"}, {"⌘,", "설정 · 플러그인"}}
+	pairs := [][2]string{{"↑↓", "이동"}, {"Enter", "열기"}, {platformKey("⌘⌫", "Ctrl+Backspace"), "목록에서 빼기"}, {platformKey("⌘,", "Ctrl+,"), "설정 · 플러그인"}}
 	previous := float32(-1)
 	for _, pair := range pairs {
 		key, ok := f.tester.Find(pair[0])

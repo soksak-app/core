@@ -570,11 +570,12 @@ func TestTheShortcutAsksTheRemovalOfTheSelectedRow(t *testing.T) {
 	}
 }
 
-// The search field shows the shortcut of its focus command as a caption after the field (docs/spec/projects.md#project-home).
+// The search field shows the shortcut of its focus command in the key text of the platform as a caption after the field
+// (docs/spec/projects.md#project-home).
 func TestTheSearchFieldShowsItsShortcut(t *testing.T) {
 	f := newShell(t, &storedHost{})
-	if !f.tester.HasText("⌘O") {
-		t.Fatalf("the search field shows no caption ⌘O: %q", f.tester.Texts())
+	if key := platformKey("⌘O", "Ctrl+O"); !f.tester.HasText(key) {
+		t.Fatalf("the search field shows no caption %s: %q", key, f.tester.Texts())
 	}
 }
 

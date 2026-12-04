@@ -78,6 +78,8 @@ element 항목의 요소는 `data-expose="<이름>"` 속성을 가지며, 그 �
 
 키에서 `cmd`는 macOS에서 Command 키, 다른 host에서 Control 키다(`CmdOrCtrl`). `Enter`, `Escape`, `ArrowUp`, `ArrowDown`는 키 이름이다. shortcuts.json의 `workbench` 행은 그 command가 받는 인자 `params`를 줄 수 있으며, 행의 When 열이 그 인자를 적는다.
 
+작업대의 힌트가 보이는 키의 key text는 작업대를 실행하는 platform의 키 이름을 쓰므로, 힌트는 그 platform에서 단축키를 실행하는 키를 가리킨다. macOS에서 수식 키는 기호 ⌃(`ctrl`), ⌥(`opt`), ⇧(`shift`), ⌘(`cmd`)를 이 순서로 쓰고 그 뒤에 키를 쓰며, 이름 있는 키는 ⌫(`Backspace`), ↩(`Enter`), ⎋(`Escape`), ⇥(`Tab`)와 화살표 ↑, ↓, ←, →다(예: `⌘,`, `⌥⌘B`). Linux와 Windows에서 수식 키는 이름 `Ctrl`(`cmd`와 `ctrl`), `Alt`(`opt`), `Shift`(`shift`)를 이 순서로 쓰고 각각 뒤에 `+`를 붙인 다음 키를 쓴다. 이름 있는 키 `Backspace`, `Enter`, `Escape`, `Tab`은 이름을 그대로 쓰고 화살표는 ↑, ↓, ←, →다(예: `Ctrl+,`, `Ctrl+Alt+B`). 글자 키는 모든 platform에서 대문자다. `cmd`와 `ctrl`을 함께 가진 키는 둘 다 Control 키인 Linux와 Windows에서 key text가 없으며, 그 key text를 묻는 것은 key text가 없는 수식 키나 이름 있는 키처럼 단축키를 가리키는 오류다. 페이지 작업대는 자기 키를 전하는 web view나 브라우저의 platform인 `navigator.platform`에서 platform을 읽으며, `Mac`으로 시작하는 값이 macOS다. 페이지는 자기 platform의 다른 사실을 받지 않는다. mygo 작업대는 mygo의 수식 키 `ui.Cmd`에서 읽는다. 그 값은 macOS에서 Command 키(`ui.Super`), 다른 platform에서 Control 키이며, 작업대의 단축키가 `cmd`에 묶는 수식 키다. shortcuts.json 키의 힌트는 그 command의 행에서 key text를 받고, 그 키가 비어 있는 동안 아무것도 보이지 않는다.
+
 view는 넘길 수 있는 행을 view call `runtime.shortcuts.read`로 읽는다. 주인이 `workbench` 또는 `view`인 행이다([native surface](native-surfaces.ko.md#view-표면), 입력). view는 표를 등록하지 않는다.
 
 | 키 | 소유자 | 명령 | 메뉴 항목 | 조건 |

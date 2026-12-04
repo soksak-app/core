@@ -26,7 +26,7 @@
 
 | 요소 | 텍스트 | 명령 |
 | --- | --- | --- |
-| 검색칸 | placeholder `설정 찾기`, shortcut `core.settings-tab.find.focus`(key가 hint로 보인다, ⌘F) | `core.settings-tab.find {query}` |
+| 검색칸 | placeholder `설정 찾기`, shortcut `core.settings-tab.find.focus`(key가 hint로 보인다, macOS에서 ⌘F) | `core.settings-tab.find {query}` |
 
 메뉴는 두 묶음과 플러그인 목록 하나로 이루어진다.
 
@@ -117,7 +117,7 @@
 - 맞는 것이 없으면 `일치하는 설정이 없다.`를 보인다.
 - 검색은 사이드바 세트 목록이나 설치 목록의 내용과 맞추지 않는다.
 - 검색 중에는 선택된 메뉴 항목이 없다. 검색어를 지우면 마지막 페이지로 돌아간다.
-- `shortcut`을 가진 Search 항목의 검색칸은 `shortcut`이 이름을 준 `shortcuts.json` 항목의 `key`를 ⌘ 형식으로 힌트에 보인다. 그 항목의 `key`가 비어 있는 동안 검색칸은 힌트를 보이지 않으며, `shortcut`이 없는 Search도 힌트를 보이지 않는다.
+- `shortcut`을 가진 Search 항목의 검색칸은 `shortcut`이 이름을 준 `shortcuts.json` 항목의 `key`를 platform의 key text로 힌트에 보인다([키보드 단축키](exposure.ko.md#키보드-단축키)). 그 항목의 `key`가 비어 있는 동안 검색칸은 힌트를 보이지 않으며, `shortcut`이 없는 Search도 힌트를 보이지 않는다.
 - 검색은 입력 이벤트마다 불러온 데이터에서 실행한다. 타이머를 쓰지 않는다.
 
 ## 페이지
@@ -477,7 +477,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`?, `validate`?(입력 중 보이는 메시지를 주는 입력값의 함수) | 한 줄. Enter와 blur에서 값을 저장한다. `validate`가 메시지를 주는 값은 저장하지 않는다. 필드는 입력한 text를 남기고, 메시지를 element `core.settings-tab.text-error`로 보이며, command를 실행하지 않는다. `address`는 빈 값이거나 host가 있고 최대 2048자인 `http` 또는 `https` 주소다. 그 밖의 주소는 같은 방식으로 거부한다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
-| Search | `command`, `placeholder`?, `shortcut`?(명령 이름이다. 필드에 초점을 두는 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목의 `command`이며, 검색칸은 `core.settings-tab.find.focus`를 매개변수 `{item}`과 함께 이름으로 준다. 핵심 선언 검사와 sok 설치 리더는 어떤 항목도 선언하지 않은 이름을 거부한다. 힌트는 항목의 `key`를 ⌘ 형식으로 보이며, 수식 키를 ⌃⌥⇧⌘ 순서로 쓰고 그 뒤에 키를 쓴다(예: `⌘F`). `key`가 비어 있는 동안에는 힌트가 없다. 키가 서로 다른 같은 이름의 항목은 오류다) | 한 줄. 입력한 글을 `{query}`로 `command`를 실행한다. `command`가 필요하다. 시작에 검색 icon, 끝에 힌트가 있는 type text input이며, 디자인이 지우기 control을 그리지 않으므로 지우기 control이 없다. Escape는 글이 있는 칸을 비우고 빈 글과 함께 `command`를 실행한다. plugin 페이지의 Search는 `command`를 key로 갖는 element `core.settings-tab.item-search`이고, 메뉴 검색 필드 `core.settings-tab.find`는 core의 것이다 | 항목의 `command` |
+| Search | `command`, `placeholder`?, `shortcut`?(명령 이름이다. 필드에 초점을 두는 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목의 `command`이며, 검색칸은 `core.settings-tab.find.focus`를 매개변수 `{item}`과 함께 이름으로 준다. 핵심 선언 검사와 sok 설치 리더는 어떤 항목도 선언하지 않은 이름을 거부한다. 힌트는 항목의 `key`를 platform의 key text로 보인다([키보드 단축키](exposure.ko.md#키보드-단축키)). 예를 들어 macOS에서 `⌘F`, Linux와 Windows에서 `Ctrl+F`다. `key`가 비어 있는 동안에는 힌트가 없다. 키가 서로 다른 같은 이름의 항목은 오류다) | 한 줄. 입력한 글을 `{query}`로 `command`를 실행한다. `command`가 필요하다. 시작에 검색 icon, 끝에 힌트가 있는 type text input이며, 디자인이 지우기 control을 그리지 않으므로 지우기 control이 없다. Escape는 글이 있는 칸을 비우고 빈 글과 함께 `command`를 실행한다. plugin 페이지의 Search는 `command`를 key로 갖는 element `core.settings-tab.item-search`이고, 메뉴 검색 필드 `core.settings-tab.find`는 core의 것이다 | 항목의 `command` |
 | Badge | `source` | `tone`은 `ok`, `warn`, `acc`, `neutral`, `err` 중 하나다. `err`는 디자인의 `.t-err` 톤이다 | 없음 |
 | Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
 | Order | `key`, `rowControls`?(`"toggle"`과 `{"select": "sidebar-sets", "prefix": "<배치 접두어>"}`의 목록), `note`?(`focus`), `shortcuts`?(핵심 선언에서만 쓰는 불리언) | 네 방향, 각각 한 번. `toggle`은 변마다 스위치이며 키는 변 이름이다. `select`는 `<prefix><side>`의 연결 세트이며, 같은 변의 `toggle`이 꺼져 있는 동안 비활성이다. `note` `focus`는 각 창 행에 [플러그인 페이지](#플러그인-페이지)의 포커스 안내를 보인다. `shortcuts`가 `true`이면 상자 아래에 [작업 공간 묶음](#순서-행)의 단축키 줄과 초기화 버튼을 보인다 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}`; `select`는 `core.settings.link {place, plugin, set, scope}`를 실행 |
@@ -644,7 +644,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 
 작업 공간 묶음 `사이드바`는 키 `sidebarOrder`, 접두어가 빈 `select`와 `toggle` 행 컨트롤을 선언하고, `note`는 없으며, `shortcuts`는 `true`다. 플러그인 묶음 `창 사이드바`와 `카드 사이드바`는 키 `<plugin>.win.order`와 `<plugin>.card.order`, 소스 `sidebar-sets`의 `select` 행 컨트롤, 접두어 `window-`와 `card-`를 선언하며, `창 사이드바`는 `note` `focus`도 선언한다.
 
-작업 공간 묶음은 `shortcuts`가 `true`인 Order를 선언하고, 디자인의 `.lay-cap`처럼 상자 아래에 단축키 줄을 보인다. `shortcuts`는 핵심 선언에서만 받는 불리언이며, 플러그인 선언은 그 속성을 알 수 없는 필드로 거부한다. 줄은 변을 행 순서와 상관없는 고정 순서 `왼쪽`, `오른쪽`, `위`, `아래`로 보인다. 각 항목은 `shortcuts.json`에서 그 변을 받는 `core.sidebar.toggle`의 키를 key box에 넣고, 공백과 변 이름을 붙인 것이다: `⌘B 왼쪽`, `⌥⌘B 오른쪽`, `⇧⌘J 위`, `⌘J 아래`. 키가 빈 변은 빠진다. 줄은 상자 아래 `space-2`(8)에 `set-text-help`(11.5), `fg3`로 그리고, 항목은 행 간격 `set-keys-gap-y`(6)와 열 간격 `set-keys-gap-x`(14)로 줄바꿈한다. key box는 `set-text-kbd`(10.5) mono font, `fg2`이며, `line2` 1 point 테두리, 반지름 `set-r-in`(4), 가로 padding `space-1`(4)를 갖는다.
+작업 공간 묶음은 `shortcuts`가 `true`인 Order를 선언하고, 디자인의 `.lay-cap`처럼 상자 아래에 단축키 줄을 보인다. `shortcuts`는 핵심 선언에서만 받는 불리언이며, 플러그인 선언은 그 속성을 알 수 없는 필드로 거부한다. 줄은 변을 행 순서와 상관없는 고정 순서 `왼쪽`, `오른쪽`, `위`, `아래`로 보인다. 각 항목은 `shortcuts.json`에서 그 변을 받는 `core.sidebar.toggle`의 키를 key box에 넣고, 공백과 변 이름을 붙인 것이며, 키는 platform의 key text다([키보드 단축키](exposure.ko.md#키보드-단축키)). macOS에서는 `⌘B 왼쪽`, `⌥⌘B 오른쪽`, `⇧⌘J 위`, `⌘J 아래`이고, Linux와 Windows에서는 `Ctrl+B 왼쪽`, `Ctrl+Alt+B 오른쪽`, `Ctrl+Shift+J 위`, `Ctrl+J 아래`다. 키가 빈 변은 빠진다. 줄은 상자 아래 `space-2`(8)에 `set-text-help`(11.5), `fg3`로 그리고, 항목은 행 간격 `set-keys-gap-y`(6)와 열 간격 `set-keys-gap-x`(14)로 줄바꿈한다. key box는 `set-text-kbd`(10.5) mono font, `fg2`이며, `line2` 1 point 테두리, 반지름 `set-r-in`(4), 가로 padding `space-1`(4)를 갖는다.
 
 프로젝트 범위에서 프로젝트가 변 스위치, 전역 변 연결, `sidebarOrder`를 덮어쓰면 단축키 줄의 끝, 단축키 뒤에 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 디자인의 `.lay-cap`이 둘을 함께 담기 때문이다. 버튼은 덮어쓴 키의 목록을 `keys`로 담은 `core.settings.reset {keys, scope: "project"}`를 한 번 실행한다. plugin 목록 상자 아래의 줄도 배지 `<project> 순서`와 버튼 `지우기`를 같은 간격과 상자 아래 간격으로 보인다. 목록의 키가 바뀌면 그 목록의 section 전체를 다시 그려, 상자 뒤의 줄이 변경을 따른다.
 

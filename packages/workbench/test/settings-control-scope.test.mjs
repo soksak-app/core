@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
+import { platformKey } from "./support/platform-keys.mjs";
 
 const ctx = await startSettingsTab(null, {
   wireCase: "settings-control-scope",
@@ -154,9 +155,11 @@ test("the workspace reset follows the shortcuts in the line after the box, and a
   const group = () => [...document.querySelectorAll(".set-group")].find((section) => section.querySelector(":scope > .set-group__name")?.textContent === "사이드바");
   const line = () => group().querySelector(":scope > .set-box + .set-keys");
   const parts = () => [...line().children].map((el) => el.dataset.expose ?? el.querySelector("kbd")?.textContent);
-  assert.deepEqual(parts(), ["⌘B", "⌥⌘B", "⇧⌘J", "⌘J", "core.settings-tab.reset"], "the line after the box is not the shortcuts and the reset");
+  // The keys are in the key text of the platform (docs/spec/exposure.md#keyboard-shortcuts).
+  const sideKeys = [platformKey("⌘B", "Ctrl+B"), platformKey("⌥⌘B", "Ctrl+Alt+B"), platformKey("⇧⌘J", "Ctrl+Shift+J"), platformKey("⌘J", "Ctrl+J")];
+  assert.deepEqual(parts(), [...sideKeys, "core.settings-tab.reset"], "the line after the box is not the shortcuts and the reset");
   assert.equal(group().querySelector('.set-box [data-expose="core.settings-tab.reset"]'), null, "the reset stays inside the box");
   const keys = JSON.parse(line().lastElementChild.dataset.params).keys;
   await ctx.run("core.settings.reset", { keys, scope: "project" });
-  assert.deepEqual(parts(), ["⌘B", "⌥⌘B", "⇧⌘J", "⌘J"], "the reset of the overrides did not draw the line again");
+  assert.deepEqual(parts(), sideKeys, "the reset of the overrides did not draw the line again");
 });

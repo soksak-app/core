@@ -6,6 +6,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
+import { platformKey } from "./support/platform-keys.mjs";
 
 const wire = selectPageWire("project-home");
 // The host answers a folder check with the root of the asked folder and the identity of that folder: one identity for each folder.
@@ -246,18 +247,22 @@ test("the declared cmd+Backspace row asks the removal of the selected row, and t
   assert.equal(home.state().confirming, null);
 });
 
-test("the key hint of the project home names the bound keys: the arrows, Enter, cmd+Backspace and cmd+comma", async () => {
+test("the key hint of the project home names the bound keys in the key text of the platform: the arrows, Enter, cmd+Backspace and cmd+comma", async () => {
   const { root } = mount([project("a", "alpha")]);
   await settled();
   // The design's footer names each key in a kbd element, and its last item names the settings and the plugins (docs/spec/projects.md#project-home).
-  assert.deepEqual([...root.querySelectorAll(".home__hint kbd")].map((k) => k.textContent), ["↑↓", "Enter", "⌘⌫", "⌘,"]);
-  assert.equal(root.querySelector(".home__hint").textContent, "↑↓이동Enter열기⌘⌫목록에서 빼기⌘,설정 · 플러그인");
+  // cmd is the Command key on macOS and the Control key on Linux and Windows, so the hint names the key that runs the command there.
+  const remove = platformKey("⌘⌫", "Ctrl+Backspace");
+  const settings = platformKey("⌘,", "Ctrl+,");
+  assert.deepEqual([...root.querySelectorAll(".home__hint kbd")].map((k) => k.textContent), ["↑↓", "Enter", remove, settings]);
+  assert.equal(root.querySelector(".home__hint").textContent, `↑↓이동Enter열기${remove}목록에서 빼기${settings}설정 · 플러그인`);
 });
 
-test("the search field shows the shortcut of its focus command after the field", async () => {
+test("the search field shows the shortcut of its focus command after the field in the key text of the platform", async () => {
   const { root } = mount([project("a", "alpha")]);
   await settled();
-  assert.equal(root.querySelector(".home__search .home__search-key")?.textContent, "⌘O", "the search field shows no caption ⌘O");
+  const key = platformKey("⌘O", "Ctrl+O");
+  assert.equal(root.querySelector(".home__search .home__search-key")?.textContent, key, `the search field shows no caption ${key}`);
 });
 
 test("the project home has the import button, which focuses the search field where the address is typed", async () => {
