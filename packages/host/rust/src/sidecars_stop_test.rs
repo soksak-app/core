@@ -180,3 +180,56 @@ fn a_stop_returns_after_the_starts_that_began_before_it() {
         );
     });
 }
+
+// The quit stop ends after each start that began before it: with no running process it answers that the application does not
+// exit yet, writes that it waits for the start, and runs ended after the start ended
+// (docs/spec/sidecars.md#declaration-and-startup).
+// contract: sidecars.quit-stop.waits-for-earlier-starts
+#[test]
+fn a_quit_stop_ends_after_the_starts_that_began_before_it() {
+    let folder = crate::test_folder::Folder::new();
+    let sidecars = Sidecars::<StopOwner>::new(&[], folder.path().to_path_buf()).unwrap();
+    // The start of this check stands for a start that began before the quit and has not ended.
+    let name = "quit-waits-fixture";
+    sidecars
+        .core
+        .state
+        .lock()
+        .unwrap()
+        .starting
+        .insert(name.to_string());
+    let (ended, quit_ended) = std::sync::mpsc::channel();
+    assert!(
+        !sidecars.quit_stop(move || ended.send(()).unwrap()),
+        "the quit stop answered that the application exits while a start that began before it was in flight"
+    );
+    // The record of the wait, or the end of a quit stop that does not wait, ends this wait.
+    let waits = || {
+        buffered_fields("host.record.info").iter().any(|fields| {
+            fields["where"] == format!("sidecar {name}")
+                && fields["text"] == "the stop waits for its start"
+        })
+    };
+    while !waits() {
+        assert!(
+            quit_ended.try_recv().is_err(),
+            "the quit stop ended while a start that began before it was in flight"
+        );
+        thread::yield_now();
+    }
+    assert!(
+        quit_ended.try_recv().is_err(),
+        "the quit stop ended while a start that began before it was in flight"
+    );
+    {
+        // The start ends as a start after the stop ends: it registers nothing and wakes the waits of the starts.
+        let mut state = sidecars.core.state.lock().unwrap();
+        state.starting.remove(name);
+        sidecars.core.started.notify_all();
+    }
+    quit_ended.recv().unwrap();
+    assert!(
+        sidecars.quit_stop(|| panic!("a quit after the end of the quit stop ran ended again")),
+        "a quit after the end of the quit stop answered that the application does not exit"
+    );
+}

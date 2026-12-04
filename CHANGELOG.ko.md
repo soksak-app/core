@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1814: 두 host의 quit 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤에 끝난다.
 - F1782: 두 host의 종료 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤 반환하므로, 그런 시작의 프로세스가 멈춤보다 오래 남지 않는다.
 - F1788: 두 workbench 모두 toast는 창 아래 상태줄 위에 있고, 가장 새것이 가장 아래에 있으며, 한 줄은 가운데에 있다.
 - F1785: 오류 notice는 제목을 줄의 첫 `: ` 앞이나 단어 경계에서 끊고, 거부된 설치 plugin은 각각 origin이 `installed plugin <id>`인 자기 notice가 된다. 두 workbench 모두 같다.

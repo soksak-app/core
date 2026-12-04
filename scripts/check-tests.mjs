@@ -20798,6 +20798,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1814",
+    implementation: [
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "crate::routine::spawn_named(\"sidecar-quit-starts\", finish);" },
+      { file: "packages/host/go/src/sidecars.go", symbol: "if len(processes) == 0 && len(c.starting) == 0 {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/sidecars_stop_test.rs", id: "a_quit_stop_ends_after_the_starts_that_began_before_it" },
+      { file: "packages/host/go/src/sidecars_stop_test.go", id: "TestTheQuitStopEndsAfterTheStartsThatBeganBeforeIt" },
+    ],
+    expected: "The quit stop of both hosts ends after each start that began before it ended.",
+    levels: ["unit"],
+  },
+  {
     id: "F1782",
     implementation: [
       { file: "packages/host/rust/src/sidecars.rs", symbol: "fn await_starts(&self) {" },

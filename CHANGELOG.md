@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1814: The quit stop of both hosts ends after each start that began before it.
 - F1782: The stop of the exit of both hosts returns after each start that began before it, so no process of such a start outlives the stop.
 - F1788: The toasts lie at the bottom of the window above the status bar, the newest lowest, and the line at the center, in both workbenches.
 - F1785: An error notice takes its title before the first `: ` of its line or at a word, and each refused installed plugin is a notice of its own with the origin `installed plugin <id>`, in both workbenches.

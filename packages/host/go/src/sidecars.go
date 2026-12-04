@@ -1699,19 +1699,27 @@ func (c *Sidecars) QuitStop(ended func()) bool {
 	c.mu.Unlock()
 	processes := c.stopRunning()
 	c.mu.Lock()
-	if len(processes) == 0 {
+	if len(processes) == 0 && len(c.starting) == 0 {
 		state.ended = true
 		c.mu.Unlock()
 		return true
 	}
 	state.processes = processes
 	c.mu.Unlock()
-	c.stopProcesses(processes, true, func() {
+	// The quit stop ends after the exit of each process that it stops and after the end of each start that began before it
+	// (docs/spec/sidecars.md#declaration-and-startup).
+	finish := func() {
+		c.awaitStarts()
 		c.mu.Lock()
 		state.ended = true
 		c.mu.Unlock()
 		ended()
-	})
+	}
+	if len(processes) == 0 {
+		go finish()
+		return false
+	}
+	c.stopProcesses(processes, true, finish)
 	return false
 }
 

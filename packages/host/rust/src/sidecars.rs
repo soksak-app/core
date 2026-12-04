@@ -4011,19 +4011,35 @@ impl<O: Owner> Sidecars<O> {
             return false;
         }
         let processes = self.stop_running();
-        if processes.is_empty() {
+        let starting = !self
+            .core
+            .state
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the sidecar state, which is only read; the
+            // panic hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner)
+            .starting
+            .is_empty();
+        if processes.is_empty() && !starting {
             quit.ended.store(true, Ordering::Release);
             return true;
         }
+        // The quit stop ends after the exit of each process that it stops and after the end of each start that began before it
+        // (docs/spec/sidecars.md#declaration-and-startup).
         let quit_end = Arc::clone(&quit);
-        let targets = self.stop_processes(
-            processes,
-            true,
-            Some(Box::new(move || {
-                quit_end.ended.store(true, Ordering::Release);
-                ended();
-            })),
-        );
+        let sidecars = Sidecars {
+            core: Arc::clone(&self.core),
+        };
+        let finish = move || {
+            sidecars.await_starts();
+            quit_end.ended.store(true, Ordering::Release);
+            ended();
+        };
+        if processes.is_empty() {
+            crate::routine::spawn_named("sidecar-quit-starts", finish);
+            return false;
+        }
+        let targets = self.stop_processes(processes, true, Some(Box::new(finish)));
         *quit
             .targets
             .lock()
