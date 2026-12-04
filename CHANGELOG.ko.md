@@ -4,6 +4,11 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-71: Tauri와 gpuikit host는 wry fork release `wry-v0.58.2-soksak.2`를 쓰며, Linux에서 외부 X window를 감싼 GtkWindow가 그 window의 focus와 key event를 받는다.
+- F1798-74: Go host의 document capture는 Linux와 Windows에서 process를 끝내는 대신 error를 돌려준다.
+- F1798-75: Linux에서 settled wait는 document region이 아니라 window composition의 native web view만 modal로 센다.
+- F1798-76: Go host의 `go vet`이 Linux와 Windows에서 통과하며, test의 system 호출은 `tests/platform`의 platform file에 있다.
+- F1798-79: Linux layout trace test는 GTK의 보정된 refresh time과 paint의 display time 사이 순서를 요구하지 않는다.
 - F1798-20-17: Linux에서 공유 native library는 diagnostic build의 input reference를 composition 위의 text view로 주고, process 안의 GDK event로 사람의 동작을 실행한다. Rust와 Go host가 둘을 bind한다.
 - F1798-70: Linux에서 Go host는 공유 native library로 window를 record하고 새 window의 show를 보류한다.
 - F1798-20-15: Linux에서 공유 native library는 native web view를 자체 위치, 순서, 모서리, message handler, script를 가진 main web view의 overlay child로 만들고, modal view를 설정하고 focus한다. Go host가 이를 bind한다.

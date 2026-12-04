@@ -4,6 +4,11 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-71: The Tauri and gpuikit hosts use the wry fork release `wry-v0.58.2-soksak.2`, whose GtkWindow around a foreign X window receives the focus and key events of that window on Linux.
+- F1798-74: The document capture of the Go host returns an error on Linux and Windows instead of ending the process.
+- F1798-75: On Linux the settled wait counts only native web views of the window composition as modals, not document regions.
+- F1798-76: `go vet` of the Go host passes for Linux and Windows; the system calls of its tests live in the platform files of `tests/platform`.
+- F1798-79: The Linux layout trace test requires no order between the smoothed refresh time of GTK and the display time of a paint.
 - F1798-20-17: On Linux the shared native library gives the input reference of a diagnostic build as a text view over the composition and performs the action of a person with GDK events in the process; the Rust and Go hosts bind both.
 - F1798-70: On Linux the Go host records a window and holds the show of a new window through the shared native library.
 - F1798-20-15: On Linux the shared native library creates native web views as overlay children of the main web view with their own position, order, corners, message handler and scripts, and configures and focuses modal views; the Go host binds them.
