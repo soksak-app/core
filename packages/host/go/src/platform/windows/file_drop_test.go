@@ -330,6 +330,42 @@ func TestADropOfAPathOf260CharactersOrMoreDeliversThePath(t *testing.T) {
 	}
 }
 
+// contract: platform.windows.file-drop.drop-delivers-file-urls
+func TestAShortOrVerbatimNameOfADroppedPathIsReadAsItsLongPath(t *testing.T) {
+	long := filepath.Join(t.TempDir(), strings.Repeat("d", 200), strings.Repeat("e", 200))
+	if err := os.MkdirAll(long, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	wide := utf16.Encode([]rune(long))
+	verbatim := append(append([]uint16(nil), verbatimPrefix...), wide...)
+	// The shell gives a process that is not long-path aware the path with the short (8.3) names of its folders where the volume keeps
+	// short names, the form that GetShortPathNameW gives, which is the long path on a volume that keeps none.
+	name := append(append([]uint16(nil), verbatim...), 0)
+	short := make([]uint16, 32768)
+	length, err := sys.GetShortPathName(&name[0], &short[0], uint32(len(short)))
+	if err != nil || int(length) >= len(short) {
+		t.Fatalf("GetShortPathNameW answered %d, %v", length, err)
+	}
+	if got, err := longPath(withoutVerbatimPrefix(short[:length])); err != nil || !slices.Equal(got, wide) {
+		t.Fatalf("long path of the short path %q, %v, want %q", string(utf16.Decode(got)), err, long)
+	}
+	// On a volume that keeps no short names the shell gives the path after the prefix \\?\.
+	if got := withoutVerbatimPrefix(verbatim); !slices.Equal(got, wide) {
+		t.Fatalf("path without the prefix %q, want %q", string(utf16.Decode(got)), long)
+	}
+	if got, err := longPath(withoutVerbatimPrefix(verbatim)); err != nil || !slices.Equal(got, wide) {
+		t.Fatalf("long path of the verbatim path %q, %v, want %q", string(utf16.Decode(got)), err, long)
+	}
+	// A path of a share after the prefix \\?\UNC\ is the path that starts with \\.
+	if got := string(utf16.Decode(withoutVerbatimPrefix(utf16.Encode([]rune(`\\?\UNC\server\share\file`))))); got != `\\server\share\file` {
+		t.Fatalf("path of a share without the prefix %q", got)
+	}
+	// A path that names no file is an error.
+	if _, err := longPath(utf16.Encode([]rune(filepath.Join(long, "missing")))); err == nil || !strings.Contains(err.Error(), "GetLongPathNameW") {
+		t.Fatalf("long path of a missing file answered %v", err)
+	}
+}
+
 // contract: platform.windows.file-drop.unpaired-surrogate-is-refused
 func TestAPathWithAnUnpairedSurrogateIsRefusedAndNotChanged(t *testing.T) {
 	window := testWindow(t)

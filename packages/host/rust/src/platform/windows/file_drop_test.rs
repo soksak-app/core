@@ -339,6 +339,49 @@ fn a_drop_of_a_path_of_260_characters_or_more_delivers_the_path() {
     assert_eq!(dropped_paths(&data), Ok(Some(vec![long])));
 }
 
+// contract: platform.windows.file-drop.drop-delivers-file-urls
+#[test]
+fn a_short_or_verbatim_name_of_a_dropped_path_is_read_as_its_long_path() {
+    use ::windows::Win32::Storage::FileSystem::GetShortPathNameW;
+    use std::os::windows::ffi::OsStrExt;
+    let dropped = Dropped::new("names");
+    let long = dropped.root.join("d".repeat(200)).join("e".repeat(200));
+    std::fs::create_dir_all(&long).expect("the long test folder was not made");
+    let wide: Vec<u16> = long.as_os_str().encode_wide().collect();
+    let verbatim: Vec<u16> = r"\\?\".encode_utf16().chain(wide.iter().copied()).collect();
+    // The shell gives a process that is not long-path aware the path with the short (8.3) names of its folders where the volume keeps
+    // short names, the form that GetShortPathNameW gives, which is the long path on a volume that keeps none.
+    let name: Vec<u16> = verbatim.iter().copied().chain([0]).collect();
+    let mut short = vec![0u16; 32768];
+    let length = unsafe { GetShortPathNameW(PCWSTR(name.as_ptr()), Some(&mut short)) } as usize;
+    assert!(
+        length > 0 && length < short.len(),
+        "GetShortPathNameW failed: {}",
+        ::windows::core::Error::from_thread()
+    );
+    let short = without_verbatim_prefix(&short[..length]);
+    assert_eq!(long_path(&short), Ok(wide.clone()));
+    // On a volume that keeps no short names the shell gives the path after the prefix \\?\.
+    assert_eq!(without_verbatim_prefix(&verbatim), wide);
+    assert_eq!(
+        long_path(&without_verbatim_prefix(&verbatim)),
+        Ok(wide.clone())
+    );
+    // A path of a share after the prefix \\?\UNC\ is the path that starts with \\.
+    assert_eq!(
+        without_verbatim_prefix(
+            &r"\\?\UNC\server\share\file"
+                .encode_utf16()
+                .collect::<Vec<_>>()
+        ),
+        r"\\server\share\file".encode_utf16().collect::<Vec<_>>()
+    );
+    // A path that names no file is an error.
+    let missing: Vec<u16> = long.join("missing").as_os_str().encode_wide().collect();
+    let missing = long_path(&missing).expect_err("the long path of a missing file was read");
+    assert!(missing.contains("GetLongPathNameW"), "{missing}");
+}
+
 // contract: platform.windows.file-drop.unpaired-surrogate-is-refused
 #[test]
 fn a_path_with_an_unpaired_surrogate_is_refused_and_not_changed() {

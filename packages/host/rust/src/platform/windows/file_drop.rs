@@ -21,6 +21,7 @@ use ::windows::Win32::Foundation::{
     DV_E_TYMED, HWND, LPARAM, LRESULT, POINT, POINTL, RECT, S_FALSE, S_OK, WPARAM,
 };
 use ::windows::Win32::Graphics::Gdi::ScreenToClient;
+use ::windows::Win32::Storage::FileSystem::GetLongPathNameW;
 use ::windows::Win32::System::Com::{
     CoTaskMemFree, DVASPECT_CONTENT, FORMATETC, IDataObject, TYMED_HGLOBAL,
 };
@@ -38,7 +39,7 @@ use ::windows::Win32::UI::Shell::{
 use ::windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, GetWindowThreadProcessId, WM_DESTROY,
 };
-use ::windows::core::{BOOL, Interface, Ref, implement};
+use ::windows::core::{BOOL, Interface, PCWSTR, Ref, implement};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Controller, ICoreWebView2Controller4,
 };
@@ -297,10 +298,14 @@ fn hdrop_paths(data: &IDataObject) -> Result<Option<Vec<OsString>>, String> {
 }
 
 /// The paths of the shell items of data, or None when data holds no shell item. The path of an item is its parsing name relative to the
-/// desktop, which the shell builds from the names of the folders of the item at any length; the path of the file system of an item
-/// (`SIGDN_FILESYSPATH`) holds at most 260 characters. An item that is no file of the file system, as a virtual item of the shell, has a
-/// parsing name that is no absolute path, which no file URL names, and its drag is refused with an error that names it, as a shell item
-/// array without items and a failed read are.
+/// desktop, read as its long path. The shell gives that name at its full length only to a process that is long-path aware
+/// (RtlAreLongPathsEnabled); to any other process it gives a path of more than 260 characters in a form of at most 260 characters, with
+/// the short (8.3) names of its folders, or, on a volume that keeps no short names, after the prefix `\\?\`. The Go runtime makes each Go
+/// process long-path aware at its start, while a Rust process is long-path aware only when its manifest declares it and the system
+/// setting LongPathsEnabled is on, which Windows leaves off; the read therefore takes the long path of each name, so both hosts deliver
+/// the same path in any process. An item that is no file of the file system, as a virtual item of the shell, has a parsing name that is
+/// no absolute path, which no file URL names, and its drag is refused with an error that names it, as a shell item array without items
+/// and a failed read are.
 fn shell_item_paths(data: &IDataObject) -> Result<Option<Vec<OsString>>, String> {
     // Data that offers no shell item list answers one of the codes of a format that it does not offer, which leaves the drag without
     // files; any other failure is an error.
@@ -319,17 +324,62 @@ fn shell_item_paths(data: &IDataObject) -> Result<Option<Vec<OsString>>, String>
             .map_err(|e| error("IShellItemArray::GetItemAt", e))?;
         let name = unsafe { item.GetDisplayName(SIGDN_DESKTOPABSOLUTEPARSING) }
             .map_err(|e| error("IShellItem::GetDisplayName", e))?;
-        let path = OsString::from_wide(unsafe { name.as_wide() });
+        let path = without_verbatim_prefix(unsafe { name.as_wide() });
         unsafe { CoTaskMemFree(Some(name.0 as *const c_void)) };
-        if !std::path::Path::new(&path).is_absolute() {
+        if !std::path::Path::new(&OsString::from_wide(&path)).is_absolute() {
             return Err(format!(
                 "the dropped item {} is no file of the file system",
-                path.to_string_lossy()
+                OsString::from_wide(&path).to_string_lossy()
             ));
         }
-        paths.push(path);
+        paths.push(OsString::from_wide(&long_path(&path)?));
     }
     Ok(Some(paths))
+}
+
+/// path without the prefix `\\?\`, and the path of a share `\\?\UNC\server\share` as `\\server\share`.
+fn without_verbatim_prefix(path: &[u16]) -> Vec<u16> {
+    let share: Vec<u16> = r"\\?\UNC\".encode_utf16().collect();
+    let verbatim: Vec<u16> = r"\\?\".encode_utf16().collect();
+    if let Some(rest) = path.strip_prefix(share.as_slice()) {
+        r"\\".encode_utf16().chain(rest.iter().copied()).collect()
+    } else if let Some(rest) = path.strip_prefix(verbatim.as_slice()) {
+        rest.to_vec()
+    } else {
+        path.to_vec()
+    }
+}
+
+/// The long path of the absolute path: the path with the long name of each of its folders and its file, at any length. GetLongPathNameW
+/// reads a path of more than 260 characters in a process that is not long-path aware only after the prefix `\\?\`, which it keeps in its
+/// answer, so the path is given with the prefix and answered without it. A path that names no file is an error.
+fn long_path(path: &[u16]) -> Result<Vec<u16>, String> {
+    let share: Vec<u16> = r"\\".encode_utf16().collect();
+    let mut verbatim: Vec<u16> = match path.strip_prefix(share.as_slice()) {
+        Some(rest) => r"\\?\UNC\"
+            .encode_utf16()
+            .chain(rest.iter().copied())
+            .collect(),
+        None => r"\\?\".encode_utf16().chain(path.iter().copied()).collect(),
+    };
+    verbatim.push(0);
+    let mut long: Vec<u16> = Vec::new();
+    loop {
+        // GetLongPathNameW answers the length of the path that it copied, without its NUL, when the buffer holds the path, the length
+        // of the buffer that the path needs, with its NUL, when the buffer does not, and 0 when it fails.
+        let buffer = (!long.is_empty()).then_some(long.as_mut_slice());
+        let length = unsafe { GetLongPathNameW(PCWSTR(verbatim.as_ptr()), buffer) } as usize;
+        if length == 0 {
+            return Err(error(
+                "GetLongPathNameW",
+                ::windows::core::Error::from_thread(),
+            ));
+        }
+        if length < long.len() {
+            return Ok(without_verbatim_prefix(&long[..length]));
+        }
+        long.resize(length, 0);
+    }
 }
 
 /// The file URL of path: a directory ends with a slash, as the drop of the other systems writes it.

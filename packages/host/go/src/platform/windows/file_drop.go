@@ -20,6 +20,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -406,10 +407,14 @@ var (
 )
 
 // shellItemPaths returns the paths of the shell items of data, or nil when data holds no shell item. The path of an item is its parsing
-// name relative to the desktop, which the shell builds from the names of the folders of the item at any length; the path of the file
-// system of an item (SIGDN_FILESYSPATH) holds at most 260 characters. An item that is no file of the file system, as a virtual item of the
-// shell, has a parsing name that is no absolute path, which no file URL names, and its drag is refused with an error that names it, as a
-// shell item array without items and a failed read are.
+// name relative to the desktop, read as its long path. The shell gives that name at its full length only to a process that is long-path
+// aware (RtlAreLongPathsEnabled); to any other process it gives a path of more than 260 characters in a form of at most 260 characters,
+// with the short (8.3) names of its folders, or, on a volume that keeps no short names, after the prefix \\?\. The Go runtime makes each
+// Go process long-path aware at its start, while a Rust process is long-path aware only when its manifest declares it and the system
+// setting LongPathsEnabled is on, which Windows leaves off; the read therefore takes the long path of each name, so both hosts deliver the
+// same path in any process. An item that is no file of the file system, as a virtual item of the shell, has a parsing name that is no
+// absolute path, which no file URL names, and its drag is refused with an error that names it, as a shell item array without items and a
+// failed read are.
 func shellItemPaths(data uintptr) ([][]uint16, error) {
 	var items uintptr
 	// Data that offers no shell item list answers one of the codes of a format that it does not offer, which leaves the drag without
@@ -441,7 +446,8 @@ func shellItemPaths(data uintptr) ([][]uint16, error) {
 	return paths, nil
 }
 
-// shellItemPath returns the parsing name of the item at index of items, which must be an absolute path of the file system.
+// shellItemPath returns the long path of the parsing name of the item at index of items, which must be an absolute path of the file
+// system.
 func shellItemPath(items uintptr, index uint32) ([]uint16, error) {
 	var item uintptr
 	if result := comCall(items, shellItemArrayGetItemAt, uintptr(index), uintptr(unsafe.Pointer(&item))); failedResult(result) {
@@ -452,13 +458,63 @@ func shellItemPath(items uintptr, index uint32) ([]uint16, error) {
 	if result := comCall(item, shellItemGetDisplayName, sigdnDesktopAbsoluteParsing, uintptr(unsafe.Pointer(&name))); failedResult(result) {
 		return nil, resultError("IShellItem::GetDisplayName", result)
 	}
-	path := wideAt(name)
+	path := withoutVerbatimPrefix(wideAt(name))
 	// default: CoTaskMemFree returns nothing and sets no error.
 	procCoTaskMemFree.Call(name)
 	if !absoluteWide(path) {
 		return nil, fmt.Errorf("the dropped item %s is no file of the file system", string(utf16.Decode(path)))
 	}
-	return path, nil
+	return longPath(path)
+}
+
+// The prefix \\?\ of a path, and the prefix \\?\UNC\ of a path of a share, which Windows passes to the file system without a change.
+var (
+	verbatimPrefix      = utf16.Encode([]rune(`\\?\`))
+	verbatimSharePrefix = utf16.Encode([]rune(`\\?\UNC\`))
+)
+
+// withoutVerbatimPrefix returns path without the prefix \\?\, and the path of a share \\?\UNC\server\share as \\server\share.
+func withoutVerbatimPrefix(path []uint16) []uint16 {
+	switch {
+	case hasWidePrefix(path, verbatimSharePrefix):
+		return append([]uint16{'\\', '\\'}, path[len(verbatimSharePrefix):]...)
+	case hasWidePrefix(path, verbatimPrefix):
+		return append([]uint16(nil), path[len(verbatimPrefix):]...)
+	}
+	return path
+}
+
+// hasWidePrefix reports whether the UTF-16 path starts with prefix.
+func hasWidePrefix(path, prefix []uint16) bool {
+	return len(path) >= len(prefix) && slices.Equal(path[:len(prefix)], prefix)
+}
+
+// longPath returns the long path of the absolute path: the path with the long name of each of its folders and its file, at any length.
+// GetLongPathNameW reads a path of more than 260 characters in a process that is not long-path aware only after the prefix \\?\, which it
+// keeps in its answer, so the path is given with the prefix and answered without it. A path that names no file is an error.
+func longPath(path []uint16) ([]uint16, error) {
+	verbatim := append(append([]uint16(nil), verbatimPrefix...), path...)
+	if hasWidePrefix(path, []uint16{'\\', '\\'}) {
+		verbatim = append(append([]uint16(nil), verbatimSharePrefix...), path[2:]...)
+	}
+	verbatim = append(verbatim, 0)
+	var long []uint16
+	for {
+		// GetLongPathNameW answers the length of the path that it copied, without its NUL, when the buffer holds the path, the length of
+		// the buffer that the path needs, with its NUL, when the buffer does not, and 0 with its error when it fails.
+		var buffer *uint16
+		if len(long) > 0 {
+			buffer = &long[0]
+		}
+		length, err := sys.GetLongPathName(&verbatim[0], buffer, uint32(len(long)))
+		if err != nil {
+			return nil, fmt.Errorf("GetLongPathNameW: %w", err)
+		}
+		if int(length) < len(long) {
+			return withoutVerbatimPrefix(long[:length]), nil
+		}
+		long = make([]uint16, length)
+	}
 }
 
 // absoluteWide reports whether the UTF-16 path is absolute: a drive letter with a colon and a backslash, or a share (\\server).
