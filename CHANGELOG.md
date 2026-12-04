@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-222: A failed open of the process lock names the file and the reason.
+- F1798-224: Every Makefile target runs sok from the cargo target folder.
+- F1798-217: The Korean process identity specification matches the English one.
+- F1798-91: The Rust crash child tests run on Linux.
 - F1798-154: A Linux document stores an upload to the binary path.
 - F1798-213: A Rust test checks the close order of a sync of surfaces.
 - F1798-209: A failed read of a held lock writes the same text in Rust and Go.

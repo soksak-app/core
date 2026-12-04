@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-222: process lock의 open 실패는 file과 이유를 쓴다.
+- F1798-224: 모든 Makefile target은 cargo target folder의 sok를 실행한다.
+- F1798-217: 한국어 process identity 명세는 영어 명세와 같다.
+- F1798-91: Rust crash child test가 Linux에서 돈다.
 - F1798-154: Linux 문서는 binary path로 온 upload를 저장한다.
 - F1798-213: Rust test가 surface sync의 close 순서를 검사한다.
 - F1798-209: 잡힌 lock의 읽기 실패는 Rust와 Go에서 같은 text를 쓴다.
