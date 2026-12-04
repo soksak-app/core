@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-271: The Rust host reads a null `pagelessProcesses` of the Linux window facts as null.
 - F1798-1-18: The gpuikit settings record the text of captions, choices and chips, keep one `MenuItem` type and draw code lines in the mono token.
 - F1798-241: The layout library refuses an invalid option with an explicit error in JS, Go and Rust.
 - F1798-242: The window sidebar fallback takes the largest whole px size from the minimum in JS, Go and Rust.
