@@ -176,6 +176,7 @@ pub fn target_of(value: &Value) -> Vec<String> {
 }
 
 /// A grid of the layout library.
+#[derive(Clone)]
 pub struct Grid {
     arena: Arena,
     root: NodeId,

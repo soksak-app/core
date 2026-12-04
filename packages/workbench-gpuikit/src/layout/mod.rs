@@ -17,3 +17,4 @@ pub mod state;
 pub mod stored;
 pub mod tree;
 pub mod tree_arena;
+pub mod window_sidebars;

@@ -10,7 +10,7 @@ use soksak_workbench_gpuikit::layout::{
     grid::{self, Grid},
     head, outline, sidebars, spaces,
     state::{self, Axis},
-    stored, tree,
+    stored, tree, window_sidebars,
 };
 use support::cases::{Case, CaseFile, List, load};
 
@@ -141,6 +141,18 @@ const FILES: &[(&str, &[List], &[&str], Runner)] = &[
         }],
         &[],
         run_grid,
+    ),
+    (
+        "layout/window-sidebars.json",
+        &[List {
+            name: "cases",
+            fields: &[
+                "state", "order", "sides", "shown", "records", "initial", "returns", "cards",
+                "keeps", "throws",
+            ],
+        }],
+        &["options"],
+        run_window_sidebars,
     ),
 ];
 
@@ -732,6 +744,64 @@ fn run_grid(_: &CaseFile, case: &Case) -> Result<(), String> {
         expect(&format!("step {} {call}", i + 1), &step, result)?;
     }
     Ok(())
+}
+
+/// The smallest size of a window sidebar that the cases arrange with: the default of `sidebarMinWidth`
+/// (docs/spec/settings.md#layout-values).
+const SIDEBAR_MIN_WIDTH: f64 = 120.0;
+
+fn names(value: Option<&Value>) -> Vec<String> {
+    value
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn run_window_sidebars(file: &CaseFile, case: &Case) -> Result<(), String> {
+    let fields = &case.fields;
+    let mut grid = Grid::new(fields.get("state"), &file.shared["options"])?;
+    let mut records = fields
+        .get("records")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    let initial = fields
+        .get("initial")
+        .and_then(Value::as_f64)
+        .unwrap_or(f64::NAN);
+    let result = window_sidebars::arrange_window_sidebars(
+        &mut grid,
+        &names(fields.get("order")),
+        &names(fields.get("sides")),
+        &names(fields.get("shown")),
+        &mut records,
+        initial,
+        SIDEBAR_MIN_WIDTH,
+    );
+    let changed = result.map(|changed| Some(json!(changed)));
+    if fields.contains_key("throws") {
+        return expect("the arrangement", fields, changed);
+    }
+    expect("the arrangement", fields, changed)?;
+    let mut cards: Vec<Value> = grid
+        .cards()
+        .iter()
+        .map(|card| {
+            json!({"id": card.id, "c0": card.c0, "c1": card.c1, "r0": card.r0, "r1": card.r1, "fixed": card.fixed})
+        })
+        .collect();
+    cards.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+    let mut want = Map::new();
+    want.insert("returns".into(), fields["cards"].clone());
+    expect("the cards", &want, Ok(Some(Value::Array(cards))))?;
+    want.insert("returns".into(), fields["keeps"].clone());
+    expect("the records", &want, Ok(Some(Value::Object(records))))
 }
 
 /// The invariants that the seed runner judges, as `checked` of the invariants file names them.
