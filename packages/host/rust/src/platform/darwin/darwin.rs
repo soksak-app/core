@@ -318,6 +318,12 @@ impl Platform for Darwin {
     fn login_shell(&self) -> Result<String, String> {
         login_shell::login_shell()
     }
+    fn logon_environment(
+        &self,
+    ) -> Result<Option<Vec<(std::ffi::OsString, std::ffi::OsString)>>, String> {
+        // The start files of the login shell set the environment of the user, so the system holds none apart from it.
+        Ok(None)
+    }
     fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String> {
         secret::set_secret(service, account, value)
     }

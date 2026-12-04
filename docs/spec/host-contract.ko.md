@@ -742,6 +742,7 @@ fn invalid_json_closes_connection() {
 | `platform.windows.process-group.output-end-ends-the-reads` | Windows에서 자식 output의 end는 자식이 pipe를 열어 두어도 그 read를 pipe가 가진 것에서 끝낸다. | tauriv2 only: Go host는 exit output을 `ReadAvailable`(`platform.windows.pipe.read-available-takes-what-the-pipe-holds`)로 읽는다 |
 | `platform.windows.process-group.session-leader-is-detached` | Windows에서 session을 이끄는 process는 host의 console 없이, 자기 console process group 안에서 시작한다. | all |
 | `platform.windows.login-shell.is-the-command-interpreter` | Windows에서 사용자의 login shell은 변수 `ComSpec`이 가리키는 절대 경로이며 파일이다. | all |
+| `platform.windows.login-shell.logon-environment-holds-the-user-variables` | Windows에서 사용자의 새 logon 환경은 사용자가 `HKCU\Environment`에 둔 변수를 참조를 펼친 값으로 담고, 사용자 PATH의 각 폴더를 담은 PATH를 가진다. | all |
 | `platform.windows.process-exit.wait-answers-the-exit-and-its-end` | Windows에서 process exit의 diagnostic wait는 process가 끝날 때와 더는 없는 process에 대해 UI thread에서 true로 답하고, end가 먼저 오면 false로 답하며, 한 번만 답한다. | all |
 | `platform.windows.signals.async-guard-requires-the-main-thread` | Windows에서 비동기 signal에 대한 main thread의 guard는 프로세스의 main thread에서 성공하고, 다른 thread에서는 `block asynchronous signals: the calling thread is not the main thread`로 실패한다. | wailsv3, mygo only: platform 연산 `BlockAsyncSignals`는 framework가 main goroutine에서 run loop를 실행하는 Go host의 platform interface에만 있다 |
 | `platform.windows.core-root.stored-once` | Windows에서 platform은 core root resolver를 저장하고, 두 번째 resolver를 `the core root resolver is already set`으로 거절하며, application이 정한 마지막 view import map을 보관한다. | all |

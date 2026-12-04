@@ -263,6 +263,11 @@ impl Platform for Windows {
     fn login_shell(&self) -> Result<String, String> {
         login_shell::login_shell()
     }
+    fn logon_environment(
+        &self,
+    ) -> Result<Option<Vec<(std::ffi::OsString, std::ffi::OsString)>>, String> {
+        login_shell::logon_environment()
+    }
     fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String> {
         unsupported::secret_set(service, account, value)
     }

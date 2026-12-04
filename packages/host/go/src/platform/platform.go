@@ -494,6 +494,12 @@ type Platform interface {
 	// LoginShell returns the login shell of the user of this process, as the user database (getpwuid_r) names it, and on Windows the
 	// command interpreter that ComSpec names (docs/spec/cli.md#agents-in-the-application).
 	LoginShell() (string, error)
+	// LogonEnvironment returns the environment that a new logon of the user of this process gets, when the system holds it apart
+	// from the start files of a shell; the read of the login shell environment then starts `sok setup environment` with it and
+	// no shell. On Windows it is the environment block of the profile of the user (CreateEnvironmentBlock), which merges the
+	// system and user variables of the registry and expands them. On Linux and macOS the start files of the login shell set the
+	// environment, so held is false (docs/spec/cli.md#agents-in-the-application).
+	LogonEnvironment() (environment []string, held bool, err error)
 	// SecretSet writes value as the keychain generic password of service and account, replacing an earlier value
 	// (docs/spec/settings.md#secret-settings). Not implemented on Windows.
 	SecretSet(service, account string, value []byte) error

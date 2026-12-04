@@ -746,6 +746,14 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Returns the login shell of the user of this process, as the user database (getpwuid_r) names it, and on Windows the
     /// command interpreter that ComSpec names (docs/spec/cli.md#agents-in-the-application).
     fn login_shell(&self) -> Result<String, String>;
+    /// Returns the environment that a new logon of the user of this process gets, when the system holds it apart from the
+    /// start files of a shell; the read of the login shell environment then starts `sok setup environment` with it and no
+    /// shell. On Windows it is the environment block of the profile of the user (`CreateEnvironmentBlock`), which merges the
+    /// system and user variables of the registry and expands them. On Linux and macOS the start files of the login shell set
+    /// the environment, so it is None (docs/spec/cli.md#agents-in-the-application).
+    fn logon_environment(
+        &self,
+    ) -> Result<Option<Vec<(std::ffi::OsString, std::ffi::OsString)>>, String>;
     /// Writes the value of the secret setting of service and account as one keychain generic password, replacing an earlier value
     /// (docs/spec/settings.md#secret-settings). Not implemented on Windows.
     fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String>;

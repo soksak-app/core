@@ -31,6 +31,11 @@ impl LoginShellProcesses for ZshLogin {
     fn login_shell(&self) -> Result<String, String> {
         Ok(SHELL.to_string())
     }
+    fn logon_environment(
+        &self,
+    ) -> Result<Option<Vec<(std::ffi::OsString, std::ffi::OsString)>>, String> {
+        self.0.logon_environment()
+    }
     fn new_process_group(&self, command: &mut Command) -> Result<(), String> {
         self.0.new_process_group(command)
     }

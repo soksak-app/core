@@ -58,3 +58,6 @@ func (implementation) LoginShell() (string, error) {
 		return shell, nil
 	}
 }
+
+// LogonEnvironment answers that the system holds no environment of a logon apart from the login shell, whose start files set it.
+func (implementation) LogonEnvironment() ([]string, bool, error) { return nil, false, nil }
