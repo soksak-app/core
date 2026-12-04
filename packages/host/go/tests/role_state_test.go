@@ -33,12 +33,13 @@ func roleFixture(t *testing.T) (string, *host.Workspace, string) {
 		}}},
 		"focusedId": "card-1", "leader": "card-1", "lastCard": 1, "named": 0,
 	}}
-	registry := map[string]any{"format": 4, "projects": []any{map[string]any{
-		"id": "prj-aaaaaa", "root": filepath.Join(config, "work"), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:7", "spaces": []any{space}, "activeSpaceId": "spc-aaaaaa",
-	}}}
-	if err := os.Mkdir(filepath.Join(config, "work"), 0o700); err != nil {
+	work := filepath.Join(config, "work")
+	if err := os.Mkdir(work, 0o700); err != nil {
 		t.Fatal(err)
 	}
+	registry := map[string]any{"format": 4, "projects": []any{map[string]any{
+		"id": "prj-aaaaaa", "root": work, "identity": directoryIdentity(t, work), "spaces": []any{space}, "activeSpaceId": "spc-aaaaaa",
+	}}}
 	writeRoleFixtureFile(t, config, "projects.json", registry)
 	roles := map[string]any{"format": 3, "roles": map[string]any{
 		"a": map[string]any{"text": "Role A definition.", "ko": "역할 A 정의.", "files": []any{}},

@@ -22,6 +22,11 @@ fn read(path: &Path) -> Value {
     serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
 }
 
+/// The identity that the platform gives the directory at root, which a stored project of that root holds.
+fn directory_identity(root: &Path) -> String {
+    folder(root.to_str().unwrap(), root).unwrap().identity
+}
+
 // contract: workspace.settings.project-file-holds-only-overrides, workspace.settings.persist-across-reopen, workspace.settings.reset-removes-override, workspace.settings.rejects-project-opening-override, workspace.settings.invalid-common-file-not-overwritten
 #[test]
 fn settings_use_common_and_project_files_and_reset_removes_override() {
@@ -30,7 +35,7 @@ fn settings_use_common_and_project_files_and_reset_removes_override() {
     let store = Workspace::new(config.path().into());
     apply(
         &store,
-        json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}),
+        json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": directory_identity(root.path())}}),
     );
     apply(
         &store,
@@ -88,7 +93,7 @@ fn concurrent_updates_preserve_fields_and_saved_project_order() {
     for (i, root) in roots.iter().enumerate() {
         apply(
             &store,
-            json!({"kind":"add", "project":{"id":format!("p{i}"), "root":root.path(), "identity":format!("6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:{}", i + 1)}}),
+            json!({"kind":"add", "project":{"id":format!("p{i}"), "root":root.path(), "identity": directory_identity(root.path())}}),
         );
     }
     let jobs: Vec<_> = ["mode", "theme", "rail"]
@@ -213,7 +218,7 @@ fn a_project_patch_stores_plugin_data_and_rejects_unknown_fields() {
     let store = Workspace::new(config.path().into());
     apply(
         &store,
-        json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}),
+        json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": directory_identity(root.path())}}),
     );
     apply(
         &store,
@@ -278,7 +283,7 @@ fn move_without_delta_is_refused() {
     let store = Workspace::new(config.path().into());
     apply(
         &store,
-        json!({"kind":"add", "project":{"id":"first", "root":root.path(), "identity":"6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:8"}}),
+        json!({"kind":"add", "project":{"id":"first", "root":root.path(), "identity": directory_identity(root.path())}}),
     );
     for request in [
         json!({"kind":"move", "id":"first"}),
@@ -355,7 +360,7 @@ fn project_global_keys_are_rejected() {
         let store = Workspace::new(config.path().into());
         apply(
             &store,
-            json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}),
+            json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": directory_identity(root.path())}}),
         );
         let refused = store.apply(
             serde_json::from_value(
@@ -452,11 +457,11 @@ fn a_refused_project_settings_file_is_reported_at_its_project() {
     let store = Workspace::new(config.path().into());
     apply(
         &store,
-        json!({"kind":"add", "project":{"id":"prj-refused", "root":refused_root.path(), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}),
+        json!({"kind":"add", "project":{"id":"prj-refused", "root":refused_root.path(), "identity": directory_identity(refused_root.path())}}),
     );
     apply(
         &store,
-        json!({"kind":"add", "project":{"id":"prj-kept", "root":kept_root.path(), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:3"}}),
+        json!({"kind":"add", "project":{"id":"prj-kept", "root":kept_root.path(), "identity": directory_identity(kept_root.path())}}),
     );
     let refused = refused_root.path().join(".soksak/settings.json");
     fs::create_dir_all(refused.parent().unwrap()).unwrap();
@@ -477,7 +482,7 @@ fn a_refused_project_settings_file_is_reported_at_its_project() {
     // The refused file is reported at its project without settings, and the other project keeps its settings.
     assert_eq!(
         project("prj-refused"),
-        json!({"id":"prj-refused", "root":refused_root.path(), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2",
+        json!({"id":"prj-refused", "root":refused_root.path(), "identity": directory_identity(refused_root.path()),
             "settingsError": format!("{}: settings.json: format must be 1", refused.display())})
     );
     assert_eq!(project("prj-kept")["settings"], json!({"gap":7}));
@@ -494,7 +499,7 @@ fn each_settings_change_is_recorded_with_its_keys() {
         let writer = records::start_writer(&config);
         let store = Workspace::new(config.clone());
         for request in [
-            json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}),
+            json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": directory_identity(root.path())}}),
             json!({"kind":"settings", "patch":{"mode":"light", "gap":6}}),
             json!({"kind":"settings", "remove":["gap", "missing"]}),
             json!({"kind":"settings", "id":"prj-test", "patch":{"gap":12}}),
@@ -853,7 +858,7 @@ fn a_project_settings_write_refuses_another_form_and_stores_the_current_form() {
     let earlier = folder::Folder::new();
     apply(
         &store,
-        json!({"kind":"add", "project":{"id":"prj-earlier", "root":earlier.path(), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:4"}}),
+        json!({"kind":"add", "project":{"id":"prj-earlier", "root":earlier.path(), "identity": directory_identity(earlier.path())}}),
     );
     fs::create_dir_all(earlier.path().join(".soksak")).unwrap();
     let file = earlier.path().join(".soksak/settings.json");
@@ -875,7 +880,7 @@ fn a_project_settings_write_refuses_another_form_and_stores_the_current_form() {
     let fresh = folder::Folder::new();
     apply(
         &store,
-        json!({"kind":"add", "project":{"id":"prj-fresh", "root":fresh.path(), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:5"}}),
+        json!({"kind":"add", "project":{"id":"prj-fresh", "root":fresh.path(), "identity": directory_identity(fresh.path())}}),
     );
     apply(
         &store,
@@ -979,7 +984,7 @@ fn projects_writer_writes_format_4() {
     let store = Workspace::new(config.path().into());
     apply(
         &store,
-        json!({"kind":"add", "project":{"id":"prj-a", "root":root.path(), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:1"}}),
+        json!({"kind":"add", "project":{"id":"prj-a", "root":root.path(), "identity": directory_identity(root.path())}}),
     );
     assert_eq!(
         read(&config.path().join("projects.json"))["format"],
