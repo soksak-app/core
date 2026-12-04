@@ -69,6 +69,21 @@
 - F1798-90-6-2-1: On Windows the Go and Rust hosts wait for the end of a service process on its process handle, and the stop of the sidecars ends the wait.
 - F1798-90-6-3: On Windows the process entry of the Go and Rust hosts reads the parent and the start time of every process, including the processes of other accounts, from the process list of the kernel.
 - F1798-90-1-7: The application arguments of the Go and Rust hosts accept one address of the deep link scheme, which Windows gives when it starts the program of the scheme. On Windows the GPUI adapter registers the scheme for the current user, delivers the address of its start to the host, and a later start delivers its address to the running process through a message-only window and ends.
+- F1798-1-5: The gpuikit workbench records its element tree and holds the first component parts.
+- F1798-1-12: The Linux library observes the raw presses of the workbench.
+- F1798-1-13: The Linux refresh wait reads the rate of the monitor.
+- F1798-1-14: The gpuikit adapter keeps the transaction frame states.
+- F1798-1-15: The Rust host library keeps the reported workbench dialog.
+- F1798-247: The `sok` replacement file is private and names its target.
+- F1798-248: The unreadable file test of `sok` holds for root.
+- F1798-250: The gpuikit and Go layouts refuse stored groups with their text.
+- F1798-25: The Linux native build runs the Wails and mygo test targets.
+- F1798-243: The hosts run deep links in their order of arrival.
+- F1798-244: The Tauri adapter registers no deep link plugin on Linux.
+- F1798-235: The Linux hosts register the main web view that they name.
+- F1798-236: Closing a Linux window disconnects no handler from a freed object.
+- F1798-249: An even arrangement issues no id of an ended card.
+- F1798-228: The Rust host of macOS calls the native library.
 - F1798-227: The Linux hosts receive deep links through the native library.
 - F1798-229: The Linux library observes the end of the page process.
 - F1798-233: The Linux library installs the fatal signal handlers.

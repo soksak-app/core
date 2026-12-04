@@ -77,6 +77,9 @@ type Platform interface {
 	CreateLogFile(path string) (*os.File, error)
 	// AppendLogFile opens an event-log file for appending, creating it with private access when absent.
 	AppendLogFile(path string) (*os.File, error)
+	// CreateReplacementFile creates a new file with a unique name beside path with private access (mode 0600 on Unix): a
+	// replacement of path writes it and renames it over path (docs/spec/cli.md#operating-systems). A failure names path.
+	CreateReplacementFile(path string) (*os.File, error)
 	// OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600 on Unix).
 	OpenProcessLockFile(path string) (*os.File, error)
 	// OpenAgentSetupLockFile opens or creates the user setup lock with mode 0600 and refuses symbolic links.

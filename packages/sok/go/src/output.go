@@ -44,16 +44,20 @@ func printJSON(stdout io.Writer, value any) error {
 	return encoder.Encode(value)
 }
 
-// replaceFile writes data to a temporary file in the same folder and then renames it, which replaces path in one step.
+// replaceFile writes data to a new file of the platform beside path and then renames it, which replaces path in one step.
 func replaceFile(path string, data []byte) error {
 	return replaceFileMode(path, data, 0o600)
 }
 
 // replaceFileMode sets the destination permissions on the temporary file before making the replacement visible.
 func replaceFileMode(path string, data []byte, mode os.FileMode) error {
-	temp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	current, err := platform.Current()
 	if err != nil {
-		return fileError(path, err)
+		return err
+	}
+	temp, err := current.CreateReplacementFile(path)
+	if err != nil {
+		return err
 	}
 	_, err = temp.Write(data)
 	if err == nil && mode != 0o600 {

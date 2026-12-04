@@ -12,12 +12,19 @@ mod system;
 
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "support/unreadable_file.rs"]
+mod unreadable_file;
 
 use folder::Folder;
 
 /// Runs `sok conversation read` with `args` and only the HOME variable of `home`, and returns the status and both outputs.
 fn run_conversation(home: &Path, args: &[&str]) -> (i32, String, String) {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_sok"));
+    run_reader(Command::new(env!("CARGO_BIN_EXE_sok")), home, args)
+}
+
+/// Runs `conversation read` with `args` through command, which starts the sok, with only the HOME variable of `home`, and returns
+/// the status and both outputs.
+fn run_reader(mut command: Command, home: &Path, args: &[&str]) -> (i32, String, String) {
     command
         .arg("conversation")
         .arg("read")
@@ -261,12 +268,12 @@ fn unreadable_file_is_refused_with_its_reason() {
         .path()
         .join(".claude/projects/-work-project-one-core/session.jsonl");
     write_records(&file, &claude_records(cwd, "question", "answer"));
-    crate::system::set_mode(&file, 0o000).expect("mode");
+    let reader = unreadable_file::lock_file(&file, Path::new(env!("CARGO_BIN_EXE_sok")));
 
-    let (code, stdout, stderr) = run_conversation(&home, &["--agent", "claude-code", "--cwd", cwd]);
+    let (code, stdout, stderr) =
+        run_reader(reader, &home, &["--agent", "claude-code", "--cwd", cwd]);
 
-    // Restores the mode so that the folder can be removed when the test ends.
-    crate::system::set_mode(&file, 0o600).expect("mode");
+    unreadable_file::unlock_file(&file);
     assert_eq!(
         (code, stdout.as_str(), stderr.as_str()),
         (

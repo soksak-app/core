@@ -71,6 +71,11 @@ mod link;
 #[path = "application_appearance.rs"]
 mod application_appearance;
 mod bundle_location;
+#[path = "callback_handlers.rs"]
+mod callback_handlers;
+#[cfg(test)]
+#[path = "callback_handlers_test.rs"]
+mod callback_handlers_test;
 #[path = "connection_activity.rs"]
 mod connection_activity;
 #[path = "events.rs"]
@@ -86,6 +91,8 @@ mod login_shell_test;
 mod memory_pressure;
 #[path = "mouse_buttons.rs"]
 mod mouse_buttons;
+#[path = "native.rs"]
+mod native;
 mod notifications;
 #[cfg(feature = "diagnostics")]
 #[path = "page_objects.rs"]
@@ -147,47 +154,13 @@ impl Drop for super::WindowFactsRead {
 #[path = "window_objects.rs"]
 mod window_objects;
 
-/// The point that AppKit returns for the event location. It is declared because objc2 must know the layout of the
-/// message return value.
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct NSPoint {
-    x: f64,
-    y: f64,
-}
-
-unsafe impl objc2::Encode for NSPoint {
-    const ENCODING: objc2::Encoding =
-        objc2::Encoding::Struct("CGPoint", &[<f64 as objc2::Encode>::ENCODING; 2]);
-}
-
-/// A rectangle in AppKit coordinates. It is declared for the same reason as NSPoint.
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct NSRect {
-    origin: NSPoint,
-    size: NSPoint,
-}
-
-impl From<Frame> for NSRect {
-    fn from((x, y, w, h): Frame) -> Self {
-        NSRect {
-            origin: NSPoint { x, y },
-            size: NSPoint { x: w, y: h },
-        }
-    }
-}
-
-unsafe impl objc2::Encode for NSRect {
-    const ENCODING: objc2::Encoding =
-        objc2::Encoding::Struct("CGRect", &[NSPoint::ENCODING, NSPoint::ENCODING]);
-}
-
 /// The macOS platform implementation.
 pub struct Darwin;
 
-/// Returns the macOS implementation.
+/// Returns the macOS implementation after the start of the native library: the main-thread functions and the callback table of
+/// the host are installed once, and a failure of that start is the error of every call.
 pub fn current() -> Result<&'static dyn Platform, String> {
+    native::start()?;
     Ok(&Darwin)
 }
 
@@ -284,10 +257,10 @@ impl Platform for Darwin {
     }
     #[cfg(feature = "diagnostics")]
     fn window_numbers(&self, window: &Window) -> Result<Vec<isize>, String> {
-        Ok(window::numbers(window::handle(window)?))
+        window::numbers(window::handle(window)?)
     }
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
-        input::hit(window, x, y)
+        window::hit(window, x, y)
     }
     fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
         window::facts_begin(window)
@@ -436,7 +409,8 @@ impl Platform for Darwin {
         Ok(())
     }
     fn focus_webview(&self, view: &PlatformWebview) -> Result<(), String> {
-        webview::focus(view)
+        webview::focus(view);
+        Ok(())
     }
     fn focus_surface(&self, surface: Handle) -> Result<(), String> {
         webview::focus_surface(surface);
@@ -712,9 +686,16 @@ impl Platform for Darwin {
     ) -> Result<Option<crate::platform::ViewAbandon>, String> {
         layout::join_view(window, ticket, view, presented, ended)
     }
-    fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
-        layout::watch_ends(ended);
+    fn observe_layout(
+        &self,
+        started: Box<dyn Fn(Handle) + Send + Sync>,
+        ended: Box<dyn Fn(Handle) + Send + Sync>,
+    ) -> Result<(), String> {
+        layout::observe_layout(started, ended);
         Ok(())
+    }
+    fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
+        layout::watch_ends(ended)
     }
     fn start_page_titlebar(
         &self,
@@ -807,11 +788,10 @@ impl Platform for Darwin {
         pressed: Box<dyn Fn(Vec<Handle>) -> bool>,
         pointed: Box<dyn Fn(u8, f64, f64)>,
     ) -> Result<Handle, String> {
-        Ok(input::watch(window, pressed, pointed))
+        input::watch(window, pressed, pointed)
     }
     fn unwatch_input(&self, monitor: Handle) -> Result<(), String> {
-        input::unwatch(monitor);
-        Ok(())
+        input::unwatch(monitor)
     }
     fn input_pointer(
         &self,

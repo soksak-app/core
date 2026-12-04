@@ -15,7 +15,8 @@
 // of it lies on the screen, so GTK lays it out and draws it and its web views present frames while it is not on screen. GTK
 // requires the thread that runs the default GLib main context, the main thread: both functions refuse on another thread, with an
 // error message and without changing any state (creation sets its result to NULL), and so do a size that is not positive and
-// finite and a missing result address. Close each window exactly once: the close destroys it.
+// finite and a missing result address. Close each window exactly once: the close destroys it. The creation makes each GLib critical
+// message of the process fatal, as GLib makes its error messages fatal, so a test that leads the library to a critical message fails.
 const char *sp_host_test_window_create(double width, double height, void **window);
 // The window that both frameworks give the host: the window of sp_host_test_window_create with the decorations of the window
 // manager, a title and a resizable frame, so the operations of the platform on the title bar and the window controls run on it. The

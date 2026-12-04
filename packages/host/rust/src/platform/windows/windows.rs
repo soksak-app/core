@@ -648,6 +648,13 @@ impl Platform for Windows {
     ) -> Result<Option<crate::platform::ViewAbandon>, String> {
         unsupported::join_view(window, ticket, view, presented, ended)
     }
+    fn observe_layout(
+        &self,
+        _started: Box<dyn Fn(Handle) + Send + Sync>,
+        _ended: Box<dyn Fn(Handle) + Send + Sync>,
+    ) -> Result<(), String> {
+        unsupported::observe_layout()
+    }
     fn watch_layout_ends(&self, _ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
         layout::watch_layout_ends()
     }

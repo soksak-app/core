@@ -50,13 +50,14 @@ func TestAReplacementWritesTheWholeFileAndLeavesNoTemporaryFile(t *testing.T) {
 	}
 }
 
-// A replacement in a folder that does not exist fails and leaves nothing.
+// A replacement in a folder that does not exist fails with the path of the file and leaves nothing.
 // contract: cli.output.replacement-in-a-missing-folder-is-refused
 func TestAReplacementInAMissingFolderIsRefused(t *testing.T) {
 	folder := t.TempDir()
-	err := replaceFile(filepath.Join(folder, "missing", "state.json"), []byte("{}"))
-	if err == nil || !strings.HasSuffix(err.Error(), ": no such file or directory") {
-		t.Fatalf("replaceFile in a missing folder = %v", err)
+	path := filepath.Join(folder, "missing", "state.json")
+	err := replaceFile(path, []byte("{}"))
+	if err == nil || err.Error() != path+": no such file or directory" {
+		t.Fatalf("replaceFile in a missing folder = %v; want %s: no such file or directory", err, path)
 	}
 	if _, err := os.Stat(filepath.Join(folder, "missing")); !os.IsNotExist(err) {
 		t.Fatalf("replaceFile created the missing folder: %v", err)

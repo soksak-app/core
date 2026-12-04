@@ -2,6 +2,9 @@
 
 #![cfg(target_os = "linux")]
 
+#[path = "../../support/folder.rs"]
+mod folder;
+
 use std::os::unix::process::CommandExt;
 use std::time::{Duration, SystemTime};
 
@@ -97,6 +100,38 @@ fn a_process_that_started_after_the_publication_is_not_the_publisher() {
         earlier,
         "process {pid} of the user started before the publication, so it is the publisher"
     );
+}
+
+// A service publishes its endpoint at once after its start, and the modification time of the endpoint file is its
+// publication. The kernel stamps a file with its coarse clock, which holds the time of its last update by the timer
+// interrupt, so the stamp of a file written in the clock tick of the start can lie before the start that the process table
+// records. Each of the publications that follow a start at once names its process.
+#[test]
+fn an_endpoint_written_at_once_after_the_start_names_its_process() {
+    let platform = soksak_sok::platform::current().expect("platform");
+    let folder = folder::Folder::new("publisher");
+    let endpoint = folder.join("endpoint.json");
+    for round in 0..200 {
+        let mut child = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .expect("spawn sleep");
+        let pid = child.id();
+        let written = std::fs::write(&endpoint, pid.to_string())
+            .and_then(|()| std::fs::metadata(&endpoint))
+            .and_then(|info| info.modified());
+        let exists = written
+            .as_ref()
+            .map_err(|error| error.to_string())
+            .and_then(|published| platform.service_process_exists(pid, *published));
+        child.kill().expect("kill sleep");
+        child.wait().expect("reap sleep");
+        let published = written.expect("write the endpoint and read its modification time");
+        assert!(
+            exists.expect("inspect the publisher"),
+            "round {round}: process {pid} wrote its endpoint at {published:?} after its start, so it is the publisher"
+        );
+    }
 }
 
 // A pid that no process has names no publisher.

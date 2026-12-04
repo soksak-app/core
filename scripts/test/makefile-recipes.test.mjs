@@ -40,10 +40,6 @@ test("managed mygo verification prepares declared native fixtures and selects CG
   assert.match(workbench, /--ldflags=['"]\$\(GO_INTERNAL_LINK\)['"]/);
   assert.match(contract, /--go-ldflags=['"]\$\(GO_INTERNAL_LINK\)['"]/);
   assert.doesNotMatch(mygo.recipe, /--cgo-ldflags|\$\(GO_LINK\)|-extldflags/);
-  const fixtures = rule("build-native-tests");
-  for (const target of ["build-host-test", "build-host-callback-abi", "build-host-callback-worker"]) {
-    assert.ok(fixtures.recipe.includes(target), `missing native fixture ${target}`);
-  }
   for (const name of ["test-hosts", "test-wailsv3"]) {
     const selected = rule(name);
     assert.ok(selected.prerequisites.includes("build-native-tests"), name);
@@ -64,6 +60,20 @@ test("managed mygo verification prepares declared native fixtures and selects CG
   assert.match(benchmark, /CGO_ENABLED=0/);
   assert.match(benchmark, /-ldflags ['"]\$\(GO_INTERNAL_LINK\)['"]/);
   assert.doesNotMatch(benchmark, /\$\(GO_LINK\)|-extldflags/);
+});
+
+// The native library and the native test libraries that the host tests load are those of the system that runs make: the static
+// library, the dynamic library of mygo and the callback fixtures on macOS, and the shared object and its host test library on
+// Linux, where packages/native builds no macOS object. SYSTEM selects the commands of a system on any system, and MAKE=true prints
+// each make of packages/native without running it; a make of the default goal build prints as "build".
+test("the native build targets select the native library of the system", () => {
+  const commands = (system, target) => execFileSync("make", ["-n", "MAKE=true", `SYSTEM=${system}`, target], { cwd: root, encoding: "utf8" })
+    .split("\n").filter((line) => line.startsWith("true -C packages/native "))
+    .map((line) => line.replace(/^true -C packages\/native MACOS_MINIMUM=\S+ ?/, "") || "build");
+  assert.deepEqual(commands("Darwin", "build-native-tests"), ["build-host-test build-host-callback-abi build-host-callback-worker"]);
+  assert.deepEqual(commands("Darwin", "build-native-mygo"), ["build-mygo"]);
+  assert.deepEqual(commands("Linux", "build-native-tests"), ["build", "build-host-test"]);
+  assert.deepEqual(commands("Linux", "build-native-mygo"), ["build"]);
 });
 
 // Runs make with only HOME, the bare PATH and, when given, CARGO_HOME in its environment, so no variable of the environment of

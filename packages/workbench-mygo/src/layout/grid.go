@@ -43,6 +43,11 @@ type SplitInit struct {
 	NewLine bool            `json:"newLine"`
 }
 
+// ArrangeInit names the empty card that an even arrangement adds. A nil ID lets the grid issue one.
+type ArrangeInit struct {
+	ID *string `json:"id"`
+}
+
 // InsertInit is a SplitInit with the px size of the inserted slot, which is required.
 type InsertInit struct {
 	ID   *string         `json:"id"`
@@ -797,12 +802,16 @@ func (g *Grid) CenterBoundary(axis Axis, line int) float64 {
 // Arrange replaces the arrangement with an equal grid of the cards in their current order and removes every split and merge
 // (packages/soksak/docs/layout.md#even-arrangement). The grid has rows times columns equal to the card count n or n + 1, with one
 // empty card added for n + 1. Among the grids whose cells are at least minSize on both axes it takes the one whose cell is closest to
-// square, and a tie goes to the grid without an empty card. It is false, and changes nothing, when no grid keeps every cell at least
-// minSize, and an error for a mode other than even.
-func (g *Grid) Arrange(mode string) (bool, error) {
+// square, and a tie goes to the grid without an empty card. The empty card takes init.ID, which no card of the layout holds, or an id
+// that the grid issues. It is false, and changes nothing, when no grid keeps every cell at least minSize, and an error for a mode other
+// than even.
+func (g *Grid) Arrange(mode string, init ArrangeInit) (bool, error) {
 	defer g.begin()()
 	if mode != "even" {
 		return false, errors.New("unknown arrangement " + strconv.Quote(mode))
+	}
+	if init.ID != nil && g.taken(*init.ID) {
+		return false, fmt.Errorf("card %s is a member of the layout", *init.ID)
 	}
 	n := len(g.list)
 	if n == 0 {
@@ -858,7 +867,13 @@ func (g *Grid) Arrange(mode string) (bool, error) {
 		cards = append(cards, leaf)
 	}
 	for range empty {
-		cards = append(cards, &Node{Card: g.nextID()})
+		id := ""
+		if init.ID != nil {
+			id = *init.ID
+		} else {
+			id = g.nextID()
+		}
+		cards = append(cards, &Node{Card: id})
 	}
 	// Every line crosses the plane, and the tree takes the cut along x outside, as every arrangement whose lines allow both.
 	columnNodes := []*Node{}

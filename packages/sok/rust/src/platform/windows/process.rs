@@ -534,6 +534,10 @@ impl Platform for Windows {
         open_private(path, APPEND_ACCESS, OPEN_ALWAYS)
     }
 
+    fn create_replacement_file(&self, path: &Path) -> Result<(std::fs::File, PathBuf), String> {
+        unsupported::create_replacement_file(path)
+    }
+
     fn open_process_lock_file(&self, path: &Path) -> Result<std::fs::File, String> {
         open_private(path, READ_WRITE_ACCESS, OPEN_ALWAYS)
     }

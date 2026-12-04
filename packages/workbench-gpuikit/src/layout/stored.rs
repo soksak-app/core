@@ -5,6 +5,7 @@
 
 use serde_json::{Map, Value};
 
+use super::groups::EARLIER_GROUP_LIST;
 use super::state::{Card, read_state};
 use super::tree::is_place;
 
@@ -15,8 +16,9 @@ pub struct LoadedPlugin {
     pub surface: bool,
 }
 
-/// The members that a stored space layout defines.
-const LAYOUT_MEMBERS: [&str; 7] = [
+/// The members that a stored space layout defines, with `groups`, the group list of the earlier form, which the check
+/// refuses with a text of its own.
+const LAYOUT_MEMBERS: [&str; 8] = [
     "state",
     "leader",
     "lastCard",
@@ -24,6 +26,7 @@ const LAYOUT_MEMBERS: [&str; 7] = [
     "named",
     "sidebars",
     "windowSidebars",
+    "groups",
 ];
 
 /// Checks the stored space layout `layout` against the loaded plugins: its cards in the order of the tree, its
@@ -69,6 +72,9 @@ pub fn check_stored_layout(layout: &Value, plugins: &[LoadedPlugin]) -> Result<(
             "layout stores {}, which a space layout does not hold",
             unknown.join(", ")
         ));
+    }
+    if members.contains_key("groups") {
+        return Err(EARLIER_GROUP_LIST.into());
     }
     if let Some(records) = members.get("windowSidebars") {
         window_sidebar_records(records)?;

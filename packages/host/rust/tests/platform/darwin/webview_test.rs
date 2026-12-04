@@ -1,57 +1,12 @@
 //! The tests of the shapes of the macOS module (src/platform/darwin/shapes.rs) against the native library on a real window.
 
-use std::ffi::{CStr, c_char, c_void};
-
 use objc2::msg_send;
 use objc2::runtime::AnyObject;
 use objc2::{Encode, Encoding};
 
 use soksak_host::platform::Handle;
 
-unsafe extern "C" {
-    fn sp_host_test_window_create_titled(
-        width: f64,
-        height: f64,
-        window: *mut *mut c_void,
-    ) -> *const c_char;
-    fn sp_host_test_window_close(window: *mut c_void) -> *const c_char;
-}
-
-fn native_error(text: *const c_char) -> Result<(), String> {
-    if text.is_null() {
-        Ok(())
-    } else {
-        // SAFETY: the host test library returns a static message.
-        Err(unsafe { CStr::from_ptr(text) }
-            .to_string_lossy()
-            .into_owned())
-    }
-}
-
-/// A window with the title bar of a framework window, which closes when the value is dropped.
-struct TitledWindow(*mut c_void);
-
-impl TitledWindow {
-    fn new() -> Result<TitledWindow, String> {
-        let mut window: *mut c_void = std::ptr::null_mut();
-        // SAFETY: the test runs on the main thread, and window receives the created window.
-        native_error(unsafe { sp_host_test_window_create_titled(400.0, 300.0, &mut window) })?;
-        Ok(TitledWindow(window))
-    }
-
-    fn handle(&self) -> Handle {
-        self.0 as Handle
-    }
-}
-
-impl Drop for TitledWindow {
-    fn drop(&mut self) {
-        // SAFETY: the window is open and closed once.
-        if let Err(error) = native_error(unsafe { sp_host_test_window_close(self.0) }) {
-            eprintln!("close the window: {error}");
-        }
-    }
-}
+use super::titled_window::TitledWindow;
 
 /// A rectangle in AppKit coordinates, as CGRect lays it out.
 #[repr(C)]

@@ -7,6 +7,7 @@ use std::sync::Arc;
 use soksak_host::application_log::log_error;
 use soksak_host::framework::{self as port, PlatformWebview};
 use soksak_host::platform::process_failure::{ProcessFailure, process_failure};
+use tauri_plugin_deep_link::DeepLinkExt;
 use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PROCESS_FAILED_KIND;
 use webview2_com::ProcessFailedEventHandler;
 use windows::Win32::Foundation::{HANDLE, HWND};
@@ -110,6 +111,34 @@ impl Platform for Windows {
             );
         }
         Ok(builder)
+    }
+
+    /// The official plugin `tauri-plugin-deep-link` receives the links of the `soksak` scheme.
+    fn add_deep_link_plugin(
+        &self,
+        builder: tauri::Builder<tauri::Wry>,
+    ) -> tauri::Builder<tauri::Wry> {
+        builder.plugin(tauri_plugin_deep_link::init())
+    }
+
+    /// The plugin passes each later link through `on_open_url` and the link that started the application through
+    /// `get_current`.
+    fn receive_deep_links(&self, app: &tauri::AppHandle, host: &port::AppHandle) {
+        let opened = host.clone();
+        app.deep_link().on_open_url(move |event| {
+            for url in event.urls() {
+                soksak_host::deep_link::open(&opened, url.to_string());
+            }
+        });
+        match app.deep_link().get_current() {
+            Ok(Some(urls)) => {
+                for url in urls {
+                    soksak_host::deep_link::open(host, url.to_string());
+                }
+            }
+            Ok(None) => {}
+            Err(error) => log_error("deep link", format!("launch URL: {error}")),
+        }
     }
 
     /// Hides the menu bar of the window, which has no place under the page title bar: the title bar makes the whole window the

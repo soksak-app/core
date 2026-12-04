@@ -16,6 +16,11 @@ pub fn set_mode(_path: &Path, _mode: u32) -> std::io::Result<()> {
     panic!("the Unix mode of a file is not implemented on windows")
 }
 
+/// The effective user id of this process, which Windows does not have.
+pub fn effective_user() -> u32 {
+    panic!("the effective user id is not implemented on windows")
+}
+
 /// The Unix mode of the file or directory at path, with the kind of the file.
 pub fn mode(_path: &Path) -> std::io::Result<u32> {
     panic!("the Unix mode of a file is not implemented on windows")

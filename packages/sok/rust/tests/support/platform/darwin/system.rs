@@ -14,6 +14,12 @@ pub fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
 }
 
+/// The effective user id of this process.
+pub fn effective_user() -> u32 {
+    // SAFETY: geteuid reads the effective uid and takes no arguments or memory.
+    unsafe { libc::geteuid() }
+}
+
 /// The Unix mode of the file or directory at path, with the kind of the file.
 pub fn mode(path: &Path) -> std::io::Result<u32> {
     Ok(std::fs::metadata(path)?.permissions().mode())

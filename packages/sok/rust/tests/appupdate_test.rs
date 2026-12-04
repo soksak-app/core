@@ -656,6 +656,12 @@ impl Platform for WaitedPlatform {
     fn append_log_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
         self.system.append_log_file(path)
     }
+    fn create_replacement_file(
+        &self,
+        path: &std::path::Path,
+    ) -> Result<(std::fs::File, std::path::PathBuf), String> {
+        self.system.create_replacement_file(path)
+    }
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
         self.system.open_process_lock_file(path)
     }

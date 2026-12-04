@@ -21,7 +21,6 @@ pub(super) fn sample_fault() -> Result<(), String> {
         .map_err(|error| format!("{FAULT_STALL_SAMPLE}: {error}"))
 }
 
-// The cases hold the sample with a FIFO, which only Unix systems have.
-#[cfg(all(test, unix))]
+#[cfg(test)]
 #[path = "stall_fault_test.rs"]
 mod stall_fault_test;

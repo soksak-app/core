@@ -12,7 +12,8 @@ typedef struct {
 } mainWindow;
 
 /// Selects the X11 backend, initializes GTK and installs main-thread functions that run the task on the calling thread, because
-/// the main thread of the check calls the operations. Ends the check when GTK opens no display.
+/// the main thread of the check calls the operations. Ends the check when GTK opens no display. Makes each GLib critical message
+/// fatal, as GLib makes its error messages fatal, so a check that leads the library to a critical message fails.
 void mainWindowStart(int *argc, char ***argv);
 
 /// Creates a window of width × height at (x, y) of the screen whose web view loads html, with its widgets visible and the window

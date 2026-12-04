@@ -1207,11 +1207,13 @@ export class Soksak {
    * The grid has `rows * columns` equal to the card count `n` or `n + 1`; one
    * empty card is added when `n + 1` is chosen. Among the grids whose cells are at
    * least the minimum on both axes, the one whose cell is closest to square is taken,
-   * and a tie goes to the grid without an empty card. Returns false, and changes
-   * nothing, when no grid keeps every cell at least the minimum.
+   * and a tie goes to the grid without an empty card. The empty card takes `init.id`,
+   * which no card of the layout holds, or an id that the plane issues. Returns false,
+   * and changes nothing, when no grid keeps every cell at least the minimum.
    */
-  arrange(mode: 'even'): boolean {
+  arrange(mode: 'even', init: { id?: string } = {}): boolean {
     if (mode !== 'even') throw new Error(`unknown arrangement "${String(mode)}"`);
+    if (init.id !== undefined && this.taken(init.id)) throw new Error(`card ${init.id} is a member of the layout`);
     return this.run(() => {
       const n = this.list.length;
       if (n === 0) return false;
@@ -1247,7 +1249,8 @@ export class Soksak {
         delete leaf.height;
         return leaf;
       });
-      for (let k = 0; k < empty; k++) cards.push({ card: this.nextId(), fixed: false });
+      // default: `id` is optional; the plane issues one.
+      for (let k = 0; k < empty; k++) cards.push({ card: init.id ?? this.nextId(), fixed: false });
       // Every line crosses the plane, and the tree takes the cut along x outside.
       const columnNodes: TreeNode[] = [];
       for (let c = 0; c < columns; c++) {

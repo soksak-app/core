@@ -1,0 +1,778 @@
+//! The settings components in a window of the GPUI test platform: each draws its part with the measures of the declaration of the
+//! workbench ([controls](../../../docs/spec/settings.md#controls)).
+
+use std::{cell::RefCell, path::PathBuf, rc::Rc};
+
+use gpui_kit::{
+    AnyElement, App, Bounds, Context, Element, ElementId, GlobalElementId, InspectorElementId,
+    IntoElement, LayoutId, ParentElement, Pixels, Point, Render, Style, Styled, TestAppContext,
+    Window, base::test_support, div, px, size,
+};
+use serde_json::Value;
+use soksak_workbench_gpuikit::{
+    binder::{Binder, Element as Recorded},
+    components_binder::Root,
+    components_settings::{
+        BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard, PreviewLook,
+        PreviewTone, SettingsPane, foot, key_line, look_preview, main_column, menu, page_head,
+        pane as settings_pane, section, settings_row, settings_tab, toast, wide_row,
+    },
+};
+
+/// The width and the height of the window of the sheet condition (docs/spec/cases/form-components-sheet.json).
+const SHEET_WINDOW: (f32, f32) = (1200., 800.);
+
+/// read is the JSON of the repository file path.
+fn read(path: &str) -> Value {
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(path);
+    let text = std::fs::read_to_string(&file).unwrap_or_else(|error| panic!("{path}: {error}"));
+    serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"))
+}
+
+/// pane is the settings pane of the first theme of the declaration in the dark scheme at the base text size.
+fn pane() -> SettingsPane {
+    let workbench = read("packages/workbench/workbench.json");
+    let theme = workbench["themes"][0]["name"]
+        .as_str()
+        .expect("a first theme")
+        .to_string();
+    let base = workbench["chrome"]["text-base"]
+        .as_str()
+        .expect("text-base")
+        .parse()
+        .expect("a number");
+    SettingsPane::declared(&workbench, &theme, "dark", base)
+        .expect("the declaration holds the pane")
+}
+
+/// metric is the chrome metric name of the declaration in points.
+fn metric(name: &str) -> f32 {
+    let workbench = read("packages/workbench/workbench.json");
+    let value = workbench["chrome"][name]
+        .as_str()
+        .unwrap_or_else(|| panic!("no chrome metric {name}"));
+    value
+        .trim_end_matches("px")
+        .parse()
+        .unwrap_or_else(|_| panic!("{name} is {value}"))
+}
+
+/// Control is the fixture of a control: an element of the name name and of the size of a control, which records its bounds in the
+/// tree of the frame. It stands for a control of `components_controls`, whose look this test does not read.
+struct Control {
+    binder: Rc<Binder>,
+    name: String,
+    width: f32,
+    height: f32,
+}
+
+impl Element for Control {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        let style = Style {
+            size: size(px(self.width).into(), px(self.height).into()),
+            flex_shrink: 0.,
+            ..Style::default()
+        };
+        (window.request_layout(style, [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+        self.binder
+            .record(self.name.clone().into(), Some(bounds), None, None, None);
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+    }
+}
+
+/// Draw is what a page draws into the root of its window.
+type Draw = Box<dyn Fn(&Rc<Binder>) -> AnyElement>;
+
+/// Page draws the root of the window and in it what draw returns.
+struct Page {
+    binder: Rc<Binder>,
+    draw: Draw,
+}
+
+impl Render for Page {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone()).child((self.draw)(&self.binder))
+    }
+}
+
+/// drawn draws draw in a window of width by height and returns the window, the element tree and the texts of the frame.
+fn drawn(
+    width: f32,
+    height: f32,
+    draw: impl Fn(&Rc<Binder>) -> AnyElement + 'static,
+) -> (Vec<Recorded>, Vec<test_support::TextSnapshot>) {
+    drawn_and_pressed(width, height, draw, &[])
+}
+
+/// drawn_and_pressed draws as drawn does, then runs the press handler of the first element of each name of presses in a step of the
+/// window, as an element action runs it.
+fn drawn_and_pressed(
+    width: f32,
+    height: f32,
+    draw: impl Fn(&Rc<Binder>) -> AnyElement + 'static,
+    presses: &[&str],
+) -> (Vec<Recorded>, Vec<test_support::TextSnapshot>) {
+    let binder = Rc::new(Binder::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(draw),
+    });
+    cx.simulate_resize(size(px(width), px(height)));
+    let texts = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+    });
+    let tree = binder.tree();
+    for name in presses {
+        let press = element(&tree, name)
+            .press
+            .clone()
+            .unwrap_or_else(|| panic!("the element {name} has no press"));
+        cx.update(|window, cx| press(window, cx));
+    }
+    (tree, texts)
+}
+
+/// element is the element of the name name in the tree.
+fn element<'a>(tree: &'a [Recorded], name: &str) -> &'a Recorded {
+    tree.iter()
+        .find(|element| element.name == name)
+        .unwrap_or_else(|| panic!("no element {name}"))
+}
+
+/// bounds is the bounds of the element of the name name in the tree.
+fn bounds(tree: &[Recorded], name: &str) -> Bounds<Pixels> {
+    element(tree, name)
+        .bounds
+        .unwrap_or_else(|| panic!("the element {name} has no bounds"))
+}
+
+/// text is the snapshot of the text text.
+fn text<'a>(texts: &'a [test_support::TextSnapshot], text: &str) -> &'a test_support::TextSnapshot {
+    texts
+        .iter()
+        .find(|snapshot| snapshot.text() == text)
+        .unwrap_or_else(|| panic!("no text {text:?}"))
+}
+
+/// The page of the component sheet fixture draws each item of its section as a row of the declared order, which is the order of the
+/// design sheet: the label of each row stands below the label of the row before it, and the control of a wide component (Theme, Order,
+/// Status, Chip) stands under its label while every other control stands beside it, in the control column at the end of the row
+/// (docs/spec/settings.md#rows).
+#[test]
+fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_control_under_its_label()
+ {
+    let manifest = read("docs/spec/cases/component-sheet/plugin.json");
+    let sheet = read("docs/spec/cases/form-components-sheet.json");
+    let declared = &manifest["settings"][0]["sections"][0];
+    let items: Vec<(String, String)> = declared["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .map(|item| {
+            (
+                item["component"].as_str().expect("component").into(),
+                item["label"].as_str().expect("label").into(),
+            )
+        })
+        .collect();
+    let components: Vec<&str> = sheet["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .map(|c| c["name"].as_str().expect("name"))
+        .collect();
+    assert_eq!(
+        items
+            .iter()
+            .map(|(component, _)| component.as_str())
+            .collect::<Vec<_>>(),
+        components
+    );
+    let wide = ["Theme", "Order", "Status", "Chip"];
+    let pane = pane();
+    let title = declared["label"].as_str().expect("label").to_string();
+    let description = declared["description"]
+        .as_str()
+        .expect("description")
+        .to_string();
+    let rows = items.clone();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let rows = rows.iter().map(|(component, label)| {
+            let control = Control {
+                binder: binder.clone(),
+                name: component.clone(),
+                width: 40.,
+                height: 20.,
+            };
+            if wide.contains(&component.as_str()) {
+                wide_row(&pane, label, "", control).into_any_element()
+            } else {
+                settings_row(&pane, label, "", control).into_any_element()
+            }
+        });
+        div()
+            .w_full()
+            .child(section(
+                &pane,
+                &title,
+                &description,
+                rows,
+                Vec::<AnyElement>::new(),
+                true,
+            ))
+            .into_any_element()
+    });
+    let mut previous = f32::MIN;
+    for (component, label) in &items {
+        let label = text(&texts, label).bounds();
+        assert!(
+            f32::from(label.origin.y) > previous,
+            "the label of the {component} row stands at {label:?}, not below the row before it"
+        );
+        previous = f32::from(label.origin.y);
+        let control = bounds(&tree, component);
+        let under = control.origin.y >= label.origin.y + label.size.height;
+        assert_eq!(
+            under,
+            wide.contains(&component.as_str()),
+            "the {component} control at {control:?} and its label at {label:?}"
+        );
+        if !under {
+            let window = px(SHEET_WINDOW.0);
+            assert!(
+                control.origin.x + control.size.width <= window,
+                "the {component} control ends outside the window"
+            );
+            assert!(
+                control.origin.x > label.origin.x,
+                "the {component} control stands before its label"
+            );
+        }
+    }
+}
+
+/// A row of a section is at least set-row-h high with its padding, and the rows stand one edge line apart, so the small controls of two
+/// rows without a label stand set-row-h and the line width apart; the control ends at the end of the control column, inside the padding
+/// of the row (docs/spec/settings.md#rows).
+#[test]
+fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
+    let pane = pane();
+    let (tree, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let rows = ["first", "second"].map(|name| {
+            settings_row(
+                &pane,
+                "",
+                "",
+                Control {
+                    binder: binder.clone(),
+                    name: name.into(),
+                    width: 40.,
+                    height: 10.,
+                },
+            )
+        });
+        div()
+            .w(px(600.))
+            .child(section(&pane, "", "", rows, Vec::<AnyElement>::new(), true))
+            .into_any_element()
+    });
+    let (first, second) = (bounds(&tree, "first"), bounds(&tree, "second"));
+    let border = read("packages/workbench/workbench.json")["themes"][0]["shape"]["bw"]
+        .as_str()
+        .expect("bw")
+        .trim_end_matches("px")
+        .parse::<f32>()
+        .expect("a number");
+    assert_eq!(
+        second.origin.y - first.origin.y,
+        px(metric("set-row-h") + border)
+    );
+    // The section box has the line width at each side and the row its padding, so the control ends there.
+    assert_eq!(
+        first.origin.x + first.size.width,
+        px(600. - border - metric("set-row-pad-x"))
+    );
+    // The control stands in the middle of the row.
+    assert_eq!(
+        first.origin.y,
+        px(border + (metric("set-row-h") - 10.) / 2.)
+    );
+}
+
+/// A token that the declaration does not hold fails the pane with its name, so no measure falls back to a value of the component.
+#[test]
+fn a_missing_token_fails_the_pane_with_its_name() {
+    let mut workbench = read("packages/workbench/workbench.json");
+    workbench["chrome"]
+        .as_object_mut()
+        .expect("chrome")
+        .remove("set-control-w");
+    let theme = workbench["themes"][0]["name"]
+        .as_str()
+        .expect("a theme")
+        .to_string();
+    assert_eq!(
+        SettingsPane::declared(&workbench, &theme, "dark", 13.),
+        Err("workbench.json declares no chrome metric set-control-w".to_string())
+    );
+    assert_eq!(
+        SettingsPane::declared(&workbench, &theme, "dusk", 13.),
+        Err("the color scheme \"dusk\" is neither dark nor light".to_string())
+    );
+}
+
+/// The menu draws its search field on top and each group with its label and its items: each item is the element of its name with the
+/// role menuitem, set-menu-item-h high across the menu inside its padding, and its press runs the handler of its item; the item of an
+/// enabled plugin ends with the dot core.settings-tab.dot of set-dot (docs/spec/settings.md#menu).
+#[test]
+fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
+    let pane = pane();
+    let drawn_pane = pane.clone();
+    let pressed = Rc::new(RefCell::new(Vec::new()));
+    let log = pressed.clone();
+    let (tree, texts) = drawn_and_pressed(
+        SHEET_WINDOW.0,
+        SHEET_WINDOW.1,
+        move |binder| {
+            let item = |name: &str, id: &str, label: &str| {
+                let log = log.clone();
+                let id = id.to_string();
+                MenuItem::new(
+                    name.to_string(),
+                    id.clone(),
+                    label.to_string(),
+                    "icons/settings-look.svg",
+                    Rc::new(move |_, _| log.borrow_mut().push(id.clone())),
+                )
+            };
+            let groups = vec![
+                MenuGroup {
+                    label: "설정".into(),
+                    items: vec![
+                        item("core.settings-tab.nav", "look", "모양").selected(true),
+                        item("core.settings-tab.nav", "installed", "설치됨").count("3"),
+                    ],
+                },
+                MenuGroup {
+                    label: "플러그인".into(),
+                    items: vec![item("core.settings-tab.plugin-item", "probe", "프로브").dot()],
+                },
+            ];
+            let search = Control {
+                binder: binder.clone(),
+                name: "search".into(),
+                width: 120.,
+                height: 28.,
+            };
+            div()
+                .size_full()
+                .flex()
+                .child(menu(binder, &drawn_pane, search, groups))
+                .into_any_element()
+        },
+        &["core.settings-tab.plugin-item", "core.settings-tab.nav"],
+    );
+    assert_eq!(*pressed.borrow(), ["probe", "look"]);
+    let items: Vec<&Recorded> = tree
+        .iter()
+        .filter(|element| {
+            element.name == "core.settings-tab.nav"
+                || element.name == "core.settings-tab.plugin-item"
+        })
+        .collect();
+    assert_eq!(items.len(), 3);
+    let search = bounds(&tree, "search");
+    assert_eq!(
+        (search.origin.x, search.origin.y),
+        (px(metric("set-menu-pad-x")), px(metric("set-menu-pad-y")))
+    );
+    for item in &items {
+        let place = item.bounds.expect("an item in the layout");
+        assert_eq!(item.role, Some("menuitem"));
+        assert_eq!(place.size.height, px(metric("set-menu-item-h")));
+        assert_eq!(place.origin.x, px(metric("set-menu-pad-x")));
+        // The rule line at the end of the menu takes the line width inside its width, so an item spans the rest without the padding.
+        assert_eq!(
+            place.size.width,
+            pane.menu_w - pane.border - px(2. * metric("set-menu-pad-x"))
+        );
+    }
+    let dot = element(&tree, "core.settings-tab.dot");
+    let place = dot.bounds.expect("the dot in the layout");
+    assert_eq!(
+        (dot.role, place.size.width, place.size.height),
+        (Some("img"), px(metric("set-dot")), px(metric("set-dot")))
+    );
+    let plugin = items[2].bounds.expect("an item in the layout");
+    assert_eq!(
+        place.origin.x + place.size.width,
+        plugin.origin.x + plugin.size.width - px(metric("space-2"))
+    );
+    let order: Vec<f32> = ["설정", "모양", "설치됨", "플러그인", "프로브"]
+        .iter()
+        .map(|label| f32::from(text(&texts, label).bounds().origin.y))
+        .collect();
+    assert!(
+        order.windows(2).all(|pair| pair[0] < pair[1]),
+        "the menu texts stand at {order:?}"
+    );
+    assert!(text(&texts, "3").bounds().origin.x > text(&texts, "설치됨").bounds().origin.x);
+}
+
+/// The head of a plugin page draws its back link, the button core.settings-tab.back whose press runs its handler, the name of the
+/// plugin under it and each description line as the element core.settings-tab.plugins.about; its side holds the scope control and the
+/// folder caption core.settings-tab.folder, beside the title block with its top at the top of the head content. The head is padded by
+/// space-4 above and set-pad-x at its start (docs/spec/settings.md#page-head).
+#[test]
+fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
+    let pane = pane();
+    let drawn_pane = pane.clone();
+    let pressed = Rc::new(RefCell::new(0));
+    let log = pressed.clone();
+    let (tree, texts) = drawn_and_pressed(
+        SHEET_WINDOW.0,
+        SHEET_WINDOW.1,
+        move |binder| {
+            let log = log.clone();
+            let back = BackLink {
+                label: "목록".into(),
+                icon: "icons/settings-left.svg".into(),
+                press: Rc::new(move |_, _| *log.borrow_mut() += 1),
+            };
+            let scope = Control {
+                binder: binder.clone(),
+                name: "scope".into(),
+                width: 160.,
+                height: 28.,
+            };
+            let head = PageHead::plugin(back, "프로브", vec!["첫 줄".into(), "둘째 줄".into()])
+                .scope(scope)
+                .folder("~/project");
+            div()
+                .w(px(900.))
+                .child(page_head(binder, &drawn_pane, head))
+                .into_any_element()
+        },
+        &["core.settings-tab.back"],
+    );
+    assert_eq!(*pressed.borrow(), 1);
+    let back = bounds(&tree, "core.settings-tab.back");
+    assert_eq!(
+        element(&tree, "core.settings-tab.back").role,
+        Some("button")
+    );
+    assert_eq!(
+        (back.origin.x, back.origin.y),
+        (px(metric("set-pad-x")), px(metric("space-4")))
+    );
+    let name = text(&texts, "프로브").bounds();
+    assert!(name.origin.y >= back.origin.y + back.size.height + px(metric("set-back-space")));
+    let about: Vec<&Recorded> = tree
+        .iter()
+        .filter(|element| element.name == "core.settings-tab.plugins.about")
+        .collect();
+    assert_eq!(about.len(), 2);
+    let first = about[0].bounds.expect("a line in the layout");
+    assert_eq!(
+        first.origin.y,
+        name.origin.y + name.size.height + px(metric("set-head-desc-gap"))
+    );
+    let scope = bounds(&tree, "scope");
+    let folder = bounds(&tree, "core.settings-tab.folder");
+    assert_eq!(
+        scope.origin.y, back.origin.y,
+        "the side starts at the top of the head content"
+    );
+    assert!(
+        scope.origin.x > name.origin.x + name.size.width,
+        "the side stands beside the title block"
+    );
+    assert_eq!(folder.origin.y, scope.origin.y + scope.size.height);
+}
+
+/// The head of a core page draws its title and its description, and a narrow head puts its side below the title block
+/// (docs/spec/settings.md#page-head).
+#[test]
+fn the_head_of_a_core_page_draws_its_title_and_wraps_its_side_below_a_narrow_title() {
+    let pane = pane();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let badge = Control {
+            binder: binder.clone(),
+            name: "badge".into(),
+            width: 300.,
+            height: 20.,
+        };
+        let head = PageHead::page("모양", "테마와 글자 크기").badge(badge);
+        div()
+            .w(px(320.))
+            .child(page_head(binder, &pane, head))
+            .into_any_element()
+    });
+    let title = text(&texts, "모양").bounds();
+    let description = text(&texts, "테마와 글자 크기").bounds();
+    assert_eq!(
+        description.origin.y,
+        title.origin.y + title.size.height + px(metric("set-head-desc-gap"))
+    );
+    let badge = bounds(&tree, "badge");
+    assert_eq!(
+        badge.origin.y,
+        description.origin.y + description.size.height + px(metric("space-4"))
+    );
+    assert!(
+        tree.iter()
+            .all(|element| element.name != "core.settings-tab.plugins.about")
+    );
+}
+
+/// The tab draws the menu and the main column: the head takes the height of its content, the foot set-foot-h at the bottom of the tab,
+/// and the pane core.settings-tab.pane the room between them; the undo toast core.settings-tab.toast with the role status is set-toast-h
+/// high at the end of the foot and holds its undo button (docs/spec/settings.md#frame-components).
+#[test]
+fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
+    let pane = pane();
+    let drawn_pane = pane.clone();
+    let scroll = Rc::new(PaneScroll::default());
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let pane = &drawn_pane;
+        let head = Control {
+            binder: binder.clone(),
+            name: "head".into(),
+            width: 300.,
+            height: 60.,
+        };
+        let page = Control {
+            binder: binder.clone(),
+            name: "page".into(),
+            width: 300.,
+            height: 100.,
+        };
+        let undo = Control {
+            binder: binder.clone(),
+            name: "undo".into(),
+            width: 60.,
+            height: 24.,
+        };
+        let search = Control {
+            binder: binder.clone(),
+            name: "search".into(),
+            width: 100.,
+            height: 28.,
+        };
+        let column = main_column(
+            head,
+            settings_pane(binder, pane, &scroll, "look", page),
+            foot(
+                pane,
+                "icons/badge-ok.svg",
+                "saved at once",
+                Some(toast(binder, pane, "theme changed", undo)),
+            ),
+        );
+        settings_tab(pane, menu(binder, pane, search, Vec::new()), column).into_any_element()
+    });
+    let (head, pane_box, page) = (
+        bounds(&tree, "head"),
+        bounds(&tree, "core.settings-tab.pane"),
+        bounds(&tree, "page"),
+    );
+    let foot_h = px(metric("set-foot-h"));
+    assert_eq!(head.origin.x, px(metric("set-menu-w")));
+    assert_eq!(pane_box.origin.y, head.origin.y + head.size.height);
+    assert_eq!(
+        pane_box.origin.y + pane_box.size.height,
+        px(SHEET_WINDOW.1) - foot_h
+    );
+    assert_eq!(
+        (page.origin.x, page.origin.y),
+        (
+            pane_box.origin.x + px(metric("set-pad-x")),
+            pane_box.origin.y + px(metric("space-4"))
+        )
+    );
+    let toast = element(&tree, "core.settings-tab.toast");
+    let place = toast.bounds.expect("the toast in the layout");
+    assert_eq!(
+        (toast.role, place.size.height),
+        (Some("status"), px(metric("set-toast-h")))
+    );
+    assert_eq!(
+        place.origin.x + place.size.width,
+        px(SHEET_WINDOW.0 - metric("space-4"))
+    );
+    let undo = bounds(&tree, "undo");
+    assert!(
+        undo.origin.x + undo.size.width <= place.origin.x + place.size.width
+            && undo.origin.x > place.origin.x
+    );
+    let saving = text(&texts, "saved at once").bounds();
+    assert!(saving.origin.y > px(SHEET_WINDOW.1) - foot_h && saving.origin.x < place.origin.x);
+}
+
+/// The pane keeps its scroll while its page keeps its scroll key and returns to its top when the key changes
+/// (docs/spec/settings.md#frame-components).
+#[test]
+fn the_pane_returns_to_its_top_when_its_scroll_key_changes() {
+    let pane = pane();
+    let scroll = PaneScroll::default();
+    let down = Point {
+        x: px(0.),
+        y: px(-120.),
+    };
+    // A page of the key look, scrolled down, keeps its offset when it draws again.
+    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", div());
+    scroll.handle().set_offset(down);
+    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", div());
+    assert_eq!(scroll.handle().offset(), down);
+    let _ = settings_pane(
+        &Rc::new(Binder::default()),
+        &pane,
+        &scroll,
+        "workspace",
+        div(),
+    );
+    assert_eq!(scroll.handle().offset(), Point::default());
+}
+
+/// The key line wraps: each key and its label stay together, and a pair that does not fit beside the one before it starts a new line
+/// set-keys-gap-y below it (docs/spec/settings.md#order-rows).
+#[test]
+fn the_key_line_wraps_its_pairs() {
+    let pane = pane();
+    let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
+        let keys = vec![
+            KeyPair {
+                key: "Ctrl+1".into(),
+                label: "left sidebar".into(),
+            },
+            KeyPair {
+                key: "Ctrl+2".into(),
+                label: "right sidebar".into(),
+            },
+        ];
+        div()
+            .w(px(150.))
+            .child(key_line(&pane, keys))
+            .into_any_element()
+    });
+    let (first, label) = (
+        text(&texts, "Ctrl+1").bounds(),
+        text(&texts, " left sidebar").bounds(),
+    );
+    let second = text(&texts, "Ctrl+2").bounds();
+    assert_eq!(label.origin.x, first.origin.x + first.size.width);
+    assert_eq!(second.origin.x, first.origin.x);
+    assert!(second.origin.y >= first.origin.y + first.size.height + px(metric("set-keys-gap-y")));
+}
+
+/// The look preview draws its two sample cards side by side in its box of set-preview-height; at the gap 0 the cards share one line, so
+/// the box pads them by the line width, and the head of a card holds the dot of card-head-dot and the name card-head-gap after it
+/// (docs/spec/settings.md#look).
+#[test]
+fn the_look_preview_draws_its_two_cards_in_its_box_at_the_applied_gap() {
+    let workbench = read("packages/workbench/workbench.json");
+    let theme = workbench["themes"][0]["name"]
+        .as_str()
+        .expect("a theme")
+        .to_string();
+    let look = PreviewLook::declared(&workbench, &theme, "light", 8., 0., 13.)
+        .expect("the declaration holds the look");
+    let border = look.border;
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let card = |name: &str| PreviewCard {
+            name: name.to_string().into(),
+            lines: vec![vec![
+                ("~/project1".into(), PreviewTone::Bold),
+                (" $ sok status".into(), PreviewTone::Plain),
+            ]],
+        };
+        div()
+            .flex()
+            .flex_col()
+            .w(px(600.))
+            .child(Control {
+                binder: binder.clone(),
+                name: "above".into(),
+                width: 10.,
+                height: 10.,
+            })
+            .child(look_preview(&look, [card("terminal"), card("browser")]))
+            .child(Control {
+                binder: binder.clone(),
+                name: "below".into(),
+                width: 10.,
+                height: 10.,
+            })
+            .into_any_element()
+    });
+    let (above, below) = (bounds(&tree, "above"), bounds(&tree, "below"));
+    assert_eq!(
+        below.origin.y - above.origin.y - above.size.height,
+        px(metric("set-preview-height"))
+    );
+    let (first, second) = (
+        text(&texts, "terminal").bounds(),
+        text(&texts, "browser").bounds(),
+    );
+    assert_eq!(
+        first.origin.x,
+        border * 3.
+            + px(metric("card-head-pad") + metric("card-head-dot") + metric("card-head-gap"))
+    );
+    assert_eq!(first.origin.y, second.origin.y);
+    assert!(
+        second.origin.x > px(300.),
+        "the second card stands beside the first at {second:?}"
+    );
+    assert_eq!(
+        texts
+            .iter()
+            .filter(|text| text.text() == "~/project1")
+            .count(),
+        2
+    );
+}

@@ -980,7 +980,8 @@ type Platform interface {
 	// InstallDock registers the Dock menu of the application identifier. The new window item calls newWindow. On macOS the Dock menu
 	// belongs to the bundle that runs, which the system knows by its identifier; on Linux the identifier names the desktop entry and
 	// the name on the session bus of the launcher actions (docs/spec/hosts.md#linux-state), whose application passes the address of
-	// each deep link of the desktop to openLink (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links.
+	// each deep link of the desktop to openLink on the thread of the callback, in the order of arrival, and openLink returns without
+	// waiting for the link to run (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links.
 	InstallDock(identifier string, newWindow func(), openLink func(string)) error
 	// DockItems returns the titles of the Dock menu items as a JSON array. Call it on the UI thread.
 	DockItems() (string, error)
@@ -993,7 +994,8 @@ type Platform interface {
 	// OSVersion returns the version of the operating system: the product version of macOS, such as "26.6.2", and on Linux
 	// PRETTY_NAME of os-release, such as "Ubuntu 24.04.5 LTS" (docs/spec/debug.md).
 	OSVersion() (string, error)
-	// ApplicationActive reports whether the application is the active application (NSApplication isActive on macOS). Call it on the UI thread.
+	// ApplicationActive reports whether the application is the active application of the system (sp_application_active of the native
+	// library on macOS and Linux), which the virtual key window of the application does not change. Call it on the UI thread.
 	ApplicationActive() (bool, error)
 	// MenuSelect runs the item with the title title in the submenu with the title menu. Call it on the UI thread.
 	MenuSelect(window Window, menu, title string) error

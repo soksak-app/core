@@ -24,6 +24,9 @@ void mainWindowStart(int *argc, char ***argv) {
         exit(1);
     }
     hostInstallMainThread(direct, direct);
+    // A GLib critical message is a failed precondition of a GLib, GTK or WebKitGTK function, so it ends the check as the error
+    // messages do.
+    g_log_set_always_fatal(G_LOG_FATAL_MASK | G_LOG_LEVEL_CRITICAL);
     checkContext = webkit_web_context_new();
 }
 

@@ -155,7 +155,8 @@ func (implementation) PrepareWindow(window platform.Window) error {
 	return nil
 }
 
-// SetMainWebview registers the main web view of window. The library finds the web view of the window itself.
+// SetMainWebview registers the main web view of window. The framework adapters of the Go host give no handle of their web view, as
+// on macOS, so the library finds the web view in the widget tree of the window itself.
 func (implementation) SetMainWebview(window platform.Window) error {
 	if failure := nativeWindowSetMainWebview(uintptr(window)); failure != nil {
 		return fmt.Errorf("the main web view was not registered: %s", ownedText(failure))

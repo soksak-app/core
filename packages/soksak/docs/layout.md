@@ -629,13 +629,17 @@ layouts in both languages.
 
 ## Even arrangement
 
-`arrange("even")` replaces the arrangement with a grid of the cards in their
+`arrange("even", {id?})` replaces the arrangement with a grid of the cards in their
 current order. It removes every split and every merge: the result has no card
 that spans another, and no cut except the grid lines.
 
 - The number of cards `n` is the number of cards of the layout.
 - It chooses `rows` and `columns` so that `rows * columns` is `n` or `n + 1`.
-  When `n + 1` is chosen, one empty card is added so the grid is complete.
+  When `n + 1` is chosen, one empty card is added so the grid is complete. The
+  empty card takes `id`, or an id that the grid issues when `id` is absent; an
+  `id` that a card of the layout holds is refused with
+  `card <id> is a member of the layout`, so a host that issues its own ids gives
+  the empty card the next one.
 - Among those choices it keeps the ones whose cell is at least the minimum on both
   axes, and takes the one whose cell is closest to square. A tie goes to the
   choice with no empty card.
@@ -650,6 +654,7 @@ plane gets more rows.
 
 ```js
 grid.arrange("even");
+grid.arrange("even", { id: "card-8" }); // an empty card, when one is added, is card-8
 ```
 
 ## A card that spans the plane

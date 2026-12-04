@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf8"
+
+	"github.com/soksak-app/core/packages/host/go/src/routine"
 )
 
 // deepLinkScheme is the URL scheme of deep links (docs/spec/native-host.md#deep-links).
@@ -125,8 +127,9 @@ func unhex(c byte) byte {
 	}
 }
 
-// DeepLinkQueue holds the deep links that arrive before the first window is ready and runs them in arrival order.
-// The zero value holds no link and is not ready. A link that arrives after the first window is ready runs at once.
+// DeepLinkQueue is the one ordered handoff of the deep links of a host. It holds the links that arrive before the first window is
+// ready, and one goroutine of the queue runs the links one at a time in arrival order once it is ready. The zero value holds no
+// link and is not ready.
 type DeepLinkQueue struct {
 	mu       sync.Mutex
 	pending  []string
@@ -134,27 +137,40 @@ type DeepLinkQueue struct {
 	ready    bool
 }
 
-// Keep runs the value with run at once when the first window is ready. Before that it holds the value.
+// Keep adds the value to the queue in arrival order and returns without waiting for a link to run. Once the queue is ready, the
+// goroutine of the queue runs it after the links that arrived before it; run runs the links when this call starts that goroutine.
 func (q *DeepLinkQueue) Keep(value string, run func(string)) {
 	q.mu.Lock()
-	if q.ready {
-		q.mu.Unlock()
-		run(value)
-		return
-	}
 	q.pending = append(q.pending, value)
+	if q.ready {
+		q.startDrain(run)
+	}
 	q.mu.Unlock()
 }
 
-// Ready runs the held links in arrival order and marks the queue ready. A link that arrives while the held links run
-// is held too, so it runs after them. A call after the first one does nothing.
+// Ready marks the queue ready and starts the run of the held links in arrival order with run. It returns without waiting for a link
+// to run. A call after the first one does nothing.
 func (q *DeepLinkQueue) Ready(run func(string)) {
 	q.mu.Lock()
-	if q.ready || q.draining {
-		q.mu.Unlock()
+	if !q.ready {
+		q.ready = true
+		q.startDrain(run)
+	}
+	q.mu.Unlock()
+}
+
+// startDrain starts the goroutine of the queue when the queue holds a link and runs no goroutine. Call it with mu held.
+func (q *DeepLinkQueue) startDrain(run func(string)) {
+	if q.draining || len(q.pending) == 0 {
 		return
 	}
 	q.draining = true
+	routine.Go("deep-link", func() { q.drain(run) })
+}
+
+// drain runs the held links one at a time in arrival order and ends when the queue holds no link.
+func (q *DeepLinkQueue) drain(run func(string)) {
+	q.mu.Lock()
 	for len(q.pending) > 0 {
 		value := q.pending[0]
 		q.pending = q.pending[1:]
@@ -162,13 +178,14 @@ func (q *DeepLinkQueue) Ready(run func(string)) {
 		run(value)
 		q.mu.Lock()
 	}
-	q.ready = true
 	q.draining = false
 	q.mu.Unlock()
 }
 
-// openDeepLink runs the deep link value once the first window is ready (docs/spec/native-host.md#deep-links). It is not
-// exported: an exported method of Host is a call of the entrance, and this value is not a call argument.
+// openDeepLink hands the deep link value to the queue of the host, which runs it once the first window is ready
+// (docs/spec/native-host.md#deep-links). It returns without waiting for the link to run, so a delivering thread calls it for each
+// link in arrival order. It is not exported: an exported method of Host is a call of the entrance, and this value is not a call
+// argument.
 func (h *Host) openDeepLink(value string) {
 	h.deepLinks.Keep(value, h.runDeepLink)
 }

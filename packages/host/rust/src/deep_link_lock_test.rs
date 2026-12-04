@@ -1,7 +1,6 @@
 //! Checks that a poisoned state lock of the deep link queue is recovered and the queue still holds and runs the links.
 
-use std::cell::RefCell;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, mpsc};
 
 use super::DeepLinkQueue;
 
@@ -21,19 +20,27 @@ fn poison<T>(lock: &Mutex<T>) {
 // contract: host.locks.poisoned-state-is-recovered
 #[test]
 fn a_poisoned_queue_lock_still_holds_and_runs_the_links_in_order() {
-    let queue = DeepLinkQueue::new();
+    let queue = Arc::new(DeepLinkQueue::new());
     poison(&queue.state);
-    let ran = RefCell::new(Vec::new());
-    let run = |value: &str| ran.borrow_mut().push(value.to_string());
-    queue.keep("soksak://first".to_string(), &run);
+    let (sender, received) = mpsc::channel();
+    let run = move |value: &str| {
+        sender
+            .send(value.to_string())
+            .expect("the test receives the links");
+    };
+    queue.keep("soksak://first".to_string(), run.clone());
     assert!(
-        ran.borrow().is_empty(),
+        received.try_recv().is_err(),
         "a link ran before the queue was ready"
     );
-    queue.ready(&run);
-    queue.keep("soksak://second".to_string(), &run);
+    queue.ready(run.clone());
+    queue.keep("soksak://second".to_string(), run);
+    let ran = [
+        received.recv().expect("the queue runs the first link"),
+        received.recv().expect("the queue runs the second link"),
+    ];
     assert_eq!(
-        *ran.borrow(),
+        ran,
         ["soksak://first", "soksak://second"],
         "the links did not run in arrival order while the queue lock was poisoned"
     );

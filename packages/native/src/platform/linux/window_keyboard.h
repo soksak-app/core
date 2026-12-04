@@ -111,6 +111,11 @@ void sp_window_keys_pressed(GtkWindow *window);
 // left press and the last left release of its pointers in the window.
 void sp_window_pointer_passing(GtkWindow *window, bool down, GdkWindow *target);
 
+// A left press on the workbench of the composition window window (down) or its release, which GPUI receives on a connection of its
+// own, so no GdkWindow is its target (workbench_presses_linux.h): the press counts as a press of sp_window_pointer_passing on the
+// workbench, and its release opens the wait for the decision of the workbench when window holds a surface.
+void sp_window_workbench_left_press(GtkWindow *window, bool down);
+
 // The release of a left press of window was delivered, or, with lost, the press of a person ended without its release in the
 // window, because another client took the pointer: the move of the keyboard that waits runs once no other left press of the
 // window is open.

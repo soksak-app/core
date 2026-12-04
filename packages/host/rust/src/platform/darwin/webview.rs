@@ -1,14 +1,12 @@
 //! Placement, opacity, resize notification, order and corners of native webviews.
 //!
-//! A modal is drawn by a separate webview, and a webview is a rectangle. To round the corners, the corner radius is set
-//! on the CALayer of the NSView so that the view is clipped. The content behind the modal is visible at the clipped
-//! corners. No transparency or private interface is used.
+//! A modal is drawn by a separate webview, and a webview is a rectangle. To round the corners, the native library sets the
+//! corner radius on the CALayer of the NSView so that the view is clipped (modalViewConfigure of host_api_webview.h). The content
+//! behind the modal is visible at the clipped corners. No transparency or private interface is used.
 
 use std::ffi::{CStr, c_char, c_void};
 
 use crate::framework::PlatformWebview;
-use objc2::msg_send;
-use objc2::runtime::AnyObject;
 
 use super::super::{DOMOverlay, Handle, WindowOverlay, visible_window_overlay_rects};
 
@@ -207,21 +205,14 @@ pub fn set_window_overlays(main: Handle, overlays: &[WindowOverlay]) {
     }
 }
 
-/// Applies a corner radius of radius logical pixels.
+/// Applies a corner radius of radius logical pixels with modalViewConfigure of the library, which the Go host of macOS calls for a
+/// modal.
 pub fn corners(webview: &PlatformWebview, radius: f64) {
-    unsafe {
-        let view = webview.inner() as *mut AnyObject;
-        if view.is_null() {
-            return;
-        }
-        let _: () = msg_send![view, setWantsLayer: true];
-        let layer: *mut AnyObject = msg_send![view, layer];
-        if layer.is_null() {
-            return;
-        }
-        let _: () = msg_send![layer, setCornerRadius: radius];
-        let _: () = msg_send![layer, setMasksToBounds: true];
+    unsafe extern "C" {
+        fn modalViewConfigure(view: *mut c_void, title: *const c_char, radius: f64);
     }
+    // SAFETY: the inner pointer is the WKWebView of the web view; the library gives it no title for a null title.
+    unsafe { modalViewConfigure(webview.inner(), std::ptr::null(), radius) }
 }
 
 /// Converts window coordinates into the parent coordinates of the native view and places it.
@@ -259,31 +250,24 @@ pub fn overlays(surface: Handle, overlays: &[DOMOverlay]) {
 #[path = "webview_overlay_test.rs"]
 mod overlay_test;
 
-/// Raises the webview above another view of the same parent.
+/// Raises the webview above the other views of its parent with surfaceRaise of the library.
 pub fn raise(webview: &PlatformWebview) {
-    unsafe {
-        let view = webview.inner() as *mut AnyObject;
-        let parent: *mut AnyObject = msg_send![view, superview];
-        // NSWindowAbove is 1.
-        let _: () = msg_send![parent, addSubview: view, positioned: 1isize, relativeTo: std::ptr::null_mut::<AnyObject>()];
+    unsafe extern "C" {
+        fn surfaceRaise(view: *mut c_void);
     }
+    // SAFETY: the inner pointer is the WKWebView of the web view; the library raises it on the main thread.
+    unsafe { surfaceRaise(webview.inner()) }
 }
 
-/// Makes the webview the first responder of the window. Call it on the main thread.
-pub fn focus(webview: &PlatformWebview) -> Result<(), String> {
-    unsafe {
-        let view = webview.inner() as *mut AnyObject;
-        let window: *mut AnyObject = msg_send![view, window];
-        if window.is_null() {
-            return Err("the webview is not in a window".into());
-        }
-        let taken: bool = msg_send![window, makeFirstResponder: view];
-        if taken {
-            Ok(())
-        } else {
-            Err("the window did not give the webview keyboard focus".into())
-        }
+/// Raises the webview and makes it the first responder of its window with modalViewFocus of the library, which the Go host of
+/// macOS calls for a modal. The library writes a web view outside a window and a window that keeps the keyboard to the application
+/// log, as the Linux library writes them.
+pub fn focus(webview: &PlatformWebview) {
+    unsafe extern "C" {
+        fn modalViewFocus(view: *mut c_void, take: std::ffi::c_int);
     }
+    // SAFETY: the inner pointer is the WKWebView of the web view; the library moves the keyboard on the main thread.
+    unsafe { modalViewFocus(webview.inner(), 1) }
 }
 
 /// Returns the address of the view that the webview draws. It is compared with the view addresses of the input chain to

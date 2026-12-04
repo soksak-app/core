@@ -112,7 +112,8 @@ fn invalid_json_closes_connection() {
 | `deep-link.parse.rejects-bad-query` | 16진수 두 자리가 따르지 않는 percent 기호, 또는 되풀이된 매개변수 이름이 있는 쿼리는 `invalid percent-encoding` 또는 `parameter <name> is repeated`로 거부한다. | all |
 | `deep-link.parse.rejects-long-url` | 8192자보다 긴 URL은 `URL is longer than 8192 characters`로 거부한다. | all |
 | `deep-link.launch.kept-links-run-in-order-when-window-ready` | 첫 창이 준비되기 전에 도착한 링크는 준비되면 도착한 순서대로 실행하며, 그 전에는 어느 링크도 실행하지 않는다. | all |
-| `deep-link.launch.later-link-runs-at-once` | 첫 창이 준비된 뒤 도착한 링크는 바로 실행하며, 두 번째 준비 알림은 보관한 링크를 다시 실행하지 않는다. | all |
+| `deep-link.launch.later-link-runs-at-once` | 첫 창이 준비된 뒤 도착한 링크는 다른 알림 없이 실행하며, 두 번째 준비 알림은 링크를 다시 실행하지 않는다. | all |
+| `deep-link.launch.links-run-in-arrival-order` | framework가 잇달아 전달한 링크는 도착한 순서대로 queue에 들어가 그 순서대로 하나씩 실행하며, 각 handoff는 링크가 실행되기를 기다리지 않고 반환한다. | all |
 | `window.responder.sent-at-ready-and-on-each-change` | 호스트는 창의 first responder를 워크벤치가 ready를 알릴 때와 그 뒤 바뀔 때마다 창 event `window-responder {owner, surface, document}`로 보내고, ready가 아닌 워크벤치에는 보내지 않으며, 바뀌지 않은 값은 한 번만 보내고, 읽기 실패를 돌려준다. | all |
 | `window.responder.view-is-owner-surface` | host가 surface의 document `""`로 등록하는 view surface의 view에 first responder가 있으면 `{owner: "surface", surface, document: null}`로 보고한다. document region에 first responder가 있으면 `{owner: "document", surface, document}`다. | all |
 | `window.responder.closed-window-sends-nothing` | close가 window를 지운 뒤 그 window에 전달된 first responder 변경은 받을 워크벤치가 없으므로 `window-responder` event를 보내지 않고 오류도 저장하지 않는다. window가 열려 있는 동안 실패한 responder 읽기는 오류로 보고한다. | all |
@@ -1381,8 +1382,8 @@ fn invalid_json_closes_connection() {
 | `surface-host.dialog-host-stays-on-top` | [dialog surface](plugins.md#dialogs)의 surface host는 만들어질 때 dialog host로 표시되고, dialog host가 container에 있는 동안 만든 surface host는 그 아래에 삽입된다. | all |
 | `keyboard.dialog-surface-key-wait` | [dialog surface](plugins.md#dialogs)를 처음 보여 주는 placement는 창의 key wait를 시작한다. dialog surface의 `surfaceFocus`가 keyboard를 옮긴 뒤 그 wait를 끝내고, 그 전에 dialog surface를 숨기거나 없애는 placement와 main page의 시작도 wait를 끝낸다. | all |
 | `modal.region-under-a-dialog-starts-blurred` | Dialog가 열린 동안 만든 image region은 흐린 상태로 시작하고, dialog가 없는 동안 만든 것은 blur 없이 시작한다. | all |
-| `modal.workbench-dialog.new-workbench-ends-the-claim` | window에서 새 workbench가 시작되면 이전 workbench가 `setDialogBackground`로 알린 dialog가 끝난다. window에는 dialog가 없고, document web view와 image region은 blur를 잃으며, 그 뒤에 만든 image region은 blur 없이 시작한다. | wailsv3, mygo only: Go language host library는 workbench가 직접 그리는 dialog(host tree의 B2 행)를 modal web view와 별개의 claim으로 갖고, Rust language host library에는 modal web view만 있다(host tree의 H41 행) |
-| `modal.workbench-dialog.end-keeps-a-modal-dialog-background` | workbench가 `setDialogBackground`로 알린 dialog를 끝내도 `dialog` mode의 modal web view가 열려 있는 동안 window의 dialog와 image region의 blur는 남는다. | wailsv3, mygo only: Go language host library는 workbench가 직접 그리는 dialog(host tree의 B2 행)를 modal web view와 별개의 claim으로 갖고, Rust language host library에는 modal web view만 있다(host tree의 H41 행) |
+| `modal.workbench-dialog.new-workbench-ends-the-claim` | window에서 새 workbench가 시작되면 이전 workbench가 `setDialogBackground`로 알린 dialog가 끝난다. window에는 dialog가 없고, document web view와 image region은 blur를 잃으며, 그 뒤에 만든 image region은 blur 없이 시작한다. | all |
+| `modal.workbench-dialog.end-keeps-a-modal-dialog-background` | workbench가 `setDialogBackground`로 알린 dialog를 끝내도 `dialog` mode의 modal web view가 열려 있는 동안 window의 dialog와 image region의 blur는 남는다. | all |
 | `reload.ends-by-ready-close-or-process-end` | 다시 읽기에는 한도가 없다. 새 workbench의 준비에서 완료하고, 그 준비 전의 창 닫힘이나 page process 끝은 1003 `the window closed before the reloaded page reported ready; running host calls: <calls>` 또는 `the page process ended before the reloaded page reported ready; running host calls: <calls>`로 실패시키며, `<calls>`는 그 window에서 돌아오지 않은 호출을 시작 순서로 각각 소수 한 자리의 `<name> <seconds>s`로 적거나 `none`이다. 다시 읽기 전에 온 page process의 끝은 다시 읽기를 끝내지 않는다. 다시 읽기는 새 page를 시작하는, 그 window의 회복이기 때문이다. | all |
 | `reload.page-end-ends-the-presented-waits-of-its-calls` | 다시 읽기 요청, page process의 끝, 새 page의 시작은 끝난 page의 각 host 호출의 presented 대기(`waitPresented`)를 1003 `the page is reloading`, `the page process ended`, `a new page started`로 끝낸다. 다시 읽기 요청 뒤의 presented 호출은 새 page가 시작할 때까지 곧바로 끝나고, 새 page의 호출은 기다린다. endpoint 요청의 presented 대기는 page의 끝으로 끝나지 않고 창 닫힘으로 끝난다. | all |
 | `log.batch.requires-the-start` | 자신을 쓴 workbench의 start를 `start`에 이름하지 않은 workbench 배치의 event는 `start must name the start of the workbench that wrote the event`로, `page`를 이름한 event는 `page is not a member of an event of the workbench`로 거부된다. | all |
@@ -1959,7 +1960,8 @@ fn invalid_json_closes_connection() {
 | `cli.manifest.side-order-and-module-path-follow-the-reader` | manifest의 side order는 `left`, `right`, `top`, `bottom`을 한 번씩 가지고, module 경로는 package 안의 `.js` 경로다. | all |
 | `cli.output.platform-key-is-the-system-and-the-architecture` | `sok`의 platform key는 실행 중인 `sok`의 운영체제와 architecture다. | all |
 | `cli.output.replacement-writes-the-whole-file` | `sok`의 파일 교체는 파일 전체를 쓰고 폴더에 임시 파일을 남기지 않는다. | all |
-| `cli.output.replacement-in-a-missing-folder-is-refused` | 없는 폴더 안의 파일 교체는 실패하고 아무것도 남기지 않는다. | all |
+| `cli.output.replacement-in-a-missing-folder-is-refused` | 없는 폴더 안의 파일 교체는 파일의 경로와 함께 실패하고 아무것도 남기지 않는다. | all |
+| `cli.output.replacement-file-is-private` | platform은 `sok` 파일 교체의 새 파일을 파일 옆에 고유한 이름과 macOS와 Linux에서 mode 0600으로 만들고, 실패는 파일을 이름으로 든다. Windows는 이것을 구현하지 않는다. | all |
 | `cli.output.bytes-as-lowercase-hexadecimal` | byte의 16진수 텍스트는 byte마다 소문자 16진수 두 자리를 가진다. | tauriv2, gpuikit only: Go `sok`은 표준 library의 `encoding/hex`로 텍스트를 쓰고, Rust `sok`은 자기 함수로 쓴다 |
 | `cli.output.json-file-is-refused-with-its-path` | configuration directory의 JSON 파일이 없거나 JSON이 아니면 그 경로와 함께 거부된다. | all |
 | `cli.output.result-keeps-html-characters` | 결과는 두 칸 들여쓰기와 마지막 line feed로 쓰이고, 텍스트의 `&`, `<`, `>`는 바뀌지 않고 쓰인다. | all |

@@ -779,32 +779,21 @@ fn persistent_transport_replaces_the_endpoint_of_a_reused_pid() {
 // An endpoint whose pid names a live process of another user is stale, although that process started before the
 // publication: the service runs as the user of the host. A check that root does not run uses process 1, the first
 // process of the system, which root runs; a check that root runs starts a process of the user nobody (65534).
+// The publication time of the endpoint lies after the start of that process, as an endpoint that a service publishes does.
 // contract: sidecars-transport.endpoint.foreign-process-is-not-the-publisher
 #[test]
 fn persistent_transport_replaces_the_endpoint_of_a_process_of_another_user() {
-    // SAFETY: geteuid reads the effective user of this process.
-    if unsafe { libc::geteuid() } != 0 {
-        replaces_the_endpoint_of_another_process(1, std::time::SystemTime::now());
-        return;
-    }
-    let mut other = {
-        use std::os::unix::process::CommandExt;
-        Command::new("sleep")
-            .arg("30")
-            .uid(65534)
-            .gid(65534)
-            .spawn()
-            .unwrap()
-    };
-    let pid = other.id();
+    let (pid, other) = test_system::process_of_another_user().unwrap();
     let checked = std::panic::catch_unwind(|| {
         replaces_the_endpoint_of_another_process(
             pid,
             std::time::SystemTime::now() + Duration::from_secs(60),
         )
     });
-    other.kill().unwrap();
-    other.wait().unwrap();
+    if let Some(mut other) = other {
+        other.kill().unwrap();
+        other.wait().unwrap();
+    }
     if let Err(panic) = checked {
         std::panic::resume_unwind(panic);
     }

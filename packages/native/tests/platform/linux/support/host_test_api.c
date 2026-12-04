@@ -44,6 +44,9 @@ static const char *windowCreate(double width, double height, void **window, bool
     *window = NULL;
     if (!onMainThread()) return "host test window creation requires the main thread";
     if (!(isfinite(width) && isfinite(height) && width > 0 && height > 0)) return "host test window size is not positive and finite";
+    // A GLib critical message is a failed precondition of a GLib, GTK or WebKitGTK function, so it ends the test process as the
+    // error messages do.
+    g_log_set_always_fatal(G_LOG_FATAL_MASK | G_LOG_LEVEL_CRITICAL);
     // The framework initializes GTK on the X11 backend of GDK before it makes a window; the host tests run no framework, so the
     // first window initializes it as the framework does. The display is the X server of DISPLAY.
     if (!gdk_display_get_default()) {

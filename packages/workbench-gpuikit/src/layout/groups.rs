@@ -13,6 +13,11 @@ use super::outline::Rect;
 use super::state::{Axis, Card, Node};
 use super::tree::is_place;
 
+/// The refusal of a stored layout that holds `groups`, the group list of the earlier form
+/// ([storage](../../../../docs/spec/groups.md#storage)).
+pub(super) const EARLIER_GROUP_LIST: &str =
+    "layout stores groups, the group list of the earlier form; the group cards are boxes of state";
+
 /// The sizes that the tree draws with: the head height of a group card, and whether the cards share one line at the
 /// seam, where a frame and a header take no gap ([drawn rectangles](../../../../docs/spec/groups.md#drawn-rectangles)).
 #[derive(Clone, Copy, Debug)]
@@ -223,9 +228,7 @@ impl GroupTree {
     pub fn read(layout: &Value, options: &Value, sizes: GroupOptions) -> Result<GroupTree, String> {
         let grid = Grid::new(Some(layout.get("state").unwrap_or(&Value::Null)), options)?;
         if layout.get("groups").is_some() {
-            return Err(
-                "layout stores groups, the group list of the earlier form; the group cards are boxes of state".into(),
-            );
+            return Err(EARLIER_GROUP_LIST.into());
         }
         let root = grid.to_node();
         let mut seen = Vec::new();
@@ -929,7 +932,9 @@ impl GroupTree {
         let grouped = self.cards().iter().any(|id| self.is_group(id));
         self.attempt(|tree| {
             if arrange && !grouped {
-                if !tree.grid.arrange(&json!("even"))? {
+                // The empty card takes the card id after the stored lastCard, so an ended id is not issued again.
+                let next = format!("card-{}", tree.last + 1);
+                if !tree.grid.arrange(&json!("even"), &json!({"id": next}))? {
                     return Err(
                         "the layout cannot balance: no equal grid keeps every card at its minimum size".into(),
                     );

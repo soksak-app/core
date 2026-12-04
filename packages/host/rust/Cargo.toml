@@ -168,10 +168,7 @@ tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
 percent-encoding = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-# The keychain of the secret settings is a generic password of Security.framework, read and written through keyring without a subprocess (docs/spec/settings.md#secret-settings).
-keyring = { version = "3", features = ["apple-native"] }
 libc = "0.2"
-mach2 = "0.7"
 # exception catches an Objective-C exception where a thread, a main-thread step or a blocking task of the host starts, so the
 # process ends with its record (platform.rs end_on_exception).
 objc2 = { version = "0.6", features = ["exception"] }

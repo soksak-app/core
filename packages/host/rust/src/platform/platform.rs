@@ -453,7 +453,7 @@ pub struct Key {
 
 /// The view at a point in window coordinates. chain is the addresses from the leaf view to the content view, and
 /// identifier is the identifier of the leaf view. view_class and view_frame are the actual class and the
-/// content-coordinate frame of that leaf. On Linux chain holds only the web view that contains the point, the view that the host
+/// content-coordinate frame of that leaf. On macOS and Linux chain holds only the web view that contains the point, the view that the host
 /// looks for in it, because the hit result of the native library names that web view and the leaf, not the widgets between them.
 pub struct Hit {
     pub chain: Vec<Handle>,
@@ -893,8 +893,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn raise_webview(&self, view: &PlatformWebview) -> Result<(), String>;
     /// Clips the corners of the webview so that they are rounded by radius logical pixels.
     fn round_corners(&self, view: &PlatformWebview, radius: f64) -> Result<(), String>;
-    /// Makes the webview the first responder of the window so that it receives keyboard input. It returns an error when
-    /// the window refuses.
+    /// Makes the webview the first responder of the window so that it receives keyboard input. On Linux it returns an error
+    /// when the window refuses; on macOS the native library writes that refusal to the application log, as it does for the Go
+    /// host.
     fn focus_webview(&self, view: &PlatformWebview) -> Result<(), String>;
 
     // Document region
@@ -1101,8 +1102,18 @@ pub trait Platform: CoreRootHost + Send + Sync {
         presented: Box<dyn FnOnce() + Send>,
         ended: Box<dyn FnOnce(&str) + Send>,
     ) -> Result<Option<ViewAbandon>, String>;
-    /// Calls ended on the UI thread with the window each time a layout transaction of a window ends, so a wait inside a
-    /// presentation request ends with the transaction it belongs to. Call it once, on the UI thread.
+    /// Registers the observer of the layout transactions of the process in place of the earlier one: started runs on the UI
+    /// thread with the window when a preparation of the window starts, and ended when the transaction of the window ends. A
+    /// framework adapter whose frames join the transactions registers it, because the library keeps one observer of the
+    /// process (`surfaceLayoutObserve`). Call it on the UI thread.
+    fn observe_layout(
+        &self,
+        started: Box<dyn Fn(Handle) + Send + Sync>,
+        ended: Box<dyn Fn(Handle) + Send + Sync>,
+    ) -> Result<(), String>;
+    /// Calls ended on the UI thread with the window each time a layout transaction of a window ends, beside the observer of
+    /// observe_layout, so a wait inside a presentation request ends with the transaction it belongs to. Call it once, on the UI
+    /// thread.
     fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String>;
     /// Sets the title bar of the window to height (pt) when a new page starts. A visible window is set inside the start
     /// transaction of ticket and committed together with the first presentation of the new page
@@ -1181,9 +1192,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn ignore_page_focus(&self, view: &PlatformWebview) -> Result<bool, String>;
     /// Watches the input of the window and returns the address of the monitor.
     ///
-    /// pressed receives the list of addresses from the view that received the input to the content view, and returns
-    /// true when the input is in a view of this application. pointed receives the phases of a left-button drag that
-    /// started in that view (0 press, 1 move, 2 release) and the coordinates relative to the top of the content view.
+    /// pressed receives a list of view addresses and returns true when the input is in a view of this application: on macOS
+    /// and Linux the native library reports only a press of the left button over a surface host, and the list holds that
+    /// surface host. pointed receives the phases of a left-button drag that started in that view (0 press, 1 move, 2 release)
+    /// and the coordinates relative to the top of the content view.
     fn watch_input(
         &self,
         window: Handle,
@@ -1523,7 +1535,8 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// The version of the operating system: the product version of macOS, such as "26.6.2", and on Linux PRETTY_NAME of
     /// os-release, such as "Ubuntu 24.04.5 LTS" (docs/spec/debug.md).
     fn os_version(&self) -> Result<String, String>;
-    /// Whether the application is the active application (NSApplication isActive on macOS). Call it on the main thread.
+    /// Whether the application is the active application of the system (sp_application_active of the native library on macOS
+    /// and Linux), which the virtual key window of the application does not change. Call it on the main thread.
     fn application_active(&self) -> Result<bool, String>;
     /// Runs the item with the title title in the submenu with the title menu. Call it on the main thread.
     fn menu_select(&self, window: Handle, menu: &str, title: &str) -> Result<(), String>;

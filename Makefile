@@ -746,12 +746,23 @@ check-host-api:
 create-host-api:
 	@node scripts/check-host-api.mjs --write
 
+.PHONY: build-native-tests
+# The native library of mygo and the native test libraries of the host tests. On macOS mygo loads the dynamic library of build-mygo,
+# and the Go host tests load the test library and the callback fixtures. On Linux every host loads the shared object of
+# build-native, and the host tests load its test library of build-host-test, which links that shared object; the callback fixtures
+# exist only for macOS. Both Linux targets take the shared object from build-native, so a parallel make builds it once.
+ifneq ($(SYSTEM),Linux)
 build-native-mygo: $(GO_BINDING_CHECKS)
 	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM) build-mygo
 
-.PHONY: build-native-tests
 build-native-tests:
 	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM) build-host-test build-host-callback-abi build-host-callback-worker
+else
+build-native-mygo: build-native
+
+build-native-tests: build-native
+	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM) build-host-test
+endif
 
 # The sok command line of the debug build, which builds and installs registries outside an application bundle.
 build-sok: check-cargo

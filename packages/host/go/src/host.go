@@ -20,7 +20,6 @@ import (
 	_ "github.com/soksak-app/core/packages/host/go/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/host/go/src/platform/linux"
 	_ "github.com/soksak-app/core/packages/host/go/src/platform/windows"
-	"github.com/soksak-app/core/packages/host/go/src/routine"
 	"github.com/soksak-app/core/packages/sok/go/src"
 	// The plugin work (plugins.go) uses the installer library of the command line, so its platform implementation is also registered.
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
@@ -304,9 +303,10 @@ func (s *Session) Assets(windowHeader, optional string) Middleware {
 // ShouldQuit answers the quit request of the framework.
 func (s *Session) ShouldQuit() bool { return s.host.shouldQuit() }
 
-// OpenDeepLink opens the deep link that the framework received (docs/spec/native-host.md#deep-links).
+// OpenDeepLink hands the deep link that the framework received to the queue of the host (docs/spec/native-host.md#deep-links). It
+// returns without waiting for the link to run, so the framework calls it for each link in arrival order.
 func (s *Session) OpenDeepLink(value string) {
-	routine.Go("deep-link", func() { s.host.openDeepLink(value) })
+	s.host.openDeepLink(value)
 }
 
 // Shutdown ends the services of the host when the framework shuts down.

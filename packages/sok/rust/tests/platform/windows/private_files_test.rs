@@ -142,3 +142,25 @@ fn create_private_folders_creates_owner_only_and_keeps_existing_folders() {
         "the existing folder changed"
     );
 }
+
+// contract: cli.output.replacement-file-is-private, platform.private.answers-by-its-implementation
+#[test]
+fn create_replacement_file_fails_explicitly_without_creating_a_file() {
+    let folder = Folder::new("private-replacement-file");
+    let state = folder.path().join("state.json");
+    let platform = platform::current().expect("select platform");
+    assert_eq!(
+        platform.create_replacement_file(&state).unwrap_err(),
+        format!(
+            "replacement file {} is not implemented on windows",
+            state.display()
+        )
+    );
+    assert_eq!(
+        std::fs::read_dir(folder.path())
+            .expect("read the test folder")
+            .count(),
+        0,
+        "the unsupported operation created a file"
+    );
+}

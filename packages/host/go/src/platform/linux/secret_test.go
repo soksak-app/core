@@ -24,9 +24,19 @@ import (
 const childBus = "SOKSAK_SECRET_TEST_BUS"
 
 // startSecretService starts the private session bus and gnome-keyring-daemon, and returns the address of the bus. The cleanup of
-// the test ends both processes and waits for them; the folder of the test removes their files.
+// the test ends both processes and waits for them, and then removes the folder of their files. That folder is a new folder directly
+// under the temporary folder, because the folder of t.TempDir holds the name of the test, and the address of the socket of the bus
+// in it passes the 108 bytes of sun_path (unix(7)) under the temporary folder of the Go test runner.
 func startSecretService(t *testing.T) string {
-	folder := t.TempDir()
+	folder, err := os.MkdirTemp("", "bus")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(folder); err != nil {
+			t.Error(err)
+		}
+	})
 	configuration := filepath.Join(folder, "session.conf")
 	if err := os.WriteFile(configuration, []byte(fmt.Sprintf("<busconfig><type>session</type><listen>unix:dir=%s</listen>"+
 		"<policy context=\"default\"><allow send_destination=\"*\" eavesdrop=\"true\"/><allow eavesdrop=\"true\"/>"+
@@ -34,6 +44,7 @@ func startSecretService(t *testing.T) string {
 		t.Fatalf("the configuration of dbus-daemon cannot be written: %v", err)
 	}
 	bus := exec.Command("dbus-daemon", "--config-file="+configuration, "--nofork", "--print-address=1")
+	bus.Stderr = os.Stderr
 	output, err := bus.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)

@@ -69,6 +69,21 @@
 - F1798-90-6-2-1: Windows에서 Go와 Rust 호스트가 service process의 끝을 그 process handle로 기다리고, sidecar의 stop이 그 기다림을 끝낸다.
 - F1798-90-6-3: Windows에서 Go와 Rust 호스트의 process entry가 다른 account의 process를 포함한 모든 process의 parent와 시작 시각을 kernel의 process 목록에서 읽는다.
 - F1798-90-1-7: Go와 Rust host의 애플리케이션 인자가 Windows가 scheme의 program을 시작할 때 주는 deep link scheme 주소 하나를 받는다. Windows에서 GPUI adapter는 현재 사용자의 scheme을 등록하고 자기 시작의 주소를 host에 전달하며, 나중의 시작은 message-only window로 자기 주소를 실행 중인 process에 전달하고 끝난다.
+- F1798-1-5: gpuikit workbench는 element tree를 기록하고 첫 component part를 둔다.
+- F1798-1-12: Linux library는 workbench의 raw press를 관찰한다.
+- F1798-1-13: Linux refresh wait는 monitor의 rate를 읽는다.
+- F1798-1-14: gpuikit adapter는 transaction frame state를 지킨다.
+- F1798-1-15: Rust host library는 보고된 workbench dialog를 보관한다.
+- F1798-247: `sok`의 replacement file은 private이고 대상을 이름한다.
+- F1798-248: `sok`의 읽을 수 없는 file test는 root에서도 성립한다.
+- F1798-250: gpuikit와 Go layout은 저장된 groups를 그 text로 거부한다.
+- F1798-25: Linux native build가 Wails와 mygo test target을 돌린다.
+- F1798-243: host는 deep link를 도착 순서대로 실행한다.
+- F1798-244: Tauri adapter는 Linux에서 deep link plugin을 등록하지 않는다.
+- F1798-235: Linux host는 지정한 main web view를 등록한다.
+- F1798-236: Linux 창 닫기는 해제된 object에서 handler를 끊지 않는다.
+- F1798-249: 균등 배치는 끝난 card의 id를 내주지 않는다.
+- F1798-228: macOS의 Rust host는 native library를 부른다.
 - F1798-227: Linux host는 native library로 deep link를 받는다.
 - F1798-229: Linux library가 page process의 종료를 관찰한다.
 - F1798-233: Linux library가 fatal signal handler를 설치한다.

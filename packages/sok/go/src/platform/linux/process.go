@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -88,8 +89,11 @@ func (linux) WaitProcessEnd(pid int) (err error) {
 // boot, added to the boot time; a process that started later than published received the pid after the publisher ended. The
 // field counts whole ticks, so a process that started in the tick of the publication counts as started before it: a service
 // publishes within milliseconds of its start, while a pid reused in that tick needs the publisher to end and the pid to return
-// within it. It is an
-// error when the table cannot be read.
+// within it. The kernel stamps the modification time of a file with its coarse clock, which holds the time of its last update by
+// the timer interrupt, so published lies before the write by up to one interval of that clock (the resolution of
+// CLOCK_REALTIME_COARSE, 4 ms at 250 Hz) and by more when the interrupt is late (4.48 ms under full CPU load). The start therefore
+// counts as not later than the publication while it is not later than published plus one clock tick of the start time, the same
+// 10 ms in which a reused pid needs the publisher to end and the pid to return. It is an error when the table cannot be read.
 func (linux) ServiceProcessExists(pid int, published time.Time) (exists bool, err error) {
 	if pid <= 0 || pid > math.MaxInt32 {
 		return false, nil
@@ -151,7 +155,7 @@ func (linux) ServiceProcessExists(pid int, published time.Time) (exists bool, er
 	}
 	started := boot.Add(time.Duration(ticks/clockTicks)*time.Second + time.Duration(ticks%clockTicks)*time.Second/clockTicks)
 	ended := fields[0] == "Z" || fields[0] == "X" || fields[0] == "x" || flags&pfExiting != 0
-	return owner == uint64(os.Geteuid()) && !ended && !started.After(published), nil
+	return owner == uint64(os.Geteuid()) && !ended && !started.After(published.Add(time.Second/clockTicks)), nil
 }
 
 // pfExiting is PF_EXITING of <linux/sched.h>, which golang.org/x/sys/unix does not declare: the process is in its exit.
@@ -271,6 +275,20 @@ func (linux) CreateLogFile(path string) (*os.File, error) {
 // AppendLogFile opens an event-log file for appending, creating it with private access when absent.
 func (linux) AppendLogFile(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+}
+
+// CreateReplacementFile creates a new file with a unique name beside path with private access: os.CreateTemp creates it with
+// mode 0600. A failure names path.
+func (linux) CreateReplacementFile(path string) (*os.File, error) {
+	file, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	if err != nil {
+		var pathErr *fs.PathError
+		if errors.As(err, &pathErr) {
+			err = pathErr.Err
+		}
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return file, nil
 }
 
 // OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600).

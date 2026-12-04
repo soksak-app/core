@@ -26,7 +26,9 @@
 #include "webview_geometry.h"
 #include "support/event_wait.h"
 #include "support/main_window.h"
+#include "window_facts_linux.h"
 
+#include <X11/extensions/Xrandr.h>
 #include <gdk/gdkx.h>
 #include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
@@ -100,6 +102,64 @@ static void layoutStarted(uintptr_t window) {
 static void layoutEnded(uintptr_t window) {
     endedWindow = (GtkWindow *)window;
     endedCount++;
+}
+
+// The answer of a refresh wait: its time and failure, and the frame time of the frame clock of the window when it answered (ms,
+// CLOCK_MONOTONIC).
+typedef struct {
+    bool answered;
+    double time, frameTime;
+    char *failure;
+    GtkWindow *window;
+} refreshAnswer;
+static void refreshDone(double time, const char *failure, void *context) {
+    refreshAnswer *answer = context;
+    answer->answered = true;
+    answer->time = time;
+    answer->failure = failure ? strdup(failure) : NULL;
+    GdkFrameClock *clock = sp_window_frame_clock(answer->window);
+    answer->frameTime = clock ? (double)gdk_frame_clock_get_frame_time(clock) / 1000.0 : NAN;
+}
+static bool refreshAnswered(void *context) { return ((refreshAnswer *)context)->answered; }
+
+// Starts a refresh wait of window through the library and waits for its answer.
+static refreshAnswer refreshOnce(GtkWindow *window, const char *what) {
+    refreshAnswer answer = {.window = window};
+    sp_surface_layout_after_refresh(window, refreshDone, &answer);
+    eventWait(what, refreshAnswered, &answer);
+    return answer;
+}
+
+// Gives the first CRTC of the X server through display a mode of width × height whose dot clock makes hertz frames per second,
+// and returns the mode.
+static RRMode setRate(Display *display, RROutput output, RRCrtc crtc, int width, int height, const char *name,
+    unsigned long hertz) {
+    enum { H_TOTAL = 1440, V_TOTAL = 823 };
+    Window root = DefaultRootWindow(display);
+    XRRModeInfo info = {.width = width, .height = height, .dotClock = (unsigned long)H_TOTAL * V_TOTAL * hertz,
+        .hTotal = H_TOTAL, .vTotal = V_TOTAL, .name = (char *)name, .nameLength = strlen(name)};
+    RRMode mode = XRRCreateMode(display, root, &info);
+    XRRAddOutputMode(display, output, mode);
+    XRRScreenResources *resources = XRRGetScreenResources(display, root);
+    Status status = XRRSetCrtcConfig(display, resources, crtc, CurrentTime, 0, 0, mode, RR_Rotate_0, &output, 1);
+    XRRFreeScreenResources(resources);
+    XSync(display, False);
+    if (status != RRSetConfigSuccess) {
+        fprintf(stderr, "FAIL: the X server sets no mode of %lu Hz: status %d\n", hertz, status);
+        exit(1);
+    }
+    return mode;
+}
+
+typedef struct {
+    GtkWindow *window;
+    int millihertz;
+} monitorRateWait;
+static bool monitorRateIs(void *context) {
+    monitorRateWait *wait = context;
+    GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(wait->window));
+    return gdk_monitor_get_refresh_rate(gdk_display_get_monitor_at_window(gdk_window_get_display(surface), surface)) ==
+        wait->millihertz;
 }
 
 static bool answered(void *context) { return answers[(uintptr_t)context].calls > 0; }
@@ -575,12 +635,54 @@ int main(int argc, char **argv) {
               isnan(records[2]),
           "a cancelled transaction records the cancel path and no presentation");
 
-    // The refresh wait answers at the next frame of the window; a window that is not mapped has none.
+    // The refresh wait answers at the next frame of the window with the frame time plus the period of the monitor that holds the
+    // window, which it reads at that frame. Xvfb gives its own mode no dot clock, so the X server reports no rate of its monitor
+    // and the wait fails with the name of the monitor. The check then gives the CRTC modes of 75 Hz and 120 Hz through RandR, and
+    // restores the mode of Xvfb at the end. A window that is not mapped has no frame.
+    refreshAnswer unknown = refreshOnce(main.window, "the refresh wait on a monitor without a rate");
+    check(unknown.failure != NULL && strstr(unknown.failure, "no refresh rate of monitor 0") != NULL,
+          "the refresh wait on a monitor whose rate the X server does not report fails with the name of the monitor");
+    printf("refresh wait without a rate: %s\n", unknown.failure ? unknown.failure : "(no failure)");
+    free(unknown.failure);
+    Display *randr = XOpenDisplay(NULL);
+    XRRScreenResources *resources = randr ? XRRGetScreenResources(randr, DefaultRootWindow(randr)) : NULL;
+    if (resources == NULL || resources->ncrtc < 1 || resources->noutput < 1) {
+        fprintf(stderr, "FAIL: the X server lists no CRTC and no output\n");
+        return 1;
+    }
+    RRCrtc crtc = resources->crtcs[0];
+    RROutput output = resources->outputs[0];
+    XRRCrtcInfo *crtcInfo = XRRGetCrtcInfo(randr, resources, crtc);
+    RRMode original = crtcInfo->mode;
+    int screenWidth = (int)crtcInfo->width, screenHeight = (int)crtcInfo->height;
+    XRRFreeCrtcInfo(crtcInfo);
+    XRRFreeScreenResources(resources);
+    RRMode fast = setRate(randr, output, crtc, screenWidth, screenHeight, "soksak-refresh-75hz", 75);
+    monitorRateWait rate = {main.window, 75000};
+    eventWait("GDK reads the mode of 75 Hz", monitorRateIs, &rate);
+    refreshAnswer at75 = refreshOnce(main.window, "the refresh wait at 75 Hz");
+    check(at75.failure == NULL && fabs(at75.time - at75.frameTime - 1000.0 / 75.0) < 0.002,
+          "the refresh wait answers the frame time plus the period of the monitor of 75 Hz");
+    RRMode faster = setRate(randr, output, crtc, screenWidth, screenHeight, "soksak-refresh-120hz", 120);
+    rate.millihertz = 120000;
+    eventWait("GDK reads the mode of 120 Hz", monitorRateIs, &rate);
+    refreshAnswer at120 = refreshOnce(main.window, "the refresh wait at 120 Hz");
+    check(at120.failure == NULL && fabs(at120.time - at120.frameTime - 1000.0 / 120.0) < 0.002,
+          "the refresh wait follows a change of the rate of the monitor");
     double requested = nowMs();
     nativeWindowAfterRefresh(window, 39);
     waitAnswer(39, "the next frame of the window");
     check(answers[39].text == NULL && answers[39].time > requested - 1000 && answers[39].time < nowMs() + 1000,
-          "the refresh wait answers on the monotonic clock at the next frame of the window");
+          "the refresh wait of the host API answers on the monotonic clock at the next frame of the window");
+    resources = XRRGetScreenResources(randr, DefaultRootWindow(randr));
+    Status restored = XRRSetCrtcConfig(randr, resources, crtc, CurrentTime, 0, 0, original, RR_Rotate_0, &output, 1);
+    XRRFreeScreenResources(resources);
+    check(restored == RRSetConfigSuccess, "the check restores the mode of Xvfb");
+    XRRDeleteOutputMode(randr, output, fast);
+    XRRDestroyMode(randr, fast);
+    XRRDeleteOutputMode(randr, output, faster);
+    XRRDestroyMode(randr, faster);
+    XCloseDisplay(randr);
     gtk_widget_hide(GTK_WIDGET(other.window));
     nativeWindowAfterRefresh(otherWindow, 40);
     check(answers[40].calls == 1 && answers[40].text && strstr(answers[40].text, "on no screen"),

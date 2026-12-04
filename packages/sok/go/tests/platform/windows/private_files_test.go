@@ -4,6 +4,7 @@ package windows
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -196,5 +197,18 @@ func TestOpenAgentSetupLockFileIsOwnerOnlyAndRefusesASymbolicLink(t *testing.T) 
 	if file, err := selectedPlatform(t).OpenAgentSetupLockFile(link); err == nil {
 		file.Close()
 		t.Fatal("the user setup lock opened a symbolic link")
+	}
+}
+
+// contract: cli.output.replacement-file-is-private, platform.private.answers-by-its-implementation
+func TestCreateReplacementFileFailsExplicitlyWithoutCreatingAFile(t *testing.T) {
+	root := t.TempDir()
+	replaced := filepath.Join(root, "state.json")
+	if _, err := selectedPlatform(t).CreateReplacementFile(replaced); err == nil || err.Error() != fmt.Sprintf("replacement file %s is not implemented on windows", replaced) {
+		t.Fatalf("create replacement file error %v", err)
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("the unsupported operation created %v, %v", entries, err)
 	}
 }

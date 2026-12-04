@@ -289,6 +289,10 @@ pub fn join_view(
     missing("view presentation wait")
 }
 
+pub fn observe_layout() -> Result<(), String> {
+    missing("layout observer")
+}
+
 /// A platform without layout transactions has no end of one to tell.
 pub fn after_refresh(
     _window: Handle,

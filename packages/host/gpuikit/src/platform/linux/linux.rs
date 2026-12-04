@@ -137,9 +137,9 @@ fn gtk_window(view: &WebView) -> Result<gtk::Window, String> {
 }
 
 /// Registers view as the main web view of its window in the shared native library and returns that window, the GtkWindow
-/// that holds the web view, which the host library reads as the window of the GPUI window. The shared native library finds
-/// the main web view in the widget tree of the GtkWindow that it receives, so the X window of the GPUI window, which GTK does
-/// not own, is no window of the library.
+/// that holds the web view, which the host library reads as the window of the GPUI window. The shared native library registers
+/// the web view in the GtkWindow that it receives, so the X window of the GPUI window, which GTK does not own, is no window of
+/// the library.
 pub fn register_main(view: &WebView) -> Result<*mut c_void, String> {
     let gtk_window = gtk_window(view)?;
     // The addresses stay valid after these references drop: the wry web view holds the GtkWindow, which holds the web view.

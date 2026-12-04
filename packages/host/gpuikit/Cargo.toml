@@ -21,7 +21,9 @@ test-seam = []
 pkg-config = "0.3"
 
 [dependencies]
-gpui-kit = "=0.12.0"
+# The default features of gpui-kit also build gpui-component and gpui-kit-assets, which no source uses, and web-threads, which only a
+# WebAssembly target reads (docs/spec/hosts.md#gpuikit-component-set).
+gpui-kit = { version = "=0.12.0", default-features = false, features = ["gpui-pre", "x11"] }
 wry = "0.58"
 http = "1"
 futures = "0.3"

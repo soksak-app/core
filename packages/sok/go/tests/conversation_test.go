@@ -7,7 +7,9 @@ package tests
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -15,6 +17,7 @@ import (
 	"time"
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // convRun runs `sok conversation read` with args and returns the status and both outputs.
@@ -212,18 +215,25 @@ func TestUnreadableFileIsRefusedWithItsReason(t *testing.T) {
 	cwd := "/work/project.one/core"
 	file := filepath.Join(h.home, ".claude/projects/-work-project-one-core/session.jsonl")
 	convWriteRecords(t, file, convClaudeRecords(cwd, "question", "answer"))
-	if err := os.Chmod(file, 0o000); err != nil {
+	reader, err := support.LockFile(file, builtSok(t))
+	if err != nil {
 		t.Fatal(err)
 	}
 
-	code, stdout, stderr := convRun(t, "--agent", "claude-code", "--cwd", cwd)
+	// The reader is a process of the built sok, because the mode cannot stop a read of this process when it overrides the
+	// permissions.
+	reader.Args = append(reader.Args, "conversation", "read", "--agent", "claude-code", "--cwd", cwd)
+	reader.Env = []string{"HOME=" + h.home}
+	var stdout, stderr bytes.Buffer
+	reader.Stdout, reader.Stderr = &stdout, &stderr
+	runErr := reader.Run()
 
-	// Restores the mode so that the folder can be removed when the test ends.
-	if err := os.Chmod(file, 0o600); err != nil {
+	if err := support.UnlockFile(file); err != nil {
 		t.Fatal(err)
 	}
-	if code != 1 || stdout != "" || stderr != "sok: "+file+": permission denied\n" {
-		t.Fatalf("status %d stdout %q stderr %q", code, stdout, stderr)
+	var exit *exec.ExitError
+	if !errors.As(runErr, &exit) || exit.ExitCode() != 1 || stdout.String() != "" || stderr.String() != "sok: "+file+": permission denied\n" {
+		t.Fatalf("run %v stdout %q stderr %q", runErr, stdout.String(), stderr.String())
 	}
 }
 

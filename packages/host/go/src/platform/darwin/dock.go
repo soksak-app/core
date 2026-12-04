@@ -20,9 +20,10 @@ func goHost_dock_new_window() { routine.Go("dock-new-window", dockNewWindow) }
 // of macOS delivers none, because the framework receives the deep links (docs/spec/hosts.md#linux-deep-links).
 var dockOpenLink func(string)
 
+// goHost_deep_link_opened passes a copy of the lent address to the function of the installation on the delivering thread, so the
+// links reach it in the order of arrival. The function returns without waiting for the link to run.
 func goHost_deep_link_opened(address *byte) {
-	value, open := native.GoString(address), dockOpenLink
-	routine.Go("deep-link", func() { open(value) })
+	dockOpenLink(native.GoString(address))
 }
 
 // InstallDock registers the Dock menu of the bundle that runs, which the system knows by its identifier.

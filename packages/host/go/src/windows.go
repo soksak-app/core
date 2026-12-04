@@ -342,7 +342,7 @@ func (h *Host) WindowReady(ctx context.Context) error {
 	s.responderWorkbenchReady()
 	s.replayRegistrations()
 	routine.Go("windows-changed", h.windowsChanged)
-	routine.Go("deep-link-ready", func() { h.deepLinks.Ready(h.runDeepLink) })
+	h.deepLinks.Ready(h.runDeepLink)
 	h.endReloads(s, nil)
 	routine.Go("window-rewatch", s.rewatch)
 	return nil

@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include "application_log.h"
 #include "webview_geometry.h"
 #include "window_facts.h"
 #include "main_thread.h"
@@ -63,13 +64,18 @@ static void modalViewConfigureOnMain(void* handle, const char* title, double rad
     if (title != NULL) [view setAccessibilityLabel:[NSString stringWithUTF8String:title]];
 }
 
+// A move that names no view in a window and a window that keeps the keyboard are written to the application log, as the Linux
+// library writes them, because the callers of both hosts receive no answer.
 static void modalViewFocusOnMain(void* handle, int take) {
     NSView* view = (NSView*)handle;
     NSWindow* window = view.window;
-    if (window == nil) return;
+    if (window == nil) {
+        sp_log_error("modal", "the keyboard move names no web view in a window");
+        return;
+    }
     if (take) {
         [view.superview addSubview:view positioned:NSWindowAbove relativeTo:nil];
-        [window makeFirstResponder:view];
+        if (![window makeFirstResponder:view]) sp_log_error("modal", "the window did not give the modal web view keyboard focus");
         return;
     }
     // The close of the modal returns the keyboard to the last move that the host asked for

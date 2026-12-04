@@ -13,7 +13,9 @@
 #include <gtk/gtk.h>
 #include <unistd.h>
 
+#include "application_log.h"
 #include "input_inject.h"
+#include "raw_events_linux.h"
 
 static sp_mouse_buttons_changed reported;
 static void *reportedContext;
@@ -37,20 +39,14 @@ static GdkFilterReturn rawButton(GdkXEvent *native, GdkEvent *event, gpointer da
 
 bool sp_mouse_buttons_watch(sp_mouse_buttons_changed changed, void *context) {
     if (!changed || gettid() != getpid() || reported) return false;
-    GdkDisplay *display = gdk_display_get_default();
-    if (!display || !GDK_IS_X11_DISPLAY(display)) return false;
-    Display *xdisplay = gdk_x11_display_get_xdisplay(display);
-    int event, error;
-    if (!XQueryExtension(xdisplay, "XInputExtension", &inputOpcode, &event, &error)) return false;
-    // GDK has announced its version of XInput2 to the X server already, and the X server refuses a later announcement of a
-    // lower version, so the watch announces none; an X server without raw events refuses the selection.
-    unsigned char bits[XIMaskLen(XI_LASTEVENT)] = {0};
-    XISetMask(bits, XI_RawButtonPress);
-    XISetMask(bits, XI_RawButtonRelease);
-    XIEventMask mask = {.deviceid = XIAllMasterDevices, .mask_len = sizeof bits, .mask = bits};
-    gdk_x11_display_error_trap_push(display);
-    XISelectEvents(xdisplay, DefaultRootWindow(xdisplay), &mask, 1);
-    if (gdk_x11_display_error_trap_pop(display) != 0) return false;
+    // An X server without raw events refuses the selection.
+    static const int types[] = {XI_RawButtonPress, XI_RawButtonRelease};
+    char *failure = NULL;
+    if (!sp_raw_events_select(types, G_N_ELEMENTS(types), &inputOpcode, &failure)) {
+        sp_log_error("mouse buttons", failure);
+        g_free(failure);
+        return false;
+    }
     reported = changed;
     reportedContext = context;
     gdk_window_add_filter(NULL, rawButton, NULL);

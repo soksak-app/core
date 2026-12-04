@@ -32,11 +32,41 @@ static void findWebview(GtkWidget *widget, gpointer data) {
 
 typedef struct {
     GtkWindow *window;
+    WebKitWebView *main;
     bool dark;
     bool configured;
     char *failure;
 } windowCall;
 
+// Registers main as the main web view of window and prepares it: the window composition, the drawing watch, the paint, the dialogs
+// and the input registration. A second registration of the registered web view changes nothing. Returns NULL or the reason of the
+// failure, which the caller frees with free.
+static char *registerMain(GtkWindow *window, WebKitWebView *main) {
+    WebKitWebView *registered = sp_window_main_webview(window);
+    if (registered && registered == main) return NULL;
+    const char *failure = NULL;
+    if (!sp_window_register_main(window, main, &failure)) return strdup(failure);
+    // The window composition holds the window overlays and, above the main web view, the container of the surface hosts
+    // (docs/spec/native-surfaces.md#surface-host-container).
+    if (!sp_webview_window_composition(main, &failure)) return strdup(failure);
+    // The layout transaction waits for the rendering update of this web view that shows the drawing of each preparation
+    // (docs/spec/native-surfaces.md#drawing-presentation).
+    const char *drawn = sp_surface_layout_watch_drawn(window, main);
+    if (drawn) return strdup(drawn);
+    // A region of the window that is drawn again, as under a shape that changes, shows the page in its place.
+    sp_webview_paint_install(main);
+    // The file choosers and the downloads of the main web view go through the dialogs of its window.
+    sp_webview_route_dialogs(main);
+    // The main web view takes the input registration when it is set, so a press or a release into the main page answers after
+    // the document received it (docs/spec/exposure.md#methods).
+    char *refused = webviewInputRegister(main);
+    if (!refused) return NULL;
+    char *text = g_strdup_printf("the main web view takes no input registration: %s", refused);
+    g_free(refused);
+    return text;
+}
+
+// The framework of the Go host gives no handle of its web view, so the library finds the web view in the widget tree of the window.
 static void setMainWebviewOnMain(void *context) {
     windowCall *call = context;
     if (sp_window_main_webview(call->window)) return;
@@ -46,35 +76,12 @@ static void setMainWebviewOnMain(void *context) {
         call->failure = strdup("the window holds no main web view in its widget tree");
         return;
     }
-    const char *failure = NULL;
-    if (!sp_window_register_main(call->window, main, &failure)) {
-        call->failure = strdup(failure);
-        return;
-    }
-    // The window composition holds the window overlays and, above the main web view, the container of the surface hosts
-    // (docs/spec/native-surfaces.md#surface-host-container).
-    if (!sp_webview_window_composition(main, &failure)) {
-        call->failure = strdup(failure);
-        return;
-    }
-    // The layout transaction waits for the rendering update of this web view that shows the drawing of each preparation
-    // (docs/spec/native-surfaces.md#drawing-presentation).
-    const char *drawn = sp_surface_layout_watch_drawn(call->window, main);
-    if (drawn) {
-        call->failure = strdup(drawn);
-        return;
-    }
-    // A region of the window that is drawn again, as under a shape that changes, shows the page in its place.
-    sp_webview_paint_install(main);
-    // The file choosers and the downloads of the main web view go through the dialogs of its window.
-    sp_webview_route_dialogs(main);
-    // The main web view takes the input registration when it is set, so a press or a release into the main page answers after
-    // the document received it (docs/spec/exposure.md#methods).
-    char *refused = webviewInputRegister(main);
-    if (refused) {
-        call->failure = g_strdup_printf("the main web view takes no input registration: %s", refused);
-        g_free(refused);
-    }
+    call->failure = registerMain(call->window, main);
+}
+
+static void registerMainWebviewOnMain(void *context) {
+    windowCall *call = context;
+    call->failure = registerMain(call->window, call->main);
 }
 
 // The page draws on the background of the window: the web view draws no background of its own, as on macOS. GTK 3 has one theme
@@ -113,6 +120,12 @@ bool nativeWindowConfigureMain(uintptr_t window, bool dark) {
 char *nativeWindowSetMainWebview(uintptr_t window) {
     windowCall call = {.window = (GtkWindow *)window};
     hostRunOnMain(setMainWebviewOnMain, &call);
+    return call.failure;
+}
+
+char *main_sp_window_register_main_webview(uintptr_t window, void *main) {
+    windowCall call = {.window = (GtkWindow *)window, .main = main};
+    hostRunOnMain(registerMainWebviewOnMain, &call);
     return call.failure;
 }
 

@@ -1,0 +1,686 @@
+//! The debug view components of the gpuikit workbench ([debug view](../../../docs/spec/debug.md)): each draws one object of the
+//! view, and the page of the view composes them and draws no part by hand. A component takes its measures and colors from `DebugStyle`,
+//! which reads them from the declaration of the workbench, `workbench.json`.
+
+use std::rc::Rc;
+
+use gpui_kit::{
+    App, BoxShadow, CursorStyle, ElementId, FontWeight, Hsla, ImageSource, InteractiveElement,
+    IntoElement, ParentElement, Pixels, ScrollHandle, SharedString, StatefulInteractiveElement,
+    Styled, Window,
+    base::{Button, Dialog, Scrollbar, TestTextExt},
+    div, img, point,
+    prelude::FluentBuilder,
+    px, relative,
+};
+use serde_json::Value;
+
+use crate::{
+    binder::{Binder, Press},
+    components_settings::{Declared, Named},
+};
+
+/// DebugStyle holds the measures, the text sizes and the colors of the debug view, each read from the declaration of the workbench by
+/// its token: the chrome metrics, the colors of the theme in the color scheme, and the shape of the theme. A text size grows with the
+/// size setting.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DebugStyle {
+    /// The scrim over the window, black at scrim-alpha.
+    pub scrim: Hsla,
+    /// The colors of the theme: the card, the background of a button, the edge, the hovered edge, the text and the muted text.
+    pub card: Hsla,
+    pub background: Hsla,
+    pub edge: Hsla,
+    pub rail: Hsla,
+    pub fg: Hsla,
+    pub muted: Hsla,
+    /// The line width of the theme shape.
+    pub border: Pixels,
+    /// The corner of the card, the theme radius at r-sm-ratio, and of a button and an image, the theme radius at r-xs-ratio, each
+    /// rounded to whole points.
+    pub radius: Pixels,
+    pub button_radius: Pixels,
+    /// The space above the card (set-card-top), its width (dbg-card-w) and its greatest height as a share of the window height
+    /// (set-card-max-h).
+    pub top: Pixels,
+    pub card_w: Pixels,
+    pub card_max_h: f32,
+    /// The head of the card: its height, its gap and its padding at the start and the end (set-card-head-h, set-card-head-gap,
+    /// set-card-head-pad-start, set-card-head-pad-end).
+    pub head_h: Pixels,
+    pub head_gap: Pixels,
+    pub head_pad_start: Pixels,
+    pub head_pad_end: Pixels,
+    /// The shadow of the card (set-card-shadow-y, set-card-shadow-blur, set-card-shadow-alpha).
+    pub shadow_y: Pixels,
+    pub shadow_blur: Pixels,
+    pub shadow_alpha: f32,
+    /// The padding of the pane (dbg-pane-pad-x, dbg-pane-pad-top, dbg-pane-pad-bottom).
+    pub pane_pad_x: Pixels,
+    pub pane_top: Pixels,
+    pub pane_bottom: Pixels,
+    /// A file row: its gap, its least height and the width of an action, and the gap of a bar (dbg-row-gap, dbg-row-h, dbg-act-w,
+    /// dbg-bar-gap).
+    pub row_gap: Pixels,
+    pub row_h: Pixels,
+    pub act_w: Pixels,
+    pub bar_gap: Pixels,
+    /// The space under the caption, the gap and the space under the actions, and the padding of a button above and below
+    /// (set-caption-gap, set-actions-gap, set-actions-margin, field-pad-y).
+    pub caption_gap: Pixels,
+    pub actions_gap: Pixels,
+    pub actions_margin: Pixels,
+    pub field_pad_y: Pixels,
+    /// The spaces space-1, space-2 and space-3.
+    pub space1: Pixels,
+    pub space2: Pixels,
+    pub space3: Pixels,
+    /// The line height of the text (line-height) and the opacity of a disabled button (button-disabled-opacity).
+    pub line_height: f32,
+    pub disabled_opacity: f32,
+    /// The control text size and the small text size at the size setting (text-control-at-base, text-small-at-base).
+    pub text_control: Pixels,
+    pub text_small: Pixels,
+}
+
+impl DebugStyle {
+    /// declared reads the style of the view from the declaration of the workbench for the theme named theme in the color scheme mode
+    /// at the size setting size. A token that the declaration does not hold fails with its name.
+    pub fn declared(workbench: &Value, theme: &str, mode: &str, size: f32) -> Result<Self, String> {
+        let declared = Declared::new(workbench, theme, mode)?;
+        let metric = |name: &str| declared.number(name, "px").map(px);
+        let base = declared.number("text-base", "")?;
+        let text = |name: &str| -> Result<Pixels, String> {
+            Ok(px(size * declared.number(name, "")? / base))
+        };
+        let radius = declared.shape("r")?;
+        let corner = |name: &str| -> Result<Pixels, String> {
+            Ok(px((radius * declared.number(name, "")?).round()))
+        };
+        Ok(Self {
+            scrim: Hsla {
+                h: 0.,
+                s: 0.,
+                l: 0.,
+                a: declared.number("scrim-alpha", "")?,
+            },
+            card: declared.color("card")?,
+            background: declared.color("bg")?,
+            edge: declared.color("edge")?,
+            rail: declared.color("rail")?,
+            fg: declared.color("fg")?,
+            muted: declared.color("muted")?,
+            border: px(declared.shape("bw")?),
+            radius: corner("r-sm-ratio")?,
+            button_radius: corner("r-xs-ratio")?,
+            top: metric("set-card-top")?,
+            card_w: metric("dbg-card-w")?,
+            card_max_h: declared.number("set-card-max-h", "vh")? / 100.,
+            head_h: metric("set-card-head-h")?,
+            head_gap: metric("set-card-head-gap")?,
+            head_pad_start: metric("set-card-head-pad-start")?,
+            head_pad_end: metric("set-card-head-pad-end")?,
+            shadow_y: metric("set-card-shadow-y")?,
+            shadow_blur: metric("set-card-shadow-blur")?,
+            shadow_alpha: declared.number("set-card-shadow-alpha", "")?,
+            pane_pad_x: metric("dbg-pane-pad-x")?,
+            pane_top: metric("dbg-pane-pad-top")?,
+            pane_bottom: metric("dbg-pane-pad-bottom")?,
+            row_gap: metric("dbg-row-gap")?,
+            row_h: metric("dbg-row-h")?,
+            act_w: metric("dbg-act-w")?,
+            bar_gap: metric("dbg-bar-gap")?,
+            caption_gap: metric("set-caption-gap")?,
+            actions_gap: metric("set-actions-gap")?,
+            actions_margin: metric("set-actions-margin")?,
+            field_pad_y: metric("field-pad-y")?,
+            space1: metric("space-1")?,
+            space2: metric("space-2")?,
+            space3: metric("space-3")?,
+            line_height: declared.number("line-height", "")?,
+            disabled_opacity: declared.number("button-disabled-opacity", "")?,
+            text_control: text("text-control-at-base")?,
+            text_small: text("text-small-at-base")?,
+        })
+    }
+}
+
+/// debug_view draws the view over the window: the scrim core.debug.scrim with the role group, which a press does not close, and the
+/// card core.debug.card with the role dialog, set-card-top below the top of the window in its middle, dbg-card-w wide and at most
+/// set-card-max-h of the window high, on the card color with the edge line, the corner of the card and its shadow. The card holds the
+/// head and the pane. gpui_base::Dialog keeps the focus inside the view, and Escape runs close as the close control does
+/// ([debug view](../../../docs/spec/debug.md)).
+#[allow(clippy::too_many_arguments)]
+pub fn debug_view(
+    window: &mut Window,
+    cx: &mut App,
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    label: impl Into<SharedString>,
+    close: Press,
+    head: impl IntoElement,
+    pane: impl IntoElement,
+) -> impl IntoElement {
+    let focus = window
+        .use_keyed_state("core.debug.focus", cx, |_, cx| cx.focus_handle())
+        .read(cx)
+        .clone();
+    if !focus.contains_focused(window, cx) {
+        window.focus(&focus, cx);
+    }
+    let card = Named::new(
+        binder,
+        "core.debug.card",
+        div()
+            .flex()
+            .flex_col()
+            .w(style.card_w)
+            .max_h(window.viewport_size().height * style.card_max_h)
+            .bg(style.card)
+            .border(style.border)
+            .border_color(style.edge)
+            .rounded(style.radius)
+            .overflow_hidden()
+            .line_height(relative(style.line_height))
+            .shadow(vec![BoxShadow {
+                color: Hsla {
+                    a: style.shadow_alpha,
+                    ..Hsla::default()
+                },
+                offset: point(px(0.), style.shadow_y),
+                blur_radius: style.shadow_blur,
+                spread_radius: px(0.),
+                inset: false,
+            }])
+            .child(head)
+            .child(pane),
+    )
+    .role("dialog");
+    let scrim = Named::new(
+        binder,
+        "core.debug.scrim",
+        div().size_full().bg(style.scrim),
+    )
+    .role("group");
+    Dialog::new(cx)
+        .focus_handle(focus)
+        .accessibility_label(label)
+        .close_on_backdrop_press(false)
+        .on_close(move |_, window, cx| close(window, cx))
+        .flex_col()
+        .justify_start()
+        .items_center()
+        .pt(style.top)
+        .backdrop(scrim)
+        .popup(card)
+}
+
+/// debug_head draws the head of the card: set-card-head-h high with the edge line under it, padded by set-card-head-pad-start and
+/// set-card-head-pad-end, the title at the control text size in the text color, and the close control at its end.
+pub fn debug_head(
+    style: &DebugStyle,
+    title: impl Into<SharedString>,
+    close: impl IntoElement,
+) -> impl IntoElement {
+    let title: SharedString = title.into();
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .h(style.head_h)
+        .flex_shrink_0()
+        .pl(style.head_pad_start)
+        .pr(style.head_pad_end)
+        .gap(style.head_gap)
+        .border_b(style.border)
+        .border_color(style.edge)
+        .child(
+            div()
+                .flex_grow(1.)
+                .min_w(px(0.))
+                .truncate()
+                .text_size(style.text_control)
+                .text_color(style.fg)
+                .child(title.clone())
+                .test_text(title),
+        )
+        .child(close)
+}
+
+/// debug_pane draws the pane of the card: the bar of a shown file or of the timeline, which stays at the top of the pane, and the body,
+/// which scrolls below it with the scrollbar of gpui_base. The pane is padded by dbg-pane-pad-x at each side, dbg-pane-pad-top above
+/// and dbg-pane-pad-bottom below. When tail holds, the pane shows the end of its body in this frame.
+pub fn debug_pane(
+    style: &DebugStyle,
+    scroll: &ScrollHandle,
+    tail: bool,
+    bar: Option<impl IntoElement>,
+    body: impl IntoElement,
+) -> impl IntoElement {
+    if tail {
+        scroll.scroll_to_bottom();
+    }
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .flex_grow(1.)
+        .flex_basis(px(0.))
+        .min_h(px(0.))
+        .pt(style.pane_top)
+        .when_some(bar, |pane, bar| {
+            pane.child(div().px(style.pane_pad_x).child(bar))
+        })
+        .child(
+            div()
+                .relative()
+                .w_full()
+                .flex_grow(1.)
+                .min_h(px(0.))
+                .child(
+                    div()
+                        .id("core.debug.pane")
+                        .size_full()
+                        .overflow_y_scroll()
+                        .track_scroll(scroll)
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .w_full()
+                                .px(style.pane_pad_x)
+                                .pb(style.pane_bottom)
+                                .child(body),
+                        ),
+                )
+                .child(Scrollbar::vertical(scroll)),
+        )
+}
+
+/// debug_caption draws the caption that describes the list of files: the small text in the muted color, set-caption-gap above the
+/// actions.
+pub fn debug_caption(style: &DebugStyle, text: impl Into<SharedString>) -> impl IntoElement {
+    let text: SharedString = text.into();
+    div()
+        .w_full()
+        .mb(style.caption_gap)
+        .text_size(style.text_small)
+        .text_color(style.muted)
+        .child(text.clone())
+        .test_text(text)
+}
+
+/// DebugButton is a button of the view: its element name, its text, the name that it gives an accessibility client when the text is a
+/// mark, the handler of its press, and whether it is disabled.
+pub struct DebugButton {
+    pub name: SharedString,
+    pub label: SharedString,
+    pub accessible: Option<SharedString>,
+    pub press: Press,
+    pub disabled: bool,
+}
+
+impl DebugButton {
+    /// new returns the enabled button of the name name with the text label that runs press.
+    pub fn new(
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        press: Press,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            label: label.into(),
+            accessible: None,
+            press,
+            disabled: false,
+        }
+    }
+
+    /// accessible sets the name that the button gives an accessibility client.
+    pub fn accessible(mut self, label: impl Into<SharedString>) -> Self {
+        self.accessible = Some(label.into());
+        self
+    }
+
+    /// disabled sets whether the button is disabled.
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+}
+
+/// debug_button draws a button of the view, the .ui-button of the design, with the role button: padded by field-pad-y and space-3,
+/// with the edge line, which the rail color takes while the pointer is over it, the corner of a button and the background color, and its
+/// text at the control text size in the text color. A disabled button is at button-disabled-opacity with the not-allowed cursor and runs
+/// no press. A width sets the width of the button, the width of an action of a file row.
+fn debug_button(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    button: DebugButton,
+    width: Option<Pixels>,
+) -> impl IntoElement {
+    let press = button.press.clone();
+    let disabled = button.disabled;
+    let label = button.label.clone();
+    let rail = style.rail;
+    let drawn = Button::new(ElementId::Name(button.name.clone()))
+        .accessibility_label(button.accessible.clone().unwrap_or_else(|| label.clone()))
+        .disabled(disabled)
+        .on_click(move |_, window, cx| press(window, cx))
+        .flex()
+        .flex_row()
+        .flex_shrink_0()
+        .justify_center()
+        .items_center()
+        .py(style.field_pad_y)
+        .px(style.space3)
+        .border(style.border)
+        .border_color(style.edge)
+        .rounded(style.button_radius)
+        .bg(style.background)
+        .text_size(style.text_control)
+        .text_color(style.fg)
+        .when_some(width, |button, width| button.w(width))
+        .when(disabled, |button| {
+            button
+                .opacity(style.disabled_opacity)
+                .cursor(CursorStyle::OperationNotAllowed)
+        })
+        .when(!disabled, |button| {
+            button.hover(move |hovered| hovered.border_color(rail))
+        })
+        .child(
+            div()
+                .whitespace_nowrap()
+                .child(label.clone())
+                .test_text(label),
+        );
+    Named::new(binder, button.name, drawn)
+        .role("button")
+        .press((!disabled).then_some(button.press))
+}
+
+/// debug_actions draws the row of the actions of the list: its buttons set-actions-gap apart, wrapping, set-actions-margin above the
+/// rest of the pane.
+pub fn debug_actions(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    buttons: Vec<DebugButton>,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .gap(style.actions_gap)
+        .mb(style.actions_margin)
+        .children(
+            buttons
+                .into_iter()
+                .map(|button| debug_button(binder, style, button, None)),
+        )
+}
+
+/// DebugNote is a short note of a bar: its text and, when an element shows it, the element name.
+pub struct DebugNote {
+    pub name: Option<SharedString>,
+    pub text: SharedString,
+}
+
+/// note draws a short note at the small text size in the muted color; a named note is its element with the role note.
+fn note(binder: &Rc<Binder>, style: &DebugStyle, note: DebugNote) -> impl IntoElement {
+    let drawn = div()
+        .flex_shrink_0()
+        .whitespace_nowrap()
+        .text_size(style.text_small)
+        .text_color(style.muted)
+        .child(note.text.clone())
+        .test_text(note.text);
+    match note.name {
+        Some(name) => Named::new(binder, name, drawn)
+            .role("note")
+            .into_any_element(),
+        None => drawn.into_any_element(),
+    }
+}
+
+/// path draws the name in a bar or a file row: one line at the control text size in the text color, cut with an ellipsis, that takes
+/// the room of its row.
+fn path(style: &DebugStyle, text: SharedString) -> impl IntoElement {
+    div()
+        .flex_grow(1.)
+        .flex_basis(px(0.))
+        .min_w(px(0.))
+        .truncate()
+        .text_size(style.text_control)
+        .text_color(style.fg)
+        .child(text.clone())
+        .test_text(text)
+}
+
+/// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
+/// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by space-1 above and below, on the card color, and
+/// space-3 above the body.
+pub fn debug_bar(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    buttons: Vec<DebugButton>,
+    path_text: Option<SharedString>,
+    bar_note: Option<DebugNote>,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .gap(style.bar_gap)
+        .min_h(style.row_h)
+        .py(style.space1)
+        .mb(style.space3)
+        .bg(style.card)
+        .children(
+            buttons
+                .into_iter()
+                .map(|button| debug_button(binder, style, button, None)),
+        )
+        .when_some(path_text, |bar, text| bar.child(path(style, text)))
+        .when_some(bar_note, |bar, bar_note| {
+            bar.child(note(binder, style, bar_note))
+        })
+}
+
+/// debug_file_row draws a file of the list, the element core.debug.file with the role row: its path, its facts (size and modification
+/// time) at the small text size in the muted color, and its three actions, each dbg-act-w wide and space-2 apart, in a row dbg-row-gap
+/// apart and at least dbg-row-h high. The column of the state action keeps its place on a file without a state.
+pub fn debug_file_row(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    file: impl Into<SharedString>,
+    facts: impl Into<SharedString>,
+    state: Option<DebugButton>,
+    view: DebugButton,
+    save: DebugButton,
+) -> impl IntoElement {
+    let width = Some(style.act_w);
+    Named::new(
+        binder,
+        "core.debug.file",
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .gap(style.row_gap)
+            .min_h(style.row_h)
+            .child(path(style, file.into()))
+            .child(note(
+                binder,
+                style,
+                DebugNote {
+                    name: None,
+                    text: facts.into(),
+                },
+            ))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_shrink_0()
+                    .gap(style.space2)
+                    .child(match state {
+                        Some(state) => debug_button(binder, style, state, width).into_any_element(),
+                        None => div().w(style.act_w).flex_shrink_0().into_any_element(),
+                    })
+                    .child(debug_button(binder, style, view, width))
+                    .child(debug_button(binder, style, save, width)),
+            ),
+    )
+    .role("row")
+}
+
+/// debug_image draws an image file of the view, the element core.debug.image with the role img: the image at most the width of the
+/// pane, with the edge line and the corner of a button.
+pub fn debug_image(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    source: impl Into<ImageSource>,
+) -> impl IntoElement {
+    Named::new(
+        binder,
+        "core.debug.image",
+        img(source)
+            .max_w_full()
+            .border(style.border)
+            .border_color(style.edge)
+            .rounded(style.button_radius),
+    )
+    .role("img")
+}
+
+/// line draws a text of a file, a state or a row: at the small text size with the line height of the text, wrapping at any place, in
+/// the color color, bold when bold holds.
+fn line(style: &DebugStyle, text: SharedString, color: Hsla, bold: bool) -> impl IntoElement {
+    div()
+        .w_full()
+        .min_w(px(0.))
+        .text_size(style.text_small)
+        .line_height(relative(style.line_height))
+        .text_color(color)
+        .when(bold, |line| line.font_weight(FontWeight::SEMIBOLD))
+        .child(text.clone())
+        .test_text(text)
+}
+
+/// debug_file_text draws the text of a shown file, the element core.debug.text, in the text color.
+pub fn debug_file_text(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    text: impl Into<SharedString>,
+) -> impl IntoElement {
+    Named::new(
+        binder,
+        "core.debug.text",
+        line(style, text.into(), style.fg, false),
+    )
+}
+
+/// debug_line draws one line of a state file or of a difference, the element of the name name, in the text color.
+pub fn debug_line(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    name: impl Into<SharedString>,
+    text: impl Into<SharedString>,
+) -> impl IntoElement {
+    Named::new(binder, name, line(style, text.into(), style.fg, false))
+}
+
+/// debug_group draws a group column of the view, the element of the name name with the role group, that holds lines.
+pub fn debug_group(
+    binder: &Rc<Binder>,
+    name: impl Into<SharedString>,
+    lines: impl IntoIterator<Item = impl IntoElement>,
+) -> impl IntoElement {
+    Named::new(
+        binder,
+        name,
+        div().flex().flex_col().w_full().children(lines),
+    )
+    .role("group")
+}
+
+/// debug_save_row draws the save action of the selected timeline rows and its warning, the element core.debug.timeline.warning with
+/// the role note, space-2 apart.
+pub fn debug_save_row(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    save: DebugButton,
+    warning: impl Into<SharedString>,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .gap(style.space2)
+        .child(debug_button(binder, style, save, None))
+        .child(note(
+            binder,
+            style,
+            DebugNote {
+                name: Some("core.debug.timeline.warning".into()),
+                text: warning.into(),
+            },
+        ))
+}
+
+/// DebugRow is a row of the timeline: its text, whether it is a context row around a chosen row, and whether it is selected.
+pub struct DebugRow {
+    pub line: SharedString,
+    pub context: bool,
+    pub selected: bool,
+}
+
+/// debug_timeline_row draws a row of the timeline: its selection button, its context button and its text, the element
+/// core.debug.timeline.row, space-2 apart. A context row is in the muted color and a selected row is bold.
+pub fn debug_timeline_row(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    select: DebugButton,
+    context: DebugButton,
+    row: DebugRow,
+) -> impl IntoElement {
+    let color = if row.context { style.muted } else { style.fg };
+    div()
+        .flex()
+        .flex_row()
+        .items_start()
+        .w_full()
+        .gap(style.space2)
+        .child(debug_button(binder, style, select, None))
+        .child(debug_button(binder, style, context, None))
+        .child(Named::new(
+            binder,
+            "core.debug.timeline.row",
+            div()
+                .flex_grow(1.)
+                .flex_basis(px(0.))
+                .min_w(px(0.))
+                .child(line(style, row.line, color, row.selected)),
+        ))
+}
+
+/// debug_filter_row draws the wrapping row of the filter controls of the timeline, space-2 apart and space-3 above the save row.
+pub fn debug_filter_row(
+    style: &DebugStyle,
+    controls: impl IntoIterator<Item = impl IntoElement>,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .w_full()
+        .gap(style.space2)
+        .mb(style.space3)
+        .children(controls)
+}

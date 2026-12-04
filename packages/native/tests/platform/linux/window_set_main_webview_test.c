@@ -1,6 +1,7 @@
-// The host registers the web view of the framework as the main web view of its window and reads it back
-// (packages/native/src/platform/linux/window_facts_linux.h).
+// The host registers the web view of the framework as the main web view of its window, found in the window or named by the host,
+// and reads it back (packages/native/src/platform/linux/window_facts_linux.h).
 #include "host_api_webview.h"
+#include "window_facts_linux.h"
 #include "support/event_wait.h"
 #include "support/main_window.h"
 
@@ -43,6 +44,26 @@ int main(int argc, char **argv) {
     failure = nativeWindowSetMainWebview((uintptr_t)window.window);
     check(failure == NULL && main_sp_window_main_webview((uintptr_t)window.window) == window.webview,
           "a second registration keeps the registered main web view");
+    free(failure);
+
+    // A host whose framework gives the web view names it. The web view of another window and a missing web view are refused with
+    // that cause, and the window keeps no registration.
+    mainWindow named = mainWindowCreate(0, 0, 320, 240, "<!doctype html><html><body></body></html>");
+    const char *foreign = "the main web view to register is missing or belongs to another window";
+    failure = main_sp_window_register_main_webview((uintptr_t)named.window, window.webview);
+    check(failure && strcmp(failure, foreign) == 0, "the web view of another window is refused with its cause");
+    free(failure);
+    failure = main_sp_window_register_main_webview((uintptr_t)named.window, NULL);
+    check(failure && strcmp(failure, foreign) == 0, "a missing web view is refused with its cause");
+    free(failure);
+    check(main_sp_window_main_webview((uintptr_t)named.window) == NULL, "a refused registration registers nothing");
+    failure = main_sp_window_register_main_webview((uintptr_t)named.window, named.webview);
+    check(failure == NULL && main_sp_window_main_webview((uintptr_t)named.window) == named.webview,
+          "the named web view of the window is registered as its main web view");
+    free(failure);
+    failure = main_sp_window_register_main_webview((uintptr_t)named.window, named.webview);
+    check(failure == NULL && main_sp_window_main_webview((uintptr_t)named.window) == named.webview,
+          "a second registration of the named web view keeps the registered main web view");
     free(failure);
 
     // The web view leaves the window and ends. The destruction runs the dispose of the web view, which ends the registration at
