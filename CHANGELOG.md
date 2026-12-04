@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1819: Core 0.0.69 is released; v0.0.69 lists the three application zips and the five packages.
 - F1819-1: Declare version 0.0.69.
 - F1818: A view names a surface of a dependency, or of the plugin that a category setting names, in `runtime.command.run` and `runtime.status.watch`, so a declared command runs and a declared status is followed on that surface.
 - F1817: A view of another plugin runs a command and follows a status of a dependency, or of the plugin that a category setting names, on the section surface of that plugin that registered the name first, while no tab surface of that plugin registered it.
