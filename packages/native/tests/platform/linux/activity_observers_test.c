@@ -40,6 +40,18 @@ static int countOf(const char *name) {
     return count;
 }
 
+// The names of the records in the list of the check, in their order, as the detail of a failed check; g_free frees it.
+static char *recordOrder(void) {
+    testRecordsDrain();
+    GString *order = g_string_new(NULL);
+    for (guint index = 0; index < testRecords->len; index++) {
+        const test_record *record = g_ptr_array_index(testRecords, index);
+        if (!g_str_has_prefix(record->name, "native.app.") && !g_str_has_prefix(record->name, "native.window.")) continue;
+        g_string_append_printf(order, "%s%s %s", order->len ? ", " : "", record->name, record->fields);
+    }
+    return g_string_free(order, FALSE);
+}
+
 // Asks the X server to focus window, as a window manager does, so GDK reads the focus change from the X server.
 static void focusByServer(GtkWindow *window) {
     GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(window));
@@ -141,10 +153,12 @@ int main(int argc, char **argv) {
     testRecordsClear();
     focusByServer(second.window);
     settle();
+    char *moved = recordOrder();
     check(countOf("native.window.resign_key") == 1 && countOf("native.window.key") == 1,
-        "a focus move between two windows records the resign of one and the key of the other", NULL);
+        "a focus move between two windows records the resign of one and the key of the other", moved);
     check(countOf("native.app.deactivated") == 0 && countOf("native.app.activated") == 0,
-        "a focus move between two windows of the application leaves the application active", NULL);
+        "a focus move between two windows of the application leaves the application active", moved);
+    g_free(moved);
 
     testRecordsClear();
     GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(second.window));

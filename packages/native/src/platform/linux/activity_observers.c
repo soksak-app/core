@@ -58,6 +58,14 @@ bool sp_activity_activation_registered(void) { return atomic_load_explicit(&acti
 // activation names the process 0 and the empty bundle, and the deactivation names no frontmost process.
 static gboolean judgeActive(gpointer data) {
     (void)data;
+    // The X server makes the focus out of one toplevel and the focus in of the next in one request, yet GDK can dispatch the focus
+    // out before it read the focus in, and a judgment between them would record a deactivation and an activation. The server
+    // sends every event of the requests before a round trip ahead of its reply, so the judgment waits until GDK dispatched them.
+    GdkDisplay *display = gdk_display_get_default();
+    if (display) {
+        gdk_display_sync(display);
+        if (gdk_display_has_pending(display)) return G_SOURCE_CONTINUE;
+    }
     judgeSource = 0;
     bool active = sp_input_virtual_real_active();
     if (active == applicationActive) return G_SOURCE_REMOVE;
@@ -84,7 +92,8 @@ static gboolean judgeActive(gpointer data) {
 }
 
 // The X server moves the focus from one toplevel to another with a focus out and a focus in, so the active state of the
-// application is judged once after the events of the turn, and a move between two windows of the application changes nothing.
+// application is judged once after GDK dispatched the events that the server sent, and a move between two windows of the
+// application changes nothing.
 static void scheduleJudge(void) {
     if (!judgeSource) judgeSource = g_idle_add(judgeActive, NULL);
 }
