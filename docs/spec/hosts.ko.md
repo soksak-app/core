@@ -296,6 +296,8 @@ Windows에서 두 호스트는 디렉터리 식별(`platform/windows/identity.*`
 
 GPUI framework adapter는 `src/platform/windows/`에 Windows 구현을 갖는다. GPUI를 그 Windows backend로 만들고, 이 backend는 main thread에서 WebView2가 요구하는 single-threaded apartment로 OLE를 시작한다. WebView2가 자기 event를 그 thread의 window message로 전달하고 GPUI의 message loop가 그것을 dispatch하므로, GPUI 안에서 toolkit loop를 돌리지 않는다. 구현하지 않은 platform interface 연산은 모두 `unsupported.rs`에서 `<operation> is not implemented on windows`를 돌려준다.
 
+Windows 구현의 창은 GPUI 창의 HWND이다(`window.rs`). 그 연산은 Windows의 physical pixel을 연산 시점에 `GetDpiForWindow`가 주는 scale factor로 바꾼다. 크기는 GPUI가 자기 title bar와 함께 그리는 client 영역의 크기이므로, 크기 변경은 client 영역 둘레의 frame을 유지한다. focus는 `SetForegroundWindow`로 창을 foreground로 가져오고, Windows가 거부하면 오류를 돌려준다. full screen은 GPUI가 caption과 sizing frame을 지우고 창을 그 display 전체에 놓은 상태이다. 창을 처음 관찰할 때 설치하는 subclass procedure가 GPUI가 처리한 뒤의 `WM_SIZE`, `WM_MOVE`, `WM_ACTIVATE`, `WM_DESTROY`를 창의 listener에 전달한다. GPUI는 process마다 application을 하나 시작하므로, `tests/platform/windows/windows_window_test.rs`의 test는 `--exact`로 process마다 하나씩 돈다.
+
 `make check-host-files`는 `make check-windows-build`를 실행하며, 이 target은 Go language host library와 Wails framework adapter의 source를 기본 build와 diagnostics build에서 `windows/arm64`용으로 vet한다. `make check-windows-rust`는 Rust host library를 기본 build와 diagnostics build에서 `x86_64-pc-windows-msvc`용으로 검사한다.
 
 `make check-host-files`는 `make check-host-debug`도 실행하며, 이 target은 네 host와 네 앱의 source와 test를 debug 앱의 feature와 tag로 macOS용으로 컴파일한다. `make build-tauriv2`, `make build-wailsv3`, `make build-mygo`, `make build-gpuikit`, 이 check는 그 구성을 Makefile의 정의 하나에서 읽는다.

@@ -81,10 +81,92 @@ fn the_windows_application_opens_a_gpui_window() -> Result<(), String> {
     })
 }
 
+/// Whether two logical lengths name the same physical pixel at scale.
+#[cfg(windows)]
+fn same_length(a: f64, b: f64, scale: f64) -> bool {
+    ((a - b) * scale).abs() < 1.0
+}
+
+// contract: gpuikit.platform.windows-window-operations-act-on-the-hwnd
+#[cfg(windows)]
+fn the_window_operations_act_on_the_hwnd_of_the_gpui_window() -> Result<(), String> {
+    use soksak_host::framework::{LogicalPosition, LogicalSize, WindowEvent};
+    use soksak_host_gpuikit::platform::windows::{self, window};
+    use std::sync::{Arc, Mutex, PoisonError};
+
+    with_window(|gpui_window, _| {
+        let handle = windows::parent_window(gpui_window)?.window();
+        let events = Arc::new(Mutex::new(Vec::<WindowEvent>::new()));
+        let sink = Arc::clone(&events);
+        // default: a poisoned lock still holds the list, which the test reads after the operations.
+        window::observe(
+            handle,
+            Box::new(move |event| {
+                sink.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(*event)
+            }),
+        )?;
+        window::set_title(handle, "soksak 창 test")?;
+        let title = window::title(handle)?;
+        if title != "soksak 창 test" {
+            return Err(format!("the title is {title:?} after it was set"));
+        }
+        let scale = window::scale_factor(handle)?;
+        if scale <= 0.0 {
+            return Err(format!("the scale factor is {scale}"));
+        }
+        window::set_size(handle, LogicalSize::new(500.0, 300.0))?;
+        let size = window::size(handle)?;
+        if !same_length(size.width, 500.0, scale) || !same_length(size.height, 300.0, scale) {
+            return Err(format!("the size is {size:?} after 500x300 was set"));
+        }
+        window::set_position(handle, LogicalPosition::new(140.0, 120.0))?;
+        let position = window::position(handle)?;
+        if !same_length(position.x, 140.0, scale) || !same_length(position.y, 120.0, scale) {
+            return Err(format!(
+                "the position is {position:?} after 140,120 was set"
+            ));
+        }
+        window::maximize(handle)?;
+        if !window::is_maximized(handle)? {
+            return Err("the window is not maximized after maximize".to_string());
+        }
+        window::unmaximize(handle)?;
+        if window::is_maximized(handle)? {
+            return Err("the window is maximized after unmaximize".to_string());
+        }
+        if window::is_fullscreen(handle)? {
+            return Err("a window with its caption is reported in full screen".to_string());
+        }
+        if window::is_minimized(handle)? {
+            return Err("a shown window is reported minimized".to_string());
+        }
+        let events = events
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        for expected in [WindowEvent::Resized, WindowEvent::Moved] {
+            if !events.contains(&expected) {
+                return Err(format!(
+                    "the listener received {events:?}, without {expected:?}"
+                ));
+            }
+        }
+        window::close_window(handle)
+    })
+}
+
 fn main() {
     #[cfg(windows)]
-    main_thread::run(&[(
-        "the_windows_application_opens_a_gpui_window",
-        the_windows_application_opens_a_gpui_window,
-    )]);
+    main_thread::run(&[
+        (
+            "the_windows_application_opens_a_gpui_window",
+            the_windows_application_opens_a_gpui_window,
+        ),
+        (
+            "the_window_operations_act_on_the_hwnd_of_the_gpui_window",
+            the_window_operations_act_on_the_hwnd_of_the_gpui_window,
+        ),
+    ]);
 }
