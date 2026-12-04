@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-247: `sok`의 replacement file은 private이고 대상을 이름한다.
+- F1798-248: `sok`의 읽을 수 없는 file test는 root에서도 성립한다.
+- F1798-250: gpuikit와 Go layout은 저장된 groups를 그 text로 거부한다.
+- F1798-25: Linux native build가 Wails와 mygo test target을 돌린다.
 - F1798-243: host는 deep link를 도착 순서대로 실행한다.
 - F1798-244: Tauri adapter는 Linux에서 deep link plugin을 등록하지 않는다.
 - F1798-235: Linux host는 지정한 main web view를 등록한다.

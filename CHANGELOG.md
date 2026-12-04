@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-247: The `sok` replacement file is private and names its target.
+- F1798-248: The unreadable file test of `sok` holds for root.
+- F1798-250: The gpuikit and Go layouts refuse stored groups with their text.
+- F1798-25: The Linux native build runs the Wails and mygo test targets.
 - F1798-243: The hosts run deep links in their order of arrival.
 - F1798-244: The Tauri adapter registers no deep link plugin on Linux.
 - F1798-235: The Linux hosts register the main web view that they name.
