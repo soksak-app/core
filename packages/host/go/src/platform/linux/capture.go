@@ -5,11 +5,13 @@ package linux
 // The window numbers and the still capture of the diagnostics (host_api_capture.h). A still is the image of the window and of
 // the windows that are transient for it, which the X server holds without moving the window to the front; the library answers
 // it through the diagnostic callback capture_answered. The list of the delivered notifications answers through the diagnostic
-// callback delivered_notifications. The window recording and the layout trace are not implemented on Linux.
+// callback delivered_notifications. The layout trace and the settle state read the layout transactions of the library
+// (surface_layout_linux.h). The window recording is not implemented on Linux.
 
 import (
 	"errors"
 	"fmt"
+	"math"
 	"sync"
 	"unsafe"
 
@@ -18,16 +20,38 @@ import (
 )
 
 var (
-	windowNumbers              func(window uintptr, out *int64, max int32) int32
-	scheduleCaptureStill       func(windowNumber int64, path *byte, context uintptr)
-	listDeliveredNotifications func()
+	windowNumbers                func(window uintptr, out *int64, max int32) int32
+	scheduleCaptureStill         func(windowNumber int64, path *byte, context uintptr)
+	listDeliveredNotifications   func()
+	surfaceLayoutTraceStart      func()
+	surfaceLayoutTraceStop       func(out *float64, capacity uintptr) uintptr
+	surfaceLayoutTraceRequested  func() uint64
+	surfaceLayoutTracePresented  func(ticket uint64)
+	surfaceLayoutSettleStateText func() *byte
 )
 
 func init() {
 	bind("windowNumbers", &windowNumbers)
 	bind("scheduleCaptureStill", &scheduleCaptureStill)
 	bind("listDeliveredNotifications", &listDeliveredNotifications)
+	bind("main_surfaceLayoutTraceStart", &surfaceLayoutTraceStart)
+	bind("main_surfaceLayoutTraceStop", &surfaceLayoutTraceStop)
+	bind("main_surfaceLayoutTraceRequested", &surfaceLayoutTraceRequested)
+	bind("main_surfaceLayoutTracePresented", &surfaceLayoutTracePresented)
+	bind("main_surfaceLayoutSettleState", &surfaceLayoutSettleStateText)
 }
+
+// The number of values in the native record of one transaction and the commit path codes of the record (SURFACE_LAYOUT_TRACE_STAGES
+// and SURFACE_LAYOUT_COMMIT_* of surface_layout.h).
+const (
+	surfaceLayoutTraceStages       = 10
+	surfaceLayoutCommitPresent     = 1
+	surfaceLayoutCommitStart       = 2
+	surfaceLayoutCommitViewJoin    = 3
+	surfaceLayoutCommitViewAbandon = 4
+	surfaceLayoutCommitCancel      = 5
+	surfaceLayoutCommitInput       = 6
+)
 
 // WindowNumbers returns the X window number of the window and of the windows that are transient for it, the window first. A
 // window that GTK has not realized has no number, which is an error.
@@ -116,16 +140,61 @@ func (implementation) CaptureLongestGap() float64 { return 0 }
 
 func (implementation) CaptureClock() float64 { return 0 }
 
-func (implementation) LayoutTraceStart() {}
+func (implementation) LayoutTraceStart() { surfaceLayoutTraceStart() }
 
-func (implementation) LayoutTraceStop() ([]platform.LayoutRecord, error) {
-	return nil, unsupported("layout trace")
+func (implementation) LayoutTraceRequested() (presented func()) {
+	ticket := surfaceLayoutTraceRequested()
+	return func() { surfaceLayoutTracePresented(ticket) }
 }
 
-func (implementation) LayoutTraceRequested() func() { return func() {} }
+func (implementation) SettleState() string {
+	state := surfaceLayoutSettleStateText()
+	defer free(unsafe.Pointer(state))
+	return goString(state)
+}
 
-// SettleState answers the refusal as its text: the layout trace of the settle state is not implemented on Linux.
-func (implementation) SettleState() string { return "not implemented on linux" }
+func (implementation) LayoutTraceStop() ([]platform.LayoutRecord, error) {
+	const capacity = 4096
+	values := make([]float64, capacity*surfaceLayoutTraceStages)
+	count := int(surfaceLayoutTraceStop(&values[0], capacity))
+	if count > capacity {
+		return nil, fmt.Errorf("layout trace capacity exceeded: %d records, capacity %d", count, capacity)
+	}
+	return layoutRecords(values, count)
+}
+
+// layoutCommitPaths names each commit path code of the native layout trace.
+var layoutCommitPaths = map[float64]string{
+	surfaceLayoutCommitPresent:     "present",
+	surfaceLayoutCommitStart:       "start",
+	surfaceLayoutCommitViewJoin:    "view-join",
+	surfaceLayoutCommitViewAbandon: "view-abandon",
+	surfaceLayoutCommitCancel:      "cancel",
+	surfaceLayoutCommitInput:       "input",
+}
+
+// layoutRecords reads count native layout records of surfaceLayoutTraceStages values each: ticket, begun, presented, committed,
+// requested, commit path code, open at commit, flushed, displayed and refreshed. A code that the native code does not declare is
+// an error.
+func layoutRecords(values []float64, count int) ([]platform.LayoutRecord, error) {
+	records := make([]platform.LayoutRecord, count)
+	for i := range records {
+		value := values[i*surfaceLayoutTraceStages : (i+1)*surfaceLayoutTraceStages]
+		path := ""
+		if !math.IsNaN(value[5]) {
+			name, ok := layoutCommitPaths[value[5]]
+			if !ok {
+				return nil, fmt.Errorf("layout transaction %d has the unknown commit path %v", uint64(value[0]), value[5])
+			}
+			path = name
+		}
+		records[i] = platform.LayoutRecord{
+			Ticket: uint64(value[0]), Begun: value[1], Presented: value[2], Committed: value[3], Requested: value[4],
+			CommitPath: path, OpenAtCommit: value[6], Flushed: value[7], Displayed: value[8], Refreshed: value[9],
+		}
+	}
+	return records, nil
+}
 
 // deliveredWaits holds the done of each list that the library has not answered, in the order of the calls; the library answers
 // the calls of listDeliveredNotifications in their order and without a context.

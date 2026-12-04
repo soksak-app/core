@@ -3,13 +3,15 @@
 // view defers the commit until it presents or its join is abandoned; cancels refuse waiting preparations; the drawing notice of
 // the main page ends the drawing presentation; the settled wait waits for the end of the transaction of its window; the refresh
 // wait follows the frame clock of the window; a press or a key down of a person or of an injection ends the open transactions;
-// and the destroy of a window ends what it held.
+// the settled wait waits for the modal web views and the reveal of its window and the settle state names its stage; the layout
+// trace records the stages of each transaction; and the destroy of a window ends what it held.
 //
 // The main page of the checked window moves a box in every animation frame, so a rendering update is in flight when a DOM change
 // starts, the state in which the after-paint after a script reply does not show the change
 // (frame_clock_presentation_test). The pixel checks record that the presentation waits ended after the window showed the change
 // in that state; WebKitGTK states no end of the presentation of a rendering update, so the waits rest on the animation frames of
 // the page (surface_layout_linux.h).
+#include "host_api_capture.h"
 #include "host_api_layout.h"
 #include "host_api_webview.h"
 #include "host_api_window.h"
@@ -21,6 +23,9 @@
 #include "support/event_wait.h"
 #include "support/main_window.h"
 
+#include <gdk/gdkx.h>
+#include <json-glib/json-glib.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -46,6 +51,8 @@ typedef struct {
     char *text;
     double time;
     void *pointer;
+    // The modal presentations and the reveals that the settled waits of the process had waited for at a settled answer.
+    unsigned long long modals, reveals;
 } hostAnswer;
 static hostAnswer answers[ANSWERS];
 
@@ -66,6 +73,8 @@ static void drawnDone(uintptr_t context, char *failure) {
 }
 static void settledDone(uintptr_t context, double time, char *message) {
     answers[context].calls++;
+    answers[context].modals = sp_observe_count("surface_layout.settled_modal");
+    answers[context].reveals = sp_observe_count("surface_layout.settled_reveal");
     answers[context].time = time;
     free(answers[context].text);
     // The message passes to the host, which frees it.
@@ -158,6 +167,27 @@ enum { SAMPLE_X = 120, SAMPLE_Y = 100 };
 
 static void runScript(WebKitWebView *view, const char *script) {
     webkit_web_view_evaluate_javascript(view, script, -1, NULL, NULL, NULL, NULL, NULL);
+}
+
+static void modalLoadChanged(WebKitWebView *view, WebKitLoadEvent event, gpointer loaded) {
+    (void)view;
+    if (event == WEBKIT_LOAD_FINISHED) *(bool *)loaded = true;
+}
+static bool isTrue(void *flag) { return *(bool *)flag; }
+
+// Reads the settle state of the library (main_surfaceLayoutSettleState) as a JSON object, which the caller releases.
+static JsonObject *settleState(void) {
+    char *text = main_surfaceLayoutSettleState();
+    GError *error = NULL;
+    JsonNode *root = json_from_string(text, &error);
+    if (!root || !JSON_NODE_HOLDS_OBJECT(root)) {
+        fprintf(stderr, "FAIL: the settle state is no JSON object: %s: %s\n", text, error ? error->message : "not an object");
+        exit(1);
+    }
+    free(text);
+    JsonObject *state = json_object_ref(json_node_get_object(root));
+    json_node_unref(root);
+    return state;
 }
 
 static void setColor(WebKitWebView *view, unsigned long rgb) {
@@ -403,6 +433,87 @@ int main(int argc, char **argv) {
     waitAnswer(38, "the settled wait with a presentation of the host ends");
     check(answers[38].text == NULL && answers[37].calls == 2,
           "the settled wait ends after the presentation of the host and releases it once");
+
+    // The settled wait waits for each shown modal web view of its window after the main page, then for the reveal of the window,
+    // and the settle state names the open transaction of the window and the stage of the wait.
+    GtkWidget *modal = webkit_web_view_new_with_related_view(main.webview);
+    gtk_widget_set_size_request(modal, 40, 20);
+    gtk_box_pack_start(GTK_BOX(gtk_bin_get_child(GTK_BIN(main.window))), modal, FALSE, FALSE, 0);
+    gtk_widget_show(modal);
+    bool modalLoaded = false;
+    g_signal_connect(modal, "load-changed", G_CALLBACK(modalLoadChanged), &modalLoaded);
+    webkit_web_view_load_html(WEBKIT_WEB_VIEW(modal), IDLE_PAGE, NULL);
+    eventWait("the load of the modal web view finishes", isTrue, &modalLoaded);
+    gint64 number = (gint64)gdk_x11_window_get_xid(gtk_widget_get_window(GTK_WIDGET(main.window)));
+    unsigned long long modals = sp_observe_count("surface_layout.settled_modal");
+    unsigned long long reveals = sp_observe_count("surface_layout.settled_reveal");
+    nativeWindowLayoutBegin(window, 46, 46);
+    nativeWindowAfterSettled(window, nativeWindowMainPresentation(window), 47);
+    JsonObject *state = settleState();
+    JsonArray *layouts = json_object_get_array_member(state, "layouts"), *waits = json_object_get_array_member(state, "waits");
+    JsonObject *layout = json_array_get_length(layouts) == 1 ? json_array_get_object_element(layouts, 0) : NULL;
+    JsonObject *settling = json_array_get_length(waits) == 1 ? json_array_get_object_element(waits, 0) : NULL;
+    check(!json_object_get_boolean_member(state, "holdOpen") && layout && json_object_get_int_member(layout, "window") == number &&
+              json_object_get_int_member(layout, "ticket") == 46 && !json_object_get_boolean_member(layout, "committing") &&
+              json_object_get_int_member(layout, "joins") == 0 && json_object_get_int_member(layout, "unresolved") == 0 &&
+              json_object_get_int_member(layout, "waiting") == 0,
+          "the settle state names the open transaction of the window by its X window number");
+    check(settling && json_object_get_int_member(settling, "window") == number &&
+              strcmp(json_object_get_string_member(settling, "stage"), "transaction") == 0 &&
+              json_object_get_double_member(settling, "ms") >= 0,
+          "the settle state names the settled wait at the stage transaction while the transaction of its window is open");
+    json_object_unref(state);
+    check(main_surfaceLayoutCommit(window, 46), "the transaction of the settled wait with a modal commits");
+    waitAnswer(47, "the settled wait with a modal web view ends");
+    check(answers[47].text == NULL && answers[47].modals == modals + 1,
+          "the settled wait ends after the presentation of the shown modal web view of its window");
+    check(answers[47].reveals == reveals + 1, "the settled wait ends after the reveal of its window");
+    state = settleState();
+    check(json_array_get_length(json_object_get_array_member(state, "layouts")) == 0 &&
+              json_array_get_length(json_object_get_array_member(state, "waits")) == 0,
+          "the settle state holds no transaction and no wait after the settled wait ended");
+    json_object_unref(state);
+    gtk_widget_hide(modal);
+    nativeWindowAfterSettled(window, nativeWindowMainPresentation(window), 48);
+    waitAnswer(48, "the settled wait with a hidden modal web view ends");
+    check(answers[48].text == NULL && answers[48].modals == modals + 1,
+          "the settled wait waits for no modal web view that is hidden");
+    gtk_widget_destroy(modal);
+
+    // The layout trace records the stages of each transaction by its ticket: the begin, the presentation request and its
+    // confirmation, the commit with its path, and the paint of the window after the commit as displayed and refreshed. A
+    // transaction that a later preparation extended commits with it.
+    main_surfaceLayoutTraceStart();
+    double begun = nowMs();
+    nativeWindowLayoutBegin(window, 60, 49);
+    check(main_surfaceLayoutTraceRequested() == 60, "the presentation request of the trace names the preparation that started last");
+    main_surfaceLayoutTracePresented(60);
+    nativeWindowLayoutBegin(window, 61, 50);
+    unsigned long long tracePaints = sp_observe_count("surface_layout.trace_paint");
+    check(main_surfaceLayoutCommit(window, 61), "the traced transaction commits");
+    countWait painted = {"surface_layout.trace_paint", tracePaints + 1};
+    eventWait("the paint that shows the traced commit", counted, &painted);
+    nativeWindowLayoutBegin(window, 62, 51);
+    main_surfaceLayoutCancelTicket(window, 62);
+    double records[SURFACE_LAYOUT_TRACE_STAGES * 2];
+    size_t traced = main_surfaceLayoutTraceStop(records, 2);
+    check(traced == 3, "the trace records each transaction of the window");
+    const double *first = records, *second = records + SURFACE_LAYOUT_TRACE_STAGES;
+    check(first[0] == 60 && first[1] >= begun && first[4] >= first[1] && first[2] >= first[4] && first[3] >= first[2],
+          "the record of a transaction holds its begin, its presentation request, its confirmation and its commit in order");
+    check(first[5] == SURFACE_LAYOUT_COMMIT_PRESENT && second[5] == SURFACE_LAYOUT_COMMIT_PRESENT && second[0] == 61 &&
+              second[3] == first[3],
+          "the preparation that a later one extended commits with it through the path of that commit");
+    check(first[6] == 0 && isnan(first[7]), "Linux opens no pair at a commit and observes no flush");
+    check(first[8] >= first[3] && second[8] == first[8] && !isnan(first[9]) && first[9] <= first[8],
+          "the record holds the end of the paint after the commit and the frame time of that paint");
+    check(main_surfaceLayoutTraceStop(records, 2) == 0, "a stopped trace records nothing");
+    main_surfaceLayoutTraceStart();
+    nativeWindowLayoutBegin(window, 63, 52);
+    main_surfaceLayoutCancelTicket(window, 63);
+    check(main_surfaceLayoutTraceStop(records, 2) == 1 && records[0] == 63 && records[5] == SURFACE_LAYOUT_COMMIT_CANCEL &&
+              isnan(records[2]),
+          "a cancelled transaction records the cancel path and no presentation");
 
     // The refresh wait answers at the next frame of the window; a window that is not mapped has none.
     double requested = nowMs();

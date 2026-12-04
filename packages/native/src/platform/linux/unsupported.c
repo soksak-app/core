@@ -17,11 +17,6 @@ _Noreturn static void unsupported(const char *operation) {
 
 // host_api_capture.h
 bool main_sp_capture_hold_new_window(char **error) { unsupported("main_sp_capture_hold_new_window"); }
-char *main_surfaceLayoutSettleState(void) { unsupported("main_surfaceLayoutSettleState"); }
-void main_surfaceLayoutTracePresented(uint64_t ticket) { unsupported("main_surfaceLayoutTracePresented"); }
-uint64_t main_surfaceLayoutTraceRequested(void) { unsupported("main_surfaceLayoutTraceRequested"); }
-void main_surfaceLayoutTraceStart(void) { unsupported("main_surfaceLayoutTraceStart"); }
-size_t main_surfaceLayoutTraceStop(double *out, size_t capacity) { unsupported("main_surfaceLayoutTraceStop"); }
 void releaseCaptureNewWindow(void) { unsupported("releaseCaptureNewWindow"); }
 void scheduleCaptureWaitNewWindow(uint64_t token, uintptr_t context) { unsupported("scheduleCaptureWaitNewWindow"); }
 

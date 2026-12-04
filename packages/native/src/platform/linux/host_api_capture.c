@@ -11,6 +11,7 @@
 #include "host_callbacks.h"
 #include "main_thread_linux.h"
 #include "notifications.h"
+#include "surface_layout.h"
 
 // The callbacks run their Go functions on the worker, and the native calls of this file that use GTK run on the main thread
 // (main_thread_linux.h). A still, and the open, the start and the stop of a recording, wait for steps on the main thread or for
@@ -176,3 +177,43 @@ void scheduleCaptureStop(double after, uint64_t token, uintptr_t context) {
     scheduleRecordingCall((recordingCall){ .kind = RECORDING_STOP, .after = after, .token = token, .context = context });
 }
 void endCaptureWait(uint64_t token, const char *reason) { sp_capture_end_wait(token, reason); }
+
+// The layout trace and the settle state of the layout transactions (surface_layout.h), which belong to the main thread.
+static void traceStartOnMain(void *context) {
+    (void)context;
+    surfaceLayoutTraceStart();
+}
+void main_surfaceLayoutTraceStart(void) { hostRunOnMain(traceStartOnMain, NULL); }
+
+typedef struct {
+    double *out;
+    size_t capacity;
+    size_t total;
+} traceStopCall;
+
+static void traceStopOnMain(void *context) {
+    traceStopCall *call = context;
+    call->total = surfaceLayoutTraceStop(call->out, call->capacity);
+}
+size_t main_surfaceLayoutTraceStop(double *out, size_t capacity) {
+    traceStopCall call = { out, capacity, 0 };
+    hostRunOnMain(traceStopOnMain, &call);
+    return call.total;
+}
+
+static void traceRequestedOnMain(void *context) { *(uint64_t *)context = surfaceLayoutTraceRequested(); }
+uint64_t main_surfaceLayoutTraceRequested(void) {
+    uint64_t ticket = 0;
+    hostRunOnMain(traceRequestedOnMain, &ticket);
+    return ticket;
+}
+
+static void tracePresentedOnMain(void *context) { surfaceLayoutTracePresented(*(uint64_t *)context); }
+void main_surfaceLayoutTracePresented(uint64_t ticket) { hostRunOnMain(tracePresentedOnMain, &ticket); }
+
+static void settleStateOnMain(void *context) { *(char **)context = surfaceLayoutSettleState(); }
+char *main_surfaceLayoutSettleState(void) {
+    char *state = NULL;
+    hostRunOnMain(settleStateOnMain, &state);
+    return state;
+}

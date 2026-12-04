@@ -1,11 +1,14 @@
 //! The window capture calls of packages/native (host_api_capture.h, capture.h). A still, and the open, the start and the stop of
 //! a recording, wait for steps on the main thread or for the stills of the recording, so the library runs each on a thread of its
 //! own and answers the context of the call with one capture_answered callback (callback_handlers.rs); the caller waits for that
-//! answer on its own thread.
+//! answer on its own thread. The layout trace and the settle state of the layout transactions (surface_layout_linux.h) are read
+//! through their host API functions.
 
 use std::collections::VecDeque;
-use std::ffi::{CStr, CString, c_char, c_int, c_long};
+use std::ffi::{CStr, CString, c_char, c_int, c_long, c_void};
 use std::sync::{Mutex, PoisonError, mpsc};
+
+use crate::platform::LayoutRecord;
 
 /// The answer of a capture call: 1 or 0 with the error of an open, a start or a still, or the number of written frames with the
 /// error of the recording after a stop.
@@ -35,6 +38,10 @@ unsafe extern "C" {
     fn sp_capture_longest_gap() -> f64;
     fn sp_capture_clock() -> f64;
     fn listDeliveredNotifications();
+    fn main_surfaceLayoutTraceStart();
+    fn main_surfaceLayoutTraceStop(out: *mut f64, capacity: usize) -> usize;
+    fn main_surfaceLayoutSettleState() -> *mut c_char;
+    fn free(pointer: *mut c_void);
 }
 
 /// The callback capture_answered: sends the answer of the still to the caller that waits for it. The library frees failure after
@@ -237,3 +244,100 @@ pub fn delivered_notifications(done: Box<dyn FnOnce(String) + Send>) {
     // SAFETY: the function takes no arguments and answers through the callback delivered_notifications.
     unsafe { listDeliveredNotifications() }
 }
+
+/// The settle state of the layout transactions as JSON (main_surfaceLayoutSettleState of host_api_capture.h).
+pub fn settle_state() -> String {
+    // SAFETY: the library returns a NUL-terminated text that the caller frees.
+    let state = unsafe { main_surfaceLayoutSettleState() };
+    let text = unsafe { CStr::from_ptr(state) }
+        .to_string_lossy()
+        .into_owned();
+    // SAFETY: the text came from malloc of the library and is freed once.
+    unsafe { free(state.cast()) };
+    text
+}
+
+/// Starts to record the times of the layout transactions.
+pub fn layout_trace_start() {
+    // SAFETY: the library starts the record on its main thread.
+    unsafe { main_surfaceLayoutTraceStart() }
+}
+
+/// The number of values in the native record of one transaction (SURFACE_LAYOUT_TRACE_STAGES of native): ticket, begun,
+/// presented, committed, requested, commit path code, open at commit, flushed, displayed and refreshed.
+const SURFACE_LAYOUT_TRACE_STAGES: usize = 10;
+/// The commit path codes of the native record (SURFACE_LAYOUT_COMMIT_* of native).
+const SURFACE_LAYOUT_COMMIT_PRESENT: f64 = 1.0;
+const SURFACE_LAYOUT_COMMIT_START: f64 = 2.0;
+const SURFACE_LAYOUT_COMMIT_VIEW_JOIN: f64 = 3.0;
+const SURFACE_LAYOUT_COMMIT_VIEW_ABANDON: f64 = 4.0;
+const SURFACE_LAYOUT_COMMIT_CANCEL: f64 = 5.0;
+const SURFACE_LAYOUT_COMMIT_INPUT: f64 = 6.0;
+
+/// The name of a commit path code of the native record. None for a code that the native code does not declare.
+fn commit_path_name(code: f64) -> Option<&'static str> {
+    [
+        (SURFACE_LAYOUT_COMMIT_PRESENT, "present"),
+        (SURFACE_LAYOUT_COMMIT_START, "start"),
+        (SURFACE_LAYOUT_COMMIT_VIEW_JOIN, "view-join"),
+        (SURFACE_LAYOUT_COMMIT_VIEW_ABANDON, "view-abandon"),
+        (SURFACE_LAYOUT_COMMIT_CANCEL, "cancel"),
+        (SURFACE_LAYOUT_COMMIT_INPUT, "input"),
+    ]
+    .into_iter()
+    .find(|(declared, _)| *declared == code)
+    .map(|(_, name)| name)
+}
+
+/// Reads count native layout records. A commit path code that the native code does not declare is an error.
+fn layout_records(values: &[f64], count: usize) -> Result<Vec<LayoutRecord>, String> {
+    values
+        .as_chunks::<SURFACE_LAYOUT_TRACE_STAGES>()
+        .0
+        .iter()
+        .take(count)
+        .map(|value| {
+            let commit_path = if value[5].is_nan() {
+                None
+            } else {
+                let name = commit_path_name(value[5]).ok_or_else(|| {
+                    format!(
+                        "layout transaction {} has the unknown commit path {}",
+                        value[0] as u64, value[5]
+                    )
+                })?;
+                Some(name)
+            };
+            Ok(LayoutRecord {
+                ticket: value[0] as u64,
+                begun: value[1],
+                presented: value[2],
+                committed: value[3],
+                requested: value[4],
+                commit_path,
+                open_at_commit: value[6],
+                flushed: value[7],
+                displayed: value[8],
+                refreshed: value[9],
+            })
+        })
+        .collect()
+}
+
+/// Stops the record and returns the record of each transaction.
+pub fn layout_trace_stop() -> Result<Vec<LayoutRecord>, String> {
+    const CAPACITY: usize = 4096;
+    let mut values = vec![0.0; CAPACITY * SURFACE_LAYOUT_TRACE_STAGES];
+    // SAFETY: values holds CAPACITY records, and the library writes at most CAPACITY of them.
+    let count = unsafe { main_surfaceLayoutTraceStop(values.as_mut_ptr(), CAPACITY) };
+    if count > CAPACITY {
+        return Err(format!(
+            "layout trace capacity exceeded: {count} records, capacity {CAPACITY}"
+        ));
+    }
+    layout_records(&values, count)
+}
+
+#[cfg(test)]
+#[path = "capture_layout_test.rs"]
+mod layout_test;

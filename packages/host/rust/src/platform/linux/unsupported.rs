@@ -101,21 +101,6 @@ pub fn unregister_input(_view: &PlatformWebview) -> Result<(), String> {
 }
 
 #[cfg(feature = "diagnostics")]
-pub fn layout_trace_start() -> Result<(), String> {
-    missing("surface layout trace")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn layout_trace_stop() -> Result<Vec<crate::platform::LayoutRecord>, String> {
-    missing("surface layout trace")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn settle_state() -> Result<String, String> {
-    missing("surface settle state")
-}
-
-#[cfg(feature = "diagnostics")]
 pub fn input_source() -> Result<(Option<String>, String), String> {
     missing("keyboard input sources")
 }

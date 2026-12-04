@@ -846,15 +846,16 @@ impl Platform for Linux {
     }
     #[cfg(feature = "diagnostics")]
     fn layout_trace_start(&self) -> Result<(), String> {
-        unsupported::layout_trace_start()
+        capture::layout_trace_start();
+        Ok(())
     }
     #[cfg(feature = "diagnostics")]
     fn layout_trace_stop(&self) -> Result<Vec<crate::platform::LayoutRecord>, String> {
-        unsupported::layout_trace_stop()
+        capture::layout_trace_stop()
     }
     #[cfg(feature = "diagnostics")]
     fn settle_state(&self) -> Result<String, String> {
-        unsupported::settle_state()
+        Ok(capture::settle_state())
     }
     #[cfg(feature = "diagnostics")]
     fn input_reference(
