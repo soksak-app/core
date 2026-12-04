@@ -163,7 +163,7 @@ export function mountNoticeView(document, store) {
     // card shows three toasts and counts the rest; line shows one; deck shows the stack, which CSS spreads on hover.
     const shown = style === "card" ? nodes.slice(0, TOAST_LIMIT) : style === "line" ? nodes.slice(0, 1) : nodes;
     const rest = nodes.length - shown.length;
-    // The line form lists the other toasts as a column under the line while the list is open (docs/spec/notifications.md#toasts).
+    // The line form lists the other toasts as a column above the line while the list is open (docs/spec/notifications.md#toasts).
     const listed = style === "line" && store.toastStatus().listOpen ? nodes.slice(1) : [];
     for (const node of nodes) if (!shown.includes(node) && !listed.includes(node)) node.release();
     const column = noticeToastList(document);

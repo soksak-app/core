@@ -6,9 +6,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 // The page of the window is drawn in this document, which the modules read when they are imported.
-const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const markup = pageMarkup();
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true,
   addEventListener: () => {}, removeEventListener: () => {} });

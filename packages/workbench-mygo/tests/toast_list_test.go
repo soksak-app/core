@@ -21,7 +21,7 @@ func TestTheToastStatusReportsTheListState(t *testing.T) {
 	}
 }
 
-// The count of the line form runs core.toasts.list {open}, which shows the other toasts as a column under the line, and Escape closes
+// The count of the line form runs core.toasts.list {open}, which shows the other toasts as a column above the line, and Escape closes
 // that list before it closes anything else (docs/spec/notifications.md#toasts).
 func TestTheLineCountRunsTheListAndEscapeClosesIt(t *testing.T) {
 	f := noticeShell(t, map[string]any{"toastStyle": "line"}, "first failed", "second failed", "third failed")

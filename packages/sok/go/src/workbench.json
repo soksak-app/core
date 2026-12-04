@@ -1348,7 +1348,8 @@
     "toast-pad-right": "10px",
     "toast-pad-bottom": "12px",
     "toast-gap": "8px",
-    "toast-top": "48px",
+    "toast-bottom": "10px",
+    "toast-line-bottom": "12px",
     "toast-right": "12px",
     "toast-bar": "2px",
     "toast-shadow": "0 10px 28px rgba(0,0,0,.28)",
@@ -1953,7 +1954,7 @@
               "label": "토스트 모양",
               "key": "toastStyle",
               "default": "card",
-              "description": "앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 종 아래에 나타난다.",
+              "description": "앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 창 아래, 상태줄 위에 나타난다.",
               "values": [
                 {
                   "value": "card",

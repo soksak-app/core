@@ -223,25 +223,6 @@ func (s *Shell) drawGrip(c *ui.Context, id string, side layout.Side, shown layou
 	}
 }
 
-// drawGripDots draws the three dots of a folded side at the center of its grip.
-func (s *Shell) drawGripDots(box ui.Element, side layout.Side) {
-	m := s.metrics
-	color := faded(s.palette.Muted, m.gripMix)
-	if box.Hovered() || box.Pressed() {
-		color = s.palette.Focus
-	}
-	color = box.AnimateColor("dots", color, ui.Animation{Duration: m.gripTransition})
-	box.Draw(func(p *ui.Painter, r ui.Rect) {
-		dx, dy := m.gripDotSpacing, float32(0)
-		if side == "left" || side == "right" {
-			dx, dy = 0, m.gripDotSpacing
-		}
-		for at := float32(-1); at <= 1; at++ {
-			p.Fill(ui.Rect{X: r.X + (r.W-m.gripDot)/2 + at*dx, Y: r.Y + (r.H-m.gripDot)/2 + at*dy, W: m.gripDot, H: m.gripDot}, color, m.gripDot/2)
-		}
-	})
-}
-
 // gripInput handles the pointer on the grip of a side that stands at x and y of the window. The position of an event is relative to
 // the element, which the size of the side moves in the next frame, so adding them gives the window coordinate.
 func (s *Shell) gripInput(id string, side layout.Side, x, y, base float64, folded bool, size func(any)) func(ui.InputEvent) bool {

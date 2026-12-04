@@ -266,7 +266,7 @@ func TestAFailedStepOfOpeningIsShownAndTheNextStepRuns(t *testing.T) {
 	if err := f.later("core.debug.open", nil); err != nil {
 		t.Fatal(err)
 	}
-	if !f.tester.HasText("record: no state") || !f.tester.HasText("logs/app.log") {
+	if !showsError(f.tester, "record: no state") || !f.tester.HasText("logs/app.log") {
 		t.Fatalf("the view shows %q", f.tester.Texts())
 	}
 }
@@ -303,7 +303,7 @@ func TestViewOfAnUnknownFileIsShown(t *testing.T) {
 	if err := f.later("core.debug.view", map[string]string{"path": "logs/none"}); err == nil {
 		t.Fatal("the read did not fail")
 	}
-	if !f.tester.HasText("view: no file logs/none") {
+	if !showsError(f.tester, "view: no file logs/none") {
 		t.Fatalf("the view shows %q", f.tester.Texts())
 	}
 }
@@ -553,7 +553,7 @@ func TestASaveOfAFileIsAnOperation(t *testing.T) {
 	if err := f.later("core.debug.save", map[string]string{"path": "logs/app.log"}); err == nil {
 		t.Fatal("the save did not fail")
 	}
-	if !f.tester.HasText("save: no room") {
+	if !showsError(f.tester, "save: no room") {
 		t.Fatalf("the view shows %q", f.tester.Texts())
 	}
 }

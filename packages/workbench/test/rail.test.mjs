@@ -8,11 +8,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const source = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 
 test("the rail outline is drawn in the plane's CSS pixels", () => {
-  const { document } = new JSDOM(source("index.html")).window;
+  const { document } = new JSDOM(pageMarkup()).window;
   const rail = document.getElementById("rail");
   assert.ok(rail, "the plane holds no rail outline");
   assert.equal(rail.getAttribute("viewBox"), null,

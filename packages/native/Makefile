@@ -170,7 +170,7 @@ $(PKGCONFIG): pkgconfig-current | $(BUILD)
 	  'dynamic_library=$(MYGO_LIBRARY)' \
 	  'Name: soksak-darwin' \
 	  'Description: Shared macOS window, webview, and surface layout code' \
-	  'Version: 0.0.64' \
+	  'Version: 0.0.67' \
 	  'Cflags: -I$(CURDIR)/include $(MINIMUM)' \
 	  'Libs: -L$(BUILD) -lsoksak-darwin $(FRAMEWORKS) $(MINIMUM)' > $@.next
 	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
@@ -313,6 +313,7 @@ NATIVE_TESTS = observe_test \
   signals_test \
   host_callbacks_test \
   host_test_api_test \
+  host_api_bundle_location_test \
   host_api_process_footprint_test \
   window_motion_test \
   input_inject_test \
@@ -573,6 +574,7 @@ endif
 # this target; a run fails when one of its copies fails.
 PARALLEL ?= 1
 
+# TEST may name a variant with its arguments, as the suite lists it (image_region_test,--activation); the build target is the executable.
 # The runs of repeat in the test folder $(1): each run starts PARALLEL copies of TEST and fails when one copy fails. The text holds
 # no single quote, so the Linux rules pass it to the shell that the display run starts.
 repeat_runs = i=1; while [ $$i -le $(COUNT) ]; do \
@@ -603,7 +605,7 @@ ifneq ($(SYSTEM),Linux)
 NATIVE_TEST_FOLDER = $(BUILD)
 NATIVE_SUITE = $(NATIVE_TESTS)
 
-repeat: $(BUILD)/$(TEST)
+repeat: $(BUILD)/$(firstword $(subst $(comma), ,$(TEST)))
 	@$(repeat_arguments)
 	@$(call repeat_runs,$(BUILD))
 
@@ -645,7 +647,7 @@ $(HOST_TEST_PKGCONFIG): pkgconfig-current Makefile | $(BUILD)
 	  'callback_worker_library=$(HOST_CALLBACK_WORKER_LIBRARY)' \
 	  'Name: soksak-host-test' \
 	  'Description: Native-only test sampler, recorder, dispatcher and transfer frame support' \
-	  'Version: 0.0.64' \
+	  'Version: 0.0.67' \
 	  'Cflags: -I$(CURDIR)/tests/platform/darwin/support $(MINIMUM)' \
 	  'Libs: -L$(HOST_TEST_BUILD) -lhost_test $(HOST_TEST_FRAMEWORKS) $(MINIMUM)' > $@.next
 	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
@@ -697,7 +699,7 @@ $(LINUX_PKGCONFIG): pkgconfig-current | $(BUILD)
 	  'shared_library=$(LINUX_LIBRARY)' \
 	  'Name: soksak-linux' \
 	  'Description: Shared Linux window, webview, and surface layout code on GTK 3, WebKitGTK 4.1 and X11' \
-	  'Version: 0.0.64' \
+	  'Version: 0.0.67' \
 	  'Requires.private: $(LINUX_PACKAGES)' \
 	  'Cflags: -I$(CURDIR)/include' \
 	  'Libs: -L$(BUILD) -lsoksak-linux' > $@.next
@@ -823,7 +825,7 @@ NATIVE_SUITE = $(NATIVE_LINUX_TESTS)
 
 # repeat and repeat-suite run every run on one Xvfb display that the display run starts for the whole repeat, as test does; the copies of
 # one run of repeat share that display.
-repeat: $(LINUX_BUILD)/$(TEST)
+repeat: $(LINUX_BUILD)/$(firstword $(subst $(comma), ,$(TEST)))
 	@$(repeat_arguments)
 	@$(call linux_display,$(call repeat_runs,$(LINUX_BUILD)))
 

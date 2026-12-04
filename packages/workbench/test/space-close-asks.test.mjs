@@ -10,6 +10,7 @@ import { JSDOM } from "jsdom";
 import { host, selectPageWire, startPage } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-space-close";
 const wire = selectPageWire("space-close-asks-session");
@@ -18,7 +19,7 @@ wire.declareReply("overlayShow", { result: { x: 2, y: 2, w: 1, h: 1 } });
 // The native open of the project answers that the project is local and its data is staged, the reply that the case holds.
 wire.declareReply("projectOpen", { result: { local: true, staged: true } });
 
-const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
+const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true,
   addEventListener: () => {}, removeEventListener: () => {} });
 globalThis.window = dom.window;

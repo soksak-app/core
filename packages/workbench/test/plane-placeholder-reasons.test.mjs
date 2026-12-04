@@ -8,6 +8,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { recordsOf, shownRecord } from "./support/records.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-placeholder-reasons";
 
@@ -20,7 +21,7 @@ test("the placeholder reasons that the host state gives write no error", { timeo
   const pluginState = (folders, plugins) => ({ result: { core: "0.0.40", registry: null, index: null, folders, installed: { format: 3, plugins, sidecars: {} }, firstRun: false, starter: null } });
   const installed = (enabled) => ({ "fixture-placeholder-reasons": { version: "0.0.1", path: "plugins/fixture-placeholder-reasons", enabled, sidecars: {} } });
   wire.declareReply("pluginsState", [pluginState(0, {}), pluginState(1, installed(false)), pluginState(1, installed(true))]);
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   // matchMedia, which JSDOM does not have. The view uses it only to subscribe to resolution changes, and this test does not change the resolution.
   dom.window.matchMedia = (query) => ({ media: query, matches: true,

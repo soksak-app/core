@@ -6,6 +6,7 @@
 // it is imported (docs/spec/cases/page-wire/README.md). A test without a case opens the page without a host.
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
+import { pageMarkup } from "./page-markup.mjs";
 
 const here = (path) => new URL(path, import.meta.url);
 
@@ -21,7 +22,7 @@ const SLOT_KEYS = ["nativeSurface", "nativeSurfaceId", "nativeLayer", "nativePlu
  * through the host.
  */
 export async function openVerifyPlane() {
-  const dom = new JSDOM(readFileSync(here("../../index.html"), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
+  const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });
   // The view uses matchMedia only to subscribe to resolution changes, and these tests do not change the resolution.
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;

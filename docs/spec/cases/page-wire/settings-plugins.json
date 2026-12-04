@@ -26,8 +26,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "alpha.nothing 기여 1: alpha 1.0.0 declares no extension point nothing",
-              "text": "",
+              "title": "alpha.nothing 기여 1",
+              "text": "alpha 1.0.0 declares no extension point nothing",
               "source": {
                 "kind": "core"
               },

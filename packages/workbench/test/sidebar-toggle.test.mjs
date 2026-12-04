@@ -8,6 +8,7 @@ import { JSDOM } from "jsdom";
 import { textInputFocused } from "../window-sidebars.js";
 import { shortcutConditions } from "../shortcut-conditions.js";
 import { shortcutDispatcher } from "../shortcut-dispatch.js";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const rows = [
   { key: "cmd+b", side: "left" },
@@ -40,7 +41,7 @@ test("the command of each side key toggles the side of its row, and the modifier
 });
 
 test("the window page takes the side keys with the same table, and no side key is listed twice", () => {
-  const source = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const source = pageMarkup();
   assert.match(source, /shortcutDispatcher\(shortcutFile\.shortcuts, shortcutConditions\)/, "the window keydown handler does not run the shortcut table through shortcutDispatcher");
   const keys = rows.map((row) => row.key);
   assert.equal(new Set(keys).size, keys.length);

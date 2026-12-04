@@ -5,6 +5,7 @@ import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { logGate } from "../log-gate.js";
 import { drained } from "./support/drained.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-start-handoff";
 
@@ -22,7 +23,7 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
   const wire = selectPageWire("view-start-handoff-file-open");
   // The calls of the page to the host, as {name, request}.
   const hostCalls = () => wire.calls.map(({ name, payload }) => ({ name, request: payload }));
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
   globalThis.window = dom.window;

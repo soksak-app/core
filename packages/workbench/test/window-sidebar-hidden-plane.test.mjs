@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 // A plane that the page adopts while it is hidden has no size yet, so its window sidebars wait for the size of the shown plane: the
 // adoption refuses no sidebar, and the shown plane places them (docs/spec/external-sidebars.md#fixed-placement-and-persistence).
 test("a plane adopted while hidden places its window sidebars once it is shown", { timeout: 5000 }, async (t) => {
-  const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
+  const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;

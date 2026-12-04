@@ -202,6 +202,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.Free, address)
 	}
 	{
+		address, err := purego.Dlsym(library, "hostBundleOriginalPath")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API hostBundleOriginalPath: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API hostBundleOriginalPath: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.HostBundleOriginalPath, address)
+	}
+	{
 		address, err := purego.Dlsym(library, "hostProcessFootprint")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API hostProcessFootprint: %w", err)

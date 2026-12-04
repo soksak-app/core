@@ -6,7 +6,9 @@
 //   mygo: packages/workbench-mygo/src/components*.go
 // Every other web workbench module that creates an element (element, createElement, innerHTML, insertAdjacentHTML) is a finding.
 // Every other web workbench module writes an element style only as its allowance names (docs/spec/settings.md#style-writes).
-// Every other mygo draw source that calls a ui drawing primitive is a finding, so a page lays out its objects only through components.
+// The body of packages/workbench/index.html holds scripts only; any other element of it is a finding.
+// Every other mygo draw source that calls a ui drawing primitive or takes a Painter is a finding, so a page lays out its objects only
+// through components.
 // A file that is absent is not a finding.
 //
 // Every finding names its file and line. A finding is not an exemption: the check fails until the site is drawn by a component.
@@ -16,6 +18,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "acorn";
+import { parse as parseHtml } from "parse5";
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const WEB_DIR = "packages/workbench";
@@ -33,6 +36,9 @@ const WEB_PRIMITIVE = /(?<![.\w])element\(|\bcreateElement\(|\.innerHTML\s*=|\.i
 // host visible content (a tab strip, a native view). ButtonBase and Spacer are left out on purpose: a button with no look and an
 // empty space draw nothing visible, and Binder.Press and Binder.PressOn build the ButtonBase of an element that a component styles.
 const MYGO_PRIMITIVE = /\bui\.(Text|Row|Box|Column|Grid|Icon|Scroll|ScrollHorizontal|NativeView|TextInputBase|SwitchBase|SliderBase|SelectBase)\(/;
+// A function or a callback that takes a Painter paints a visible object on the canvas of an element, so a Painter parameter outside a
+// component file is a page draw as a ui primitive is.
+const MYGO_PAINTER = /\*ui\.Painter\b/;
 
 // A style write draws a look, a size or a position. A module outside the component set writes only what its allowance names
 // (docs/spec/settings.md#style-writes): the layout modules write the geometry of the stored tree, the theme modules copy the declared
@@ -116,8 +122,24 @@ export function auditMygoFile(file, text) {
     if (isComment(line)) return;
     const primitive = MYGO_PRIMITIVE.exec(line);
     if (primitive) findings.push({ file, line: index + 1, where, what: `${primitive[0]} draws an element in ${where} outside a component of the component set` });
+    const painter = MYGO_PAINTER.exec(line);
+    if (painter) findings.push({ file, line: index + 1, where, what: `${painter[0]} paints in ${where} outside a component of the component set` });
   });
   return findings;
+}
+
+/**
+ * The findings of the workbench page: every element of its body other than a script. The page holds no markup of its own; a component of
+ * components-shell.js creates the shell, so each visible object of the page is an instance of a component.
+ */
+export function auditPageMarkup(file, text) {
+  const html = parseHtml(text, { sourceCodeLocationInfo: true }).childNodes.find((node) => node.nodeName === "html");
+  const body = html?.childNodes.find((node) => node.nodeName === "body");
+  if (!body) throw new Error(`${file} has no body`);
+  return body.childNodes.filter((node) => node.tagName !== undefined && node.tagName !== "script").map((node) => ({
+    file, line: node.sourceCodeLocation.startLine, where: "body",
+    what: `<${node.tagName}> is markup of the page outside a component of the component set`,
+  }));
 }
 
 /** The web workbench modules that the check reads: every .js of the workbench except the component modules. */
@@ -260,7 +282,8 @@ export function auditRepository(root = ROOT) {
   const webModuleTexts = readdirSync(join(root, WEB_DIR)).filter((name) => name.endsWith(".js")).map((name) => ({ file: `${WEB_DIR}/${name}`, text: readFileSync(join(root, WEB_DIR, name), "utf8") }));
   const duplicateFindings = auditDuplicateComponents(webModuleTexts);
   const factoryFindings = auditGenericFactories(readdirSync(join(root, WEB_DIR)).filter((name) => name.endsWith(".js")).map((name) => ({ file: `${WEB_DIR}/${name}`, text: readFileSync(join(root, WEB_DIR, name), "utf8") })));
-  return { findings: [...webFindings, ...mygoFindings, ...factoryFindings, ...duplicateFindings] };
+  const pageFindings = auditPageMarkup(`${WEB_DIR}/index.html`, readFileSync(join(root, WEB_DIR, "index.html"), "utf8"));
+  return { findings: [...webFindings, ...mygoFindings, ...factoryFindings, ...duplicateFindings, ...pageFindings] };
 }
 
 function main() {

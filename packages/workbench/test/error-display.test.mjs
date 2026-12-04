@@ -51,7 +51,7 @@ test("only the error display path marks an element as an error", () => {
   assert.deepEqual(offending, [], "these lines mark an error without the error display path");
 });
 
-test("the toast stack floats under the bell at the right of the window and of a dialog", () => {
+test("the toast stack floats above the status bar at the bottom right of the window and of a dialog, newest lowest (F1788)", () => {
   const dom = new JSDOM("<head></head>");
   try {
     const sheet = dom.window.document.createElement("style");
@@ -60,9 +60,18 @@ test("the toast stack floats under the bell at the right of the window and of a 
     const style = (selector) => [...sheet.sheet.cssRules].find((rule) => rule.selectorText === selector)?.style;
     const holder = style("#toasts");
     assert.equal(holder.position, "fixed");
-    // The stack keeps the distance of toast-top from the drawn title bar row, which grows with the frame text factor.
-    assert.equal(holder.top, "calc(var(--chrome-row) + var(--toast-top) - var(--chrome-h))");
+    // The stack keeps toast-bottom from the top of the status bar, whose height is fixed, and grows upward: the first toast of the
+    // markup, the newest, is the lowest (docs/spec/notifications.md#toasts).
+    assert.equal(holder.top, "");
+    assert.equal(holder.bottom, "calc(var(--statusbar-h) + var(--toast-bottom))");
     assert.equal(holder.right, "var(--toast-right)");
+    assert.equal(holder.getPropertyValue("flex-direction"), "column-reverse");
+    // The line lies at the center right above the status bar, and its open list wraps above it.
+    const line = style('#toasts[data-style="line"]');
+    assert.equal(line.bottom, "calc(var(--statusbar-h) + var(--toast-line-bottom))");
+    assert.equal(line.getPropertyValue("flex-wrap"), "wrap-reverse");
+    // Each toast of the deck behind the front one rises by toast-deck-lift.
+    assert.equal(style('#toasts[data-style="deck"] .toast:not(:first-child)').getPropertyValue("margin-bottom"), "var(--toast-deck-lift)");
     assert.equal(holder.getPropertyValue("pointer-events"), "none");
     assert.equal(style('[data-native-modal="dialog"] > #toasts').position, "absolute");
     const card = style(".toast");

@@ -26,8 +26,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -80,8 +80,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -108,8 +108,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -121,8 +121,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -175,8 +175,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -188,8 +188,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -216,8 +216,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -229,8 +229,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -242,8 +242,8 @@
             {
               "id": "notice-3",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
               "source": {
                 "kind": "core"
               },
@@ -296,8 +296,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -309,8 +309,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -322,8 +322,8 @@
             {
               "id": "notice-3",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
               "source": {
                 "kind": "core"
               },
@@ -350,8 +350,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -363,8 +363,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -376,8 +376,8 @@
             {
               "id": "notice-3",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
               "source": {
                 "kind": "core"
               },
@@ -389,8 +389,8 @@
             {
               "id": "notice-4",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -443,8 +443,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -456,8 +456,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -469,8 +469,8 @@
             {
               "id": "notice-3",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
               "source": {
                 "kind": "core"
               },
@@ -482,8 +482,8 @@
             {
               "id": "notice-4",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -510,8 +510,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -523,8 +523,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -536,8 +536,8 @@
             {
               "id": "notice-3",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
               "source": {
                 "kind": "core"
               },
@@ -549,8 +549,8 @@
             {
               "id": "notice-4",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -562,8 +562,8 @@
             {
               "id": "notice-5",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
-              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"label\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
               "source": {
                 "kind": "core"
               },
@@ -616,8 +616,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -629,8 +629,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -642,8 +642,8 @@
             {
               "id": "notice-3",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
               "source": {
                 "kind": "core"
               },
@@ -655,8 +655,8 @@
             {
               "id": "notice-4",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -668,8 +668,8 @@
             {
               "id": "notice-5",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
-              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"label\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
               "source": {
                 "kind": "core"
               },
@@ -696,8 +696,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -709,8 +709,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -722,8 +722,8 @@
             {
               "id": "notice-3",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
               "source": {
                 "kind": "core"
               },
@@ -735,8 +735,8 @@
             {
               "id": "notice-4",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -748,8 +748,8 @@
             {
               "id": "notice-5",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
-              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"label\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
               "source": {
                 "kind": "core"
               },
@@ -761,8 +761,8 @@
             {
               "id": "notice-6",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
               "source": {
                 "kind": "core"
               },
@@ -815,8 +815,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -828,8 +828,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -841,8 +841,8 @@
             {
               "id": "notice-3",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
               "source": {
                 "kind": "core"
               },
@@ -854,8 +854,8 @@
             {
               "id": "notice-4",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -867,8 +867,8 @@
             {
               "id": "notice-5",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
-              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"label\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
               "source": {
                 "kind": "core"
               },
@@ -880,8 +880,8 @@
             {
               "id": "notice-6",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
               "source": {
                 "kind": "core"
               },
@@ -908,8 +908,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -921,8 +921,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -934,8 +934,8 @@
             {
               "id": "notice-3",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
               "source": {
                 "kind": "core"
               },
@@ -947,8 +947,8 @@
             {
               "id": "notice-4",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -960,8 +960,8 @@
             {
               "id": "notice-5",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
-              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"label\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
               "source": {
                 "kind": "core"
               },
@@ -973,8 +973,8 @@
             {
               "id": "notice-6",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
               "source": {
                 "kind": "core"
               },
@@ -986,8 +986,8 @@
             {
               "id": "notice-7",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"ok\",\"note\":\"메모\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"ok\",\"note\":\"메모\"}]",
               "source": {
                 "kind": "core"
               },
@@ -1040,8 +1040,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -1053,8 +1053,8 @@
             {
               "id": "notice-2",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
-              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
               "source": {
                 "kind": "core"
               },
@@ -1066,8 +1066,8 @@
             {
               "id": "notice-3",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
               "source": {
                 "kind": "core"
               },
@@ -1079,8 +1079,8 @@
             {
               "id": "notice-4",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
@@ -1092,8 +1092,8 @@
             {
               "id": "notice-5",
               "kind": "error",
-              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
-              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "title": "plugin probe status probe.badges",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"label\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
               "source": {
                 "kind": "core"
               },
@@ -1105,8 +1105,8 @@
             {
               "id": "notice-6",
               "kind": "error",
-              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
-              "text": "\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
               "source": {
                 "kind": "core"
               },
@@ -1118,8 +1118,8 @@
             {
               "id": "notice-7",
               "kind": "error",
-              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
-              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"ok\",\"note\":\"메모\"}]",
+              "title": "plugin probe status probe.rows",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"ok\",\"note\":\"메모\"}]",
               "source": {
                 "kind": "core"
               },

@@ -447,7 +447,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 데이터 컴포넌트의 `commands`가 없거나, 비어 있거나, 명령 이름이 아닌 이름을 나열하는 경우;
 - Segmented나 Select에 `values`가 없거나, Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 2개 미만이거나, 값이 모두 서로 다른 비어 있지 않은 문자열이거나 모두 서로 다른 유한한 수가 아니거나, `default`가 값 중 하나가 아닌 경우;
 - Toggle의 `default`가 불리언이 아닌 경우; Order의 `default`가 네 방향을 각각 한 번씩 담지 않는 경우; Order의 `rowControls`가 `"toggle"`과 `{"select": "sidebar-sets", "prefix"}` 항목의 목록이 아니거나(prefix는 글이어야 한다), `note`가 `focus`가 아닌 경우, `shortcuts`가 불리언이 아니거나 플러그인이 선언한 경우; Theme의 `default`가 테마 이름이 아닌 경우;
-- Number 또는 Slider의 `min` 또는 `max`가 정수가 아니거나, `min`이 `max`보다 작지 않거나, `default`가 `min`부터 `max`까지의 정수가 아닌 경우. Slider는 정수 `step`과 `unit`도 필요하다;
+- Number 또는 Slider의 `min` 또는 `max`가 정수가 아니거나, `min`이 `max`보다 작지 않거나, `default`가 `min`부터 `max`까지의 정수가 아닌 경우. Slider는 정수 `step`과 비지 않은 `unit`도 필요하다;
 - Text의 `kind`가 `text` 또는 `address`가 아닌 경우. `text`인 Text에 1 이상의 정수 `maxLength`가 없거나, `default`가 `maxLength`자 이하의 비어 있지 않은 문자열이 아닌 경우. `address`인 Text에 `maxLength`가 있거나, `default`가 비어 있거나 2048자 이하의 `http` 또는 `https` 주소가 아닌 경우.
 
 플러그인의 선언된 키는 모든 페이지의 모든 섹션의 모든 항목의 `key`이다. `source`를 가진 항목은 키를 선언하지 않는다. `plugin.json`의 background 항목은 `settings` 맵에서 선언된 키를 가리킨다. 선언되지 않은 이름은 `plugin <id> background: setting <name> is not declared by the plugin` 오류로 거부된다. 두 항목이 같은 키를 선언하면 `plugin <id>: setting <key> is declared twice` 오류로 거부된다. 선언되지 않은 키의 environment 값은 `plugin <id>: environment setting <name> is not declared by the plugin` 오류로 거부되며, 정렬된 순서의 첫 이름을 보고한다. 키가 있는 항목은 각각 하나의 설정으로 내려가며, 설정 저장소, unit의 키, environment의 기본값이 그 한 번의 내림에서 읽는다. 플러그인 페이지의 `Search` 항목은 `placeholder`를 가진 검색칸을 그리고, 글자가 바뀔 때마다 `command`를 `query`로 실행한다. 글자는 설정 탭의 draft이며 plugin id, page id, 페이지 안의 항목 위치를 키로 메모리에만 둔다. 파일에 쓰지 않는다. 설정 탭이 아직 그리지 않는 컴포넌트를 가진 플러그인 페이지는 mygo 호스트가 거부한다. 그 플러그인만 적재되지 않고 다른 플러그인은 시작하며, `settings: plugin <id> page <page> item <n>: component <name> is not drawn on mygo` 오류를 보인다. `<n>`은 페이지 항목 중 위치다.
@@ -460,7 +460,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 디자인이 `UI.button`으로 그리는 탭의 모든 버튼은 component set의 Button이다. 폴더 선택, setup 동작, plugin과 계정 동작, 규칙 맞추기, 설치됨과 찾아보기의 동작이 그렇다. 메뉴 항목, catalog 항목의 이름, chip은 다른 객체이고 Button이 아니다.
 
-객체 하나는 component 하나를 가진다. component set의 두 module이 같은 이름의 함수를 export하지 않고, 그러면 `make check-components`가 실패한다. `settings-controls.js`는 `settings-components.js`의 component를 조합하고(행, choice, text field, 되돌리기 control, scope 표시) 자기 Button, Badge, Chip, Toggle, Slider를 그리지 않는다. project override의 적용 chip은 `appliedChip`, catalog 항목의 이름은 `entryName`이다.
+객체 하나는 component 하나를 가진다. component set의 두 module이 같은 이름의 함수를 export하지 않고, 그러면 `make check-components`가 실패한다. `settings-controls.js`는 `settings-components.js`의 component를 조합하고(행, choice, 되돌리기 control, scope 표시) 자기 Button, Badge, Chip, Toggle, Slider를 그리지 않는다. project override의 적용 chip은 `appliedChip`, catalog 항목의 이름은 `entryName`이다. tab의 한 줄 field는 모두 Text의 field인 `textInput`이다. page가 error를 계산하는 새 계정의 식별자 field는 자기 command로 이것을 조합한다.
 
 설정 탭은 각 항목을 그 선언이 이름 붙인 컴포넌트로 그린다. 컴포넌트 집합은 고정이다. 각 컴포넌트는 아래 속성과 한계를 가지며, 모든 명령은 공유 binder를 거친다([노출](exposure.ko.md)). 코어 페이지, 플러그인 머리, 카탈로그 머리에 있는 탭의 모든 스위치는 Toggle 컴포넌트다. role이 `switch`이고 `aria-checked`가 상태를 가진 버튼이며, accent로 그린다.
 
@@ -571,7 +571,7 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 
 ### 스타일 쓰기
 
-컴포넌트 세트 밖의 workbench 모듈은 아래 허용 범위에 있는 element 스타일만 쓴다. 외관(색, 배경, 테두리, 윤곽선, 둥근 모서리, 그림자, 글꼴, 불투명도, 애니메이션, 전환, 필터)은 세트의 컴포넌트만 그리며, 다른 모듈은 쓰지 않는다. `make check-components`(`scripts/check-components.mjs`)는 해당 모듈의 허용 범위에 없는 스타일 쓰기마다 파일과 줄을 보고하며, 쓰기를 컴포넌트로 옮길 때까지 실패한다. 스타일 읽기는 쓰기가 아니므로 보고하지 않는다. 컴포넌트 세트는 web의 `components*.js`, `settings-controls.js`, `settings-components.js`이고 mygo의 `components*.go` 파일이며, 허용 범위 없이 스타일을 쓴다.
+컴포넌트 세트 밖의 workbench 모듈은 아래 허용 범위에 있는 element 스타일만 쓴다. 외관(색, 배경, 테두리, 윤곽선, 둥근 모서리, 그림자, 글꼴, 불투명도, 애니메이션, 전환, 필터)은 세트의 컴포넌트만 그리며, 다른 모듈은 쓰지 않는다. `make check-components`(`scripts/check-components.mjs`)는 해당 모듈의 허용 범위에 없는 스타일 쓰기마다 파일과 줄을 보고하며, 쓰기를 컴포넌트로 옮길 때까지 실패한다. 스타일 읽기는 쓰기가 아니므로 보고하지 않는다. 컴포넌트 세트는 web의 `components*.js`, `settings-controls.js`, `settings-components.js`이고 mygo의 `components*.go` 파일이며, 허용 범위 없이 스타일을 쓴다. workbench page `index.html`의 body는 script만 가진다. `components-shell.js`의 `shell`이 page의 shell을 만들고, `shell-mount.js`가 page의 첫 import로 그것을 mount하며, `make check-components`는 body의 다른 element를 모두 보고한다. Painter를 받는 mygo function이나 callback은 칠하므로 component file에 있다.
 
 - 배치 모듈 `plane.js`, `compositor.js`, `dialog-seat.js`, `device-grid.js`, `sidebar-sections.js`는 저장된 트리에서 실행 중에 계산하는 배치의 기하를 쓴다. 카드, plane, drop 사각형, picker, seat의 `left`, `top`, `width`, `height`, `zIndex`, `transform`과 배치 토큰 `--plane*`, `--p*`, `--section-height`이다. `compositor.js`는 application background 요소의 `clip-path`도 쓰며, 이는 native surface의 사각형을 구멍으로 가지는 paint clip이다. 디자인 값은 쓰지 않는다. 레이아웃에서 계산한 위치는 디자인의 객체가 아니므로 "보이는 객체는 모두 컴포넌트다"라는 규칙이 적용되지 않으며, 외관(색, 테두리, 그려진 상자의 크기)은 디자인의 객체이므로 컴포넌트에 속한다.
 - 테마 모듈 `settings.js`, `chrome-metrics.js`, `frame-text.js`는 `workbench.json`이 선언한 값을 문서 루트에 옮긴다. 테마와 지표의 토큰, `colorScheme`이다.

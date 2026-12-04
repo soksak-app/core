@@ -98,6 +98,9 @@ func (implementation) WindowColorSpace(platform.Window) (string, error) {
 func (implementation) ProcessFootprint(int) (platform.ProcessFootprint, error) {
 	return platform.ProcessFootprint{}, unsupported("process footprint")
 }
+func (implementation) BundleOriginalPath(string) (string, error) {
+	return "", unsupported("bundle original path")
+}
 func (implementation) ProcessorTime() (time.Duration, error) {
 	return 0, unsupported("processor time")
 }

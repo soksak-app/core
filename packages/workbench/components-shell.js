@@ -12,6 +12,103 @@ function element(tag, className = "", text = null, doc = document) {
   return el;
 }
 
+const SVG = "http://www.w3.org/2000/svg";
+
+/** Creates an element with its id, its class and its attributes. */
+function part(tag, id, className, attributes = {}, doc = document) {
+  const el = element(tag, className, null, doc);
+  if (id) el.id = id;
+  for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+  return el;
+}
+
+/** The application background, which compositor.js cuts the rectangles of the native surfaces out of. */
+export function appBackground(doc = document) {
+  return part("div", null, "app-background", { "aria-hidden": "true" }, doc);
+}
+
+/** The project home, which home.js fills with the launcher. */
+export function projectHome(doc = document) {
+  return part("section", "home", "", { "aria-label": "프로젝트 홈" }, doc);
+}
+
+/**
+ * The window chrome: the brand, the project tabs and the frequently used switches. Depending on the settings, the project tabs stand here or
+ * go to the vertical rail on the left. The drag area covers all the empty space of the bar and the buttons and tabs stand above it: if the
+ * bar itself were marked, its children would inherit the mark and the window would move under a pressed button. The colour of the icon
+ * tile of the logo is fixed, and its letters follow the .brand colour of app.css by mode.
+ */
+export function chromeBar(doc = document) {
+  const bar = part("header", null, "chrome-bar", { "data-expose": "core.chrome.bar" }, doc);
+  const brand = part("div", null, "brand", { "data-expose": "core.chrome.projects", role: "img", "aria-label": "soksak" }, doc);
+  const logo = doc.createElementNS(SVG, "svg");
+  logo.setAttribute("class", "brand__logo");
+  logo.setAttribute("aria-hidden", "true");
+  brand.append(logo);
+  const settingsChip = part("div", "settingsChip", "settings-chip", {}, doc);
+  settingsChip.hidden = true;
+  bar.append(part("div", "winDrag", "chrome-bar__drag", {}, doc), brand, part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip,
+    part("div", "chromeActs", "chrome-bar__acts", {}, doc));
+  return bar;
+}
+
+/** The plane: the rail of the card outline, the drop preview, the picker and the focus mark, over which plane.js places the cards. */
+export function plane(doc = document) {
+  const el = part("div", "plane", "plane", {}, doc);
+  const rail = doc.createElementNS(SVG, "svg");
+  rail.setAttribute("class", "rail");
+  rail.id = "rail";
+  const path = doc.createElementNS(SVG, "path");
+  path.id = "railPath";
+  rail.append(path);
+  const drop = part("div", "drop", "drop", { "data-expose": "core.drop" }, doc);
+  drop.hidden = true;
+  const picker = part("div", "picker", "picker", { "data-native-modal": "menu" }, doc);
+  picker.hidden = true;
+  const mark = part("div", "focusMark", "focus-mark", {}, doc);
+  mark.hidden = true;
+  el.append(rail, drop, picker, mark);
+  return el;
+}
+
+/**
+ * The work area: the settings tab, mounted while the tab is in front, and the work screen with the hint of a closed settings tab, the space
+ * tabs (the planes of one project), the stage with the plane, and the project tabs at the bottom (settings projectTabs = bottom). When the
+ * project tabs stand on the left, the rail of the projects is created at its first place, so it starts above the space tabs.
+ */
+export function workArea(doc = document) {
+  const area = part("div", "workarea", "workarea", {}, doc);
+  const settingsTab = part("section", "settingsTab", "settings-tab", { "aria-label": "설정" }, doc);
+  settingsTab.hidden = true;
+  const work = part("div", "work", "work", {}, doc);
+  const hint = part("div", "closedHint", "closed-hint", {}, doc);
+  hint.hidden = true;
+  const stage = part("main", null, "stage", {}, doc);
+  stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
+  const bottom = part("div", "projectRow", "tabs tabs--project tabs--bottom", {}, doc);
+  bottom.hidden = true;
+  work.append(hint, part("div", "spaceBar", "tabs tabs--space", {}, doc), stage, bottom);
+  area.append(settingsTab, work);
+  return area;
+}
+
+/** The status bar of the window (the project, the cards, the theme and the mode) and the status of the home. Each is a child of the body
+ * after the work area, so it stays visible while the settings tab is in front. */
+export function statusBars(doc = document) {
+  const bar = part("div", "statusBar", "", {}, doc);
+  bar.hidden = true;
+  const home = part("div", "homeStatus", "", {}, doc);
+  home.hidden = true;
+  return [bar, home];
+}
+
+/** The shell of the workbench page in its order: the background, the project home, the chrome bar, the work area and the status bars. */
+export function shell(doc = document) {
+  const fragment = doc.createDocumentFragment();
+  fragment.append(appBackground(doc), projectHome(doc), chromeBar(doc), workArea(doc), ...statusBars(doc));
+  return fragment;
+}
+
 /** Draws the brand logo, the one declaration of both workbenches, in the logo element of the chrome bar. */
 export function drawBrandLogo(logo) {
   logo.setAttribute("viewBox", CHROME["brand-logo-box"]);

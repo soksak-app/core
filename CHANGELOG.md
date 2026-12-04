@@ -48,6 +48,19 @@
 - F1798-58: On Linux the shared native library stores each clipboard that it wrote through the clipboard manager before the process ends, so the text stays after the application ends; without a clipboard manager the application log records that the text ends with the process.
 - F1798-59: On Linux the window facts give the position of a web view and a native surface relative to the top-level window, also when their container lies in a foreign top-level window, and fail with the reason when the position cannot be read; before, a failed translation gave (0, 0).
 - F1798-60: On Linux the screens, the window frame, the pointer and the window move use coordinates with the origin at the top left of the primary display.
+- F1814: The quit stop of both hosts ends after each start that began before it.
+- F1782: The stop of the exit of both hosts returns after each start that began before it, so no process of such a start outlives the stop.
+- F1788: The toasts lie at the bottom of the window above the status bar, the newest lowest, and the line at the center, in both workbenches.
+- F1785: An error notice takes its title before the first `: ` of its line or at a word, and each refused installed plugin is a notice of its own with the origin `installed plugin <id>`, in both workbenches.
+- F1813: The start document mounts the shell after the start error handler, and the first-import test counts a bare import.
+- F1812: The footprint test reads one process before and after it touches 64 MiB, and compares the lifetime peak after the touch with the footprint before it.
+- F1811: Every visible object that the code pass of F1789 found outside the component set is drawn by a component, and the window batch passed on the three hosts.
+- F1811-3: The body of the web workbench page holds scripts only: `shell` of `components-shell.js` creates the background, the project home, the chrome bar, the work area with the plane, its rail, drop preview, picker and focus mark, and the status bars, and `make check-components` reports any other element of the body.
+- F1811-2: `make check-components` reports a Painter outside a mygo component file, and components draw the rail with the focus mark, the boundary lines, the divider grips, the surface spinner, the sidebar grip dots and the focus ring of a plain control.
+- F1811-1: The identifier field of a new account is the field of the Text component, and the home search field takes its look from app.css alone, as the native workbench draws it.
+- F1810: Core 0.0.67 is released.
+- F1810-1: Declare version 0.0.67.
+- F1809: A sample of the main thread names the caller that only the link register holds, in a leaf, a prologue or an epilogue.
 
 ## 2026-12-03
 - F1798-20-9: On Linux the shared native library places surface hosts with their window and DOM overlays, their keyboard and shapes in a `GtkOverlay` around the main web view, routes the injected pointer and the hit test of a window as GDK routes the pointer of a person, and the Rust and Go host libraries bind these operations. The shared Rust module gives a shape frame in page coordinates and the macOS module converts it; a shape or a surface host that a library does not create is an error in both languages. The Linux window test of the GPUI framework adapter finds the main web view inside its composition.
@@ -88,6 +101,20 @@
 - F1798-18: The launch activation tests of the GPUI and the Tauri adapter read the platform code where the adapter trait holds it.
 - F1798-16: The macOS minimum check of the make commands judges only builds for macOS, and the application builds of `make check-linux-build` name `GOOS=linux`.
 - F1798-15: The comment language check reads no design document of `docs/design/`.
+- F1808: An image region takes back the responder of the press passthrough at once when its focus call arrives during the press.
+- F1806: Core 0.0.66 is released.
+- F1807: The activation test moves the key window before the completion of the activity state wait runs.
+- F1806-1: Declare version 0.0.66.
+- F1805: Enter on the project home of the native workbench opens the selected project.
+- F1802: Core 0.0.65 is released.
+- F1804: The native repeat target takes a variant of the suite with its arguments, such as `image_region_test,--activation`.
+- F1803: The bundle location call of the application update sends no Objective-C message on the calling thread.
+- F1802-1: Declare version 0.0.65.
+- F1801: The application update replaces the bundle that the person keeps when macOS runs the application from a copy of App Translocation, instead of refusing the update.
+- F1791: Core 0.0.64 is released.
+- F1800: The registry fixtures of the mygo workbench tests name plugin dependencies by package.
+- F1799: `sok plugin install`, `enable` and `update` no longer refuse a plugin whose required category no enabled plugin serves; the workbench does not load such a plugin until a plugin of the category is enabled.
+- F1793: The plugin API refuses a Slider whose unit is empty, as the Go and Rust readers of sok do, and the shared manifest cases hold the empty unit and the schema keyword `secret`.
 - F1791-1: Declare version 0.0.64.
 - F1790: The plugin status names each dependency by its plugin id, so the button that installs a missing dependency installs it.
 - F1787-2: Core 0.0.63 is released.

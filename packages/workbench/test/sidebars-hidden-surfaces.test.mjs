@@ -5,12 +5,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-hidden-bars";
 const setId = "fixture-hidden-bars-set";
 
 test("core.sidebars reports no sidebar while the window hides its surfaces", { timeout: 5000 }, async () => {
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;

@@ -98,7 +98,7 @@ func registryOf(versions map[string][]string) map[string]any {
 			items = append(items, map[string]any{"version": version, "engines": map[string]string{"soksak": "^1.0.0"},
 				"sidecars": map[string]string{"hello": "^2.0.0"}})
 		}
-		plugins = append(plugins, map[string]any{"id": id, "name": "Name of " + id, "description": "About " + id, "versions": items,
+		plugins = append(plugins, map[string]any{"id": id, "package": "@acme/plugin-" + id, "name": "Name of " + id, "description": "About " + id, "versions": items,
 			"maker": "soksak", "categories": []string{}, "updated": "2026-11-01"})
 	}
 	return map[string]any{"format": 3, "plugins": plugins, "sidecars": []any{}, "packs": []any{map[string]any{"name": "starter", "plugins": []string{"alpha"}}},
@@ -531,5 +531,32 @@ func TestPluginRowsRefuseAnUpdateDateThatIsNotADay(t *testing.T) {
 	_, err := workbench.PluginRows(nil, state, nil)
 	if want := `registry entry new has the update date "2026-13-45", which is not YYYY-MM-DD`; err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("the rows of a malformed update date returned %v, want an error containing %q", err, want)
+	}
+}
+
+// Each refused installed plugin is a notice of its own, titled with the plugin and its version, and its reason is the text
+// (docs/spec/installation.md#serving-installed-plugins, F1785).
+func TestEachRefusedInstalledPluginIsANoticeOfItsOwn(t *testing.T) {
+	record := func() map[string]any {
+		return map[string]any{"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}
+	}
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"beta": {"1.0.0"}, "gamma": {"1.0.0"}}),
+		plugins: map[string]map[string]any{"beta": record(), "gamma": record()}}
+	plugins.core = "1.0.0"
+	stored := &storedHost{plugins: plugins, installed: `{"plugins":[
+		{"id":"beta","package":"@scope/plugin-beta","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"beta","name":"베타","description":"beta","contributes":{}}},
+		{"id":"gamma","package":"@scope/plugin-gamma","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"gamma","name":"감마","description":"gamma","contributes":{}}}]}`}
+	f := startedShell(t, stored)
+	f.pending.drain(t)
+	f.tester.Frame()
+	f.pending.drain(t)
+	titles := []string{}
+	for _, toast := range f.toasts() {
+		titles = append(titles, toast.Title)
+	}
+	slices.Sort(titles)
+	want := []string{"installed plugin beta 1.0.0 (@scope/plugin-beta)", "installed plugin gamma 1.0.0 (@scope/plugin-gamma)"}
+	if !slices.Equal(titles, want) {
+		t.Fatalf("the error notices are titled %q, want %q", titles, want)
 	}
 }

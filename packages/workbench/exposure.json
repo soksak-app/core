@@ -4939,7 +4939,7 @@
       },
       {
         "name": "core.toasts.list",
-        "description": "Shows (open true) or hides (open false) the other toasts of the line form as a column under the line; Escape and a second press on the count also hide it.",
+        "description": "Shows (open true) or hides (open false) the other toasts of the line form as a column above the line; Escape and a second press on the count also hide it.",
         "params": {
           "type": "object",
           "properties": { "open": { "type": "boolean" } },

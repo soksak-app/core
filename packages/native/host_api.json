@@ -19,6 +19,7 @@
     "documentSetViewMessage",
     "documentSetViewResponsiveness",
     "free",
+    "hostBundleOriginalPath",
     "hostProcessFootprint",
     "imageCreate",
     "injectPointer",

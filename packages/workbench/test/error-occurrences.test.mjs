@@ -7,6 +7,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { installExposure } from "../exposure.js";
 import { createErrorDisplay } from "../shown-errors.js";
+import { showInstallErrors } from "../environment.js";
 import { beginSettings, onSettingsChange } from "../settings.js";
 import { createPageNotices } from "../tab-reports.js";
 import { createPageClock } from "./runtime/page-clock.js";
@@ -182,4 +183,35 @@ test("an error text longer than the title shows its first 120 characters as the 
   assert.equal(toast.title, `${"a".repeat(100)}${"b".repeat(20)}`, "the title is the first 120 characters of the text");
   assert.equal(display.store.notice(toast.id).text, "b".repeat(20), "the text is the rest of the line");
   assert.deepEqual(display.records(), [`workbench: ${long}`], "the application log keeps the text as it was reported");
+});
+
+test("an error line shows the text before its first colon as the title and its reason as the text (F1785)", (t) => {
+  const display = fixture(t);
+  const line = "installed plugin alpha 0.0.5 (@fixture/alpha): plugin alpha: settingsView is removed; a plugin declares its settings";
+  display.show(line, "", "layout");
+  const [toast] = display.store.toasts();
+  assert.equal(toast.title, "installed plugin alpha 0.0.5 (@fixture/alpha)", "the title is the place of the error");
+  assert.equal(display.store.notice(toast.id).text, "plugin alpha: settingsView is removed; a plugin declares its settings", "the text is the reason");
+  assert.deepEqual(display.records(), [`workbench: ${line}`], "the application log keeps the line as it was reported");
+});
+
+test("an error line with no colon in its first 120 characters ends its title at a word and keeps the rest as the text (F1785)", (t) => {
+  const display = fixture(t);
+  const words = Array.from({ length: 30 }, (_, index) => `word${index}`).join(" ");
+  display.show(words, "", "layout");
+  const [toast] = display.store.toasts();
+  assert.ok(toast.title.length <= 120 && words.startsWith(`${toast.title} `), `the title ${JSON.stringify(toast.title)} does not end at a word`);
+  assert.equal(`${toast.title} ${display.store.notice(toast.id).text}`, words, "the title and the text hold the whole line");
+});
+
+test("each refused installed plugin is a notice of its own whose origin is that plugin, titled with the plugin and its version (F1785)", (t) => {
+  const display = fixture(t);
+  const errors = ["alpha", "beta"].map((id) => ({ plugin: id, text: `installed plugin ${id} 0.0.5 (@fixture/${id}): plugin ${id}: maker is required` }));
+  showInstallErrors([...errors, { plugin: null, text: "installed plugins: plugins/installed.json: format must be 3" }], display.show);
+  const shown = display.store.toasts().map((toast) => ({ title: toast.title, text: display.store.notice(toast.id).text, origin: display.store.notice(toast.id).origin }));
+  assert.deepEqual(shown.toSorted((a, b) => a.title.localeCompare(b.title)), [
+    { title: "installed plugin alpha 0.0.5 (@fixture/alpha)", text: "plugin alpha: maker is required", origin: "installed plugin alpha" },
+    { title: "installed plugin beta 0.0.5 (@fixture/beta)", text: "plugin beta: maker is required", origin: "installed plugin beta" },
+    { title: "installed plugins", text: "plugins/installed.json: format must be 3", origin: null },
+  ]);
 });

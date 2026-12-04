@@ -46,6 +46,9 @@ func Functions() abi.NativeFunctions {
 		DocumentSetViewMessage:        func(a0 unsafe.Pointer, a1 uintptr) { C.documentSetViewMessage(a0, C.uintptr_t(a1)) },
 		DocumentSetViewResponsiveness: func(a0 unsafe.Pointer, a1 uintptr) { C.documentSetViewResponsiveness(a0, C.uintptr_t(a1)) },
 		Free:                          func(a0 unsafe.Pointer) { C.free(a0) },
+		HostBundleOriginalPath: func(a0 *byte, a1 **byte) *byte {
+			return (*byte)(unsafe.Pointer(C.hostBundleOriginalPath((*C.char)(unsafe.Pointer(a0)), (**C.char)(unsafe.Pointer(a1)))))
+		},
 		HostProcessFootprint: func(a0 int32, a1 *uint64, a2 *int32, a3 *uint32, a4 *uint32, a5 *int32, a6 *int64) int32 {
 			return int32(C.hostProcessFootprint(C.int(a0), (*C.uint64_t)(unsafe.Pointer(a1)), (*C.int)(unsafe.Pointer(a2)), (*C.uint32_t)(unsafe.Pointer(a3)), (*C.uint32_t)(unsafe.Pointer(a4)), (*C.int)(unsafe.Pointer(a5)), (*C.int64_t)(unsafe.Pointer(a6))))
 		},

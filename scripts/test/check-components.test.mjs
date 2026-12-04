@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 
-import { auditDuplicateComponents, auditGenericFactories, auditMygoFile, auditRepository, auditWebModule, mygoSources, webModules } from "../check-components.mjs";
+import { auditDuplicateComponents, auditGenericFactories, auditMygoFile, auditPageMarkup, auditRepository, auditWebModule, mygoSources, webModules } from "../check-components.mjs";
 
 test("a web module function that creates an element is a finding at its line, named by its declaration", () => {
   const text = ["export function row() {", "  return element(\"div\", \"row\");", "}", "", "function page() {", "  // element(\"p\") in a comment", "  return element(\"p\");", "}"].join("\n");
@@ -93,6 +93,26 @@ test("a mygo ScrollHorizontal or NativeView in a draw source is a finding, and a
     [2, "ui.ScrollHorizontal("],
     [3, "ui.NativeView("],
   ]);
+});
+
+test("a mygo function or callback that takes a Painter paints in a draw source and is a finding, and in a component file is not", () => {
+  const text = ["func (s *Shell) drawRail(p *ui.Painter, stage ui.Rect) {", "\tp.Fill(stage, s.palette.Rail, 0)", "}",
+    "func (s *Shell) page(c *ui.Context) {", "\tbox.Draw(func(p *ui.Painter, r ui.Rect) { p.Fill(r, s.palette.Rail, 0) })", "}"].join("\n");
+  assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/shell_statuses.go", text).map(({ line, what }) => [line, what.split(" ")[0]]), [
+    [1, "*ui.Painter"],
+    [5, "*ui.Painter"],
+  ]);
+  assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/components_plane.go", text), []);
+});
+
+test("an element of the body of the workbench page other than a script is a finding at its line, and a script is not", () => {
+  const text = ["<!doctype html><html><head><title>t</title></head>", "<body data-screen=\"home\">", "<!-- a comment -->",
+    "<div class=\"app-background\"></div>", "<header class=\"chrome-bar\"><div id=\"winDrag\"></div></header>", "<script src=\"./host.js\"></script>", "</body></html>"].join("\n");
+  assert.deepEqual(auditPageMarkup("packages/workbench/index.html", text).map(({ line, what }) => [line, what.split(" ")[0]]), [
+    [4, "<div>"],
+    [5, "<header>"],
+  ]);
+  assert.deepEqual(auditPageMarkup("packages/workbench/index.html", "<!doctype html><html><body><script src=\"./host.js\"></script></body></html>"), []);
 });
 
 test("the web modules read every workbench module except the component modules, and the mygo sources except the test and component files", () => {

@@ -7,6 +7,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { recordsOf, shownRecord } from "./support/records.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-placeholder-params";
 const version = "0.0.1";
@@ -17,7 +18,7 @@ test("a stored tab whose params do not match its plugin is an error shown once, 
   // The host calls of the page are answered by the page-wire case (docs/spec/cases/page-wire/README.md). The case is selected before the modules of the page
   // are imported, because host.js reads the host when it is imported.
   const wire = selectPageWire("plane-placeholder-params");
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   // matchMedia, which JSDOM does not have. The view uses it only to subscribe to resolution changes, and this test does not change the resolution.
   dom.window.matchMedia = (query) => ({ media: query, matches: true,
@@ -86,8 +87,10 @@ test("a stored tab whose params do not match its plugin is an error shown once, 
     assert.deepEqual(badTab.params, mismatched, "the stored params of the placeholder tab were not kept");
     assert.equal(plane.currentGrid().card("main").data.activeId, badTab.id, "the placeholder tab is not the active tab");
     const where = `surface ${badTab.id} placeholder`;
-    const text = `${pluginId} ${version} 탭의 인자가 선언과 맞지 않습니다: params do not match ${pluginId} surface.params`;
-    assert.equal(toastsWith(text).length, 1, "the mismatched params did not show exactly one error toast");
+    // The title of the error is its text before the first ": ", and the application log keeps the whole text (docs/spec/notifications.md#notices).
+    const title = `${pluginId} ${version} 탭의 인자가 선언과 맞지 않습니다`;
+    const text = `${title}: params do not match ${pluginId} surface.params`;
+    assert.equal(toastsWith(title).length, 1, "the mismatched params did not show exactly one error toast");
     await flushEvents();
     assert.deepEqual(reports(), [`error workbench ${where}: ${text}`], "the mismatched params did not write their error to the application log");
 
@@ -95,7 +98,7 @@ test("a stored tab whose params do not match its plugin is an error shown once, 
     await plane.closeTabById(badTab.id);
     assert.notEqual(held, null, "closing the tab did not hold a layout draw");
     drawHeld();
-    assert.equal(toastsWith(text).length, 0, "closing the surface did not withdraw its error");
+    assert.equal(toastsWith(title).length, 0, "closing the surface did not withdraw its error");
     await flushEvents();
     assert.equal(reports().length, 1, "withdrawing the error wrote it again");
 

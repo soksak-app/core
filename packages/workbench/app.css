@@ -634,18 +634,22 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* The error color is used only on a data-error element that the error display path (shown-errors.js) attaches (AGENTS.md), and by the notice
    elements of the notification path: the bell, the toasts, the status line and the center (docs/spec/notifications.md#decisions). */
 [data-error] { color: var(--no); }
-/* Toasts lie under the bell at the right of the window, above the content, and keep the form of the setting toastStyle. */
-#toasts { position: fixed; top: calc(var(--chrome-row) + var(--toast-top) - var(--chrome-h)); right: var(--toast-right); z-index: 190; display: flex; flex-direction: column; align-items: flex-end;
+/* Toasts lie at the bottom of the window above the status bar, whose height is fixed, above the content, and keep the form of the setting
+   toastStyle. The markup lists the newest first, and the stack grows upward, so the newest is the lowest (docs/spec/notifications.md#toasts). */
+#toasts { position: fixed; bottom: calc(var(--statusbar-h) + var(--toast-bottom)); right: var(--toast-right); z-index: 190; display: flex; flex-direction: column-reverse; align-items: flex-end;
   gap: var(--toast-gap); width: var(--toast-width); max-width: calc(var(--fill) - var(--toast-right) - var(--toast-right)); pointer-events: none; }
-#toasts[data-style="line"] { left: var(--center); right: auto; transform: translateX(calc(0% - var(--center))); flex-direction: row; flex-wrap: wrap; align-items: center; width: max-content; }
-#toasts[data-style="deck"] .toast:not(:first-child) { margin-top: var(--toast-deck-lift); transform: scale(var(--toast-deck-scale)); }
-#toasts[data-style="deck"]:hover .toast:not(:first-child) { transform: none; margin-top: var(--toast-gap); }
+/* The line lies at the center right above the status bar, and the open list of its other toasts wraps above it. */
+#toasts[data-style="line"] { bottom: calc(var(--statusbar-h) + var(--toast-line-bottom)); left: var(--center); right: auto; transform: translateX(calc(0% - var(--center))); flex-direction: row; flex-wrap: wrap-reverse; align-items: center; width: max-content; }
+/* The front toast of the deck is the newest and the lowest, and each toast behind it rises by toast-deck-lift under it. */
+#toasts[data-style="deck"] .toast:first-child { z-index: 1; }
+#toasts[data-style="deck"] .toast:not(:first-child) { margin-bottom: var(--toast-deck-lift); transform: scale(var(--toast-deck-scale)); }
+#toasts[data-style="deck"]:hover .toast:not(:first-child) { transform: none; margin-bottom: var(--toast-gap); }
 #toasts[data-style="card"] .toast__more, #toasts[data-style="deck"] .toast__more { display: none; }
 [data-native-modal="dialog"] > #toasts { position: absolute; }
 .toast { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--toast-gap); align-items: start; box-sizing: border-box;
   align-self: stretch; padding: var(--toast-pad-top) var(--toast-pad-right) var(--toast-pad-bottom) var(--toast-pad-x); overflow: hidden; pointer-events: auto;
   background: var(--card); color: var(--fg); border: var(--bw) solid var(--edge); border-radius: var(--r-sm); box-shadow: var(--toast-shadow); }
-/* The list of the other toasts of the line form: a column under the line (docs/spec/notifications.md#toasts). */
+/* The list of the other toasts of the line form: a column above the line (docs/spec/notifications.md#toasts). */
 #toasts .toast__list { flex-basis: var(--fill); display: flex; flex-direction: column; align-items: flex-end; gap: var(--toast-gap); }
 #toasts .toast__list[hidden] { display: none; }
 #toasts[data-style="line"] .toast { width: max-content; max-width: var(--toast-width); height: var(--toast-line-h); padding-block: 0; align-items: center; border-radius: var(--toast-line-h); }

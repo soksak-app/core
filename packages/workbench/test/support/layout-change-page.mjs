@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { pageMarkup } from "./page-markup.mjs";
 
 export const PLAIN = "fixture-plain";
 
@@ -12,7 +13,7 @@ export const PLAIN = "fixture-plain";
  * the case is selected before the modules that read the host are imported. Returns the wire, the registry, the plane and flushEvents.
  */
 export async function openLayoutChangePage(caseName) {
-  const dom = new JSDOM(readFileSync(new URL("../../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
+  const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   for (const [name, value] of Object.entries({ window: dom.window, document: dom.window.document, location: dom.window.location,
     getComputedStyle: dom.window.getComputedStyle.bind(dom.window), CSS: dom.window.CSS, PointerEvent: dom.window.PointerEvent,

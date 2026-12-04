@@ -2,6 +2,7 @@ package workbench
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -16,7 +17,7 @@ const workbenchErrorPlace = "workbench"
 // homeErrorPlace is the place of the error line of the project home.
 const homeErrorPlace = "home"
 
-// The limits of a notice of packages/workbench/notices.js: the title is its first line, and the text is the rest.
+// The limits of a notice of packages/workbench/notices.js: the title has at most toastTitleMax characters and the text toastTextMax (splitNotice).
 const (
 	toastTitleMax = 120
 	toastTextMax  = 1024
@@ -101,28 +102,36 @@ func (e *ShownErrors) UseClock(now func() time.Time) {
 	e.now = now
 }
 
-// splitNotice returns the title and the text of an error: the first line is the title and the rest is the text, and each is cut
-// to its limit. The cut text of the title moves into the text, as titleAndText of packages/workbench/shown-errors.js does.
+// splitNotice returns the title and the text of an error, as titleAndText of packages/workbench/shown-errors.js does
+// (docs/spec/notifications.md#notices): the control characters, the line breaks included, become " · "; the title is the text before the
+// first ": " when it has 1 to toastTitleMax characters, else the words of the line that fit in toastTitleMax characters, or its first
+// toastTitleMax characters when its first word is longer; the text is the rest after the title and its separator, cut to toastTextMax.
 func splitNotice(message string) (title, text string) {
-	first, rest, hasRest := strings.Cut(message, "\n")
-	body := []string{}
-	if utf8.RuneCountInString(first) > toastTitleMax {
-		runes := []rune(first)
-		body = append(body, string(runes[toastTitleMax:]))
-		first = string(runes[:toastTitleMax])
+	line := []rune(controlRuns.ReplaceAllString(message, " · "))
+	if len(line) == 0 {
+		return "error", ""
 	}
-	if hasRest {
-		body = append(body, rest)
+	cut := func(runes []rune) string {
+		return string(runes[:min(len(runes), toastTextMax)])
 	}
-	text = strings.Join(body, "\n")
-	if runes := []rune(text); len(runes) > toastTextMax {
-		text = string(runes[:toastTextMax])
+	if colon := strings.Index(string(line), ": "); colon > 0 {
+		if at := utf8.RuneCountInString(string(line)[:colon]); at <= toastTitleMax {
+			return string(line[:at]), cut(line[at+2:])
+		}
 	}
-	if first == "" {
-		first = "error"
+	if len(line) <= toastTitleMax {
+		return string(line), ""
 	}
-	return first, text
+	for space := toastTitleMax; space > 0; space-- {
+		if line[space] == ' ' {
+			return string(line[:space]), cut(line[space+1:])
+		}
+	}
+	return string(line[:toastTitleMax]), cut(line[toastTitleMax:])
 }
+
+// controlRuns matches each run of control characters of an error, which the notice shows as " · ".
+var controlRuns = regexp.MustCompile(`[\x00-\x1f\x7f-\x9f]+`)
 
 // Show shows the error of where in the window's toast component; the control whose operation failed keeps its label
 // (docs/spec/exposure.md), as showError of packages/workbench/shown-errors.js does.
@@ -486,8 +495,9 @@ func (e *ShownErrors) Text(where string) (string, bool) {
 	return "", false
 }
 
-// drawErrorToasts draws the notice toasts under the bell at the top right of the window, in the form of the setting toastStyle
-// (#toasts of packages/workbench/app.css). The card form shows toastCardLimit toasts and counts the rest, the line form shows the
+// drawErrorToasts draws the notice toasts at the bottom of the window above the status bar, in the form of the setting toastStyle
+// (#toasts of packages/workbench/app.css, docs/spec/notifications.md#toasts). The newest toast is the lowest, and the list of the line form
+// lies above its line. The card form shows toastCardLimit toasts and counts the rest, the line form shows the
 // newest toast and the count of the rest, and the deck form shows the stack, which spreads while the pointer or the focus is on it.
 // Each toast closes with core.notices.close and holds its deadline while the pointer or the focus is on it.
 func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
@@ -530,37 +540,53 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			if rowStyle == "line" && len(actions) > 1 {
 				actions = actions[:1]
 			}
+			// The line form draws its action in the row of the title, so the title leaves the width of the action button and its gap.
+			titleWidth := textWidth
+			if rowStyle == "line" {
+				for _, action := range actions {
+					if !s.binder.Declares(action.Command) {
+						continue
+					}
+					// silent: the height of the label is not used; the line height toast-line-h sets the height of the line.
+					labelWidth, _ := ui.ShapeText(action.Label, ui.Font{Family: theme.Font, Size: s.textControl(), Lang: c.Locale(), LineHeight: m.lineHeight}, 0).Size()
+					titleWidth -= labelWidth + 2*m.space3 + 2*s.palette.BorderWidth + m.toastGap
+				}
+			}
 			if len(actions) > 0 && rowStyle != "line" {
 				height += actionsHeight + m.toastGap
 			}
-			built = append(built, toastRow{status: status, body: toast.text, actions: actions, width: maxWidth, form: rowStyle,
+			built = append(built, toastRow{status: status, body: toast.text, actions: actions, width: maxWidth, titleWidth: max(1, titleWidth), form: rowStyle,
 				height: max(height, closeHeight+m.toastPadTop+m.toastPadBottom)})
 
 		}
 		return built
 	}
+	// The statuses are newest first, and the stack grows upward from its lowest row: the card and the deck forms draw the oldest shown
+	// toast first and the newest last, and the line form draws its list above the line.
 	rows := buildRows(style, statuses[:shownCount])
+	slices.Reverse(rows)
 	if style == "line" && s.errors.toastListOpen {
-		rows = append(rows, buildRows("card", statuses[shownCount:])...)
+		rows = append(buildRows("card", statuses[shownCount:]), rows...)
 	}
 	stackHovered := false
 	drawRows := func() {
 		for i, row := range rows {
 			box := drawToastBox(c, s, row)
-			// The deck form lifts and shrinks each toast after the first until the pointer is on the stack (#toasts of app.css).
-			if style == "deck" && i > 0 {
+			// The deck form lifts and shrinks each toast behind the front one, the newest and lowest, until the pointer is on the stack
+			// (#toasts of app.css).
+			if style == "deck" && i < len(rows)-1 {
 				if s.toastStackHovered {
-					box = box.Margin(m.toastGap, 0, 0, 0)
+					box = box.Margin(0, 0, m.toastGap, 0)
 				} else {
-					box = box.Margin(m.toastDeckLift, 0, 0, 0).Scale(m.toastDeckScale, m.toastDeckScale)
+					box = box.Margin(0, 0, m.toastDeckLift, 0).Scale(m.toastDeckScale, m.toastDeckScale)
 				}
 			}
 			held := box.Hovered() || box.FocusWithin()
 			s.errors.Hold(row.status.ID, held)
 			stackHovered = stackHovered || held
 			box.Children(func() {
-				drawToastBody(c, s, textWidth, func() {
-					drawErrorText(c, row.status.Title).Width(textWidth).Shrink(0).LineHeight(font.LineHeight).KeepAll()
+				drawToastBody(c, s, row.titleWidth, func() {
+					drawErrorText(c, row.status.Title).Width(row.titleWidth).Shrink(0).LineHeight(font.LineHeight).KeepAll()
 					if row.body != "" && row.form != "line" {
 						drawToastText(c, s, row.body, textWidth)
 					}
@@ -583,10 +609,10 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			})
 		}
 	}
-	// extra is the top margin of the row at index i beyond the gap between rows: the deck form lifts its stack, and spreads it
-	// by the gap while the pointer is on it.
+	// extra is the bottom margin of the row at index i beyond the gap between rows: the deck form lifts each toast behind its front one,
+	// and spreads them by the gap while the pointer is on the stack.
 	extra := func(i int) float32 {
-		if style != "deck" || i == 0 {
+		if style != "deck" || i == len(rows)-1 {
 			return 0
 		}
 		if s.toastStackHovered {
@@ -597,22 +623,35 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 	stackHeight := float32(0)
 	for i, row := range rows {
 		stackHeight += row.height
-		if i > 0 {
+		if i < len(rows)-1 {
 			stackHeight += m.toastGap + extra(i)
 		}
 	}
 	_, height := c.Size()
 	visibleHeight := min(stackHeight, height/2)
-	// The stack keeps the distance of toast-top from the drawn title bar row, which grows with the frame text factor
-	// (docs/spec/notifications.md#notice-center).
-	top := s.chromeHeight() + m.toastTop - m.chromeH
-	popup := drawToastPopup(c, s, top, maxWidth, visibleHeight)
+	// The stack keeps toast-bottom, and the line toast-line-bottom, from the top of the status bar, whose height is fixed; the card and the
+	// deck forms keep toast-right from the right edge, and the line lies at the center (docs/spec/notifications.md#toasts).
+	bottom := s.statusBarHeight() + m.toastBottom
+	left := width - m.toastRight - maxWidth
+	if style == "line" {
+		bottom = s.statusBarHeight() + m.toastLineBottom
+		left = (width - maxWidth) / 2
+	}
+	top := height - bottom - visibleHeight
+	popup := drawToastPopup(c, top, left, maxWidth, visibleHeight)
 	if rest > 0 {
 		// The count runs core.toasts.list with the opposite of the list state, so a second press hides the list (docs/spec/notifications.md#toasts).
-		more := s.binder.Press(c, "core.toasts.more", "core.toasts.list", "", map[string]any{"open": !s.errors.toastListOpen}).
-			Absolute().Top(top + stackHeight + m.toastGap)
+		// It lies above the stack of the card and the deck forms, and right of the line of the line form.
+		text := counterText(style, rest)
+		countWidth, countHeight := ui.ShapeText(text, font, 0).Size()
+		more := s.binder.Press(c, "core.toasts.more", "core.toasts.list", "", map[string]any{"open": !s.errors.toastListOpen}).Absolute()
+		if style == "line" {
+			more = more.Top(height - bottom - (m.toastLineH+countHeight)/2).Left(left + maxWidth + m.toastGap)
+		} else {
+			more = more.Top(top - m.toastGap - countHeight).Left(width - m.toastRight - countWidth)
+		}
 		more.Children(func() {
-			drawToastCount(c, s, counterText(style, rest))
+			drawToastCount(c, s, text)
 		})
 	}
 	if stackHeight > visibleHeight {
@@ -620,7 +659,11 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			drawToastScroll(c, s, drawRows)
 		})
 	} else {
-		popup.PassThrough().Column().AlignItems(ui.End).Gap(m.toastGap).Children(drawRows)
+		align := ui.End
+		if style == "line" {
+			align = ui.Center
+		}
+		popup.PassThrough().Column().AlignItems(align).Gap(m.toastGap).Children(drawRows)
 	}
 	s.toastStackHovered = stackHovered
 }
@@ -632,6 +675,8 @@ type toastRow struct {
 	actions []NoticeAction
 	width   float32
 	height  float32
+	// titleWidth is the width of the title column, which the line form narrows by its action.
+	titleWidth float32
 	// form is the form in which the row is drawn: line for the one toast of the line form, card for its listed toasts.
 	form string
 }

@@ -7,6 +7,7 @@ import test from "node:test";
 import { drained } from "./support/drained.mjs";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-keep";
 const setId = "fixture-keep-set";
@@ -15,7 +16,7 @@ const treeId = (side) => `spc-aaaaaa/${side}/${pluginId}.tree`;
 const wire = selectPageWire("window-sidebar-keep-session");
 
 test("a switched window sidebar keeps its section surfaces hidden in the plane, and an arrangement keeps the sidebar that stays", { timeout: 5000 }, async () => {
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,
     addEventListener: () => {}, removeEventListener: () => {} });

@@ -6,11 +6,12 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
 import { connectSettingsWithAppearance } from "./support/settings-connect.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const THEME_KEYS = ["font", "gap", "mode", "radius", "size", "theme"];
 
 test("core.settings.theme without a scope writes the common scope while a project is selected", { timeout: 5000 }, async (t) => {
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/" });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;

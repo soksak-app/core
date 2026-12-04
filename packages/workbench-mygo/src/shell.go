@@ -17,6 +17,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	sok "github.com/soksak-app/core/packages/sok/go/src"
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
@@ -155,7 +156,7 @@ type metrics struct {
 	cardHeadGap, cardHeadPad, cardHeadDot, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
-	toastTop, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
+	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
 	noticeCenterW, noticeCenterMaxH, noticeGlyph float32
 	// noticeEntryDot, noticeProgH and noticeProgRadius are the unread dot of an entry and the height and radius of its progress bar
@@ -392,7 +393,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("icon-stroke", &m.iconStroke)
 	read("card-group-frame-pad", &m.groupFramePad)
 	read("card-group-frame-radius", &m.groupFrameRadius)
-	read("toast-top", &m.toastTop)
+	read("toast-bottom", &m.toastBottom)
+	read("toast-line-bottom", &m.toastLineBottom)
 	read("toast-right", &m.toastRight)
 	read("toast-width", &m.toastWidth)
 	read("toast-gap", &m.toastGap)
@@ -826,10 +828,13 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.accounts = NewAccounts(s)
 	s.registry.Elements(options.Elements)
 	// An installation that cannot be read has no installed plugin, and the window shows why (docs/spec/installation.md#serving-installed-plugins).
-	installed, refused, err := acceptInstalled(options.Installed)
+	installed, refused, refusals, err := acceptInstalled(options.Installed)
 	s.refused = refused
 	if err != nil {
 		s.fail(err)
+	}
+	for _, refusal := range refusals {
+		s.showRefusal(refusal)
 	}
 	// A plugin that requires a category which no loaded plugin serves is not loaded, and the others start (docs/spec/plugins.md#plugin-categories).
 	// A plugin whose settings page names a component that mygo does not draw yet is refused alone, with its error (docs/spec/settings.md#declarations).
@@ -919,8 +924,14 @@ func NewShell(options ShellOptions) (*Shell, error) {
 			}
 			raw = encoded
 		}
-		_, err := s.registry.Run(command, raw)
-		return err
+		// A row may name a command that answers in a later step, such as core.home.open of Enter, so the row runs every command
+		// through RunLater and its failure reaches the display path when the command answers.
+		s.registry.RunLater(command, raw, func(_ any, err error) {
+			if err != nil {
+				s.fail(err)
+			}
+		})
+		return nil
 	}, func(_ string, err error) { s.fail(err) })
 	if err != nil {
 		return nil, err
@@ -1126,6 +1137,17 @@ func decode[T any](value any) (T, error) {
 // fail shows err in the place of the screen and asks for a frame.
 func (s *Shell) fail(err error) {
 	s.errors.Show(workbenchErrorPlace, err.Error(), "")
+	s.options.Invalidate()
+}
+
+// showRefusal shows the refusal of an installed plugin: the refusal of a plugin is a notice of its own whose origin is `installed plugin <id>`,
+// and a refusal that names no plugin is an error of the workbench (docs/spec/installation.md#serving-installed-plugins).
+func (s *Shell) showRefusal(refusal sok.InstalledRefusal) {
+	if refusal.Plugin == "" {
+		s.fail(errors.New(refusal.Text))
+		return
+	}
+	s.errors.ShowFrom(workbenchErrorPlace, "installed plugin "+refusal.Plugin, refusal.Text, "")
 	s.options.Invalidate()
 }
 

@@ -460,6 +460,10 @@ type Platform interface {
 	// process, which counts the pages that no other process shares. The resident size counts the shared pages too. It returns an
 	// error when the process cannot be read, such as a process that has ended.
 	ProcessFootprint(pid int) (ProcessFootprint, error)
+	// BundleOriginalPath returns the path of the application bundle that the person keeps for the bundle at path: the original
+	// path when macOS runs the bundle from a copy of App Translocation, and path itself otherwise
+	// (docs/spec/installation.md#application-update). It runs on the calling thread.
+	BundleOriginalPath(path string) (string, error)
 	// ProcessorTime returns the processor time, user and system, that this process used since it started
 	// (docs/spec/performance-trace.md).
 	ProcessorTime() (time.Duration, error)

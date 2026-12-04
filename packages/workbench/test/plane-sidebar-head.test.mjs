@@ -5,13 +5,14 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-sidebar-head";
 const setId = "fixture-set";
 
 test("the head of the left window sidebar shows 1 and its × turns the sidebar off", { timeout: 5000 }, async () => {
   selectPageWire("plane-sidebar-head");
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;

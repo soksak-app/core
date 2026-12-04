@@ -432,30 +432,6 @@ func outlinePath(outline layout.Outline, at func(x, y float64) (float32, float32
 	return path
 }
 
-// drawRail draws the rail outline and the focus corners over the cards of the stage. inset is the origin of the plane in the stage.
-func (s *Shell) drawRail(p *ui.Painter, stage ui.Rect, inset float32) {
-	at := func(x, y float64) (float32, float32) {
-		return stage.X + inset + float32(x), stage.Y + inset + float32(y)
-	}
-	for _, group := range s.railGroups() {
-		path := outlinePath(group.Outline, at)
-		p.StrokePath(&path, s.palette.BorderWidth, s.palette.Rail)
-	}
-	mark := s.focusMark()
-	if mark == nil {
-		return
-	}
-	const length, thick = 14, 1 // The chrome metrics focus-mark-len and focus-mark-t.
-	left, top := at(mark.X, mark.Y)
-	right, bottom := left+float32(mark.W), top+float32(mark.H)
-	for _, corner := range []ui.Rect{{X: left, Y: top, W: length, H: thick}, {X: left, Y: top, W: thick, H: length},
-		{X: right - length, Y: top, W: length, H: thick}, {X: right - thick, Y: top, W: thick, H: length},
-		{X: left, Y: bottom - thick, W: length, H: thick}, {X: left, Y: bottom - length, W: thick, H: length},
-		{X: right - length, Y: bottom - thick, W: length, H: thick}, {X: right - thick, Y: bottom - length, W: thick, H: length}} {
-		p.Fill(corner, s.palette.Focus, 0)
-	}
-}
-
 // railState returns the value of core.rail, or nil without a plane.
 func (s *Shell) railState() any {
 	if s.plane == nil {

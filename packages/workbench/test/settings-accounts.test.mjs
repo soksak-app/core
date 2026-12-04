@@ -107,7 +107,7 @@ test("the new account form draws its identifier field in mono, its kind select a
   await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
   await settled();
   const field = document.querySelector('[data-expose="core.settings-tab.account-id"]');
-  assert.ok(field.classList.contains("text-field--mono"), "the identifier field is not in the mono font");
+  assert.ok(field.classList.contains("set-input--mono"), "the identifier field is not in the mono font");
   const select = document.querySelector('[data-expose="core.settings-tab.account-kind"]');
   assert.ok(select.closest(".set-account__kind"), "the kind select has no set-account__kind wrapper");
   const add = document.querySelector('[data-expose="core.settings-tab.account-add"]');

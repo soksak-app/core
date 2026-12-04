@@ -18,7 +18,7 @@ test("a plugin whose required category no loaded plugin serves is not loaded, wi
     plugin("lone-gamma", { requires: ["terminal"] }),
     plugin("lone-beta"),
   ] });
-  assert.deepEqual(errors, ["plugin lone-gamma requires a terminal plugin, and no loaded plugin is one"]);
+  assert.deepEqual(errors, [{ plugin: "lone-gamma", text: "plugin lone-gamma requires a terminal plugin, and no loaded plugin is one" }]);
   assert.deepEqual(pluginUnits().map((unit) => unit.id), ["lone-beta"]);
   assert.equal(unmetPlugins().get("lone-gamma"), "terminal");
   assert.deepEqual(pluginCategories(), { agent: [], data: [], edit: [], git: [], lang: [], side: [], terminal: [], theme: [], tool: [], web: [] });

@@ -467,7 +467,7 @@ Input-method (IME) behavior is verified only through the activation tier (`make 
 
 Reproduce and accept an intermittent failure with these tracked targets:
 
-- One native test: `make -C packages/native repeat TEST=<name>_test COUNT=<n> [PARALLEL=<copies>]`. `PARALLEL` starts that many copies of the test in each run, so a failure that appears only on a loaded machine is repeated; a run fails when one copy fails. On Linux, every run of `repeat` and `repeat-suite` runs on one Xvfb display that the display run starts for the whole repeat, and the copies of a run share it.
+- One native test: `make -C packages/native repeat TEST=<name>_test COUNT=<n> [PARALLEL=<copies>]`. `TEST` may name a variant of the suite with its arguments, such as `image_region_test,--activation`. `PARALLEL` starts that many copies of the test in each run, so a failure that appears only on a loaded machine is repeated; a run fails when one copy fails. On Linux, every run of `repeat` and `repeat-suite` runs on one Xvfb display that the display run starts for the whole repeat, and the copies of a run share it.. `TEST` may name a variant of the suite with its arguments, such as `image_region_test,--activation`
 - One test of the process identity package: `make -C packages/process-identity repeat TEST=<name>_test COUNT=<n>`.
 - The default native suite: `make -C packages/native repeat-suite COUNT=<n>`.
 - Rust tests of a package: `make repeat-rust PACKAGE=<package> COUNT=<n> [TEST=<name>] [FEATURES=<features>]`.

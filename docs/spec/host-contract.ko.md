@@ -148,7 +148,6 @@ fn invalid_json_closes_connection() {
 | `manifest.setup-status.refused-on-a-plugin-page` | plugin page의 SetupStatus component는 core status로서 거부되며, 오류는 page, section, item을 이름으로 든다. | all |
 | `manifest.section.refuses-an-unknown-rule` | 알려진 rule이 없는 section rule은 page, section, rule 번호를 이름으로 든 `rule must be minBelowMax or inRange` 오류로 거부된다. | all |
 | `manifest.section.takes-min-below-max-and-in-range` | 알려진 key를 가리키는 `minBelowMax`와 `inRange` rule을 가진 section은 받아들여진다. | all |
-| `manifest.schema.takes-secret` | command의 schema는 keyword `secret`을 boolean으로 받고, `secret`이 boolean이 아닌 schema는 `secret must be a boolean`으로 거부된다. | all |
 | `manifest.secret-text.refuses-what-it-does-not-take` | consumer가 없거나 plugin id가 아니거나 default, 알 수 없는 field, scope가 있는 secret text item은 그 이유를 이름으로 든 오류로 거부된다. | all |
 | `manifest.secret-text.with-consumer-is-accepted` | consumer가 있는 secret text item은 manifest 검증기가 받아들인다. | all |
 | `manifest.grant.names-a-dependency-and-a-global-folder` | `grants`가 없는 plugin은 받아들여지고, `sidecar`가 plugin의 dependency이고 `setting`이 plugin의 global folder setting인 grant도 받아들여진다. | all |
@@ -1318,6 +1317,8 @@ fn invalid_json_closes_connection() {
 | `sidecars.end.is-the-process-exit` | 표준 입출력 사이드카는 새 프로세스 그룹의 leader로 시작한다. 그 종료가 프로세스 그룹과 읽기를 끝내므로, 출력을 열어 둔 프로세스가 실행 중인 사이드카의 실패나 중지를 붙잡지 않는다. | all |
 | `sidecars.end.a-group-of-ended-processes-has-ended` | 프로세스가 모두 끝나 시스템이 신호를 EPERM으로 거절하는 프로세스 그룹에 보내는 강제 종료 신호와 종료 신호는 leader가 reap된 뒤에도 성공한다. 호스트는 그 거절을 그룹 프로세스들의 상태로 판단하고, 실행 중인 프로세스만 그것을 error로 만든다. | all |
 | `sidecars.end.group-ends-before-leader-reap` | 표준 입출력 sidecar 의 exit wait 는 끝난 프로세스를 reap 하기 전에 그 process group 을 끝낸다. 그룹이 끝나는 동안 leader 는 아무도 reap 하지 않은 호스트의 프로세스이므로 그 pid 는 자기 그룹만 가리키고 다른 프로세스를 가리키지 않으며, 그룹이 끝난 뒤 호스트는 그 그룹에 다른 신호를 보내지 않는다. | all |
+| `sidecars.stop.waits-for-earlier-starts` | 종료의 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤에 반환하고, 기다리는 각 시작마다 `sidecar <name>: the stop waits for its start`를 `info` 수준으로 쓴다. 그런 시작은 아무것도 등록하지 않고, 끝나기 전에 자기가 시작한 프로세스를 멈춘다. | all |
+| `sidecars.quit-stop.waits-for-earlier-starts` | quit 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤에 끝난다. 실행 중인 프로세스가 없고 그런 시작이 있으면 애플리케이션이 아직 끝나지 않는다고 답하고, 각 시작마다 `sidecar <name>: the stop waits for its start`를 `info` 수준으로 쓰며, 시작이 끝난 뒤 자기 끝을 실행한다. | all |
 | `sidecars.end.names-the-system-error-by-its-number` | 시스템이 ESRCH나 EPERM이 아닌 error로 거절한 프로세스 그룹의 강제 종료 신호와 종료 신호, 그리고 실패한 그룹 프로세스 읽기는 두 호스트 모두 system error를 그 번호로 쓴다. 문구는 `end process group <pid>: errno <n>`, `terminate process group <pid>: errno <n>`이고, 읽기가 실패하면 system error 자리에 `read the processes of the group: errno <n>`이 온다. | all |
 | `sidecars.end.refuses-a-group-id-out-of-range` | 양의 부호 있는 32-bit 수가 아닌 process group id는 두 host에서 signal 전에 `end process group <pid>: out of range` 또는 `terminate process group <pid>: out of range`로 거부된다. system은 group signal의 음수화한 id를 32 bit로 읽고, 0이면 호출자의 group에, 음수 id면 process 하나에, -1이면 모든 process에 signal을 보내기 때문이다. | all |
 | `project.open-ready-shown-order` | project를 열 때 workbench가 새 project를 선택하기 전까지 이전에 commit된 project를 유지하며, 선택 전에는 staged project를 게시하지 않는다. | all |
@@ -1450,7 +1451,7 @@ fn invalid_json_closes_connection() {
 | `app-update.replace.refuses-before-it-changes-anything` | 응용 프로그램 번들이 아닌 target이나 bundle, 둘이 같은 폴더인 경우는 target이 바뀌기 전에 실패한다. 운영체제가 프로세스의 종료를 알리므로 update는 그 종료 이벤트를 기다리며 한도가 없다. | all |
 | `app-update.apply.starts-sok-from-a-copy-and-checks-the-bundle` | 업데이트를 적용하면 실행 중인 번들의 `sok`을 `<config-dir>/updates/sok`에 복사하고 `sok app update --wait <pid> --bundle <bundle> --target <실행 중인 번들> [-- <인자>]`를 새 세션으로 준비한다. `updates/` 밖의 번들, `Info.plist`가 없는 폴더, 응용 프로그램 번들 밖의 애플리케이션은 거부한다. | all |
 | `app-update.apply.records-the-detached-command` | 분리 실행한 명령은 host의 표준 오류를 그대로 쓰므로 그 메시지는 실행의 표준 오류 파일에 있고, host는 명령을 시작할 때 명령의 `pid`와 `command` 줄을 가진 event `host.update.start`를 저장한다. 시작할 수 없는 명령은 그 명령을 이름으로 가리키는 오류다. | all |
-| `app-update.refuses-translocated-bundle` | Host는 경로에 `/AppTranslocation/`이 있는 executable의 stage와 apply를 오류 `application update: <executable path> runs from a translocated location of macOS, so the application bundle must be moved out of quarantine and started again`으로 거절하며, 거절은 `<config-dir>/updates/` 아래 파일을 만들지 않고 종료를 요청하지 않는다. | all |
+| `app-update.apply.targets-the-original-bundle` | 업데이트 적용은 플랫폼이 `SecTranslocateCreateOriginalPathForURL`로 읽은 실행 중 bundle의 원래 경로를 `--target`으로 넘기고, macOS가 translocate하지 않은 bundle은 그 자신을 넘긴다. translocate된 실행의 stage도 후보를 내려받는다. 원래 경로를 읽지 못하면 `sok`을 복사하기 전에 `application update: <bundle>: cannot read the original location of the bundle: <reason>`으로 실패한다. | all |
 | `app-relaunch.starts-the-same-bundle-in-the-background-after-the-process-ended` | `sok app relaunch`는 kernel 알림으로 프로세스의 끝을 기다린 뒤, 바꾸지 않은 대상 번들을 `--` 뒤의 인자로 활성화하지 않고 시작하고 `{target}`을 출력한다. | all |
 | `app-relaunch.refuses-a-folder-that-is-not-a-bundle-and-waits-for-the-exit` | 애플리케이션 번들이 아닌 대상은 아무것도 시작하기 전에 `application relaunch: the target <path> is not an application bundle`로 실패한다. relaunch는 프로세스의 종료 이벤트를 기다리며 한도가 없다. | all |
 | `app-relaunch.host.starts-sok-of-the-running-bundle` | `diagnostics.host.relaunch`는 실행 중인 번들의 `Contents/MacOS/sok`으로 `sok app relaunch --wait <pid> --target <실행 중인 번들> [-- <인자>]`를 host의 표준 오류와 함께 새 세션에서 준비한다. 애플리케이션 번들 밖의 애플리케이션은 `application relaunch: <executable> does not run from an application bundle`로 실패한다. | all |
@@ -1799,13 +1800,12 @@ fn invalid_json_closes_connection() {
 | `plugins.setting.refuses-a-default-or-unknown-category` | `default`가 있는 `plugin` 타입 설정은 `plugin <id>.<key>: unknown field default`로 거부되고, `category`가 없거나 core의 plugin 카테고리가 아닌 설정은 `plugin <id>.<key>: category <name> is not a plugin category of core`로 거부되며, 없는 category는 `undefined`로 적는다. | all |
 | `plugins.setting.select-takes-two-or-more-values` | `component`가 `Select`인 설정은 값을 둘 이상 가져야 하며 하나면 거부된다. `Segmented`는 값을 둘이나 셋 가진다. | all |
 | `plugins.setting.depends-on-names-a-toggle` | `dependsOn`이 같은 페이지 Toggle의 `key`인 항목은 검증을 통과한다. 텍스트가 아니거나 페이지의 어떤 Toggle key도 가리키지 않는 `dependsOn`은 `plugin <id>: plugin.json settings: page <page>, section <section>, item <n>: dependsOn must name the key of a Toggle of the page`로 거부한다. | all |
-| `plugins.install.refuses-a-required-category-without-a-plugin` | 필요한 카테고리에 설치되고 활성화된 plugin이 없는 plugin의 `sok plugin install`은 상태 1로 끝나고 표준 오류에 `sok: plugin <id> requires a <category> plugin, and no installed and enabled plugin is one`을 출력하며, 설치 상태를 바꾸지 않는다. | all |
-| `plugins.install.refuses-a-required-category-with-a-disabled-provider` | 그 카테고리의 유일한 plugin이 설치되고 비활성화된 경우에도 `plugins.install.refuses-a-required-category-without-a-plugin`의 거부가 적용되며, `installed.json`은 내용을 유지한다. | all |
-| `plugins.enable.refuses-a-required-category-without-a-plugin` | 필요한 카테고리에 다른 설치되고 활성화된 plugin이 없는 비활성 plugin의 `sok plugin enable`은 상태 1로 끝나고 설치 거부와 같은 메시지를 출력하며, `installed.json`은 내용을 유지한다. | all |
+| `plugins.install.installs-a-plugin-whose-required-category-no-plugin-serves` | 필요한 카테고리에 설치되고 활성화된 plugin이 없는 plugin의 `sok plugin install`은 상태 0으로 끝나고 `installed.json`에 그 plugin을 켜진 상태로 기록한다. | all |
+| `plugins.enable.enables-a-plugin-whose-required-category-no-plugin-serves` | 필요한 카테고리에 설치되고 활성화된 plugin이 없는 비활성 plugin의 `sok plugin enable`은 상태 0으로 끝나고 그 plugin을 켜진 상태로 기록한다. | all |
 | `plugins.disable.refuses-the-last-plugin-of-a-required-category` | 활성화된 plugin이 필요로 하는 카테고리의 마지막 활성 plugin에 대한 `sok plugin disable`과 `sok plugin remove`는 상태 1로 끝나고 `sok: plugin <id> is the last <category> plugin, which <requirers> requires`를 출력하며, 필요자는 id 순서로 나열하고, 아무것도 바꾸지 않는다. 비활성 필요자는 세지 않으며, 필요자를 모두 비활성화하면 그 plugin을 비활성화할 수 있다. | all |
 | `plugins.disable.allows-the-last-plugin-of-a-category-without-requirers` | 활성화된 plugin이 필요로 하지 않는 카테고리의 마지막 활성 plugin에 대한 `sok plugin disable`은 성공한다. | all |
 | `plugins.update.refuses-a-drop-of-a-required-category` | 활성화된 plugin이 필요로 하는 카테고리의 마지막 활성 plugin을 그 카테고리를 더 이상 나열하지 않는 버전으로 `sok plugin update`하면 상태 1로 끝나고 비활성화 거부와 같은 메시지를 출력하며 `installed.json`을 유지한다. 카테고리를 유지하는 버전으로의 update는 성공한다. | all |
-| `plugins.update.refuses-a-new-requirement-without-a-plugin` | 필요한 카테고리에 다른 설치되고 활성화된 plugin이 없는 버전으로 `sok plugin update`하면 상태 1로 끝나고 설치 거부와 같은 메시지를 출력하며 `installed.json`을 유지한다. 그 카테고리의 plugin을 설치한 뒤에는 update가 성공한다. | all |
+| `plugins.update.updates-to-a-version-whose-required-category-no-plugin-serves` | 필요한 카테고리에 설치되고 활성화된 plugin이 없는 버전으로의 `sok plugin update`는 상태 0으로 끝나고 새 버전을 기록한다. | all |
 
 ## Workbench cases
 

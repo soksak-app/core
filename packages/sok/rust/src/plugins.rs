@@ -855,8 +855,6 @@ fn install_plugin_unless(
         let planned = plan.planned_roles(&other)?;
         roles.insert(other, planned);
     }
-    let placed: Vec<String> = plan.placed.iter().cloned().collect();
-    check_requirements(&plan.state, &roles, &placed)?;
     let serving_after = serving_categories(&plan.state, &roles, id)?;
     let lost: Vec<String> = serving_before
         .into_iter()
@@ -1077,27 +1075,6 @@ fn served_by_other(
         }
     }
     Ok(false)
-}
-
-/// Refuses each plugin of ids that is enabled and requires a category that no other enabled plugin of state serves.
-fn check_requirements(
-    state: &InstalledState,
-    roles: &BTreeMap<String, Roles>,
-    ids: &[String],
-) -> Result<(), String> {
-    for id in ids {
-        if !state.plugins.get(id).is_some_and(|plugin| plugin.enabled) {
-            continue;
-        }
-        for category in &roles_at(roles, id)?.requires {
-            if !served_by_other(state, roles, id, category)? {
-                return Err(format!(
-                    "plugin {id} requires a {category} plugin, and no installed and enabled plugin is one"
-                ));
-            }
-        }
-    }
-    Ok(())
 }
 
 /// Refuses the loss of each category in lost by the plugin id when no other enabled plugin serves it and an enabled plugin
@@ -1475,8 +1452,6 @@ pub fn change_plugin(
         plugin.enabled = action == "enable";
     }
     if action == "enable" {
-        let roles = installed_roles(config_dir, &state, &manifests)?;
-        check_requirements(&state, &roles, &[id.to_string()])?;
         let held = held_by(id, &state, &recorded_versions(&state), &running.services);
         end_held(held.as_ref(), running)?;
     }

@@ -48,6 +48,19 @@
 - F1798-58: Linux에서 공유 native library는 process가 끝나기 전에 자신이 쓴 clipboard를 clipboard manager로 저장하므로, application이 끝난 뒤에도 text가 남는다. clipboard manager가 없으면 application log가 text가 process와 함께 끝난다고 기록한다.
 - F1798-59: Linux의 창 사실은 web view와 native surface의 위치를 top-level window 기준으로 주고, 그 container가 외부 top-level window 안에 있을 때도 그렇다. 위치를 읽지 못하면 이유와 함께 실패한다. 이전에는 실패한 변환이 (0, 0)을 주었다.
 - F1798-60: Linux에서 screen, window frame, pointer, window 이동은 primary display의 왼쪽 위를 원점으로 하는 좌표를 쓴다.
+- F1814: 두 host의 quit 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤에 끝난다.
+- F1782: 두 host의 종료 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤 반환하므로, 그런 시작의 프로세스가 멈춤보다 오래 남지 않는다.
+- F1788: 두 workbench 모두 toast는 창 아래 상태줄 위에 있고, 가장 새것이 가장 아래에 있으며, 한 줄은 가운데에 있다.
+- F1785: 오류 notice는 제목을 줄의 첫 `: ` 앞이나 단어 경계에서 끊고, 거부된 설치 plugin은 각각 origin이 `installed plugin <id>`인 자기 notice가 된다. 두 workbench 모두 같다.
+- F1813: start document는 start error handler 뒤에 shell을 mount하고, 첫 import test는 bare import도 센다.
+- F1812: footprint test는 한 process를 64 MiB를 만지기 전과 후에 읽고, touch 뒤의 lifetime peak를 touch 전의 footprint와 비교한다.
+- F1811: F1789의 code 점검이 component set 밖에서 찾은 visible object를 모두 component가 그리고, window batch가 세 host에서 통과했다.
+- F1811-3: web workbench page의 body는 script만 가진다. `components-shell.js`의 `shell`이 background, project home, chrome bar, plane과 그 rail, drop preview, picker, focus mark를 가진 work area, status bar를 만들고, `make check-components`는 body의 다른 element를 모두 보고한다.
+- F1811-2: `make check-components`가 mygo component file 밖의 Painter를 보고하고, rail과 focus mark, boundary line, divider grip, surface spinner, sidebar grip dot, plain control의 focus ring을 component가 그린다.
+- F1811-1: 새 계정의 식별자 field는 Text component의 field이고, home 검색 field는 native workbench가 그리는 대로 app.css의 look만 받는다.
+- F1810: core 0.0.67을 릴리즈했다.
+- F1810-1: 버전 0.0.67을 선언한다.
+- F1809: main thread의 sample은 leaf, prologue, epilogue에서 link register에만 있는 caller를 가리킨다.
 
 ## 2026-12-03
 - F1798-20-9: Linux에서 공유 native library는 window overlay와 DOM overlay, keyboard, shape를 가진 surface host를 main web view를 감싼 `GtkOverlay`에 두고, 주입한 pointer와 창의 hit test를 GDK가 사람의 pointer를 보내듯이 보내며, Rust와 Go host library가 이 operation들을 bind한다. 공유 Rust module은 shape frame을 page 좌표로 주고 macOS module이 변환하며, library가 만들지 않은 shape나 surface host는 두 언어에서 오류다. GPUI framework adapter의 Linux 창 test는 main web view를 그 composition 안에서 찾는다.
@@ -88,6 +101,20 @@
 - F1798-18: GPUI와 Tauri adapter의 launch activation test는 adapter trait이 platform code를 둔 곳을 읽는다.
 - F1798-16: make 명령의 macOS minimum 검사는 macOS용 build만 판정하고, `make check-linux-build`의 application build는 `GOOS=linux`를 명시한다.
 - F1798-15: comment language 검사는 `docs/design/`의 design 문서를 읽지 않는다.
+- F1808: image region은 press 중에 focus 호출이 오면 press passthrough의 responder를 바로 되찾는다.
+- F1806: core 0.0.66을 릴리즈했다.
+- F1807: activation 시험은 activity state 대기의 completion이 돌기 전에 key window를 옮긴다.
+- F1806-1: 버전 0.0.66을 선언한다.
+- F1805: native workbench의 project home에서 Enter가 선택된 project를 연다.
+- F1802: core 0.0.65를 릴리즈했다.
+- F1804: native 반복 target은 `image_region_test,--activation`처럼 인자를 가진 suite 변형을 받는다.
+- F1803: 애플리케이션 업데이트의 bundle 위치 호출은 호출 thread에서 Objective-C message를 보내지 않는다.
+- F1802-1: 버전 0.0.65를 선언한다.
+- F1801: 애플리케이션 업데이트는 macOS가 App Translocation 사본으로 애플리케이션을 실행할 때 업데이트를 거부하지 않고 사람이 둔 bundle을 바꾼다.
+- F1791: core 0.0.64를 릴리즈했다.
+- F1800: mygo workbench 시험의 registry fixture는 plugin 의존을 package로 가리킨다.
+- F1799: `sok plugin install`, `enable`, `update`는 요구한 category를 켜진 plugin이 제공하지 않는 plugin을 더 이상 거부하지 않는다. workbench는 그 category의 plugin이 켜질 때까지 그런 plugin을 불러오지 않는다.
+- F1793: plugin API는 sok의 Go와 Rust reader처럼 단위가 빈 Slider를 거부하고, 공유 manifest case가 빈 단위와 schema keyword `secret`을 담는다.
 - F1791-1: 버전 0.0.64를 선언한다.
 - F1790: plugin 상태는 각 의존을 plugin id로 가리키므로, 빠진 의존을 설치하는 버튼이 그것을 설치한다.
 - F1787-2: core 0.0.63이 릴리즈됐다.

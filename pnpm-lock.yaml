@@ -24,6 +24,9 @@ importers:
       acorn:
         specifier: 8.18.0
         version: 8.18.0
+      parse5:
+        specifier: 8.0.1
+        version: 8.0.1
       smol-toml:
         specifier: 1.9.1
         version: 1.9.1

@@ -88,11 +88,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 			if ev.Kind == ui.InputPointerDown && ev.Button == 0 && onPlane && s.requirePlane() == nil && !s.onCardOrHeader(x, y) {
 				blur(focusParam{})
 			}
-		}, func(p *ui.Painter, r ui.Rect) { s.drawRules(p, r, inset, rules, false) }, func(p *ui.Painter, r ui.Rect) {
-			s.drawRail(p, r, inset)
-			paintGrips(p, r, inset, grips)
-			s.drawRules(p, r, inset, rules, true)
-		}, func() {
+		}, s.planeUnder(inset, rules), s.planeOver(inset, rules, &grips), func() {
 			// The line around the stage stands where the stage does, outside the box that holds the plane on the grid, and at the seam over
 			// the lines of the bars that it shares.
 			s.drawStageEdge(c, -shiftX, -shiftY, width+shareLeft, stage+shareTop)
@@ -859,7 +855,6 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 	if phase == "ready" {
 		return
 	}
-	m := s.metrics
 	color, text := s.palette.Muted, "불러오는 중"
 	if phase == "error" {
 		// The status row keeps a state label; the error text shows in the error toast, the one place of the error color.
@@ -869,34 +864,12 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 	// The state shrinks with the status row and cuts its text with an ellipsis, so an error stays on the one line of the row; its whole
 	// text is the label and the tooltip of the text.
 	s.surfaceStatusRow(c, func() {
-		size, border, turn := m.spinner, m.spinnerBorder, m.spinnerTurn
-		spinnerBox(c, size, func(p *ui.Painter, r ui.Rect) {
-			cx, cy, radius := r.X+r.W/2, r.Y+r.H/2, r.W/2
-			if phase == "error" {
-				var dot ui.Path
-				p.FillPath(dot.Circle(cx, cy, radius), color)
-				return
-			}
-			// The ring has its top quarter clear (border-top-color: transparent) and turns once in spinner-turn.
-			at := float64(p.Now().UnixNano()%int64(turn)) / float64(turn) * 2 * math.Pi
-			// The ring turns at each refresh of the display that shows the window, whatever its rate, as the CSS animation of the
-			// JavaScript workbench does.
+		// The ring turns at each refresh of the display that shows the window, whatever its rate, as the CSS animation of the JavaScript
+		// workbench does, and each turn is a frame request of the surface.
+		s.surfaceSpinner(c, phase == "error", color, func() {
 			s.events.Emit(sok.LevelDebug, "workbench.frame.request", func() map[string]any {
 				return map[string]any{"surface": tab, "card": card, "reason": "loading"}
 			}, nil)
-			p.AnimationFrame()
-			var ring ui.Path
-			const steps = 24
-			for i := 0; i <= steps; i++ {
-				angle := at + math.Pi/4 + float64(i)/steps*1.5*math.Pi - math.Pi/2
-				x, y := cx+float32(math.Cos(angle))*(radius-border/2), cy+float32(math.Sin(angle))*(radius-border/2)
-				if i == 0 {
-					ring.MoveTo(x, y)
-				} else {
-					ring.LineTo(x, y)
-				}
-			}
-			p.StrokePath(&ring, border, color)
 		})
 		s.statusLabel(c, text, color)
 		if phase == "error" {

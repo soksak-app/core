@@ -48,11 +48,15 @@ installAccountsExposure({ showError: (plugin, text) => shown.push([plugin, text]
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 const params = (el) => JSON.parse(el.dataset.params);
 
-test("an identifier outside the form or held by an account shows its error with the warn icon, keeps the typed text and disables 추가", async () => {
+test("the identifier field is the Text of the component set, and an identifier outside the form or held by an account shows its error with the warn icon, keeps the typed text and disables 추가", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
   await settled();
   await settled();
+  // The field is the one-line field of the Text component in monospace, as every other text field of the tab (docs/spec/settings.md#controls).
+  const field = document.querySelector('[data-expose="core.settings-tab.account-id"]');
+  assert.ok(field?.matches("input.set-input.set-input--mono"), `the identifier field is not the Text of the component set: ${field?.className}`);
+  assert.deepEqual([...document.querySelectorAll("#settingsTab input:not(.set-input)")].map((el) => el.className), [], "the tab draws an input outside the Text");
   const error = () => document.querySelector('[data-expose="core.settings-tab.text-error"][data-key="account-id:agents"]');
   const add = () => document.querySelector('[data-expose="core.settings-tab.account-add"]');
   for (const [id, text] of [["Bad", "소문자, 숫자, _ - 만 쓸 수 있다."], ["work", "이미 있는 식별자다."]]) {

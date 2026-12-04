@@ -720,6 +720,10 @@ pub fn process_footprint(_pid: u32) -> Result<ProcessFootprint, String> {
     missing("process footprint")
 }
 
+pub fn bundle_original_path(_path: &std::path::Path) -> Result<std::path::PathBuf, String> {
+    missing("bundle original path")
+}
+
 pub fn processor_time() -> Result<std::time::Duration, String> {
     missing("processor time")
 }

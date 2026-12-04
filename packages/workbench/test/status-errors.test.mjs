@@ -16,10 +16,10 @@ test("an error of the status row shows its text in the toast and the row keeps a
   globalThis.document = dom.window.document;
   const { setSurfaceStatus, setTabError } = await import("../surface-status.js?toast");
   const status = document.querySelector(".status");
-  // A toast shows its title and its text in two elements; the title and the text together hold the whole error line.
+  // A toast shows its title and its text in two elements; the title, the space at which the line was cut and the text hold the whole error line.
   const toasts = () => [...document.querySelectorAll(".toast")].map((shown) => [
     notificationStore().records().find((notice) => notice.toast !== null)?.origin,
-    shown.querySelector(".toast__title").textContent + shown.querySelector(".toast__text").textContent]);
+    `${shown.querySelector(".toast__title").textContent} ${shown.querySelector(".toast__text").textContent}`]);
   try {
     setSurfaceStatus(status, "tab-a", { phase: "error", error: LONG });
     const indicator = status.querySelector("[data-surface-status]");

@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"net"
 	"os"
@@ -1652,6 +1653,21 @@ func (c *Sidecars) CloseOwner(owner SidecarOwner) {
 // starts next (docs/spec/sidecars.md#declaration-and-startup, docs/spec/persistent-services.md#service-transport).
 func (c *Sidecars) Stop() {
 	c.stopProcesses(c.stopRunning(), true, nil)
+	c.awaitStarts()
+}
+
+// awaitStarts waits for the end of each start that began before the stop, such as the revival of a lost persistent connection
+// on a read goroutine: such a start registers nothing and stops the process that it started on its own goroutine, so the stop
+// returns after that process stopped. It writes `sidecar <name>: the stop waits for its start` for each start
+// (docs/spec/sidecars.md#declaration-and-startup).
+func (c *Sidecars) awaitStarts() {
+	c.mu.Lock()
+	waits := maps.Clone(c.starting)
+	c.mu.Unlock()
+	for name, done := range waits {
+		LogInfo("sidecar "+name, "the stop waits for its start")
+		<-done
+	}
 }
 
 // quitStop is the quit stop: the processes that it stops and whether it ended.
@@ -1683,19 +1699,27 @@ func (c *Sidecars) QuitStop(ended func()) bool {
 	c.mu.Unlock()
 	processes := c.stopRunning()
 	c.mu.Lock()
-	if len(processes) == 0 {
+	if len(processes) == 0 && len(c.starting) == 0 {
 		state.ended = true
 		c.mu.Unlock()
 		return true
 	}
 	state.processes = processes
 	c.mu.Unlock()
-	c.stopProcesses(processes, true, func() {
+	// The quit stop ends after the exit of each process that it stops and after the end of each start that began before it
+	// (docs/spec/sidecars.md#declaration-and-startup).
+	finish := func() {
+		c.awaitStarts()
 		c.mu.Lock()
 		state.ended = true
 		c.mu.Unlock()
 		ended()
-	})
+	}
+	if len(processes) == 0 {
+		routine.Go("sidecar-quit-starts", finish)
+		return false
+	}
+	c.stopProcesses(processes, true, finish)
 	return false
 }
 
@@ -1745,7 +1769,7 @@ func (c *Sidecars) stopRunning() []*sidecar {
 		close(c.stopSignal)
 	}
 	c.stopped = true
-	// The stop waits for no start: a start that ends after this registers nothing and stops its own process
+	// A start that ends after this registers nothing and stops its own process, and the stop of the exit waits for it
 	// (docs/spec/sidecars.md#declaration-and-startup).
 	// A send to outbox happens inside the lock and only to a sidecar in the running list. It is removed from the list before the channel is closed,
 	// so the surface close of a window that closes during the termination sends nothing. A sidecar on standard input and output ends, so it does not reply
@@ -2179,27 +2203,32 @@ func (c *Sidecars) processContext(ctx context.Context, name string, lost *reviva
 	c.mu.Unlock()
 	process, err = c.launch(name, lost, attach)
 	c.mu.Lock()
-	delete(c.starting, name)
-	close(done)
 	if failure := (serviceStartFailure{}); errors.As(err, &failure) {
 		c.countServiceFailure(name, lost)
 	}
 	if err != nil {
+		delete(c.starting, name)
+		close(done)
 		return nil, false, err
 	}
 	// The stop read the running list without waiting for this start, so a start that ends after the stop registers nothing and
-	// stops its own process by the stop rules (docs/spec/sidecars.md#declaration-and-startup).
+	// stops its own process by the stop rules; the start ends after that stop, so the stop of the exit, which waits for the starts
+	// that began before it, returns after it (docs/spec/sidecars.md#declaration-and-startup).
 	if c.stopped {
 		c.mu.Unlock()
 		process.begin()
 		c.stopProcesses([]*sidecar{process}, true, nil)
 		c.mu.Lock()
+		delete(c.starting, name)
+		close(done)
 		return nil, false, errors.New("sidecars are stopped")
 	}
 	c.declarations.RLock()
 	process.plugins = slices.Clone(c.dependents[name])
 	c.declarations.RUnlock()
 	c.running[name] = process
+	delete(c.starting, name)
+	close(done)
 	process.begin()
 	return process, true, nil
 }

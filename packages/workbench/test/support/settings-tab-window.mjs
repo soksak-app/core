@@ -6,6 +6,7 @@ import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./memory-saver.mjs";
 import { registerFinish, registerStart, selectPageWire, startPage } from "@soksak/runtime";
 import { HostWorkspaceStore } from "../../host-store.js";
+import { pageMarkup } from "./page-markup.mjs";
 
 /**
  * The default case of a settings tab start: the case of the test, or, for a start that a module makes with no test context, the case of
@@ -39,7 +40,7 @@ async function startSettingsTabPage(t, { setup = () => {}, connect = true, proje
   const caseName = wireCase ?? settingsStartCase(t);
   // The address names the project of the window, as the window of a project does.
   const url = project === null ? "http://localhost/" : `http://localhost/?project=${encodeURIComponent(project)}`;
-  const dom = new JSDOM(readFileSync(new URL("../../index.html", import.meta.url), "utf8"), { url });
+  const dom = new JSDOM(pageMarkup(), { url });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;

@@ -29,6 +29,7 @@
     "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz",
     "@yarnpkg/parsers": "3.1.0",
     "acorn": "8.18.0",
+    "parse5": "8.0.1",
     "smol-toml": "1.9.1",
     "yaml": "2.9.1"
   }

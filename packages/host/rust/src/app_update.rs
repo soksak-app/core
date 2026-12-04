@@ -7,36 +7,20 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 use soksak_sok::appupdate::{self, AppUpdateState};
 
-use crate::setup::is_translocated;
-
 /// Reads the registry index and returns the candidate of an application that runs core version `running` for the
 /// release `key`.
 pub fn read_state(config_dir: &Path, running: &str, key: &str) -> Result<AppUpdateState, String> {
     appupdate::read_app_update_state(config_dir, running, key)
 }
 
-/// Refuses an executable that runs from a folder that macOS made for App Translocation: the bundle is then a read-only copy,
-/// and an update that replaces it cannot succeed, so the refusal comes before any change.
-fn refuse_translocated(executable: &Path) -> Result<(), String> {
-    if is_translocated(executable) {
-        return Err(format!(
-            "application update: {} runs from a translocated location of macOS, so the application bundle must be moved out of quarantine and started again",
-            executable.display()
-        ));
-    }
-    Ok(())
-}
-
-/// Prepares the candidate of the running executable: it refuses a translocated executable before it reads anything, and
-/// fails when `version` is not the candidate for `key`, so the host stages only the version that the registry index offers now.
+/// Prepares the candidate of the running executable: it fails when `version` is not the candidate for `key`, so the host stages
+/// only the version that the registry index offers now.
 pub fn stage(
     config_dir: &Path,
-    executable: &Path,
     running: &str,
     key: &str,
     version: &str,
 ) -> Result<PathBuf, String> {
-    refuse_translocated(executable)?;
     let state = read_state(config_dir, running, key)?;
     match state.available {
         Some(update) if update.version == version => {
@@ -83,11 +67,8 @@ pub fn stage_call(config_dir: &Path, request: StageRequest) -> Result<Staged, St
     let Ok(_staging) = STAGING.try_lock() else {
         return Err("application update: another update is being prepared".into());
     };
-    let executable =
-        std::env::current_exe().map_err(|error| format!("application update: {error}"))?;
     let bundle = stage(
         config_dir,
-        &executable,
         soksak_sok::version::CORE_VERSION,
         &key()?,
         &request.version,
@@ -97,7 +78,8 @@ pub fn stage_call(config_dir: &Path, request: StageRequest) -> Result<Staged, St
     })
 }
 
-/// Checks the staged bundle and prepares the command that replaces the running bundle: sok runs from a copy under
+/// Checks the staged bundle and prepares the command that replaces the bundle that the person keeps: the original bundle when
+/// macOS runs the application from a copy of App Translocation, and the running bundle otherwise. sok runs from a copy under
 /// updates/ of the configuration directory, because the bundle that holds the running sok is replaced. The bundle must
 /// be a staged bundle under that folder, and the executable must run from an application bundle; the arguments are those
 /// of the application that starts again.
@@ -108,7 +90,6 @@ pub fn prepare_start(
     pid: u32,
     arguments: &[String],
 ) -> Result<Command, String> {
-    refuse_translocated(executable)?;
     let updates = config_dir.join("updates");
     if !bundle.starts_with(&updates)
         || bundle
@@ -134,7 +115,7 @@ pub fn prepare_start(
         )
     };
     let macos = executable.parent().ok_or_else(not_bundled)?;
-    let target = macos
+    let running = macos
         .parent()
         .and_then(Path::parent)
         .filter(|target| {
@@ -144,6 +125,14 @@ pub fn prepare_start(
         })
         .filter(|_| macos.file_name().is_some_and(|name| name == "MacOS"))
         .ok_or_else(not_bundled)?;
+    let target = crate::platform::current()
+        .and_then(|platform| platform.bundle_original_path(running))
+        .map_err(|error| {
+            format!(
+                "application update: {}: cannot read the original location of the bundle: {error}",
+                running.display()
+            )
+        })?;
     let copied = updates.join("sok");
     std::fs::copy(macos.join("sok"), &copied)
         .map_err(|error| format!("application update: {error}"))?;
@@ -157,7 +146,7 @@ pub fn prepare_start(
         .arg("--bundle")
         .arg(bundle)
         .arg("--target")
-        .arg(target);
+        .arg(&target);
     if !arguments.is_empty() {
         command.arg("--").args(arguments);
     }

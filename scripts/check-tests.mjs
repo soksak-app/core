@@ -200,8 +200,8 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Wails framework adapter", "go", ["packages/host/wailsv3/src/**/*.go"], ["packages/host/wailsv3/tests/**/*.go", "packages/host/wailsv3/src/frontend_background_test.go", "packages/host/wailsv3/src/window_background_test.go", "packages/host/wailsv3/src/bindings_secret_test.go", "packages/host/wailsv3/src/document_capture_test.go"], { sharedTests: true }),
   lane("mygo framework adapter", "go", ["packages/host/mygo/src/**/*.go"], ["packages/host/mygo/tests/**/*.go", "packages/host/mygo/src/frames_test.go", "packages/host/mygo/src/window_background_test.go", "packages/host/mygo/src/frontend_test.go", "packages/host/mygo/src/workbench_test.go"], { sharedTests: true }),
   lane("empty mygo window benchmark", "go", ["packages/host/mygo/benchmark/empty_window.go", "packages/host/mygo/benchmark/platform/darwin/main.go"], ["packages/host/mygo/benchmark/empty_window_test.go"], { sharedTests: true }),
-  lane("Wails command line", "go", ["packages/sok/go/src/**/*.go"], ["packages/sok/go/tests/**/*.go", "packages/sok/go/src/manifest_programs_test.go", "packages/sok/go/src/manifest_values_test.go", "packages/sok/go/src/registry_test.go", "packages/sok/go/src/manifest_section_rules_test.go", "packages/sok/go/src/manifest_depends_on_test.go", "packages/sok/go/src/manifest_accounts_test.go", "packages/sok/go/src/manifest_grants_test.go", "packages/sok/go/src/manifest_setup_status_test.go", "packages/sok/go/src/manifest_schema_secret_test.go", "packages/sok/go/src/manifest_secret_test.go", "packages/sok/go/src/diagnostics_test.go", "packages/sok/go/src/dev_test.go", "packages/sok/go/src/wailsv3_test.go", "packages/sok/go/src/mygo_test.go", "packages/sok/go/src/identity_test.go", "packages/sok/go/src/debug_test.go", "packages/sok/go/src/event_log_loss_test.go", "packages/sok/go/src/event_log_idle_test.go"], { sharedTests: true }),
-  lane("Tauri command line", "rust", ["packages/sok/rust/src/**/*.rs"], ["packages/sok/rust/tests/**/*.rs", "packages/sok/rust/src/manifest_programs_test.rs", "packages/sok/rust/src/manifest_values_test.rs", "packages/sok/rust/src/manifest_accounts_test.rs", "packages/sok/rust/src/manifest_grants_test.rs", "packages/sok/rust/src/manifest_section_rules_test.rs", "packages/sok/rust/src/manifest_depends_on_test.rs", "packages/sok/rust/src/manifest_secret_test.rs", "packages/sok/rust/src/manifest_categories_test.rs", "packages/sok/rust/src/manifest_setup_status_test.rs", "packages/sok/rust/src/manifest_schema_secret_test.rs", "packages/sok/rust/src/event_log_lock_test.rs", "packages/sok/rust/src/event_log_flush_test.rs", "packages/sok/rust/src/event_log_placed_test.rs", "packages/sok/rust/src/debug_test.rs", "packages/sok/rust/src/registry_test.rs", "packages/sok/rust/src/event_log_loss_test.rs", "packages/sok/rust/src/process_wait_test.rs", "packages/sok/rust/src/platform/*/process_wait_signal_test.rs"]),
+  lane("Wails command line", "go", ["packages/sok/go/src/**/*.go"], ["packages/sok/go/tests/**/*.go", "packages/sok/go/src/manifest_programs_test.go", "packages/sok/go/src/manifest_values_test.go", "packages/sok/go/src/registry_test.go", "packages/sok/go/src/manifest_section_rules_test.go", "packages/sok/go/src/manifest_depends_on_test.go", "packages/sok/go/src/manifest_accounts_test.go", "packages/sok/go/src/manifest_grants_test.go", "packages/sok/go/src/manifest_setup_status_test.go", "packages/sok/go/src/manifest_secret_test.go", "packages/sok/go/src/diagnostics_test.go", "packages/sok/go/src/dev_test.go", "packages/sok/go/src/wailsv3_test.go", "packages/sok/go/src/mygo_test.go", "packages/sok/go/src/identity_test.go", "packages/sok/go/src/debug_test.go", "packages/sok/go/src/event_log_loss_test.go", "packages/sok/go/src/event_log_idle_test.go"], { sharedTests: true }),
+  lane("Tauri command line", "rust", ["packages/sok/rust/src/**/*.rs"], ["packages/sok/rust/tests/**/*.rs", "packages/sok/rust/src/manifest_programs_test.rs", "packages/sok/rust/src/manifest_values_test.rs", "packages/sok/rust/src/manifest_accounts_test.rs", "packages/sok/rust/src/manifest_grants_test.rs", "packages/sok/rust/src/manifest_section_rules_test.rs", "packages/sok/rust/src/manifest_depends_on_test.rs", "packages/sok/rust/src/manifest_secret_test.rs", "packages/sok/rust/src/manifest_categories_test.rs", "packages/sok/rust/src/manifest_setup_status_test.rs", "packages/sok/rust/src/event_log_lock_test.rs", "packages/sok/rust/src/event_log_flush_test.rs", "packages/sok/rust/src/event_log_placed_test.rs", "packages/sok/rust/src/debug_test.rs", "packages/sok/rust/src/registry_test.rs", "packages/sok/rust/src/event_log_loss_test.rs", "packages/sok/rust/src/process_wait_test.rs", "packages/sok/rust/src/platform/*/process_wait_signal_test.rs"]),
   lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["apps/wailsv3/tests/**/*.go", "e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("grant probe sidecar", "go", ["e2e/fixtures/sidecars/grantprobe/main.go"], ["e2e/grant-folder.test.mjs", "e2e/fixtures/sidecars/grantprobe/main.go", "e2e/fixtures/sidecars/grantprobe/resolve_test.go"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("mygo application bootstrap", "go", ["apps/mygo/src/main.go"], ["packages/host/mygo/tests/framework_test.go"], { sharedTests: true }),
@@ -344,6 +344,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Darwin host link bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_link.m"], ["packages/native/tests/platform/darwin/link_test.m"], { testLanguage: "objective-c", sharedTests: true }),
   lane("Darwin host notification bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_notifications.m"], ["packages/native/tests/platform/darwin/notifications_test.m"], { testLanguage: "objective-c", sharedTests: true }),
   lane("Darwin host object and exit bridges", "objective-c", ["packages/native/src/platform/darwin/host_api_page_objects.m", "packages/native/src/platform/darwin/host_api_window_objects.m", "packages/native/src/platform/darwin/host_api_process_exit.m"], ["e2e/modal-release.test.mjs", "e2e/reload-memory.test.mjs", "e2e/benchmark/main-page-footprint.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Darwin host bundle location bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_bundle_location.m"], ["packages/native/tests/platform/darwin/host_api_bundle_location_test.m"], { testLanguage: "objective-c", sharedTests: true }),
   lane("Darwin host process footprint bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_process_footprint.m"], ["packages/native/tests/platform/darwin/host_api_process_footprint_test.m"], { testLanguage: "objective-c", sharedTests: true }),
   lane("Darwin test native fixture", "objective-c", ["packages/native/tests/platform/darwin/support/host_test_api.m"], ["packages/native/tests/platform/darwin/host_test_api_test.m"], { sharedTests: true }),
   lane("Darwin test native facade", "go", ["packages/host/go/tests/platform/darwin/stack_sampler.go"], ["packages/host/go/tests/platform/darwin/stack_sampler_test.go", "packages/host/mygo/tests/platform/darwin/main_thread_stack_test.go", "packages/host/wailsv3/tests/platform/darwin/main_thread_stack_test.go"], { sharedTests: true }),
@@ -3323,12 +3324,12 @@ const FEATURE_LINKS = [
   {
     id: "F1160",
     implementation: [
-      { file: "packages/host/go/src/app_update.go", symbol: "func refuseTranslocated(executable string) error {" },
+      { file: "packages/host/go/src/app_update.go", symbol: "current.BundleOriginalPath(running)" },
     ],
     tests: [
-      { file: "packages/host/go/tests/app_update_test.go", id: "TestTheHostRefusesATranslocatedBundleBeforeAnyChange" },
+      { file: "packages/host/go/tests/app_update_test.go", id: "TestTheUpdateFailsWithoutTheOriginalBundleBeforeItCopiesSok" },
     ],
-    expected: "An application update refuses a translocated bundle before it stages or quits, so the quit never targets a read-only copy.",
+    expected: "An application update of a translocated run targets the original bundle (F1801), so the quit never targets a read-only copy.",
     levels: ["unit"],
   },
   {
@@ -4755,7 +4756,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "func (s *Shell) drawErrorToasts(" },
     ],
     tests: [
-      { file: "packages/workbench/test/error-display.test.mjs", id: "the toast stack floats under the bell at the right of the window and of a dialog" },
+      { file: "packages/workbench/test/error-display.test.mjs", id: "the toast stack floats above the status bar at the bottom right of the window and of a dialog, newest lowest (F1788)" },
       { file: "packages/workbench/test/error-occurrences.test.mjs", id: "a toast expires after four seconds across repaint and movement into a dialog" },
       { file: "packages/workbench-mygo/tests/split_test.go", id: "TestAnErrorToastKeepsTheCardBoundsOfTheWindow" },
       { file: "packages/workbench-mygo/tests/errors_screen_test.go", id: "TestAnErrorToastExpiresWithoutRestartingForModalOrRepaint" },
@@ -17117,7 +17118,7 @@ const FEATURE_LINKS = [
   {
     id: "F86",
     implementation: [
-      { file: "packages/workbench/index.html", symbol: "for (const text of installEnvironment(environmentFile, installedPlugins)) showError(text);" },
+      { file: "packages/workbench/index.html", symbol: "showInstallErrors(installEnvironment(environmentFile, installedPlugins), showError);" },
     ],
     tests: [
       { file: "e2e/start-failure.test.mjs", id: "a rejected installed plugin manifest is shown and logged and the page starts without that plugin" },
@@ -18630,13 +18631,13 @@ const FEATURE_LINKS = [
     id: "F321-3",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "export function acceptInstalledPlugins(" },
-      { file: "packages/workbench/environment.js", symbol: "const { plugins: accepted, errors: refusals, refused: refusedIds } = acceptInstalledPlugins(installedDocument);" },
+      { file: "packages/workbench/environment.js", symbol: "const { plugins: accepted, errors: refusals } = acceptInstalledPlugins(installedDocument);" },
     ],
     tests: [
       { file: "packages/workbench/test/environment-refused-plugins.test.mjs", id: "an installed plugin whose manifest is refused is left out with its error and the other plugins are registered" },
       { file: "packages/workbench/test/environment-refused-plugins.test.mjs", id: "an installed plugins document that carries the error of the host registers no plugin and returns the error" },
       { file: "packages/plugin-api/test/page-identity.test.mjs", id: "a staged page starts when another installed plugin is refused" },
-      { file: "packages/plugin-api/test/exposure.test.mjs", id: "accepting the installed plugin document leaves out each refused plugin with its error and keeps the others" },
+      { file: "packages/plugin-api/test/exposure.test.mjs", id: "accepting the installed plugin document leaves out each refused plugin with its error and its id and keeps the others" },
     ],
     expected: "The page registers the installed plugins that it accepts and shows the error of each refused plugin or of an error document, and a staged page finds its plugin among the accepted plugins.",
     levels: ["unit"],
@@ -19224,7 +19225,7 @@ const FEATURE_LINKS = [
   {
     id: "F336",
     implementation: [
-      { file: "scripts/check-versions.mjs", symbol: 'export const RELEASE = "0.0.64"' },
+      { file: "scripts/check-versions.mjs", symbol: 'export const RELEASE = "0.0.67"' },
     ],
     tests: [
       { file: "scripts/test/versions.test.mjs", id: "every declared workspace version is the release candidate" },
@@ -19475,7 +19476,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/host.js", symbol: "if (deferredViews.length) surfaceModules.holdCompositionDeclarations(deferredViews, scheduled);" },
       { file: "packages/workbench-mygo/src/shell_exposure.go", symbol: "func (s *Shell) closeRegistrations(surface string) {" },
       { file: "packages/workbench-mygo/src/components_picker.go", symbol: "ui.Row(c).Grow(1).Justify(ui.End).AlignItems(ui.Center).PaddingStart(metrics.noteGap)" },
-      { file: "packages/workbench/settings-controls.js", symbol: "const el = element(\"input\", `text-field${mono ? \" text-field--mono\" : \"\"}`);" },
+      { file: "packages/workbench/settings-components.js", symbol: "const input = element(\"input\", `set-input${mono ? \" set-input--mono\" : \"\"}`);" },
       { file: "packages/workbench/settings-plugins.js", symbol: "plugCaption(text, \"core.settings-tab.plugins.contribution\");" },
       { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsRow, error) {" },
       { file: "packages/workbench/verify.js", symbol: "const hasPlace = (s) => s.visible !== false || (s.declared.w > 0 && s.declared.h > 0);" },
@@ -20853,6 +20854,186 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1814",
+    implementation: [
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "crate::routine::spawn_named(\"sidecar-quit-starts\", finish);" },
+      { file: "packages/host/go/src/sidecars.go", symbol: "if len(processes) == 0 && len(c.starting) == 0 {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/sidecars_stop_test.rs", id: "a_quit_stop_ends_after_the_starts_that_began_before_it" },
+      { file: "packages/host/go/src/sidecars_stop_test.go", id: "TestTheQuitStopEndsAfterTheStartsThatBeganBeforeIt" },
+    ],
+    expected: "The quit stop of both hosts ends after each start that began before it ended.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1782",
+    implementation: [
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn await_starts(&self) {" },
+      { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) awaitStarts() {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/sidecars_stop_test.rs", id: "a_stop_returns_after_the_starts_that_began_before_it" },
+      { file: "packages/host/go/src/sidecars_stop_test.go", id: "TestTheStopReturnsAfterTheStartsThatBeganBeforeIt" },
+    ],
+    expected: "The stop of the exit of both hosts returns after each start that began before it ended, and writes that it waits for it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1788",
+    implementation: [
+      { file: "packages/workbench/app.css", symbol: "#toasts { position: fixed; bottom: calc(var(--statusbar-h) + var(--toast-bottom));" },
+      { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "bottom := s.statusBarHeight() + m.toastBottom" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/error-display.test.mjs", id: "the toast stack floats above the status bar at the bottom right of the window and of a dialog, newest lowest (F1788)" },
+      { file: "packages/workbench-mygo/tests/notice_path_test.go", id: "TestTheToastsLieAboveTheStatusBarAtTheBottomRight" },
+      { file: "packages/workbench-mygo/tests/notice_path_test.go", id: "TestTheLineLiesAboveTheStatusBarAtTheCenter" },
+    ],
+    expected: "The toasts lie above the status bar at the bottom right with the newest lowest, and the line lies above the status bar at the center, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1785",
+    implementation: [
+      { file: "packages/workbench/shown-errors.js", symbol: "if (colon > 0 && colon <= TITLE_MAX) return { title: line.slice(0, colon), text: line.slice(colon + 2, colon + 2 + TEXT_MAX) };" },
+      { file: "packages/workbench-mygo/src/shell.go", symbol: "s.errors.ShowFrom(workbenchErrorPlace, \"installed plugin \"+refusal.Plugin, refusal.Text, \"\")" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/error-occurrences.test.mjs", id: "an error line shows the text before its first colon as the title and its reason as the text (F1785)" },
+      { file: "packages/workbench/test/error-occurrences.test.mjs", id: "each refused installed plugin is a notice of its own whose origin is that plugin, titled with the plugin and its version (F1785)" },
+      { file: "packages/workbench-mygo/tests/plugin_operations_test.go", id: "TestEachRefusedInstalledPluginIsANoticeOfItsOwn" },
+    ],
+    expected: "An error notice is titled with the text before the first `: ` of its line or with the words that fit, and each refused installed plugin is a notice of its own in both workbenches.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1813",
+    implementation: [{ file: "packages/workbench/index.html", symbol: "/* The shell of the page is mounted after the start error handler is installed, so an error of the mount is recorded. */" }],
+    tests: [{ file: "packages/workbench/test/page-start-errors.test.mjs", id: "the first module of the start document installs the handler" }],
+    expected: "The start error handler is the first import of the start document, before the shell mount.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1812",
+    implementation: [{ file: "packages/window-check/platform/darwin/processes.mjs", symbol: "if (fields.peakFootprintBytes) row.peakFootprintBytes = Number(figures.getBigUint64(RUSAGE.peakFootprint, true));" }],
+    tests: [{ file: "packages/window-check/test/platform/darwin/system/process-footprint.test.mjs", id: "the physical footprint and its lifetime peak of a process grow by the memory that it touched" }],
+    expected: "The footprint and the lifetime peak of one process grow by at least the memory that it touched between two readings.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1811-3",
+    implementation: [
+      { file: "scripts/check-components.mjs", symbol: "export function auditPageMarkup(file, text) {" },
+      { file: "packages/workbench/components-shell.js", symbol: "export function shell(doc = document) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-components.test.mjs", id: "an element of the body of the workbench page other than a script is a finding at its line, and a script is not" },
+      { file: "scripts/test/check-components.test.mjs", id: "every visible object of the workbench modules is drawn through a component of the set" },
+    ],
+    expected: "The body of the workbench page holds scripts only, and the component shell of components-shell.js creates the shell of the page.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1811-2",
+    implementation: [{ file: "scripts/check-components.mjs", symbol: "const MYGO_PAINTER = /\\*ui\\.Painter\\b/;" }],
+    tests: [{ file: "scripts/test/check-components.test.mjs", id: "a mygo function or callback that takes a Painter paints in a draw source and is a finding, and in a component file is not" }],
+    expected: "A Painter outside a mygo component file is a finding, and the rail, the focus mark, the rules, the grips, the spinner, the grip dots and the focus ring are drawn by components.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1811-1",
+    implementation: [{ file: "packages/workbench/settings-components.js", symbol: "export function textInput({ key, now = \"\", secret = false" }],
+    tests: [
+      { file: "packages/workbench/test/settings-accounts-id-error.test.mjs", id: "the identifier field is the Text of the component set, and an identifier outside the form or held by an account shows its error with the warn icon, keeps the typed text and disables 추가" },
+      { file: "packages/workbench/test/text-field-one-look.test.mjs", id: "only app.css declares the look of the field text-field" },
+    ],
+    expected: "The identifier field of a new account is the field of the Text in monospace, and only app.css declares the look of the home field.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1809",
+    implementation: [{ file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "static int addLinkFrame(uintptr_t *frames, int depth, uintptr_t link) {" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/stall_watch_test.m", id: "a sample in a frameless leaf names the function that called the leaf" }],
+    expected: "A sample of the main thread names the caller that only the link register holds.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1808",
+    implementation: [{ file: "packages/native/src/platform/darwin/image_region.m", symbol: "if ([view takeBackPassthroughResponder]) return;" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/image_region_test.m", id: "press focus: a page command that arrives before the next main queue turn focuses the region" }],
+    expected: "A focus call for an image region during its own press takes back the responder of the press passthrough at once.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1807",
+    implementation: [{ file: "packages/native/tests/platform/darwin/input_activate_test.m", symbol: "[super _doAfterActivityStateUpdate:^{" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/input_activate_test.m", id: "a window that loses key status before the state is applied reports lost" }],
+    expected: "The activation test moves the key window before the completion of the activity state wait runs.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1805",
+    implementation: [{ file: "packages/workbench-mygo/src/shell.go", symbol: "s.registry.RunLater(command, raw, func(_ any, err error) {" }],
+    tests: [{ file: "packages/workbench-mygo/tests/home_test.go", id: "TestEnterOpensTheSelectedRowOfTheHome" }],
+    expected: "Enter on the project home of the native workbench opens the selected row through its shortcut row.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1803",
+    implementation: [{ file: "packages/native/src/platform/darwin/host_api_bundle_location.m", symbol: "CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8 *)bundle" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/host_api_bundle_location_test.m", id: "a bundle that macOS did not translocate is its own original path" }],
+    expected: "The bundle location call sends no Objective-C message on the calling thread.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1801",
+    implementation: [
+      { file: "packages/native/src/platform/darwin/host_api_bundle_location.m", symbol: "SecTranslocateCreateOriginalPathForURL" },
+      { file: "packages/host/go/src/app_update.go", symbol: "current.BundleOriginalPath(running)" },
+      { file: "packages/host/rust/src/app_update.rs", symbol: "platform.bundle_original_path(running)" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/app_update_test.go", id: "TestTheUpdateFailsWithoutTheOriginalBundleBeforeItCopiesSok" },
+      { file: "packages/host/rust/tests/app_update_test.rs", id: "the_update_fails_without_the_original_bundle_before_it_copies_sok" },
+      { file: "packages/native/tests/platform/darwin/host_api_bundle_location_test.m", id: "a bundle that macOS did not translocate is its own original path" },
+      { file: "packages/native/tests/platform/darwin/host_api_bundle_location_test.m", id: "a path that cannot be read fails with the reason of SecTranslocateIsTranslocatedURL" },
+    ],
+    expected: "The application update targets the bundle that the person keeps, the original bundle of a translocated run.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1800",
+    implementation: [{ file: "packages/workbench-mygo/tests/plugin_operations_test.go", symbol: '"package": "@acme/plugin-" + id' }],
+    tests: [{ file: "packages/workbench-mygo/tests/settings_plugin_page_test.go", id: "TestTheRequiredRowNamesTheRequiredPlugin" }],
+    expected: "The registry fixtures of the mygo workbench tests list a package for each plugin and name each dependency by its package.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1799",
+    implementation: [
+      { file: "packages/sok/go/src/plugins.go", symbol: "An operation that leaves a required category unserved by adding or enabling a requirer is not" },
+      { file: "packages/sok/rust/src/plugins.rs", symbol: "fn check_last_of(" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/plugin_category_test.go", id: "TestPluginInstallInstallsAPluginWhoseRequiredCategoryNoPluginServes" },
+      { file: "packages/sok/rust/tests/plugins_test.rs", id: "plugin_install_installs_a_plugin_whose_required_category_no_enabled_plugin_serves" },
+    ],
+    expected: "sok of Go and Rust installs, enables and updates a plugin whose required category no enabled plugin serves.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1793",
+    implementation: [{ file: "packages/plugin-api/index.js", symbol: 'typeof item.unit !== "string" || item.unit === ""' }],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+    ],
+    expected: "The plugin API, Go and Rust readers refuse a Slider with an empty unit and agree on the schema keyword secret, through the shared manifest cases.",
+    levels: ["unit"],
+  },
+  {
     id: "F1790",
     implementation: [
       { file: "packages/workbench/plugin-operations.js", symbol: "const provider = plugins.find((entry) => entry.package === name);" },
@@ -20872,8 +21053,9 @@ const FEATURE_LINKS = [
       { file: "packages/sok/rust/src/manifest.rs", symbol: 'return Err(format!("{at}: secret must be a boolean"));' },
     ],
     tests: [
-      { file: "packages/sok/go/src/manifest_schema_secret_test.go", id: "TestASchemaTakesSecret" },
-      { file: "packages/sok/rust/src/manifest_schema_secret_test.rs", id: "a_schema_takes_secret" },
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
     ],
     expected: "The Go and Rust readers of sok accept a schema with `secret: true` and refuse a schema whose `secret` is no boolean with `secret must be a boolean`.",
     levels: ["unit"],
@@ -23367,6 +23549,11 @@ export function auditFeatureLinks(features, files, readSource = (file) => readFi
 // F1201 releases the core 0.0.60 and F1201-2 confirms the release run;
 // F1208 releases the core 0.0.61 and F1208-2 confirms the release run;
 // F1781 releases the core 0.0.62 and F1781-2 confirms the release run;
+// F1810 releases the core 0.0.67 and F1810-2 confirms the release run;
+// F1806 releases the core 0.0.66 and F1806-2 confirms the release run;
+// F1802 releases the core 0.0.65 and F1802-2 confirms the release run;
+// F1804 judges an intermittent native failure by its repeat run on the hosted runner;
+// F1791 releases the core 0.0.64 and F1791-2 confirms the release run;
 // F1787 releases the core 0.0.63 and F1787-2 confirms the release run;
 // F1212 corrects the wait of a test;
 // F1211 removes two rows of the contract table whose behavior only native tests check;
@@ -23405,9 +23592,10 @@ export function auditFeatureLinks(features, files, readSource = (file) => readFi
 // F1452 records the pairing of the host files and adds no product behavior.
 // F1652 records the verification that the tests of a file are isolated and adds no product behavior.
 // F1546 records the page-wire cases again from their tests and adds no product behavior.
+// F1811 closes the parent of F1811-1, F1811-2 and F1811-3, which hold the tests.
 // F1410 and F1410-2 connect settings and surface tests to their page-wire cases and add no product behavior.
 // F1798-3, F1798-5, F1798-7 and F1798-8 state rules of the development guidance, and F1798-6 tracks the design document; they add no product behavior.
-const NON_CAPABILITY_COMPLETIONS = new Set(["F1787", "F1787-2", "F1781", "F1781-2", "F1233", "F1253", "F1282", "F1283", "F1283-2", "F1650", "F1452", "F1652", "F1546", "F1410", "F1410-2", "F1464", "F1662", "F1669", "F1368", "F1227", "F1716", "F1289-2", "F1289-2-9", "F1289-2-9-5", "F1561", "F1555-1", "F1289-2-9-10", "F1289-2-9-11", "F1289-2-9-9", "F1289-2-9-8", "F1711", "F1715", "F1699", "F1714", "F1713", "F1712", "F1710", "F1709", "F1708", "F1707", "F1706", "F1334", "F1695", "F1661", "F1669-1", "F1661-2", "F1217-18-16-3", "F1217-18-16-2", "F1250-4-9-1", "F1691-1", "F1691","F1690","F1690-5", "F1690-8", "F1690-7", "F1690-6", "F1690-4", "F1690-3", "F1690-2", "F1690-1", "F1689", "F1682", "F1688", "F1687", "F1686", "F1685", "F1684", "F1683", "F1681", "F1680", "F1679", "F1678", "F1677", "F1675", "F1674", "F1673", "F1671", "F1437", "F1651", "F1250", "F909", "F1264", "F1426-4", "F1426-2","F1423", "F1414", "F1361", "F1349", "F1384", "F1381", "F1358", "F1391", "F1377", "F1366", "F1296-1", "F1330", "F1329", "F1333", "F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863","F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258", "F1798-3", "F1798-5", "F1798-6", "F1798-7", "F1798-8"]);
+const NON_CAPABILITY_COMPLETIONS = new Set(["F1811", "F1810", "F1810-2", "F1806", "F1806-2", "F1802", "F1802-2", "F1804", "F1791", "F1791-2", "F1787", "F1787-2", "F1781", "F1781-2", "F1233", "F1253", "F1282", "F1283", "F1283-2", "F1650", "F1452", "F1652", "F1546", "F1410", "F1410-2", "F1464", "F1662", "F1669", "F1368", "F1227", "F1716", "F1289-2", "F1289-2-9", "F1289-2-9-5", "F1561", "F1555-1", "F1289-2-9-10", "F1289-2-9-11", "F1289-2-9-9", "F1289-2-9-8", "F1711", "F1715", "F1699", "F1714", "F1713", "F1712", "F1710", "F1709", "F1708", "F1707", "F1706", "F1334", "F1695", "F1661", "F1669-1", "F1661-2", "F1217-18-16-3", "F1217-18-16-2", "F1250-4-9-1", "F1691-1", "F1691", "F1690", "F1690-5", "F1690-8", "F1690-7", "F1690-6", "F1690-4", "F1690-3", "F1690-2", "F1690-1", "F1689", "F1682", "F1688", "F1687", "F1686", "F1685", "F1684", "F1683", "F1681", "F1680", "F1679", "F1678", "F1677", "F1675", "F1674", "F1673", "F1671", "F1437", "F1651", "F1250", "F909", "F1264", "F1426-4", "F1426-2", "F1423", "F1414", "F1361", "F1349", "F1384", "F1381", "F1358", "F1391", "F1377", "F1366", "F1296-1", "F1330", "F1329", "F1333", "F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863", "F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258", "F1798-3", "F1798-5", "F1798-6", "F1798-7", "F1798-8"]);
 
 // Completed capabilities whose implementation and tests are in a plugin or sidecar repository: those that
 // moved there (R1-5, docs/spec/plugins.md#repositories) and changes made there (F98, F100, F101, F109, and F203, the service exits of vt item S66), the window checks of plugins (F110) and the registry listing of the hwp plugin (F141, registry items G37 and G38). Core cannot read

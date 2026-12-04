@@ -6,9 +6,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { connectSettingsWithAppearance } from "./support/settings-connect.mjs";
+import { pageMarkup } from "./support/page-markup.mjs";
 
 test("a gap change while the plane is hidden keeps the size of the plane and the area of its cards", { timeout: 5000 }, async (t) => {
-  const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
+  const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;

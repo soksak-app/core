@@ -79,6 +79,11 @@ func TestTheDefaultStatesOfTheSettingsControlsDrawFg2(t *testing.T) {
 			f.clickQuiet("core.chrome.settings", "")
 			f.runQuiet("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 			kase.setup(f)
+			// The fixture asks for a choice of its terminal plugin with an error toast, which lies above the status bar at the bottom
+			// right over the step button; the case closes the shown toasts so it reads the control alone.
+			for _, toast := range f.toasts() {
+				f.runQuiet("core.notices.close", map[string]any{"id": toast.ID})
+			}
 			count, ok := fg2Glyphs(t, f, kase.label)
 			if !ok {
 				t.Fatalf("the label %s is not drawn; texts %q", kase.label, f.tester.Texts())

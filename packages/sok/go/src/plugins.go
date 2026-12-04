@@ -986,10 +986,11 @@ func (p *dependencyPlan) categoriesOf(id string) (categoryDecl, error) {
 	return decl, nil
 }
 
-// checkCategories refuses a state in which an enabled plugin requires a category that no enabled plugin serves
-// (docs/spec/plugins.md#plugin-categories). declared returns the categories of an installed plugin. left is the plugin whose
-// enabled state or version the operation changes; before is its categories when it was enabled before the operation, or nil.
-// A category that left stops being served is reported with the enabled plugins that require it.
+// checkCategories refuses an operation by which the plugin left stops serving a category that another enabled plugin requires
+// and no other enabled plugin serves (docs/spec/plugins.md#plugin-categories). declared returns the categories of an installed
+// plugin. left is the plugin whose enabled state or version the operation changes; before is its categories when it was enabled
+// before the operation, or nil. An operation that leaves a required category unserved by adding or enabling a requirer is not
+// refused: the plugin installs, and the workbench does not load it until a plugin of the category is enabled.
 func checkCategories(state *InstalledState, declared func(id string) (categoryDecl, error), left string, before *categoryDecl) error {
 	decls := map[string]categoryDecl{}
 	served := map[string]bool{}
@@ -1020,13 +1021,6 @@ func checkCategories(state *InstalledState, declared func(id string) (categoryDe
 			}
 			if len(requirers) > 0 {
 				return fmt.Errorf("plugin %s is the last %s plugin, which %s requires", left, category, strings.Join(requirers, ", "))
-			}
-		}
-	}
-	for _, id := range ids {
-		for _, category := range decls[id].requires {
-			if !served[category] {
-				return fmt.Errorf("plugin %s requires a %s plugin, and no installed and enabled plugin is one", id, category)
 			}
 		}
 	}

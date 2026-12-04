@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { pageMarkup } from "./support/page-markup.mjs";
 
-const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/" });
+const dom = new JSDOM(pageMarkup(), { url: "http://localhost/" });
 const { document } = dom.window;
 
 test("the SOKSAK logo is the first element of the window tool row and carries core.chrome.projects", () => {

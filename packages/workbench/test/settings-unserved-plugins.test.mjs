@@ -26,7 +26,7 @@ const ctx = await startSettingsTab(null, {
       } },
     ] });
     // The one refusal is the plugin that requires the category terminal, which no installed plugin serves; any other refusal is a fault.
-    if (refused.length !== 1 || !refused[0].includes("requires a terminal plugin")) throw new Error(`fixture refused: ${refused.join(", ")}`);
+    if (refused.length !== 1 || !refused[0].text.includes("requires a terminal plugin")) throw new Error(`fixture refused: ${refused.map(({ text }) => text).join(", ")}`);
   },
 });
 const { pluginOperations, appUpdate } = await import("../installed-plugins.js");

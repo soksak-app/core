@@ -479,19 +479,25 @@ const installedPluginsFile = "installed-plugins.json"
 // operationFieldPattern is the form of the field that names the operation of a sidecar message.
 var operationFieldPattern = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*$`)
 
-// AcceptedInstalled is what a window keeps of the installed plugin document: the accepted plugins, the error of each refusal, and the
-// ids of the refused plugins.
+// AcceptedInstalled is what a window keeps of the installed plugin document: the accepted plugins and each refusal.
 type AcceptedInstalled struct {
 	Plugins []any
-	Errors  []string
-	Refused []string
+	Errors  []InstalledRefusal
+}
+
+// InstalledRefusal is the error of a refused entry of the installed plugin document. Plugin is the id of the refused plugin, or empty when
+// the entry has no text id or the whole document is an error, so the window shows the refusal as a notice of that plugin
+// (docs/spec/installation.md#serving-installed-plugins).
+type InstalledRefusal struct {
+	Plugin string
+	Text   string
 }
 
 // AcceptInstalledPlugins checks a parsed installed plugin document with the rules of the page reader (acceptInstalledPlugins of
-// packages/plugin-api/index.js). A plugin that is refused is left out, and its id is in Refused when it is text. An { error } document
+// packages/plugin-api/index.js). A plugin that is refused is left out with its refusal, which names its id when it is text. An { error } document
 // accepts no plugin and answers its error. A document of another form, and two accepted plugins with one id or package, are errors.
 func AcceptInstalledPlugins(value any) (AcceptedInstalled, error) {
-	accepted := AcceptedInstalled{Plugins: []any{}, Errors: []string{}, Refused: []string{}}
+	accepted := AcceptedInstalled{Plugins: []any{}, Errors: []InstalledRefusal{}}
 	document, ok := value.(map[string]any)
 	if !ok {
 		return accepted, fmt.Errorf("%s: expected an object", installedPluginsFile)
@@ -500,7 +506,7 @@ func AcceptInstalledPlugins(value any) (AcceptedInstalled, error) {
 		if !isText(failure) {
 			return accepted, fmt.Errorf("%s: error must be text", installedPluginsFile)
 		}
-		accepted.Errors = append(accepted.Errors, "installed plugins: "+failure.(string))
+		accepted.Errors = append(accepted.Errors, InstalledRefusal{Text: "installed plugins: " + failure.(string)})
 		return accepted, nil
 	}
 	if err := only(installedPluginsFile, document, "plugins"); err != nil {
@@ -516,10 +522,11 @@ func AcceptInstalledPlugins(value any) (AcceptedInstalled, error) {
 			accepted.Plugins = append(accepted.Plugins, plugin)
 			continue
 		}
-		accepted.Errors = append(accepted.Errors, err.Error())
+		refusal := InstalledRefusal{Text: err.Error()}
 		if entry, ok := plugin.(map[string]any); ok && isText(entry["id"]) {
-			accepted.Refused = append(accepted.Refused, entry["id"].(string))
+			refusal.Plugin = entry["id"].(string)
 		}
+		accepted.Errors = append(accepted.Errors, refusal)
 	}
 	ids := map[string]bool{}
 	packages := map[string]bool{}

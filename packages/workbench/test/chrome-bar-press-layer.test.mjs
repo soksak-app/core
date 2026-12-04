@@ -4,15 +4,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { pageMarkup } from "./support/page-markup.mjs";
 
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = pageMarkup();
 const css = readFileSync(new URL("../app.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** The first class of each direct child element of the header .chrome-bar, in document order. */
 function barChildren() {
   const start = html.indexOf('<header class="chrome-bar"');
   const end = html.indexOf("</header>", start);
-  assert.ok(start >= 0 && end > start, "index.html has the header .chrome-bar");
+  assert.ok(start >= 0 && end > start, "the page has the header .chrome-bar");
   const body = html.slice(html.indexOf(">", start) + 1, end).replace(/<!--[\s\S]*?-->/g, "");
   const children = [];
   let depth = 0;
