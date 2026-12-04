@@ -106,6 +106,12 @@ pub trait Platform {
     fn create_log_file(&self, path: &std::path::Path) -> Result<std::fs::File, String>;
     /// Opens an event-log file for appending, creating it with private access when absent.
     fn append_log_file(&self, path: &std::path::Path) -> Result<std::fs::File, String>;
+    /// Creates a new file with a unique name beside path, with private access (mode 0600 on Unix), and returns it with its path:
+    /// a replacement of path writes it and renames it over path (docs/spec/cli.md#operating-systems). A failure names path.
+    fn create_replacement_file(
+        &self,
+        path: &std::path::Path,
+    ) -> Result<(std::fs::File, PathBuf), String>;
     /// Opens or creates the configuration ownership lock with private access (mode 0600 on Unix).
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String>;
     /// Starts a new instance of the application bundle with the arguments. It activates the new instance only when

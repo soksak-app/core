@@ -68,6 +68,16 @@ impl Platform for Windows {
         ))
     }
 
+    fn create_replacement_file(
+        &self,
+        path: &std::path::Path,
+    ) -> Result<(std::fs::File, PathBuf), String> {
+        Err(format!(
+            "replacement file {} is not implemented on windows",
+            path.display()
+        ))
+    }
+
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
         Err(format!(
             "process lock file {} is not implemented on windows",

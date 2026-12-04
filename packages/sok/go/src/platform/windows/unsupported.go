@@ -79,6 +79,10 @@ func (windows) AppendLogFile(path string) (*os.File, error) {
 	return nil, fmt.Errorf("event log file %s is not implemented on windows", path)
 }
 
+func (windows) CreateReplacementFile(path string) (*os.File, error) {
+	return nil, fmt.Errorf("replacement file %s is not implemented on windows", path)
+}
+
 func (windows) OpenProcessLockFile(path string) (*os.File, error) {
 	return nil, fmt.Errorf("process lock file %s is not implemented on windows", path)
 }

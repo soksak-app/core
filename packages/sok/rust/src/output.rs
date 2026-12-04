@@ -12,34 +12,28 @@ pub fn current_platform() -> Result<String, String> {
     platform::current()?.key()
 }
 
-/// Writes to a temporary file in the same folder and renames it to change path once. When the write fails, it removes the temporary file.
+/// Writes to a new file of the platform beside path and renames it to change path once; each failure names path. When a step
+/// fails, it removes the new file.
 fn replace_with(
     path: &Path,
     write: impl FnOnce(&mut std::fs::File) -> Result<(), String>,
 ) -> Result<(), String> {
-    let file_name = path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .ok_or_else(|| format!("{} has no file name", path.display()))?;
-    let temp = path.with_file_name(format!(".{file_name}.{}", std::process::id()));
-    let result = std::fs::File::create(&temp)
-        .map_err(|error| crate::files::file_error(temp.display(), &error))
-        .and_then(|mut file| {
-            let written = write(&mut file).and_then(|()| {
-                file.sync_all()
-                    .map_err(|error| crate::files::file_error(temp.display(), &error))
-            });
-            let closed = crate::platform::current()?.close_file(file, &temp);
-            match (written, closed) {
-                (Err(error), Err(close)) => Err(format!("{error}; close {close}")),
-                (Err(error), Ok(())) => Err(error),
-                (Ok(()), closed) => closed,
-            }
-        })
-        .and_then(|()| {
-            std::fs::rename(&temp, path)
-                .map_err(|error| crate::files::file_error(path.display(), &error))
-        });
+    let platform = platform::current()?;
+    let (mut file, temp) = platform.create_replacement_file(path)?;
+    let written = write(&mut file).and_then(|()| {
+        file.sync_all()
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    });
+    let closed = platform.close_file(file, path);
+    let result = match (written, closed) {
+        (Err(error), Err(close)) => Err(format!("{error}; close {close}")),
+        (Err(error), Ok(())) => Err(error),
+        (Ok(()), closed) => closed,
+    }
+    .and_then(|()| {
+        std::fs::rename(&temp, path)
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    });
     result.map_err(|error| {
         crate::files::with_cleanup(error, &temp, |path| std::fs::remove_file(path))
     })

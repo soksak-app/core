@@ -8,7 +8,7 @@ mod folder;
 use folder::Folder;
 use soksak_sok::platform;
 
-// contract: platform.private.answers-by-its-implementation
+// contract: platform.private.answers-by-its-implementation, cli.output.replacement-file-is-private
 #[test]
 fn private_file_operations_report_unsupported_paths() {
     let folder = Folder::new("private-files-unsupported");
@@ -44,6 +44,21 @@ fn private_file_operations_report_unsupported_paths() {
             "process lock file {} is not implemented on windows",
             process_lock.display()
         )
+    );
+    let state = folder.path().join("state.json");
+    assert_eq!(
+        platform.create_replacement_file(&state).unwrap_err(),
+        format!(
+            "replacement file {} is not implemented on windows",
+            state.display()
+        )
+    );
+    assert_eq!(
+        std::fs::read_dir(folder.path())
+            .expect("read the test folder")
+            .count(),
+        0,
+        "the unsupported operation created a file"
     );
     assert!(
         !logs.exists(),

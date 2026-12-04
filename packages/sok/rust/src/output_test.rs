@@ -37,16 +37,16 @@ fn a_replacement_writes_the_whole_file_and_leaves_no_temporary_file() {
     assert_eq!(names, vec![std::ffi::OsString::from("state.json")]);
 }
 
-// A replacement in a folder that does not exist fails and leaves nothing.
+// A replacement in a folder that does not exist fails with the path of the file and leaves nothing.
 // contract: cli.output.replacement-in-a-missing-folder-is-refused
 #[test]
 fn a_replacement_in_a_missing_folder_is_refused() {
     let folder = tempfile::tempdir().expect("temporary folder");
     let path = folder.path().join("missing").join("state.json");
     let error = replace_file(&path, b"{}").expect_err("the folder is missing");
-    assert!(
-        error.ends_with(": no such file or directory"),
-        "replace_file error {error:?}"
+    assert_eq!(
+        error,
+        format!("{}: no such file or directory", path.display())
     );
     assert!(!folder.path().join("missing").exists());
 }

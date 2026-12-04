@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -271,6 +272,20 @@ func (linux) CreateLogFile(path string) (*os.File, error) {
 // AppendLogFile opens an event-log file for appending, creating it with private access when absent.
 func (linux) AppendLogFile(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+}
+
+// CreateReplacementFile creates a new file with a unique name beside path with private access: os.CreateTemp creates it with
+// mode 0600. A failure names path.
+func (linux) CreateReplacementFile(path string) (*os.File, error) {
+	file, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	if err != nil {
+		var pathErr *fs.PathError
+		if errors.As(err, &pathErr) {
+			err = pathErr.Err
+		}
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return file, nil
 }
 
 // OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600).
