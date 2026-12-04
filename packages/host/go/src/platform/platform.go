@@ -943,7 +943,8 @@ type Platform interface {
 	// OSVersion returns the version of the operating system: the product version of macOS, such as "26.6.2", and on Linux
 	// PRETTY_NAME of os-release, such as "Ubuntu 24.04.5 LTS" (docs/spec/debug.md).
 	OSVersion() (string, error)
-	// ApplicationActive reports whether the application is the active application (NSApplication isActive on macOS). Call it on the UI thread.
+	// ApplicationActive reports whether the application is the active application of the system (sp_application_active of the native
+	// library on macOS and Linux), which the virtual key window of the application does not change. Call it on the UI thread.
 	ApplicationActive() (bool, error)
 	// MenuSelect runs the item with the title title in the submenu with the title menu. Call it on the UI thread.
 	MenuSelect(window Window, menu, title string) error

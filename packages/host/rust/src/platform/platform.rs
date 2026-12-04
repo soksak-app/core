@@ -1470,7 +1470,8 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// The version of the operating system: the product version of macOS, such as "26.6.2", and on Linux PRETTY_NAME of
     /// os-release, such as "Ubuntu 24.04.5 LTS" (docs/spec/debug.md).
     fn os_version(&self) -> Result<String, String>;
-    /// Whether the application is the active application (NSApplication isActive on macOS). Call it on the main thread.
+    /// Whether the application is the active application of the system (sp_application_active of the native library on macOS
+    /// and Linux), which the virtual key window of the application does not change. Call it on the main thread.
     fn application_active(&self) -> Result<bool, String>;
     /// Runs the item with the title title in the submenu with the title menu. Call it on the main thread.
     fn menu_select(&self, window: Handle, menu: &str, title: &str) -> Result<(), String>;
