@@ -183,7 +183,7 @@ thread_local! {
 }
 
 /// read_font_families reads the font families that the text system of cx holds, from which [StackFont::stack_font] chooses the family
-/// of a font stack on this thread. The application reads them on the thread of its windows after it adds its fonts and before a
+/// of a font stack on this thread. The shell of a window reads them on the thread of the window when it makes the window, before a
 /// component draws, because a component builds its elements without the application.
 pub fn read_font_families(cx: &App) {
     let families = cx.text_system().all_font_names().into_iter().collect();

@@ -13,7 +13,7 @@ use crate::{
     binder::{Binder, Press},
     cards,
     chrome::{self, chrome_bar},
-    components::{FrameLook, Look, Palette},
+    components::{FrameLook, Look, Palette, read_font_families},
     components_binder::Root,
     components_chrome::{WindowRoot, chrome_height},
     components_controls::FieldState,
@@ -347,8 +347,10 @@ pub struct Shell {
 }
 
 impl Shell {
-    /// new returns the shell of a window that shows model, whose elements record into binder.
+    /// new returns the shell of a window that shows model, whose elements record into binder. It reads the font families of the text
+    /// system on the thread of the window, from which the components choose the family of each font stack when they draw.
     pub fn new(binder: Rc<Binder>, model: Model, window: &mut Window, cx: &mut App) -> Self {
+        read_font_families(cx);
         Self {
             binder,
             model,
