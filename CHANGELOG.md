@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-20-15: On Linux the shared native library places document regions as WebKitGTK web views with a web context and website data manager for each data store directory, serves the plugin folder through `soksak://`, and implements their load, zoom, history, place, blur, appearance, close, page channel, binary store and session state; the Rust and Go host libraries bind them. An upload through the binary path is refused with 501, because WebKitGTK 2.52 ends the process when it reads a `Blob` body.
 - F1798-20-17: On Linux the shared native library lists delivered notifications, waits for a process exit through a pidfd, reads the footprint of the host process from `/proc`, counts page objects and window objects with their waits, and watches left-button presses over surface hosts; the Rust and Go host libraries bind them. JavaScript garbage collection stays not implemented on Linux, because WebKitGTK 4.1 gives the UI process no call for it.
 - F1798-61: The Linux test targets check the commands and session bus services that `scripts/platform/linux/system-packages.json` declares before they open a display, and name each missing one with its Debian package.
 - F1798-62: On Linux the hit test takes its point and gives its frame in the window coordinates of the top-level window, also for a web view in a foreign top-level window, and finds an overlay child there.
