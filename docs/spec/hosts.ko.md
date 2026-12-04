@@ -206,11 +206,11 @@ Rust: `src/platform/platform.rs`는 interface를 선언하고, 각 운영체제 
 | 영역 | 연산 |
 | --- | --- |
 | 창 | 창 준비, 제목줄 높이, 전체 화면, 창 단추 영역, 윈도 서버 번호, 네이티브 검사 요청 |
-| 웹뷰 | 생성, 배치, 영역, 표시 여부, 배경, 불투명도, 연속 크기 변경, 닫기(Wails는 탐색, 스크립트 실행, 모달 설정과 초점, 픽셀 정렬도 포함하고, Tauri는 순서, 모서리 반경, 뷰 식별도 포함한다) |
+| 웹뷰 | 생성, 배치, 영역, 표시 여부, 배경, 불투명도, 연속 크기 변경, 닫기(Wails는 탐색, 스크립트 실행, 모달 설정과 초점, 픽셀 정렬도 포함하고, Tauri는 framework web view의 배치, 순서, 모서리 반경, page focus 격리, 가려진 동안의 rendering과 뷰 식별도 포함한다) |
 | 표면 배치 | 트랜잭션 시작, 커밋, 취소, 표시 후 완료 |
 | 표면 합성 | `SurfaceHost` 생성과 닫기, 완전한 합성 적용, 네이티브 평면 클리핑·쌓임·표시·히트 분배, 그림 설정과 불변 스냅샷 표시 |
 | 외곽선 | 표면 위 외곽선 뷰의 생성, 영역, 스타일, 제거 |
-| 입력 | 입력 감시와 해제. Tauri는 포인터 라우팅에 웹뷰를 등록하는 연산도 가진다 |
+| 입력 | 입력 감시와 해제. Tauri는 포인터 라우팅에 웹뷰를 등록하고 그 등록을 끝내는 연산도 가진다 |
 | 캡처 | 창 캡처: 대상 지정, 시작, 첫 프레임 대기, 종료 |
 | 문서 영역 | 표면 웹뷰 안의 생성, 이동, 기록 동작, 여백에 따른 배치, 대화 상자 흐림, 닫기 |
 | 종료 | 종료 신호(SIGTERM, SIGINT, SIGHUP). 첫 신호는 종료 상태를 시작하고 호스트의 종료 요청을 부르며, 그 뒤의 신호는 기본 동작으로 프로세스를 끝낸다. `host.quit`을 포함한 모든 quit 요청은 준비된 창이 있든 없든 종료 상태를 시작한다. 창은 프로세스가 끝나기 전에 저장하고, WebKit은 애플리케이션 프로세스가 끝날 때 그 웹 프로세스를 끝낸다 — [프로세스 생명주기](#프로세스-생명주기) |
@@ -223,6 +223,8 @@ Rust: `src/platform/platform.rs`는 interface를 선언하고, 각 운영체제 
 | 비공개 파일 | 현재 사용자만 접근할 수 있는 파일과 디렉터리: 경로에서 없는 디렉터리 만들기(macOS에서 mode 0700), 파일을 덧붙이기로 열고 없으면 만들기(mode 0600), 있으면 안 되는 새 파일 만들기(mode 0600), 파일 내용을 바꾸고 없으면 만들기(mode 0600), 영구 service 디렉터리 제한, 진단 build에서 확인을 거치는 비공개 디렉터리. 공용 host 코드는 이런 파일과 디렉터리를 이 연산으로만 만들고 권한 mode를 직접 정하지 않는다. 이미 있는 파일과 디렉터리는 mode를 유지한다. Windows에서는 구현하지 않는다 |
 | 비밀 저장소 | 비밀 설정 값을 macOS 키체인의 generic password로 쓰고, 읽고, 지운다. 항목이 없으면 읽기는 값을 돌려주지 않고, 없는 항목의 삭제는 성공한다. macOS 네이티브 라이브러리가 Security.framework를 호출하고, Go 호스트와 mygo 어댑터는 자기 바인딩으로 그 함수를 부른다. cgo 라이브러리는 mygo 애플리케이션의 `CGO_ENABLED=0` 빌드를 깨기 때문이다. 하위 프로세스를 쓰지 않는다. Linux에서 항목은 session bus의 Secret Service의 item이며, 공유 네이티브 라이브러리가 libsecret으로 저장하고 두 Linux module이 그것을 바인딩한다([Linux 상태](#linux-상태)). Windows는 미구현([비밀 설정](settings.ko.md#비밀-설정)) |
 | 엔드포인트 | [로컬 엔드포인트](endpoint.ko.md) 전송: macOS는 Unix 소켓, Windows는 미구현 |
+
+Rust language host library의 modal web view는 framework의 자식 web view이므로([언어 표](#언어-표)의 P7 행), 그 platform interface는 그런 web view의 input registration을 만들고 끝내며, 배치하고, 순서를 정하고, corner를 둥글게 하고, page가 keyboard를 옮기지 못하게 하고, window가 가려진 동안에도 rendering하게 한다. Go language host library는 modal web view를 native library에서 만든다(`CreateWebview`, H3 행). 생성은 view의 input을 등록하고 page focus를 무시하며, `SetWebviewBounds`가 배치하고, `ConfigureModal`이 corner를 둥글게 하고, `FocusModal`이 올리고, `CloseWebview`가 input registration을 끝내며, view는 window가 가려진 동안에도 rendering한다. macOS에서는 생성 때의 `sp_webview_render_occluded`로, Linux에서는 WebKitGTK가 가려진 web view를 rendering하기 때문이다([Linux 상태](#linux-상태)). 따라서 Go platform interface에는 framework web view의 operation이 없다. 그것을 부르는 Go source가 없고, [host parity](host-parity.ko.md#명제)의 명제 6은 caller가 없는 platform method를 거부한다.
 
 녹화 시작은 still 0이 기록된 뒤에만 성공한다. 실패한 still 0, 만들지 못한 still 요청 timer, still 0 대기의 끝은 그 오류로 시작을 실패시키고 녹화를 끝낸다.
 
