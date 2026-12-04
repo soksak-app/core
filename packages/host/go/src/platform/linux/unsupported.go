@@ -4,7 +4,6 @@ package linux
 
 import (
 	"fmt"
-	"os"
 	"unsafe"
 )
 
@@ -19,10 +18,6 @@ func (implementation) CollectGarbage(unsafe.Pointer) error {
 
 func (implementation) DockItems() (string, error) {
 	return "", unsupported("Dock menu")
-}
-
-func (implementation) OSVersion() (string, error) {
-	return "", unsupported("operating system version")
 }
 
 func (implementation) DockSelect(string) error {
@@ -43,16 +38,4 @@ func (implementation) DrawDocumentsCovered(unsafe.Pointer, bool) error {
 
 func (implementation) SampleThreads(string) error {
 	return unsupported("thread sampling")
-}
-
-// directoryIdentityForm names the absence of an identity: no Linux function of this module gives one.
-const directoryIdentityForm = "no directory identity on linux"
-
-func (implementation) DirectoryIdentityForm() string { return directoryIdentityForm }
-
-// ValidDirectoryIdentity answers that no identity is valid, because DirectoryIdentity gives none on Linux.
-func (implementation) ValidDirectoryIdentity(string) bool { return false }
-
-func (implementation) DirectoryIdentity(string, os.FileInfo) (string, error) {
-	return "", unsupported("directory identity")
 }

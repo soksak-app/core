@@ -1453,7 +1453,8 @@ pub trait Platform: CoreRootHost + Send + Sync {
 
     /// The main tag of the system preferred language. The table of the caller decides whether it is supported.
     fn preferred_language(&self) -> Result<String, String>;
-    /// The product version of the operating system, such as "26.6.2" (docs/spec/debug.md).
+    /// The version of the operating system: the product version of macOS, such as "26.6.2", and on Linux PRETTY_NAME of
+    /// os-release, such as "Ubuntu 24.04.5 LTS" (docs/spec/debug.md).
     fn os_version(&self) -> Result<String, String>;
     /// Whether the application is the active application (NSApplication isActive on macOS). Call it on the main thread.
     fn application_active(&self) -> Result<bool, String>;

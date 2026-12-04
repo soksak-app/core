@@ -1,7 +1,5 @@
 //! The platform functions that are not implemented on Linux. Every function returns a "not implemented on linux"
-//! error, except `is_valid_directory_identity`, which answers that no identity is valid, because no Linux function gives one.
-
-use std::path::Path;
+//! error.
 
 use crate::framework::PlatformWebview;
 use serde_json::Value;
@@ -74,10 +72,6 @@ pub fn dock_items() -> Result<Value, String> {
     missing("Dock menu")
 }
 
-pub fn os_version() -> Result<String, String> {
-    missing("operating system version")
-}
-
 pub fn dock_select(_title: &str) -> Result<(), String> {
     missing("Dock menu")
 }
@@ -99,14 +93,3 @@ pub fn register_input(_view: &PlatformWebview) -> Result<bool, String> {
     missing("input registration")
 }
 
-/// The form of a directory identity that no Linux implementation gives.
-pub const DIRECTORY_IDENTITY_FORM: &str = "no directory identity on linux";
-
-pub fn directory_identity(_path: &Path, _metadata: &std::fs::Metadata) -> Result<String, String> {
-    missing("directory identity")
-}
-
-/// No identity is valid, because directory_identity gives none.
-pub fn is_valid_directory_identity(_identity: &str) -> bool {
-    false
-}

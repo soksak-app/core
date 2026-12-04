@@ -933,7 +933,8 @@ type Platform interface {
 	// PreferredLanguage returns the main tag (for example "ko") of the system preferred language. It is used to map the initial menu language to
 	// a language of the contract table. Call it on the UI thread.
 	PreferredLanguage() (string, error)
-	// OSVersion returns the product version of the operating system, such as "26.6.2" (docs/spec/debug.md).
+	// OSVersion returns the version of the operating system: the product version of macOS, such as "26.6.2", and on Linux
+	// PRETTY_NAME of os-release, such as "Ubuntu 24.04.5 LTS" (docs/spec/debug.md).
 	OSVersion() (string, error)
 	// ApplicationActive reports whether the application is the active application (NSApplication isActive on macOS). Call it on the UI thread.
 	ApplicationActive() (bool, error)

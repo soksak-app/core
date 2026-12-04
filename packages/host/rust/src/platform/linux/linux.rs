@@ -5,7 +5,8 @@
 //! X11) through the functions of its host API declaration (`host_api.json`), as the Go host library calls the library on macOS
 //! (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
 //! termination signals, the fatal signal records, and the process groups, the exits and the output ends of child processes use
-//! the POSIX and system call interfaces of Linux. Every other function returns a "not
+//! the POSIX and system call interfaces of Linux. The directory identity reads the filesystem UUID and the file handle of a
+//! directory through the system calls of Linux, and the operating system version reads os-release. Every other function returns a "not
 //! implemented on linux" error from unsupported before it calls the library, whose functions of those operations end the process.
 
 use std::fs::Metadata;
@@ -60,6 +61,11 @@ mod endpoint_test;
 mod events;
 #[path = "file_watch.rs"]
 mod file_watch;
+#[path = "identity.rs"]
+mod identity;
+#[cfg(test)]
+#[path = "identity_test.rs"]
+mod identity_test;
 #[path = "image.rs"]
 mod image;
 #[path = "input.rs"]
@@ -126,6 +132,9 @@ mod stall_sample;
 mod standard_error;
 #[path = "system.rs"]
 mod system;
+#[cfg(test)]
+#[path = "system_test.rs"]
+mod system_test;
 #[path = "termination.rs"]
 mod termination;
 #[path = "ui_queue.rs"]
@@ -1020,7 +1029,7 @@ impl Platform for Linux {
         dock::preferred_language()
     }
     fn os_version(&self) -> Result<String, String> {
-        unsupported::os_version()
+        system::os_version()
     }
     fn application_active(&self) -> Result<bool, String> {
         system::application_active()
@@ -1090,14 +1099,14 @@ impl Platform for Linux {
     fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String> {
         private_files::set_file_mode(path, mode)
     }
-    fn directory_identity(&self, path: &Path, metadata: &Metadata) -> Result<String, String> {
-        unsupported::directory_identity(path, metadata)
+    fn directory_identity(&self, path: &Path, _metadata: &Metadata) -> Result<String, String> {
+        identity::identity(path)
     }
     fn directory_identity_form(&self) -> &'static str {
-        unsupported::DIRECTORY_IDENTITY_FORM
+        identity::FORM
     }
     fn is_valid_directory_identity(&self, identity: &str) -> bool {
-        unsupported::is_valid_directory_identity(identity)
+        identity::is_valid(identity)
     }
     #[cfg(feature = "diagnostics")]
     fn private_directory(&self, path: &Path) -> Result<(), String> {
