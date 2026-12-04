@@ -143,24 +143,61 @@ fn create_private_folders_creates_owner_only_and_keeps_existing_folders() {
     );
 }
 
+// A replacement file gives the user of the process alone full access, stands beside its destination with a name of its own, and
+// moves over an existing destination, which then keeps that access list; a failure names the destination.
 // contract: cli.output.replacement-file-is-private, platform.private.answers-by-its-implementation
 #[test]
-fn create_replacement_file_fails_explicitly_without_creating_a_file() {
+fn a_replacement_file_is_private_and_beside_its_destination() {
     let folder = Folder::new("private-replacement-file");
-    let state = folder.path().join("state.json");
+    let path = folder.path().join("state.json");
+    std::fs::write(&path, "old").expect("write the destination");
     let platform = platform::current().expect("select platform");
+    let (mut file, temp) = platform
+        .create_replacement_file(&path)
+        .expect("create replacement file");
+    file.write_all(b"new").expect("write the replacement file");
+    drop(file);
     assert_eq!(
-        platform.create_replacement_file(&state).unwrap_err(),
-        format!(
-            "replacement file {} is not implemented on windows",
-            state.display()
-        )
+        temp.parent(),
+        Some(folder.path()),
+        "the file is beside its destination"
     );
+    assert!(
+        temp.file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with(".state.json.")),
+        "the replacement file {} is not named .state.json.*",
+        temp.display()
+    );
+    require_private(&temp, false);
+    let (other, other_temp) = platform
+        .create_replacement_file(&path)
+        .expect("create a second replacement file");
+    drop(other);
+    assert_ne!(other_temp, temp, "two replacement files have one name");
+    std::fs::remove_file(&other_temp).expect("remove the second replacement file");
+    std::fs::rename(&temp, &path).expect("move the replacement file over the existing destination");
+    assert_eq!(std::fs::read(&path).expect("read the destination"), b"new");
+    require_private(&path, false);
     assert_eq!(
         std::fs::read_dir(folder.path())
             .expect("read the test folder")
             .count(),
-        0,
-        "the unsupported operation created a file"
+        1,
+        "the folder holds a file other than state.json"
+    );
+    let missing = folder.path().join("missing").join("state.json");
+    // ERROR_PATH_NOT_FOUND (3) in the language of the system, without the code, starting with a lowercase letter as the reason of an
+    // error does.
+    let reason = std::io::Error::from_raw_os_error(3).to_string();
+    let reason = reason.trim_end_matches(" (os error 3)");
+    let mut letters = reason.chars();
+    let first = letters.next().expect("the reason has a first letter");
+    let reason: String = first.to_lowercase().chain(letters).collect();
+    assert_eq!(
+        platform
+            .create_replacement_file(&missing)
+            .expect_err("the folder is missing"),
+        format!("{}: {reason}", missing.display())
     );
 }

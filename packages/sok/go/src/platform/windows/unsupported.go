@@ -5,7 +5,6 @@ package windows
 import (
 	"errors"
 	"fmt"
-	"os"
 )
 
 func (windows) ExtractBundle(string, string) error {
@@ -42,10 +41,6 @@ func (windows) ReplaceProcess(string, []string, []string) error {
 
 func (windows) UserPath() error {
 	return errors.New("user PATH registration is not implemented on windows")
-}
-
-func (windows) CreateReplacementFile(path string) (*os.File, error) {
-	return nil, fmt.Errorf("replacement file %s is not implemented on windows", path)
 }
 
 func (windows) OwnsFolder(path string) (bool, error) {

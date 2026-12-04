@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -332,6 +334,33 @@ func (windows) CreateLogFile(path string) (*os.File, error) {
 // AppendLogFile opens an event-log file for appending, creating it with private access when absent.
 func (windows) AppendLogFile(path string) (*os.File, error) {
 	return openPrivate(path, appendAccess, sys.OPEN_ALWAYS, 0)
+}
+
+// replacementAttempts is the number of unique names that CreateReplacementFile tries, the number that os.CreateTemp tries.
+const replacementAttempts = 10000
+
+// CreateReplacementFile creates a new file with a unique name beside path with private access, which os.Rename then moves over path
+// with MOVEFILE_REPLACE_EXISTING; the moved file keeps its access list. os.CreateTemp gives the new file the access list that the
+// folder passes to it and takes no security descriptor, so each name is created here with CREATE_NEW and the private descriptor, and
+// a name that exists is replaced by another, as os.CreateTemp does. A failure names path.
+func (windows) CreateReplacementFile(path string) (*os.File, error) {
+	prefix := filepath.Join(filepath.Dir(path), "."+filepath.Base(path)+".")
+	for range replacementAttempts {
+		file, err := openPrivate(prefix+strconv.FormatUint(uint64(rand.Uint32()), 10), sys.GENERIC_READ|sys.GENERIC_WRITE,
+			sys.CREATE_NEW, 0)
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
+		if err != nil {
+			var pathErr *os.PathError
+			if errors.As(err, &pathErr) {
+				err = pathErr.Err
+			}
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		return file, nil
+	}
+	return nil, fmt.Errorf("%s: %w after %d unique names", path, os.ErrExist, replacementAttempts)
 }
 
 // OpenProcessLockFile opens or creates the configuration ownership lock with private access.

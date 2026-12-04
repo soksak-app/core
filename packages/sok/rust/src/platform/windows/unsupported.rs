@@ -26,13 +26,6 @@ pub fn create_symlink(_target: &Path, _link: &Path) -> std::io::Result<()> {
     ))
 }
 
-pub fn create_replacement_file(path: &Path) -> Result<(std::fs::File, PathBuf), String> {
-    Err(format!(
-        "replacement file {} is not implemented on windows",
-        path.display()
-    ))
-}
-
 pub fn owns_folder(path: &Path) -> Result<bool, String> {
     Err(format!(
         "the owner of {} is not implemented on windows",

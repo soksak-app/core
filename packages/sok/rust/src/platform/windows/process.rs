@@ -274,6 +274,19 @@ fn open_private_with(
 ) -> Result<std::fs::File, String> {
     let descriptor =
         PrivateDescriptor::new(false).map_err(|error| format!("{}: {error}", path.display()))?;
+    open_with_descriptor(path, &descriptor, access, disposition, flags)
+        .map_err(|error| crate::files::file_error(path.display(), &error))
+}
+
+/// Opens `path` with the access, the disposition and the flags, and gives a file that the open creates the descriptor as its
+/// security descriptor.
+fn open_with_descriptor(
+    path: &Path,
+    descriptor: &PrivateDescriptor,
+    access: u32,
+    disposition: FILE_CREATION_DISPOSITION,
+    flags: FILE_FLAGS_AND_ATTRIBUTES,
+) -> std::io::Result<std::fs::File> {
     let name = wide(path);
     let attributes = descriptor.attributes();
     // SAFETY: name is a NUL-terminated path, and the attributes point to the live descriptor.
@@ -288,12 +301,7 @@ fn open_private_with(
             None,
         )
     }
-    .map_err(|error| {
-        crate::files::file_error(
-            path.display(),
-            &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
-        )
-    })?;
+    .map_err(|error| std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF))?;
     // SAFETY: the handle was just opened and nothing else owns it.
     Ok(unsafe { std::fs::File::from_raw_handle(handle.0) })
 }
@@ -534,8 +542,37 @@ impl Platform for Windows {
         open_private(path, APPEND_ACCESS, OPEN_ALWAYS)
     }
 
+    /// Creates a new file with a unique name beside path with private access, which `std::fs::rename` then moves over path,
+    /// replacing an existing file in one step; the moved file keeps its access list. `tempfile` picks the unique name and
+    /// replaces a name that exists, and each name is created here with CREATE_NEW and the private descriptor, because the files
+    /// that `tempfile` creates take the access list that the folder passes to them. A failure names path.
     fn create_replacement_file(&self, path: &Path) -> Result<(std::fs::File, PathBuf), String> {
-        unsupported::create_replacement_file(path)
+        let name = path
+            .file_name()
+            .ok_or_else(|| format!("{} has no file name", path.display()))?;
+        let folder = match path.parent() {
+            Some(folder) if !folder.as_os_str().is_empty() => folder,
+            // default: a bare file name is in the current folder.
+            _ => Path::new("."),
+        };
+        let descriptor = PrivateDescriptor::new(false)
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+        let mut prefix = std::ffi::OsString::from(".");
+        prefix.push(name);
+        prefix.push(".");
+        tempfile::Builder::new()
+            .prefix(&prefix)
+            .make_in(folder, |temp| {
+                open_with_descriptor(
+                    temp,
+                    &descriptor,
+                    READ_WRITE_ACCESS,
+                    CREATE_NEW,
+                    FILE_FLAGS_AND_ATTRIBUTES(0),
+                )
+            })
+            .and_then(|file| file.keep().map_err(|error| error.error))
+            .map_err(|error| crate::files::file_error(path.display(), &error))
     }
 
     fn open_process_lock_file(&self, path: &Path) -> Result<std::fs::File, String> {

@@ -4,7 +4,6 @@ package windows
 
 import (
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -200,15 +199,55 @@ func TestOpenAgentSetupLockFileIsOwnerOnlyAndRefusesASymbolicLink(t *testing.T) 
 	}
 }
 
+// A replacement file gives the user of the process alone full access, stands beside its destination with a name of its own, and
+// moves over an existing destination, which then keeps that access list; a failure names the destination.
 // contract: cli.output.replacement-file-is-private, platform.private.answers-by-its-implementation
-func TestCreateReplacementFileFailsExplicitlyWithoutCreatingAFile(t *testing.T) {
-	root := t.TempDir()
-	replaced := filepath.Join(root, "state.json")
-	if _, err := selectedPlatform(t).CreateReplacementFile(replaced); err == nil || err.Error() != fmt.Sprintf("replacement file %s is not implemented on windows", replaced) {
-		t.Fatalf("create replacement file error %v", err)
+func TestAReplacementFileIsPrivateAndBesideItsDestination(t *testing.T) {
+	folder := t.TempDir()
+	path := filepath.Join(folder, "state.json")
+	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
 	}
-	entries, err := os.ReadDir(root)
-	if err != nil || len(entries) != 0 {
-		t.Fatalf("the unsupported operation created %v, %v", entries, err)
+	file, err := selectedPlatform(t).CreateReplacementFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := file.Write([]byte("new")); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Dir(file.Name()) != folder || !strings.HasPrefix(filepath.Base(file.Name()), ".state.json.") {
+		t.Fatalf("replacement file %s; want a new file .state.json.* in %s", file.Name(), folder)
+	}
+	requirePrivate(t, file.Name(), false)
+	other, err := selectedPlatform(t).CreateReplacementFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := other.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if other.Name() == file.Name() {
+		t.Fatalf("two replacement files of %s are both %s", path, file.Name())
+	}
+	if err := os.Remove(other.Name()); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(file.Name(), path); err != nil {
+		t.Fatalf("move the replacement file over the existing destination: %v", err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "new" {
+		t.Fatalf("replaced file holds %q, %v; want new", data, err)
+	}
+	requirePrivate(t, path, false)
+	if entries, err := os.ReadDir(folder); err != nil || len(entries) != 1 {
+		t.Fatalf("folder holds %v, %v; want only state.json", entries, err)
+	}
+	missing := filepath.Join(folder, "missing", "state.json")
+	want := missing + ": " + sys.ERROR_PATH_NOT_FOUND.Error()
+	if _, err := selectedPlatform(t).CreateReplacementFile(missing); err == nil || err.Error() != want {
+		t.Fatalf("CreateReplacementFile in a missing folder = %v; want %s", err, want)
 	}
 }
