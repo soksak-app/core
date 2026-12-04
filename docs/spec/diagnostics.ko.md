@@ -125,6 +125,10 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | Windows 에서 raw mouse input 을 읽을 수 없거나, 그 원천 thread 가 끝났거나, 그 보고가 UI thread 에 전달되지 못한다 (Tauri host) | `error host mouse input: <reason>` |
 | Windows 에서 UI thread 의 지연된 task 가 거절되어 나중에 들어간다 (Tauri host) | `error host UI task: <reason>` |
 | Windows 에서 Tauri host 가 web view 의 프로세스 실패를 읽지 못하거나, 실패가 인자 없이 온다 | `error host web view process: <label>: <reason>`, `error host web view process: a process failure came without its arguments` |
+| Windows 에서 Rust host 가 application 의 light 또는 dark mode 를 읽거나 감시하지 못하거나, 그 감시의 handle 을 닫지 못한다 | `error host application appearance: <reason>` |
+| Windows 에서 Rust host 가 memory resource notification 을 만들거나 기다리거나 닫지 못하거나, 새 pressure level 을 UI thread 에 전달하지 못한다 | `error host memory pressure: <reason>` |
+| Windows 에서 Rust host 가 quit request 가 window 의 save 를 기다리는 동안 session 의 끝을 막거나 풀지 못하거나, 그 save 가 끝나기 전에 session 이 끝난다 | `error host quit request: <reason>`; save 전에 session 이 끝나면 process 는 status 1 로 끝난다 |
+| Windows 에서 Rust host 가 load 가 끝난 window 의 main web view 를 찾지 못하거나, 첫 load 를 기다리는 window 의 cloak 을 끝내지 못한다 | `error host window reveal: <reason>` |
 | Tauri host가 웹 뷰에 대한 작업을 위해 그 native handle을 읽지 못한다. adapter가 그것을 구현하지 않은 system에서와 같다 | `error host web view: <error>` |
 | Tauri host의 native 대기가 끝나기 전에 receiver를 잃거나, 요청이 끝난 뒤 시작한다 | `error host diagnostics: a native wait lost its receiver before it ended`, `error host diagnostics: a native wait started after its request ended` |
 | writer가 쓴 뒤 event 파일의 색인을 최신으로 맞출 수 없다(event 구조를 어기는 줄, 손상된 색인, 열 수 없는 파일) | `error host log index: <reason>`, 파일마다 이유가 다를 때마다 한 번([logging](logging.ko.md#색인)) |
