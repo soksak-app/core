@@ -31,6 +31,10 @@ func notificationEvent(_ uintptr, json *byte) {
 	notificationReceiver(goString(json))
 }
 
+// SetApplicationIdentifier sets nothing: the desktop names the application by its desktop file and the notification server by the
+// name that the native library gives, so the process holds no identifier of its own.
+func (implementation) SetApplicationIdentifier(string) error { return nil }
+
 // StartNotifications starts to use the system notifications. The library answers a static text for a failure.
 func (implementation) StartNotifications(receive func(event string)) error {
 	if notificationReceiver != nil {

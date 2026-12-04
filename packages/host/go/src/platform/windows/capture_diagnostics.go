@@ -92,9 +92,17 @@ func (implementation) LayoutTraceRequested() func() { return func() {} }
 // SettleState answers the refusal as its text: Windows keeps no layout transactions here.
 func (implementation) SettleState() string { return "not implemented on windows" }
 
-// DeliveredNotifications answers text that is no list, so the request fails and names this: Windows has no list of them here.
+// DeliveredNotifications gives done the notifications that the notification center still shows, on the UI thread after this call
+// (notifications.go). A failure is answered as its text, which is no list, so the request fails and names it.
 func (implementation) DeliveredNotifications(done func(json string)) {
-	done("delivered notifications are not implemented on windows")
+	list, err := deliveredNotificationList()
+	if err != nil {
+		done(err.Error())
+		return
+	}
+	if err := post(func() { done(list) }); err != nil {
+		done("delivered notifications: " + err.Error())
+	}
 }
 
 func (implementation) DispatchPersonInput(platform.Window, string, float64, float64) error {

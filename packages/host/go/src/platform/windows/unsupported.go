@@ -122,13 +122,6 @@ func (implementation) ClipboardRead(string) (platform.ClipboardValue, error) {
 }
 func (implementation) ClipboardWriteText(string) error { return unsupported("clipboard text write") }
 func (implementation) OpenLink(string) error           { return unsupported("link open") }
-func (implementation) StartNotifications(func(string)) error {
-	return unsupported("system notifications")
-}
-func (implementation) PostNotification(string, string, string) error {
-	return unsupported("system notifications")
-}
-func (implementation) RemoveNotification(string) error { return unsupported("system notifications") }
 
 func (implementation) WindowHit(platform.Window, float64, float64) (string, error) {
 	return "", unsupported("window hit testing")

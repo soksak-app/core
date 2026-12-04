@@ -89,15 +89,6 @@ pub fn clipboard_write_text(_text: &str) -> Result<(), String> {
 pub fn open_link(_url: &str) -> Result<(), String> {
     missing("link open")
 }
-pub fn start_notifications(_receive: Box<dyn Fn(String) + Send + Sync>) -> Result<(), String> {
-    missing("system notifications")
-}
-pub fn post_notification(_identifier: &str, _title: &str, _body: &str) -> Result<(), String> {
-    missing("system notifications")
-}
-pub fn remove_notification(_identifier: &str) -> Result<(), String> {
-    missing("system notifications")
-}
 
 pub fn hit(_window: Handle, _x: f64, _y: f64) -> Result<Hit, String> {
     missing("window hit testing")
@@ -474,11 +465,6 @@ pub fn capture_longest_gap() -> Result<f64, String> {
 #[cfg(feature = "diagnostics")]
 pub fn capture_clock() -> Result<f64, String> {
     missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn delivered_notifications(_done: Box<dyn FnOnce(String) + Send>) -> Result<(), String> {
-    missing("system notifications")
 }
 
 #[cfg(feature = "diagnostics")]

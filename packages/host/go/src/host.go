@@ -142,6 +142,11 @@ func Prepare(adapter Framework, assets fs.FS, options Options) (_ *Session, fail
 	if err != nil {
 		return nil, err
 	}
+	// The operating system names the windows, the jump list and the toasts of the process by the application identifier, which is
+	// set before the first window (docs/spec/hosts.md#windows-state).
+	if err := system.SetApplicationIdentifier(identifier); err != nil {
+		return nil, fmt.Errorf("application identifier: %w", err)
+	}
 	configDirectory := options.ConfigDir
 	if configDirectory == "" {
 		config, err := os.UserConfigDir()

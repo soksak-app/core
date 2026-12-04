@@ -30,6 +30,8 @@ const ACTIVATE_WAIT: Duration = Duration::from_secs(5);
 mod activity_observers;
 #[path = "application_appearance.rs"]
 mod application_appearance;
+#[path = "application_identifier.rs"]
+mod application_identifier;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
@@ -57,6 +59,8 @@ mod input;
 mod memory_pressure;
 #[path = "mouse_watch_windows.rs"]
 mod mouse_watch_windows;
+#[path = "notifications.rs"]
+mod notifications;
 #[path = "observe.rs"]
 mod observe;
 #[path = "private_files.rs"]
@@ -751,7 +755,7 @@ impl Platform for Windows {
     }
     #[cfg(feature = "diagnostics")]
     fn delivered_notifications(&self, done: Box<dyn FnOnce(String) + Send>) -> Result<(), String> {
-        unsupported::delivered_notifications(done)
+        notifications::delivered(done)
     }
     #[cfg(feature = "diagnostics")]
     fn window_objects_when(
@@ -950,13 +954,16 @@ impl Platform for Windows {
         &self,
         receive: Box<dyn Fn(String) + Send + Sync>,
     ) -> Result<(), String> {
-        unsupported::start_notifications(receive)
+        notifications::start(receive)
     }
     fn post_notification(&self, identifier: &str, title: &str, body: &str) -> Result<(), String> {
-        unsupported::post_notification(identifier, title, body)
+        notifications::post(identifier, title, body)
     }
     fn remove_notification(&self, identifier: &str) -> Result<(), String> {
-        unsupported::remove_notification(identifier)
+        notifications::remove(identifier)
+    }
+    fn set_application_identifier(&self, identifier: &str) -> Result<(), String> {
+        application_identifier::set(identifier)
     }
 
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {

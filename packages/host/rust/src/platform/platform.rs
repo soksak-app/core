@@ -1447,6 +1447,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn post_notification(&self, identifier: &str, title: &str, body: &str) -> Result<(), String>;
     /// Clears the notification of identifier. Call it on the main thread.
     fn remove_notification(&self, identifier: &str) -> Result<(), String>;
+    /// Names the process to the operating system by the application identifier before a window opens: on Windows the
+    /// identifier is the AppUserModelID of the process, under which its windows, its jump list and its toasts appear. Call it
+    /// once on the main thread before the framework creates a window.
+    fn set_application_identifier(&self, identifier: &str) -> Result<(), String>;
     /// Returns the list of titles of the Dock menu items. Call it on the main thread.
     fn dock_items(&self) -> Result<Value, String>;
     /// Returns the application menu. Each submenu is {title, items: [{title, key}]}. Call it on the main thread.

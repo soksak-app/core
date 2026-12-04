@@ -1109,6 +1109,10 @@ impl Platform for Darwin {
     fn remove_notification(&self, identifier: &str) -> Result<(), String> {
         notifications::remove(identifier)
     }
+    /// Sets nothing: macOS names the application by the bundle identifier of its Info.plist, which the process cannot change.
+    fn set_application_identifier(&self, _identifier: &str) -> Result<(), String> {
+        Ok(())
+    }
 
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {
         private_files::create_private_directories(path)
