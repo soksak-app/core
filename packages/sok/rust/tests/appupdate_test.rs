@@ -18,6 +18,11 @@ use soksak_sok::platform::{self, Connection, Platform};
 #[path = "support/folder.rs"]
 mod folder;
 
+#[path = "support/platform/platform.rs"]
+mod platform_support;
+
+use platform_support as application;
+
 use folder::Folder;
 
 /// A checked index that lists the given core versions, each with a release for the key.
@@ -54,11 +59,28 @@ fn core_index(key: &str, revoked: &[&str], versions: &[&str]) -> Index {
     }
 }
 
-/// Whether the platform implements the operations on application bundles. A test of those operations ends at once
-/// with the reason on the standard error when it does not, because a test cannot be skipped at run time.
+/// Whether the platform implements the operations on applications. A test of those operations ends at once with the reason
+/// on the standard error when it does not, because a test cannot be skipped at run time.
 fn bundles_supported() -> bool {
     let platform = soksak_sok::platform::current().expect("current platform");
     match platform.bundle_version(&std::env::temp_dir()) {
+        Err(error) if error.contains("not implemented on ") => {
+            eprintln!("skipped: {error}");
+            false
+        }
+        _ => true,
+    }
+}
+
+/// Whether the platform implements the operations on applications and the wait for the end of a process. A test that waits
+/// for the end of a real process ends at once with the reason on the standard error when the platform has no wait. The probe
+/// gives pid 0, which no wait blocks on.
+fn waits_supported() -> bool {
+    if !bundles_supported() {
+        return false;
+    }
+    let platform = soksak_sok::platform::current().expect("current platform");
+    match platform.wait_process_end(0) {
         Err(error) if error.contains("not implemented on ") => {
             eprintln!("skipped: {error}");
             false
@@ -124,34 +146,24 @@ fn the_candidate_is_the_newest_listed_core_after_the_running_one_with_a_release(
     assert_eq!(got.release.url, "file:///releases/x.zip");
 }
 
-/// Writes the zip of an application bundle whose Info.plist names the version; returns its path and sha256.
+/// Writes the release of an application of the platform that declares the version; returns its path and sha256.
 fn bundle_zip(parent: &Path, version: &str) -> (PathBuf, String) {
-    let bundle = parent
-        .join(format!("source-{version}"))
-        .join("soksak.app/Contents");
-    std::fs::create_dir_all(bundle.join("MacOS")).unwrap();
-    std::fs::write(
-        bundle.join("Info.plist"),
-        format!(
-            r#"<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>{version}</string></dict></plist>"#
-        ),
-    )
-    .unwrap();
+    let source = parent.join(format!("source-{version}"));
+    let bundle = source.join(application::APPLICATION);
+    std::fs::create_dir_all(application::executable_folder(&bundle)).unwrap();
+    let declaration = application::declaration(&bundle);
+    std::fs::create_dir_all(declaration.parent().unwrap()).unwrap();
+    std::fs::write(&declaration, application::version_declaration(version)).unwrap();
     std::fs::copy(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/bundle/soksak"),
-        bundle.join("MacOS/soksak"),
+        application::executable_folder(&bundle).join("sok-tauriv2"),
     )
     .unwrap();
-    let zip = parent.join(format!("soksak-{version}-darwin-arm64-tauriv2.zip"));
-    let status = Command::new("ditto")
-        .args(["-c", "-k", "--keepParent"])
-        .arg(parent.join(format!("source-{version}/soksak.app")))
-        .arg(&zip)
-        .status()
-        .expect("run ditto");
-    assert!(status.success());
+    let zip = parent.join(format!(
+        "soksak-{version}-tauriv2.{}",
+        application::RELEASE_EXTENSION
+    ));
+    application::write_release(&source, &zip);
     let sum = format!("{:x}", Sha256::digest(std::fs::read(&zip).unwrap()));
     (zip, sum)
 }
@@ -176,8 +188,18 @@ fn staging_checks_the_hash_extracts_the_bundle_and_checks_its_version() {
     let (config, work) = (Folder::new("appupdate"), Folder::new("appupdate"));
     let (zip, sum) = bundle_zip(work.path(), "0.0.9");
     let bundle = stage_app_update(config.path(), &update(&zip, "0.0.9", &sum)).unwrap();
-    assert_eq!(bundle, config.path().join("updates/0.0.9/soksak.app"));
-    assert!(bundle.join("Contents/MacOS/soksak").exists());
+    assert_eq!(
+        bundle,
+        config
+            .path()
+            .join("updates/0.0.9")
+            .join(application::APPLICATION)
+    );
+    assert!(
+        application::executable_folder(&bundle)
+            .join("sok-tauriv2")
+            .exists()
+    );
     // A staged folder that exists is replaced, so staging twice leaves one bundle.
     std::fs::write(config.path().join("updates/0.0.9/stale"), "x").unwrap();
     stage_app_update(config.path(), &update(&zip, "0.0.9", &sum)).unwrap();
@@ -207,16 +229,26 @@ fn staging_rejects_a_wrong_hash_and_a_wrong_bundle_version() {
     assert!(stage_app_update(config.path(), &missing).is_err());
 }
 
-/// A folder that looks like an application bundle and whose Info.plist holds text.
+/// A folder that is an application of the platform and whose declaration file holds text. The name has no extension; the
+/// application form of the platform adds the one it needs.
 fn bundle_fixture(parent: &Path, name: &str, text: &str) -> PathBuf {
-    let bundle = parent.join(name);
-    std::fs::create_dir_all(bundle.join("Contents")).unwrap();
-    std::fs::write(bundle.join("Contents/Info.plist"), text).unwrap();
+    let bundle = parent.join(application_name(name));
+    let declaration = application::declaration(&bundle);
+    std::fs::create_dir_all(declaration.parent().unwrap()).unwrap();
+    std::fs::write(declaration, text).unwrap();
     bundle
 }
 
+/// The name of an application of the platform: `<name>.app` on macOS and `<name>` on Linux.
+fn application_name(name: &str) -> String {
+    let suffix = application::APPLICATION
+        .strip_prefix("soksak")
+        .expect("the application name begins with soksak");
+    format!("{name}{suffix}")
+}
+
 fn plist_text(bundle: &Path) -> String {
-    std::fs::read_to_string(bundle.join("Contents/Info.plist")).unwrap()
+    std::fs::read_to_string(application::declaration(bundle)).unwrap()
 }
 
 /// A process that ends when its standard input closes. It has no end of its own in time, so its end is the event of the
@@ -238,13 +270,13 @@ fn end(process: &mut std::process::Child) {
 // contract: app-update.replace.replaces-the-bundle-after-the-process-ended
 #[test]
 fn the_bundle_is_replaced_after_the_process_ended_and_the_application_starts() {
-    if !bundles_supported() {
+    if !waits_supported() {
         return;
     }
     let _serial = serial();
     let parent = Folder::new("appupdate");
-    let target = bundle_fixture(parent.path(), "soksak.app", "old");
-    let staged = bundle_fixture(&parent.path().join("updates/0.0.9"), "soksak.app", "new");
+    let target = bundle_fixture(parent.path(), "soksak", "old");
+    let staged = bundle_fixture(&parent.path().join("updates/0.0.9"), "soksak", "new");
     let mut process = ending();
     let pid = process.id();
     let started = std::sync::Mutex::new(vec![]);
@@ -295,11 +327,12 @@ fn the_earlier_bundle_starts_again_when_the_new_one_fails_to_start() {
     }
     let _serial = serial();
     let parent = Folder::new("appupdate");
-    let target = bundle_fixture(parent.path(), "soksak.app", "old");
-    let staged = bundle_fixture(parent.path(), "staged.app", "new");
-    let mut process = ending();
-    let pid = process.id() as i32;
-    end(&mut process);
+    let target = bundle_fixture(parent.path(), "soksak", "old");
+    let staged = bundle_fixture(parent.path(), "staged", "new");
+    // The wait is not the subject of this test, so the platform wait returns at once and the sequence of moves runs on every
+    // platform that implements the applications.
+    let (_entered, _returned, _registered) = waited_platform();
+    let pid = 1234;
     let texts = std::sync::Mutex::new(vec![]);
     let error = replace_app(
         &ReplaceOptions {
@@ -331,19 +364,19 @@ fn the_replacement_refuses_what_is_not_a_bundle() {
     }
     let _serial = serial();
     let parent = Folder::new("appupdate");
-    let staged = bundle_fixture(parent.path(), "staged.app", "new");
+    let staged = bundle_fixture(parent.path(), "staged", "new");
     let mut process = ending();
     let pid = process.id() as i32;
     let open = |_: &Path, _: &[String]| -> Result<(), String> { panic!("the application started") };
     let plain = parent.path().join("plain");
     std::fs::create_dir_all(&plain).unwrap();
-    let other = bundle_fixture(parent.path(), "a.app", "old");
+    let other = bundle_fixture(parent.path(), "a", "old");
     // The refusal comes before the wait for the running process, so it answers while that process runs.
     for (name, bundle, target) in [
         ("a target that is not a bundle", staged.clone(), plain),
         (
             "a missing bundle",
-            parent.path().join("none.app"),
+            parent.path().join(application_name("none")),
             other.clone(),
         ),
         ("the same bundle", staged.clone(), staged.clone()),
@@ -364,13 +397,13 @@ fn the_replacement_refuses_what_is_not_a_bundle() {
 // contract: app-update.replace.refuses-before-it-changes-anything
 #[test]
 fn the_replacement_waits_for_the_exit_without_a_limit() {
-    if !bundles_supported() {
+    if !waits_supported() {
         return;
     }
     let _serial = serial();
     let parent = Folder::new("appupdate");
-    let target = bundle_fixture(parent.path(), "soksak.app", "old");
-    let staged = bundle_fixture(&parent.path().join("updates/0.0.9"), "soksak.app", "new");
+    let target = bundle_fixture(parent.path(), "soksak", "old");
+    let staged = bundle_fixture(&parent.path().join("updates/0.0.9"), "soksak", "new");
     let mut process = ending();
     let pid = process.id() as i32;
     let starts = std::sync::atomic::AtomicUsize::new(0);
@@ -399,12 +432,12 @@ fn the_replacement_waits_for_the_exit_without_a_limit() {
 // contract: app-relaunch.starts-the-same-bundle-in-the-background-after-the-process-ended
 #[test]
 fn the_relaunch_starts_the_same_bundle_in_the_background_after_the_process_ended() {
-    if !bundles_supported() {
+    if !waits_supported() {
         return;
     }
     let _serial = serial();
     let parent = Folder::new("appupdate");
-    let target = bundle_fixture(parent.path(), "soksak.app", "same");
+    let target = bundle_fixture(parent.path(), "soksak", "same");
     let mut process = ending();
     let pid = process.id();
     let started = std::sync::Mutex::new(vec![]);
@@ -444,7 +477,7 @@ fn the_relaunch_starts_the_same_bundle_in_the_background_after_the_process_ended
 // contract: app-relaunch.refuses-a-folder-that-is-not-a-bundle-and-waits-for-the-exit
 #[test]
 fn the_relaunch_refuses_a_folder_that_is_not_a_bundle_and_waits_for_the_exit() {
-    if !bundles_supported() {
+    if !waits_supported() {
         return;
     }
     let _serial = serial();
@@ -468,7 +501,7 @@ fn the_relaunch_refuses_a_folder_that_is_not_a_bundle_and_waits_for_the_exit() {
             plain.display()
         )
     );
-    let target = bundle_fixture(parent.path(), "soksak.app", "same");
+    let target = bundle_fixture(parent.path(), "soksak", "same");
     let starts = std::sync::atomic::AtomicUsize::new(0);
     let relaunching = std::thread::scope(|scope| {
         let handle = scope.spawn(|| {
@@ -569,6 +602,12 @@ impl Platform for WaitedPlatform {
     }
     fn bundle_version(&self, bundle: &std::path::Path) -> Result<String, String> {
         self.system.bundle_version(bundle)
+    }
+    fn is_bundle(&self, path: &std::path::Path) -> Result<bool, String> {
+        self.system.is_bundle(path)
+    }
+    fn executable_bundle(&self, executable: &std::path::Path) -> Result<Option<PathBuf>, String> {
+        self.system.executable_bundle(executable)
     }
     fn wait_process_end(&self, pid: i32) -> Result<(), String> {
         self.entered.store(true, Ordering::SeqCst);
@@ -672,8 +711,8 @@ fn the_update_and_the_relaunch_wait_for_the_end_of_the_wait_of_the_platform() {
     let _serial = serial();
     for operation in ["update", "relaunch"] {
         let parent = Folder::new("appupdate");
-        let target = bundle_fixture(parent.path(), "soksak.app", "old");
-        let staged = bundle_fixture(&parent.path().join("updates/0.0.9"), "soksak.app", "new");
+        let target = bundle_fixture(parent.path(), "soksak", "old");
+        let staged = bundle_fixture(&parent.path().join("updates/0.0.9"), "soksak", "new");
         let (entered, returned, _registered) = waited_platform();
         let starts = std::sync::atomic::AtomicUsize::new(0);
         let check = || {

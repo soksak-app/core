@@ -90,6 +90,10 @@ signal-hook = "0.3"
 # The read-only flag of the volume of sok (docs/spec/cli.md#mcp-registration).
 rustix = { version = "1", features = ["fs"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# The copy of an application folder walks it (docs/spec/installation.md#application-forms).
+walkdir = "2"
+
 [dev-dependencies]
 # The registry tests use the release server of this crate, which the release-server-fixture feature builds.
 soksak-sok = { path = ".", features = ["release-server-fixture"] }

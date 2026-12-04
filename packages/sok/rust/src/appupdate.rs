@@ -66,9 +66,9 @@ pub fn read_app_update_state(
     })
 }
 
-/// Downloads the release of the candidate, checks its sha256, extracts the zip into `<config_dir>/updates/<version>/`
-/// after removing that folder, checks that the folder holds one application bundle whose version is the version, and
-/// returns the path of the bundle. A failure removes the folder.
+/// Downloads the release of the candidate, checks its sha256, extracts it into `<config_dir>/updates/<version>/` after
+/// removing that folder, checks that the folder holds one application of the platform whose version is the version, and
+/// returns the path of the application (docs/spec/installation.md#application-forms). A failure removes the folder.
 pub fn stage_app_update(config_dir: &Path, update: &AppUpdate) -> Result<PathBuf, String> {
     let at = format!("application update {}", update.version);
     let data = crate::registry::read_release(&at, &update.release)?;
@@ -82,14 +82,14 @@ pub fn stage_app_update(config_dir: &Path, update: &AppUpdate) -> Result<PathBuf
     }
     std::fs::create_dir_all(&folder).map_err(|error| format!("{at}: {error}"))?;
     let platform = crate::platform::current().map_err(fail)?;
-    let release = folder.join("release.zip");
+    let release = folder.join("release");
     std::fs::write(&release, data).map_err(|error| fail(error.to_string()))?;
     platform.extract_bundle(&release, &folder).map_err(fail)?;
     std::fs::remove_file(&release).map_err(|error| fail(error.to_string()))?;
     let mut bundles = vec![];
     for entry in std::fs::read_dir(&folder).map_err(|error| fail(error.to_string()))? {
         let path = entry.map_err(|error| fail(error.to_string()))?.path();
-        if path.extension().is_some_and(|extension| extension == "app") {
+        if platform.is_bundle(&path).map_err(fail)? {
             bundles.push(path);
         }
     }
@@ -119,11 +119,6 @@ pub struct ReplaceOptions {
     pub target: PathBuf,
     /// The arguments of the application that starts again.
     pub arguments: Vec<String>,
-}
-
-/// Whether the folder holds an application bundle, which has an Info.plist.
-fn is_bundle(path: &Path) -> bool {
-    path.join("Contents/Info.plist").is_file()
 }
 
 /// The path with a suffix added to its last part.
@@ -160,8 +155,12 @@ pub type OpenApplication<'a> = &'a dyn Fn(&Path, &[String]) -> Result<(), String
 /// failure before the move leaves the target as it was, and it restores the earlier bundle and starts it when the new
 /// one cannot start.
 pub fn replace_app(options: &ReplaceOptions, open: OpenApplication) -> Result<(), String> {
+    let platform = crate::platform::current()?;
     for (name, path) in [("bundle", &options.bundle), ("target", &options.target)] {
-        if !is_bundle(path) {
+        if !platform
+            .is_bundle(path)
+            .map_err(|error| format!("application update: {error}"))?
+        {
             return Err(format!(
                 "application update: the {name} {} is not an application bundle",
                 path.display()
@@ -174,7 +173,6 @@ pub fn replace_app(options: &ReplaceOptions, open: OpenApplication) -> Result<()
             options.target.display()
         ));
     }
-    let platform = crate::platform::current()?;
     // The wait has no limit: the operating system reports the exit of the process.
     platform
         .wait_process_end(options.pid)
@@ -245,13 +243,16 @@ pub fn relaunch_app(
     options: &RelaunchOptions,
     open: OpenApplicationActivating,
 ) -> Result<(), String> {
-    if !is_bundle(&options.target) {
+    let platform = crate::platform::current()?;
+    if !platform
+        .is_bundle(&options.target)
+        .map_err(|error| format!("application relaunch: {error}"))?
+    {
         return Err(format!(
             "application relaunch: the target {} is not an application bundle",
             options.target.display()
         ));
     }
-    let platform = crate::platform::current()?;
     // The wait has no limit: the operating system reports the exit of the process.
     platform
         .wait_process_end(options.pid)

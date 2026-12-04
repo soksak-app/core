@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use super::super::{Connection, Platform};
 use super::Linux;
+use super::application;
 
 impl Platform for Linux {
     /// Checks with signal 0 whether the process exists. A process of another user (EPERM) is running too.
@@ -212,10 +213,10 @@ impl Platform for Linux {
 
     fn extract_bundle(
         &self,
-        _zip: &std::path::Path,
-        _folder: &std::path::Path,
+        release: &std::path::Path,
+        folder: &std::path::Path,
     ) -> Result<(), String> {
-        Err("application bundles are not implemented on linux".into())
+        application::extract(release, folder)
     }
 
     fn service_process_exists(
@@ -232,23 +233,34 @@ impl Platform for Linux {
 
     fn copy_bundle(
         &self,
-        _source: &std::path::Path,
-        _destination: &std::path::Path,
+        source: &std::path::Path,
+        destination: &std::path::Path,
     ) -> Result<(), String> {
-        Err("application bundles are not implemented on linux".into())
+        application::copy(source, destination)
     }
 
     fn open_application(
         &self,
-        _bundle: &std::path::Path,
-        _arguments: &[String],
-        _activate: bool,
+        bundle: &std::path::Path,
+        arguments: &[String],
+        activate: bool,
     ) -> Result<(), String> {
-        Err("application bundles are not implemented on linux".into())
+        application::open(bundle, arguments, activate)
     }
 
-    fn bundle_version(&self, _bundle: &std::path::Path) -> Result<String, String> {
-        Err("application bundles are not implemented on linux".into())
+    fn bundle_version(&self, bundle: &std::path::Path) -> Result<String, String> {
+        application::version(bundle)
+    }
+
+    fn is_bundle(&self, path: &std::path::Path) -> Result<bool, String> {
+        application::is_application(path)
+    }
+
+    fn executable_bundle(
+        &self,
+        executable: &std::path::Path,
+    ) -> Result<Option<std::path::PathBuf>, String> {
+        application::executable_application(executable)
     }
 
     fn key(&self) -> Result<String, String> {

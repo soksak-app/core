@@ -27,6 +27,8 @@ use super::{
 
 #[path = "application_appearance.rs"]
 mod application_appearance;
+#[path = "bundle_location.rs"]
+mod bundle_location;
 #[path = "callback_handlers.rs"]
 mod callback_handlers;
 #[cfg(test)]
@@ -299,7 +301,7 @@ impl Platform for Linux {
         process_footprint::process_footprint(pid)
     }
     fn bundle_original_path(&self, path: &std::path::Path) -> Result<std::path::PathBuf, String> {
-        unsupported::bundle_original_path(path)
+        bundle_location::original_path(path)
     }
     fn processor_time(&self) -> Result<std::time::Duration, String> {
         processor_time::processor_time()

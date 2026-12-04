@@ -157,6 +157,17 @@ impl Platform for Windows {
         Err("application bundles are not implemented on windows".into())
     }
 
+    fn is_bundle(&self, _path: &std::path::Path) -> Result<bool, String> {
+        Err("application bundles are not implemented on windows".into())
+    }
+
+    fn executable_bundle(
+        &self,
+        _executable: &std::path::Path,
+    ) -> Result<Option<std::path::PathBuf>, String> {
+        Err("application bundles are not implemented on windows".into())
+    }
+
     fn monotonic_nanos(&self) -> Result<u64, String> {
         Err("the monotonic clock is not implemented on windows".into())
     }

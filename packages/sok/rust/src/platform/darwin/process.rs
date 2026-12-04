@@ -387,6 +387,44 @@ impl Platform for Darwin {
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
     }
 
+    /// A bundle is a folder whose name ends in .app and that holds the regular file Contents/Info.plist.
+    fn is_bundle(&self, path: &std::path::Path) -> Result<bool, String> {
+        if path.extension().is_none_or(|extension| extension != "app") {
+            return Ok(false);
+        }
+        let plist = path.join("Contents/Info.plist");
+        match std::fs::metadata(&plist) {
+            Ok(metadata) => Ok(metadata.is_file()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(crate::files::file_error(plist.display(), &error)),
+        }
+    }
+
+    /// The bundle `<name>.app` whose Contents/MacOS holds the executable.
+    fn executable_bundle(
+        &self,
+        executable: &std::path::Path,
+    ) -> Result<Option<std::path::PathBuf>, String> {
+        let Some(macos) = executable.parent() else {
+            return Ok(None);
+        };
+        let contents = macos.parent();
+        Ok(contents
+            .and_then(std::path::Path::parent)
+            .filter(|bundle| {
+                bundle
+                    .extension()
+                    .is_some_and(|extension| extension == "app")
+            })
+            .filter(|_| macos.file_name().is_some_and(|name| name == "MacOS"))
+            .filter(|_| {
+                contents
+                    .and_then(std::path::Path::file_name)
+                    .is_some_and(|name| name == "Contents")
+            })
+            .map(std::path::Path::to_path_buf))
+    }
+
     fn key(&self) -> Result<String, String> {
         match std::env::consts::ARCH {
             "aarch64" => Ok("darwin-arm64".into()),

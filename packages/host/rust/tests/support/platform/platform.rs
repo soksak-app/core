@@ -36,6 +36,19 @@ mod installation;
 
 pub use installation::SIDECAR_OS;
 
+/// The application form of the application update tests (docs/spec/installation.md#application-forms).
+#[cfg(target_os = "macos")]
+#[path = "darwin/application.rs"]
+pub mod application;
+
+#[cfg(target_os = "linux")]
+#[path = "linux/application.rs"]
+pub mod application;
+
+#[cfg(windows)]
+#[path = "windows/application.rs"]
+pub mod application;
+
 /// The wait for the exit of a process that is not a child of the test.
 #[cfg(target_os = "macos")]
 #[path = "darwin/process_exit.rs"]

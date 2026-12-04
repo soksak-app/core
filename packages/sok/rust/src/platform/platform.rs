@@ -65,14 +65,26 @@ pub trait Platform {
     fn set_executable(&self, path: &std::path::Path, executable: bool) -> Result<(), String>;
     /// Closes the file at path and returns the result. The drop of the standard library discards the result of closing.
     fn close_file(&self, file: std::fs::File, path: &std::path::Path) -> Result<(), String>;
-    /// Extracts the zip of an application bundle into the folder.
-    fn extract_bundle(&self, zip: &std::path::Path, folder: &std::path::Path)
-    -> Result<(), String>;
-    /// The version that the application bundle at the path declares.
+    /// Extracts the release file of an application into the folder (docs/spec/installation.md#application-forms).
+    fn extract_bundle(
+        &self,
+        release: &std::path::Path,
+        folder: &std::path::Path,
+    ) -> Result<(), String>;
+    /// The version that the application at the path declares.
     fn bundle_version(&self, bundle: &std::path::Path) -> Result<String, String>;
+    /// Whether the folder at the path is an application of this platform: a bundle on macOS, an application folder on Linux. A
+    /// path that does not exist is no application; another error of reading the path is an error.
+    fn is_bundle(&self, path: &std::path::Path) -> Result<bool, String>;
+    /// The application that holds the executable at the path, or None when the executable runs outside an application.
+    fn executable_bundle(
+        &self,
+        executable: &std::path::Path,
+    ) -> Result<Option<std::path::PathBuf>, String>;
     /// Waits until the operating system reports that the process pid ended. It takes no time limit.
     fn wait_process_end(&self, pid: i32) -> Result<(), String>;
-    /// Copies an application bundle, also across volumes, keeping its modes and signature.
+    /// Copies an application to a destination that does not exist, also across volumes, keeping its modes and, on macOS, its
+    /// signature.
     fn copy_bundle(
         &self,
         source: &std::path::Path,

@@ -8026,11 +8026,13 @@ version = "0.0.67"
 dependencies = [
  "block2 0.6.2",
  "core-foundation 0.10.1",
+ "flate2",
  "hex",
  "libc",
  "objc2 0.6.4",
  "serde_json",
  "soksak-host",
+ "tar",
  "url",
 ]
 
@@ -8061,6 +8063,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "ureq",
+ "walkdir",
 ]
 
 [[package]]

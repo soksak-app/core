@@ -7,6 +7,8 @@ use std::path::PathBuf;
 
 use super::Connection;
 
+#[path = "application.rs"]
+mod application;
 #[path = "process.rs"]
 mod process;
 

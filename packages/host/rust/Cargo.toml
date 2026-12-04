@@ -182,6 +182,8 @@ soksak-host-test-support = { workspace = true }
 # The plugin tests register their registries with the release server of soksak-sok (src/release_server.rs).
 soksak-sok = { path = "../../sok/rust", features = ["release-server-fixture"] }
 hex = "0.4"
+# The sha256 of the release that the application update tests write.
+sha2 = "0.10"
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # The stall watch test runs the main run loop of its child process on the main thread (tests/stall_watch_test.rs).
