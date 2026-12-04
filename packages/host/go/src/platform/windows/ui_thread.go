@@ -4,7 +4,6 @@ package windows
 
 import (
 	"fmt"
-	"os"
 	"sync"
 	"syscall"
 	"time"
@@ -142,7 +141,7 @@ func afterOnUIThread(wait time.Duration, task func()) (cancel func()) {
 		})
 		if err != nil {
 			// A full message queue refuses the message, and a wait must still end.
-			fmt.Fprintf(os.Stderr, "UI task: %v\n", err)
+			logError("input wait", fmt.Sprint(err))
 			timer.Reset(uiPostRetry)
 		}
 	}

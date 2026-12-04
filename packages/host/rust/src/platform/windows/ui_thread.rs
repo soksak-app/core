@@ -57,7 +57,7 @@ pub(super) fn error(stage: &str, failure: impl fmt::Display) -> String {
 /// A timer that does not stop fires again and finds no task, so its failure is only recorded.
 fn stop_timer(timer: usize) {
     if let Err(failure) = unsafe { KillTimer(None, timer) } {
-        crate::application_log::log_error("input wait", failure);
+        super::application_log::log_error("input wait", failure);
     }
 }
 
@@ -77,7 +77,7 @@ pub(super) fn after_on_ui_thread(wait: Duration, task: Box<dyn FnOnce()>) -> Can
     let timer = unsafe { SetTimer(None, 0, millis, Some(timer_proc)) };
     if timer == 0 {
         // A process runs out of timers only when it is failing, and a wait must still end.
-        crate::application_log::log_error("input wait", ::windows::core::Error::from_thread());
+        super::application_log::log_error("input wait", ::windows::core::Error::from_thread());
         task();
         return Box::new(|| {});
     }

@@ -21,8 +21,8 @@ use ::windows::Win32::UI::WindowsAndMessaging::{IsWindow, WM_DESTROY};
 use serde_json::json;
 use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC;
 
+use super::application_log::log_error;
 use super::ui_thread::error;
-use crate::application_log::log_error;
 use crate::event_log::Level;
 use crate::event_record::emit_native;
 use crate::platform::Handle;

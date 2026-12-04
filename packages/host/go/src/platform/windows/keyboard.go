@@ -17,7 +17,6 @@ package windows
 
 import (
 	"fmt"
-	"os"
 	"sync"
 	"syscall"
 
@@ -46,9 +45,9 @@ var keyboards = struct {
 	of map[uintptr]*windowKeyboard
 }{of: map[uintptr]*windowKeyboard{}}
 
-// reportKeyboard writes the failure of a keyboard operation of where, which has no result, to standard error.
+// reportKeyboard records the failure of a keyboard operation of where, which has no result.
 func reportKeyboard(where string, err error) {
-	fmt.Fprintf(os.Stderr, "%s: %v\n", where, err)
+	logError(where, fmt.Sprint(err))
 }
 
 // keyboardOf returns the keyboard state of window, which the first call creates; the destruction of the window drops it.

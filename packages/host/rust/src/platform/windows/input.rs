@@ -5,15 +5,12 @@
 use std::time::Duration;
 
 use ::windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
-use serde_json::json;
 use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC;
 
 use super::foreground_wait_windows::foreground_of_ui_thread;
 use super::system_keys::{KeyRoute, foreground_key_route, send_keys, system_keys};
 use super::ui_thread::error;
 use super::webview::view_of;
-use crate::event_log::Level;
-use crate::event_record::emit_native;
 use crate::platform::devtools_input::{
     Answer, Call, PHASE_PRESS, end_virtual_key, key_call, pointer_delivery, push_input, text_calls,
 };
@@ -51,7 +48,7 @@ pub fn pointer(
                     .delivered(&pointer.pointer, pointer.phase, pointer.button)
             }
             Err(failure) => {
-                crate::application_log::log_error("input.pointer", format!("{failure:?}"))
+                super::application_log::log_error("input.pointer", format!("{failure:?}"))
             }
         }
         // The web view of a Windows window holds the whole page; no native web view of a surface receives a press.
@@ -80,7 +77,7 @@ pub fn key(window: Handle, key: &Key) -> Result<Delivery, String> {
                     window,
                     Box::new(move || {
                         if let Err(failure) = send_keys(&events) {
-                            crate::application_log::log_error("input.key", failure);
+                            super::application_log::log_error("input.key", failure);
                         }
                     }),
                 );
@@ -109,7 +106,7 @@ fn deliver_waited_key(window: Handle, call: Call) {
     if let Err(failure) =
         view_of(window).and_then(|view| push_input(&view.queue, call, KEY_WAIT, None))
     {
-        crate::application_log::log_error("input.key", failure);
+        super::application_log::log_error("input.key", failure);
     }
 }
 
@@ -139,11 +136,7 @@ pub fn virtual_key_end(reason: &str) -> Result<(), String> {
 /// refusal is no failure: a run that a person checks asks for the foreground, and the wait of activate answers whether it came.
 fn foreground_asked(set: bool) {
     if !set {
-        emit_native(
-            Level::Info,
-            "native.record.info",
-            json!({"where": "activation", "text": "the system refused the foreground"}),
-        );
+        super::application_log::log_info("activation", "the system refused the foreground");
     }
 }
 

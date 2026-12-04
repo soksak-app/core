@@ -4,7 +4,6 @@ package windows
 
 import (
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -45,7 +44,7 @@ func (implementation) InjectPointer(window platform.Window, pointer string, x, y
 		if err == nil {
 			view.presses.delivered(pointer, phase, button)
 		} else {
-			fmt.Fprintf(os.Stderr, "input.pointer: %v\n", err)
+			logError("input.pointer", fmt.Sprint(err))
 		}
 		// The web view of a Windows window holds the whole page; no native web view of a surface receives a press.
 		done(pointerResult(err), platform.ButtonHeld{}, 0)
@@ -94,7 +93,7 @@ func (implementation) InjectKey(window platform.Window, key, text string, modifi
 		if keysWait(uintptr(window)) {
 			waitKey(uintptr(window), func() {
 				if err := sendKeys(events); err != nil {
-					fmt.Fprintf(os.Stderr, "input.key: %v\n", err)
+					logError("input.key", fmt.Sprint(err))
 				}
 			})
 			return platform.PointerDelivered, "", nil
@@ -128,7 +127,7 @@ func deliverWaitedKey(window uintptr, call devToolsCall) {
 		err = pushInput(&view.queue, call, keyWait, nil)
 	}
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "input.key: %v\n", err)
+		logError("input.key", fmt.Sprint(err))
 	}
 }
 
@@ -143,7 +142,7 @@ func (implementation) VirtualKeyEnd(reason string) error {
 // whether it came.
 func foregroundAsked(set bool) {
 	if !set {
-		platform.RecordNative("info", "native.record.info", map[string]any{"where": "activation", "text": "the system refused the foreground"})
+		logInfo("activation", "the system refused the foreground")
 	}
 }
 

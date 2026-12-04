@@ -229,6 +229,8 @@ func TestKeyboardCallsForNoWindowMoveNothing(t *testing.T) {
 	holdDesktop(t)
 	window := testWindow(t)
 	destroyTestWindow(t, window)
+	captureNativeRecords()
+	from := recordCount()
 	for _, call := range []func(platform.Window){
 		(implementation{}).FocusWorkbench,
 		(implementation{}).KeysDecided,
@@ -243,5 +245,22 @@ func TestKeyboardCallsForNoWindowMoveNothing(t *testing.T) {
 	keyboards.Unlock()
 	if kept {
 		t.Fatal("a window that is gone has a keyboard state")
+	}
+	// A call for a window that is gone has no result, so its failure is a record of the native layer of Windows.
+	nativeRecords.Lock()
+	var failures []string
+	for _, record := range nativeRecords.all[from:] {
+		if record.fields["where"] == "workbench keyboard" || record.fields["where"] == "modal keyboard" {
+			failures = append(failures, record.event)
+		}
+	}
+	nativeRecords.Unlock()
+	if len(failures) == 0 {
+		t.Fatal("the keyboard calls for a window that is gone recorded no failure")
+	}
+	for _, event := range failures {
+		if event != "native.record.error" {
+			t.Fatalf("the keyboard calls for a window that is gone recorded %v", failures)
+		}
 	}
 }

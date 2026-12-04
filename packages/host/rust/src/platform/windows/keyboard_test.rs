@@ -376,6 +376,7 @@ fn keyboard_calls_for_no_window_move_nothing() {
     let window = TestWindow::new();
     let handle = window.handle();
     unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
+    let from = buffered_events().len();
     let calls: [fn(Handle) -> Result<(), String>; 6] = [
         focus_workbench,
         keys_decided,
@@ -388,4 +389,16 @@ fn keyboard_calls_for_no_window_move_nothing() {
         assert_eq!(call(handle), Ok(()));
     }
     assert!(!KEYBOARDS.with(|keyboards| keyboards.borrow().contains_key(&handle)));
+    // A call for a window that is gone has no result, so its failure is a record of the native layer of Windows.
+    let failures: Vec<String> = buffered_events()[from..]
+        .iter()
+        .filter(|(_, fields)| {
+            fields["where"] == "workbench keyboard" || fields["where"] == "modal keyboard"
+        })
+        .map(|(name, _)| name.clone())
+        .collect();
+    assert!(
+        !failures.is_empty() && failures.iter().all(|name| name == "native.record.error"),
+        "the keyboard calls for a window that is gone recorded {failures:?}"
+    );
 }
