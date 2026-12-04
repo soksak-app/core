@@ -763,10 +763,7 @@ impl Platform for Darwin {
     }
 
     fn create_shape(&self, window: Handle, frame: Frame) -> Result<Handle, String> {
-        match shapes::create(window, frame) {
-            0 => Err("AppKit created no shape view in the content view of the window".into()),
-            shape => Ok(shape),
-        }
+        shapes::create(window, frame)
     }
     fn place_shape(&self, shape: Handle, frame: Frame) -> Result<(), String> {
         shapes::place(shape, frame);

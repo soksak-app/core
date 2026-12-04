@@ -101,6 +101,15 @@ name = "linux_platform_test"
 path = "tests/platform/linux/linux_test.rs"
 harness = false
 
+# AppKit and the shared native library run on the main thread of the process, so the tests of the macOS module run there (harness =
+# false) with real windows of the native host test library, which the feature host-test links. The target holds its tests only on
+# macOS.
+[[test]]
+name = "darwin_platform_test"
+path = "tests/platform/darwin/darwin_test.rs"
+harness = false
+required-features = ["host-test"]
+
 # The start of the process reads the arguments of the process, so this target runs its test without the harness, whose arguments the
 # start would refuse, and the test runs the start in a child of the same binary without arguments; it answers --list and --exact as
 # the harness does.
