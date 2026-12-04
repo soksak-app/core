@@ -785,7 +785,8 @@ impl Platform for Linux {
     }
     #[cfg(feature = "diagnostics")]
     fn delivered_notifications(&self, done: Box<dyn FnOnce(String) + Send>) -> Result<(), String> {
-        unsupported::delivered_notifications(done)
+        capture::delivered_notifications(done);
+        Ok(())
     }
     #[cfg(feature = "diagnostics")]
     fn window_objects_when(

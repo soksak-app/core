@@ -208,12 +208,6 @@ pub fn unregister_input(_view: &PlatformWebview) -> Result<(), String> {
 }
 
 #[cfg(feature = "diagnostics")]
-pub fn delivered_notifications(_done: Box<dyn FnOnce(String) + Send>) -> Result<(), String> {
-    missing("system notifications")
-}
-
-#[cfg(feature = "diagnostics")]
-#[cfg(feature = "diagnostics")]
 pub fn count_page_objects(
     _view: super::super::Handle,
     _document: bool,

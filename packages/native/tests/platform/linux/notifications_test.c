@@ -6,6 +6,7 @@
 #include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
+#include "host_api_capture.h"
 #include "host_api_notifications.h"
 #include "host_api_ui_queue.h"
 #include "host_callbacks.h"
@@ -20,6 +21,7 @@
 #define UNUSED_R(result, name, parameters) static result unused_##name parameters { return 0; }
 #define UNUSED(mode, result, name, parameters, arguments) UNUSED_##mode(result, name, parameters)
 SP_HOST_CALLBACKS(UNUSED)
+SP_HOST_DIAGNOSTIC_CALLBACKS(UNUSED)
 
 static int failures;
 
@@ -143,6 +145,17 @@ static const char *readDelivered(void) {
     return delivered;
 }
 
+// The answers of listDeliveredNotifications of the host API: the context of the last answer and the list of each answer, in
+// their order.
+static GPtrArray *listed;
+static uintptr_t listedContext = UINTPTR_MAX;
+static void deliveredNotifications(uintptr_t context, char *json) {
+    listedContext = context;
+    g_ptr_array_add(listed, g_strdup(json));
+}
+
+static bool listedReady(void *count) { return listed->len >= GPOINTER_TO_UINT(count); }
+
 // The signal NotificationClosed of the removal and of the dismissal were delivered.
 static bool closedSignalsReached(void *unused) {
     (void)unused;
@@ -159,6 +172,12 @@ int main(void) {
     };
     callbacks.notification_event = notificationEvent;
     check(sp_host_callbacks_install(&callbacks) == NULL, "the callback table installs");
+    sp_host_diagnostic_callbacks diagnostics = {
+        SP_HOST_DIAGNOSTIC_CALLBACKS(UNUSED_ENTRY)
+    };
+    diagnostics.delivered_notifications = deliveredNotifications;
+    check(sp_host_diagnostic_callbacks_install(&diagnostics) == NULL, "the diagnostic callback table installs");
+    listed = g_ptr_array_new_with_free_func(g_free);
     testSessionBusUp();
     test_service server = {.name = "org.freedesktop.Notifications", .objects = {{serverPath, serverIntrospection, &serverTable}}};
     testServiceStart(&server);
@@ -184,6 +203,14 @@ int main(void) {
         "a post of the same identifier replaces the notification that the server named");
     check(strcmp(readDelivered(), "[{\"identifier\":\"tab-1\",\"title\":\"Build\",\"body\":\"The build ended again\"}]") == 0,
         "the delivered notifications list the shown notification");
+    listDeliveredNotifications();
+    listDeliveredNotifications();
+    eventWait("the delivered notifications of the host API", listedReady, GUINT_TO_POINTER(2));
+    check(listed->len == 2 && listedContext == 0
+            && strcmp(g_ptr_array_index(listed, 0),
+                   "[{\"identifier\":\"tab-1\",\"title\":\"Build\",\"body\":\"The build ended again\"}]") == 0
+            && strcmp(g_ptr_array_index(listed, 0), g_ptr_array_index(listed, 1)) == 0,
+        "listDeliveredNotifications answers each call with the list through the diagnostic callback without a context");
 
     testRecordsClear();
     testServiceEmit(&server, NULL, serverPath, serverInterface, "ActionInvoked", g_variant_new("(s)", "wrong"));

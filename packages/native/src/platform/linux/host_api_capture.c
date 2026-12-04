@@ -10,11 +10,35 @@
 #include "capture.h"
 #include "host_callbacks.h"
 #include "main_thread_linux.h"
+#include "notifications.h"
 
 // The callbacks run their Go functions on the worker, and the native calls of this file that use GTK run on the main thread
 // (main_thread_linux.h). A still, and the open, the start and the stop of a recording, wait for steps on the main thread or for
 // the stills of the recording, so each runs on a thread of its own and answers its context with one capture_answered callback on
 // the worker: the window close and the page end that end their waits (endCaptureWait) reach the main thread while they wait.
+
+typedef struct {
+    void *context;
+    const char *json;
+} deliveredList;
+
+static void deliveredOnWorker(void *context) {
+    deliveredList *list = context;
+    sp_host_diagnostic_callback_delivered_notifications((uintptr_t)list->context, (char *)list->json);
+}
+
+static void deliveredNotificationsBridge(void *context, const char *json) {
+    deliveredList list = { context, json };
+    hostRunOnWorker(deliveredOnWorker, &list);
+}
+
+static void listDelivered(void *unused) {
+    (void)unused;
+    sp_notifications_delivered(deliveredNotificationsBridge, NULL);
+}
+
+// Answers each call with one delivered_notifications callback without a context, in the order of the calls.
+void listDeliveredNotifications(void) { hostRunOnMain(listDelivered, NULL); }
 
 typedef struct {
     uintptr_t window;

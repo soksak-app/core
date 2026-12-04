@@ -100,6 +100,10 @@ fn capture_tests() -> Vec<MainTest> {
                 )
             },
         ),
+        (
+            "each_list_of_the_delivered_notifications_reaches_its_caller",
+            || on_display(capture_test::each_list_of_the_delivered_notifications_reaches_its_caller),
+        ),
     ]
 }
 

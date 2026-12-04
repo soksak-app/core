@@ -91,3 +91,26 @@ pub fn a_recording_off_the_main_thread_writes_the_frames_of_the_window() -> Resu
         other => Err(format!("an open on the main thread answered {other:?}")),
     }
 }
+
+// The list of the delivered notifications reaches each caller in the order of the calls through the diagnostic callback
+// delivered_notifications of the library, after the notifications started on the session bus of the display run. The host posted
+// no notification, so each list is empty.
+pub fn each_list_of_the_delivered_notifications_reaches_its_caller() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    platform.start_notifications(Box::new(|_| {}))?;
+    let (sender, answers) = mpsc::channel();
+    for caller in ["first", "second"] {
+        let sender = sender.clone();
+        platform.delivered_notifications(Box::new(move |json| {
+            sender
+                .send((caller, json))
+                .expect("the test waits for each list");
+        }))?;
+    }
+    let first = wait_until(|| answers.try_recv().ok());
+    let second = wait_until(|| answers.try_recv().ok());
+    if first != ("first", "[]".to_string()) || second != ("second", "[]".to_string()) {
+        return Err(format!("the lists answered {first:?} and {second:?}"));
+    }
+    Ok(())
+}

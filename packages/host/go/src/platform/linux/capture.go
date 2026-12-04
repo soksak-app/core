@@ -4,12 +4,13 @@ package linux
 
 // The window numbers and the still capture of the diagnostics (host_api_capture.h). A still is the image of the window and of
 // the windows that are transient for it, which the X server holds without moving the window to the front; the library answers
-// it through the diagnostic callback capture_answered. The window recording, the layout trace and the list of the delivered
-// notifications are not implemented on Linux.
+// it through the diagnostic callback capture_answered. The list of the delivered notifications answers through the diagnostic
+// callback delivered_notifications. The window recording and the layout trace are not implemented on Linux.
 
 import (
 	"errors"
 	"fmt"
+	"sync"
 	"unsafe"
 
 	handles "github.com/soksak-app/core/packages/host/go/src/callback"
@@ -17,13 +18,15 @@ import (
 )
 
 var (
-	windowNumbers        func(window uintptr, out *int64, max int32) int32
-	scheduleCaptureStill func(windowNumber int64, path *byte, context uintptr)
+	windowNumbers              func(window uintptr, out *int64, max int32) int32
+	scheduleCaptureStill       func(windowNumber int64, path *byte, context uintptr)
+	listDeliveredNotifications func()
 )
 
 func init() {
 	bind("windowNumbers", &windowNumbers)
 	bind("scheduleCaptureStill", &scheduleCaptureStill)
+	bind("listDeliveredNotifications", &listDeliveredNotifications)
 }
 
 // WindowNumbers returns the X window number of the window and of the windows that are transient for it, the window first. A
@@ -124,10 +127,33 @@ func (implementation) LayoutTraceRequested() func() { return func() {} }
 // SettleState answers the refusal as its text: the layout trace of the settle state is not implemented on Linux.
 func (implementation) SettleState() string { return "not implemented on linux" }
 
-// DeliveredNotifications answers text that is no list, so the request fails and names this: the list of the delivered
-// notifications is not implemented on Linux.
+// deliveredWaits holds the done of each list that the library has not answered, in the order of the calls; the library answers
+// the calls of listDeliveredNotifications in their order and without a context.
+var (
+	deliveredLock  sync.Mutex
+	deliveredWaits []func(string)
+)
+
+// deliveredNotifications is the diagnostic callback delivered_notifications: it hands the list to the earliest caller that waits.
+func deliveredNotifications(_ uintptr, json *byte) {
+	deliveredLock.Lock()
+	if len(deliveredWaits) == 0 {
+		deliveredLock.Unlock()
+		abortArrival("delivered_notifications")
+	}
+	done := deliveredWaits[0]
+	deliveredWaits = deliveredWaits[1:]
+	deliveredLock.Unlock()
+	done(goString(json))
+}
+
+// DeliveredNotifications gives done the notifications that the host posted and the notification server has not closed, as
+// [{identifier, title, body}] JSON (sp_notifications_delivered of the library).
 func (implementation) DeliveredNotifications(done func(json string)) {
-	done("delivered notifications are not implemented on linux")
+	deliveredLock.Lock()
+	deliveredWaits = append(deliveredWaits, done)
+	deliveredLock.Unlock()
+	listDeliveredNotifications()
 }
 
 func (implementation) DispatchPersonInput(platform.Window, string, float64, float64) error {

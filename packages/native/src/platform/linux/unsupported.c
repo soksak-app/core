@@ -16,7 +16,6 @@ _Noreturn static void unsupported(const char *operation) {
 }
 
 // host_api_capture.h
-void listDeliveredNotifications(void) { unsupported("listDeliveredNotifications"); }
 bool main_sp_capture_hold_new_window(char **error) { unsupported("main_sp_capture_hold_new_window"); }
 char *main_surfaceLayoutSettleState(void) { unsupported("main_surfaceLayoutSettleState"); }
 void main_surfaceLayoutTracePresented(uint64_t ticket) { unsupported("main_surfaceLayoutTracePresented"); }

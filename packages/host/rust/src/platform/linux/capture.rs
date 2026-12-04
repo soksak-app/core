@@ -4,7 +4,8 @@
 //! answer on its own thread.
 
 use std::ffi::{CStr, CString, c_char, c_int, c_long};
-use std::sync::mpsc;
+use std::collections::VecDeque;
+use std::sync::{Mutex, PoisonError, mpsc};
 
 /// The answer of a capture call: 1 or 0 with the error of an open, a start or a still, or the number of written frames with the
 /// error of the recording after a stop.
@@ -33,6 +34,7 @@ unsafe extern "C" {
     fn sp_capture_late() -> c_int;
     fn sp_capture_longest_gap() -> f64;
     fn sp_capture_clock() -> f64;
+    fn listDeliveredNotifications();
 }
 
 /// The callback capture_answered: sends the answer of the still to the caller that waits for it. The library frees failure after
@@ -193,4 +195,45 @@ pub fn longest_gap() -> f64 {
 pub fn clock() -> f64 {
     // SAFETY: the clock reads no state of the library.
     unsafe { sp_capture_clock() }
+}
+
+/// The done of each list of the delivered notifications that the library has not answered, in the order of the calls: the library
+/// answers the calls of listDeliveredNotifications in their order and without a context.
+static DELIVERED_WAITS: Mutex<VecDeque<Box<dyn FnOnce(String) + Send>>> =
+    Mutex::new(VecDeque::new());
+
+/// The callback delivered_notifications: gives the list to the earliest caller that waits.
+pub extern "C" fn delivered(_context: usize, json: *mut c_char) {
+    // SAFETY: the library passes a NUL-terminated text that it holds during the call.
+    let list = unsafe { CStr::from_ptr(json) }
+        .to_string_lossy()
+        .into_owned();
+    let done = DELIVERED_WAITS
+        .lock()
+        // default: a lock that a panicking thread poisoned still holds the waits, which the answer takes from; the panic hook
+        // records the panic.
+        .unwrap_or_else(PoisonError::into_inner)
+        .pop_front();
+    match done {
+        Some(done) => done(list),
+        None => {
+            eprintln!(
+                "native callback delivered_notifications arrived, but no list of the delivered notifications waits: {list}"
+            );
+            std::process::abort()
+        }
+    }
+}
+
+/// Gives done the notifications that the host posted and the notification server has not closed, as [{identifier, title, body}]
+/// JSON. Call it on the main thread; done runs on the main thread.
+pub fn delivered_notifications(done: Box<dyn FnOnce(String) + Send>) {
+    DELIVERED_WAITS
+        .lock()
+        // default: a lock that a panicking thread poisoned still holds the waits, which the call extends; the panic hook records
+        // the panic.
+        .unwrap_or_else(PoisonError::into_inner)
+        .push_back(done);
+    // SAFETY: the function takes no arguments and answers through the callback delivered_notifications.
+    unsafe { listDeliveredNotifications() }
 }
