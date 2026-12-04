@@ -4,6 +4,15 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-112: 끝난 web view로의 send는 그 end로 답한다.
+- F1798-113: 숨은 Linux window로의 scroll은 받지 않은 것이다.
+- F1798-114: Linux input record는 macOS 형식을 따른다.
+- F1798-115: foreign container helper는 wry의 순서로 container를 끝낸다.
+- F1798-116: specification은 닫히는 view의 keyboard 이동을 명시한다.
+- F1798-117: 닫힌 view는 press가 놓일 때 keyboard를 surface에 준다.
+- F1798-118: keyboard test는 keyboard를 가진 view와 document region을 닫는다.
+- F1798-119: 제거된 surface는 region 뒤에 닫힌다.
+- F1798-190: `make check-tests`가 통과한다.
 - F1798-179: native test interface는 host test의 WebKit process를 끝낸다.
 - F1798-172: Linux에서 handle 0의 window를 보이면 아무것도 보이지 않는다.
 - F1798-167: 모든 host가 application identifier를 받는 `installDockMenu`로 launcher action을 설치한다.

@@ -4,6 +4,15 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-112: A send into an ended web view answers its end.
+- F1798-113: A scroll into a hidden Linux window is not received.
+- F1798-114: The Linux input records take the macOS form.
+- F1798-115: The foreign container helper ends containers in the order of wry.
+- F1798-116: The specification states the keyboard move of a closing view.
+- F1798-117: A closed view gives the keyboard to its surface at the release of a press.
+- F1798-118: The keyboard test closes a view and a document region that hold the keyboard.
+- F1798-119: A removed surface closes after its regions.
+- F1798-190: `make check-tests` passes.
 - F1798-179: The native test interface ends the WebKit processes of the host tests.
 - F1798-172: A show of the window of handle 0 shows nothing on Linux.
 - F1798-167: Every host installs the launcher actions through `installDockMenu`, which takes the application identifier.
