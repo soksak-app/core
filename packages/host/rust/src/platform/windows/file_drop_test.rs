@@ -265,3 +265,36 @@ fn a_web_view_that_is_no_main_web_view_takes_no_file_drop() {
         ))
     );
 }
+
+/// The variable that names the process of the_file_drop_starts_ole_in_a_process_with_only_com that registers the file drop.
+const OLE_CHILD: &str = "SOKSAK_TEST_FILE_DROP_OLE_CHILD";
+
+// contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
+#[test]
+fn the_file_drop_starts_ole_in_a_process_with_only_com() {
+    if std::env::var_os(OLE_CHILD).is_some() {
+        // The test web view starts COM on the thread of the test, and no thread of this process started OLE.
+        let window = TestWindow::new();
+        let main = TestWebview::new(&window);
+        set_main(window.handle(), main.id()).expect("the main web view was not registered");
+        assert_eq!(file_drop(main.id(), Box::new(|_| {})), Ok(()));
+        return;
+    }
+    // OLE that a thread of the process started lets RegisterDragDrop succeed on the other threads, so the drop runs in a process of its
+    // own, as in a framework that starts only the apartment that WebView2 requires.
+    let output = std::process::Command::new(std::env::current_exe().expect("no test program"))
+        .args([
+            "--exact",
+            "platform::windows::file_drop::tests::the_file_drop_starts_ole_in_a_process_with_only_com",
+            "--test-threads=1",
+        ])
+        .env(OLE_CHILD, "1")
+        .output()
+        .expect("the child did not run");
+    assert!(
+        output.status.success(),
+        "the file drop of the child failed: {}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}

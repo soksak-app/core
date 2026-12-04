@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -16,7 +18,6 @@ import (
 )
 
 var (
-	procOleInitialize      = ole32.NewProc("OleInitialize")
 	procSHCreateDataObject = shell32.NewProc("SHCreateDataObject")
 	procClientToScreen     = user32.NewProc("ClientToScreen")
 	procGlobalAlloc        = kernel32.NewProc("GlobalAlloc")
@@ -35,11 +36,13 @@ const (
 
 var iidDataObject = sys.GUID{Data1: 0x0000010e, Data2: 0x0000, Data3: 0x0000, Data4: [8]byte{0xc0, 0, 0, 0, 0, 0, 0, 0x46}}
 
-// startOLE starts OLE on the thread of the test, which testWindow locked, as the framework starts it on its UI thread.
+// startOLE starts OLE on the thread of the test, which testWindow locked. The thread stays locked past the unlock of testWindow, so it
+// ends with the test and no later test runs on a thread whose OLE an earlier test started.
 func startOLE(t *testing.T) {
 	t.Helper()
-	if result, _, _ := procOleInitialize.Call(0); failedResult(result) {
-		t.Fatal(resultError("OleInitialize", result))
+	runtime.LockOSThread()
+	if err := startThreadOLE(); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -232,5 +235,34 @@ func TestAWebViewThatIsNoMainWebViewTakesNoFileDrop(t *testing.T) {
 	err := (implementation{}).FileDrop(unsafe.Pointer(&controller), func(string) {})
 	if err == nil || !strings.Contains(err.Error(), "is no registered main web view") {
 		t.Fatalf("error %v, want a refusal of a web view that is no main web view", err)
+	}
+}
+
+// oleChild names the process of TestTheFileDropStartsOLEInAProcessWithOnlyCOM that registers the file drop.
+const oleChild = "SOKSAK_TEST_FILE_DROP_OLE_CHILD"
+
+// contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
+func TestTheFileDropStartsOLEInAProcessWithOnlyCOM(t *testing.T) {
+	if os.Getenv(oleChild) != "" {
+		fileDropWithOnlyCOM(t)
+		return
+	}
+	// OLE that a thread of the process started lets RegisterDragDrop succeed on the other threads, so the drop runs in a process of its
+	// own, as in a framework that starts only the apartment that WebView2 requires.
+	child := exec.Command(os.Args[0], "-test.run=^TestTheFileDropStartsOLEInAProcessWithOnlyCOM$", "-test.count=1")
+	child.Env = append(os.Environ(), oleChild+"=1")
+	if output, err := child.CombinedOutput(); err != nil {
+		t.Fatalf("the file drop of the child failed: %v: %s", err, output)
+	}
+}
+
+// fileDropWithOnlyCOM starts the file drop of a window on a thread that started COM and no OLE.
+func fileDropWithOnlyCOM(t *testing.T) {
+	window := testWindow(t)
+	if err := sys.CoInitializeEx(0, sys.COINIT_APARTMENTTHREADED); err != nil {
+		t.Fatal(err)
+	}
+	if err := startFileDrop(window, func() (rect, error) { return rect{}, nil }, func(string) {}); err != nil {
+		t.Fatal(err)
 	}
 }

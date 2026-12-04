@@ -30,6 +30,7 @@ import (
 var (
 	shell32                  = sys.NewLazySystemDLL("shell32.dll")
 	comctl32                 = sys.NewLazySystemDLL("comctl32.dll")
+	procOleInitialize        = ole32.NewProc("OleInitialize")
 	procRegisterDragDrop     = ole32.NewProc("RegisterDragDrop")
 	procRevokeDragDrop       = ole32.NewProc("RevokeDragDrop")
 	procReleaseStgMedium     = ole32.NewProc("ReleaseStgMedium")
@@ -147,6 +148,9 @@ func (v *nativeWebview) bounds() (rect, error) {
 // startFileDrop registers a drop target of the platform on window and each descendant window of it in this process and delivers each
 // drop to receive, at the point of the page whose frame in the client area of window bounds reads.
 func startFileDrop(window uintptr, bounds func() (rect, error), receive func(string)) error {
+	if err := startThreadOLE(); err != nil {
+		return err
+	}
 	endFileDrop(window)
 	drop := &fileDrop{receive: receive}
 	if err := drop.register(window, bounds, window); err != nil {
@@ -184,6 +188,30 @@ func (d *fileDrop) register(window uintptr, bounds func() (rect, error), each ui
 	}
 	d.registered = append(d.registered, each)
 	d.targets = append(d.targets, target)
+	return nil
+}
+
+// oleThreads holds the threads on which startThreadOLE started OLE.
+var oleThreads = struct {
+	sync.Mutex
+	of map[uint32]bool
+}{of: map[uint32]bool{}}
+
+// startThreadOLE starts OLE on the calling thread once. RegisterDragDrop answers E_OUTOFMEMORY on a thread that started COM without
+// OLE, as a framework may start only the apartment that WebView2 requires. OLE stays for the life of the thread, which runs the windows
+// whose targets it holds; a thread on which the framework started OLE before answers S_FALSE, which counts as started.
+func startThreadOLE() error {
+	thread := sys.GetCurrentThreadId()
+	oleThreads.Lock()
+	defer oleThreads.Unlock()
+	if oleThreads.of[thread] {
+		return nil
+	}
+	// default: OleInitialize reports its failure in the HRESULT that it returns, not through GetLastError.
+	if result, _, _ := procOleInitialize.Call(0); failedResult(result) {
+		return resultError("OleInitialize", result)
+	}
+	oleThreads.of[thread] = true
 	return nil
 }
 

@@ -20,7 +20,7 @@ use ::windows::Win32::Graphics::Gdi::ScreenToClient;
 use ::windows::Win32::System::Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, TYMED_HGLOBAL};
 use ::windows::Win32::System::Ole::{
     CF_HDROP, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl,
-    RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop,
+    OleInitialize, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop,
 };
 use ::windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
 use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
@@ -47,6 +47,8 @@ struct FileDrop {
 }
 
 thread_local! {
+    /// Whether start_thread_ole started OLE on this thread.
+    static OLE_STARTED: Cell<bool> = const { Cell::new(false) };
     /// The file drops of the windows of the UI thread, by window. OLE calls the targets on this thread.
     static DROPS: RefCell<HashMap<Handle, FileDrop>> = RefCell::default();
 }
@@ -60,6 +62,7 @@ pub fn file_drop(main: Handle, receive: Box<Receive>) -> Result<(), String> {
     let view = super::webview::main_view(main).map_err(|e| format!("file drop: {e}"))?;
     let window = view.window;
     allow_external_drop(&view.controller, false).map_err(|e| format!("file drop: {e}"))?;
+    start_thread_ole().map_err(|e| format!("file drop: {e}"))?;
     end(window);
     let receive = Rc::new(receive);
     let target = || -> IDropTarget {
@@ -108,6 +111,18 @@ fn register(window: HWND, target: &IDropTarget) -> Result<(), String> {
         return Err(error("RevokeDragDrop", e));
     }
     unsafe { RegisterDragDrop(window, target) }.map_err(|e| error("RegisterDragDrop", e))
+}
+
+/// Starts OLE on the calling thread once. RegisterDragDrop answers E_OUTOFMEMORY in a process in which no thread started OLE, as a
+/// framework may start only the apartment that WebView2 requires. OLE stays for the life of the thread, which runs the windows whose
+/// targets it holds; a thread on which the framework started OLE before answers S_FALSE, which counts as started.
+fn start_thread_ole() -> Result<(), String> {
+    if OLE_STARTED.get() {
+        return Ok(());
+    }
+    unsafe { OleInitialize(None) }.map_err(|e| error("OleInitialize", e))?;
+    OLE_STARTED.set(true);
+    Ok(())
 }
 
 /// Turns the drop of the WebView2 of controller on or off.
