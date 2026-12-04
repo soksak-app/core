@@ -219,6 +219,12 @@ func (s *Shell) closeMarkText(c *ui.Context, size float32, color ui.Color) {
 	ui.Text(c, tabCloseMark).SingleLine().LineHeight(s.metrics.lineHeightTight).FontSize(size).TextColor(color)
 }
 
+// tabActionText draws the label of a tab action in color, one line at the lines height of the close button of a tab
+// (docs/spec/plugins.md#tab-actions).
+func (s *Shell) tabActionText(c *ui.Context, label string, size float32, color ui.Color) {
+	ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeightTight).FontSize(size).TextColor(color)
+}
+
 // surfaceStatusRow draws the row of the state of a native surface in the status line of its card.
 func (s *Shell) surfaceStatusRow(c *ui.Context, children func()) {
 	m := s.metrics

@@ -20810,6 +20810,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1825",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "function checkTabActions(where, actions, params) {" },
+      { file: "packages/workbench/tab-actions.js", symbol: "export function actionsOnTab(declared, categories, program) {" },
+      { file: "packages/workbench-mygo/src/tab_actions.go", symbol: "func (s *Shell) registerTabActions() {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/workbench/test/tab-actions-page.test.mjs", id: "core.tab.action applied twice opens one tab of the declaring plugin in the card of the tab, and selects an equal tab that is open" },
+      { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionOpensOneTabOfTheDeclaringPlugin" },
+    ],
+    expected: "A plugin declares tabActions, which both workbenches draw on the matching tabs and run from the declaration without a page of the plugin.",
+    levels: ["unit"],
+  },
+  {
     id: "F1825-1",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "function checkTabActions(where, actions, params) {" },
@@ -20838,6 +20853,20 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/test/tab-actions-page.test.mjs", id: "core.tab.action on a tab that the action does not match, or on a tab outside the shown space, fails and changes nothing" },
     ],
     expected: "The main page draws the tab actions of its loaded plugins on the tabs that they match, reports them in core.grid and runs core.tab.action as core.layout.open of the declaring plugin in the card of the tab.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1825-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/tab_actions.go", symbol: "func (s *Shell) tabActionMatches(action TabAction, owner *LoadedPlugin, id string) bool {" },
+      { file: "packages/workbench-mygo/src/tab_actions.go", symbol: "func (s *Shell) registerTabActions() {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionStandsOnTheTabsOfItsCategoryAndApp" },
+      { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionOpensOneTabOfTheDeclaringPlugin" },
+      { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionRefusesATabThatItDoesNotMatch" },
+    ],
+    expected: "The mygo workbench draws the tab actions of its loaded plugins on the tabs that they match, reports them in core.grid and runs core.tab.action as core.layout.open of the declaring plugin in the card of the tab.",
     levels: ["unit"],
   },
   {

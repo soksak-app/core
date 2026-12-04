@@ -257,7 +257,8 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	activeWidth, activeLeft, left := 0.0, 0.0, 0.0
 	for i, tab := range tabs {
 		measured := spanWidth(c, ui.Span{Text: s.tabName(tab), Size: size, Font: family})
-		spare := chrome
+		// The buttons of the tab actions stand in the tab beside its close button (docs/spec/plugins.md#tab-actions).
+		spare := chrome + s.tabActionsWidth(c, s.tabActions(tab), size)
 		if tabActivities[tab.ID] != "" {
 			icon, gap := s.activityMark(size)
 			spare += icon + gap
@@ -400,6 +401,9 @@ func (s *Shell) cardLine() ui.Color {
 func (s *Shell) drawAbsentTabs(c *ui.Context, tabs []layout.Tab) {
 	for _, tab := range tabs {
 		s.binder.Absent(c, "core.card.tab", "core.tab.select", tab.ID, tabParam{tab.ID})
+		for _, action := range s.tabActions(tab) {
+			s.binder.Absent(c, "core.tab.action", "core.tab.action", tab.ID+"/"+action.Action, tabActionParam{Tab: tab.ID, Action: action.Action})
+		}
 		s.binder.Absent(c, "core.card.tab-close", "core.tab.close", tab.ID, tabParam{tab.ID})
 	}
 }
@@ -567,6 +571,10 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 	line := lineBox(size, m.lineHeight)
 	family := s.fontFamily()
 	mark := spanWidth(c, ui.Span{Text: tabCloseMark, Size: size, Font: family})
+	// The buttons of the tab actions take their room from the name, so the name is cut first (docs/spec/plugins.md#tab-actions).
+	actions := s.tabActions(tab)
+	buttons := s.tabActionsWidth(c, actions, size)
+	width -= buttons
 	holder := tabHolder(c, tab.ID)
 	color := s.cardTabColor(on)
 	if holder.Hovered() {
@@ -600,7 +608,7 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 			if on && card == s.focused {
 				focusRing(c, s.radiusSmall(), s.palette.BorderWidth, s.palette.Focus)
 			}
-			tabTextRow(c, m.tabGap+mark+2*m.tabXPad+m.tabPadX, start, func() {
+			tabTextRow(c, m.tabGap+mark+2*m.tabXPad+m.tabPadX+buttons, start, func() {
 				drawCutText(c, name, size, m.lineHeight, family, color, width)
 			})
 		})
@@ -609,6 +617,7 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)
 			})
 		}
+		s.drawTabActions(c, tab, actions, size, line, color)
 		closing := s.binder.Press(c, "core.card.tab-close", "core.tab.close", tab.ID, tabParam{tab.ID})
 		closing.Absolute().Top(m.tabPadY + (line-lineBox(size, m.lineHeightTight))/2).Right(m.tabPadX).PaddingX(m.tabXPad).Radius(s.radiusSmall()).Label("닫기").Tooltip("닫기")
 		if closing.Hovered() {

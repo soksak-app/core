@@ -65,6 +65,7 @@ func readLoadedPlugins(installed, environment []byte) ([]LoadedPlugin, []Setting
 				} `json:"sections"`
 				Settings   json.RawMessage `json:"settings"`
 				Categories []string        `json:"categories"`
+				TabActions []TabAction     `json:"tabActions"`
 			} `json:"manifest"`
 		} `json:"plugins"`
 	}
@@ -82,7 +83,7 @@ func readLoadedPlugins(installed, environment []byte) ([]LoadedPlugin, []Setting
 	for _, entry := range document.Plugins {
 		plugin := LoadedPlugin{ID: entry.ID, Name: entry.Manifest.Name, Description: entry.Manifest.Description, Mark: entry.Manifest.Mark,
 			Icon: entry.Manifest.Icon, Surface: entry.Manifest.Surface != nil, Version: entry.Version, Dependencies: entry.Manifest.Dependencies,
-			Categories: entry.Manifest.Categories}
+			Categories: entry.Manifest.Categories, TabActions: entry.Manifest.TabActions}
 		if entry.Manifest.Preview != nil {
 			plugin.Ink = entry.Manifest.Preview.Ink
 		}

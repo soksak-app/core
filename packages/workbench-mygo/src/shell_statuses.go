@@ -91,6 +91,8 @@ type gridTabStatus struct {
 	Error    *string `json:"error"`
 	// Program is the program state of the tab, null when it has none (docs/spec/program-state.md#status).
 	Program *ProgramState `json:"program"`
+	// Actions are the tab actions on the tab, [] when it has none (docs/spec/plugins.md#tab-actions).
+	Actions []tabActionStatus `json:"actions"`
 }
 
 // cardTool is a tool of a card head of core.grid.
@@ -317,7 +319,8 @@ func (s *Shell) gridState() (any, error) {
 
 // gridTab returns the entry of a tab of the card data with what its view reported.
 func (s *Shell) gridTab(data *layout.CardData, tab layout.Tab) gridTabStatus {
-	entry := gridTabStatus{TabDescription: s.describeTab(data, tab), Program: s.activity.Programs()[tab.ID]}
+	entry := gridTabStatus{TabDescription: s.describeTab(data, tab), Program: s.activity.Programs()[tab.ID],
+		Actions: s.tabActions(tab)}
 	if report := s.surfaces.reports[tab.ID]; report != nil {
 		entry.Label, entry.Footer, entry.Error = optionalText(report.Title), optionalText(report.Footer), optionalText(report.Error)
 		entry.Modified = report.Modified
