@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-235: The Linux hosts register the main web view that they name.
+- F1798-236: Closing a Linux window disconnects no handler from a freed object.
+- F1798-249: An even arrangement issues no id of an ended card.
+- F1798-228: The Rust host of macOS calls the native library.
 - F1798-227: The Linux hosts receive deep links through the native library.
 - F1798-229: The Linux library observes the end of the page process.
 - F1798-233: The Linux library installs the fatal signal handlers.

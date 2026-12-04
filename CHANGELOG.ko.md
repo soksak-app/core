@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-235: Linux host는 지정한 main web view를 등록한다.
+- F1798-236: Linux 창 닫기는 해제된 object에서 handler를 끊지 않는다.
+- F1798-249: 균등 배치는 끝난 card의 id를 내주지 않는다.
+- F1798-228: macOS의 Rust host는 native library를 부른다.
 - F1798-227: Linux host는 native library로 deep link를 받는다.
 - F1798-229: Linux library가 page process의 종료를 관찰한다.
 - F1798-233: Linux library가 fatal signal handler를 설치한다.
