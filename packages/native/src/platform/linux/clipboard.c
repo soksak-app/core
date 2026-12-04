@@ -13,6 +13,13 @@
 // A read first asks the X server for the owner of the selection: GTK reports a selection without an owner and an owner that
 // answers no data both as NULL, and only the first one is absent. The memory of json-glib and GLib comes from malloc since GLib
 // 2.46, so the caller frees a result with free.
+//
+// An X selection ends with its owner, so a written text is marked storable (gtk_clipboard_set_can_store) and sp_clipboard_store
+// hands it to the clipboard manager of the display at the quit (gtk_clipboard_store), which keeps it after the process ended.
+
+// The clipboards that the library wrote a text to, which sp_clipboard_store stores. GTK keeps each GtkClipboard for the life of
+// its display, so the list holds no reference.
+static GSList *written;
 
 static char *reply(JsonBuilder *builder) {
     json_builder_end_object(builder);
@@ -129,7 +136,34 @@ char *sp_clipboard_write_text(void *handle, const char *value) {
         g_free(text);
         return errorResult("text write failed: the clipboard cannot be owned");
     }
+    // NULL stores every target that the text offers.
+    gtk_clipboard_set_can_store(clipboard, NULL, 0);
+    if (!g_slist_find(written, clipboard)) written = g_slist_prepend(written, clipboard);
     return reply(started("ok", NULL));
+}
+
+void sp_clipboard_store(void) {
+    for (GSList *item = written; item; item = item->next) {
+        GtkClipboard *clipboard = item->data;
+        GdkDisplay *display = gtk_clipboard_get_display(clipboard);
+        char *selection = gdk_atom_name(gtk_clipboard_get_selection(clipboard));
+        if (!gdk_display_supports_clipboard_persistence(display)) {
+            char *text =
+                g_strdup_printf("no clipboard manager runs on the display, so the text of %s ends with the process", selection);
+            sp_log_info("clipboard", text);
+            g_free(text);
+        } else {
+            // GTK asks the manager to convert the selection to SAVE_TARGETS and runs the main context until the manager answers;
+            // a selection that another client owns now is not stored.
+            gtk_clipboard_store(clipboard);
+            char *text = g_strdup_printf("the text of %s is handed to the clipboard manager", selection);
+            sp_log_info("clipboard", text);
+            g_free(text);
+        }
+        g_free(selection);
+    }
+    g_slist_free(written);
+    written = NULL;
 }
 
 char *sp_clipboard_read_png(void *handle) {

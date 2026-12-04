@@ -4,6 +4,7 @@
 #include <gtk/gtk.h>
 #include <string.h>
 #include "application_log.h"
+#include "clipboard.h"
 #include "observe_glib.h"
 
 static const char portalName[] = "org.freedesktop.portal.Desktop";
@@ -218,6 +219,9 @@ int sp_quit_request_event_type(void) {
 
 void sp_quit_request_answer(void) {
     sp_log_info("quit request", "the host answered the quit request");
+    // The process ends after this call, and the texts that it wrote to a clipboard end with it unless the clipboard manager stores
+    // them now.
+    sp_clipboard_store();
     if (inhibitState == inhibitHeld) releaseInhibitor();
     else if (inhibitState == inhibitAsked) releaseWhenHeld = true;
 }

@@ -415,6 +415,7 @@ NATIVE_TESTS = observe_test \
   ime_wire_document_test \
   input_source_test \
   clipboard_test \
+  clipboard_store_test \
   link_test \
   diagnostic_reports_test \
   capture_boundary_test \
@@ -759,6 +760,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   file_drop_test \
   image_frame_test \
   clipboard_test \
+  clipboard_store_test \
   secret_test \
   display_session_secret_test \
   link_test \

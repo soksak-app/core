@@ -14,6 +14,12 @@ void sp_clipboard_close(void *clipboard);
 char *sp_clipboard_read_text(void *clipboard);
 char *sp_clipboard_write_text(void *clipboard, const char *text);
 
+// Hands the texts that the library wrote to the clipboard manager of the display (the ClipboardManager specification of
+// freedesktop.org), so they stay after the process ended; it returns when the manager stored them. Without a clipboard manager the
+// texts end with the process, which the application log records. The quit path calls it before the process ends
+// (sp_quit_request_answer).
+void sp_clipboard_store(void);
+
 // PNG result: {status, type:"png", base64} or {status, error}. The PNG is the target image/png and must not exceed
 // SP_CLIPBOARD_MAX_BYTES.
 char *sp_clipboard_read_png(void *clipboard);

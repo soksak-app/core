@@ -19,8 +19,9 @@ bool sp_quit_request_install(void (*request)(int senderPid, const char *sender))
 // accelerator asked for names its event by it. Call it on the thread of the default GLib main context.
 int sp_quit_request_event_type(void);
 
-// Releases the inhibitor of a Query End, so the session ends. Does nothing when no Query End is held. Call it on the thread of the
-// default GLib main context.
+// Hands the texts that the library wrote to a clipboard to the clipboard manager (sp_clipboard_store) and releases the inhibitor of
+// a Query End, so the session ends. The host calls it just before it ends, also when no Query End is held, which has no inhibitor
+// to release. Call it on the thread of the default GLib main context.
 void sp_quit_request_answer(void);
 
 // Keeps the inhibitor of a Query End until the session returns to the state Running, so the session manager shows that the
