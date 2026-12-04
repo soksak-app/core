@@ -19907,7 +19907,6 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/host/go/tests/platform/darwin/standalone/handled_crash.go", symbol: "func SpawnHandledCrashChild(" },
       { file: "packages/host/rust/tests/support/platform/darwin/crash_child.rs", symbol: "pub fn spawn(" },
-      { file: "packages/host/rust/tests/support/platform/linux/crash_child.rs", symbol: "pub fn spawn(" },
     ],
     tests: [
       { file: "packages/host/go/tests/platform/darwin/system/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" },
