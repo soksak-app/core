@@ -12,6 +12,9 @@ mod capture_test;
 #[path = "clipboard_test.rs"]
 mod clipboard_test;
 #[cfg(target_os = "linux")]
+#[path = "display_test.rs"]
+mod display_test;
+#[cfg(target_os = "linux")]
 #[path = "dock_test.rs"]
 mod dock_test;
 #[cfg(target_os = "linux")]
@@ -41,6 +44,12 @@ mod process_exit_test;
 #[cfg(target_os = "linux")]
 #[path = "process_footprint_test.rs"]
 mod process_footprint_test;
+#[cfg(target_os = "linux")]
+#[path = "shapes_test.rs"]
+mod shapes_test;
+#[cfg(target_os = "linux")]
+#[path = "ui_queue_test.rs"]
+mod ui_queue_test;
 #[cfg(target_os = "linux")]
 #[path = "webview_test.rs"]
 mod webview_test;
@@ -284,11 +293,28 @@ fn webview_tests() -> Vec<MainTest> {
     ]
 }
 
+/// The tests of the display check, of the UI queue of the library and of the shapes.
+#[cfg(target_os = "linux")]
+fn main_loop_tests() -> Vec<MainTest> {
+    vec![
+        ("the_display_of_the_x_server_passes_the_check", || {
+            on_display(display_test::the_display_of_the_x_server_passes_the_check)
+        }),
+        ("enqueued_work_runs_on_the_main_thread_in_its_order", || {
+            on_display(ui_queue_test::enqueued_work_runs_on_the_main_thread_in_its_order)
+        }),
+        ("a_window_without_a_main_web_view_refuses_a_shape", || {
+            on_display(shapes_test::a_window_without_a_main_web_view_refuses_a_shape)
+        }),
+    ]
+}
+
 /// The tests of the target in a diagnostic build.
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
 fn tests() -> Vec<MainTest> {
     [
         window_tests(),
+        main_loop_tests(),
         window_number_tests(),
         capture_tests(),
         diagnostic_tests(),
@@ -304,6 +330,7 @@ fn tests() -> Vec<MainTest> {
 fn tests() -> Vec<MainTest> {
     [
         window_tests(),
+        main_loop_tests(),
         input_tests(),
         webview_tests(),
         service_tests(),
