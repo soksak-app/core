@@ -1177,7 +1177,9 @@ pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoEle
 // `workbench.json` and its colors from the look, and records each named element through the binder element Bound.
 
 use crate::{
-    components::Look, components_controls as controls, declarations::declarations as chrome,
+    components::{Icon, Look},
+    components_controls as controls,
+    declarations::declarations as chrome,
 };
 use gpui_kit::{App, Window};
 
@@ -1673,4 +1675,490 @@ pub fn setup_status_rows(
         );
     }
     rows
+}
+
+/// field_error draws the error line of a field whose message the page computes, the design's .set-help--err: the element
+/// core.settings-tab.text-error with the role alert, space-1 under the field, holding the icon badge-warn and the message at
+/// set-text-help in the no color, space-1 apart ([controls](../../../docs/spec/settings.md#controls)).
+pub fn field_error(
+    binder: &Rc<Binder>,
+    look: &Look,
+    message: impl Into<SharedString>,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let message: SharedString = message.into();
+    let line = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(d.length("space-1"))
+        .mt(d.length("space-1"))
+        .text_size(d.length("set-text-help"))
+        .line_height(relative(d.number("set-help-line")))
+        .text_color(p.no)
+        .child(Icon::new("badge-warn", d.length("set-menu-icon"), p.no))
+        .child(div().child(message.clone()).test_text(message));
+    Bound::new(binder.clone(), "core.settings-tab.text-error", line).role("alert")
+}
+
+/// SetCard is the row of one sidebar set in SetList: its id, its name, the label of its layout, the list of what uses it, its section
+/// chips, whether it is edited, the handlers of its buttons, the confirmation of its removal and the editor under it.
+pub struct SetCard {
+    id: SharedString,
+    name: SharedString,
+    layout: SharedString,
+    usage: Option<SharedString>,
+    sections: Vec<(SharedString, Option<SharedString>)>,
+    editing: bool,
+    edit: Press,
+    delete: Press,
+    confirm: Option<(SharedString, Press, Press)>,
+    editor: Option<AnyElement>,
+}
+
+impl SetCard {
+    /// new returns the row of the set id with the name name and the layout label layout (탭 or 목록), whose button 편집 runs edit
+    /// and whose button 삭제 runs delete, the question of the confirmation.
+    pub fn new(
+        id: impl Into<SharedString>,
+        name: impl Into<SharedString>,
+        layout: impl Into<SharedString>,
+        edit: Press,
+        delete: Press,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into(),
+            layout: layout.into(),
+            usage: None,
+            sections: Vec::new(),
+            editing: false,
+            edit,
+            delete,
+            confirm: None,
+            editor: None,
+        }
+    }
+
+    /// usage shows the line `· 쓰는 곳: <users>` after the badge.
+    pub fn usage(mut self, users: impl Into<SharedString>) -> Self {
+        self.usage = Some(users.into());
+        self
+    }
+
+    /// section adds the chip of a section; a section of a plugin that is not loaded takes the missing form with its tip.
+    pub fn section(mut self, name: impl Into<SharedString>, missing: Option<SharedString>) -> Self {
+        self.sections.push((name.into(), missing));
+        self
+    }
+
+    /// editing marks the set as the edited set: the rail edge, and the button 완료 in place of 편집.
+    pub fn editing(mut self) -> Self {
+        self.editing = true;
+        self
+    }
+
+    /// confirm shows the confirmation of the removal with the line line in place of the buttons: 취소 runs no and 삭제 runs yes.
+    pub fn confirm(mut self, line: impl Into<SharedString>, no: Press, yes: Press) -> Self {
+        self.confirm = Some((line.into(), no, yes));
+        self
+    }
+
+    /// editor puts the editor of the set, which set_editor draws, under the row.
+    pub fn editor(mut self, editor: impl IntoElement) -> Self {
+        self.editor = Some(editor.into_any_element());
+        self
+    }
+}
+
+/// set_card draws the row of a set, the design's .set-set: the element core.settings-tab.set-card with the role group, padded by
+/// set-card-pad-y and set-card-pad-x, with the line width in the rule color, or in the rail color while the set is edited, the
+/// set-card-r corner on the background color, whose body and actions stand set-card-gap apart. The body holds the head, the name in
+/// weight 600, the layout badge and the usage line set-card-name-gap apart, and the line of the chips set-card-line-gap under it, or
+/// `섹션 없음`; the actions, space-1 apart, are 편집 (secondary) or 완료 (primary) and 삭제 (ghost), or the confirmation.
+fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let name = if card.name.trim().is_empty() {
+        SharedString::from("(이름 없음)")
+    } else {
+        card.name
+    };
+    let id = card.id;
+    let head = div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(d.length("set-card-name-gap"))
+        .font_weight(FontWeight::SEMIBOLD)
+        .child(div().text_color(p.fg).child(name.clone()).test_text(name))
+        .child(
+            controls::Badge::new(card.layout, controls::Tone::Neutral, *look)
+                .named(binder, "core.settings-tab.badge"),
+        )
+        .when_some(card.usage, |head, users| {
+            head.child(controls::Caption::new(format!("· 쓰는 곳: {users}"), *look).help())
+        });
+    let chips = div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(d.length("space-1"))
+        .when(card.sections.is_empty(), |chips| {
+            chips.child(controls::Caption::new("섹션 없음", *look).help())
+        })
+        .children(
+            card.sections
+                .into_iter()
+                .enumerate()
+                .map(|(index, (section, missing))| {
+                    let chip =
+                        controls::Chip::new(binder, "core.settings-tab.value-chip", section, *look)
+                            .key(format!("chip:{id}:{index}"));
+                    match missing {
+                        Some(tip) => chip.missing(tip),
+                        None => chip,
+                    }
+                }),
+        );
+    let actions = div()
+        .flex()
+        .flex_row()
+        .flex_shrink_0()
+        .items_center()
+        .gap(d.length("space-1"));
+    let actions = match card.confirm {
+        Some((line, no, yes)) => actions.child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(d.length("space-2"))
+                .child(controls::Caption::new(line, *look).help())
+                .child(
+                    controls::Button::new(binder, "core.settings-tab.confirm-no", "취소", *look)
+                        .key(id.clone())
+                        .variant(controls::Variant::Ghost)
+                        .small()
+                        .on_press(no),
+                )
+                .child(
+                    controls::Button::new(binder, "core.settings-tab.confirm-yes", "삭제", *look)
+                        .key(id.clone())
+                        .variant(controls::Variant::Danger)
+                        .small()
+                        .on_press(yes),
+                ),
+        ),
+        None => actions
+            .child(
+                controls::Button::new(
+                    binder,
+                    "core.settings-tab.edit",
+                    if card.editing { "완료" } else { "편집" },
+                    *look,
+                )
+                .key(id.clone())
+                .variant(if card.editing {
+                    controls::Variant::Primary
+                } else {
+                    controls::Variant::Secondary
+                })
+                .small()
+                .on_press(card.edit),
+            )
+            .child(
+                controls::Button::new(binder, "core.settings-tab.delete", "삭제", *look)
+                    .key(id.clone())
+                    .variant(controls::Variant::Ghost)
+                    .small()
+                    .on_press(card.delete),
+            ),
+    };
+    let row = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .gap(d.length("set-card-gap"))
+        .py(d.length("set-card-pad-y"))
+        .px(d.length("set-card-pad-x"))
+        .border(p.bw)
+        .border_color(if card.editing { p.rail } else { p.rule })
+        .rounded(d.length("set-card-r"))
+        .bg(p.bg)
+        .text_size(d.length("set-text"))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_grow(1.)
+                .flex_basis(px(0.))
+                .min_w(px(0.))
+                .gap(d.length("set-card-line-gap"))
+                .child(head)
+                .child(chips),
+        )
+        .child(actions);
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(d.length("space-2"))
+        .child(Bound::new(binder.clone(), "core.settings-tab.set-card", row).role("group"))
+        .children(card.editor)
+}
+
+/// set_list draws SetList, the design's .sets: the row of each set with the editor of the edited set under it, space-2 apart, and the
+/// button core.settings-tab.create `새 세트` with the icon settings-plus at its own width at the start of the line under them, which
+/// runs create ([sidebar sets](../../../docs/spec/settings.md#sidebar-sets), [set editor](../../../docs/spec/settings.md#set-editor)).
+pub fn set_list(
+    binder: &Rc<Binder>,
+    look: &Look,
+    cards: Vec<SetCard>,
+    create: Press,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .items_start()
+        .w_full()
+        .gap(chrome().length("space-2"))
+        .children(cards.into_iter().map(|card| set_card(binder, look, card)))
+        .child(
+            controls::Button::new(binder, "core.settings-tab.create", "새 세트", *look)
+                .icon("settings-plus")
+                .on_press(create),
+        )
+}
+
+/// SetEditor is the editor of the edited set: the name field, which the page owns with its input state, the error of the name, the
+/// layout and its handler, the chips of the sections with their removals, the sections that the set does not contain and the
+/// handlers of an added section and of 완료.
+pub struct SetEditor {
+    id: SharedString,
+    name: AnyElement,
+    error: Option<SharedString>,
+    layout: SharedString,
+    on_layout: Change<SharedString>,
+    sections: Vec<(SharedString, Option<SharedString>, Press)>,
+    remaining: Vec<controls::SelectOption>,
+    on_add: Change<SharedString>,
+    done: Press,
+}
+
+impl SetEditor {
+    /// new returns the editor of the set id with the name field name and the layout layout (`list` or `tabs`), whose segment runs
+    /// on_layout with the chosen layout, whose select runs on_add with the chosen section and whose button 완료 runs done.
+    pub fn new(
+        id: impl Into<SharedString>,
+        name: impl IntoElement,
+        layout: impl Into<SharedString>,
+        on_layout: Change<SharedString>,
+        on_add: Change<SharedString>,
+        done: Press,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into_any_element(),
+            error: None,
+            layout: layout.into(),
+            on_layout,
+            sections: Vec::new(),
+            remaining: Vec::new(),
+            on_add,
+            done,
+        }
+    }
+
+    /// error shows the line message under the name field.
+    pub fn error(mut self, message: impl Into<SharedString>) -> Self {
+        self.error = Some(message.into());
+        self
+    }
+
+    /// section adds the chip of a section of the set, whose × runs remove; a section of a plugin that is not loaded takes the missing
+    /// form with its tip.
+    pub fn section(
+        mut self,
+        name: impl Into<SharedString>,
+        missing: Option<SharedString>,
+        remove: Press,
+    ) -> Self {
+        self.sections.push((name.into(), missing, remove));
+        self
+    }
+
+    /// option adds a registered section that the set does not contain to the select `섹션 추가…`, with its plugin id as its hint.
+    pub fn option(mut self, option: controls::SelectOption) -> Self {
+        self.remaining.push(option);
+        self
+    }
+}
+
+/// set_editor draws SetEditor, the design's .set-edit: a grid of a label column of set-label-w and a value column, space-3 apart,
+/// whose lines stand space-2 apart in a box padded by space-3 with the line width in the focus color, the small corner of the theme
+/// and the card color. The lines are 이름 with the field and its error line, 배치 with the Segmented core.settings-tab.layout in the
+/// box core.settings-tab.segmented, 섹션 with the chips core.settings-tab.value-chip and their removals core.settings-tab.row-act, or
+/// `아직 섹션이 없다.`, and the select core.settings-tab.add `섹션 추가…`, disabled while no section remains, then the line on saving
+/// and the primary button 완료 ([set editor](../../../docs/spec/settings.md#set-editor)).
+pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let id = editor.id;
+    let line = |label: AnyElement, value: AnyElement| {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .gap(d.length("space-3"))
+            .child(
+                div()
+                    .w(d.length("set-label-w"))
+                    .flex_shrink_0()
+                    .child(label),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_grow(1.)
+                    .flex_basis(px(0.))
+                    .min_w(px(0.))
+                    .child(value),
+            )
+    };
+    let label = |text: &'static str| {
+        div()
+            .font_weight(FontWeight(550.))
+            .text_size(look.text("text-caption-at-base"))
+            .text_color(p.fg)
+            .child(text)
+            .test_text(text)
+            .into_any_element()
+    };
+    let name = div()
+        .flex()
+        .flex_col()
+        .child(editor.name)
+        .when_some(editor.error, |name, message| {
+            name.child(field_error(binder, look, message))
+        });
+    let layout = controls::Segmented::new(
+        binder,
+        "core.settings-tab.segmented",
+        "core.settings-tab.layout",
+        vec![
+            controls::Choice {
+                value: "list".into(),
+                text: "목록".into(),
+                icon: None,
+            },
+            controls::Choice {
+                value: "tabs".into(),
+                text: "탭".into(),
+                icon: None,
+            },
+        ],
+        editor.layout,
+        *look,
+    )
+    .key(format!("layout:{id}"))
+    .label("배치")
+    .on_choose(editor.on_layout);
+    let empty = editor.sections.is_empty();
+    let chips = div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(d.length("space-1"))
+        .children(editor.sections.into_iter().enumerate().map(
+            |(index, (section, missing, remove))| {
+                let chip = controls::Chip::new(
+                    binder,
+                    "core.settings-tab.value-chip",
+                    section.clone(),
+                    *look,
+                )
+                .key(format!("chip:{id}:{index}"))
+                .remove(controls::ChipRemove {
+                    name: "core.settings-tab.row-act".into(),
+                    label: format!("{section} 빼기").into(),
+                    press: remove,
+                });
+                match missing {
+                    Some(tip) => chip.missing(tip),
+                    None => chip,
+                }
+            },
+        ));
+    let none = editor.remaining.is_empty();
+    let mut options = vec![controls::SelectOption {
+        value: SharedString::default(),
+        text: "섹션 추가…".into(),
+        hint: None,
+    }];
+    options.extend(editor.remaining);
+    let add = editor.on_add;
+    // The first option is the prompt of the select and names no section, so its choice adds none.
+    let adder = controls::Select::new(
+        binder,
+        "core.settings-tab.add",
+        options,
+        SharedString::default(),
+        *look,
+    )
+    .key(format!("add:{id}"))
+    .label("섹션 추가")
+    .disabled(none)
+    .on_choose(Rc::new(move |section: SharedString, window, cx| {
+        if !section.is_empty() {
+            add(section, window, cx)
+        }
+    }));
+    let sections = div()
+        .flex()
+        .flex_col()
+        .gap(d.length("space-1"))
+        .when(empty, |sections| {
+            sections.child(controls::Caption::new("아직 섹션이 없다.", *look))
+        })
+        .when(!empty, |sections| sections.child(chips))
+        .child(adder);
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(d.length("space-2"))
+        .p(d.length("space-3"))
+        .border(p.bw)
+        .border_color(p.focus)
+        .rounded(px((f32::from(p.r) * d.number("r-sm-ratio")).round()))
+        .bg(p.card)
+        .child(line(label("이름"), name.into_any_element()))
+        .child(line(label("배치"), layout.into_any_element()))
+        .child(line(label("섹션"), sections.into_any_element()))
+        .child(line(
+            controls::Caption::new(
+                "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.",
+                *look,
+            )
+            .into_any_element(),
+            div()
+                .flex()
+                .flex_row()
+                .child(
+                    controls::Button::new(binder, "core.settings-tab.edit", "완료", *look)
+                        .key(format!("done:{id}"))
+                        .variant(controls::Variant::Primary)
+                        .small()
+                        .on_press(editor.done),
+                )
+                .into_any_element(),
+        ))
 }

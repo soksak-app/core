@@ -1148,3 +1148,166 @@ fn the_setup_status_draws_the_summary_and_runs_the_actions_of_its_parts() {
             .is_none()
     );
 }
+
+use gpui_kit::SharedString;
+use soksak_workbench_gpuikit::{
+    components_controls::SelectOption,
+    components_settings::{SetCard, SetEditor, set_editor, set_list},
+};
+
+/// SetList draws the row of each set as the element core.settings-tab.set-card with the role group, whose name stands
+/// set-card-pad-x inside its edge, with the editor of the edited set space-2 under its row and the button New set space-2 under the
+/// last row at the start. The edited row offers 완료, a confirmed row its answers in place of its buttons, and a set without a name
+/// shows `(이름 없음)`. The editor holds the name field after the label column of set-label-w, the error line space-1 under the
+/// field, and runs the handlers of its layout, its chip removals, its section select and 완료
+/// (docs/spec/settings.md#sidebar-sets, docs/spec/settings.md#set-editor).
+#[test]
+fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
+    let look = look();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let rows = log.clone();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let log = &rows;
+        let choose = |name: &'static str| {
+            let log = log.clone();
+            Rc::new(move |value: SharedString, _: &mut Window, _: &mut App| {
+                log.borrow_mut().push(format!("{name} {value}"))
+            })
+        };
+        let editor = SetEditor::new(
+            "a",
+            Control {
+                binder: binder.clone(),
+                name: "name field".into(),
+                width: 200.,
+                height: 28.,
+            },
+            "list",
+            choose("layout"),
+            choose("add"),
+            counter(log, "done"),
+        )
+        .error("이름이 필요하다.")
+        .section("파일", None, counter(log, "remove 0"))
+        .section(
+            "검색",
+            Some("검색(search) 플러그인 필요".into()),
+            counter(log, "remove 1"),
+        )
+        .option(SelectOption {
+            value: "git.changes".into(),
+            text: "변경".into(),
+            hint: Some("git".into()),
+        });
+        let cards = vec![
+            SetCard::new(
+                "a",
+                "세트 A",
+                "목록",
+                counter(log, "finish a"),
+                counter(log, "ask a"),
+            )
+            .usage("왼쪽")
+            .section("파일", None)
+            .section("검색", Some("검색(search) 플러그인 필요".into()))
+            .editing()
+            .editor(set_editor(binder, &look, editor)),
+            SetCard::new(
+                "b",
+                "세트 B",
+                "탭",
+                counter(log, "edit b"),
+                counter(log, "ask b"),
+            )
+            .confirm("삭제할까?", counter(log, "no b"), counter(log, "yes b")),
+            SetCard::new(
+                "c",
+                " ",
+                "목록",
+                counter(log, "edit c"),
+                counter(log, "ask c"),
+            ),
+        ];
+        div()
+            .w(px(800.))
+            .child(set_list(binder, &look, cards, counter(log, "create")))
+            .into_any_element()
+    });
+    let cards: Vec<Bounds<Pixels>> = tree
+        .iter()
+        .filter(|element| element.name == "core.settings-tab.set-card")
+        .map(|element| {
+            assert_eq!(element.role, Some("group"));
+            element.bounds.expect("a card in the layout")
+        })
+        .collect();
+    assert_eq!(cards.len(), 3);
+    let border = look.palette.bw;
+    assert_eq!(
+        text(&texts, "세트 A").bounds().origin.x,
+        cards[0].origin.x + border + px(metric("set-card-pad-x"))
+    );
+    text(&texts, "(이름 없음)");
+    let field = bounds(&tree, "name field");
+    assert_eq!(
+        field.origin.x,
+        cards[0].origin.x
+            + border
+            + px(metric("space-3") + metric("set-label-w") + metric("space-3"))
+    );
+    assert!(field.origin.y > cards[0].origin.y + cards[0].size.height + px(metric("space-2")));
+    let error = element(&tree, "core.settings-tab.text-error");
+    assert_eq!(error.role, Some("alert"));
+    assert_eq!(
+        error.bounds.expect("the error in the layout").origin.y,
+        field.origin.y + field.size.height + px(metric("space-1"))
+    );
+    let create = bounds(&tree, "core.settings-tab.create");
+    assert_eq!(create.origin.x, cards[2].origin.x);
+    assert_eq!(
+        create.origin.y,
+        cards[2].origin.y + cards[2].size.height + px(metric("space-2"))
+    );
+    assert!(create.size.width < cards[2].size.width);
+    let count = |name: &str| tree.iter().filter(|element| element.name == name).count();
+    assert_eq!(count("core.settings-tab.edit"), 3);
+    assert_eq!(count("core.settings-tab.delete"), 2);
+    assert_eq!(count("core.settings-tab.value-chip"), 4);
+    assert_eq!(count("core.settings-tab.row-act"), 2);
+    let mut pressed: Vec<Press> = Vec::new();
+    for name in [
+        "core.settings-tab.edit",
+        "core.settings-tab.confirm-no",
+        "core.settings-tab.confirm-yes",
+        "core.settings-tab.create",
+        "core.settings-tab.row-act",
+    ] {
+        pressed.push(element(&tree, name).press.clone().expect("a press"));
+    }
+    pressed.extend(
+        presses(&tree, "core.settings-tab.layout")
+            .into_iter()
+            .map(|press| press.expect("a segment press")),
+    );
+    pressed.extend(
+        presses(&tree, "core.settings-tab.edit")
+            .into_iter()
+            .skip(1)
+            .flatten(),
+    );
+    run(&pressed);
+    assert_eq!(
+        *log.borrow(),
+        [
+            "finish a",
+            "no b",
+            "yes b",
+            "create",
+            "remove 0",
+            "layout list",
+            "layout tabs",
+            "done",
+            "edit c"
+        ]
+    );
+}
