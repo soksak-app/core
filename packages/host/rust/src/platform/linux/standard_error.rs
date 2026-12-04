@@ -160,3 +160,7 @@ extern "C" fn fatal_signal(
         libc::raise(signal);
     }
 }
+
+#[cfg(test)]
+#[path = "standard_error_test.rs"]
+mod tests;
