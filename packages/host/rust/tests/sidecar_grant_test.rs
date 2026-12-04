@@ -173,3 +173,19 @@ fn resolve_grant_folder_names_a_folder_that_cannot_be_read() {
         Ok(real) => panic!("granted {real:?} although the parent folder is unreadable"),
     }
 }
+
+// contract: sidecars.requests.refuses-grant-folder
+#[test]
+fn resolve_grant_folder_refuses_the_root_of_the_file_system() {
+    let home = tempfile::tempdir().unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    // The root of the file system of a temporary folder: `/` on macOS and Linux, the root of its drive on Windows.
+    let real = dunce::canonicalize(folder.path()).unwrap();
+    let root = real.ancestors().last().unwrap().display().to_string();
+    let config = tempfile::tempdir().unwrap();
+    grant_fixture(config.path(), &serde_json::to_string(&root).unwrap());
+    assert_eq!(
+        resolve_grant_folder(config.path(), home.path(), "tty", SIDECAR, "assets"),
+        Err(format!("plugin tty grant assets: {root} is not grantable"))
+    );
+}

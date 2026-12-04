@@ -1,6 +1,7 @@
 package host
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -129,6 +130,28 @@ func TestResolveGrantFolderNamesAnUnknownHomeFolder(t *testing.T) {
 	grantFixture(t, config, "@scope/sidecar-worker", `"~/assets"`)
 	_, err := resolveGrantFolder(config, "tty", "@scope/sidecar-worker", "assets")
 	if want := "plugin tty grant assets: the home folder is unknown"; err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %q", err, want)
+	}
+}
+
+// contract: sidecars.requests.refuses-grant-folder
+func TestResolveGrantFolderRefusesTheRootOfTheFileSystem(t *testing.T) {
+	// The root of the file system of a temporary folder: / on macOS and Linux, the root of its drive on Windows.
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for filepath.Dir(root) != root {
+		root = filepath.Dir(root)
+	}
+	value, err := json.Marshal(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := t.TempDir()
+	grantFixture(t, config, "@scope/sidecar-worker", string(value))
+	_, err = resolveGrantFolder(config, "tty", "@scope/sidecar-worker", "assets")
+	if want := "plugin tty grant assets: " + root + " is not grantable"; err == nil || err.Error() != want {
 		t.Fatalf("error = %v, want %q", err, want)
 	}
 }
