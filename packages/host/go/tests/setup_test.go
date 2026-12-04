@@ -483,8 +483,19 @@ func TestTheSidecarEnvironmentIsTheLoginShellEnvironmentWithoutTheVariablesOfThe
 	if value, present := environment["SOKSAK_FIXTURE_LEAK"]; present {
 		t.Fatalf("a variable of the launcher reached the login shell: %q in %v", value, environment)
 	}
-	if environment["HOME"] != h.home || !strings.HasPrefix(environment["PATH"], filepath.Dir(h.sok)) {
-		t.Fatalf("HOME and PATH of the start files: %v", environment)
+	if environment["HOME"] != h.home {
+		t.Fatalf("HOME of the start files: %v", environment)
+	}
+	// The start files of the system, such as one that loads Nix, can add folders before and after the folders of the home, so the
+	// test judges that the PATH holds the two folders that the .zprofile of the home adds next to each other, in their order.
+	added := []string{filepath.Dir(h.sok), filepath.Join(h.home, "tools")}
+	folders := strings.Split(environment["PATH"], ":")
+	present := false
+	for i := 0; i+1 < len(folders); i++ {
+		present = present || slices.Equal(folders[i:i+2], added)
+	}
+	if !present {
+		t.Fatalf("the PATH of the start files lacks %q: %v", added, environment)
 	}
 	for _, name := range []string{"PWD", "SHLVL", "_"} {
 		if _, present := environment[name]; present {
