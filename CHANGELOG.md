@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-90-2-48: The Windows UI queue of the Go and Rust hosts no longer has the delayed add that no Windows wait used, so the Rust host passes clippy with warnings as errors on Windows.
 - F1798-90-2-47: On Windows the Go and Rust sok search each folder of PATH for a command with each extension of PATHEXT, so they find `sok.exe`, `claude.cmd` and `codex.exe`.
 - F1798-90-2-46: On Windows the Go and Rust sok name a program file without its program extension, so the user PATH registration recognizes `sok.exe` as the sok.
 - F1798-90-2-45: On Windows the Rust host starts a declared program with `CreateProcessW`, so its command line begins with the declared name as in the Go host, in its job and with only its standard handles.

@@ -116,7 +116,6 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | the wait for a selected input source of `diagnostics.input.source` answers after the reply ended (Tauri host) | `error host input source: the wait answered after its reply ended: <result>` |
 | on Windows a timer of an input wait does not start or does not stop, or a pointer input of a WebView2 fails (Tauri host) | `error host input wait: <reason>`, `error host input.pointer: <failure>` |
 | on Windows the raw mouse input cannot be read, its source thread ended, or a report of it cannot be delivered to the UI thread (Tauri host) | `error host mouse input: <reason>` |
-| on Windows a delayed task of the UI thread is refused and enters later (Tauri host) | `error host UI task: <reason>` |
 | on Windows the Tauri host cannot read the process failures of a web view, or a failure comes without its arguments | `error host web view process: <label>: <reason>`, `error host web view process: a process failure came without its arguments` |
 | the Tauri host cannot read the native handles of a web view for work on it, as on a system whose adapter does not implement them | `error host web view: <error>` |
 | a native wait of the Tauri host loses its receiver before the wait ends, or starts after its request ended | `error host diagnostics: a native wait lost its receiver before it ended`, `error host diagnostics: a native wait started after its request ended` |

@@ -53,13 +53,10 @@ var uiThread struct {
 }
 
 // uiTasks is the queue of the UI thread.
-var uiTasks = uiQueue{
-	after: func(wait time.Duration, fire func()) { time.AfterFunc(wait, fire) },
-	report: func(err error) {
-		// A delayed task has no caller to answer, and the queue tries again.
-		fmt.Fprintf(os.Stderr, "UI task: %v\n", err)
-	},
-}
+var uiTasks uiQueue
+
+// uiPostRetry is the wait before the task of a wait on the UI thread is posted again after the queue refused it.
+const uiPostRetry = 50 * time.Millisecond
 
 // createMessageWindow registers a window class of that name and creates a message-only window of it on this thread.
 func createMessageWindow(className string, proc uintptr) (uintptr, error) {

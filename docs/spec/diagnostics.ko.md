@@ -115,7 +115,6 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | `diagnostics.input.source`의 선택한 input source 대기가 응답이 끝난 뒤에 답한다(Tauri host) | `error host input source: the wait answered after its reply ended: <result>` |
 | Windows 에서 입력 대기 timer 가 시작되거나 멈추지 않거나, WebView2 의 pointer 입력이 실패한다 (Tauri host) | `error host input wait: <reason>`, `error host input.pointer: <failure>` |
 | Windows 에서 raw mouse input 을 읽을 수 없거나, 그 원천 thread 가 끝났거나, 그 보고가 UI thread 에 전달되지 못한다 (Tauri host) | `error host mouse input: <reason>` |
-| Windows 에서 UI thread 의 지연된 task 가 거절되어 나중에 들어간다 (Tauri host) | `error host UI task: <reason>` |
 | Windows 에서 Tauri host 가 web view 의 프로세스 실패를 읽지 못하거나, 실패가 인자 없이 온다 | `error host web view process: <label>: <reason>`, `error host web view process: a process failure came without its arguments` |
 | Tauri host가 웹 뷰에 대한 작업을 위해 그 native handle을 읽지 못한다. adapter가 그것을 구현하지 않은 system에서와 같다 | `error host web view: <error>` |
 | Tauri host의 native 대기가 끝나기 전에 receiver를 잃거나, 요청이 끝난 뒤 시작한다 | `error host diagnostics: a native wait lost its receiver before it ended`, `error host diagnostics: a native wait started after its request ended` |

@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt;
-use std::sync::{Arc, LazyLock, OnceLock};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use ::windows::Win32::Foundation::{HMODULE, HWND, LPARAM, LRESULT, WPARAM};
@@ -15,7 +15,6 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 };
 use ::windows::core::{PCWSTR, w};
 
-use crate::application_log::log_error;
 use crate::platform::devtools_input::Cancel;
 use crate::platform::ui_queue::{Task, UiQueue};
 
@@ -44,17 +43,7 @@ pub(super) fn post_stall_heartbeat() -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 /// The queue of the UI thread.
-static TASKS: LazyLock<Arc<UiQueue>> = LazyLock::new(|| {
-    Arc::new(UiQueue::new(
-        Box::new(|wait, fire| {
-            crate::routine::spawn_named("ui-delay", move || {
-                std::thread::sleep(wait);
-                fire();
-            });
-        }),
-        Box::new(|failure| log_error("UI task", failure)),
-    ))
-});
+static TASKS: UiQueue = UiQueue::new();
 
 thread_local! {
     /// The waits of the UI thread, by timer.
