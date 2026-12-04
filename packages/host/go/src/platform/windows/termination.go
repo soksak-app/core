@@ -15,6 +15,26 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/routine"
 )
 
+// BlockAsyncSignals guards the main thread against the handlers of asynchronous events, which Windows needs no mask for: the system
+// delivers no asynchronous signal to a thread. A fault is a structured exception that the faulting thread handles, synchronously, as
+// SIGSEGV is on Linux; the system runs a console control handler, the termination events of OnTermination, on a new thread of the
+// process; and the Go runtime preempts and profiles a thread by suspending it from another thread (SuspendThread and
+// GetThreadContext), and injects its preemption only into a thread that runs Go code at a safe point, so no Go code runs on a main
+// thread that runs the code of the system. The guard therefore holds on the main thread without a change, and the operation fails
+// on another thread, as the operation of Linux and macOS does (docs/spec/hosts.md, main thread of the Wails host).
+func (implementation) BlockAsyncSignals() error {
+	return asyncSignalGuard(sys.GetCurrentThreadId(), mainThread)
+}
+
+// asyncSignalGuard is the guard of the main thread against asynchronous signals when current is the calling thread and main the
+// main thread of the process.
+func asyncSignalGuard(current, main uint32) error {
+	if current != main {
+		return errors.New("block asynchronous signals: the calling thread is not the main thread")
+	}
+	return nil
+}
+
 // terminationSignals are the console control events that the Go runtime delivers as signals on Windows: a Ctrl+C or a Ctrl+Break as
 // os.Interrupt, and the close of the console, a logoff and a shutdown as SIGTERM.
 var terminationSignals = []os.Signal{os.Interrupt, syscall.SIGTERM}
