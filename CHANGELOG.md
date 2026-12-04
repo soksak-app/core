@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-179: The native test interface ends the WebKit processes of the host tests.
+- F1798-172: A show of the window of handle 0 shows nothing on Linux.
 - F1798-167: Every host installs the launcher actions through `installDockMenu`, which takes the application identifier.
 - F1798-42: The Linux window facts name the responder surface.
 - F1798-52: The waits and the still of a gpuikit window use the frame clocks that paint it.
