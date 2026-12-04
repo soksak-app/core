@@ -45,9 +45,11 @@ static void imageChanged(uintptr_t context, char *json) {
 
 static int answers;
 static uintptr_t answeredView;
+static int answeredResult;
 static void delivered(uintptr_t context, int result, sp_input_held *held, uintptr_t view) {
-    (void)context, (void)result, (void)held;
+    (void)context, (void)held;
     answers++;
+    answeredResult = result;
     answeredView = view;
     eventWake();
 }
@@ -246,10 +248,16 @@ int main(int argc, char **argv) {
     expected = answers + 1;
     injectPointer(window, strdup("main"), 200, 60, 1, 0, 0, 0, 1, 1);
     eventWait("the press over the region", answered, &expected);
-    check(answeredView == (uintptr_t)page->view, "a press over the region reaches the page", NULL);
+    char *pressDetail = g_strdup_printf("the press reached %p, the page is %p, the result was %d", (void *)answeredView, page->view,
+        answeredResult);
+    check(answeredView == (uintptr_t)page->view, "a press over the region reaches the page", pressDetail);
+    g_free(pressDetail);
     expected = answers + 1;
     injectPointer(window, strdup("main"), 200, 60, 3, 0, 0, 0, 1, 1);
     eventWait("the release over the region", answered, &expected);
+    // The release of a left press on the workbench of a window that holds a surface opens the wait for the decision of the
+    // workbench, which holds the keys of the window until the workbench decides (native-surfaces.md#keyboard-of-a-surface).
+    main_sp_window_keys_decided(window);
 
     // A surface that waits for its region keeps the keys, and the region takes the keyboard and the keys when it shows.
     void *waiting = shownSurface(window, 150, 150, 200, 100);
