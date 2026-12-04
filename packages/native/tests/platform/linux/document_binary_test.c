@@ -2,8 +2,8 @@
 // in native code under ids that it mints, and a plugin document downloads the bytes of an id once from soksak://<plugin>/.binary/<id>
 // with their content type and length. A put of no bytes, of more than 16 MiB or past the 64 MiB of the store is refused. Each
 // refused request answers its status with {error} and writes its reason to the log: an upload, which Linux refuses (501), another
-// method (405), an id that is not stored (404) and the origin of another plugin (403). Closing the region refuses the native
-// operations.
+// method (405), an id that is not stored (404), the origin of another plugin (403), a request that a page of another origin
+// sends (403) and a load of the main document at the binary path (403). Closing the region refuses the native operations.
 #define _GNU_SOURCE
 #include "document_view.h"
 #include "host_api_document.h"
@@ -17,6 +17,7 @@
 
 #include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
+#include <libsoup/soup.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -127,6 +128,24 @@ static void removeTree(const char *path) {
         if (dir) g_dir_close(dir);
     }
     if (g_remove(path) != 0) fprintf(stderr, "FAIL: %s is not removed\n", path);
+}
+
+// The page of another origin that a region of the plugin loads.
+static void servePage(SoupServer *server, SoupServerMessage *message, const char *path, GHashTable *query, gpointer data) {
+    (void)server;
+    (void)path;
+    (void)query;
+    (void)data;
+    static const char page[] = "<!doctype html><html><body>web</body></html>";
+    soup_server_message_set_status(message, 200, NULL);
+    soup_server_message_set_response(message, "text/html", SOUP_MEMORY_STATIC, page, sizeof page - 1);
+}
+
+// Checks that the request of a page of another origin was refused with the reason, before the upload refusal of Linux.
+static void refusedSender(const char *reason, const char *name) {
+    check(testRecordFind("native.record.error", "text", reason) != NULL, name, reason);
+    check(testRecordFind("native.record.error", "text", "soksak://demo/.binary: an upload is not implemented on linux") == NULL,
+          "the refused request is not answered as an upload", reason);
 }
 
 static char storeEnd[256];
@@ -278,6 +297,79 @@ int main(int argc, char **argv) {
     eventWait("the request of another plugin is refused", logged, foreignReason);
     g_free(foreignReason);
 
+    // The binary path refuses each request of a page of another origin in a region of the plugin with 403, before the method
+    // and the body: a fetch, which sends the Origin of the page, an image, which sends no Origin and is judged by the main
+    // document, an upload and a navigation of the main document to the path. The id of the put stays stored.
+    SoupServer *server = soup_server_new(NULL, NULL);
+    soup_server_add_handler(server, "/page.html", servePage, NULL, NULL);
+    GError *listenError = NULL;
+    if (!soup_server_listen_local(server, 0, SOUP_SERVER_LISTEN_IPV4_ONLY, &listenError)) {
+        fprintf(stderr, "FAIL: the HTTP server does not listen: %s\n", listenError->message);
+        return 1;
+    }
+    GSList *addresses = soup_server_get_uris(server);
+    int port = g_uri_get_port(addresses->data);
+    g_slist_free_full(addresses, (GDestroyNotify)g_uri_unref);
+    char *webPage = g_strdup_printf("http://127.0.0.1:%d/page.html", port);
+    WebKitWebView *web = documentCreate(surface, store, folder, "demo", "label", NULL, false, 8);
+    check(web != NULL, "a region of the plugin for a page of another origin is created", main_sp_document_last_error());
+    main_sp_document_place(web, 0, 0, 0, 0, true);
+    check(main_sp_document_load(web, webPage), "the page of another origin loads", NULL);
+    eventWait("the page of another origin loads", loadEnded, webPage);
+    char webPut[33] = {0};
+    putFailure = documentBinaryPut(web, "web", 3, "text/plain", webPut);
+    check(!putFailure, "a native put into the region of the page of another origin", putFailure);
+    free(putFailure);
+    char *webAddress = g_strdup_printf("soksak://demo/.binary/%s", webPut);
+    char *sender = g_strdup_printf("%s is sent by http://127.0.0.1:%d, not by a document of plugin demo", webAddress, port);
+    testRecordsClear();
+    char *script = g_strdup_printf("try { await fetch('%s'); return 'answered'; } catch (error) { return 'network error'; }",
+        webAddress);
+    answer = run(web, script);
+    check(strcmp(answer, "network error") == 0, "the page of another origin reads no download", answer);
+    refusedSender(sender, "a download that the page of another origin fetches is refused");
+    g_free(answer);
+    g_free(script);
+    testRecordsClear();
+    script = g_strdup_printf("await new Promise((settle) => { const image = new Image(); image.onload = image.onerror = settle;"
+                             " image.src = '%s'; }); return '';", webAddress);
+    g_free(run(web, script));
+    g_free(script);
+    refusedSender(sender, "a download that an image of the page of another origin loads is refused");
+    g_free(sender);
+    testRecordsClear();
+    answer = run(web, "try { await fetch('soksak://demo/.binary', { method: 'POST', body: new Uint8Array([1, 2, 3]) });"
+                      " return 'answered'; } catch (error) { return 'network error'; }");
+    check(strcmp(answer, "network error") == 0, "the page of another origin reads no upload answer", answer);
+    g_free(answer);
+    sender = g_strdup_printf("soksak://demo/.binary is sent by http://127.0.0.1:%d, not by a document of plugin demo", port);
+    refusedSender(sender, "an upload of the page of another origin is refused");
+    g_free(sender);
+    testRecordsClear();
+    script = g_strdup_printf("location.href = '%s'; return '';", webAddress);
+    g_free(run(web, script));
+    g_free(script);
+    eventWait("the navigation to the binary path ends", loadEnded, webAddress);
+    sender = g_strdup_printf("%s is sent by http://127.0.0.1:%d, not by a document of plugin demo", webAddress, port);
+    refusedSender(sender, "a navigation of the page of another origin to the binary path is refused");
+    g_free(sender);
+    // A load of the main document at the binary path names no sender document, so it is refused too.
+    testRecordsClear();
+    g_free(lastState);
+    lastState = NULL;
+    check(main_sp_document_load(web, webAddress), "the host loads the binary path as the main document", NULL);
+    eventWait("the load of the binary path ends", loadEnded, webAddress);
+    char *load = g_strdup_printf("%s is a load of the main document, not a request of a document of plugin demo", webAddress);
+    refusedSender(load, "a load of the main document at the binary path is refused");
+    g_free(load);
+    bytes = NULL;
+    taken = documentBinaryTake(web, webPut, &bytes, &size);
+    check(!taken && size == 3 && memcmp(bytes, "web", 3) == 0, "the refused requests keep the id stored", taken);
+    free(bytes);
+    main_sp_document_close(web);
+    g_free(webAddress);
+    g_free(webPage);
+
     // Closing the region releases its ids, and the native operations of a closed region are refused.
     main_sp_document_close(region);
     taken = documentBinaryTake(region, put, &bytes, &size);
@@ -289,6 +381,8 @@ int main(int argc, char **argv) {
     sp_document_store_close(store, storeClosed, NULL);
     eventWait("the store ends", stored, storeEnd);
     mainWindowEnd();
+    soup_server_disconnect(server);
+    g_object_unref(server);
     removeTree(root);
     g_free(lastState);
     return failures ? 1 : 0;

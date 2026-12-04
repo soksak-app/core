@@ -1,7 +1,8 @@
 // The binary store of a document region on Linux (docs/spec/native-surfaces.md#document-regions): the bytes that the host puts in
-// native code, under ids that the host mints. A download of soksak://<plugin>/.binary/<id> and a native take release the id. An
-// upload to /.binary is refused on Linux (sp_document_binary_answer). Each refusal of a request answers its status with {error} in
-// application/json and writes the reason to the application log.
+// native code, under ids that the host mints. The binary path answers only a request that a document of the plugin of the region
+// sends. A download of soksak://<plugin>/.binary/<id> and a native take release the id. An upload to /.binary is refused on Linux
+// (sp_document_binary_answer). Each refusal of a request answers its status with {error} in application/json and writes the
+// reason to the application log.
 #include "document_region_linux.h"
 
 #include <stdlib.h>
@@ -95,6 +96,27 @@ static void refuse(WebKitURISchemeRequest *request, guint status, char *reason) 
     g_free(reason);
 }
 
+// The origin that sent the request, which the caller releases with g_free: the Origin header, which WebKit gives a request of
+// another origin, or else the origin of the main document of the web view, because WebKitGTK 2.52 gives a request of the origin of
+// the document, a GET or a POST, and an image load no Origin header and gives no frame of a request. NULL when the request without
+// an Origin header is for the address of the main document, which is a load of the main document that no document sends.
+static char *senderOrigin(WebKitURISchemeRequest *request) {
+    SoupMessageHeaders *headers = webkit_uri_scheme_request_get_http_headers(request);
+    const char *origin = headers ? soup_message_headers_get_one(headers, "Origin") : NULL;
+    if (origin) return g_strdup(origin);
+    const char *page = webkit_web_view_get_uri(webkit_uri_scheme_request_get_web_view(request));
+    if (page && strcmp(page, webkit_uri_scheme_request_get_uri(request)) == 0) return NULL;
+    GUri *uri = page ? g_uri_parse(page, G_URI_FLAGS_NONE, NULL) : NULL;
+    if (!uri) return g_strdup("(no document)");
+    const char *scheme = g_uri_get_scheme(uri), *host = g_uri_get_host(uri);
+    int port = g_uri_get_port(uri);
+    char *text = !host ? g_strdup("null")
+                 : port == -1 ? g_strdup_printf("%s://%s", scheme, host)
+                              : g_strdup_printf("%s://%s:%d", scheme, host, port);
+    g_uri_unref(uri);
+    return text;
+}
+
 bool sp_document_binary_path(const char *path) {
     return strcmp(path, uploadPath) == 0 || g_str_has_prefix(path, downloadPrefix);
 }
@@ -108,6 +130,19 @@ void sp_document_binary_answer(sp_document_region *region, WebKitURISchemeReques
     if (!region->plugin || !host || strcmp(host, region->plugin) != 0)
         return refuse(request, 403,
             g_strdup_printf("%s is not a binary path of plugin %s", url, region->plugin ? region->plugin : "none"));
+    char *sender = senderOrigin(request);
+    if (!sender)
+        return refuse(request, 403,
+            g_strdup_printf("%s is a load of the main document, not a request of a document of plugin %s", url, region->plugin));
+    char *owner = g_strdup_printf("%s://%s", sp_document_scheme, region->plugin);
+    bool owned = strcmp(sender, owner) == 0;
+    g_free(owner);
+    if (!owned) {
+        char *reason = g_strdup_printf("%s is sent by %s, not by a document of plugin %s", url, sender, region->plugin);
+        g_free(sender);
+        return refuse(request, 403, reason);
+    }
+    g_free(sender);
     if (!method || strcmp(method, upload ? "POST" : "GET") != 0)
         return refuse(request, 405, g_strdup_printf("%s does not take %s", url, method ? method : "(no method)"));
     // webkit_uri_scheme_request_get_http_body of WebKitGTK 2.52 ends the process when the body holds a Blob, and no public
