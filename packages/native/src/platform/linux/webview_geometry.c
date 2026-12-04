@@ -121,13 +121,15 @@ static void setShown(GtkWidget *widget, cairo_region_t *shown) {
 
 static const char *const inputKey = "soksak-input-region";
 
-// Sets the input region of the GdkWindow of a realized widget; GDK gives a pointer event to the window or a window inside it only
-// in that region. GDK 3 has no function that reads the input region of a window back, so the window keeps a copy for
-// sp_window_input_holds.
+// Sets the input region of the GdkWindow of a realized widget, or removes it when input is NULL; GDK gives a pointer event to the
+// window or a window inside it only in that region. GDK 3 has no function that reads the input region of a window back, so the
+// window keeps a copy for sp_window_input_holds, and a window without a region keeps none: cairo_region_copy(NULL) makes an empty
+// region, which would hold no point.
 void sp_widget_set_input(GtkWidget *widget, GdkWindow *window, cairo_region_t *input) {
     if (!window || !gtk_widget_get_realized(widget)) return;
     gdk_window_input_shape_combine_region(window, input, 0, 0);
-    g_object_set_data_full(G_OBJECT(window), inputKey, cairo_region_copy(input), (GDestroyNotify)cairo_region_destroy);
+    if (input) g_object_set_data_full(G_OBJECT(window), inputKey, cairo_region_copy(input), (GDestroyNotify)cairo_region_destroy);
+    else g_object_set_data(G_OBJECT(window), inputKey, NULL);
 }
 
 bool sp_window_input_holds(GdkWindow *window, int x, int y) {

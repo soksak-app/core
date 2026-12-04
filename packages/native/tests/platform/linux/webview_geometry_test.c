@@ -133,6 +133,8 @@ int main(int argc, char **argv) {
     settle(window.window, 40, 50, red, "the host shows its region");
     check(mainWindowPixel(window.window, 10, 10) == page, "the host draws nothing outside its content", NULL);
     check(widgetAt(window.window, 40, 50) == region, "the region of a shown host takes the pointer", NULL);
+    check(sp_window_input_holds(gtk_widget_get_window(surface), 20, 20),
+          "the input region of a host without a clip, which the library routes by, holds every point as GDK does", NULL);
     check(inWidget(widgetAt(window.window, 200, 150), main), "the main web view takes the pointer outside the hosts", NULL);
     check(inWidget(widgetAt(window.window, 21, 32), region), "the frame starts at the rounded origin", NULL);
 
