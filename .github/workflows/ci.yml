@@ -360,6 +360,10 @@ jobs:
       # The owner tests of scripts/test run the sok executable of the declared build, which the tests name when it is missing.
       - name: Build the sok executable
         run: make -C core build-sok
+      # The count of the CPU time on the performance cores of @soksak/window-check opens perf events of processes of this user, which a
+      # kernel.perf_event_paranoid above 2 of the Ubuntu kernel forbids (docs/spec/verification.md#process-table).
+      - name: Allow perf events of processes of this user
+        run: sudo sysctl --write kernel.perf_event_paranoid=2
       - name: Headless owner tests
         env:
           npm_config_offline: 'true'

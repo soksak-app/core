@@ -82,12 +82,22 @@ const processTable = processTables.has(runPlatform()) ? await import(processTabl
 
 /**
  * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie`, and `command`,
- * `executable`, `residentKb`, `cpuSeconds`, `footprintBytes`, `peakFootprintBytes`, `runnableSeconds` and `performanceCpuSeconds` when
- * `fields` names them (docs/spec/verification.md#process-table).
+ * `executable`, `residentKb`, `cpuSeconds`, `footprintBytes`, `peakFootprintBytes` and `runnableSeconds` when `fields` names them
+ * (docs/spec/verification.md#process-table).
  */
 export function processes(fields = {}) {
   if (processTable === undefined) throw new PlatformOperationNotImplemented("processes", runPlatform());
   return processTable.processes(fields);
+}
+
+/**
+ * Starts a count of the CPU time on the performance cores of the processes `pids` and returns `{read, close}`: `read()` gives a Map
+ * from each pid that lives and that this user may count to the seconds that it ran on a performance core since the start, and
+ * `close()` ends the count (docs/spec/verification.md#process-table).
+ */
+export function countPerformanceCpuTime(pids) {
+  if (processTable === undefined) throw new PlatformOperationNotImplemented("countPerformanceCpuTime", runPlatform());
+  return processTable.countPerformanceCpuTime(pids);
 }
 
 /** The working directory of the process pid, or null when it ended. */
