@@ -15,8 +15,6 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/fsnotify/fsnotify"
-
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
@@ -247,14 +245,8 @@ var logPolicyWatchHook atomic.Pointer[func(watched []string)]
 // An error of the watch is reported as an error record of the place `log policy`. The result stops the watch and waits until its
 // goroutine ended.
 func watchPolicyFile(path string, changed func()) (func(), error) {
-	watcher, err := fsnotify.NewWatcher()
+	watcher, err := entryWatcher(filepath.Dir(path))
 	if err != nil {
-		return nil, fmt.Errorf("watch %s: %w", path, err)
-	}
-	if err := watcher.Add(filepath.Dir(path)); err != nil {
-		if closeErr := watcher.Close(); closeErr != nil {
-			LogError("log policy", fmt.Errorf("watch %s: close: %w", path, closeErr))
-		}
 		return nil, fmt.Errorf("watch %s: %w", path, err)
 	}
 	name := filepath.Base(path)
