@@ -27,8 +27,8 @@ void sp_surface_layout_ended(GtkWindow *window) {
 
 // The sources of the deliveries that this file receives (observe.h): the paint of a window that ends a presentation wait, the
 // paint that ends the frame of a settled wait, the frame of a refresh wait, the drawing notice of a page, the turn that starts the
-// waiting preparations of a window, the destroy of a window that has a transaction or a main page and the transaction that a
-// press or a key down ended.
+// waiting preparations of a window, the destroy of a window that has a transaction or a main page, the transaction that a press
+// or a key down ended and the destroy of a joined view.
 static void registerSources(void) {
     static bool registered;
     if (registered) return;
@@ -40,6 +40,7 @@ static void registerSources(void) {
     sp_observe_counter("surface_layout.start_waiting", SP_OBSERVE_RECORD, "the turns that start the waiting preparations");
     sp_observe_counter("surface_layout.window_destroy", SP_OBSERVE_RECORD, "the destroys of windows with a layout state");
     sp_observe_counter("surface_layout.input_end", SP_OBSERVE_RECORD, "the transactions that a press or a key down ended");
+    sp_observe_counter("surface_layout.view_destroy", SP_OBSERVE_RECORD, "the destroys of joined views");
 }
 
 static double nowMs(void) { return (double)sp_mono_ns() / 1e6; }
@@ -142,10 +143,12 @@ static void answerRequest(layoutRequest *request, bool allowed) {
 }
 
 // A web view that the open transaction of its owner waits for. The transaction and the presentation wait of the view each hold a
-// reference, so a join that ended stays valid until its presentation answers.
+// reference, so a join that ended stays valid until its presentation answers. The destroy of the view ends the join while it is
+// open.
 typedef struct {
     GtkWindow *owner;
     WebKitWebView *view;
+    gulong destroyHandler;
     bool resolved;
     sp_surface_layout_join_ended ended;
     void *context;
@@ -295,6 +298,7 @@ static void finishTransaction(void *owner) {
 static bool detachJoin(viewJoin *join) {
     if (join->resolved) return false;
     join->resolved = true;
+    g_signal_handler_disconnect(join->view, join->destroyHandler);
     windowLayout *layout = layoutOf(join->owner);
     if (layout && g_ptr_array_remove(layout->joins, join)) releaseJoin(join);
     return true;
@@ -402,13 +406,26 @@ void surfaceLayoutCancelTicket(void *owner, uint64_t ticket) {
 static void joinPresented(const char *failure, void *context) {
     viewJoin *join = context;
     // A page without a running web content process answers no script; its view presents nothing more, so the join ends as
-    // presented, as the presentation update of WebKit on macOS ends at once for such a page, and the failure is recorded.
-    if (failure) sp_log_error("surface layout join", failure);
+    // presented, as the presentation update of WebKit on macOS ends at once for such a page, and the failure is recorded. The
+    // presentation of a join that already ended answers nothing: an abandon, a cancel, an input or the destroy of the view ended
+    // it, and the destroy fails the script of the page.
     if (detachJoin(join)) {
+        if (failure) sp_log_error("surface layout join", failure);
         join->ended(NULL, join->context);
         finishDeferredCommit(join->owner);
     }
     releaseJoin(join);
+}
+
+// A view out of its window never presents, so its destroy ends its join with the reason closed in the turn of the destroy, as the
+// close of a view does on macOS, and the deferred commit ends when no other view is joined.
+static void joinedViewDestroyed(GtkWidget *view, gpointer data) {
+    (void)view;
+    viewJoin *join = data;
+    sp_observe_delivered("surface_layout.view_destroy");
+    detachJoin(join);
+    join->ended("closed", join->context);
+    finishDeferredCommit(join->owner);
 }
 
 bool sp_surface_layout_join_view(GtkWindow *owner, uint64_t ticket, WebKitWebView *view, sp_surface_layout_join_ended ended,
@@ -417,6 +434,7 @@ bool sp_surface_layout_join_view(GtkWindow *owner, uint64_t ticket, WebKitWebVie
     if (!WEBKIT_IS_WEB_VIEW(view) || !layout || ticket != layout->preparation || layout->committing) return false;
     viewJoin *join = g_new0(viewJoin, 1);
     *join = (viewJoin){.owner = owner, .view = g_object_ref(view), .ended = ended, .context = context, .references = 2};
+    join->destroyHandler = g_signal_connect(view, "destroy", G_CALLBACK(joinedViewDestroyed), join);
     g_ptr_array_add(layout->joins, join);
     afterPresentationUpdate(view, 2, joinPresented, join);
     return true;

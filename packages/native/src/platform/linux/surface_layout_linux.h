@@ -42,9 +42,10 @@ typedef void (*sp_surface_layout_ready)(bool allowed, void *context);
 void sp_surface_layout_begin(GtkWindow *owner, uint64_t ticket, sp_surface_layout_ready ready, void *context);
 
 // Joins the web view view to the open transaction of owner with ticket, as surfaceLayoutJoinViewEnds of the macOS implementation
-// does: the commit of the transaction waits until the view presents (its presentation update) or the join is abandoned. ended(NULL)
-// runs once when the view presents, and ended("input") once when a press or a key down ends the transaction first; an abandon or a
-// cancel ends the join without a call. Returns false when no transaction of owner with ticket is open or its commit has begun.
+// does: the commit of the transaction waits until the view presents (its presentation update) or the join ends. ended(NULL) runs
+// once when the view presents, ended("input") once when a press or a key down ends the transaction first, and ended("closed") once
+// in the turn of the destroy of the view, which never presents out of its window; an abandon or a cancel ends the join without a
+// call. Returns false when no transaction of owner with ticket is open or its commit has begun.
 typedef void (*sp_surface_layout_join_ended)(const char *reason, void *context);
 bool sp_surface_layout_join_view(GtkWindow *owner, uint64_t ticket, WebKitWebView *view, sp_surface_layout_join_ended ended,
     void *context);

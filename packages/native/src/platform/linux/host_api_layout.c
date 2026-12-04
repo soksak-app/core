@@ -116,7 +116,8 @@ static void joinOnMain(void *context) {
         (void *)call->callback);
 }
 
-// The callback runs once: with no reason when the view presents. An abandon or a cancel ends the join without a call.
+// The callback runs once: with no reason when the view presents, with input when a press or a key down ends the transaction
+// first and with closed when the view is destroyed. An abandon or a cancel ends the join without a call.
 bool nativeWindowJoinView(uintptr_t window, uint64_t ticket, void *view, uintptr_t callback) {
     layoutCall call = {.window = window, .ticket = ticket, .view = view, .callback = callback};
     hostRunOnMain(joinOnMain, &call);

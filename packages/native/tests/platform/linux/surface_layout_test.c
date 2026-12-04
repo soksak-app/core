@@ -245,6 +245,21 @@ int main(int argc, char **argv) {
     eventWait("the presentation of the abandoned view", counted, &paint);
     check(answers[10].calls == 0, "the presentation of an abandoned join calls nothing");
 
+    // The destroy of a joined view ends its join with the reason closed in the turn of the destroy, and the deferred commit ends.
+    mainWindow closing = mainWindowCreate(0, 200, 120, 80, IDLE_PAGE);
+    gtk_widget_show(GTK_WIDGET(closing.window));
+    mainWindowWaitLoaded(closing);
+    nativeWindowLayoutBegin(window, 304, 70);
+    check(nativeWindowJoinView(window, 304, closing.webview, 71) && main_surfaceLayoutCommit(window, 304),
+          "the close fixture defers its commit");
+    int ended = endedCount;
+    gtk_widget_destroy(GTK_WIDGET(closing.webview));
+    check(answers[71].calls == 1 && answers[71].text && strcmp(answers[71].text, "closed") == 0,
+          "the destroy of a joined view ends its join with the reason closed");
+    check(!surfaceLayoutIsPreparing(main.window) && endedCount == ended + 1,
+          "the destroy of the last joined view commits the transaction");
+    gtk_widget_destroy(GTK_WIDGET(closing.window));
+
     // The cancel of a ticket refuses that waiting preparation; the cancel of the open ticket ends its joins without a call.
     nativeWindowLayoutBegin(window, 305, 11);
     check(nativeWindowJoinView(window, 305, view, 12) && main_surfaceLayoutCommit(window, 305),
@@ -254,7 +269,7 @@ int main(int argc, char **argv) {
     main_surfaceLayoutCancelTicket(window, 306);
     check(answers[13].calls == 1 && !answers[13].allowed && answers[14].calls == 0,
           "the cancel of a waiting ticket refuses only that preparation");
-    int ended = endedCount;
+    ended = endedCount;
     main_surfaceLayoutCancelTicket(window, 305);
     check(!surfaceLayoutIsPreparing(main.window) && endedCount == ended + 1 && answers[12].calls == 0,
           "the cancel of the open ticket ends the transaction and its joins without a call");
