@@ -23,6 +23,7 @@ func writeEndpointFile(t *testing.T, dir, text string) string {
 
 // endpoint.json names the socket and the process of a running application; a missing file names no running application, and
 // a file without an address, with another transport or that is not JSON is refused with its path.
+// contract: cli.endpoint.file-names-a-running-application
 func TestTheEndpointFileNamesARunningApplicationOrIsRefused(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "endpoint.json")
@@ -118,6 +119,7 @@ func frameServer(t *testing.T, answer func(request map[string]any, write func(st
 
 // A request is written as one frame; the notifications before its answer go to Notify, the answer gives the result as the
 // original JSON, and an error answer is returned with its code. Listen ends with the close of the connection.
+// contract: cli.endpoint.request-receives-its-answer-after-the-notifications
 func TestARequestReceivesItsAnswerAndTheNotificationsBeforeIt(t *testing.T) {
 	address := frameServer(t, func(request map[string]any, write func(string)) bool {
 		switch request["method"] {
@@ -171,6 +173,7 @@ func TestARequestReceivesItsAnswerAndTheNotificationsBeforeIt(t *testing.T) {
 
 // A frame whose length is over the limit is refused before its body is read, and a connection that closes inside the header
 // is reported as closed.
+// contract: cli.endpoint.frame-over-the-limit-is-refused
 func TestAFrameOverTheLengthLimitIsRefused(t *testing.T) {
 	read := func(header []byte) error {
 		near, far := net.Pipe()

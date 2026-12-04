@@ -1,6 +1,7 @@
 use super::*;
 
 // guard returns the result of the command, or the panic of the command as a value with the name main.
+// contract: cli.routine.guard-returns-the-outcome-or-the-panic
 #[test]
 fn guard_returns_the_result_or_the_panic_of_the_command() {
     assert_eq!(guard(|| 3).expect("no panic"), 3);
@@ -15,6 +16,7 @@ fn guard_returns_the_result_or_the_panic_of_the_command() {
 }
 
 // spawn_named runs the body in a thread of the name and returns its result.
+// contract: cli.routine.runs-the-function-in-its-own-routine
 #[test]
 fn spawn_named_runs_the_body_in_a_thread_of_the_name() {
     let name = spawn_named("probe", || {
@@ -27,6 +29,7 @@ fn spawn_named_runs_the_body_in_a_thread_of_the_name() {
 
 // A panic of a spawned thread is written to the standard error with the name of the thread, handed to the recorder and ends
 // the process with PANIC_STATUS. The test runs itself as a child process, whose thread panics.
+// contract: cli.routine.panic-ends-the-process-with-the-panic-status
 #[test]
 fn a_panic_of_a_spawned_thread_ends_the_process_with_the_panic_status() {
     if std::env::var_os("SOK_ROUTINE_TEST_CHILD").is_some() {

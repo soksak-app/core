@@ -11,6 +11,7 @@ import (
 
 // A failed file operation is written as "<path>: <reason>" with the reason of the operating system, and the wrapped error
 // still answers errors.Is.
+// contract: cli.files.error-names-the-path-and-the-reason
 func TestAFileErrorNamesThePathAndTheReasonOfTheSystem(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "missing.json")
 	_, err := os.ReadFile(missing)
@@ -24,6 +25,7 @@ func TestAFileErrorNamesThePathAndTheReasonOfTheSystem(t *testing.T) {
 }
 
 // The reason of a system call error is its text; another error gives its own text.
+// contract: cli.files.reason-is-the-text-of-the-system
 func TestTheReasonOfAnErrorIsTheTextOfTheSystem(t *testing.T) {
 	if got := osReason(fileError("/x", syscall.EACCES)); got != "permission denied" {
 		t.Fatalf("osReason(EACCES) = %q, want %q", got, "permission denied")
@@ -35,6 +37,7 @@ func TestTheReasonOfAnErrorIsTheTextOfTheSystem(t *testing.T) {
 
 // The cleanup of a failed operation removes the temporary path and keeps the error; a path that is already gone counts as
 // removed; a removal that fails is appended to the error with its path.
+// contract: cli.files.cleanup-reports-a-failed-removal
 func TestTheCleanupOfAFailedOperationReportsOnlyAFailedRemoval(t *testing.T) {
 	failure := errors.New("write: no space left on device")
 	temp := filepath.Join(t.TempDir(), ".state.json.1")

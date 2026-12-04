@@ -7,6 +7,7 @@ import (
 )
 
 // A text over the bound is cut to the bound, backed up to the start of a character; a text within the bound is kept whole.
+// contract: cli.event-bounds.cut-keeps-whole-characters
 func TestCutTextKeepsWholeCharactersWithinTheBound(t *testing.T) {
 	if text, cut := CutText("short", 5); text != "short" || cut {
 		t.Fatalf("CutText(short, 5) = %q, %v", text, cut)
@@ -21,6 +22,7 @@ func TestCutTextKeepsWholeCharactersWithinTheBound(t *testing.T) {
 }
 
 // A value whose text fits the bound is the compact JSON text with sorted keys and produced 0.
+// contract: cli.event-bounds.value-within-the-bound-is-its-text
 func TestBoundedMarshalOfAValueWithinTheBoundIsItsJSONText(t *testing.T) {
 	value := map[string]any{"b": []any{1, "two", nil}, "a": json.RawMessage(`{"x":true}`)}
 	text, produced, err := BoundedMarshal(value, 1024)
@@ -34,6 +36,7 @@ func TestBoundedMarshalOfAValueWithinTheBoundIsItsJSONText(t *testing.T) {
 
 // A value whose text is over the bound gives the first limit bytes of the text and the number of bytes that the walk wrote,
 // which is greater than the bound.
+// contract: cli.event-bounds.value-over-the-bound-stops-at-the-bound
 func TestBoundedMarshalOfAValueOverTheBoundStopsAtTheBound(t *testing.T) {
 	value := map[string]any{"text": strings.Repeat("x", 100)}
 	text, produced, err := BoundedMarshal(value, 20)

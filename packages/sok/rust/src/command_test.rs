@@ -13,6 +13,7 @@ fn usage_of<T>(result: Result<T, Error>) -> String {
 }
 
 // The command word is the first positional argument; the value of a common option is no positional argument.
+// contract: cli.command.command-word-skips-option-values
 #[test]
 fn the_command_word_skips_the_values_of_common_options() {
     let cases: [(&[&str], Option<&str>); 4] = [
@@ -30,6 +31,7 @@ fn the_command_word_skips_the_values_of_common_options() {
 }
 
 // The arguments of a command are its name, the common options and the parameter flags with the values that follow them.
+// contract: cli.command.arguments-separate-options-and-flags
 #[test]
 fn the_arguments_of_a_command_separate_common_options_from_parameter_flags() {
     let parsed = match parse_command(&arguments(&[
@@ -72,6 +74,7 @@ fn properties(text: &str) -> Map<String, Value> {
 
 // The parameter flags are converted to the types of the schema: a boolean flag without a value is true, null is null when the
 // type list holds it, and an enum keeps the declared value.
+// contract: cli.command.flags-take-the-schema-types
 #[test]
 fn the_parameter_flags_are_converted_to_the_types_of_the_schema() {
     let declared = properties(
@@ -116,6 +119,7 @@ fn the_parameter_flags_are_converted_to_the_types_of_the_schema() {
 
 // A flag that the schema does not declare, a value of another type, a repeated flag and a flag without its value are usage
 // errors that name the flag.
+// contract: cli.command.flag-outside-the-schema-is-a-usage-error
 #[test]
 fn a_parameter_flag_that_does_not_match_the_schema_is_a_usage_error() {
     let declared = properties(

@@ -9,6 +9,7 @@ import (
 )
 
 // Guard returns the status of the command, or the panic of the command as a value with the name main.
+// contract: cli.routine.guard-returns-the-outcome-or-the-panic
 func TestGuardReturnsTheStatusOrThePanicOfTheCommand(t *testing.T) {
 	status, panicked := Guard(func() int { return 3 })
 	if status != 3 || panicked != nil {
@@ -24,6 +25,7 @@ func TestGuardReturnsTheStatusOrThePanicOfTheCommand(t *testing.T) {
 }
 
 // Go runs the function in a goroutine.
+// contract: cli.routine.runs-the-function-in-its-own-routine
 func TestGoRunsTheFunctionInAGoroutine(t *testing.T) {
 	done := make(chan string, 1)
 	Go("probe", func() { done <- "ran" })
@@ -34,6 +36,7 @@ func TestGoRunsTheFunctionInAGoroutine(t *testing.T) {
 
 // A panic of a goroutine is written to the standard error with the name of the goroutine, handed to the recorder and ends the
 // process with PanicStatus. The test runs itself as a child process, whose goroutine panics.
+// contract: cli.routine.panic-ends-the-process-with-the-panic-status
 func TestAPanicOfAGoroutineEndsTheProcessWithThePanicStatus(t *testing.T) {
 	if os.Getenv("SOK_ROUTINE_TEST_CHILD") == "panic" {
 		record := func(p Panic) { fmt.Fprintf(os.Stderr, "recorded %s: %s\n", p.Name, p.Text) }

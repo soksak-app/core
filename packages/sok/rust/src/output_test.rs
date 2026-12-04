@@ -1,6 +1,7 @@
 use super::*;
 
 // The platform key is the operating system and the architecture of the running sok.
+// contract: cli.output.platform-key-is-the-system-and-the-architecture
 #[test]
 fn the_current_platform_is_the_operating_system_and_the_architecture() {
     let key = current_platform().expect("platform key");
@@ -18,6 +19,7 @@ fn the_current_platform_is_the_operating_system_and_the_architecture() {
 }
 
 // A replacement writes the whole file and leaves no temporary file in the folder.
+// contract: cli.output.replacement-writes-the-whole-file
 #[test]
 fn a_replacement_writes_the_whole_file_and_leaves_no_temporary_file() {
     let folder = tempfile::tempdir().expect("temporary folder");
@@ -36,6 +38,7 @@ fn a_replacement_writes_the_whole_file_and_leaves_no_temporary_file() {
 }
 
 // A replacement in a folder that does not exist fails and leaves nothing.
+// contract: cli.output.replacement-in-a-missing-folder-is-refused
 #[test]
 fn a_replacement_in_a_missing_folder_is_refused() {
     let folder = tempfile::tempdir().expect("temporary folder");
@@ -49,6 +52,7 @@ fn a_replacement_in_a_missing_folder_is_refused() {
 }
 
 // Bytes are written as two lowercase hexadecimal digits each.
+// contract: cli.output.bytes-as-lowercase-hexadecimal
 #[test]
 fn bytes_are_written_as_lowercase_hexadecimal() {
     assert_eq!(hex(&[0x00, 0x0f, 0xab, 0xff]), "000fabff");
@@ -56,6 +60,7 @@ fn bytes_are_written_as_lowercase_hexadecimal() {
 }
 
 // A JSON file that is missing or not JSON is refused with its path.
+// contract: cli.output.json-file-is-refused-with-its-path
 #[test]
 fn a_json_file_is_read_or_refused_with_its_path() {
     let folder = tempfile::tempdir().expect("temporary folder");
@@ -86,6 +91,7 @@ fn a_json_file_is_read_or_refused_with_its_path() {
 }
 
 // A result is written with two-space indentation and a final line feed, and &, < and > of a path are written unchanged.
+// contract: cli.output.result-keeps-html-characters
 #[test]
 fn a_result_is_written_indented_without_html_escapes() {
     let mut out = Vec::new();

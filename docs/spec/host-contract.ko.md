@@ -1817,6 +1817,46 @@ fn invalid_json_closes_connection() {
 | `plugins.disable.allows-the-last-plugin-of-a-category-without-requirers` | 활성화된 plugin이 필요로 하지 않는 카테고리의 마지막 활성 plugin에 대한 `sok plugin disable`은 성공한다. | all |
 | `plugins.update.refuses-a-drop-of-a-required-category` | 활성화된 plugin이 필요로 하는 카테고리의 마지막 활성 plugin을 그 카테고리를 더 이상 나열하지 않는 버전으로 `sok plugin update`하면 상태 1로 끝나고 비활성화 거부와 같은 메시지를 출력하며 `installed.json`을 유지한다. 카테고리를 유지하는 버전으로의 update는 성공한다. | all |
 | `plugins.update.updates-to-a-version-whose-required-category-no-plugin-serves` | 필요한 카테고리에 설치되고 활성화된 plugin이 없는 버전으로의 `sok plugin update`는 상태 0으로 끝나고 새 버전을 기록한다. | all |
+| `cli.usage.help-prints-the-usage` | `sok --help`는 `usage: sok <command> [options]`로 시작하는 사용법을 standard output에 출력하고 상태 0으로 끝난다. | all |
+| `cli.command.command-word-skips-option-values` | command word는 첫 positional argument이고, 공통 option 뒤의 값은 positional argument가 아니다. | all |
+| `cli.command.arguments-separate-options-and-flags` | 선언된 command의 인자는 그 이름, 값과 함께인 공통 option, 뒤따르는 값과 함께인 parameter flag다. | all |
+| `cli.command.flags-take-the-schema-types` | parameter flag 변환은 schema의 type을 준다. 값 없는 boolean flag는 `true`이고, type 목록이 `null`을 가지면 `null`은 `null`이며, enum은 선언된 값을 유지한다. | all |
+| `cli.command.flag-outside-the-schema-is-a-usage-error` | parameter flag 변환은 schema가 선언하지 않은 flag, 다른 type의 값, 반복된 flag, 값 없는 flag를 그 flag를 밝히는 사용법 오류로 거부한다. | all |
+| `cli.endpoint.file-names-a-running-application` | `endpoint.json`은 실행 중인 애플리케이션의 socket과 process를 준다. 파일이 없으면 실행 중인 애플리케이션이 없고, 주소가 없거나 다른 transport이거나 JSON이 아닌 파일은 그 경로와 함께 거부된다. | all |
+| `cli.endpoint.request-receives-its-answer-after-the-notifications` | `sok`의 요청은 frame 하나로 쓰인다. 그 응답 전에 도착한 notification은 notification handler로 가고, 응답은 애플리케이션이 보낸 JSON 텍스트로 결과를 주며, 오류 응답은 그 code와 함께 반환되고, listen은 연결이 닫히면 끝난다. | all |
+| `cli.endpoint.frame-over-the-limit-is-refused` | `sok`은 길이가 한도를 넘는 frame을 본문을 읽기 전에 거부하고, frame header 안에서 닫힌 연결을 닫힘으로 보고한다. | all |
+| `cli.event-bounds.cut-keeps-whole-characters` | 한도를 넘는 텍스트는 한도까지, 그리고 문자의 시작까지 되돌아가 잘리고, 한도 안의 텍스트는 그대로 유지된다. | all |
+| `cli.event-bounds.value-within-the-bound-is-its-text` | 텍스트가 한도에 맞는 값의 bounded serialization은 compact JSON 텍스트를 주고, 쓴 byte 수를 주지 않는다. | all |
+| `cli.event-bounds.value-over-the-bound-stops-at-the-bound` | 텍스트가 한도를 넘는 값의 bounded serialization은 한도까지의 텍스트 앞부분과, 한도보다 큰, 그것이 쓴 byte 수를 준다. | all |
+| `cli.event-bounds.fields-over-the-bound-keep-the-head` | 텍스트가 `EVENT_FIELDS_LIMIT_BYTES`를 넘는 event의 field는 serialization이 쓴 byte 수와 함께 `{"head": <텍스트의 처음 EVENT_HEAD_BYTES byte>}`로 writer에 전달되고, 한도 안의 field는 그대로 전달된다. | tauriv2, gpuikit only: Rust `sok`은 producer가 field를 serialize할 때 자른다(`Fields::of`). Go `sok`은 event log writer에서 자르며, `cli.log.escapes-and-truncates-like-the-contract`가 그것을 확인한다 |
+| `cli.files.error-names-the-path-and-the-reason` | `sok`의 실패한 파일 작업은 운영체제가 준 이유와 함께 `<path>: <reason>`으로 보고되고, 보고된 오류는 작업의 오류를 유지한다. | all |
+| `cli.files.reason-is-the-text-of-the-system` | 시스템 오류의 이유는 오류 번호 없는 운영체제의 텍스트이고, 다른 오류의 이유는 그 자신의 텍스트다. | all |
+| `cli.files.cleanup-reports-a-failed-removal` | 실패한 파일 작업의 정리는 임시 경로를 제거하고 작업의 오류를 유지한다. 이미 없는 경로는 제거된 것으로 보고, 실패한 제거는 그 경로와 함께 오류에 더해진다. | all |
+| `cli.files.path-that-is-not-utf8-is-refused` | UTF-8이 아닌 byte의 경로는 그 byte를 출력 가능한 ASCII, 두 번 쓴 backslash, 그리고 다른 byte마다 소문자 16진수 두 자리의 `\x`로 써서 거부되고, UTF-8 경로는 유지된다. | tauriv2, gpuikit only: Rust 경로는 운영체제의 byte를 가지며, 그 byte가 UTF-8이 아니면 Rust string은 그것을 가질 수 없다. Go string은 어떤 byte도 가진다 |
+| `cli.run.targets-the-configuration-directory-of-its-arguments` | `sok` 실행의 configuration directory는 인자 `--` 앞의 `--config-dir` 값이고, 그렇지 않으면 `SOKSAK_CONFIG_DIR`가 가리키는 directory다. | all |
+| `cli.run.keeps-the-first-line-of-the-standard-error` | `sok` command의 standard error는 그대로 그 stream으로 가고, 실행 기록은 그 첫 줄을 유지한다. | all |
+| `cli.run.application-sok-is-beside-the-endpoint-executable` | `SOKSAK_CONFIG_DIR` 애플리케이션의 `sok`은 그 `endpoint.json` 실행 파일 폴더의 `sok`이다. `endpoint.json`이 없거나 그 폴더에 `sok`이 없으면 없고, 실행 파일이 없는 `endpoint.json`은 오류다. | all |
+| `cli.manifest.versions-compare-by-their-numeric-parts` | `sok`의 manifest reader는 version을 숫자 부분으로 비교하므로 `1.10.0`이 `1.9.0`보다 높다. | all |
+| `cli.manifest.range-is-a-declared-form` | manifest의 range는 `*`, `x.y.z`, `^x.y.z`, `~x.y.z`, `>=x.y.z`, 하한이 상한보다 낮은 `>=x.y.z <a.b.c`, 또는 ` \|\| `로 이은 이 형식들의 합집합이다. 연산자가 둘인 텍스트를 포함한 다른 텍스트는 range가 아니다. | all |
+| `cli.manifest.value-text-follows-the-reader` | manifest 값의 텍스트는 reader의 template이 보이는 텍스트다. `null`, `null` 항목을 비운 쉼표로 이은 목록, `[object Object]`, 없는 member에는 `undefined`이고, 길이는 UTF-16 code unit을 센다. | all |
+| `cli.manifest.side-order-and-module-path-follow-the-reader` | manifest의 side order는 `left`, `right`, `top`, `bottom`을 한 번씩 가지고, module 경로는 package 안의 `.js` 경로다. | all |
+| `cli.output.platform-key-is-the-system-and-the-architecture` | `sok`의 platform key는 실행 중인 `sok`의 운영체제와 architecture다. | all |
+| `cli.output.replacement-writes-the-whole-file` | `sok`의 파일 교체는 파일 전체를 쓰고 폴더에 임시 파일을 남기지 않는다. | all |
+| `cli.output.replacement-in-a-missing-folder-is-refused` | 없는 폴더 안의 파일 교체는 실패하고 아무것도 남기지 않는다. | all |
+| `cli.output.bytes-as-lowercase-hexadecimal` | byte의 16진수 텍스트는 byte마다 소문자 16진수 두 자리를 가진다. | tauriv2, gpuikit only: Go `sok`은 표준 library의 `encoding/hex`로 텍스트를 쓰고, Rust `sok`은 자기 함수로 쓴다 |
+| `cli.output.json-file-is-refused-with-its-path` | configuration directory의 JSON 파일이 없거나 JSON이 아니면 그 경로와 함께 거부된다. | all |
+| `cli.output.result-keeps-html-characters` | 결과는 두 칸 들여쓰기와 마지막 line feed로 쓰이고, 텍스트의 `&`, `<`, `>`는 바뀌지 않고 쓰인다. | all |
+| `cli.process-wait.malformed-command-is-a-usage-error` | action이 없거나, 다른 action이거나, pid가 없거나, 추가 인자가 있거나, pid가 1부터 2147483647 밖이거나, 알 수 없는 option이 있는 `process` command는 그 이유를 밝히는 사용법 오류이고, 출력을 쓰지 않으며 대기를 시작하지 않는다. | all |
+| `cli.process-wait.help-prints-the-usage` | `process --help`와 `process wait --help`는 `sok`의 사용법을 쓴다. | all |
+| `cli.registration.command-search-follows-the-path` | command 검색은 `PATH` 텍스트의 폴더를 차례로 읽고, 빈 폴더와 실행 bit 없는 파일을 건너뛰며, 첫 실행 가능한 일반 파일의 canonical path를 준다. | all |
+| `cli.registration.claude-configuration-file-follows-claude-config-dir` | `claude` command의 설정 파일은 `CLAUDE_CONFIG_DIR`가 설정되어 비어 있지 않으면 그 안의 `.claude.json`이고, 그렇지 않으면 home 폴더의 것이다. | all |
+| `cli.registration.entry-is-read-from-the-configuration-file` | 등록 항목은 설정 파일의 `mcpServers.soksak`을 compact JSON으로 쓴 것이다. 파일, `mcpServers`, 항목이 없으면 없고, JSON object가 아닌 파일은 그 경로와 함께 거부된다. | all |
+| `cli.registration.current-only-for-the-stdio-entry-of-the-sok` | 등록 항목은 등록된 `sok`의 `stdio` 항목이고 인자가 `mcp` 하나이며 변수가 없을 때만 현재 것이다. | all |
+| `cli.routine.guard-returns-the-outcome-or-the-panic` | command의 guard는 command의 결과, 또는 routine 이름 `main`을 가진 값으로 그 panic을 반환한다. | all |
+| `cli.routine.runs-the-function-in-its-own-routine` | `sok`이 시작한 routine은 자기 goroutine 또는 thread에서 함수를 실행하고, Rust thread는 주어진 이름을 가진다. | all |
+| `cli.routine.panic-ends-the-process-with-the-panic-status` | `sok`이 시작한 routine의 panic은 routine 이름과 함께 standard error에 쓰이고, recorder에 전달되며, panic status로 process를 끝낸다. | all |
+| `cli.release-server.release-files-are-the-url-segments` | registry 폴더의 release 파일은 모든 plugin의 모든 version의 release URL 마지막 segment이고, release URL 없는 version은 그 plugin 파일 경로와 함께 거부된다. | tauriv2, gpuikit only: Go의 release 파일 서버는 test package의 파일(`tests/support/github_releases.go`)이고 Go `sok`의 module이 아니다 |
+| `cli.release-server.lists-the-release-files-of-an-owner` | release 서버는 owner의 등록된 폴더의 release 파일마다 fixture 횟수와 함께 release 하나를 나열하고, 첫 page 뒤에는 빈 목록을, 폴더 없는 owner에는 404를 응답한다. | tauriv2, gpuikit only: Go의 release 파일 서버는 test package의 파일(`tests/support/github_releases.go`)이고 Go `sok`의 module이 아니다 |
 
 ## Workbench cases
 

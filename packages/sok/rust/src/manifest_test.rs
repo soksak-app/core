@@ -3,6 +3,7 @@ use super::*;
 use std::cmp::Ordering;
 
 // Versions compare by their numeric parts, so 1.10.0 is above 1.9.0.
+// contract: cli.manifest.versions-compare-by-their-numeric-parts
 #[test]
 fn versions_compare_by_their_numeric_parts() {
     let cases = [
@@ -18,6 +19,7 @@ fn versions_compare_by_their_numeric_parts() {
 
 // A range is one of the forms *, x.y.z, ^x.y.z, ~x.y.z, >=x.y.z and >=x.y.z <a.b.c with the lower bound below the upper
 // bound, or a union of forms joined by " || "; any other text is no range.
+// contract: cli.manifest.range-is-a-declared-form
 #[test]
 fn a_range_is_one_of_the_declared_forms_or_a_union_of_them() {
     for text in [
@@ -51,6 +53,7 @@ fn a_range_is_one_of_the_declared_forms_or_a_union_of_them() {
 
 // The text of a value is the text that the template of the reader shows: null, a list joined by commas with null entries
 // empty, [object Object], and undefined for an absent member; a length counts UTF-16 code units.
+// contract: cli.manifest.value-text-follows-the-reader
 #[test]
 fn the_text_of_a_value_is_the_text_of_the_reader() {
     let value: Map<String, Value> =
@@ -70,6 +73,7 @@ fn the_text_of_a_value_is_the_text_of_the_reader() {
 }
 
 // A side order holds left, right, top and bottom once each, and a module path is a .js path inside the package.
+// contract: cli.manifest.side-order-and-module-path-follow-the-reader
 #[test]
 fn a_side_order_and_a_module_path_follow_the_reader() {
     let orders = [

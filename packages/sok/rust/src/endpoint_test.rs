@@ -6,6 +6,7 @@ fn write_endpoint_file(dir: &Path, text: &str) {
 
 // endpoint.json names the socket and the process of a running application; a missing file names no running application, and
 // a file without an address, with another transport or that is not JSON is refused with its path.
+// contract: cli.endpoint.file-names-a-running-application
 #[test]
 fn the_endpoint_file_names_a_running_application_or_is_refused() {
     let folder = tempfile::tempdir().expect("temporary folder");
@@ -58,7 +59,6 @@ fn the_endpoint_file_names_a_running_application_or_is_refused() {
 }
 
 /// Accepts one connection and answers its frames with `answer`, and closes it after the answer that returns true.
-#[cfg(unix)]
 fn frame_server(
     dir: &Path,
     answer: impl Fn(&Value, &mut dyn FnMut(&str)) -> bool + Send + 'static,
@@ -98,7 +98,7 @@ fn frame_server(
 
 // A request is written as one frame; the notifications before its answer go to notify, the answer gives the result as the
 // original JSON, and an error answer is returned with its code. listen ends with the close of the connection.
-#[cfg(unix)]
+// contract: cli.endpoint.request-receives-its-answer-after-the-notifications
 #[test]
 fn a_request_receives_its_answer_and_the_notifications_before_it() {
     let folder = tempfile::tempdir().expect("temporary folder");
@@ -168,6 +168,7 @@ fn a_request_receives_its_answer_and_the_notifications_before_it() {
 }
 
 // A frame whose length is over the limit is refused before its body is read.
+// contract: cli.endpoint.frame-over-the-limit-is-refused
 #[test]
 fn a_frame_over_the_length_limit_is_refused() {
     let header = ((MAX_FRAME_LENGTH + 1) as u32).to_be_bytes();

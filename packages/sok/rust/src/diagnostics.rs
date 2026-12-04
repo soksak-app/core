@@ -13,3 +13,7 @@ pub(crate) fn capture(window: String) -> Request {
         field: None,
     }
 }
+
+#[cfg(test)]
+#[path = "diagnostics_test.rs"]
+mod tests;

@@ -9,6 +9,7 @@ import (
 
 // The configuration directory of a run is the value of --config-dir before an argument --, and otherwise the directory that
 // SOKSAK_CONFIG_DIR names.
+// contract: cli.run.targets-the-configuration-directory-of-its-arguments
 func TestTheRunTargetsTheConfigurationDirectoryOfItsArguments(t *testing.T) {
 	t.Setenv(ConfigDirVariable, "/env/config")
 	cases := []struct {
@@ -28,6 +29,7 @@ func TestTheRunTargetsTheConfigurationDirectoryOfItsArguments(t *testing.T) {
 }
 
 // The standard error of a command passes to its stream whole, and the record keeps its first line.
+// contract: cli.run.keeps-the-first-line-of-the-standard-error
 func TestTheFirstLineOfTheStandardErrorIsKept(t *testing.T) {
 	var stream bytes.Buffer
 	captured := &firstLine{stream: &stream}
@@ -46,6 +48,7 @@ func TestTheFirstLineOfTheStandardErrorIsKept(t *testing.T) {
 
 // The sok of the application of SOKSAK_CONFIG_DIR is the sok beside the executable of its endpoint.json: none without
 // endpoint.json or without a sok in that folder, and an error for an endpoint.json without an executable.
+// contract: cli.run.application-sok-is-beside-the-endpoint-executable
 func TestTheApplicationSokIsTheSokBesideTheExecutableOfTheEndpoint(t *testing.T) {
 	config := t.TempDir()
 	if running, target, err := handoffTarget(config); err != nil || running != "" || target != "" {

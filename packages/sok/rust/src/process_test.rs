@@ -9,6 +9,7 @@ fn never_called() -> Box<Wait> {
 }
 
 // A process command written wrongly is a usage error with its reason, and the wait does not start.
+// contract: cli.process-wait.malformed-command-is-a-usage-error
 #[test]
 fn a_process_command_written_wrongly_is_a_usage_error() {
     let cases: [(&[&str], &str); 9] = [
@@ -53,6 +54,7 @@ fn a_process_command_written_wrongly_is_a_usage_error() {
 }
 
 // The help of process and of process wait is the usage text.
+// contract: cli.process-wait.help-prints-the-usage
 #[test]
 fn the_help_of_process_is_the_usage_text() {
     for args in [&["--help"][..], &["wait", "--help"][..]] {

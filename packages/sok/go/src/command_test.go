@@ -8,6 +8,7 @@ import (
 )
 
 // The command word is the first positional argument; the value of a common option is no positional argument.
+// contract: cli.command.command-word-skips-option-values
 func TestTheCommandWordSkipsTheValuesOfCommonOptions(t *testing.T) {
 	cases := []struct {
 		args []string
@@ -26,6 +27,7 @@ func TestTheCommandWordSkipsTheValuesOfCommonOptions(t *testing.T) {
 }
 
 // The arguments of a command are its name, the common options and the parameter flags with the values that follow them.
+// contract: cli.command.arguments-separate-options-and-flags
 func TestTheArgumentsOfACommandSeparateCommonOptionsFromParameterFlags(t *testing.T) {
 	parsed, err := parseCommand([]string{"core.tab.open", "--window", "main", "--path", "a.txt", "--pinned", "--surface=left"})
 	if err != nil {
@@ -67,6 +69,7 @@ func declared(t *testing.T, properties string) declaredCommand {
 
 // The parameter flags are converted to the types of the schema: a boolean flag without a value is true, null is null when the
 // type list holds it, and an enum keeps the declared value.
+// contract: cli.command.flags-take-the-schema-types
 func TestTheParameterFlagsAreConvertedToTheTypesOfTheSchema(t *testing.T) {
 	command := declared(t, `{
 		"path": {"type": "string"},
@@ -96,6 +99,7 @@ func TestTheParameterFlagsAreConvertedToTheTypesOfTheSchema(t *testing.T) {
 
 // A flag that the schema does not declare, a value of another type, a repeated flag and a flag without its value are usage
 // errors that name the flag.
+// contract: cli.command.flag-outside-the-schema-is-a-usage-error
 func TestAParameterFlagThatDoesNotMatchTheSchemaIsAUsageError(t *testing.T) {
 	command := declared(t, `{
 		"path": {"type": "string"},

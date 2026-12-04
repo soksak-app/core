@@ -8,6 +8,7 @@ import (
 )
 
 // A process command written wrongly is a usage error with its reason, and the wait does not start.
+// contract: cli.process-wait.malformed-command-is-a-usage-error
 func TestAProcessCommandWrittenWronglyIsAUsageError(t *testing.T) {
 	cases := []struct {
 		args []string
@@ -37,6 +38,7 @@ func TestAProcessCommandWrittenWronglyIsAUsageError(t *testing.T) {
 }
 
 // The help of process and of process wait is the usage text.
+// contract: cli.process-wait.help-prints-the-usage
 func TestTheHelpOfProcessIsTheUsageText(t *testing.T) {
 	for _, args := range [][]string{{"--help"}, {"wait", "--help"}} {
 		var out bytes.Buffer

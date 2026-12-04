@@ -11,7 +11,7 @@ fn environment(home: Option<&str>, path: Option<&str>, claude: Option<&str>) -> 
 
 // The search of a command reads the folders of the PATH text in order, skips an empty folder and a file without an execute bit,
 // and gives the canonical path of the first executable regular file.
-#[cfg(unix)]
+// contract: cli.registration.command-search-follows-the-path
 #[test]
 fn the_search_of_a_command_gives_the_first_executable_file_of_the_path() {
     use std::os::unix::fs::PermissionsExt;
@@ -45,6 +45,7 @@ fn the_search_of_a_command_gives_the_first_executable_file_of_the_path() {
 
 // The configuration file of the claude command is .claude.json in CLAUDE_CONFIG_DIR when it is set and not empty, and in the
 // home otherwise.
+// contract: cli.registration.claude-configuration-file-follows-claude-config-dir
 #[test]
 fn the_claude_configuration_file_follows_claude_config_dir() {
     let cases = [
@@ -75,6 +76,7 @@ fn the_claude_configuration_file_follows_claude_config_dir() {
 
 // The registration entry is mcpServers.soksak of the configuration file as compact JSON; a missing file, a missing
 // mcpServers and a missing entry give none, and a file that is not a JSON object is refused with its path.
+// contract: cli.registration.entry-is-read-from-the-configuration-file
 #[test]
 fn the_registration_entry_is_read_from_the_configuration_file() {
     let folder = tempfile::tempdir().expect("temporary folder");
@@ -119,6 +121,7 @@ fn the_registration_entry_is_read_from_the_configuration_file() {
 }
 
 // An entry is current when it is the stdio registration of the registered sok with the argument mcp and no variables.
+// contract: cli.registration.current-only-for-the-stdio-entry-of-the-sok
 #[test]
 fn a_registration_is_current_only_for_the_stdio_entry_of_the_registered_sok() {
     let sok = "/Applications/soksak.app/Contents/MacOS/sok";

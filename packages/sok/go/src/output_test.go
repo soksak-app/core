@@ -15,6 +15,7 @@ import (
 )
 
 // The platform key is the operating system and the architecture of the running sok.
+// contract: cli.output.platform-key-is-the-system-and-the-architecture
 func TestTheCurrentPlatformIsTheOperatingSystemAndTheArchitecture(t *testing.T) {
 	key, err := CurrentPlatform()
 	if err != nil {
@@ -26,6 +27,7 @@ func TestTheCurrentPlatformIsTheOperatingSystemAndTheArchitecture(t *testing.T) 
 }
 
 // A replacement writes the whole file with private access and leaves no temporary file in the folder.
+// contract: cli.output.replacement-writes-the-whole-file
 func TestAReplacementWritesTheWholeFileAndLeavesNoTemporaryFile(t *testing.T) {
 	folder := t.TempDir()
 	path := filepath.Join(folder, "state.json")
@@ -55,6 +57,7 @@ func TestAReplacementWritesTheWholeFileAndLeavesNoTemporaryFile(t *testing.T) {
 }
 
 // A replacement in a folder that does not exist fails and leaves nothing.
+// contract: cli.output.replacement-in-a-missing-folder-is-refused
 func TestAReplacementInAMissingFolderIsRefused(t *testing.T) {
 	folder := t.TempDir()
 	err := replaceFile(filepath.Join(folder, "missing", "state.json"), []byte("{}"))
@@ -67,6 +70,7 @@ func TestAReplacementInAMissingFolderIsRefused(t *testing.T) {
 }
 
 // A JSON file that is missing or not JSON is refused with its path.
+// contract: cli.output.json-file-is-refused-with-its-path
 func TestAJSONFileIsReadOrRefusedWithItsPath(t *testing.T) {
 	folder := t.TempDir()
 	if err := os.WriteFile(filepath.Join(folder, "plugin.json"), []byte(`{"id":"probe","order":[1,2]}`), 0o600); err != nil {
@@ -91,6 +95,7 @@ func TestAJSONFileIsReadOrRefusedWithItsPath(t *testing.T) {
 }
 
 // A result is written with two-space indentation and a final line feed, and &, < and > of a path are written unchanged.
+// contract: cli.output.result-keeps-html-characters
 func TestAResultIsWrittenIndentedWithoutHTMLEscapes(t *testing.T) {
 	var out bytes.Buffer
 	if err := printJSON(&out, map[string]any{"path": "/a&b/<c>", "ended": true}); err != nil {

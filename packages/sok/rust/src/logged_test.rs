@@ -14,6 +14,7 @@ fn options(config_dir_variable: Option<&str>) -> Options<'_> {
 
 // The configuration directory of a run is the value of --config-dir before an argument --, and otherwise the directory that
 // SOKSAK_CONFIG_DIR names.
+// contract: cli.run.targets-the-configuration-directory-of-its-arguments
 #[test]
 fn the_run_targets_the_configuration_directory_of_its_arguments() {
     let cases: [(&[&str], &str); 4] = [
@@ -33,6 +34,7 @@ fn the_run_targets_the_configuration_directory_of_its_arguments() {
 }
 
 // The standard error of a command passes to its stream whole, and the record keeps its first line.
+// contract: cli.run.keeps-the-first-line-of-the-standard-error
 #[test]
 fn the_first_line_of_the_standard_error_is_kept() {
     let mut stream = Vec::new();
@@ -50,6 +52,7 @@ fn the_first_line_of_the_standard_error_is_kept() {
 
 // The sok of the application of SOKSAK_CONFIG_DIR is the sok beside the executable of its endpoint.json: none without
 // endpoint.json or without a sok in that folder, and an error for an endpoint.json without an executable.
+// contract: cli.run.application-sok-is-beside-the-endpoint-executable
 #[test]
 fn the_application_sok_is_the_sok_beside_the_executable_of_the_endpoint() {
     let config_folder = tempfile::tempdir().expect("temporary folder");

@@ -9,6 +9,7 @@ import (
 
 // The search of a command reads the folders of the PATH text in order, skips an empty folder and a file without an execute bit,
 // and gives the canonical path of the first executable regular file.
+// contract: cli.registration.command-search-follows-the-path
 func TestTheSearchOfACommandGivesTheFirstExecutableFileOfThePath(t *testing.T) {
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -40,6 +41,7 @@ func TestTheSearchOfACommandGivesTheFirstExecutableFileOfThePath(t *testing.T) {
 
 // The configuration file of the claude command is .claude.json in CLAUDE_CONFIG_DIR when it is set and not empty, and in the
 // home otherwise.
+// contract: cli.registration.claude-configuration-file-follows-claude-config-dir
 func TestTheClaudeConfigurationFileFollowsClaudeConfigDir(t *testing.T) {
 	home, folder, empty := "/home/probe", "/etc/claude", ""
 	cases := []struct {
@@ -62,6 +64,7 @@ func TestTheClaudeConfigurationFileFollowsClaudeConfigDir(t *testing.T) {
 
 // The registration entry is mcpServers.soksak of the configuration file as compact JSON; a missing file, a missing
 // mcpServers and a missing entry give none, and a file that is not a JSON object is refused with its path.
+// contract: cli.registration.entry-is-read-from-the-configuration-file
 func TestTheRegistrationEntryIsReadFromTheConfigurationFile(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, ".claude.json")
@@ -96,6 +99,7 @@ func TestTheRegistrationEntryIsReadFromTheConfigurationFile(t *testing.T) {
 }
 
 // An entry is current when it is the stdio registration of the registered sok with the argument mcp and no variables.
+// contract: cli.registration.current-only-for-the-stdio-entry-of-the-sok
 func TestARegistrationIsCurrentOnlyForTheStdioEntryOfTheRegisteredSok(t *testing.T) {
 	sok := "/Applications/soksak.app/Contents/MacOS/sok"
 	cases := []struct {
