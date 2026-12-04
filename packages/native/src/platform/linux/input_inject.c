@@ -772,6 +772,7 @@ typedef struct {
     double x, y;
     int phase, button, clicks;
     WebKitWebView *target;
+    bool sent; // whether webviewInputSendThen called the send, which it does not for a web view that ended
     sp_input_result result;
     heldState held;
     sp_input_done done;
@@ -780,6 +781,7 @@ typedef struct {
 
 static sp_input_send sendForReceipt(void *data) {
     receiptSend *send = data;
+    send->sent = true;
     GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(send->window));
     int originX = 0, originY = 0;
     double localX, localY;
@@ -802,11 +804,12 @@ static sp_input_send sendForReceipt(void *data) {
 }
 
 // A press or a release that its document did not receive answers SP_INPUT_UNRECEIVED and writes the end of its wait to the
-// application log, as the scroll wait writes its reasons.
+// application log, as the scroll wait writes its reasons. A press or a release whose web view ended before the send is such an
+// end; a send that pointerInput refused answers its own result.
 static void receiptDone(void *data, bool received, const char *end) {
     receiptSend *send = data;
-    sp_input_result result = send->result == SP_INPUT_DELIVERED && received ? SP_INPUT_DELIVERED
-        : send->result == SP_INPUT_DELIVERED ? SP_INPUT_UNRECEIVED : send->result;
+    sp_input_result result = send->sent && send->result != SP_INPUT_DELIVERED ? send->result
+        : received ? SP_INPUT_DELIVERED : SP_INPUT_UNRECEIVED;
     if (result == SP_INPUT_UNRECEIVED) {
         char *why = g_strdup_printf("the document did not receive the %s at the point (%g, %g): %s",
             send->phase == 3 ? "release" : "press", send->x, send->y, end);
@@ -938,7 +941,6 @@ static void pointerThen(pointerState *pointer, void *handle, double x, double y,
     send->button = button;
     send->clicks = clicks;
     send->target = g_object_ref(view);
-    send->result = SP_INPUT_REJECTED;
     send->done = done;
     send->context = context;
     webviewInputSendThen(view, phase == 3 ? "pointerup" : "pointerdown", sendForReceipt, receiptDone, send);

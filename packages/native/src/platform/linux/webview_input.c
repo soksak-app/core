@@ -229,6 +229,11 @@ void webviewInputForgetEnd(sp_webview_input_end *token) {
 void webviewInputSendThen(WebKitWebView *view, const char *type, sp_webview_input_send send, sp_webview_input_received done,
     void *context) {
     viewInput *state = stateOf(view);
+    // A web view that ended has no document to receive the event, so the event is not sent.
+    if (state->ended) {
+        done(context, false, state->endText);
+        return;
+    }
     if (!state->manager) {
         sp_input_send sent = send(context);
         done(context, sent == SP_INPUT_SEND_DELIVERED,
@@ -244,7 +249,6 @@ void webviewInputSendThen(WebKitWebView *view, const char *type, sp_webview_inpu
     wait->context = context;
     state->waits = g_list_append(state->waits, wait);
     wait->end = webviewInputObserveEnd(view, receiptEnded, wait);
-    if (!wait->end) return; // the view ended before the send, and receiptEnded answered
     sp_input_send sent = send(context);
     if (sent == SP_INPUT_SEND_DELIVERED) return;
     if (!g_list_find(state->waits, wait)) return; // an end that the send caused answered the wait

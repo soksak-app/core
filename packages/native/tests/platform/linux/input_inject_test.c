@@ -109,6 +109,25 @@ static void checkGrabbed(inputPage *page, const char *what) {
     testRecordsClear();
 }
 
+// A send of webviewInputSendThen that counts its calls and answers that the event reached the web view.
+static int sends;
+static sp_input_send countedSend(void *context) {
+    (void)context;
+    sends++;
+    return SP_INPUT_SEND_DELIVERED;
+}
+
+static int receipts;
+static bool lastReceived;
+static char *lastEnd;
+static void receiptAnswered(void *context, bool received, const char *end) {
+    (void)context;
+    receipts++;
+    lastReceived = received;
+    g_free(lastEnd);
+    lastEnd = g_strdup(end);
+}
+
 int main(int argc, char **argv) {
     inputPageStart(&argc, &argv);
     inputCallbacksInstall(delivered, NULL, NULL);
@@ -195,7 +214,16 @@ int main(int argc, char **argv) {
           "receive it", NULL);
     check(unreceivedLogged("did not receive the press at the point (50, 30)", "the web process of the web view was terminated by "
           "the API"), "the press whose web process ended writes the end to the application log", NULL);
+    // A web view that its window closed before the send has no document to receive the event: the send is not called, and the wait answers
+    // with the end of the web view.
+    WebKitWebView *ended = g_object_ref(page->view);
     inputPageClose(page);
+    webviewInputSendThen(ended, "pointerdown", countedSend, receiptAnswered, NULL);
+    check(sends == 0, "a web view that ended before the send is not sent the press", NULL);
+    check(receipts == 1 && !lastReceived && lastEnd && strcmp(lastEnd, "the web view was destroyed") == 0,
+          "a web view that ended before the send answers the wait with its end", lastEnd);
+    g_object_unref(ended);
+    g_free(lastEnd);
 
     // A web view without the input registration has no receipt, and a press that another widget takes does not reach it.
     inputPage *unregistered = inputPageOpen(0, 0);

@@ -48,8 +48,9 @@ typedef sp_input_send (*sp_webview_input_send)(void *context);
 typedef void (*sp_webview_input_received)(void *context, bool received, const char *end);
 
 // Main thread only. Registers the wait for the next trusted DOM event of type ("pointerdown" or "pointerup") of the documents of
-// view, calls send, and calls done once: at the receipt with received true, and without it at the first end of view. A refused
-// send and a send that reached another widget answer done(false) in the turn of the send. A web view that is not registered has
+// view, calls send, and calls done once: at the receipt with received true, and without it at the first end of view. A web view
+// that ended answers done(false) with its end in the call, without the send. A refused send and a send that reached another widget
+// answer done(false) in the turn of the send. A web view that is not registered has
 // no receipt and answers done(true) after a delivered send. The wait has no limit (docs/spec/exposure.md#methods). WebKitGTK
 // states no end of its handling of a mouse event, so a press that reaches no document, such as a press on a scrollbar of the
 // web view, waits until one of the ends of view.
