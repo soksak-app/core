@@ -7206,7 +7206,7 @@ const FEATURE_LINKS = [
     id: "F740",
     implementation: [
       { file: "docs/spec/hosts.md", symbol: "| H83 | `src/layout_watch_test.go` | none |" },
-      { file: "docs/spec/hosts.md", symbol: "| H84 | none | `tests/fatal_exception_test.rs` |" },
+      { file: "docs/spec/hosts.md", symbol: "| H84 | none | `tests/platform/darwin/fatal_exception_test.rs` |" },
     ],
     tests: [
       { file: "scripts/test/platform/darwin/system/host-structure.test.mjs", id: "host structure audit reports a clean paired-host graph" },
@@ -7559,7 +7559,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/native/tests/platform/darwin/application_log_fatal_test.m", id: "an exception handed to the fatal end writes one fatal line and ends by the abort" },
-      { file: "packages/host/rust/tests/fatal_exception_test.rs", id: "an_exception_that_leaves_a_thread_of_the_host_writes_the_error_line_of_an_uncaught_exception" },
+      { file: "packages/host/rust/tests/platform/darwin/fatal_exception_test.rs", id: "an_exception_that_leaves_a_thread_of_the_host_writes_the_error_line_of_an_uncaught_exception" },
       { file: "packages/host/go/src/layout_watch_test.go", id: "TestTheWatchOfTheLayoutEndsRegistersInAStepOfTheMainThread" },
       { file: "packages/host/wailsv3/tests/framework_test.go", id: "TestAStepOfWailsBeforeTheRunIsTheCallOfItsTask" },
       { file: "packages/host/rust/tests/page_start_main_thread_test.rs", id: "the_start_of_a_page_runs_as_a_step_of_the_main_thread" },
@@ -19919,7 +19919,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/host/go/tests/platform/darwin/system/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" },
-      { file: "packages/host/rust/tests/fatal_exception_test.rs", id: "an_exception_that_leaves_a_thread_of_the_host_writes_the_error_line_of_an_uncaught_exception" },
+      { file: "packages/host/rust/tests/platform/darwin/fatal_exception_test.rs", id: "an_exception_that_leaves_a_thread_of_the_host_writes_the_error_line_of_an_uncaught_exception" },
     ],
     expected: "The host tests that crash a child judge only the crash file the host writes and the SIGABRT end of the child; the child's exception is answered by the test so that no system crash report is written.",
     levels: ["unit"],

@@ -49,14 +49,18 @@ impl MainWindow {
     }
 }
 
-/// A real window of 500 by 400 points with its main page loaded, and the main webview of that window. The platform of the
-/// host holds the main webview as the root of the window. It runs on the main thread, because the native layer does.
-pub fn create_main_window() -> Result<(MainWindow, *mut c_void), String> {
+/// A real window of width by height points with the main page fixture loaded, and the main webview of that window. The platform
+/// of the host holds the main webview as the root of the window. It runs on the main thread, because the native layer does.
+pub fn create_main_window(
+    width: f64,
+    height: f64,
+    fixture: &str,
+) -> Result<(MainWindow, *mut c_void), String> {
     objc2::rc::autoreleasepool(|_| {
         let platform: &'static dyn Platform = platform::current()?;
+        let fixture = CString::new(fixture).map_err(|error| error.to_string())?;
         let mut window: *mut c_void = std::ptr::null_mut();
-        native_error(unsafe { sp_host_test_window_create_titled(500.0, 400.0, &mut window) })?;
-        let fixture = CString::new("main-page.html").expect("the fixture name has no NUL");
+        native_error(unsafe { sp_host_test_window_create_titled(width, height, &mut window) })?;
         let mut main: *mut c_void = std::ptr::null_mut();
         native_error(unsafe {
             sp_host_test_window_main_webview(window, fixture.as_ptr(), &mut main)
@@ -90,6 +94,12 @@ pub fn create_main_window() -> Result<(MainWindow, *mut c_void), String> {
 pub fn close_window(window: MainWindow) -> Result<(), String> {
     // SAFETY: a MainWindow is a window that create_main_window opened and that no call closed, because this call takes it.
     objc2::rc::autoreleasepool(|_| native_error(unsafe { sp_host_test_window_close(window.0) }))
+}
+
+/// Runs work in one autorelease pool, as NSApplication runs each event: the objects that work autoreleases are released when the
+/// pool ends, before this call returns.
+pub fn release_pool<T>(work: impl FnOnce() -> T) -> T {
+    objc2::rc::autoreleasepool(|_| work())
 }
 
 /// Runs the run loop of the main thread for one short turn, so the work that the platform delivers there, such as the
@@ -167,4 +177,11 @@ pub fn end_document_store(directory: &str) -> Result<(), String> {
         });
     }
     end.into_inner().expect("the store ended")
+}
+
+/// Ends what the window functions started. The web content processes of WebKit on macOS are XPC services that launchd starts and
+/// ends, not child processes of the test, and the windows and data stores end in close_window and end_document_store, so this call
+/// has nothing left to end.
+pub fn end_native_test() -> Result<(), String> {
+    Ok(())
 }

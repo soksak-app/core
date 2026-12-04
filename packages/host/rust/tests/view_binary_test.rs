@@ -5,10 +5,6 @@
 //! type that the store keeps is read by packages/native/tests/platform/darwin/document_binary_test.m; the platform interface returns only the bytes. The
 //! same cases run in the Go host. The clipboard value is data, because the real clipboard is the pasteboard of the person.
 
-use soksak_host_test_support::folder;
-
-use soksak_host_test_support::main_thread;
-
 use soksak_host_test_support::platform::view_binary as system;
 
 fn main() {

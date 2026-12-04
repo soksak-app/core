@@ -4,17 +4,8 @@ use std::sync::Arc;
 
 use soksak_host_test_support::folder;
 use soksak_host_test_support::main_thread;
-// The sidecar key is the only item of this file that these tests use.
-#[allow(dead_code, unused_imports)]
-use soksak_host_test_support::platform;
+use soksak_host_test_support::platform::surface_drawing;
 use soksak_host_test_support::surface_fixture;
-// The test framework of the library names the framework and the menu of the host through these paths.
-mod framework {
-    pub use soksak_host::framework::*;
-}
-mod menu {
-    pub use soksak_host::menu::*;
-}
 use soksak_host_test_support::test_framework;
 
 fn main() {
@@ -100,7 +91,6 @@ fn wait_for_drawing_state(
     after: usize,
     what: &str,
 ) -> Result<(), String> {
-    use soksak_host::platform::Platform;
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {
         let requests = surface_fixture::installed_echo_requests_so_far(config)?;
@@ -115,7 +105,7 @@ fn wait_for_drawing_state(
             ));
         }
         // The presentation and occlusion events of the window are delivered by the run loop of the main thread.
-        platform::surface_drawing::pump_run_loop();
+        surface_drawing::pump_run_loop();
     }
 }
 
@@ -136,15 +126,16 @@ enum Phase {
 /// that any step of the registration could have given.
 // contract: application.window.main-web-view-failure-names-its-cause
 fn a_failed_registration_of_the_main_web_view_names_its_cause() -> Result<(), String> {
-    let (first, _) = platform::surface_drawing::create_main_window()?;
-    let second = platform::surface_drawing::create_main_window();
+    let (first, _) = surface_drawing::create_main_window(500.0, 400.0, "main-page.html")?;
+    let second = surface_drawing::create_main_window(500.0, 400.0, "main-page.html");
     let answer = second.and_then(|(second, main)| {
         let answer =
             soksak_host::platform::current()?.set_main_webview(first.address(), main as usize);
-        platform::surface_drawing::close_window(second)?;
+        surface_drawing::close_window(second)?;
         Ok(answer)
     });
-    platform::surface_drawing::close_window(first)?;
+    surface_drawing::close_window(first)?;
+    surface_drawing::end_native_test()?;
     let want = "the main web view was not registered: the main web view to register is missing or belongs to another window";
     match answer? {
         Err(error) if error == want => Ok(()),
@@ -182,7 +173,7 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
     // The view configuration runs the view channel script before its page. The test supplies an empty script, as the Go host test
     // does for the bundled frontend of its start, so the test reads no file of another package.
     soksak_host::documents::set_view_channel("")?;
-    let (native, main) = platform::surface_drawing::create_main_window()?;
+    let (native, main) = surface_drawing::create_main_window(500.0, 400.0, "main-page.html")?;
     let (app, framework) = test_framework::application_with_queue();
     let frontend = Arc::new(test_framework::FixtureFrontend::with_main_webview(
         native.address(),
@@ -198,9 +189,9 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
     soksak_host::exposure::hold_dialogs_for_test(&app);
     windows::register_records(&app.state::<windows::Windows>(), "fixture", records.clone());
     let sidecars = installed::new_installed_sidecars::<Window>(config.path().to_path_buf());
-    // The views of the window are created and closed in one autorelease pool, as NSApplication runs each event: the objects that the
-    // creation and the close autorelease are released when the pool ends, so the store end does not wait for them.
-    let (outcome, closed) = objc2::rc::autoreleasepool(|_| {
+    // The views of the window are created and closed as one event of the main thread: the objects that the creation and the close
+    // release are released when it ends, so the store end does not wait for them.
+    let (outcome, closed) = surface_drawing::release_pool(|| {
         let outcome = sidecars.and_then(|sidecars| {
         app.manage(sidecars);
         let window = webview.window();
@@ -265,15 +256,15 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
         window.state::<WindowSidecars>().stop();
         checked
     });
-        let closed = platform::surface_drawing::close_window(native);
+        let closed = surface_drawing::close_window(native);
         frontend.destroyed();
         // The window close queues the close of its surfaces and documents on the UI thread; the store ends after that work ran.
-        platform::surface_drawing::drain_ui_queue();
+        surface_drawing::drain_ui_queue();
         (outcome, closed)
     });
     // The document data of the configuration folder is written by the web process until its store ends.
-    let store = platform::surface_drawing::end_document_store(
-        &config.path().join("document-data").to_string_lossy(),
-    );
-    outcome.and(closed).and(store)
+    let store =
+        surface_drawing::end_document_store(&config.path().join("document-data").to_string_lossy());
+    let ended = surface_drawing::end_native_test();
+    outcome.and(closed).and(store).and(ended)
 }

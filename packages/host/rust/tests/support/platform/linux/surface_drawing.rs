@@ -7,7 +7,7 @@
 //! keeps the other test executables of this crate free of a library that only these tests need. The window, its web view and the
 //! data stores are created and ended on the main thread, the thread that runs the default GLib main context.
 
-use std::ffi::{CStr, CString, c_char, c_int, c_void};
+use std::ffi::{CStr, CString, c_char, c_int, c_uint, c_void};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -17,6 +17,18 @@ use soksak_host::platform;
 unsafe extern "C" {
     fn g_main_context_iteration(context: *mut c_void, may_block: c_int) -> c_int;
     fn g_main_context_wakeup(context: *mut c_void);
+    fn g_timeout_add(
+        interval: c_uint,
+        function: extern "C" fn(*mut c_void) -> c_int,
+        data: *mut c_void,
+    ) -> c_uint;
+    fn g_source_remove(source: c_uint) -> c_int;
+}
+
+// The UI queue of the shared native library, which the window close uses to queue the close of its surfaces and documents
+// (packages/native/src/platform/linux/ui_queue.h).
+unsafe extern "C" {
+    fn sp_ui_enqueue(callback: extern "C" fn(usize), context: usize);
 }
 
 /// The soname of the native test interface (`make -C packages/native build-host-test`).
@@ -204,4 +216,59 @@ pub fn end_document_store(directory: &str) -> Result<(), String> {
 pub fn end_native_test() -> Result<(), String> {
     // SAFETY: the interface runs the end on the main thread, the calling thread.
     native_error(unsafe { (native_test()?.end)() })
+}
+
+/// Runs work as one event of the main thread. GTK releases an object when its last reference ends and holds no pool of deferred
+/// releases, so the objects that work releases are released before it returns, as the autorelease pool of macOS releases them at its
+/// end.
+pub fn release_pool<T>(work: impl FnOnce() -> T) -> T {
+    work()
+}
+
+/// The longest turn of `pump_run_loop` in milliseconds: a test that calls it waits for a file that no event announces, so the
+/// turn ends at this bound when the main context has no source ready.
+const TURN_MILLISECONDS: c_uint = 10;
+
+extern "C" fn turn_ended(data: *mut c_void) -> c_int {
+    // SAFETY: data is the flag of pump_run_loop, which removes this source before the flag ends.
+    unsafe { &*(data as *const AtomicBool) }.store(true, Ordering::SeqCst);
+    // G_SOURCE_REMOVE: the source runs once.
+    0
+}
+
+/// Runs the default GLib main context on the main thread for one short turn, so the work that the platform delivers there, such as
+/// the presentation of a window, is handled while a test waits. The turn ends after the first sources that are ready ran, or after
+/// TURN_MILLISECONDS when none is ready.
+pub fn pump_run_loop() {
+    let ended = AtomicBool::new(false);
+    // SAFETY: the flag outlives the source, which this call removes unless it ran and removed itself.
+    let source = unsafe {
+        g_timeout_add(
+            TURN_MILLISECONDS,
+            turn_ended,
+            &ended as *const AtomicBool as *mut c_void,
+        )
+    };
+    // SAFETY: the calling thread runs the default main context.
+    unsafe { g_main_context_iteration(std::ptr::null_mut(), 1) };
+    if !ended.load(Ordering::SeqCst) {
+        // SAFETY: the source is pending, because its function did not run.
+        unsafe { g_source_remove(source) };
+    }
+}
+
+/// Runs the work that the application queued on the UI thread before this call. The queue is first in first out, so a marker
+/// queued now runs after every earlier work; the default main context runs until the marker ran.
+pub fn drain_ui_queue() {
+    extern "C" fn mark(context: usize) {
+        // SAFETY: context is the flag of drain_ui_queue, which waits for this call.
+        unsafe { &*(context as *const AtomicBool) }.store(true, Ordering::SeqCst);
+    }
+    let done = AtomicBool::new(false);
+    // SAFETY: the flag outlives the marker, because the loop below returns only after the marker ran.
+    unsafe { sp_ui_enqueue(mark, &done as *const AtomicBool as usize) };
+    while !done.load(Ordering::SeqCst) {
+        // SAFETY: the calling thread runs the default main context.
+        unsafe { g_main_context_iteration(std::ptr::null_mut(), 1) };
+    }
 }

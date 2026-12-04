@@ -1,5 +1,6 @@
 //! An Objective-C exception that leaves a thread of the host after its standard error file is open writes the error line of an
-//! uncaught exception (docs/spec/diagnostics.md).
+//! uncaught exception (docs/spec/diagnostics.md). An Objective-C exception exists only on macOS, so the file holds its test only there.
+#![cfg(target_os = "macos")]
 
 use soksak_host_test_support::folder;
 
