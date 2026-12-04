@@ -28,7 +28,8 @@ unsafe extern "C" {
     fn sp_webview_round_corners(view: *mut c_void, radius: f64, error: *mut *mut c_char) -> bool;
     fn sp_webview_ignore_page_focus(view: *mut c_void, error: *mut *mut c_char) -> bool;
     fn webviewInputUnregister(view: *mut c_void);
-    fn sp_webview_render_occluded(view: *mut c_void, render: bool, error: *mut *mut c_char) -> bool;
+    fn sp_webview_render_occluded(view: *mut c_void, render: bool, error: *mut *mut c_char)
+    -> bool;
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
     fn main_sp_surface_create(window: usize) -> *mut c_void;
@@ -158,7 +159,9 @@ fn answer(done: bool, error: *mut c_char, function: &str) -> Result<(), String> 
         return Ok(());
     }
     if error.is_null() {
-        return Err(format!("{function} refused the web view without its reason"));
+        return Err(format!(
+            "{function} refused the web view without its reason"
+        ));
     }
     // SAFETY: the library returns a NUL-terminated text that malloc allocated, which the caller frees.
     let text = unsafe { CStr::from_ptr(error) }

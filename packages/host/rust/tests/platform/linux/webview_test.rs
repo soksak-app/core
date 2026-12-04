@@ -26,7 +26,12 @@ unsafe extern "C" {
     fn gtk_widget_show(widget: *mut c_void);
     fn gtk_widget_destroy(widget: *mut c_void);
     fn gtk_window_get_focus(window: *mut c_void) -> *mut c_void;
-    fn gtk_container_child_get(container: *mut c_void, child: *mut c_void, first: *const c_char, ...);
+    fn gtk_container_child_get(
+        container: *mut c_void,
+        child: *mut c_void,
+        first: *const c_char,
+        ...
+    );
     fn gtk_widget_get_size_request(widget: *mut c_void, width: *mut c_int, height: *mut c_int);
     fn gtk_widget_get_window(widget: *mut c_void) -> *mut c_void;
     fn gtk_entry_new() -> *mut c_void;
@@ -74,7 +79,14 @@ fn window_and_topmost(view: *mut c_void) -> (*mut c_void, *mut c_void) {
             return (window, window);
         }
         let children = gdk_window_peek_children(gdk_window_get_parent(window));
-        (window, if children.is_null() { std::ptr::null_mut() } else { (*children).data })
+        (
+            window,
+            if children.is_null() {
+                std::ptr::null_mut()
+            } else {
+                (*children).data
+            },
+        )
     }
 }
 
@@ -287,7 +299,9 @@ pub fn the_host_places_a_web_view_of_the_framework() -> Result<(), String> {
     };
     let placed = platform
         .set_main_webview(window.window, main as usize)
-        .and_then(|()| platform.place_webview(&platform_webview(view, handle), 30.0, 40.4, 100.0, 60.2));
+        .and_then(|()| {
+            platform.place_webview(&platform_webview(view, handle), 30.0, 40.4, 100.0, 60.2)
+        });
     let (mut x, mut y, mut width, mut height): (c_int, c_int, c_int, c_int) = (0, 0, 0, 0);
     // SAFETY: the web view is a child of the GtkFixed, whose child properties x and y are integers, and the list ends with NULL.
     unsafe {
@@ -304,7 +318,13 @@ pub fn the_host_places_a_web_view_of_the_framework() -> Result<(), String> {
     }
     // SAFETY: the floating reference becomes the reference of the test, which it drops after the destroy.
     let loose = unsafe { g_object_ref_sink(webkit_web_view_new_with_context(context)) };
-    let refused = platform.place_webview(&platform_webview(loose, std::ptr::null_mut()), 0.0, 0.0, 10.0, 10.0);
+    let refused = platform.place_webview(
+        &platform_webview(loose, std::ptr::null_mut()),
+        0.0,
+        0.0,
+        10.0,
+        10.0,
+    );
     drop(window);
     // SAFETY: loose and context hold the references of the test, and no web view of the context is left after the destroys.
     unsafe {
@@ -320,8 +340,14 @@ pub fn the_host_places_a_web_view_of_the_framework() -> Result<(), String> {
         ));
     }
     match refused {
-        Err(reason) if reason == "the web view is neither in a GtkFixed nor in a container window" => Ok(()),
-        other => Err(format!("a web view in no container answered {other:?} for the placement")),
+        Err(reason)
+            if reason == "the web view is neither in a GtkFixed nor in a container window" =>
+        {
+            Ok(())
+        }
+        other => Err(format!(
+            "a web view in no container answered {other:?} for the placement"
+        )),
     }
 }
 
@@ -366,8 +392,14 @@ pub fn the_host_raises_a_web_view_of_the_framework() -> Result<(), String> {
         return Err("the raised web view is not on top of the web views beside it".into());
     }
     match refused {
-        Err(reason) if reason == "the web view is neither in a GtkFixed nor in a container window" => Ok(()),
-        other => Err(format!("a web view in no container answered {other:?} for the raise")),
+        Err(reason)
+            if reason == "the web view is neither in a GtkFixed nor in a container window" =>
+        {
+            Ok(())
+        }
+        other => Err(format!(
+            "a web view in no container answered {other:?} for the raise"
+        )),
     }
 }
 
@@ -447,7 +479,10 @@ pub fn the_host_ignores_the_page_focus_of_a_web_view() -> Result<(), String> {
         return Err("the host reports that the page focus of the web view is not ignored".into());
     }
     if focus != entry {
-        return Err("a focus of the web view outside an input event moved the keyboard of the window".into());
+        return Err(
+            "a focus of the web view outside an input event moved the keyboard of the window"
+                .into(),
+        );
     }
     match refused {
         Err(reason) if reason == "the page focus names no web view" => Ok(()),
