@@ -29,7 +29,9 @@ pub fn a_wait_answers_the_end_of_the_process_or_its_own_end() -> Result<(), Stri
         .wait()
         .map_err(|error| format!("reap /bin/sleep: {error}"))?;
     if answer != ("ending", true) {
-        return Err(format!("the wait of a process that ends answered {answer:?}"));
+        return Err(format!(
+            "the wait of a process that ends answered {answer:?}"
+        ));
     }
     let mut running = sleep("30")?;
     let end = platform.when_process_exited(
@@ -45,7 +47,9 @@ pub fn a_wait_answers_the_end_of_the_process_or_its_own_end() -> Result<(), Stri
         .wait()
         .map_err(|error| format!("reap /bin/sleep: {error}"))?;
     if answer != Ok(("running", false)) {
-        return Err(format!("the end of the wait of a process that runs answered {answer:?}"));
+        return Err(format!(
+            "the end of the wait of a process that runs answered {answer:?}"
+        ));
     }
     Ok(())
 }

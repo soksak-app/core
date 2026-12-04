@@ -3,8 +3,8 @@
 //! own and answers the context of the call with one capture_answered callback (callback_handlers.rs); the caller waits for that
 //! answer on its own thread.
 
-use std::ffi::{CStr, CString, c_char, c_int, c_long};
 use std::collections::VecDeque;
+use std::ffi::{CStr, CString, c_char, c_int, c_long};
 use std::sync::{Mutex, PoisonError, mpsc};
 
 /// The answer of a capture call: 1 or 0 with the error of an open, a start or a still, or the number of written frames with the
