@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-220: The binary path answers only the documents of its plugin.
 - F1798-205: The Linux activity observers judge the focus of a foreign top-level window.
 - F1798-206: `launcher_test` covers the activation of a launcher-created application.
 - F1798-187: A check compares the Linux Go bindings with the C declarations.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-220: binary path는 자기 plugin의 문서에만 답한다.
 - F1798-205: Linux activity observer는 foreign top-level window의 focus를 판정한다.
 - F1798-206: `launcher_test`는 launcher가 만든 application의 activation을 다룬다.
 - F1798-187: 검사가 Linux Go binding을 C 선언과 대조한다.
