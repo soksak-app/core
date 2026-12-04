@@ -2383,6 +2383,19 @@ func (c *Sidecars) launch(name string, lost *revival, attach bool) (*sidecar, er
 		stderr.Close()
 		return nil, fmt.Errorf("sidecar %s: %w", name, started)
 	}
+	if err := current.JoinProcessGroup(cmd); err != nil {
+		// The join ended the process that it could not place, which the wait reaps.
+		stdin.Close()
+		stdout.Close()
+		stderr.Close()
+		if waitErr := cmd.Wait(); waitErr != nil {
+			var exit *exec.ExitError
+			if !errors.As(waitErr, &exit) {
+				err = errors.Join(err, fmt.Errorf("wait: %w", waitErr))
+			}
+		}
+		return nil, fmt.Errorf("sidecar %s: %w", name, err)
+	}
 	EmitHost(LevelInfo, "host.sidecar.start", map[string]any{"name": name, "pid": cmd.Process.Pid})
 	PerformanceProcessAdd("sidecar", name, cmd.Process.Pid)
 	process := &sidecar{

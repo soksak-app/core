@@ -3057,6 +3057,9 @@ fn the_end_of_a_group_whose_processes_have_ended_is_no_error() {
         .new_process_group(&mut leader)
         .expect("the leader starts a process group");
     let mut leader = leader.spawn().expect("spawn the leader");
+    platform
+        .join_process_group(&leader)
+        .expect("the leader joins its process group");
     let group = leader.id();
     // The member joins the group of the leader and ends at once; the test reaps it last, so it stays in the group as a zombie.
     let mut member = std::process::Command::new("true");

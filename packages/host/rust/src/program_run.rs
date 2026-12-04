@@ -590,7 +590,15 @@ fn spawn(
     platform
         .new_process_group(&mut command)
         .map_err(|error| start_failed(&error))?;
-    command.spawn().map_err(|error| start_failed(&error))
+    let mut child = command.spawn().map_err(|error| start_failed(&error))?;
+    if let Err(error) = platform.join_process_group(&child) {
+        // The join ended the process that it could not place, which the wait reaps.
+        return Err(match child.wait() {
+            Ok(_) => start_failed(&error),
+            Err(wait) => start_failed(&format!("{error}; wait: {wait}")),
+        });
+    }
+    Ok(child)
 }
 
 /// The bounded capture of one output stream: the first OUTPUT_LIMIT bytes and the count of every byte.

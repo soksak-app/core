@@ -468,14 +468,6 @@ pub fn window_objects_when(
 }
 
 #[cfg(feature = "diagnostics")]
-pub fn when_process_exited(
-    _pid: i32,
-    _done: Box<dyn FnOnce(bool) + Send>,
-) -> Result<super::super::WaitEnd, String> {
-    missing("process exit waits")
-}
-
-#[cfg(feature = "diagnostics")]
 pub fn layout_trace_start() -> Result<(), String> {
     missing("surface layout trace")
 }
@@ -534,10 +526,6 @@ pub fn bundle_original_path(_path: &std::path::Path) -> Result<std::path::PathBu
 
 pub fn processor_time() -> Result<std::time::Duration, String> {
     missing("processor time")
-}
-
-pub fn login_shell() -> Result<String, String> {
-    missing("login shell")
 }
 
 pub fn secret_set(_service: &str, _account: &str, _value: &[u8]) -> Result<(), String> {
@@ -610,14 +598,6 @@ pub fn close_image(_image: Handle) -> Result<(), String> {
 
 pub fn want_image_frame(_image: Handle) -> Result<(), String> {
     missing("image frame request")
-}
-
-pub fn new_session(_command: &mut std::process::Command) -> Result<(), String> {
-    missing("new process session")
-}
-
-pub fn exit_status(_status: std::process::ExitStatus) -> Result<String, String> {
-    missing("process exit status")
 }
 
 #[cfg(feature = "diagnostics")]

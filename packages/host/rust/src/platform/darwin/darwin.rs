@@ -1198,6 +1198,10 @@ impl Platform for Darwin {
         child_process::new_process_group(command);
         Ok(())
     }
+    fn join_process_group(&self, _child: &std::process::Child) -> Result<(), String> {
+        // The start made the child the leader of its group, so nothing remains to do.
+        Ok(())
+    }
     fn set_program_name(
         &self,
         command: &mut std::process::Command,

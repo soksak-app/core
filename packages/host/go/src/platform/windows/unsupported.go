@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"os/exec"
 	"time"
 	"unsafe"
 
@@ -89,9 +88,6 @@ func (implementation) ProcessorTime() (time.Duration, error) {
 	return 0, unsupported("processor time")
 }
 
-func (implementation) LoginShell() (string, error) {
-	return "", unsupported("login shell")
-}
 func (implementation) SecretSet(string, string, []byte) error {
 	return unsupported("secret store")
 }
@@ -450,34 +446,6 @@ func (implementation) RaiseShape(unsafe.Pointer) {
 
 func (implementation) DestroyShape(unsafe.Pointer) {
 	unreachable("native shape destroy")
-}
-
-func (implementation) NewSession(*exec.Cmd) error {
-	return unsupported("new process session")
-}
-
-func (implementation) NewProcessGroup(*exec.Cmd) error {
-	return unsupported("new process group")
-}
-
-func (implementation) EndProcessGroup(int) error {
-	return unsupported("process group end")
-}
-
-func (implementation) TerminateProcessGroup(int) error {
-	return unsupported("process group termination")
-}
-
-func (implementation) ExitedByTermination(*os.ProcessState) bool {
-	return false
-}
-
-func (implementation) WaitProcessExit(int) error {
-	return unsupported("process exit wait")
-}
-
-func (implementation) ExitStatus(*os.ProcessState) (string, error) {
-	return "", unsupported("process exit status")
 }
 
 func (implementation) CreateImage(unsafe.Pointer, string, func(string), func(uint64, uint64, int)) (unsafe.Pointer, error) {

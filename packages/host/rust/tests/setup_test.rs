@@ -34,6 +34,9 @@ impl LoginShellProcesses for ZshLogin {
     fn new_process_group(&self, command: &mut Command) -> Result<(), String> {
         self.0.new_process_group(command)
     }
+    fn join_process_group(&self, child: &std::process::Child) -> Result<(), String> {
+        self.0.join_process_group(child)
+    }
     fn end_process_group(&self, pid: u32) -> Result<(), String> {
         self.0.end_process_group(pid)
     }

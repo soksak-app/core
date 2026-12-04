@@ -777,8 +777,8 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Returns the processor time, user and system, that this process used since it started
     /// (docs/spec/performance-trace.md).
     fn processor_time(&self) -> Result<std::time::Duration, String>;
-    /// Returns the login shell of the user of this process, as the user database (getpwuid_r) names it
-    /// (docs/spec/cli.md#agents-in-the-application).
+    /// Returns the login shell of the user of this process, as the user database (getpwuid_r) names it, and on Windows the
+    /// command interpreter that ComSpec names (docs/spec/cli.md#agents-in-the-application).
     fn login_shell(&self) -> Result<String, String>;
     /// Writes the value of the secret setting of service and account as one keychain generic password, replacing an earlier value
     /// (docs/spec/settings.md#secret-settings). Not implemented on Windows.
@@ -1601,8 +1601,14 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// sidecar to the log with the same text (docs/spec/sidecars.md#declaration-and-startup).
     fn exit_status(&self, status: std::process::ExitStatus) -> Result<String, String>;
     /// Makes command start as the leader of a new process group, so the processes that it starts belong to that group
-    /// unless they leave it (docs/spec/sidecars.md#declaration-and-startup). Call it before command starts.
+    /// unless they leave it (docs/spec/sidecars.md#declaration-and-startup). Call it before command starts, and call
+    /// `join_process_group` right after the start.
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String>;
+    /// Completes the group of the started child of `new_process_group`. On Windows the group is a job object, which the
+    /// standard library cannot name at the start, so the process starts suspended and this assigns it to its job and resumes
+    /// it; when that fails, it ends the process, which the caller still reaps. On Linux and macOS the start made the group,
+    /// so it changes nothing.
+    fn join_process_group(&self, child: &std::process::Child) -> Result<(), String>;
     /// Makes command start with name as the first argument that its program receives, the name by which the program
     /// knows itself. Call it before command starts.
     fn set_program_name(

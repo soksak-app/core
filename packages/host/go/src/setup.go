@@ -49,6 +49,7 @@ type SetupChangeRequest struct {
 type LoginShellProcesses interface {
 	LoginShell() (string, error)
 	NewProcessGroup(command *exec.Cmd) error
+	JoinProcessGroup(command *exec.Cmd) error
 	EndProcessGroup(pid int) error
 }
 
@@ -430,6 +431,16 @@ func (s *Setups) readEnvironment() (_ sok.AgentEnvironment, failure error) {
 	stderrWrite.Close()
 	if err != nil {
 		return fail("start: %s", osReason(err))
+	}
+	if err := s.processes.JoinProcessGroup(command); err != nil {
+		// The join ended the process that it could not place, which the wait reaps.
+		if waitErr := command.Wait(); waitErr != nil {
+			var exit *exec.ExitError
+			if !errors.As(waitErr, &exit) {
+				err = errors.Join(err, fmt.Errorf("wait: %w", waitErr))
+			}
+		}
+		return fail("%v", err)
 	}
 	group := command.Process.Pid
 	defer func() {
