@@ -296,6 +296,7 @@ fn scripted_role_identity() {
 }
 
 // The endpoint answers the section surface of the connection, whose id holds "/", as it answers a tab surface.
+// contract: endpoint.agent-surface.answers-the-surface-of-the-connection
 #[test]
 fn scripted_role_identity_section() {
     endpoint_case::play("scripted_role_identity_section", "role-identity-section");
