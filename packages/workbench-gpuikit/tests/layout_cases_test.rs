@@ -40,6 +40,7 @@ fn main() {
             })),
         }
     }
+    trials.extend(invariant_trials());
     libtest_mimic::run(&arguments, trials).exit();
 }
 
@@ -731,4 +732,573 @@ fn run_grid(_: &CaseFile, case: &Case) -> Result<(), String> {
         expect(&format!("step {} {call}", i + 1), &step, result)?;
     }
     Ok(())
+}
+
+/// The invariants that the seed runner judges, as `checked` of the invariants file names them.
+const INVARIANTS: [&str; 5] = ["I1", "I2", "I7", "I8", "I10"];
+/// The difference in px under which two drawn sizes are one size.
+const SAME: f64 = 0.5;
+/// The relative difference under which two fractions are one fraction.
+const ULP: f64 = 1e-9;
+/// The difference in px under which a rectangle that an operation does not change is unchanged.
+const KEPT: f64 = 1e-6;
+const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
+
+/// The trials of `layout/invariants.json`: one for each seed.
+fn invariant_trials() -> Vec<Trial> {
+    let path = "layout/invariants.json";
+    let file = match load(
+        path,
+        &[],
+        &["options", "seeds", "steps", "checked", "workbench"],
+    ) {
+        Ok(file) => std::sync::Arc::new(file),
+        Err(error) => {
+            return vec![Trial::test(path.to_string(), move || {
+                Err(Failed::from(error))
+            })];
+        }
+    };
+    let checked: Vec<String> = file.shared["checked"]
+        .as_array()
+        .map(|names| {
+            names
+                .iter()
+                .filter_map(Value::as_str)
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default();
+    if let Some(unknown) = checked
+        .iter()
+        .find(|name| !INVARIANTS.contains(&name.as_str()))
+    {
+        let error = format!("{path}: checked names {unknown}, which the runner does not judge");
+        return vec![Trial::test(path.to_string(), move || {
+            Err(Failed::from(error))
+        })];
+    }
+    let seeds: Vec<u64> = file.shared["seeds"]
+        .as_array()
+        .map(|seeds| seeds.iter().filter_map(Value::as_u64).collect())
+        .unwrap_or_default();
+    seeds
+        .into_iter()
+        .map(|seed| {
+            let file = file.clone();
+            Trial::test(format!("{path}: seed {seed}"), move || {
+                let failures = run_seed(&file.shared, seed as u32)?;
+                if failures.is_empty() {
+                    Ok(())
+                } else {
+                    Err(Failed::from(failures.join("\n")))
+                }
+            })
+        })
+        .collect()
+}
+
+/// mulberry32: the numbers of the generator in [0, 1), the same in every language of the cases.
+struct Generator(u32);
+
+impl Generator {
+    fn next(&mut self) -> f64 {
+        self.0 = self.0.wrapping_add(0x6d2b79f5);
+        let a = self.0;
+        let mut t = (a ^ (a >> 15)).wrapping_mul(1 | a);
+        t = (t.wrapping_add((t ^ (t >> 7)).wrapping_mul(61 | t))) ^ t;
+        f64::from(t ^ (t >> 14)) / 4294967296.0
+    }
+}
+
+/// A node of a stored tree: the axis of a cut and its kids, the share of the node in its cut, and the ids of the cards
+/// and boxes inside it.
+struct Level {
+    axis: Option<String>,
+    kids: Vec<Level>,
+    share: f64,
+    ids: Vec<String>,
+}
+
+fn level_of(node: &Value, share: f64) -> Level {
+    if let Some(axis) = node.get("cut").and_then(Value::as_str) {
+        let kids: Vec<Level> = node["kids"]
+            .as_array()
+            .map(|kids| {
+                kids.iter()
+                    .map(|kid| level_of(&kid["node"], kid["share"].as_f64().unwrap_or(f64::NAN)))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let ids = kids.iter().flat_map(|kid| kid.ids.clone()).collect();
+        return Level {
+            axis: Some(axis.to_string()),
+            kids,
+            share,
+            ids,
+        };
+    }
+    let id = node
+        .get("box")
+        .or_else(|| node.get("card"))
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    Level {
+        axis: None,
+        kids: Vec::new(),
+        share,
+        ids: vec![id.to_string()],
+    }
+}
+
+fn tree_of(state: &Value) -> Level {
+    level_of(&state["root"], 1.0)
+}
+
+fn key(ids: &[String]) -> String {
+    let mut ids = ids.to_vec();
+    ids.sort();
+    ids.join(",")
+}
+
+/// The cut that holds the node whose ids are `ids`.
+fn holder_of<'a>(node: &'a Level, ids: &[String]) -> Option<&'a Level> {
+    for kid in &node.kids {
+        if kid.ids.len() == ids.len() && ids.iter().all(|id| kid.ids.contains(id)) {
+            return Some(node);
+        }
+        if let Some(found) = holder_of(kid, ids) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() <= ULP * 1f64.max(a.abs()).max(b.abs())
+}
+
+fn even_cut(cut: &Level) -> bool {
+    cut.kids
+        .iter()
+        .all(|kid| near(kid.share, cut.kids[0].share))
+}
+
+/// The two stored trees have the same nodes in the same order and the same fractions.
+fn same_tree(a: &Value, b: &Value) -> bool {
+    if a.get("card").is_some() || b.get("card").is_some() {
+        return a.get("card") == b.get("card");
+    }
+    if a.get("box").is_some() || b.get("box").is_some() {
+        return a.get("box") == b.get("box") && same_tree(&a["inner"], &b["inner"]);
+    }
+    let (Some(kids_a), Some(kids_b)) = (a["kids"].as_array(), b["kids"].as_array()) else {
+        return false;
+    };
+    a.get("cut") == b.get("cut")
+        && kids_a.len() == kids_b.len()
+        && kids_a.iter().zip(kids_b).all(|(x, y)| {
+            near(
+                x["share"].as_f64().unwrap_or(f64::NAN),
+                y["share"].as_f64().unwrap_or(f64::NAN),
+            ) && same_tree(&x["node"], &y["node"])
+        })
+}
+
+/// Every cell of the grid is covered by exactly one card.
+fn tiles(grid: &Grid) -> Option<String> {
+    let (columns, rows) = (grid.lines(Axis::X).len(), grid.lines(Axis::Y).len());
+    let mut count = std::collections::HashMap::new();
+    for card in grid.cards() {
+        for c in card.c0..card.c1 {
+            for r in card.r0..card.r1 {
+                *count.entry((c, r)).or_insert(0) += 1;
+            }
+        }
+    }
+    for c in 0..columns.saturating_sub(1) {
+        for r in 0..rows.saturating_sub(1) {
+            let times = count.get(&(c, r)).copied().unwrap_or(0);
+            if times != 1 {
+                return Some(format!("cell {c}:{r} is covered {times} times"));
+            }
+        }
+    }
+    None
+}
+
+type Rects = std::collections::HashMap<String, outline::Rect>;
+
+fn rects_of(grid: &Grid) -> Rects {
+    grid.rects().into_iter().collect()
+}
+
+fn differs(a: &outline::Rect, b: &outline::Rect) -> bool {
+    (a.x - b.x).abs() > KEPT
+        || (a.y - b.y).abs() > KEPT
+        || (a.w - b.w).abs() > KEPT
+        || (a.h - b.h).abs() > KEPT
+}
+
+/// The cards outside `keep` whose rectangle differs from before.
+fn moved(before: &Rects, grid: &Grid, keep: &[String]) -> Vec<String> {
+    let now = rects_of(grid);
+    let mut ids: Vec<String> = before
+        .iter()
+        .filter(|(id, r)| !keep.contains(id) && now.get(*id).is_some_and(|n| differs(n, r)))
+        .map(|(id, _)| id.clone())
+        .collect();
+    ids.sort();
+    ids
+}
+
+/// One seed of the invariants: the operations of its generator and the failures of each invariant.
+struct Seed<'a> {
+    seed: u32,
+    options: &'a Value,
+    min_width: f64,
+    min_height: f64,
+    grid: Grid,
+    failures: Vec<String>,
+}
+
+impl Seed<'_> {
+    fn fail(&mut self, name: &str, step: usize, text: String) {
+        self.failures
+            .push(format!("{name} seed {} step {step}: {text}", self.seed));
+    }
+
+    /// Runs one change, and judges I1 and I2 and then the checks of the change on the state before it. A refused
+    /// change returns false.
+    fn judge(
+        &mut self,
+        step: usize,
+        change: &mut dyn FnMut(&mut Grid) -> Result<(), String>,
+        check: &mut dyn FnMut(&mut Seed, &Value, &Rects),
+    ) -> bool {
+        let state = self.grid.to_json();
+        let rects = rects_of(&self.grid);
+        if let Err(error) = change(&mut self.grid) {
+            if self.grid.to_json() != state {
+                self.fail(
+                    "I2",
+                    step,
+                    format!("the refusal {error} changed the layout"),
+                );
+            }
+            return false;
+        }
+        if let Some(broken) = tiles(&self.grid) {
+            self.fail("I1", step, broken);
+        }
+        for (id, r) in self.grid.rects() {
+            let changed = rects.get(&id).is_none_or(|was| differs(was, &r));
+            if changed && (r.w < self.min_width - SAME || r.h < self.min_height - SAME) {
+                self.fail("I2", step, format!("card {id} is drawn {}x{}", r.w, r.h));
+            }
+        }
+        check(self, &state, &rects);
+        true
+    }
+
+    /// The checks of an insert of `id` beside `target` toward `to`, on the tree that the insert reads.
+    fn inserted(
+        &mut self,
+        step: usize,
+        id: &str,
+        target: &str,
+        to: &str,
+        state: &Value,
+        rects: &Rects,
+    ) {
+        let axis = if to == "left" || to == "right" {
+            "x"
+        } else {
+            "y"
+        };
+        let before = tree_of(state);
+        let after = tree_of(&self.grid.to_json());
+        let was = holder_of(&before, &[target.to_string()]);
+        let along = was.is_some_and(|was| was.axis.as_deref() == Some(axis));
+        let Some(now) = holder_of(&after, &[id.to_string()]) else {
+            return self.fail("I7", step, format!("card {id} is in no cut"));
+        };
+        if along {
+            let was = was.expect("an insert along a cut reads the cut of its target");
+            let kept: Vec<&Level> = now
+                .kids
+                .iter()
+                .filter(|kid| !kid.ids.iter().any(|k| k == id))
+                .collect();
+            let old: std::collections::HashMap<String, &Level> =
+                was.kids.iter().map(|kid| (key(&kid.ids), kid)).collect();
+            if even_cut(was) {
+                let factors: Vec<f64> = kept
+                    .iter()
+                    .map(|kid| {
+                        old.get(&key(&kid.ids))
+                            .map_or(f64::NAN, |prior| kid.share / prior.share)
+                    })
+                    .collect();
+                if factors.iter().any(|f| f.is_nan() || !near(*f, factors[0])) {
+                    self.fail(
+                        "I7",
+                        step,
+                        format!("the even cut of {target} changed its ratios: {factors:?}"),
+                    );
+                }
+                if !even_cut(now) {
+                    self.fail(
+                        "I7",
+                        step,
+                        format!("the even cut of {target} is not even after the add of {id}"),
+                    );
+                }
+            } else {
+                let changed: Vec<String> = kept
+                    .iter()
+                    .filter(|kid| !kid.ids.iter().any(|k| k == target))
+                    .filter(|kid| {
+                        old.get(&key(&kid.ids))
+                            .is_none_or(|prior| !near(kid.share, prior.share))
+                    })
+                    .map(|kid| key(&kid.ids))
+                    .collect();
+                if !changed.is_empty() {
+                    self.fail(
+                        "I7",
+                        step,
+                        format!(
+                            "the add of {id} beside {target} in an uneven cut changed {changed:?}"
+                        ),
+                    );
+                }
+                let pair: Vec<f64> = now
+                    .kids
+                    .iter()
+                    .filter(|kid| kid.ids.iter().any(|k| k == target || k == id))
+                    .map(|kid| kid.share)
+                    .collect();
+                let paid = old
+                    .get(&key(&[target.to_string()]))
+                    .map_or(f64::NAN, |kid| kid.share);
+                if pair.len() != 2 || !near(pair[0], pair[1]) || !near(pair[0] + pair[1], paid) {
+                    self.fail(
+                        "I7",
+                        step,
+                        format!(
+                            "the add of {id} does not take half of {target}: {pair:?} of {paid}"
+                        ),
+                    );
+                }
+            }
+            let outside = moved(rects, &self.grid, &now.ids);
+            if !outside.is_empty() {
+                self.fail(
+                    "I8",
+                    step,
+                    format!("the add of {id} moved {outside:?} outside its cut"),
+                );
+            }
+        } else {
+            let pair: Vec<f64> = now.kids.iter().map(|kid| kid.share).collect();
+            if pair.len() != 2 || !near(pair[0], pair[1]) {
+                self.fail(
+                    "I7",
+                    step,
+                    format!("the wrap of {target} is not two halves: {pair:?}"),
+                );
+            }
+            let outside = moved(rects, &self.grid, &now.ids);
+            if !outside.is_empty() {
+                self.fail(
+                    "I8",
+                    step,
+                    format!("the wrap of {target} moved {outside:?}"),
+                );
+            }
+        }
+        // I10: the withdraw of the card just added restores the stored tree of an even cut and of a wrap, and with it
+        // the rectangles.
+        if !along || was.is_some_and(even_cut) {
+            let mut copy = match Grid::new(Some(&self.grid.to_json()), self.options) {
+                Ok(copy) => copy,
+                Err(error) => {
+                    return self.fail(
+                        "I10",
+                        step,
+                        format!("the state does not open again: {error}"),
+                    );
+                }
+            };
+            match copy.withdraw(id) {
+                Ok(_) => {
+                    if !same_tree(&copy.to_json()["root"], &state["root"]) {
+                        self.fail(
+                            "I10",
+                            step,
+                            format!("the withdraw of {id} does not restore the tree"),
+                        );
+                    }
+                    let back = moved(rects, &copy, &[]);
+                    if !back.is_empty() {
+                        self.fail(
+                            "I10",
+                            step,
+                            format!("the withdraw of {id} does not restore {back:?}"),
+                        );
+                    }
+                }
+                Err(error) => self.fail(
+                    "I10",
+                    step,
+                    format!("the withdraw of {id} is refused: {error}"),
+                ),
+            }
+        }
+    }
+
+    /// The checks of a withdraw of `id`, on the tree that the withdraw reads.
+    fn withdrawn(&mut self, step: usize, id: &str, state: &Value, rects: &Rects) {
+        let before = tree_of(state);
+        let after = tree_of(&self.grid.to_json());
+        let Some(was) = holder_of(&before, &[id.to_string()]) else {
+            return;
+        };
+        let rest: Vec<&Level> = was
+            .kids
+            .iter()
+            .filter(|kid| !kid.ids.iter().any(|k| k == id))
+            .collect();
+        if rest.len() > 1 {
+            let factors: Vec<f64> = rest
+                .iter()
+                .map(|kid| {
+                    holder_of(&after, &kid.ids)
+                        .and_then(|holder| {
+                            holder.kids.iter().find(|k| key(&k.ids) == key(&kid.ids))
+                        })
+                        .map_or(f64::NAN, |now| now.share / kid.share)
+                })
+                .collect();
+            if factors.iter().any(|f| f.is_nan() || !near(*f, factors[0])) {
+                self.fail(
+                    "I7",
+                    step,
+                    format!("the withdraw of {id} changed the ratios of its cut: {factors:?}"),
+                );
+            }
+        }
+        let outside = moved(rects, &self.grid, &was.ids);
+        if !outside.is_empty() {
+            self.fail(
+                "I8",
+                step,
+                format!("the withdraw of {id} moved {outside:?} outside its cut"),
+            );
+        }
+    }
+
+    /// The checks of an even arrangement: every cut is even.
+    fn evened(&mut self, step: usize) {
+        fn visit(node: &Level, uneven: &mut Vec<String>) {
+            if node.kids.is_empty() {
+                return;
+            }
+            if !even_cut(node) {
+                uneven.push(key(&node.ids));
+            }
+            node.kids.iter().for_each(|kid| visit(kid, uneven));
+        }
+        let mut uneven = Vec::new();
+        visit(&tree_of(&self.grid.to_json()), &mut uneven);
+        if !uneven.is_empty() {
+            self.fail(
+                "I7",
+                step,
+                format!("even left the cuts {} uneven", uneven.join(" | ")),
+            );
+        }
+    }
+}
+
+/// Runs the operations of one seed and returns the failures of the invariants with their texts.
+fn run_seed(shared: &Map<String, Value>, seed: u32) -> Result<Vec<String>, String> {
+    let options = &shared["options"];
+    let steps = shared["steps"].as_u64().ok_or("steps is no count")? as usize;
+    let mut random = Generator(seed);
+    let mut run = Seed {
+        seed,
+        options,
+        min_width: options["minWidth"]
+            .as_f64()
+            .ok_or("options holds no minWidth")?,
+        min_height: options["minHeight"]
+            .as_f64()
+            .ok_or("options holds no minHeight")?,
+        grid: Grid::new(Some(&json!({"root": {"card": "c1"}})), options)?,
+        failures: Vec::new(),
+    };
+    let mut next = 2;
+    for step in 1..=steps {
+        let u = random.next();
+        let count = run.grid.cards().len();
+        let pick = |grid: &Grid, random: &mut Generator| {
+            grid.cards()[(random.next() * grid.cards().len() as f64).floor() as usize]
+                .id
+                .clone()
+        };
+        let side = |random: &mut Generator| SIDES[(random.next() * 4.0).floor() as usize];
+        if u < 0.45 {
+            let target = pick(&run.grid, &mut random);
+            let to = side(&mut random);
+            let id = format!("c{next}");
+            next += 1;
+            let node = grid::node_of(&json!({"card": id}))?;
+            run.judge(
+                step,
+                &mut |grid| grid.insert(&[target.clone()], to, &node).map(|_| ()),
+                &mut |run, state, rects| run.inserted(step, &id, &target, to, state, rects),
+            );
+        } else if u < 0.7 {
+            let id = pick(&run.grid, &mut random);
+            if count > 1 {
+                run.judge(
+                    step,
+                    &mut |grid| grid.withdraw(&id).map(|_| ()),
+                    &mut |run, state, rects| run.withdrawn(step, &id, state, rects),
+                );
+            }
+        } else if u < 0.9 {
+            let id = pick(&run.grid, &mut random);
+            let target = pick(&run.grid, &mut random);
+            let to = side(&mut random);
+            if count > 1 && target != id {
+                let start = run.grid.to_json();
+                let mut left = None;
+                let out = run.judge(
+                    step,
+                    &mut |grid| grid.withdraw(&id).map(|node| left = Some(node)),
+                    &mut |run, state, rects| run.withdrawn(step, &id, state, rects),
+                );
+                if out {
+                    let node = left.take().expect("a withdraw returns the node that left");
+                    // A move is one change: a refused landing leaves the layout as it was before the withdraw.
+                    let landed = run.judge(
+                        step,
+                        &mut |grid| grid.insert(&[target.clone()], to, &node).map(|_| ()),
+                        &mut |run, state, rects| run.inserted(step, &id, &target, to, state, rects),
+                    );
+                    if !landed {
+                        run.grid.replace(&start)?;
+                    }
+                }
+            }
+        } else {
+            run.judge(step, &mut |grid| grid.even(), &mut |run, _, _| {
+                run.evened(step)
+            });
+        }
+    }
+    Ok(run.failures)
 }
