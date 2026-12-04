@@ -265,3 +265,20 @@ pub fn judge_crash_reports_folder(answer: Result<std::path::PathBuf, String>) {
 
 /// Makes command start as it is: the termination that a child raises reaches only that child on this system.
 pub fn own_termination_group(_command: &mut std::process::Command) {}
+
+/// Gives a live process of another user than the effective user of the test. A test that root does not run takes process 1,
+/// the first process of the system, which root runs, and gets no child; a test that root runs starts `sleep` as the user
+/// nobody (65534) and gets the child, which the test ends.
+pub fn process_of_another_user() -> std::io::Result<(u32, Option<std::process::Child>)> {
+    use std::os::unix::process::CommandExt;
+    // SAFETY: geteuid reads the effective user of this process.
+    if unsafe { libc::geteuid() } != 0 {
+        return Ok((1, None));
+    }
+    let child = std::process::Command::new("sleep")
+        .arg("30")
+        .uid(65534)
+        .gid(65534)
+        .spawn()?;
+    Ok((child.id(), Some(child)))
+}
