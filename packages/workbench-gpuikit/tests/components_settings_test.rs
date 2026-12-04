@@ -13,7 +13,8 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded},
     components_binder::Root,
     components_settings::{
-        MenuGroup, MenuItem, SettingsPane, menu, section, settings_row, wide_row,
+        BackLink, MenuGroup, MenuItem, PageHead, SettingsPane, menu, page_head, section,
+        settings_row, wide_row,
     },
 };
 
@@ -459,4 +460,110 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
         "the menu texts stand at {order:?}"
     );
     assert!(text(&texts, "3").bounds().origin.x > text(&texts, "설치됨").bounds().origin.x);
+}
+
+/// The head of a plugin page draws its back link, the button core.settings-tab.back whose press runs its handler, the name of the
+/// plugin under it and each description line as the element core.settings-tab.plugins.about; its side holds the scope control and the
+/// folder caption core.settings-tab.folder, beside the title block with its top at the top of the head content. The head is padded by
+/// space-4 above and set-pad-x at its start (docs/spec/settings.md#page-head).
+#[test]
+fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
+    let pane = pane();
+    let drawn_pane = pane.clone();
+    let pressed = Rc::new(RefCell::new(0));
+    let log = pressed.clone();
+    let (tree, texts) = drawn_and_pressed(
+        SHEET_WINDOW.0,
+        SHEET_WINDOW.1,
+        move |binder| {
+            let log = log.clone();
+            let back = BackLink {
+                label: "목록".into(),
+                icon: "icons/settings-left.svg".into(),
+                press: Rc::new(move |_, _| *log.borrow_mut() += 1),
+            };
+            let scope = Control {
+                binder: binder.clone(),
+                name: "scope".into(),
+                width: 160.,
+                height: 28.,
+            };
+            let head = PageHead::plugin(back, "프로브", vec!["첫 줄".into(), "둘째 줄".into()])
+                .scope(scope)
+                .folder("~/project");
+            div()
+                .w(px(900.))
+                .child(page_head(binder, &drawn_pane, head))
+                .into_any_element()
+        },
+        &["core.settings-tab.back"],
+    );
+    assert_eq!(*pressed.borrow(), 1);
+    let back = bounds(&tree, "core.settings-tab.back");
+    assert_eq!(
+        element(&tree, "core.settings-tab.back").role,
+        Some("button")
+    );
+    assert_eq!(
+        (back.origin.x, back.origin.y),
+        (px(metric("set-pad-x")), px(metric("space-4")))
+    );
+    let name = text(&texts, "프로브").bounds();
+    assert!(name.origin.y >= back.origin.y + back.size.height + px(metric("set-back-space")));
+    let about: Vec<&Recorded> = tree
+        .iter()
+        .filter(|element| element.name == "core.settings-tab.plugins.about")
+        .collect();
+    assert_eq!(about.len(), 2);
+    let first = about[0].bounds.expect("a line in the layout");
+    assert_eq!(
+        first.origin.y,
+        name.origin.y + name.size.height + px(metric("set-head-desc-gap"))
+    );
+    let scope = bounds(&tree, "scope");
+    let folder = bounds(&tree, "core.settings-tab.folder");
+    assert_eq!(
+        scope.origin.y, back.origin.y,
+        "the side starts at the top of the head content"
+    );
+    assert!(
+        scope.origin.x > name.origin.x + name.size.width,
+        "the side stands beside the title block"
+    );
+    assert_eq!(folder.origin.y, scope.origin.y + scope.size.height);
+}
+
+/// The head of a core page draws its title and its description, and a narrow head puts its side below the title block
+/// (docs/spec/settings.md#page-head).
+#[test]
+fn the_head_of_a_core_page_draws_its_title_and_wraps_its_side_below_a_narrow_title() {
+    let pane = pane();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let badge = Control {
+            binder: binder.clone(),
+            name: "badge".into(),
+            width: 300.,
+            height: 20.,
+        };
+        let head = PageHead::page("모양", "테마와 글자 크기").badge(badge);
+        div()
+            .w(px(320.))
+            .child(page_head(binder, &pane, head))
+            .into_any_element()
+    });
+    let title = text(&texts, "모양").bounds();
+    let description = text(&texts, "테마와 글자 크기").bounds();
+    assert_eq!(
+        description.origin.y,
+        title.origin.y + title.size.height + px(metric("set-head-desc-gap"))
+    );
+    let badge = bounds(&tree, "badge");
+    assert_eq!(
+        badge.origin.y,
+        description.origin.y + description.size.height + px(metric("space-4"))
+    );
+    assert!(
+        tree.iter()
+            .all(|element| element.name != "core.settings-tab.plugins.about")
+    );
 }

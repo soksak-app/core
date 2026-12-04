@@ -77,6 +77,21 @@ pub struct SettingsPane {
     /// The small text and the caption text at the size setting (text-small-at-base, text-caption-at-base).
     pub text_small: Pixels,
     pub text_caption: Pixels,
+    /// The head of a page: the space above it and at its sides, the space under it, the gap of the description under the title and the
+    /// gap of its side (space-4, set-pad-x, set-head-pad-b, set-head-desc-gap, space-4).
+    pub pane_top: Pixels,
+    pub pane_x: Pixels,
+    pub head_pad_b: Pixels,
+    pub head_desc_gap: Pixels,
+    pub head_side_gap: Pixels,
+    /// The back link of a plugin page: the space above and below it, the gap of its icon and the space under it (set-back-pad-y,
+    /// set-back-gap, set-back-space).
+    pub back_pad_y: Pixels,
+    pub back_gap: Pixels,
+    pub back_space: Pixels,
+    /// The title size and the extra small text size at the size setting (set-head-title, set-text-xs).
+    pub head_title: Pixels,
+    pub text_xs: Pixels,
     /// The colors of the theme in the color scheme.
     pub fg: Hsla,
     pub fg2: Hsla,
@@ -116,6 +131,16 @@ impl SettingsPane {
             text: text("set-text")?,
             text_sm: text("set-text-sm")?,
             text_help: text("set-text-help")?,
+            pane_top: metric("space-4")?,
+            pane_x: metric("set-pad-x")?,
+            head_pad_b: metric("set-head-pad-b")?,
+            head_desc_gap: metric("set-head-desc-gap")?,
+            head_side_gap: metric("space-4")?,
+            back_pad_y: metric("set-back-pad-y")?,
+            back_gap: metric("set-back-gap")?,
+            back_space: metric("set-back-space")?,
+            head_title: text("set-head-title")?,
+            text_xs: text("set-text-xs")?,
             menu_w: metric("set-menu-w")?,
             menu_gap: metric("set-menu-gap")?,
             menu_pad_y: metric("set-menu-pad-y")?,
@@ -726,4 +751,195 @@ pub fn menu(
         }
     }
     column
+}
+
+/// BackLink is the back link of a plugin page: its label, the asset path of its icon and the handler of its press.
+pub struct BackLink {
+    pub label: SharedString,
+    pub icon: SharedString,
+    pub press: Press,
+}
+
+/// PageHead is the head of a page: the title and the description of a core page, or the back link, the name and the description lines
+/// of a plugin page, and at its side the badge of the head, the scope control and the folder caption of the project scope
+/// ([page head](../../../docs/spec/settings.md#page-head)).
+pub struct PageHead {
+    title: SharedString,
+    description: Vec<SharedString>,
+    back: Option<BackLink>,
+    badge: Option<AnyElement>,
+    scope: Option<AnyElement>,
+    folder: Option<SharedString>,
+}
+
+impl PageHead {
+    /// page returns the head of a core page with its title and its description, empty when the page has none.
+    pub fn page(title: impl Into<SharedString>, description: impl Into<SharedString>) -> Self {
+        let description: SharedString = description.into();
+        Self {
+            title: title.into(),
+            description: if description.is_empty() {
+                Vec::new()
+            } else {
+                vec![description]
+            },
+            back: None,
+            badge: None,
+            scope: None,
+            folder: None,
+        }
+    }
+
+    /// plugin returns the head of a plugin page: its back link, the name of the plugin and its description lines, each the element
+    /// core.settings-tab.plugins.about.
+    pub fn plugin(back: BackLink, name: impl Into<SharedString>, about: Vec<SharedString>) -> Self {
+        Self {
+            title: name.into(),
+            description: about,
+            back: Some(back),
+            badge: None,
+            scope: None,
+            folder: None,
+        }
+    }
+
+    /// badge puts the badge of the head at its side.
+    pub fn badge(mut self, badge: impl IntoElement) -> Self {
+        self.badge = Some(badge.into_any_element());
+        self
+    }
+
+    /// scope puts the scope control, the Segmented of the scopes, at its side.
+    pub fn scope(mut self, scope: impl IntoElement) -> Self {
+        self.scope = Some(scope.into_any_element());
+        self
+    }
+
+    /// folder puts the folder caption of the project scope at its side, under the scope control.
+    pub fn folder(mut self, folder: impl Into<SharedString>) -> Self {
+        self.folder = Some(folder.into());
+        self
+    }
+}
+
+/// back_link draws the back link of a plugin page, the design's .vs-link.bl-back: a button core.settings-tab.back with the icon and the
+/// label in the rail color at set-text-sm, set-back-gap apart, set-back-pad-y above and below and set-back-space under it, without a
+/// border or a fill; its label is underlined while the pointer is over it ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn back_link(binder: &Rc<Binder>, pane: &SettingsPane, back: BackLink) -> impl IntoElement {
+    let press = back.press.clone();
+    let button = Button::new("core.settings-tab.back")
+        .accessibility_label(back.label.clone())
+        .on_click(move |_, window, cx| press(window, cx))
+        .group("core.settings-tab.back")
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(pane.back_gap)
+        .py(pane.back_pad_y)
+        .mb(pane.back_space)
+        .text_size(pane.text_sm)
+        .text_color(pane.rail)
+        .child(
+            svg()
+                .path(back.icon)
+                .size(pane.menu_icon)
+                .flex_shrink_0()
+                .text_color(pane.rail),
+        )
+        .child(
+            div()
+                .whitespace_nowrap()
+                .group_hover("core.settings-tab.back", |style| style.underline())
+                .child(back.label.clone())
+                .test_text(back.label),
+        );
+    div().flex().flex_row().child(
+        Named::new(binder, "core.settings-tab.back", button)
+            .role("button")
+            .press(Some(back.press)),
+    )
+}
+
+/// page_head draws the head of a page, the .set-head of the design: the title block and the side, set-head-side-gap apart, the side
+/// beside the title with its top at the top of the title and below it when the width is short; the head is padded by space-4 above,
+/// set-pad-x at each side and set-head-pad-b below, and ends with the rule line. The title is set-head-title at weight 650 in the text
+/// color and each description line set-text-sm in fg2, the first set-head-desc-gap under the title. The side stacks the badge, the
+/// scope control and the folder caption, the element core.settings-tab.folder at set-text-xs in the muted color
+/// ([page head](../../../docs/spec/settings.md#page-head)).
+pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> impl IntoElement {
+    let plugin = head.back.is_some();
+    let lines = head
+        .description
+        .into_iter()
+        .enumerate()
+        .map(|(index, line)| {
+            let text = div()
+                .when(index == 0, |text| text.mt(pane.head_desc_gap))
+                .text_size(pane.text_sm)
+                .text_color(pane.fg2)
+                .child(line.clone())
+                .test_text(line);
+            if plugin {
+                Named::new(binder, "core.settings-tab.plugins.about", text).into_any_element()
+            } else {
+                text.into_any_element()
+            }
+        });
+    let title = div()
+        .flex()
+        .flex_col()
+        .flex_shrink_0()
+        .when_some(head.back, |column, back| {
+            column.child(back_link(binder, pane, back))
+        })
+        .child(
+            div()
+                .text_size(pane.head_title)
+                .font_weight(FontWeight(650.))
+                .text_color(pane.fg)
+                .child(head.title.clone())
+                .test_text(head.title),
+        )
+        .children(lines);
+    let side = div()
+        .flex()
+        .flex_col()
+        .flex_shrink(1.)
+        .min_w(px(0.))
+        .children(
+            head.badge
+                .map(|badge| div().flex().flex_row().w_full().child(badge)),
+        )
+        .children(
+            head.scope
+                .map(|scope| div().flex().flex_row().w_full().child(scope)),
+        )
+        .children(head.folder.map(|folder| {
+            Named::new(
+                binder,
+                "core.settings-tab.folder",
+                div()
+                    .text_size(pane.text_xs)
+                    .text_color(pane.muted)
+                    .child(folder.clone())
+                    .test_text(folder),
+            )
+        }));
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .w_full()
+        .flex_shrink_0()
+        .justify_between()
+        .items_start()
+        .gap(pane.head_side_gap)
+        .pt(pane.pane_top)
+        .px(pane.pane_x)
+        .pb(pane.head_pad_b)
+        .border_b(pane.border)
+        .border_color(pane.rule)
+        .line_height(relative(pane.line_height))
+        .child(title)
+        .child(side)
 }
