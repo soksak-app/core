@@ -1,6 +1,7 @@
 package host_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -21,5 +22,15 @@ func TestMain(m *testing.M) {
 		os.Exit(runProcessSidecar())
 	}
 	testplatform.InstallMainThread()
+	// The child that starts the host runs the main loop of the system on the main thread and its tests on other threads, as a host
+	// runs its start (event_native_activity_test.go).
+	if os.Getenv(activityObserversChild) != "" {
+		code, err := testplatform.RunHostStart(m.Run)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		os.Exit(code)
+	}
 	os.Exit(m.Run())
 }

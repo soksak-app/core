@@ -45,6 +45,16 @@ pub mod process_exit;
 #[path = "linux/process_exit.rs"]
 pub mod process_exit;
 
+/// The start of a host while the main thread runs the main loop of the system, and the activity sources that it registers
+/// (tests/event_native_activity_test.rs). Windows takes it from its unsupported module.
+#[cfg(target_os = "macos")]
+#[path = "darwin/host_start.rs"]
+pub mod host_start;
+
+#[cfg(target_os = "linux")]
+#[path = "linux/host_start.rs"]
+pub mod host_start;
+
 /// The scenarios of the stall watch test on macOS (tests/stall_watch_test.rs).
 #[cfg(target_os = "macos")]
 #[path = "darwin/stall_watch.rs"]

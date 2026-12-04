@@ -55,3 +55,14 @@ pub mod process_exit {
         panic!("process exit wait is not implemented on windows")
     }
 }
+
+/// The start of a host while the main thread runs the main loop of the system.
+pub mod host_start {
+    /// The sources of the activity observers, which Windows does not register.
+    pub const ACTIVITY_SOURCES: &[&str] = &[];
+
+    /// Fails the test: the start of a host is not implemented on Windows.
+    pub fn run(_start: fn() -> Result<(), String>) -> Result<(), String> {
+        Err("the start of a host is not implemented on windows".into())
+    }
+}

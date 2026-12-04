@@ -1,5 +1,7 @@
 // The registration of the activity observers at the start of a host (docs/spec/logging.md#policy). The observers belong to the
-// process and are installed once, so the test runs the start in a child process of its own.
+// process and are installed once, so the test runs the start in a child process of its own. The native library of Linux installs
+// them on the thread that runs the default GLib main context, so the child runs the main loop of the system on its main thread as
+// a host runs it, and the start runs on another thread (main_test.go).
 package host_test
 
 import (
@@ -9,6 +11,7 @@ import (
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // activityObserversChild marks the child process that starts the event log of a host: the activity observers belong to the
@@ -17,7 +20,8 @@ const activityObserversChild = "SOKSAK_ACTIVITY_OBSERVERS_CHILD"
 
 // contract: log.native.activity-observers-register-under-the-policy
 // The start of a host installs the activity observers after it applied the policy file, so a policy that stores the class
-// lifecycle at the level info stores the registration of each activity observer (docs/spec/logging.md#policy).
+// lifecycle at the level info stores the registration of each activity observer that the platform declares
+// (docs/spec/logging.md#policy).
 func TestTheActivityObserversRegisterUnderThePolicyOfTheHostStart(t *testing.T) {
 	if os.Getenv(activityObserversChild) == "" {
 		command := exec.Command(os.Args[0], "-test.run", "^TestTheActivityObserversRegisterUnderThePolicyOfTheHostStart$", "-test.count=1")
@@ -52,7 +56,7 @@ func TestTheActivityObserversRegisterUnderThePolicyOfTheHostStart(t *testing.T) 
 			registered[source] = true
 		}
 	}
-	for _, source := range []string{"activity.window", "activity.occlusion"} {
+	for _, source := range testplatform.ActivitySources {
 		if !registered[source] {
 			t.Errorf("the log holds no native.observe.registered of %s under a policy that stores it; registered %v", source, registered)
 		}
