@@ -221,8 +221,9 @@ static void foreignCursorCases(void) {
     void *observation = nativeWindowObserveCursor((uintptr_t)page->window, 9);
     check(observation != NULL, "the cursor of a window in a foreign top-level window is observed", NULL);
     // The virtual key window gives its focus change to the widget that the GdkWindow of the window names, and wry names none for
-    // its container, so the check names the GtkWindow first; the cursor observation reads no such name.
-    foreignContainerEnd(page->window);
+    // its container, so the check names the GtkWindow first; the cursor observation reads no such name. foreignContainerEnd names
+    // it too, but it also destroys the window, so the check names it here.
+    gdk_window_set_user_data(gtk_widget_get_window(GTK_WIDGET(page->window)), page->window);
     if (!sp_input_virtual_enter(page->window)) {
         fprintf(stderr, "FAIL: the window in a foreign top-level window does not become the virtual key window\n");
         exit(1);
@@ -245,9 +246,8 @@ static void foreignCursorCases(void) {
     main_sp_input_virtual_end_cursor_observation(observation);
     sp_input_virtual_end("the check ends the virtual key window");
     g_object_unref(crosshair);
-    inputPageClose(page);
-    // The X server receives the requests of the destruction of the container before the top-level window that holds it ends.
-    XSync(GDK_DISPLAY_XDISPLAY(gdk_display_get_default()), False);
+    foreignContainerEnd(page->window);
+    inputPageForget(page);
     XDestroyWindow(framework, top);
     XCloseDisplay(framework);
 }
