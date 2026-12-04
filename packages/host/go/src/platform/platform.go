@@ -661,6 +661,9 @@ type Platform interface {
 	// CloseDocument removes the document web view. changed is not called afterward.
 	CloseDocument(document unsafe.Pointer)
 
+	// ImageTokenKind is the token kind of the images that the platform presents, or an empty string for a platform without image
+	// regions (docs/spec/sidecars.md#image-envelope).
+	ImageTokenKind() string
 	// ReceiveService reads the next bytes of the persistent connection conn into buffer, with the transfer image that came with
 	// them. A transport that carries no transfer image reads the bytes alone (docs/spec/native-surfaces.md#image-frames-on-linux).
 	ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error)

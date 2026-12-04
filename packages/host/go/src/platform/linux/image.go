@@ -49,6 +49,9 @@ func init() {
 	bind("main_sp_region_close", &mainSpRegionClose)
 }
 
+// ImageTokenKind is the token kind of the images of Linux: a sealed memfd whose descriptor comes with the line of the envelope.
+func (implementation) ImageTokenKind() string { return "memfd" }
+
 // images are the event receiver handles of each open region. They are read and changed only in main-thread steps.
 var images = map[unsafe.Pointer]handles.Handle{}
 

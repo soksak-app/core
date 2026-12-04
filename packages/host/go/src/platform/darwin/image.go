@@ -17,6 +17,9 @@ import (
 var images = map[unsafe.Pointer]handles.Handle{}
 var leases = map[unsafe.Pointer]handles.Handle{}
 
+// ImageTokenKind is the token kind of the images of macOS: the global identifier of an IOSurface with its nonce.
+func (implementation) ImageTokenKind() string { return "iosurface-global" }
+
 func goHost_image_released(context uintptr, generation, raster uint64, sequence int32) {
 	released := handles.Handle(uintptr(context)).Value().(func(uint64, uint64, int))
 	released(uint64(generation), uint64(raster), int(sequence))

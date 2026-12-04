@@ -783,6 +783,10 @@ func (implementation) WantImageFrame(unsafe.Pointer) error {
 	return unsupported("image frame request")
 }
 
+// ImageTokenKind is empty: Windows has no image regions, so a frame names a region that does not exist and is answered
+// notAttached (docs/spec/sidecars.md#image-envelope).
+func (implementation) ImageTokenKind() string { return "" }
+
 // ReceiveService reads the bytes of the connection alone, because Windows presents no image that a line could carry.
 func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error) {
 	read, err := conn.Read(buffer)

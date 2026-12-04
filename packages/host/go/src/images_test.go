@@ -1667,7 +1667,7 @@ func TestAFrameLineBringsItsTransferImage(t *testing.T) {
 // kind than the kind of the platform is answered unsupported (docs/spec/native-surfaces.md#image-frames-on-linux).
 func TestAMemfdFramePresentsTheTransferImageOfItsLine(t *testing.T) {
 	saved := imageTokenKind
-	imageTokenKind = "memfd"
+	imageTokenKind = func() string { return "memfd" }
 	t.Cleanup(func() { imageTokenKind = saved })
 	images := NewImages()
 	key := ImageKey{Surface: "tab-1", Name: "view"}
