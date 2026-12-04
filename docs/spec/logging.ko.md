@@ -27,7 +27,7 @@ event는 한 줄의 JSON 객체 하나다.
 | field | 뜻 |
 | --- | --- |
 | `ts_us` | 발생 시점의 epoch 기준 마이크로초 wall clock. 층 사이의 순서를 가린다. 모든 줄이 가진다. |
-| `mono_ns` | 발생 시점의 시스템 전체 monotonic 시계(나노초). macOS는 `clock_gettime_nsec_np(CLOCK_UPTIME_RAW)`이며 `mach_absolute_time`을 나노초로 바꾼 값과 같고 Linux는 `CLOCK_MONOTONIC`이다. 한 부팅 안의 프로세스 사이에서 비교할 수 있고, 되감기지 않으며, 기계가 잠든 동안에는 늘지 않는다. 모든 줄이 가지며 감사는 이 field가 없는 줄을 거부한다. page는 host의 시계에서 이 값을 유도한다([writer](#writer)). |
+| `mono_ns` | 발생 시점의 시스템 전체 monotonic 시계(나노초). macOS는 `clock_gettime_nsec_np(CLOCK_UPTIME_RAW)`이며 `mach_absolute_time`을 나노초로 바꾼 값과 같고 Linux는 `CLOCK_MONOTONIC`이며, Windows는 `QueryUnbiasedInterruptTimePrecise`를 나노초로 바꾼 값이다. 그 단위는 100ns이고 기계가 잠든 동안 멈춘다. 한 부팅 안의 프로세스 사이에서 비교할 수 있고, 되감기지 않으며, 기계가 잠든 동안에는 늘지 않는다. 모든 줄이 가지며 감사는 이 field가 없는 줄을 거부한다. page는 host의 시계에서 이 값을 유도한다([writer](#writer)). |
 | `seq` | 프로세스의 writer가 직렬화할 때 붙이는 정수. 한 프로세스의 저장된 event는 연속된 `seq`를 가지며, 틈은 빠진 `seq`의 범위를 이름으로 밝히며 그 범위 다음에 자신이 저장되는 `log.dropped` event가 설명한다. |
 | `level` | `error`, `warn`, `info`, `debug`, `trace`. level은 뜻으로 정의한다: `error`는 실패, `warn`은 손실이나 성능 저하, `info`는 결정이나 객체 수명의 변화, `debug`와 `trace`는 경계 넘기나 입력이다. `error`, `warn`, `info`는 main 파일에, `debug`와 `trace`는 debug 파일에 저장한다([파일](#파일)). |
 | `class` | event의 class([class와 정책](#class와-정책)): `lifecycle`, `input`, `call`, `io`, `frame`. catalog가 그 event 이름에 선언한 class다. class를 고르는 생산자(native 라이브러리)는 catalog의 class를 주고, host의 writer는 class가 다른 record를 거부한다. 이름을 catalog가 선언하지 않은 event에는 `class`가 없다. 다만 계층 `plugin`의 event는 class `lifecycle`을 받는다(`undeclared`). |

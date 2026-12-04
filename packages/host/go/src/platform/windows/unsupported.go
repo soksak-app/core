@@ -253,10 +253,6 @@ func (implementation) SetNativeEventPolicy([5]int8) error {
 	return unsupported("native event policy")
 }
 
-func (implementation) MonotonicNanos() (uint64, error) {
-	return 0, unsupported("monotonic clock")
-}
-
 func (implementation) SetEventBoot(string) error {
 	return unsupported("event boot identifier")
 }
