@@ -1,0 +1,78 @@
+// The parts of a document region on Linux that its files share (document_region.c, document_scheme.c, document_blur.c). The
+// functions of document_view.h are the interface of the regions; this header holds their record and the functions between the
+// files. Every function runs on the thread that runs the default GLib main context.
+#pragma once
+
+#include <gtk/gtk.h>
+#include <json-glib/json-glib.h>
+#include <stdbool.h>
+#include <webkit2/webkit2.h>
+
+#include "document_view.h"
+
+// The scheme of the plugin files (docs/spec/native-host.md#application-addresses).
+#define sp_document_scheme "soksak"
+
+// The script world of the scripts of the host in a document.
+extern const char *const sp_document_world;
+
+// The record of a region, which its web view holds until it is finalized.
+typedef struct {
+    WebKitWebView *view;
+    WebKitUserContentManager *manager;
+    GtkWidget *surface;
+    GtkWidget *plane;
+    sp_document_changed changed;
+    void *context;
+    // The id and the installed folder of the plugin whose surface owns the region, or NULL for none.
+    char *plugin;
+    char *folder;
+    bool closed;
+    // The insets of the last placement and whether the page shows the region.
+    bool placed, wanted;
+    double left, top, right, bottom;
+    // The text scale, applied as the zoom of the page.
+    double zoom;
+    // Whether a dialog blurs the document.
+    bool blurred;
+    // The idle source of the report of the state that waits, or 0.
+    guint report;
+    // A navigation that the host requested and that has not ended: it counts as loading, and its start is not counted again.
+    bool requested, requestCounted;
+    long navigations;
+    // The error of the last failed load, or NULL.
+    char *failure;
+    // The address of the last committed main frame document, or NULL before the first commit.
+    char *committed;
+    // The address of the link under the pointer, or NULL.
+    char *link;
+    double scrollX, scrollY;
+    // The handlers of the size of the plane.
+    gulong planeWidth, planeHeight;
+} sp_document_region;
+
+// The record of the open region handle, or NULL with an error record that names the operation for a handle of no open region.
+sp_document_region *sp_document_region_of(void *handle, const char *operation);
+
+// The record of the region of a web view that the scheme serves, or NULL for a web view of no open region.
+sp_document_region *sp_document_region_of_view(WebKitWebView *view);
+
+// Releases the record of a region when its web view is finalized.
+void sp_document_region_free(gpointer data);
+
+// Reports the state of the region in the next turn of the main context, once for the changes of a turn.
+void sp_document_report(sp_document_region *region);
+
+// Whether a region opens the address: an http, https, file or soksak address, or about:blank.
+bool sp_document_web_address(const char *address);
+
+// The compact JSON text of the root of builder, which the caller releases with g_free.
+char *sp_document_json_text(JsonBuilder *builder);
+
+// Registers the soksak scheme of the plugin files on the web context of a store (document_scheme.c).
+void sp_document_scheme_register(WebKitWebContext *context);
+
+// Connects the drawing of the blur of a dialog to the web view of a new region, and draws the blur again after a change of the
+// zoom (document_blur.c).
+void sp_document_blur_install(sp_document_region *region);
+void sp_document_blur_apply(sp_document_region *region);

@@ -41,3 +41,61 @@ bool sp_view_page_insert(const char *html, const char *map, char **output, char 
 // Inserts the view import map of the application (sp_view_import_map_set) into the view page html, as sp_view_page_insert does with
 // that map. Called on the thread of the default GLib main context by the scheme of the views.
 bool sp_view_page_serve(const char *html, char **output, char **error);
+
+// The document web views of the surfaces (docs/spec/native-surfaces.md#document-regions), as the functions of the same names of
+// the macOS document_view.h. A document handle is the WebKitWebView of the document. Call every function on the thread that runs
+// the default GLib main context.
+
+// Called when the document state changes. state is the JSON object
+//   {url, title, loading, progress, canGoBack, canGoForward, error, scroll: {x, y}, history, link, navigations}
+// and is released when the call returns.
+typedef void (*sp_document_changed)(void *context, const char *state);
+
+// Creates a document region, hidden, in the native plane of the surface host surface (webview_geometry.h). directory is the
+// absolute path of the folder in which the website data manager of the region keeps its site data; the folder is created when it
+// is missing, and the documents of one directory share one web context and its data manager. folder and plugin name the installed
+// folder and the id of the plugin whose surface owns the region: soksak://<plugin>/<path> serves <path> from that folder, and a
+// NULL folder serves nothing. channel is NULL for a document region; a view (a channel that is not NULL) is not created on Linux
+// and fails with its cause. label is the display label of the WebContent process, which WebKitGTK gives no public interface to
+// set (docs/spec/hosts.md#linux-state). Returns NULL and keeps the cause for sp_document_last_error when the region is not created.
+void *sp_document_create(void *surface, const char *directory, const char *folder, const char *plugin, const char *label,
+    const char *channel, bool sharesProcess, sp_document_changed changed, void *context);
+
+// The cause of the last creation that returned NULL, which names the failed step, or "" when the last creation did not fail.
+const char *sp_document_last_error(void);
+
+// Makes the next creation fail with cause, as a failed creation of the native layer does. Only the owning tests call it.
+void sp_document_fail_creation_for_test(const char *cause);
+
+// Opens an http, https, file or soksak address. Refuses another address and returns false.
+bool sp_document_load(void *document, const char *url);
+
+// action: 0 back, 1 forward, 2 reload, 3 stop, 4 the session history entry offset entries away from the current entry. offset is
+// used only with 4. Returns whether the action ran: false when there is no entry to go to, offset is 0 or the action is unknown.
+bool sp_document_go(void *document, int action, int offset);
+
+// Sets the region by the CSS pixel insets (left, top, right, bottom) of the native plane of its surface and whether it is shown.
+// The insets apply again when the size of the plane changes.
+void sp_document_place(void *document, double left, double top, double right, double bottom, bool visible);
+
+// Sets the zoom of the page to the text scale zoom (docs/spec/text-size.md). Returns false and changes nothing when zoom is not a
+// finite positive number.
+bool sp_document_zoom(void *document, double zoom);
+
+// Blurs the document while a dialog is open, with the radius of the blur of the surface documents.
+void sp_document_background(void *document, bool enabled);
+
+// Sets the appearance that the document uses. GTK 3 has one theme for the windows of a process, so the call sets the preference
+// of the dark theme of the GtkSettings of the screen of the document, from which WebKitGTK derives prefers-color-scheme.
+void sp_document_appearance(void *document, bool dark);
+
+// Removes and releases the web view. changed is not called afterward.
+void sp_document_close(void *document);
+
+// Called when the data store of a directory has ended. error is NULL, or the reason that the store did not end; it is released
+// when the call returns.
+typedef void (*sp_document_store_closed)(void *context, const char *error);
+
+// Ends the web context and the website data manager of directory: closed is called with NULL when the context is released, or
+// with the reason that it is not: a directory without a store, as given, or an open document of the directory.
+void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context);

@@ -45,10 +45,6 @@ void documentBoxes(void *document, const char *selector, const char *properties,
     unsupported("documentBoxes");
 }
 void documentCapture(void *document, const char *options, const char *path, uintptr_t context) { unsupported("documentCapture"); }
-void *documentCreate(void *surface, const char *store, const char *package, const char *plugin, const char *label,
-    const char *channel, bool sharesProcess, uintptr_t context) {
-    unsupported("documentCreate");
-}
 void documentQuery(void *document, uintptr_t context) { unsupported("documentQuery"); }
 void documentSetEvent(void *document, uintptr_t context) { unsupported("documentSetEvent"); }
 void documentSetMessage(void *document, uintptr_t context) { unsupported("documentSetMessage"); }
@@ -56,22 +52,11 @@ void documentSetStream(void *document, uintptr_t context) { unsupported("documen
 void documentSetViewEnded(void *document, uintptr_t context) { unsupported("documentSetViewEnded"); }
 void documentSetViewMessage(void *document, uintptr_t context) { unsupported("documentSetViewMessage"); }
 void documentSetViewResponsiveness(void *document, uintptr_t context) { unsupported("documentSetViewResponsiveness"); }
-void main_sp_document_appearance(void *document, bool dark) { unsupported("main_sp_document_appearance"); }
-void main_sp_document_background(void *document, bool enabled) { unsupported("main_sp_document_background"); }
-void main_sp_document_close(void *document) { unsupported("main_sp_document_close"); }
-void main_sp_document_fail_creation_for_test(const char *cause) { unsupported("main_sp_document_fail_creation_for_test"); }
-bool main_sp_document_go(void *document, int action, int offset) { unsupported("main_sp_document_go"); }
 char *main_sp_document_interaction_state(void *document) { unsupported("main_sp_document_interaction_state"); }
-const char *main_sp_document_last_error(void) { unsupported("main_sp_document_last_error"); }
-bool main_sp_document_load(void *document, const char *url) { unsupported("main_sp_document_load"); }
-void main_sp_document_place(void *document, double left, double top, double right, double bottom, bool visible) {
-    unsupported("main_sp_document_place");
-}
 bool main_sp_document_post(void *document, const char *json) { unsupported("main_sp_document_post"); }
 const char *main_sp_document_restore(void *document, const char *state) { unsupported("main_sp_document_restore"); }
 bool main_sp_document_stream_ack(void *document, unsigned long long seq) { unsupported("main_sp_document_stream_ack"); }
 bool main_sp_document_stream_on(void *document, const char *stream, bool on) { unsupported("main_sp_document_stream_on"); }
-bool main_sp_document_zoom(void *document, double zoom) { unsupported("main_sp_document_zoom"); }
 
 // host_api_document_draw_covered.h
 bool main_sp_document_draw_covered(uintptr_t window, bool draw) { unsupported("main_sp_document_draw_covered"); }
