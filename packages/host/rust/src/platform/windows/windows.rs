@@ -34,6 +34,8 @@ mod application_appearance;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
+#[path = "connection_activity.rs"]
+mod connection_activity;
 #[path = "diagnostic_reports.rs"]
 mod diagnostic_reports;
 #[path = "dock.rs"]
@@ -351,7 +353,7 @@ impl Platform for Windows {
         unsupported::stall_schedule()
     }
     fn hold_connection_activity(&self, held: bool) -> Result<(), String> {
-        unsupported::hold_connection_activity(held)
+        connection_activity::hold_connection_activity(held)
     }
     fn collect_garbage(&self, view: &PlatformWebview) -> Result<(), String> {
         unsupported::collect_garbage(view)

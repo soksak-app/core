@@ -477,6 +477,7 @@
 - F1798-90-2-26: Windows에서 Go와 Rust host가 새 창을 application 앞 창의 monitor work area 가운데에 두고, main web view의 첫 load가 끝날 때까지 cloak한다.
 - F1798-90-2-4: Windows에서 Go와 Rust host가 각 창의 첫 show 전에 desktop window manager의 maximize·minimize transition을 끈다.
 - F1798-90-2-13: Go와 Rust host는 Windows에서 core root resolver와 view import map을 저장하므로 시작이 두 연산을 통과한다.
+- F1798-90-6-2-2: Windows에서 Go와 Rust 호스트가 endpoint connection이 열린 동안 process의 power throttling을 끈다.
 - F1798-90-6-2-1: Windows에서 Go와 Rust 호스트가 service process의 끝을 그 process handle로 기다리고, sidecar의 stop이 그 기다림을 끝낸다.
 - F1798-90-6-3: Windows에서 Go와 Rust 호스트의 process entry가 다른 account의 process를 포함한 모든 process의 parent와 시작 시각을 kernel의 process 목록에서 읽는다.
 - F1798-90-1-7: Go와 Rust host의 애플리케이션 인자가 Windows가 scheme의 program을 시작할 때 주는 deep link scheme 주소 하나를 받는다. Windows에서 GPUI adapter는 현재 사용자의 scheme을 등록하고 자기 시작의 주소를 host에 전달하며, 나중의 시작은 message-only window로 자기 주소를 실행 중인 process에 전달하고 끝난다.

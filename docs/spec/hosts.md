@@ -112,6 +112,7 @@ packages/host/go/                          packages/host/rust/
         ui_queue.go    the tasks of the UI thread       ui_queue.rs
         mouse_watch.go  mouse buttons and window input  mouse_watch.rs
         mouse_watch_windows.go  raw mouse input         mouse_watch_windows.rs
+        connection_activity.go  power throttling of the endpoint connections  connection_activity.rs
         endpoint.go    named pipe, process entries      endpoint.rs
         unsupported.go "not implemented" operations    unsupported.rs
       linux/                                     linux/
