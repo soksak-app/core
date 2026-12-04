@@ -297,7 +297,6 @@ static void pageFocusRequested(GtkWidget *view, gpointer data) {
     (void)data;
     if (keyboardMoves > 0 || dispatchesInput()) return;
     g_signal_stop_emission_by_name(view, "grab-focus");
-    // events: native.webview.page_focus_refused
     sp_event(SP_CLASS_INPUT, SP_EVENT_DEBUG, "native.webview.page_focus_refused", "{}");
 }
 

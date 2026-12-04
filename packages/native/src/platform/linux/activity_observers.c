@@ -12,6 +12,7 @@
 #include "input_virtual.h"
 #include "observe_glib.h"
 
+// Stores the event with the fields that the builder holds, and releases the builder.
 static void emit(uint8_t eventClass, const char *name, JsonBuilder *builder) {
     JsonNode *root = json_builder_get_root(builder);
     char *fields = json_to_string(root, FALSE);
@@ -19,18 +20,19 @@ static void emit(uint8_t eventClass, const char *name, JsonBuilder *builder) {
     sp_event(eventClass, SP_EVENT_INFO, name, fields);
     g_free(fields);
     json_node_unref(root);
-}
-
-static void emitEmpty(uint8_t eventClass, const char *name) {
-    JsonBuilder *builder = json_builder_new();
-    json_builder_begin_object(builder);
-    json_builder_end_object(builder);
-    emit(eventClass, name, builder);
     g_object_unref(builder);
 }
 
+// The fields of an event that has none.
+static JsonBuilder *emptyFields(void) {
+    JsonBuilder *builder = json_builder_new();
+    json_builder_begin_object(builder);
+    json_builder_end_object(builder);
+    return builder;
+}
+
 // The fields of a window event: the X window number and the type of the focus widget, the first responder of the facts.
-static void emitWindow(const char *name, GtkWindow *window) {
+static JsonBuilder *windowFields(GtkWindow *window) {
     GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(window));
     GtkWidget *focus = gtk_window_get_focus(window);
     JsonBuilder *builder = json_builder_new();
@@ -40,8 +42,7 @@ static void emitWindow(const char *name, GtkWindow *window) {
     json_builder_set_member_name(builder, "first_responder");
     json_builder_add_string_value(builder, focus ? G_OBJECT_TYPE_NAME(focus) : "");
     json_builder_end_object(builder);
-    emit(SP_CLASS_LIFECYCLE, name, builder);
-    g_object_unref(builder);
+    return builder;
 }
 
 // The active state of the application that the last judgment recorded, and the pending judgment.
@@ -87,7 +88,6 @@ static gboolean judgeActive(gpointer data) {
     json_builder_end_object(builder);
     // events: native.app.activated, native.app.deactivated
     emit(SP_CLASS_LIFECYCLE, active ? "native.app.activated" : "native.app.deactivated", builder);
-    g_object_unref(builder);
     return G_SOURCE_REMOVE;
 }
 
@@ -107,7 +107,7 @@ static gboolean focusChanged(GSignalInvocationHint *hint, guint count, const GVa
     GdkEventFocus *event = count >= 2 ? g_value_get_boxed(&values[1]) : NULL;
     if (!GTK_IS_WINDOW(widget) || !event) return TRUE;
     // events: native.window.key, native.window.resign_key
-    emitWindow(event->in ? "native.window.key" : "native.window.resign_key", GTK_WINDOW(widget));
+    emit(SP_CLASS_LIFECYCLE, event->in ? "native.window.key" : "native.window.resign_key", windowFields(GTK_WINDOW(widget)));
     scheduleJudge();
     return TRUE;
 }
@@ -128,23 +128,21 @@ static gboolean windowStateChanged(GSignalInvocationHint *hint, guint count, con
     GdkEventWindowState *event = count >= 2 ? g_value_get_boxed(&values[1]) : NULL;
     if (!GTK_IS_WINDOW(widget) || !event || !(event->changed_mask & GDK_WINDOW_STATE_ICONIFIED)) return TRUE;
     // events: native.window.miniaturized, native.window.deminiaturized
-    emitWindow(event->new_window_state & GDK_WINDOW_STATE_ICONIFIED ? "native.window.miniaturized" : "native.window.deminiaturized",
-        GTK_WINDOW(widget));
+    emit(SP_CLASS_LIFECYCLE, event->new_window_state & GDK_WINDOW_STATE_ICONIFIED ? "native.window.miniaturized" : "native.window.deminiaturized",
+        windowFields(GTK_WINDOW(widget)));
     return TRUE;
 }
 
 static void screenChanged(GdkScreen *screen, gpointer data) {
     (void)screen;
     (void)data;
-    // events: native.screen.changed
-    emitEmpty(SP_CLASS_LIFECYCLE, "native.screen.changed");
+    emit(SP_CLASS_LIFECYCLE, "native.screen.changed", emptyFields());
 }
 
 static void keysChanged(GdkKeymap *keymap, gpointer data) {
     (void)keymap;
     (void)data;
-    // events: native.input.source_changed
-    emitEmpty(SP_CLASS_INPUT, "native.input.source_changed");
+    emit(SP_CLASS_INPUT, "native.input.source_changed", emptyFields());
 }
 
 // Observes the changes of the screen and of the keymap of its display.

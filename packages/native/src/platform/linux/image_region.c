@@ -167,7 +167,6 @@ static void deliver(imageRegion *region, JsonObject *report, const char *cid) {
     json_object_set_string_member(record, "report", text);
     json_object_set_boolean_member(record, "dropped", dropped);
     char *fields = objectText(record);
-    // events: native.input.report
     sp_event_cids(SP_CLASS_INPUT, SP_EVENT_INFO, "native.input.report", cid ? cid : "", fields);
     g_free(fields);
     json_object_unref(record);
@@ -236,7 +235,6 @@ static void recordCallback(imageRegion *region, const char *call, JsonObject *ar
     json_object_set_object_member(fields, "after", inputState(region));
     char *text = objectText(fields);
     char *cid = currentCid(region);
-    // events: native.input.callback
     sp_event_cids(SP_CLASS_INPUT, SP_EVENT_INFO, "native.input.callback", cid ? cid : "", text);
     g_free(cid);
     g_free(text);
@@ -251,7 +249,6 @@ static void failInput(imageRegion *region, const char *reason, const char *where
     json_object_set_string_member(record, "where", where);
     json_object_set_string_member(record, "text", text);
     char *fields = objectText(record);
-    // events: native.record.error
     sp_event_cids(SP_CLASS_LIFECYCLE, SP_EVENT_ERROR, "native.record.error", cid ? cid : "", fields);
     g_free(fields);
     json_object_unref(record);

@@ -210,7 +210,6 @@ static gboolean judge(gpointer data) {
         char fields[96];
         snprintf(fields, sizeof fields, "{\"window\":%lu,\"visible\":%s}", windowNumber(observation->window),
             onScreen ? "true" : "false");
-        // events: native.window.occlusion
         sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, "native.window.occlusion", fields);
     }
     // A change may destroy a window, which ends its observation, so each change runs only while its observation exists.
