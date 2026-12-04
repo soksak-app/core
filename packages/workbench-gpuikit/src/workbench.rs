@@ -1,6 +1,7 @@
 //! The workbench of the gpuikit host ([gpuikit workbench](../../../docs/spec/hosts.md#gpuikit-workbench)).
 
 pub mod binder;
+pub mod components;
 pub mod components_binder;
 pub mod layout;
 pub mod registry;
