@@ -66,9 +66,10 @@ raw-window-handle = "0.6"
 
 # gpui-pre-windows is the Windows backend of GPUI at the version that gpui-kit pins, so the adapter receives the error of its start
 # instead of the panic of gpui_kit::platform::application. windows is the major version that wry 0.58 and webview2-com name
-# their types with.
+# their types with, and webview2-com is the WebView2 interface library of wry.
 [target.'cfg(windows)'.dependencies]
 gpui-pre-windows = { version = "=0.3.15", default-features = false }
+webview2-com = "0.39"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
@@ -81,6 +82,10 @@ raw-window-handle = "0.6"
 [dev-dependencies]
 tempfile = "3"
 soksak-host = { path = "../rust", features = ["test-seam"] }
+
+# The Windows window test reads the drawing of a window through PrintWindow.
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_Storage_Xps"] }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 objc2-app-kit = { version = "0.3", features = ["NSEvent"] }

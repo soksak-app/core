@@ -4,33 +4,12 @@
 use std::ffi::c_void;
 use std::path::PathBuf;
 
-use soksak_host::framework::{AppHandle, Color, PlatformWebview};
+use soksak_host::framework::AppHandle;
 use soksak_host::menu::Menu;
-use wry::WebView;
 
 /// Returns an error that names operation.
 fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on windows"))
-}
-
-pub fn main_webview(
-    _app: AppHandle,
-    _label: &str,
-    _background: Option<Color>,
-) -> Result<*mut WebView, String> {
-    missing("main webview")
-}
-
-pub fn add_child(_main: *mut WebView) -> Result<*mut WebView, String> {
-    missing("child webview")
-}
-
-pub fn platform_webview(_view: *mut WebView) -> Result<PlatformWebview, String> {
-    missing("platform webview")
-}
-
-pub fn set_webview_auto_resize(_view: *mut WebView, _auto_resize: bool) -> Result<(), String> {
-    missing("webview auto resize")
 }
 
 pub fn set_menu(_app: &AppHandle, _menus: Vec<Menu>) -> Result<(), String> {

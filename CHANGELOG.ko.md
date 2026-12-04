@@ -494,6 +494,7 @@
 - F1798-90-6-1: Windows에서 Go와 Rust host가 현재 사용자만 열 수 있는 named pipe `\\.\pipe\soksak-<application>-<pid>`에서 listen하고, client의 process와 process의 parent와 시작 시각을 읽는다. Go host는 pipe가 가진 것을 기다리지 않고 읽기도 한다.
 - F1798-90-2-31: Windows에서 main thread가 넣는 첫 UI task가 Rust host의 task window를 시작하므로, endpoint 시작이 첫 web view 전에 넣는 task가 실행된다.
 - F1798-90-3-1: Tauri application이 Linux처럼 Windows에서 스스로 활성화하지 않고 launch한다. 다른 application을 무시하는 활성화는 Windows를 이름하는 오류로 거부한다.
+- F1798-90-1-3: Windows에서 GPUI adapter는 web view를 GPUI 창의 WebView2 child로 만들고, 이 child는 GPUI 그림 위에 놓인다. 각 web view는 host의 scheme을 갖고, child web view는 main web view의 environment를 가지며, native handle은 core, controller, controller의 container window이고, 창 크기를 따르는 web view는 매 resize 뒤 client 영역 위에 놓인다.
 - F1798-90-1-2: Windows에서 GPUI adapter의 창 연산이 GPUI 창의 HWND에 logical pixel로 동작하고, 창의 subclass가 그 resize, move, activation, close를 창의 listener에 전달한다.
 - F1798-90-1-1: GPUI framework adapter가 Windows platform module을 갖는다. GPUI를 그 Windows backend로 시작하고 시작 오류를 돌려주며, GPUI의 message loop가 WebView2를 돌리므로 toolkit loop가 필요 없다. 다른 연산은 `<operation> is not implemented on windows`로 답하고, deep link는 F1798-90-1-7이다.
 - F1798-92: `scripts/check-unsupported-items.mjs`가 platform이 미구현으로 답하는데 그것을 만드는 열린 checklist 항목이 없는 연산과, system을 이름하지 않는 공용 코드의 답을 나열한다. Windows 연산은 F1798-90의 항목으로 등재했고, Windows 답은 Windows를 이름하며, 새 창 녹화와 input reference는 Windows platform이 직접 답하므로 공용 코드가 대신 답하지 않는다.
