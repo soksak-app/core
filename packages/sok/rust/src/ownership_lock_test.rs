@@ -4,26 +4,25 @@
 use super::*;
 
 // The lock file that another process holds is read to name its owner. A read that fails names the file and the reason text of
-// the system error, without the operation and the error number, as the Go command line words it: the open of a path under a regular
-// file fails, as does the read of a directory, each with the error that the system gives for that read.
+// the system error, without the operation and the error number, as the Go command line words it: the read of a path under a regular
+// file and the read of a directory each fail with the error that the system gives for that read. A file that is gone reports no
+// contents, and so does a path under a regular file on a system that answers that it does not exist.
 #[test]
 fn a_failed_read_of_a_held_lock_names_the_file_and_the_reason() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("file");
     std::fs::write(&file, b"").unwrap();
-    let under_file = file.join("process.lock");
-    let error = fs::read(&under_file).expect_err("a path under a file is no file");
-    assert_eq!(
-        held_lock_contents(&under_file),
-        Err(crate::files::file_error(under_file.display(), &error))
-    );
     let directory = folder.path().join("process.lock");
     std::fs::create_dir(&directory).unwrap();
-    let error = fs::read(&directory).expect_err("a directory is no file");
-    assert_eq!(
-        held_lock_contents(&directory),
-        Err(crate::files::file_error(directory.display(), &error))
-    );
+    for path in [file.join("process.lock"), directory] {
+        let error = fs::read(&path).expect_err("the path is no readable file");
+        let want = if error.kind() == std::io::ErrorKind::NotFound {
+            Ok(None)
+        } else {
+            Err(crate::files::file_error(path.display(), &error))
+        };
+        assert_eq!(held_lock_contents(&path), want, "{}", path.display());
+    }
     assert_eq!(held_lock_contents(&folder.path().join("gone")), Ok(None));
 }
 
