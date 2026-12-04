@@ -235,10 +235,6 @@ func (implementation) MenuItems() (string, error) {
 	return "", unsupported("application menu")
 }
 
-func (implementation) PreferredLanguage() (string, error) {
-	return "", unsupported("preferred language")
-}
-
 func (implementation) OSVersion() (string, error) {
 	return "", unsupported("operating system version")
 }

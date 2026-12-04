@@ -721,6 +721,7 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `platform.windows.events.native-ring-is-empty` | Windows에서 native ring의 pull은 0 byte를 돌려주고 빈 buffer를 거부하며, 각 channel의 손실은 0 event, 0 byte이고, 1~64자의 영문자·숫자·`-`·`_`로 된 boot 식별자만 받고, 각 level이 -1~4인 policy만 받는다. | all on windows: platform interface의 Windows module을 다루며, 다른 system은 그 operation을 자기 module에서 다른 system interface로 구현한다 |
 | `platform.windows.webview.main-web-view-takes-its-window` | Windows에서 창의 main web view는 host가 그 창에 처음 등록하는 web view다. 그것의 두 번째 등록은 아무것도 바꾸지 않고, web view가 없거나 다른 web view를 가진 창은 main web view가 없으며, 다른 창의 web view는 거부된다. | all |
 | `platform.windows.webview.main-window-follows-the-appearance` | Windows에서 main 창의 구성은 창의 caption을 appearance의 dark나 light 색으로 그리고, 사라진 창에는 HRESULT와 함께 실패한다. | wailsv3, mygo only: Rust host는 Windows에서 아직 구현되지 않은 `set_main_appearance`로 appearance를 정한다 |
+| `platform.windows.preferred-language.main-tag` | Windows에서 선호 언어는 `GetUserPreferredUILanguages`가 이름하는 사용자의 첫 선호 UI 언어의 primary subtag를 소문자로 쓴 것(`ko-KR`의 `ko`)이고, 언어가 없는 목록은 오류다. | all |
 | `log.application.start-replaces-standard-error` | 애플리케이션 로그를 시작하면 실행의 첫 줄을 쓰고 그 파일을 프로세스와 그 프로세스가 시작하는 자식의 표준 오류로 만든다. | all |
 | `logging.clone-events` | clone은 `host.clone.start` event, 출력 줄마다 `host.clone.line` event, 상태와 target을 적은 `host.clone.end` event를 기록하며, 어떤 event도 주소를 저장하지 않는다. | all |
 | `logging.clone-events-default-policy` | diagnostic build의 기본 정책은 clone의 start, line, end event를 저장하며, event class table은 이것들을 lifecycle로 선언한다. | all |
