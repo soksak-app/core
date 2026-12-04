@@ -338,7 +338,11 @@ func TestAPathWithAnUnpairedSurrogateIsRefusedAndNotChanged(t *testing.T) {
 	name := append(utf16.Encode([]rune(`C:\dropped-`)), 0xD800)
 	data := filesDataWide(t, name)
 	// The names are read without loss: the code unit is the one that the data holds.
-	if read := hdropPaths(data); len(read) != 1 || !slices.Equal(read[0], name) {
+	read, err := hdropPaths(data)
+	if err != nil {
+		t.Fatalf("the read of the names: %v", err)
+	}
+	if len(read) != 1 || !slices.Equal(read[0], name) {
 		t.Fatalf("names %v, want %v", read, name)
 	}
 	if paths, err := droppedPaths(data); err == nil || !strings.Contains(err.Error(), "without its pair") {
