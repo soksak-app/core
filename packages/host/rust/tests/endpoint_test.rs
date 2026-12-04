@@ -295,6 +295,12 @@ fn scripted_role_identity() {
     endpoint_case::play("scripted_role_identity", "role-identity");
 }
 
+// The endpoint answers the section surface of the connection, whose id holds "/", as it answers a tab surface.
+#[test]
+fn scripted_role_identity_section() {
+    endpoint_case::play("scripted_role_identity_section", "role-identity-section");
+}
+
 // contract: endpoint.agent-surface.refusal-is-1014
 #[test]
 fn scripted_agent_surface_refused() {
@@ -478,6 +484,7 @@ const SCRIPTED: &[&str] = &[
     "no-result-recorded",
     "reply-after-peer-close",
     "role-identity",
+    "role-identity-section",
     "round-trip-page-params",
     "status-get-named-surface",
     "status-get-unregistered-surface",
