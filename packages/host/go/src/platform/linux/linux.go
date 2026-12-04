@@ -1,9 +1,9 @@
 // Package linux implements the Linux host through the shared native library packages/native.
 //
-// The window, window facts, input, still capture, notification, quit request, memory pressure, appearance, event ring, stall
-// watch and core root functions call `libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and X11 through purego, as the Rust language
-// host library calls it through its link, so the package builds without cgo for every Go framework adapter
-// (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
+// The window, window facts, dialog, application menu, main window, input, still capture, notification, quit request, memory
+// pressure, appearance, event ring, stall watch and core root functions call `libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and X11
+// through purego, as the Rust language host library calls it through its link, so the package builds without cgo for every Go
+// framework adapter (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
 // termination signals and the fatal signal records use the POSIX interfaces of Linux. Every other operation returns a "not
 // implemented on linux" error from unsupported.go before it calls the library, whose functions of those operations end the
 // process.

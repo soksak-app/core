@@ -1,6 +1,6 @@
 //! The Linux implementation.
 //!
-//! The window, window facts, input, still capture, recording, notification, quit request, memory pressure, appearance, event ring,
+//! The window, window facts, dialog, application menu, main window, input, still capture, recording, notification, quit request, memory pressure, appearance, event ring,
 //! stall watch, core root, clipboard, link and secret store functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
 //! X11) through the functions of its host API declaration (`host_api.json`), as the Go host library calls the library on macOS
 //! (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
@@ -976,7 +976,7 @@ impl Platform for Linux {
         unsupported::dock_items()
     }
     fn menu_items(&self) -> Result<Value, String> {
-        unsupported::menu_items()
+        dock::menu()
     }
     fn preferred_language(&self) -> Result<String, String> {
         dock::preferred_language()
@@ -988,10 +988,10 @@ impl Platform for Linux {
         system::application_active()
     }
     fn menu_select(&self, window: Handle, menu: &str, title: &str) -> Result<(), String> {
-        unsupported::menu_select(window, menu, title)
+        dock::menu_select(window, menu, title)
     }
     fn main_window(&self) -> Result<Handle, String> {
-        unsupported::main_window()
+        Ok(dock::main_window())
     }
     fn dock_select(&self, title: &str) -> Result<(), String> {
         unsupported::dock_select(title)

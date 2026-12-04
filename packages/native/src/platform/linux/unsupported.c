@@ -22,11 +22,8 @@ void scheduleCaptureWaitNewWindow(uint64_t token, uintptr_t context) { unsupport
 
 // host_api_dock.h
 bool installDockMenu(void) { unsupported("installDockMenu"); }
-uintptr_t main_sp_app_main_window(void) { unsupported("main_sp_app_main_window"); }
 char *main_sp_dock_items(void) { unsupported("main_sp_dock_items"); }
 bool main_sp_dock_select(const char *title) { unsupported("main_sp_dock_select"); }
-char *main_sp_menu_items(void) { unsupported("main_sp_menu_items"); }
-const char *main_sp_menu_select(uintptr_t window, const char *menu, const char *title) { unsupported("main_sp_menu_select"); }
 
 // host_api_document.h
 void documentAddScript(void *document, const char *source) { unsupported("documentAddScript"); }

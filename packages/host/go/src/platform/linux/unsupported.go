@@ -31,20 +31,8 @@ func (implementation) DockItems() (string, error) {
 	return "", unsupported("Dock menu")
 }
 
-func (implementation) MenuItems() (string, error) {
-	return "", unsupported("application menu")
-}
-
 func (implementation) OSVersion() (string, error) {
 	return "", unsupported("operating system version")
-}
-
-func (implementation) MenuSelect(platform.Window, string, string) error {
-	return unsupported("application menu")
-}
-
-func (implementation) MainWindow() (platform.Window, error) {
-	return 0, unsupported("main window")
 }
 
 func (implementation) DockSelect(string) error {

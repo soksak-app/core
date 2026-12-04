@@ -12,6 +12,9 @@ mod capture_test;
 #[path = "clipboard_test.rs"]
 mod clipboard_test;
 #[cfg(target_os = "linux")]
+#[path = "dock_test.rs"]
+mod dock_test;
+#[cfg(target_os = "linux")]
 #[path = "gtk_window.rs"]
 mod gtk_window;
 #[cfg(target_os = "linux")]
@@ -87,6 +90,10 @@ fn window_tests() -> Vec<MainTest> {
                     window_test::the_dialogs_of_a_window_are_held_and_answered_through_the_library,
                 )
             },
+        ),
+        (
+            "the_main_window_and_its_menu_are_read_through_the_library",
+            || on_display(dock_test::the_main_window_and_its_menu_are_read_through_the_library),
         ),
     ]
 }
