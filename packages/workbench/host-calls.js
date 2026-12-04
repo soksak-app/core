@@ -131,3 +131,36 @@ export function settlingCalls(call) {
     },
   };
 }
+
+/**
+ * The channel of the drawing notice of the engine in force: the script message handler `surfaceDrawn` that the native layer of WebKit
+ * registers on macOS and Linux, or the web message of WebView2 on Windows, `{surfaceDrawn: ticket}`, which the host of the window
+ * receives from its main web view (docs/spec/native-surfaces.md#drawing-presentation). It is null when the page has neither.
+ */
+export function drawingChannel(scope = globalThis) {
+  const handler = scope.webkit?.messageHandlers?.surfaceDrawn;
+  if (handler) return (ticket) => handler.postMessage(ticket);
+  const webview = scope.chrome?.webview;
+  if (webview) return (ticket) => webview.postMessage({ surfaceDrawn: ticket });
+  return null;
+}
+
+/**
+ * The drawing notice: names the preparation ticket, whose drawing is in the document, in the animation frame of the next rendering
+ * update, which shows that drawing, and ends when the notice is posted (docs/spec/native-surfaces.md#drawing-presentation). The runtime
+ * of each application with a main page posts it through this function, so every engine posts it through its own channel.
+ */
+export function postDrawingNotice(ticket, scope = globalThis) {
+  const post = drawingChannel(scope);
+  if (!post) throw new Error("the main page has no handler of the drawing notice");
+  return new Promise((resolve, reject) => {
+    scope.requestAnimationFrame(() => {
+      try {
+        post(ticket);
+        resolve();
+      } catch (error) {
+        reject(error);
+      }
+    });
+  });
+}

@@ -26,7 +26,10 @@ const FRAMES: &str = r#"{"expression":"new Promise((presented) => requestAnimati
 
 /// Calls done on the UI thread after the page of view presented the rendering update that shows the state of its document at the call,
 /// or with the failure of the wait, such as the navigation that replaced the document.
-fn presentation_wait(view: &View, done: Box<dyn FnOnce(Result<(), String>)>) -> Result<(), String> {
+pub(super) fn presentation_wait(
+    view: &View,
+    done: Box<dyn FnOnce(Result<(), String>)>,
+) -> Result<(), String> {
     let core = unsafe { view.controller.CoreWebView2() }.map_err(|e| error("web view", e))?;
     let done = RefCell::new(Some(done));
     let handler =
@@ -63,15 +66,14 @@ pub fn after_presentation(view: &PlatformWebview, done: Box<dyn Fn()>) -> Result
 }
 
 /// Calls done on the UI thread after the main page of window presented the rendering update that shows the drawing of the preparation
-/// ticket, or with the failure of the wait. The page draws a preparation before it asks for its presentation, so the rendering update
-/// after the call shows the drawing, and the wait is the presentation wait of the main page. Call it on the UI thread.
+/// ticket, or with the failure of the wait: the presentation that follows the drawing notice of the ticket, which the page posts as a web
+/// message (drawing_notice.rs). A window that closes first ends the wait with its failure. Call it on the UI thread.
 pub fn after_drawn(
     window: Handle,
-    _ticket: u64,
+    ticket: u64,
     done: Box<dyn Fn(Result<(), String>)>,
 ) -> Result<(), String> {
-    let main = super::webview::view_of(window).map_err(|e| format!("drawing presentation: {e}"))?;
-    presentation_wait(&main, Box::new(done))
+    super::drawing_notice::after_drawn(window, ticket, Box::new(done))
 }
 
 /// The presentation of the main page of a window that main_presentation made: its wait is the presentation wait of the main web view of

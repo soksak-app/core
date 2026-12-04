@@ -47,6 +47,8 @@ mod diagnostic_reports;
 mod dock;
 #[path = "document.rs"]
 mod document;
+#[path = "drawing_notice.rs"]
+mod drawing_notice;
 #[path = "endpoint.rs"]
 mod endpoint;
 #[path = "events.rs"]

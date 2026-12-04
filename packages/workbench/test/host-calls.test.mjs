@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { callEvent, observeHostCalls, settlingCalls } from "../host-calls.js";
+import { callEvent, drawingChannel, observeHostCalls, postDrawingNotice, settlingCalls } from "../host-calls.js";
 
 // A reloading page sends no call after the reload request, and each such call ends at once with its refusal instead of
 // staying pending: nothing that the page asks after its end is swallowed without an answer (docs/spec/native-host.md#page-reload).
@@ -155,4 +155,27 @@ test("the observer of the calls receives the code of a failure that has one", as
     { name: "coded", ok: false, error: "closed", code: 1003 },
     { name: "plain", ok: false, error: "plain", code: undefined },
   ]);
+});
+
+// The drawing notice goes through the channel of the engine in force (docs/spec/native-surfaces.md#drawing-presentation): the script
+// message handler of WebKit on macOS and Linux, and the web message of WebView2 on Windows, which has no WebKit handler.
+test("the drawing notice posts through the WebKit handler or the WebView2 web message", async () => {
+  const frames = [];
+  const posted = [];
+  const webkit = {
+    webkit: { messageHandlers: { surfaceDrawn: { postMessage: (ticket) => posted.push(["webkit", ticket]) } } },
+    requestAnimationFrame: (frame) => frames.push(frame),
+  };
+  const webview2 = {
+    chrome: { webview: { postMessage: (message) => posted.push(["webview2", message]) } },
+    requestAnimationFrame: (frame) => frames.push(frame),
+  };
+  const first = postDrawingNotice(7, webkit);
+  const second = postDrawingNotice(8, webview2);
+  assert.deepEqual(posted, [], "the notice waits for the animation frame of the next rendering update");
+  for (const frame of frames) frame();
+  await Promise.all([first, second]);
+  assert.deepEqual(posted, [["webkit", 7], ["webview2", { surfaceDrawn: 8 }]]);
+  assert.equal(drawingChannel({}), null);
+  assert.throws(() => postDrawingNotice(9, {}), /the main page has no handler of the drawing notice/);
 });

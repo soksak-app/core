@@ -60,14 +60,15 @@ func (implementation) AfterPresentation(window platform.Window, done func()) err
 }
 
 // AfterDrawn calls done on the UI thread after the main page of the window presented the rendering update that shows the drawing of the
-// preparation ticket, or with the failure of the wait. The page draws a preparation before it asks for its presentation, so the
-// rendering update after the call shows the drawing, and the wait is the presentation wait of the main page. Call it on the UI thread.
-func (implementation) AfterDrawn(window platform.Window, _ uint64, done func(error)) error {
+// preparation ticket, or with the failure of the wait: the presentation that follows the drawing notice of the ticket, which the page
+// posts as a web message (drawing_notice.go). A window that closes first ends the wait with its failure. Call it on the UI thread.
+func (implementation) AfterDrawn(window platform.Window, ticket uint64, done func(error)) error {
 	view, err := mainWebviewOf(window)
 	if err != nil {
 		return fmt.Errorf("drawing presentation: %w", err)
 	}
-	return view.afterPresentation(done)
+	view.afterDrawn(ticket, done)
+	return nil
 }
 
 // presentation is the presentation of the main page of a window that MainPresentation made: its wait is the presentation wait of the

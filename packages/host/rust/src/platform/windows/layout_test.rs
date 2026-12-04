@@ -74,24 +74,6 @@ fn the_presentation_wait_ends_after_the_frames_of_the_page() {
     assert!(run_until(&presented), "the page presented no frame");
 }
 
-// contract: platform.windows.presentation.waits-for-the-frames-of-the-page
-#[test]
-fn the_drawing_wait_ends_after_the_frames_of_the_page() {
-    let (window, _main) = shown_main_page();
-    let answered = Rc::new(Cell::new(false));
-    let noting = answered.clone();
-    after_drawn(
-        window.handle(),
-        1,
-        Box::new(move |result| {
-            assert_eq!(result, Ok(()));
-            noting.set(true);
-        }),
-    )
-    .expect("the wait did not start");
-    assert!(run_until(&answered), "the page presented no frame");
-}
-
 // contract: platform.windows.presentation.waits-need-a-main-web-view
 #[test]
 fn the_presentation_waits_need_a_main_web_view() {

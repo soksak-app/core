@@ -29,6 +29,8 @@ pub(super) struct View {
     /// Whether the first navigation of the main web view completed, and whether reveal_after_load cloaked the window until then.
     pub(super) loaded: Cell<bool>,
     pub(super) reveal_pending: Cell<bool>,
+    /// The drawing notices of the main page and the waits for them (drawing_notice.rs).
+    pub(super) notices: super::drawing_notice::Notices,
 }
 
 thread_local! {
@@ -122,6 +124,7 @@ pub fn set_main(window: Handle, main: Handle) -> Result<(), String> {
     let mut token = 0i64;
     unsafe { core.add_NavigationCompleted(&loads, &mut token) }
         .map_err(|e| error("main webview loads", e))?;
+    super::drawing_notice::watch(top, &core)?;
     VIEWS.with(|views| views.borrow_mut().insert(window, view));
     Ok(())
 }
@@ -166,6 +169,7 @@ fn new_view(window: HWND, controller: ICoreWebView2Controller) -> Result<Rc<View
         presses: RefCell::default(),
         loaded: Cell::default(),
         reveal_pending: Cell::default(),
+        notices: Default::default(),
     }))
 }
 

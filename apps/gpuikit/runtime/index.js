@@ -5,7 +5,7 @@
 // pages use the same interface.
 import { HostWorkspaceStore } from "@soksak/workbench/host-store.js";
 import { hostWindows } from "@soksak/workbench/host-windows.js";
-import { settlingCalls } from "@soksak/workbench/host-calls.js";
+import { postDrawingNotice, settlingCalls } from "@soksak/workbench/host-calls.js";
 import { surfaceCalls } from "@soksak/workbench/surface-calls.js";
 import { createClipboardBridge } from "@soksak/plugin-api";
 import { platformClock } from "@soksak/plugin-api/log-batch.js";
@@ -291,23 +291,8 @@ export const host = (() => {
     call: (name, arg, options) => (options?.cids ? mainCalls.callContinuing(options.cids, name, arg) : mainCalls.call(name, arg)),
     // Reloads this page after every sent call has received a reply. Calls after that are not sent.
     reload: () => mainCalls.settle().then(() => location.reload()),
-    // The drawing notice: names the preparation ticket, whose drawing is in the document, in the animation frame of the next rendering
-    // update, which shows that drawing, and ends when the notice is posted. The native layer of the window registers the handler and
-    // presents the layout of the ticket at the presentation of that update (docs/spec/native-surfaces.md#drawing-presentation).
-    drawn(ticket) {
-      const handler = globalThis.webkit?.messageHandlers?.surfaceDrawn;
-      if (!handler) throw new Error("the main page has no handler of the drawing notice");
-      return new Promise((resolve, reject) => {
-        requestAnimationFrame(() => {
-          try {
-            handler.postMessage(ticket);
-            resolve();
-          } catch (error) {
-            reject(error);
-          }
-        });
-      });
-    },
+    // The drawing notice goes through the channel of the engine in force (postDrawingNotice of host-calls.js).
+    drawn: (ticket) => postDrawingNotice(ticket),
     // Events arrive with their value alone, so the listener reads the value directly.
     on: (event, fn) => listen(event, fn),
     // The title bar is transparent and the content extends under it. The adapter owns the drag of the

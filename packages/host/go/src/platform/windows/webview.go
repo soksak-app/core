@@ -32,6 +32,14 @@ type nativeWebview struct {
 	loadsToken    int64
 	loaded        bool
 	revealPending bool
+	// messages is the handler of WebMessageReceived, and messagesToken its subscription. drawn holds the tickets whose drawing notice
+	// arrived before their wait, and drawnWaits the waits of the tickets whose notice has not arrived; webviewsMu guards both.
+	messages      uintptr
+	messagesToken int64
+	drawn         map[uint64]bool
+	drawnWaits    map[uint64][]func(error)
+	// present waits for the presentation of the main page: afterPresentation of the web view.
+	present func(done func(error)) error
 }
 
 var (
@@ -53,6 +61,7 @@ func (implementation) SetWebview(window platform.Window, core, controller unsafe
 	}
 	view := &nativeWebview{window: uintptr(window), core: uintptr(core), controller: uintptr(controller), controllerPointer: controller}
 	view.queue = inputQueue{send: view.callDevTools, after: afterOnUIThread}
+	view.present = view.afterPresentation
 	comCall(view.core, slotAddRef)
 	comCall(view.controller, slotAddRef)
 	if err := view.watchProcessFailures(ended); err != nil {
@@ -62,6 +71,10 @@ func (implementation) SetWebview(window platform.Window, core, controller unsafe
 	// The framework sets the web view in the step that creates it, so the subscription precedes the first completion, which WebView2
 	// raises in a later turn of the message loop.
 	if err := view.watchLoads(); err != nil {
+		view.release()
+		return err
+	}
+	if err := view.watchMessages(); err != nil {
 		view.release()
 		return err
 	}
@@ -87,6 +100,11 @@ func (implementation) EndWebview(window platform.Window) {
 }
 
 func (v *nativeWebview) release() {
+	v.endDrawnWaits()
+	if v.messages != 0 {
+		comCall(v.core, webviewRemoveWebMessageReceived, uintptr(v.messagesToken))
+		comCall(v.messages, slotRelease)
+	}
 	if v.loads != 0 {
 		comCall(v.core, webviewRemoveNavigationCompleted, uintptr(v.loadsToken))
 		comCall(v.loads, slotRelease)

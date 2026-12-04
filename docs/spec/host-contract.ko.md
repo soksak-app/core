@@ -695,9 +695,10 @@ fn invalid_json_closes_connection() {
 | `platform.windows.window.on-screen-is-shown-uncloaked-and-unminimized` | Windows에서 창은 보이고, cloak되지 않았고, monitor 위에 있는 동안 화면 위에 있다. 숨은 창과 cloak된 창은 그렇지 않고, 파괴된 창은 오류다. | all |
 | `platform.windows.window.content-size-is-the-client-area-in-points` | Windows에서 창의 content 크기는 client 영역을 scale로 나눈 값이고, 파괴된 창은 오류다. | wailsv3, mygo only: Rust host에는 content 크기 연산이 없다 |
 | `platform.windows.window.facts-read-the-window` | Windows에서 창의 사실은 frame, point의 client 영역, 같은 level의 보이는 창 사이의 순서(화면 위에 없는 창은 null), main web view, null인 sheet와 cursor, 등록되지 않은 activation observation을 준다. 파괴된 창과 사실이 없는 read는 오류다. | all |
-| `platform.windows.presentation.waits-for-the-frames-of-the-page` | Windows에서 main page의 presentation wait와 drawing wait는 page가 호출 뒤 두 번째 animation frame을 시작한 뒤 끝난다. | tauriv2, gpuikit only: Go test는 wait에 필요한 WebView2를 만들지 않는다 |
+| `platform.windows.presentation.waits-for-the-frames-of-the-page` | Windows에서 main page의 presentation wait는 page가 호출 뒤 두 번째 animation frame을 시작한 뒤 끝난다. | tauriv2, gpuikit only: Go test는 wait에 필요한 WebView2를 만들지 않는다 |
 | `platform.windows.presentation.waits-need-a-main-web-view` | Windows에서 main web view가 없는 창의 presentation wait와 main presentation은 거부된다. | all |
 | `platform.windows.presentation.settled-wait-takes-the-presentation` | Windows에서 main presentation은 settled wait가 가져갈 때까지 유지되고, settled wait는 이를 해제하고 구현되지 않았다고 답한다. | all |
+| `platform.windows.presentation.drawing-wait-follows-the-notice` | Windows에서 drawing notice는 web message `{surfaceDrawn: ticket}`이다. drawing wait는 다른 ticket이 아니라 자기 ticket의 notice 뒤의 presentation에서 끝나고, wait보다 먼저 온 notice는 다음 presentation에서 wait를 끝내며, 창이 닫히면 wait는 실패로 끝난다. | all |
 | `platform.windows.observation.responder-follows-the-focus-inside-the-window` | Windows에서 창의 responder observation은 focus가 그 안의 창으로 옮겨질 때 change를 호출하고 바깥의 focus에는 호출하지 않는다. 창의 나중 observation이 change를 가져가고, end는 observation을 제거한다. | all |
 | `platform.windows.observation.cursor-and-sheet-never-change` | Windows에서 창의 cursor와 sheet observation은 아무것도 관찰하지 않고 change를 호출하지 않으며, 사라진 창은 관찰할 수 없다. | all |
 | `platform.windows.observation.occlusion-follows-show-cloak-and-destruction` | Windows에서 occlusion observation은 창이 보이면 true로, cloak되면 false로 change를 호출하고 창의 파괴와 함께 끝난다. 사라진 창은 관찰할 수 없다. | tauriv2, gpuikit only: Go platform interface에는 occlusion observation이 없다 |
