@@ -2100,12 +2100,15 @@ export const ACTIVITIES = Object.freeze(["attention", "running", "failed", "idle
 
 /**
  * Validates the diagnostics.json of a plugin together with the manifest. It is `{module, exposes}`; module is the
- * JavaScript path inside the plugin and exposes has the same format as exposes of plugin.json. Only a plugin that has a surface
- * or sections can have it, and a name is declared in only one of plugin.json and diagnostics.json.
+ * JavaScript path inside the plugin and exposes has the same format as exposes of plugin.json. Only a plugin with a view, that is a surface,
+ * sections or a service, can have it, because a view page reads it from its start values, and a name is declared in only one of
+ * plugin.json and diagnostics.json.
  */
 export function validateDiagnostics(manifest, diagnostics) {
   const where = `plugin ${manifest.id} ${DIAGNOSTICS}`;
-  if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: diagnostics require a surface or sections`);
+  if (manifest.surface === undefined && manifest.sections === undefined && manifest.service === undefined) {
+    throw new Error(`${where}: diagnostics require a surface, sections or a service`);
+  }
   if (!isObject(diagnostics)) throw new Error(`${where}: expected an object`);
   only(where, diagnostics, ["module", "exposes"]);
   const { module } = diagnostics;

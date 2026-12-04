@@ -8,6 +8,7 @@ const CONTRACT = JSON.parse(readFileSync(new URL("../contract/diagnostics.json",
 const EXPECTED_IDS = [
   "diagnostics.accepts-declared-extension",
   "diagnostics.accepts-sections-without-surface",
+  "diagnostics.accepts-service-without-surface",
   "diagnostics.refuses-duplicate-name",
   "diagnostics.refuses-without-surface",
   "diagnostics.refuses-invalid-module-path",

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1836: A plugin whose only view is its service keeps a `diagnostics.json`; the validator refuses the declaration of a plugin without a view with `diagnostics require a surface, sections or a service`.
 - F1835: The Go and Rust hosts accept the section surface id of a window sidebar on the top or the bottom, such as `spc-aaaaaa/top/probe.tree`, for the session history of its document regions.
 - F1832-1: Declare version 0.0.72.
 - F1831: A plugin declares `service` {page} in plugin.json: a view without presentation that each window that loads the plugin runs as `service/<window>/<plugin>`, which answers the commands and statuses of the plugin without a place in the layout, before its tabs and sections; `core.service.reload` restarts it, and `serviceStart` of `@soksak/plugin-api/testing` mounts it in a plugin test.

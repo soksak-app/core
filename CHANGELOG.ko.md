@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1836: view가 service뿐인 plugin이 `diagnostics.json`을 둔다. validator는 view가 없는 plugin의 선언을 `diagnostics require a surface, sections or a service`로 거부한다.
 - F1835: Go와 Rust host는 `spc-aaaaaa/top/probe.tree`처럼 위쪽이나 아래쪽 window sidebar의 section surface id를 그 document region의 session history에 받는다.
 - F1832-1: 버전 0.0.72를 선언한다.
 - F1831: plugin은 plugin.json에 `service` {page}를 선언한다. 이는 plugin을 불러오는 각 창이 `service/<window>/<plugin>`으로 실행하는, 표시가 없는 view이고 layout 안의 자리 없이 plugin의 command와 status에 tab과 section보다 먼저 답한다. `core.service.reload`가 다시 시작하고, `@soksak/plugin-api/testing`의 `serviceStart`가 plugin test에서 mount한다.
