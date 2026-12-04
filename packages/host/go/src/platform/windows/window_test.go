@@ -4,13 +4,18 @@ package windows
 
 import (
 	"runtime"
+	"strings"
 	"testing"
 	"unsafe"
 
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 	sys "golang.org/x/sys/windows"
 )
 
-const wsOverlappedWindow = 0x00CF0000
+const (
+	wsOverlappedWindow = 0x00CF0000
+	eInvalidArg        = 0x80070057
+)
 
 var (
 	procDestroyWindow         = user32.NewProc("DestroyWindow")
@@ -63,6 +68,34 @@ func windowAttribute(t *testing.T, window uintptr, attribute uint32) int32 {
 func TestTheInstantResizeChangesNothingForTheProcess(t *testing.T) {
 	if err := (implementation{}).InstantWindowResize(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// contract: platform.windows.window.preparation-turns-transitions-off
+func TestThePreparationTurnsTheTransitionsOffBeforeTheFirstShow(t *testing.T) {
+	window := testWindow(t)
+	if err := (implementation{}).PrepareWindow(platform.Window(window)); err != nil {
+		t.Fatal(err)
+	}
+	if visible, _, _ := procIsWindowVisible.Call(window); visible != 0 {
+		t.Fatal("the preparation showed the window")
+	}
+	// The desktop window manager accepts the attribute only from DwmSetWindowAttribute: DwmGetWindowAttribute refuses it with
+	// E_INVALIDARG also after the set, so the accepted set is the state that the test reads.
+	var value int32
+	result, _, _ := procDwmGetWindowAttribute.Call(window, dwmwaTransitionsForceDisabled, uintptr(unsafe.Pointer(&value)), unsafe.Sizeof(value))
+	if uint32(result) != eInvalidArg {
+		t.Fatalf("DwmGetWindowAttribute(DWMWA_TRANSITIONS_FORCEDISABLED) answered HRESULT %#08x, want E_INVALIDARG", uint32(result))
+	}
+}
+
+// contract: platform.windows.window.preparation-turns-transitions-off
+func TestThePreparationOfAGoneWindowNamesTheHRESULT(t *testing.T) {
+	window := testWindow(t)
+	destroyTestWindow(t, window)
+	err := (implementation{}).PrepareWindow(platform.Window(window))
+	if err == nil || !strings.HasPrefix(err.Error(), "window preparation: DwmSetWindowAttribute(DWMWA_TRANSITIONS_FORCEDISABLED): HRESULT 0x") {
+		t.Fatalf("error %v, want the HRESULT of the attribute", err)
 	}
 }
 
