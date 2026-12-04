@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-88: The Rust tests on Linux wait for the exit of a process through a pidfd and record and wake through the native event ring of the shared library.
 - F1798-124: On Linux both hosts give the identity of a directory and the version of the operating system, so a project clone and a workspace work on Linux.
 - F1798-123: On Linux both hosts start a sidecar in a new process group, signal and wait for that group, and wait for the end of a service process.
 - F1798-84: On Linux the end of a surface host closes the views and document regions that it holds, so no record of an open document names a web view that ended.

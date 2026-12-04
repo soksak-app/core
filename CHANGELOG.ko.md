@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-88: Linux의 Rust test는 pidfd로 process의 종료를 기다리고, 공유 library의 native event ring으로 기록하고 깨운다.
 - F1798-124: Linux에서 두 host는 directory의 identity와 운영체제의 version을 주므로, Linux에서 project clone과 workspace가 동작한다.
 - F1798-123: Linux에서 두 host는 sidecar를 새 process group에서 시작하고, 그 group에 signal을 보내고 기다리며, service process의 끝을 기다린다.
 - F1798-84: Linux에서 surface host의 끝은 그것이 가진 view와 document region을 닫으므로, 열린 document의 기록이 끝난 web view를 가리키지 않는다.
