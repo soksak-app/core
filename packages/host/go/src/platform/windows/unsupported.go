@@ -185,11 +185,11 @@ func (implementation) MoveWindow(platform.Window, float64, float64) error {
 }
 
 func (implementation) RaiseWindow(platform.Window) error {
-	return fmt.Errorf("host.window.raise is not implemented on this platform")
+	return fmt.Errorf("host.window.raise is not implemented on windows")
 }
 
 func (implementation) LowerWindow(platform.Window) error {
-	return fmt.Errorf("host.window.lower is not implemented on this platform")
+	return fmt.Errorf("host.window.lower is not implemented on windows")
 }
 
 func (implementation) Screens() (string, error) {
@@ -204,7 +204,7 @@ func (implementation) OnQuitRequest(func(int, string)) error {
 	return unsupported("quit requests")
 }
 
-// QuitEventType has no current event: the application does not run on this platform.
+// QuitEventType has no current event: OnQuitRequest delivers no quit request of the system on this platform.
 func (implementation) QuitEventType() int { return -1 }
 
 // AnswerQuitRequests has nothing to answer because no termination request was received. When OnQuitRequest fails, the application does not start.

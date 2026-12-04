@@ -326,7 +326,8 @@ func diagnosticPresentationFailure(e *Endpoint, _ *endpointConn, params json.Raw
 	return nil, nil
 }
 
-// personInputPlatform is implemented only by platforms that dispatch the event of an action of a person in a window.
+// personInputPlatform is the dispatch of the event of an action of a person in a window, which the platform of each system implements
+// in its diagnostic build, answering it with `<operation> is not implemented on <os>` where it lacks it.
 type personInputPlatform interface {
 	DispatchPersonInput(window platform.Window, action string, x, y float64) error
 }
@@ -358,7 +359,7 @@ func diagnosticInputPerson(e *Endpoint, _ *endpointConn, params json.RawMessage,
 	}
 	person, ok := system.(personInputPlatform)
 	if !ok {
-		return nil, errors.New("the action of a person is not implemented on this platform")
+		return nil, errors.New("the platform does not implement the dispatch of the action of a person")
 	}
 	if err := s.useWindow(func(window platform.Window) error { return person.DispatchPersonInput(window, action, x, y) }); err != nil {
 		return nil, nativeError(codeHandler, err)
@@ -740,11 +741,11 @@ func (c platformCapture) Stop() (int, error) {
 	return answer.value, answer.err
 }
 
-// newWindowCapturer is the platform recording of a new window, or an error on a platform without it.
+// newWindowCapturer is the platform recording of a new window, which the platform of each system implements in its diagnostic build.
 func (c platformCapture) newWindowCapturer() (platform.NewWindowCapturer, error) {
 	capturer, ok := c.Capturer.(platform.NewWindowCapturer)
 	if !ok {
-		return nil, errors.New("the recording of a new window is not implemented on this platform")
+		return nil, errors.New("the platform does not implement platform.NewWindowCapturer")
 	}
 	return capturer, nil
 }
@@ -820,7 +821,7 @@ func windowNumberValue(window *int) any {
 func recorder(s *Surfaces, c *endpointConn) (platformCapture, error) {
 	capturer, ok := system.(platform.Capturer)
 	if !ok {
-		return platformCapture{}, errors.New("window capture is not implemented on this platform")
+		return platformCapture{}, errors.New("the platform does not implement platform.Capturer")
 	}
 	return platformCapture{Capturer: capturer, window: s, connection: c}, nil
 }
@@ -1658,7 +1659,7 @@ func diagnosticStallDump(e *Endpoint, _ *endpointConn, params json.RawMessage, _
 	capturer, ok := system.(platform.Capturer)
 	StallSettle(path, func() string {
 		if !ok {
-			return "the settle state is not implemented on this platform"
+			return "the platform does not implement platform.Capturer"
 		}
 		// The native read belongs to the UI thread; a main-thread function of the framework runs a call of another thread at
 		// once on that thread, so the read runs as a step of the main thread like every other native read.
@@ -1703,7 +1704,7 @@ func diagnosticInputReference(e *Endpoint, c *endpointConn, params json.RawMessa
 	}
 	reference, ok := system.(platform.InputReference)
 	if !ok {
-		return nil, errors.New("input reference is not implemented on this platform")
+		return nil, errors.New("the platform does not implement platform.InputReference")
 	}
 	type result struct {
 		value   json.RawMessage
@@ -1802,7 +1803,7 @@ func diagnosticInputSource(e *Endpoint, c *endpointConn, params json.RawMessage,
 	}
 	sources, ok := system.(platform.InputSources)
 	if !ok {
-		return nil, errors.New("keyboard input sources are not implemented on this platform")
+		return nil, errors.New("the platform does not implement platform.InputSources")
 	}
 	// A selection ends by its adoption or by the connection, the window or the page of the request.
 	return answerInputSource(sources, request, mainThreadStep, func(start func(func(error)) func(string)) error {
@@ -2101,7 +2102,7 @@ func diagnosticNativeObjects(e *Endpoint, c *endpointConn, params json.RawMessag
 	}
 	counter, ok := system.(platform.WindowObjectCounter)
 	if !ok {
-		return nil, errors.New("window object counts are not implemented on this platform")
+		return nil, errors.New("the platform does not implement platform.WindowObjectCounter")
 	}
 	type answer struct {
 		counts  platform.WindowObjects
@@ -2186,7 +2187,7 @@ func (b hostBackend) ObjectCounts(window string) (ObjectCounts, error) {
 	}
 	counter, ok := system.(platform.PageObjectCounter)
 	if !ok {
-		return ObjectCounts{}, errors.New("page object counts are not implemented on this platform")
+		return ObjectCounts{}, errors.New("the platform does not implement platform.PageObjectCounter")
 	}
 	var views, pages int
 	var answers chan pageAnswer
@@ -2382,7 +2383,7 @@ func diagnosticProcessExit(e *Endpoint, c *endpointConn, params json.RawMessage,
 	}
 	waiter, ok := system.(platform.ProcessExitWaiter)
 	if !ok {
-		return nil, errors.New("process exit waits are not implemented on this platform")
+		return nil, errors.New("the platform does not implement platform.ProcessExitWaiter")
 	}
 	exited, reason := awaitNative(s, c, func(done func(bool)) func(string) {
 		end := waiter.WhenProcessExited(pid, done)

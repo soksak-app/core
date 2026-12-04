@@ -504,6 +504,16 @@ pub fn capture_stop(_after: f64) -> Result<i32, String> {
 }
 
 #[cfg(feature = "diagnostics")]
+pub fn capture_hold_new_window() -> Result<(), String> {
+    missing("the recording of a new window")
+}
+
+#[cfg(feature = "diagnostics")]
+pub fn capture_wait_new_window() -> Result<isize, String> {
+    missing("the recording of a new window")
+}
+
+#[cfg(feature = "diagnostics")]
 pub fn capture_missed() -> Result<i32, String> {
     missing("window capture")
 }
@@ -583,7 +593,7 @@ pub fn on_quit_request(_quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
     missing("quit requests")
 }
 
-/// The application does not run on this platform, so it handles no event.
+/// `on_quit_request` delivers no quit request of the system on this platform, so no event is current.
 pub fn quit_event_type() -> i32 {
     -1
 }
