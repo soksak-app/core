@@ -3,7 +3,9 @@
 use std::ffi::c_void;
 
 use ::windows::Win32::Foundation::HWND;
+use ::windows::Win32::Graphics::Dwm::{DWMWA_TRANSITIONS_FORCEDISABLED, DwmSetWindowAttribute};
 use ::windows::Win32::UI::WindowsAndMessaging::IsWindow;
+use ::windows::core::BOOL;
 
 use crate::framework::Window;
 use crate::platform::Handle;
@@ -13,6 +15,24 @@ use crate::platform::Handle;
 /// preparation of each window turns its transitions off (docs/spec/hosts.md#windows-state).
 pub fn instant_window_resize() -> Result<(), String> {
     Ok(())
+}
+
+/// Turns the maximize and minimize transitions of the desktop window manager off for window, so a maximize does not show the transition
+/// that stretches the picture of the window. The registration of the main web view of a window prepares it, before the host shows the
+/// window for the first time; a window keeps the attribute, so a later preparation changes nothing.
+pub fn prepare(window: Handle) -> Result<(), String> {
+    let disabled = BOOL::from(true);
+    unsafe {
+        DwmSetWindowAttribute(
+            HWND(window as *mut c_void),
+            DWMWA_TRANSITIONS_FORCEDISABLED,
+            (&raw const disabled).cast(),
+            std::mem::size_of::<BOOL>() as u32,
+        )
+    }
+    .map_err(|e| {
+        format!("window preparation: DwmSetWindowAttribute(DWMWA_TRANSITIONS_FORCEDISABLED): {e}")
+    })
 }
 
 /// Returns the HWND that the framework gives for window.

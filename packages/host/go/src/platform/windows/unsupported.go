@@ -29,10 +29,6 @@ func unreachable(name string) {
 	panic(unsupported(name))
 }
 
-func (implementation) PrepareWindow(platform.Window) error {
-	return unsupported("window preparation")
-}
-
 func (implementation) Fullscreen(platform.Window, bool, func(platform.FullscreenResult, string)) error {
 	return unsupported("full screen")
 }

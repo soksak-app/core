@@ -118,7 +118,10 @@ impl Platform for Windows {
         unsupported::window_color_space(window)
     }
     fn set_main_webview(&self, window: Handle, main: Handle) -> Result<(), String> {
-        webview::set_main(window, main)
+        // The Rust host has no preparation of its own: the registration of the main web view is the step of each new window before its
+        // first show, so it prepares the window.
+        webview::set_main(window, main)?;
+        window::prepare(window)
     }
     fn reveal_after_load(&self, window: Handle) -> Result<(), String> {
         unsupported::reveal_after_load(window)
