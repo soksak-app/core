@@ -6,7 +6,8 @@
 use std::{borrow::Cow, sync::OnceLock};
 
 use gpui_kit::{
-    App, AssetSource, IntoElement, Pixels, RenderOnce, Rgba, SharedString, Styled, Window, px, svg,
+    App, AssetSource, IntoElement, Pixels, RenderOnce, Rgba, SharedString, Styled, Window, img, px,
+    svg,
 };
 use serde_json::{Map, Value};
 
@@ -133,13 +134,17 @@ impl Declared {
             hex(text)
                 .map_err(|error| format!("workbench.json: theme {theme} {mode} {name}: {error}"))
         };
-        let bw = found
-            .get("shape")
-            .and_then(|shape| shape.get("bw"))
-            .and_then(Value::as_str)
-            .and_then(|text| text.strip_suffix("px"))
-            .and_then(|number| number.parse::<f32>().ok())
-            .ok_or_else(|| format!("workbench.json: theme {theme} declares no shape bw in px"))?;
+        let shape = |name: &str| -> Result<f32, String> {
+            found
+                .get("shape")
+                .and_then(|shape| shape.get(name))
+                .and_then(Value::as_str)
+                .and_then(|text| text.strip_suffix("px"))
+                .and_then(|number| number.parse::<f32>().ok())
+                .ok_or_else(|| {
+                    format!("workbench.json: theme {theme} declares no shape {name} in px")
+                })
+        };
         let rail = color("rail")?;
         Ok(Palette {
             bg: color("bg")?,
@@ -151,6 +156,7 @@ impl Declared {
             rail,
             focus: color("focus")?,
             no: color("no")?,
+            fail: color("fail")?,
             ok: color("ok")?,
             warn: color("warn")?,
             bg0: color("bg0")?,
@@ -163,7 +169,8 @@ impl Declared {
             fg3: color("fg3")?,
             acc_soft: color("acc-soft")?,
             acc_fg: accent_foreground(rail),
-            bw: px(bw),
+            bw: px(shape("bw")?),
+            r: px(shape("r")?),
         })
     }
 }
@@ -197,6 +204,7 @@ pub struct Palette {
     pub rail: Rgba,
     pub focus: Rgba,
     pub no: Rgba,
+    pub fail: Rgba,
     pub ok: Rgba,
     pub warn: Rgba,
     pub bg0: Rgba,
@@ -211,6 +219,8 @@ pub struct Palette {
     /// acc_fg is the text color on the accent rail ([controls](../../../docs/spec/settings.md#controls)).
     pub acc_fg: Rgba,
     pub bw: Pixels,
+    /// r is the radius of a card of the theme (`--r`).
+    pub r: Pixels,
 }
 
 impl Palette {
@@ -234,6 +244,41 @@ impl Look {
     pub fn text(&self, at_base: &str) -> Pixels {
         let declared = declared();
         px(self.size * declared.number(at_base) / declared.number("text-base"))
+    }
+}
+
+/// FrameLook is what the components of the frame chrome draw with: the colors of the applied theme, the text size setting and the
+/// frame factor, the common setting textSize, with which every length and text of the frame chrome grows
+/// ([rendering](../../../docs/spec/text-size.md#rendering)).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FrameLook {
+    pub palette: Palette,
+    pub size: f32,
+    pub frame: f32,
+}
+
+impl FrameLook {
+    /// length returns the chrome length name at the frame factor.
+    pub fn length(&self, name: &str) -> Pixels {
+        declared().length(name) * self.frame
+    }
+
+    /// text returns the size of a frame text whose chrome number at the base size is at_base, at the frame factor.
+    pub fn text(&self, at_base: &str) -> Pixels {
+        let declared = declared();
+        px(self.size * declared.number(at_base) / declared.number("text-base") * self.frame)
+    }
+
+    /// line returns the height of a line of a text of size text: the whole points of the text size times the chrome number
+    /// line-height, as a line box of WebKit is.
+    pub fn line(&self, text: Pixels) -> Pixels {
+        px((f32::from(text) * declared().number("line-height") + 1e-3).floor())
+    }
+
+    /// radius_small returns the radius of a tab and of a control of the chrome (`--r-xs`): the radius of the theme times the chrome
+    /// number r-xs-ratio, in whole points.
+    pub fn radius_small(&self) -> Pixels {
+        px((f32::from(self.palette.r) * declared().number("r-xs-ratio")).round())
     }
 }
 
@@ -288,33 +333,104 @@ pub fn accent_foreground(accent: Rgba) -> Rgba {
 /// icon_svg returns the SVG document of the declared icon name with the stroke width stroke, as designIcon of the page workbench
 /// draws it: a 16 by 16 box whose elements stroke in the current color.
 pub fn icon_svg(name: &str, stroke: &str) -> String {
+    icon_on_box(name, "16", stroke)
+}
+
+/// icon_on_box returns the SVG document of the declared icon name on a square box of the side side with the stroke width stroke: the
+/// icons of Lucide that the chrome draws have the box 24.
+pub fn icon_on_box(name: &str, side: &str, stroke: &str) -> String {
     format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round">{}</svg>"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}" viewBox="0 0 {side} {side}" fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round">{}</svg>"#,
         declared().icon(name)
     )
 }
 
+/// logo_svg returns the SVG document of the brand logo in the mode mode: the declared icon brand-logo in its box brand-logo-box, with
+/// the brand text color of the mode (brand-text-dark or brand-text-light) for the current color.
+pub fn logo_svg(mode: &str) -> String {
+    let declared = declared();
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{}">{}</svg>"#,
+        declared.token("brand-logo-box"),
+        declared.icon("brand-logo").replace(
+            "currentColor",
+            declared.token(&format!("brand-text-{mode}"))
+        )
+    )
+}
+
+/// logo_shape returns the width over the height of the box brand-logo-box.
+pub fn logo_shape() -> f32 {
+    let box_text = declared().token("brand-logo-box");
+    let numbers: Vec<f32> = box_text
+        .split_whitespace()
+        .map(|number| number.parse::<f32>())
+        .collect::<Result<_, _>>()
+        .unwrap_or_else(|_| {
+            panic!("workbench.json: chrome token brand-logo-box is {box_text:?}, not four numbers")
+        });
+    match numbers[..] {
+        [_, _, wide, high] if high > 0. => wide / high,
+        _ => panic!(
+            "workbench.json: chrome token brand-logo-box is {box_text:?}, not four numbers with a height"
+        ),
+    }
+}
+
 /// DeclaredIcons is the asset source of the declared icons: the path `icons/<name>.svg` gives the SVG document of the icon name at
-/// the stroke width of the design icons. The application installs it, so an [Icon] finds its document.
+/// the stroke width of the design icons, `icons/<side>/<stroke>/<name>.svg` the icon on the box side with the stroke width stroke,
+/// and `logo/<mode>.svg` the brand logo of the mode. The application installs it, so an [Icon] and a [Logo] find their documents.
 pub struct DeclaredIcons;
+
+/// The prefix of the asset path of the brand logo, which [DeclaredIcons] serves.
+const LOGO_PATH: &str = "logo/";
 
 /// The stroke width of a design icon (designIcon of the page workbench).
 const DESIGN_STROKE: &str = "1.6";
 
 impl AssetSource for DeclaredIcons {
     fn load(&self, path: &str) -> gpui_kit::Result<Option<Cow<'static, [u8]>>> {
-        let Some(name) = path
+        if let Some(mode) = path
+            .strip_prefix(LOGO_PATH)
+            .and_then(|file| file.strip_suffix(".svg"))
+        {
+            if mode != "dark" && mode != "light" {
+                return Err(
+                    std::io::Error::other(format!("{path}: the logo has no mode {mode}")).into(),
+                );
+            }
+            return Ok(Some(Cow::Owned(logo_svg(mode).into_bytes())));
+        }
+        let Some(file) = path
             .strip_prefix(ICON_PATH)
             .and_then(|file| file.strip_suffix(".svg"))
         else {
             return Ok(None);
         };
+        let (side, stroke, name) = match file.split('/').collect::<Vec<_>>()[..] {
+            [name] => ("16", DESIGN_STROKE, name),
+            [side, stroke, name] => (side, stroke, name),
+            _ => {
+                return Err(std::io::Error::other(format!(
+                    "{path} is no icon path icons/<name>.svg or icons/<side>/<stroke>/<name>.svg"
+                ))
+                .into());
+            }
+        };
+        if side.parse::<u32>().is_err() || stroke.parse::<f32>().is_err() {
+            return Err(std::io::Error::other(format!(
+                "{path}: the box side {side} or the stroke {stroke} is no number"
+            ))
+            .into());
+        }
         if !declared().icons.contains_key(name) {
             return Err(
                 std::io::Error::other(format!("workbench.json declares no icon {name}")).into(),
             );
         }
-        Ok(Some(Cow::Owned(icon_svg(name, DESIGN_STROKE).into_bytes())))
+        Ok(Some(Cow::Owned(
+            icon_on_box(name, side, stroke).into_bytes(),
+        )))
     }
 
     fn list(&self, path: &str) -> gpui_kit::Result<Vec<SharedString>> {
@@ -335,6 +451,7 @@ pub struct Icon {
     name: SharedString,
     size: Pixels,
     color: Rgba,
+    drawn: Option<(&'static str, SharedString)>,
 }
 
 impl Icon {
@@ -342,16 +459,60 @@ impl Icon {
     pub fn new(name: impl Into<SharedString>, size: Pixels, color: Rgba) -> Self {
         let name = name.into();
         declared().icon(&name);
-        Self { name, size, color }
+        Self {
+            name,
+            size,
+            color,
+            drawn: None,
+        }
+    }
+
+    /// drawn draws the icon on the square box of the side side with the stroke width of the chrome number stroke, in place of the box
+    /// and the stroke of the design icons.
+    pub fn drawn(mut self, side: &'static str, stroke: &str) -> Self {
+        self.drawn = Some((side, declared().token(stroke).into()));
+        self
     }
 }
 
 impl RenderOnce for Icon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let path = match self.drawn {
+            None => format!("{ICON_PATH}{}.svg", self.name),
+            Some((side, stroke)) => format!("{ICON_PATH}{side}/{stroke}/{}.svg", self.name),
+        };
         svg()
-            .path(SharedString::from(format!("{ICON_PATH}{}.svg", self.name)))
+            .path(SharedString::from(path))
             .flex_none()
             .size(self.size)
             .text_color(self.color)
+    }
+}
+
+/// Logo is the brand logo of the workbench in the mode mode, height high with the proportions of its declared box.
+#[derive(IntoElement)]
+pub struct Logo {
+    mode: SharedString,
+    height: Pixels,
+}
+
+impl Logo {
+    /// new returns the logo of the mode mode, dark or light.
+    pub fn new(mode: impl Into<SharedString>, height: Pixels) -> Self {
+        let mode = mode.into();
+        if mode != "dark" && mode != "light" {
+            panic!("the logo has no mode {mode}");
+        }
+        Self { mode, height }
+    }
+}
+
+impl RenderOnce for Logo {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // The logo has colors of its own, so it is an image: an svg element draws one color, its text color.
+        img(SharedString::from(format!("{LOGO_PATH}{}.svg", self.mode)))
+            .flex_none()
+            .h(self.height)
+            .w(self.height * logo_shape())
     }
 }

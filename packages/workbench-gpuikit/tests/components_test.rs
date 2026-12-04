@@ -4,7 +4,8 @@
 use gpui_kit::{AssetSource, Rgba, px};
 use serde_json::Value;
 use soksak_workbench_gpuikit::components::{
-    Declared, DeclaredIcons, Look, accent_foreground, declared, hex, icon_svg, mix, transparent,
+    Declared, DeclaredIcons, FrameLook, Look, accent_foreground, declared, hex, icon_on_box,
+    icon_svg, logo_shape, logo_svg, mix, transparent,
 };
 
 fn case_file(name: &str) -> Value {
@@ -184,4 +185,55 @@ fn the_icon_source_serves_each_declared_icon() {
         workbench()["icons"].as_object().unwrap().len()
     );
     assert!(listed.iter().any(|path| path == "icons/search.svg"));
+}
+
+#[test]
+fn the_frame_look_grows_its_lengths_and_texts_with_the_frame_factor() {
+    let palette = declared().palette("midnight", "dark").unwrap();
+    let look = FrameLook {
+        palette,
+        size: 13.,
+        frame: 1.5,
+    };
+    assert_eq!(look.length("space-tab-h"), px(33.));
+    assert_eq!(look.text("bar-tab-at-base"), px(11.5 * 1.5));
+    // A line is the whole points of the text size times line-height 1.45: 12 × 1.45 = 17.4 is a line of 17.
+    assert_eq!(look.line(px(12.)), px(17.));
+    // The radius of a tab is the radius 10 of the theme times r-xs-ratio .5.
+    assert_eq!(palette.r, px(10.));
+    assert_eq!(look.radius_small(), px(5.));
+    let fail = workbench()["themes"][0]["dark"]["fail"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(rgba_hex(palette.fail), fail[..7]);
+}
+
+#[test]
+fn the_icon_source_serves_an_icon_on_another_box_and_the_logo() {
+    let icons = DeclaredIcons;
+    let bell = icons.load("icons/24/1.5/bell.svg").unwrap().unwrap();
+    assert_eq!(
+        std::str::from_utf8(&bell).unwrap(),
+        icon_on_box("bell", "24", "1.5")
+    );
+    assert!(
+        icon_on_box("bell", "24", "1.5").contains(
+            r#"viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5""#
+        )
+    );
+    assert_eq!(
+        icons.load("icons/24/x/bell.svg").unwrap_err().to_string(),
+        "icons/24/x/bell.svg: the box side 24 or the stroke x is no number"
+    );
+    let logo = icons.load("logo/light.svg").unwrap().unwrap();
+    let logo = std::str::from_utf8(&logo).unwrap();
+    assert_eq!(logo, logo_svg("light"));
+    assert!(logo.starts_with(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 323 80">"#));
+    assert!(!logo.contains("currentColor"));
+    assert_eq!(logo_shape(), 323. / 80.);
+    assert_eq!(
+        icons.load("logo/dim.svg").unwrap_err().to_string(),
+        "logo/dim.svg: the logo has no mode dim"
+    );
 }
