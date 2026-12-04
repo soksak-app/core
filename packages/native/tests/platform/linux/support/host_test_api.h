@@ -21,6 +21,10 @@ const char *sp_host_test_window_create(double width, double height, void **windo
 // manager, a title and a resizable frame, so the operations of the platform on the title bar and the window controls run on it. The
 // same rules of the thread, the arguments, the result and the close apply, and the close is sp_host_test_window_close.
 const char *sp_host_test_window_create_titled(double width, double height, void **window);
+// The window of sp_host_test_window_create that nothing showed: GTK neither realizes nor maps it, as a macOS test window is not
+// visible before something orders it on screen, so an operation that needs a shown window refuses it. The same rules of the thread,
+// the arguments, the result and the close apply.
+const char *sp_host_test_window_create_unshown(double width, double height, void **window);
 const char *sp_host_test_window_close(void *window);
 // The main web view that a framework gives its window: a WebKitWebView that fills the box of the window and loads the page fixture of
 // the fixture folder (packages/native/tests/platform/linux/fixtures, named at build time), which is a file name without a path. The

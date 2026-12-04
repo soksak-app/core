@@ -39,7 +39,7 @@ static const char *const loadKey = "soksak-host-test-load";
 // processes would outlive the test, and the interface makes a context of its own that sp_host_test_end releases.
 static WebKitWebContext *testContext;
 
-static const char *windowCreate(double width, double height, void **window, bool titled) {
+static const char *windowCreate(double width, double height, void **window, bool titled, bool shown) {
     if (!window) return "host test window result address is missing";
     *window = NULL;
     if (!onMainThread()) return "host test window creation requires the main thread";
@@ -59,6 +59,10 @@ static const char *windowCreate(double width, double height, void **window, bool
     gtk_container_add(GTK_CONTAINER(created), box);
     gtk_widget_show(box);
     g_object_set_data(G_OBJECT(created), boxKey, box);
+    if (!shown) {
+        *window = created;
+        return NULL;
+    }
     // GTK lays out, draws and presents only a mapped toplevel, and a web view of an unmapped window presents no frame, so the window
     // is mapped where no part of it lies on the screen: the left of the screen, which every screen has at 0. It is not on screen
     // (sp_window_on_screen), as a macOS test window that nothing ordered on screen. The show lays the window out at its size.
@@ -69,11 +73,15 @@ static const char *windowCreate(double width, double height, void **window, bool
 }
 
 const char *sp_host_test_window_create(double width, double height, void **window) {
-    return windowCreate(width, height, window, false);
+    return windowCreate(width, height, window, false, true);
 }
 
 const char *sp_host_test_window_create_titled(double width, double height, void **window) {
-    return windowCreate(width, height, window, true);
+    return windowCreate(width, height, window, true, true);
+}
+
+const char *sp_host_test_window_create_unshown(double width, double height, void **window) {
+    return windowCreate(width, height, window, false, false);
 }
 
 const char *sp_host_test_window_close(void *window) {

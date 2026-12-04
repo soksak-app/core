@@ -26,6 +26,12 @@ func TitledWindow(t testing.TB, _ func(func()), _, _ float64) platform.Window {
 	return 0
 }
 
+func UnshownWindow(t testing.TB, _ func(func()), _, _ float64) platform.Window {
+	t.Helper()
+	t.Fatal(windowsNotImplemented())
+	return 0
+}
+
 func WindowWithMainPage(t testing.TB, _ func(func()), _, _ float64, _ string) platform.Window {
 	t.Helper()
 	t.Fatal(windowsNotImplemented())

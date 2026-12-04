@@ -16,8 +16,8 @@ import (
 
 // The native test windows of the tests of a package on Linux: each function calls the function of the same name of the native test
 // interface of Linux (packages/native/tests/platform/linux/support/host_test_api.h), and each states the contract of the function
-// of the same name of the darwin facade (tests/platform/darwin/window.go). A window is a GtkWindow that is not shown, and its
-// address is the platform.Window of the Linux layer.
+// of the same name of the darwin facade (tests/platform/darwin/window.go). A window is a GtkWindow mapped where no part of it lies
+// on the screen, except the window of UnshownWindow, which nothing showed, and its address is the platform.Window of the Linux layer.
 
 // testLibrary is the soname of the test library of the native test interface. The dynamic loader finds it through the run path of
 // the test executable, the folder of the pkg-config package soksak-linux, which holds the shared object of the library beside it
@@ -33,6 +33,7 @@ var nativeTest struct {
 
 	windowCreate            func(width, height float64, window *unsafe.Pointer) *byte
 	windowCreateTitled      func(width, height float64, window *unsafe.Pointer) *byte
+	windowCreateUnshown     func(width, height float64, window *unsafe.Pointer) *byte
 	windowClose             func(window unsafe.Pointer) *byte
 	windowMainWebview       func(window uintptr, fixture *byte, webview *unsafe.Pointer) *byte
 	webviewLoaded           func(webview unsafe.Pointer) *byte
@@ -70,6 +71,7 @@ func nativeTestFunctions() error {
 		}{
 			{"sp_host_test_window_create", &nativeTest.windowCreate},
 			{"sp_host_test_window_create_titled", &nativeTest.windowCreateTitled},
+			{"sp_host_test_window_create_unshown", &nativeTest.windowCreateUnshown},
 			{"sp_host_test_window_close", &nativeTest.windowClose},
 			{"sp_host_test_window_main_webview", &nativeTest.windowMainWebview},
 			{"sp_host_test_webview_loaded", &nativeTest.webviewLoaded},
@@ -132,6 +134,12 @@ func TitledWindow(t testing.TB, onMain func(func()), width, height float64) plat
 	t.Helper()
 	requireNativeTest(t)
 	return window(t, onMain, width, height, nativeTest.windowCreateTitled)
+}
+
+func UnshownWindow(t testing.TB, onMain func(func()), width, height float64) platform.Window {
+	t.Helper()
+	requireNativeTest(t)
+	return window(t, onMain, width, height, nativeTest.windowCreateUnshown)
 }
 
 func window(t testing.TB, onMain func(func()), width, height float64, create func(float64, float64, *unsafe.Pointer) *byte) platform.Window {

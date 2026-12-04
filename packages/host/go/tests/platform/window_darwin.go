@@ -23,6 +23,12 @@ func TitledWindow(t testing.TB, onMain func(func()), width, height float64) plat
 	return darwin.TitledWindow(t, onMain, width, height)
 }
 
+// UnshownWindow is the window of Window, which nothing orders on screen, so it is not visible.
+func UnshownWindow(t testing.TB, onMain func(func()), width, height float64) platform.Window {
+	t.Helper()
+	return darwin.Window(t, onMain, width, height)
+}
+
 func WindowWithMainPage(t testing.TB, onMain func(func()), width, height float64, fixture string) platform.Window {
 	t.Helper()
 	return darwin.WindowWithMainPage(t, onMain, width, height, fixture)
