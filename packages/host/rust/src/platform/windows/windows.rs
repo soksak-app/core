@@ -66,6 +66,8 @@ mod activity_observers;
 mod application_appearance;
 #[path = "application_identifier.rs"]
 mod application_identifier;
+#[path = "application_log.rs"]
+mod application_log;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;

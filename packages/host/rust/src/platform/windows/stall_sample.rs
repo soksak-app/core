@@ -48,7 +48,7 @@ pub fn stall_heartbeat() -> Result<(u64, u64), String> {
     {
         // The answer stays late, as for a UI thread that does not run, and the watch records the stall.
         PENDING.store(false, Ordering::SeqCst);
-        crate::application_log::log_error("stall heartbeat", error);
+        super::application_log::log_error("stall heartbeat", error);
     }
     Ok((now, ANSWERED.load(Ordering::SeqCst)))
 }
@@ -57,7 +57,7 @@ pub fn stall_heartbeat() -> Result<(u64, u64), String> {
 pub(super) fn answer_stall_heartbeat() {
     match super::events::monotonic_ns() {
         Ok(now) => ANSWERED.store(now, Ordering::SeqCst),
-        Err(error) => crate::application_log::log_error("stall heartbeat", error),
+        Err(error) => super::application_log::log_error("stall heartbeat", error),
     }
     PENDING.store(false, Ordering::SeqCst);
 }

@@ -56,7 +56,7 @@ func (implementation) StallHeartbeat() (uint64, uint64) {
 	if !stallBeat.pending.Swap(true) {
 		if err := postStallHeartbeat(); err != nil {
 			stallBeat.pending.Store(false)
-			fmt.Fprintf(os.Stderr, "stall heartbeat: %v\n", err)
+			logError("stall heartbeat", fmt.Sprint(err))
 		}
 	}
 	return now, stallBeat.answered.Load()

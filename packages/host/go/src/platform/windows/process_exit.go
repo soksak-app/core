@@ -8,7 +8,6 @@ package windows
 import (
 	"errors"
 	"fmt"
-	"os"
 	"sync"
 
 	"github.com/soksak-app/core/packages/host/go/src/routine"
@@ -39,7 +38,7 @@ func (w *exitWait) answer(exited bool) {
 			done(exited)
 		}
 	}); err != nil {
-		fmt.Fprintf(os.Stderr, "process exit wait: %v\n", err)
+		logError("process exit wait", fmt.Sprint(err))
 	}
 }
 
@@ -55,7 +54,7 @@ func (w *exitWait) end() {
 	defer w.mu.Unlock()
 	if w.stop != 0 {
 		if err := windows.SetEvent(w.stop); err != nil {
-			fmt.Fprintf(os.Stderr, "process exit wait: %v\n", err)
+			logError("process exit wait", fmt.Sprint(err))
 		}
 	}
 }
@@ -77,14 +76,14 @@ func (implementation) WhenProcessExited(pid int32, done func(bool)) (end func())
 	}
 	if err != nil {
 		// The wait has no error result, so a wait that cannot start writes its cause and answers that the process did not end.
-		fmt.Fprintf(os.Stderr, "process exit wait %d: %v\n", pid, err)
+		logError("process exit wait", fmt.Sprintf("process %d: %v", pid, err))
 		wait.answer(false)
 		return wait.end
 	}
 	routine.Go("process-exit-wait", func() {
 		event, err := windows.WaitForMultipleObjects([]windows.Handle{process, wait.stop}, false, windows.INFINITE)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "process exit wait %d: %v\n", pid, err)
+			logError("process exit wait", fmt.Sprintf("process %d: %v", pid, err))
 		}
 		wait.answer(err == nil && event == windows.WAIT_OBJECT_0)
 		wait.mu.Lock()
@@ -92,7 +91,7 @@ func (implementation) WhenProcessExited(pid int32, done func(bool)) (end func())
 		wait.stop = 0
 		wait.mu.Unlock()
 		if closeErr != nil {
-			fmt.Fprintf(os.Stderr, "process exit wait %d: close: %v\n", pid, closeErr)
+			logError("process exit wait", fmt.Sprintf("process %d: close: %v", pid, closeErr))
 		}
 	})
 	return wait.end

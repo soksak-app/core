@@ -98,7 +98,7 @@ func (s *quitRequestState) query() uintptr {
 	if !s.pending {
 		s.pending = true
 		if err := s.block(); err != nil {
-			fmt.Fprintf(os.Stderr, "quit request: %v\n", err)
+			logError("quit request", fmt.Sprint(err))
 		}
 		s.quit()
 	}
@@ -112,7 +112,7 @@ func (s *quitRequestState) release() bool {
 	}
 	s.pending = false
 	if err := s.unblock(); err != nil {
-		fmt.Fprintf(os.Stderr, "quit request: %v\n", err)
+		logError("quit request", fmt.Sprint(err))
 	}
 	return true
 }
@@ -138,7 +138,7 @@ func (s *quitRequestState) end(ending bool) {
 		s.exit(0)
 		return
 	}
-	fmt.Fprintln(os.Stderr, "quit request: the session ended before the save of the windows ended")
+	logError("quit request", "the session ended before the save of the windows ended")
 	s.exit(1)
 }
 

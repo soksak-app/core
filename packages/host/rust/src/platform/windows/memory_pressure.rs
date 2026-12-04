@@ -16,8 +16,8 @@ use ::windows::Win32::System::Memory::{
 use ::windows::Win32::System::Threading::{INFINITE, WaitForMultipleObjects};
 use ::windows::core::BOOL;
 
+use super::application_log::log_error;
 use super::ui_thread::post;
-use crate::application_log::log_error;
 
 /// The level of the states of the low and the high notification.
 pub(super) fn memory_level(low: bool, high: bool) -> &'static str {
