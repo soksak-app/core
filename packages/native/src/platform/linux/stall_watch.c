@@ -5,9 +5,9 @@
 // sends nothing to the main thread: the answer of a turn is the next poll of the context, which the main thread reaches after the
 // sources that it dispatches, as a block that it ran would be answered, and an idle context is never woken by the watch.
 //
-// The darwin watch also stores samples of the stack of the main thread and the timers due at a wake. Neither exists on Linux: a
-// thread reads the registers of another thread only through a signal to it, and the main thread of a host blocks the asynchronous
-// signals (sp_block_async_signals); GLib has no interface that lists the sources of a context with their ready times.
+// The darwin watch also stores samples of the stack of the main thread during a turn and the timers due at a wake. Neither exists
+// on Linux: the stacks of a stall are in the sample of the threads (stall_sample.h), and GLib has no interface that lists the
+// sources of a context with their ready times.
 #define _GNU_SOURCE
 #include "stall_watch.h"
 

@@ -133,6 +133,9 @@ mod secret_test;
 mod shapes;
 #[path = "stall_sample.rs"]
 mod stall_sample;
+#[cfg(test)]
+#[path = "stall_sample_test.rs"]
+mod stall_sample_test;
 #[path = "standard_error.rs"]
 mod standard_error;
 #[path = "system.rs"]
@@ -421,7 +424,7 @@ impl Platform for Linux {
         Ok(())
     }
     fn sample_threads(&self, path: &std::path::Path) -> Result<(), String> {
-        unsupported::sample_threads(path)
+        stall_sample::sample_threads(path)
     }
 
     fn stall_heartbeat(&self) -> Result<(u64, u64), String> {

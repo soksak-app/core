@@ -11,10 +11,6 @@ fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on linux"))
 }
 
-pub fn sample_threads(_path: &std::path::Path) -> Result<(), String> {
-    missing("thread sampling")
-}
-
 pub fn collect_garbage(_view: &PlatformWebview) -> Result<(), String> {
     missing("JavaScript garbage collection")
 }

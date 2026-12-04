@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "signals.h"
+#include "stall_sample.h"
 #include <pthread.h>
 #include <signal.h>
 #include <stddef.h>
@@ -7,13 +8,18 @@
 #include <unistd.h>
 
 // The main thread of a Linux process is the thread whose identifier is the process identifier. Linux has no SIGEMT, so the
-// synchronous faults are the other seven of the list of docs/spec/hosts.md#main-thread-of-the-wails-host.
+// synchronous faults are the other seven of the list of docs/spec/hosts.md#main-thread-of-the-wails-host. The sample signal of a
+// stall stays unblocked, so a sample of the threads reads the stack of the main thread; its handler is the C handler of the library,
+// which is installed before, so no Go code runs on the main thread for it (docs/spec/hosts.md#linux-thread-sample).
 int sp_block_async_signals(void) {
     if (gettid() != getpid()) return -1;
+    int installed = sp_stall_sample_install();
+    if (installed) return installed;
     sigset_t set;
     sigfillset(&set);
     const int faults[] = {SIGILL, SIGTRAP, SIGABRT, SIGFPE, SIGBUS, SIGSEGV, SIGSYS};
     for (size_t i = 0; i < sizeof faults / sizeof faults[0]; i++) sigdelset(&set, faults[i]);
+    sigdelset(&set, SP_STALL_SAMPLE_SIGNAL);
     return pthread_sigmask(SIG_BLOCK, &set, NULL);
 }
 

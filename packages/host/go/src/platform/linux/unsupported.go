@@ -23,7 +23,3 @@ func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8,
 func (implementation) DrawDocumentsCovered(unsafe.Pointer, bool) error {
 	return unsupported("covered drawing of document regions")
 }
-
-func (implementation) SampleThreads(string) error {
-	return unsupported("thread sampling")
-}

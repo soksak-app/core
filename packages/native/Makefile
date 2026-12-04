@@ -668,12 +668,13 @@ endif
 # purego; the Rust and Go host libraries link it through pkg-config. pkg-config provides the flags of GTK 3, WebKitGTK 4.1,
 # Xlib, XInput2, XRandR, whose monitors number the colour profiles of the monitors, the XCB extensions, json-glib, and LZ4, zlib
 # and lcms2, which encode the frames of a recording and the colour profile of its stills and read the colour profile of a monitor,
-# and libsecret, which reaches the Secret Service of the secret store, and its failure ends make with its message.
+# libsecret, which reaches the Secret Service of the secret store, and libdw of elfutils, which unwinds and names the stacks of a
+# thread sample, and its failure ends make with its message.
 ifeq ($(SYSTEM),Linux)
-LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi xrandr x11-xcb xcb xcb-composite xcb-res json-glib-1.0 liblz4 zlib lcms2 libsecret-1
+LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi xrandr x11-xcb xcb xcb-composite xcb-res json-glib-1.0 liblz4 zlib lcms2 libsecret-1 libdw
 LINUX_FLAGS     := $(shell pkg-config --cflags $(LINUX_PACKAGES))
 ifneq ($(.SHELLSTATUS),0)
-$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1, Xlib, XInput2, XRandR, XCB, json-glib, LZ4, zlib, lcms2 and libsecret)
+$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1, Xlib, XInput2, XRandR, XCB, json-glib, LZ4, zlib, lcms2, libsecret and libdw)
 endif
 LINUX_LIBS      := $(shell pkg-config --libs $(LINUX_PACKAGES))
 LINUX_SOURCES   := $(wildcard src/platform/linux/*.c)
@@ -756,6 +757,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   document_view_import_map_test \
   core_root_buffer_test \
   stall_watch_test \
+  stall_sample_test \
   connection_activity_test \
   diagnostic_reports_test \
   unsupported_test \
