@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::ExitStatus;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 use crate::event_log::Level;
 use crate::event_record::emit_host;
-use crate::platform::current;
+use crate::platform::{ProgramStart, StartedProgram, current};
 
 /// The number of bytes that a run keeps of each output stream.
 pub const OUTPUT_LIMIT: usize = 1 << 20;
@@ -523,42 +523,28 @@ fn resolve_with(
     Ok(None)
 }
 
-/// Starts the program at path with its arguments, the complete environment, the project folder as working directory, an
-/// empty standard input and its own process group.
+/// Starts the program at path with its declared name as its first argument, its arguments, the complete environment, the
+/// project folder as working directory, an empty standard input and its own process group.
 fn spawn(
     request: &Request,
     declaration: &Declaration,
     directory: &Path,
     path: &Path,
-) -> Result<Child, String> {
+) -> Result<StartedProgram, String> {
     let start_failed = |error: &dyn std::fmt::Display| {
         format!("program {}: start failed: {error}", declaration.program)
     };
-    let platform = current().map_err(|error| start_failed(&error))?;
-    let mut command = Command::new(path);
-    platform
-        .set_program_name(&mut command, &declaration.program)
-        .map_err(|error| start_failed(&error))?;
-    command
-        .args(&request.args)
-        .current_dir(directory)
-        .env_clear()
-        .envs(request.environment.iter().map(|(key, value)| (key, value)))
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    platform
-        .new_process_group(&mut command)
-        .map_err(|error| start_failed(&error))?;
-    let mut child = command.spawn().map_err(|error| start_failed(&error))?;
-    if let Err(error) = platform.join_process_group(&child) {
-        // The join ended the process that it could not place, which the wait reaps.
-        return Err(match child.wait() {
-            Ok(_) => start_failed(&error),
-            Err(wait) => start_failed(&format!("{error}; wait: {wait}")),
-        });
-    }
-    Ok(child)
+    current()
+        .and_then(|platform| {
+            platform.spawn_program(ProgramStart {
+                path,
+                name: &declaration.program,
+                args: &request.args,
+                directory,
+                environment: &request.environment,
+            })
+        })
+        .map_err(|error| start_failed(&error))
 }
 
 /// The bounded capture of one output stream: the first OUTPUT_LIMIT bytes and the count of every byte.
@@ -660,7 +646,7 @@ fn execute(
             return Err(reason);
         }
     };
-    let mut child = match spawn(request, declaration, directory, &path) {
+    let child = match spawn(request, declaration, directory, &path) {
         Ok(child) => child,
         Err(reason) => {
             failed(&reason);
@@ -677,28 +663,17 @@ fn execute(
             "cwd": directory.to_string_lossy(),
         })),
     );
-    let pid = child.id();
-    let (stdout, stderr) = match (child.stdout.take(), child.stderr.take()) {
-        (Some(stdout), Some(stderr)) => (stdout, stderr),
-        _ => {
-            let mut reason = format!("program {}: output pipes are missing", declaration.program);
-            // The child started, so its group ends and the child is reaped before the failure returns; a failure of either
-            // step is part of the reason.
-            if let Err(error) = current().and_then(|platform| platform.end_process_group(pid)) {
-                reason = format!("{reason}; end failed: {error}");
-            }
-            if let Err(error) = child.wait() {
-                reason = format!("{reason}; wait failed: {error}");
-            }
-            failed(&reason);
-            return Err(reason);
-        }
-    };
+    let StartedProgram {
+        id: pid,
+        stdout,
+        stderr,
+        wait,
+    } = child;
     let stdout_reader = crate::routine::spawn_named("program-stdout", move || capture(stdout));
     let stderr_reader = crate::routine::spawn_named("program-stderr", move || capture(stderr));
     let exit_sender = sender;
     crate::routine::spawn_named("program-wait", move || {
-        if exit_sender.send(Event::Exited(child.wait())).is_err() {
+        if exit_sender.send(Event::Exited(wait())).is_err() {
             // default: a send fails only after the run dropped its receiver, so the exit arrived after the run ended without it.
         }
     });

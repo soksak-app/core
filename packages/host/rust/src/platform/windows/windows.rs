@@ -1077,15 +1077,11 @@ impl Platform for Windows {
     fn join_process_group(&self, child: &std::process::Child) -> Result<(), String> {
         child_process::join_process_group(child)
     }
-    /// Keeps the program path as the first argument. Windows gives a program its command line, whose first argument is the
-    /// module name by the convention of CreateProcess, and the standard library of Rust writes the program path there and
-    /// has no other first argument (docs/spec/hosts.md#windows-state).
-    fn set_program_name(
+    fn spawn_program(
         &self,
-        _command: &mut std::process::Command,
-        _name: &str,
-    ) -> Result<(), String> {
-        Ok(())
+        program: super::ProgramStart<'_>,
+    ) -> Result<super::StartedProgram, String> {
+        child_process::spawn_program(program)
     }
     fn exit_signal(&self, _status: std::process::ExitStatus) -> Option<i32> {
         // Windows has no signals: every process ends with an exit code.

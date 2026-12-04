@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-90-2-45: Windows에서 Rust host가 선언된 program을 `CreateProcessW`로 시작하므로 Go host처럼 command line이 선언된 이름으로 시작하며, job 안에서 standard handle만 가진다.
+- F1798-90-2-39: Windows에서 Rust host가 GPUI adapter에 있던 장치로 나중 시작의 deep link를 받고, Tauri와 GPUI adapter는 구성 디렉터리를 열기 전에 그것을 부른다.
 - F1798-90-2-43: Windows에서 Go와 Rust host의 file drop은 File Explorer가 260자 이상의 경로에 그러듯 `CF_HDROP`을 주지 않는 drag의 경로를 shell item에서 읽으므로, 그런 경로도 전달된다.
 - F1798-90-2-39: Windows에서 Rust host가 GPUI adapter에 있던 장치로 나중 시작의 deep link를 받고, Tauri와 GPUI adapter는 구성 디렉터리를 열기 전에 그것을 부른다.
 - F1798-90-2-39: Windows에서 Go host가 시작마다 deep link scheme을 등록하고, Wails나 mygo application의 나중 시작은 구성 디렉터리를 열기 전에 주소를 실행 중인 process에 전달하고 끝난다.

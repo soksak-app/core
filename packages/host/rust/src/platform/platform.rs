@@ -623,6 +623,32 @@ pub trait CoreRootHost {
     fn set_view_import_map(&self, map: &str) -> Result<(), String>;
 }
 
+/// The start of a declared program.
+pub struct ProgramStart<'a> {
+    /// The file of the program.
+    pub path: &'a Path,
+    /// The name that the program receives as its first argument.
+    pub name: &'a str,
+    /// The arguments after the name.
+    pub args: &'a [String],
+    /// The working directory.
+    pub directory: &'a Path,
+    /// The complete environment of the program.
+    pub environment: &'a [(std::ffi::OsString, std::ffi::OsString)],
+}
+
+/// A started program in its own process group.
+pub struct StartedProgram {
+    /// The process identifier, which leads the process group.
+    pub id: u32,
+    /// The read end of its standard output.
+    pub stdout: Box<dyn std::io::Read + Send>,
+    /// The read end of its standard error.
+    pub stderr: Box<dyn std::io::Read + Send>,
+    /// Waits for the end of the process and answers its status.
+    pub wait: Box<dyn FnOnce() -> std::io::Result<std::process::ExitStatus> + Send>,
+}
+
 /// How the receipt of the deep links of later starts ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeepLinkStart {
@@ -1563,13 +1589,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// it; when that fails, it ends the process, which the caller still reaps. On Linux and macOS the start made the group,
     /// so it changes nothing.
     fn join_process_group(&self, child: &std::process::Child) -> Result<(), String>;
-    /// Makes command start with name as the first argument that its program receives, the name by which the program
-    /// knows itself. Call it before command starts.
-    fn set_program_name(
-        &self,
-        command: &mut std::process::Command,
-        name: &str,
-    ) -> Result<(), String>;
+    /// Starts a declared program: the file at its path with its name as the first argument that it receives, its arguments,
+    /// its working directory and its complete environment, in a new process group (as `new_process_group` and
+    /// `join_process_group` make one), with its standard input on the null device and its output in two pipes.
+    fn spawn_program(&self, program: ProgramStart<'_>) -> Result<StartedProgram, String>;
     /// The number of the signal that ended an ended process, or None when the process exited with a code. A system
     /// without signals ends no process by a signal, so it answers None for every process.
     fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32>;

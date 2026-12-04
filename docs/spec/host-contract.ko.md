@@ -1834,6 +1834,7 @@ fn invalid_json_closes_connection() {
 | `program.run.exit-reply` | 표준 출력에 `ok`, 표준 오류에 `warn`을 쓰고 상태 3으로 끝나는 선언한 프로그램은 `{code: 3, stdout: "ok\n", stderr: "warn\n", truncated: {stdout: false, stderr: false}}`로 답하고, 결과 `exited`의 `host.program.start`와 `host.program.end`를 기록한다. | all |
 | `program.run.argument-vector-without-shell` | `$HOME`, `;`, 공백이 든 인자는 바뀌지 않고 인자 하나씩 프로그램에 도달하며, 셸이 그것을 펼치지 않는다. | all |
 | `program.run.working-directory-is-project` | 실행의 작업 디렉터리는 그 surface의 프로젝트 폴더다. | all |
+| `program.run.first-argument-is-the-declared-name` | 선언된 program은 선언된 이름을 첫 argument로 받고, Windows에서는 C runtime이 각 argument의 quoting대로 읽는 command line의 첫 argument로 받는다. | tauriv2, gpuikit only: the Rust platform interface starts the program, and the Go hosts write the name through os/exec |
 | `program.run.path-lookup-as-terminal` | Bare 프로그램 이름은 실행 환경의 PATH에서 찾으며, 찾지 못한 이름은 `program not found: <program>`으로 실행을 실패시킨다. | all |
 | `program.run.path-lookup-reports-platform-error` | PATH의 후보를 확인하는 동안 난 platform의 error는 `program <program>: <error>`로 실행을 실패시킨다. | tauriv2, gpuikit only: Rust platform interface는 파일의 permission bit를 그 bit가 없는 system이 거부하는 연산으로 읽고, Go host는 그런 error가 없는 `os.FileMode`에서 bit를 읽는다 |
 | `program.run.relative-path-from-project` | 구분자가 있는 프로그램 경로는 프로젝트 폴더 기준으로 풀리며, 절대 경로는 그대로 풀린다. | all |

@@ -1207,13 +1207,11 @@ impl Platform for Darwin {
         // The start made the child the leader of its group, so nothing remains to do.
         Ok(())
     }
-    fn set_program_name(
+    fn spawn_program(
         &self,
-        command: &mut std::process::Command,
-        name: &str,
-    ) -> Result<(), String> {
-        child_process::set_program_name(command, name);
-        Ok(())
+        program: super::ProgramStart<'_>,
+    ) -> Result<super::StartedProgram, String> {
+        child_process::spawn_program(program)
     }
     fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32> {
         child_process::exit_signal(status)

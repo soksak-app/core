@@ -219,3 +219,84 @@ fn a_new_session_starts_detached_in_a_group_of_its_own() {
     leader.kill().unwrap();
     leader.wait().unwrap();
 }
+
+// contract: program.run.first-argument-is-the-declared-name
+#[test]
+fn the_command_line_quotes_an_argument_as_the_c_runtime_reads_it() {
+    let args = |values: &[&str]| {
+        values
+            .iter()
+            .map(|value| value.to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        command_line("plugin:bin/tool", &args(&["a", "b c"])),
+        r#"plugin:bin/tool a "b c""#
+    );
+    assert_eq!(
+        command_line("tool", &args(&["", r#"say "hi""#, r"C:\dir\"])),
+        r#"tool "" "say \"hi\"" C:\dir\"#
+    );
+    assert_eq!(
+        command_line("tool", &args(&[r"a\b c\"])),
+        r#"tool "a\b c\\""#
+    );
+    assert_eq!(command_line("my tool", &[]), r#""my tool""#);
+}
+
+// contract: program.run.first-argument-is-the-declared-name
+#[test]
+fn a_declared_program_receives_its_declared_name_as_its_first_argument() {
+    use std::io::Read;
+    let system = std::env::var_os("SystemRoot").expect("SystemRoot is set");
+    let program = std::path::Path::new(&system)
+        .join("System32")
+        .join("cmd.exe");
+    let directory = std::env::temp_dir();
+    let environment = vec![
+        (std::ffi::OsString::from("SystemRoot"), system.clone()),
+        (
+            std::ffi::OsString::from("SOKSAK_TEST_MARK"),
+            std::ffi::OsString::from("marked"),
+        ),
+    ];
+    // cmd.exe prints the command line that it received in CMDCMDLINE, whose first argument is the name the program sees.
+    let args = vec![
+        "/d".to_string(),
+        "/c".to_string(),
+        "echo %CMDCMDLINE%& echo %SOKSAK_TEST_MARK%& exit 3".to_string(),
+    ];
+    let started = spawn_program(crate::platform::ProgramStart {
+        path: &program,
+        name: "plugin:bin/declared",
+        args: &args,
+        directory: &directory,
+        environment: &environment,
+    })
+    .expect("start");
+    let crate::platform::StartedProgram {
+        id,
+        mut stdout,
+        mut stderr,
+        wait,
+    } = started;
+    let mut output = String::new();
+    stdout.read_to_string(&mut output).expect("stdout");
+    let mut errors = String::new();
+    stderr.read_to_string(&mut errors).expect("stderr");
+    let status = wait().expect("wait");
+    assert!(id > 0);
+    assert_eq!(
+        status.code(),
+        Some(3),
+        "output {output:?}, errors {errors:?}"
+    );
+    let mut lines = output.lines();
+    let first = lines.next().expect("the command line");
+    assert!(
+        first.starts_with("plugin:bin/declared /d /c "),
+        "the first argument of {first:?} is not the declared name"
+    );
+    assert_eq!(lines.next().map(str::trim_end), Some("marked"));
+    end_process_group(id).expect("the group of an ended program ends");
+}

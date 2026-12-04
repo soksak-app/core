@@ -12,15 +12,20 @@ use soksak_host_test_support::test_system::{ended_by_kill, local_time};
 fn the_start_ends_no_process_of_another_application() {
     // The record of an earlier run named each child with its start time in the form of ps lstart.
     let lstart = local_time("%a %b %e %H:%M:%S %Y");
-    let mut foreign = std::process::Command::new("/bin/sleep");
-    soksak_host::platform::current()
-        .unwrap()
-        .set_program_name(&mut foreign, "com.apple.WebKit.Networking")
+    let platform = soksak_host::platform::current().unwrap();
+    let directory = folder::Folder::new();
+    let foreign = platform
+        .spawn_program(soksak_host::platform::ProgramStart {
+            path: std::path::Path::new("/bin/sleep"),
+            name: "com.apple.WebKit.Networking",
+            args: &["30".to_string()],
+            directory: directory.path(),
+            environment: &[],
+        })
         .unwrap();
-    let mut foreign = foreign.arg("30").spawn().unwrap();
     let mut ended = std::process::Command::new("/usr/bin/true").spawn().unwrap();
     ended.wait().unwrap();
-    let pid = foreign.id();
+    let pid = foreign.id;
     let config = folder::Folder::new();
     std::fs::write(
         config.path().join("webkit-children.json"),
@@ -32,8 +37,8 @@ fn the_start_ends_no_process_of_another_application() {
     soksak_host::workspace::prepare_config_directory(config.path(), |_| Ok(())).unwrap();
     // The process ends only by a signal. The test sends SIGKILL now, so the wait status names SIGKILL unless the start sent
     // an earlier signal that ended it.
-    foreign.kill().unwrap();
-    let status = foreign.wait().unwrap();
+    platform.end_process_group(pid).unwrap();
+    let status = (foreign.wait)().unwrap();
     assert!(
         ended_by_kill(status),
         "the start ended process {pid} of another application (wait status {status})"
