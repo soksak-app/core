@@ -86,6 +86,8 @@ mod login_shell_test;
 mod memory_pressure;
 #[path = "mouse_buttons.rs"]
 mod mouse_buttons;
+#[path = "native.rs"]
+mod native;
 mod notifications;
 #[cfg(feature = "diagnostics")]
 #[path = "page_objects.rs"]
@@ -186,8 +188,10 @@ unsafe impl objc2::Encode for NSRect {
 /// The macOS platform implementation.
 pub struct Darwin;
 
-/// Returns the macOS implementation.
+/// Returns the macOS implementation after the start of the native library: the main-thread functions of the host are installed
+/// once, and a failure of that start is the error of every call.
 pub fn current() -> Result<&'static dyn Platform, String> {
+    native::start()?;
     Ok(&Darwin)
 }
 
