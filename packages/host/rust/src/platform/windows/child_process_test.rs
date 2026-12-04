@@ -20,11 +20,14 @@ fn group_child_command(role: &str) -> Command {
     command
 }
 
-/// The first line of output that starts with prefix, without the prefix.
-fn line_with(output: impl Read, prefix: &str) -> String {
-    for line in BufReader::new(output).lines() {
+/// The first line of output that starts with prefix, without the prefix. A thread reads the rest of the output, so a later
+/// write of the process does not fail on a closed pipe.
+fn line_with(output: impl Read + Send + 'static, prefix: &str) -> String {
+    let mut lines = BufReader::new(output).lines();
+    for line in lines.by_ref() {
         let line = line.unwrap();
         if let Some(rest) = line.strip_prefix(prefix) {
+            std::thread::spawn(move || lines.for_each(drop));
             return rest.to_string();
         }
     }
