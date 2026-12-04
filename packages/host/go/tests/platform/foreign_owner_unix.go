@@ -40,8 +40,17 @@ func ForeignOwnerDirectory(parent string) (string, error) {
 	return directory, nil
 }
 
-// RunAsNobody makes command start as the user nobody (65534), so a test that runs as root has a process of another user.
-func RunAsNobody(command *exec.Cmd) error {
+// ProcessOfAnotherUser gives a live process of another user than the effective user of the test. A test that root does not run takes
+// process 1, the first process of the system, which root runs, and gets no command; a test that root runs starts sleep as the user
+// nobody (65534) and gets its command, which the test ends.
+func ProcessOfAnotherUser() (int, *exec.Cmd, error) {
+	if os.Geteuid() != 0 {
+		return 1, nil, nil
+	}
+	command := exec.Command("sleep", "30")
 	command.SysProcAttr = &syscall.SysProcAttr{Credential: &syscall.Credential{Uid: 65534, Gid: 65534}}
-	return nil
+	if err := command.Start(); err != nil {
+		return 0, nil, fmt.Errorf("process of another user: %w", err)
+	}
+	return command.Process.Pid, command, nil
 }
