@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-23: The push range test reads no global git configuration.
 - F1798-222: A failed open of the process lock names the file and the reason.
 - F1798-224: Every Makefile target runs sok from the cargo target folder.
 - F1798-217: The Korean process identity specification matches the English one.

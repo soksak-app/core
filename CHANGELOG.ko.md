@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-23: push range test는 전역 git 설정을 읽지 않는다.
 - F1798-222: process lock의 open 실패는 file과 이유를 쓴다.
 - F1798-224: 모든 Makefile target은 cargo target folder의 sok를 실행한다.
 - F1798-217: 한국어 process identity 명세는 영어 명세와 같다.
