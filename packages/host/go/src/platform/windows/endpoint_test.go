@@ -3,6 +3,7 @@
 package windows
 
 import (
+	"net"
 	"os"
 	"os/exec"
 	"testing"
@@ -23,6 +24,52 @@ func startReader(t *testing.T) (*exec.Cmd, func()) {
 		if err := input.Close(); err != nil {
 			t.Errorf("close the input of the service: %v", err)
 		}
+	}
+}
+
+// contract: platform.windows.persistent.service-pipe-connects
+func TestTheConnectionToAServicePipeCarriesLines(t *testing.T) {
+	// The listener of the endpoint stands in for a service: a service listens on a pipe of the same form.
+	listener, endpoint, err := implementation{}.Listen(t.TempDir(), "test-service")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	accepted := make(chan net.Conn, 1)
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			t.Error(err)
+		}
+		accepted <- conn
+	}()
+	client, err := implementation{}.ConnectService(endpoint.Address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	service := <-accepted
+	if service == nil {
+		t.FailNow()
+	}
+	defer service.Close()
+	if _, err := client.Write([]byte("hello\n")); err != nil {
+		t.Fatal(err)
+	}
+	buffer := make([]byte, 16)
+	n, err := service.Read(buffer)
+	if err != nil || string(buffer[:n]) != "hello\n" {
+		t.Fatalf("the service read %q, %v", buffer[:n], err)
+	}
+	if _, err := service.Write([]byte("ok\n")); err != nil {
+		t.Fatal(err)
+	}
+	n, file, err := implementation{}.ReceiveService(client, buffer)
+	if err != nil || file != nil || string(buffer[:n]) != "ok\n" {
+		t.Fatalf("the host received %q, %v, %v", buffer[:n], file, err)
+	}
+	if _, err := (implementation{}).ConnectService(`\\.\pipe\soksak-service-missing-0`); err == nil {
+		t.Fatal("a connection to a pipe that does not exist succeeded")
 	}
 }
 

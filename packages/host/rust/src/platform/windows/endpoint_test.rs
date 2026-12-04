@@ -3,6 +3,43 @@ use std::process::{Command, Stdio};
 use super::super::super::{Platform, StopSignal};
 use super::super::Windows;
 
+// contract: platform.windows.persistent.service-pipe-connects
+#[test]
+fn the_connection_to_a_service_pipe_carries_lines() {
+    use std::io::{Read, Write};
+    // The listener of the endpoint stands in for a service: a service listens on a pipe of the same form.
+    let folder = crate::test_folder::Folder::new();
+    let listener = Windows
+        .endpoint_listen(folder.path(), "test-service")
+        .unwrap();
+    let mut client = Windows.connect_service(&listener.address()).unwrap();
+    let mut service = listener.accept().unwrap();
+    client.write_all(b"hello\n").unwrap();
+    let mut buffer = [0u8; 16];
+    let read = service.read(&mut buffer).unwrap();
+    assert_eq!(&buffer[..read], b"hello\n");
+    service.write_all(b"ok\n").unwrap();
+    let (read, image) = client.receive(&mut buffer).unwrap();
+    assert_eq!(&buffer[..read], b"ok\n");
+    assert!(image.is_none());
+    // The shutdown ends a read of a clone of the same end, as it ends the read thread of the host.
+    let mut reader = client.try_clone().unwrap();
+    let reading = std::thread::spawn(move || {
+        reader
+            .read(&mut [0u8; 16])
+            .map_err(|error| error.to_string())
+    });
+    client.shutdown().unwrap();
+    assert_eq!(reading.join().unwrap(), Ok(0));
+    assert!(
+        Windows
+            .connect_service(r"\\.\pipe\soksak-service-missing-0")
+            .is_err(),
+        "a connection to a pipe that does not exist succeeded"
+    );
+    listener.remove();
+}
+
 /// The command shell of the system, which runs `pause` until its standard input closes.
 fn shell() -> String {
     std::env::var("ComSpec").unwrap()

@@ -323,6 +323,11 @@ func (implementation) ExitStatus(state *os.ProcessState) (string, error) {
 	}
 }
 
+// ConnectService connects to the Unix domain socket of a persistent service at address.
+func (implementation) ConnectService(address string) (net.Conn, error) {
+	return net.Dial("unix", address)
+}
+
 // ReceiveService reads with one recvmsg call, which returns the bytes and the SCM_RIGHTS descriptors that came with them. A
 // receive of a Unix domain stream socket ends with the bytes of a message that carries descriptors, so the descriptor belongs to
 // the line that holds the last byte that the call returned. A message with more than one descriptor violates the transport: its

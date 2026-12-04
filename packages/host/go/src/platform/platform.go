@@ -678,6 +678,9 @@ type Platform interface {
 	// ImageTokenKind is the token kind of the images that the platform presents, or an empty string for a platform without image
 	// regions (docs/spec/sidecars.md#image-envelope).
 	ImageTokenKind() string
+	// ConnectService connects to the address that the endpoint of a persistent service names: a Unix domain socket, or a named pipe
+	// on Windows (docs/spec/persistent-services.md#service-transport).
+	ConnectService(address string) (net.Conn, error)
 	// ReceiveService reads the next bytes of the persistent connection conn into buffer, with the transfer image that came with
 	// them. A transport that carries no transfer image reads the bytes alone (docs/spec/native-surfaces.md#image-frames-on-linux).
 	ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error)

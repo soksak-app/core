@@ -478,6 +478,7 @@
 - F1798-90-2-26: Windows에서 Go와 Rust host가 새 창을 application 앞 창의 monitor work area 가운데에 두고, main web view의 첫 load가 끝날 때까지 cloak한다.
 - F1798-90-2-4: Windows에서 Go와 Rust host가 각 창의 첫 show 전에 desktop window manager의 maximize·minimize transition을 끈다.
 - F1798-90-2-13: Go와 Rust host는 Windows에서 core root resolver와 view import map을 저장하므로 시작이 두 연산을 통과한다.
+- F1798-90-6-2-3: Windows에서 Go와 Rust 호스트가 persistent service에 그 named pipe `\\.\pipe\soksak-service-<executable-name>-<pid>`로 연결한다. Go 호스트는 모든 시스템에서 새 platform 연산 `ConnectService`로 연결한다.
 - F1798-90-6-2-2: Windows에서 Go와 Rust 호스트가 endpoint connection이 열린 동안 process의 power throttling을 끈다.
 - F1798-90-6-2-1: Windows에서 Go와 Rust 호스트가 service process의 끝을 그 process handle로 기다리고, sidecar의 stop이 그 기다림을 끝낸다.
 - F1798-90-6-3: Windows에서 Go와 Rust 호스트의 process entry가 다른 account의 process를 포함한 모든 process의 parent와 시작 시각을 kernel의 process 목록에서 읽는다.
