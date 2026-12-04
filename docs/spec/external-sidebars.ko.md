@@ -26,7 +26,7 @@ Workbench는 사이드바를 순서의 역순으로 배치한다. 각 사이드�
 
 ## 창 plane
 
-창의 plane은 창에서 stage와 프로젝트 column을 뺀 영역이다. Stage는 plane의 각 변에 테두리 `BorderWidth`를 포함해 `Gap`을 차지하고, seam에서는 `BorderWidth`를 차지한다(`stageInset`, `packages/workbench-mygo/src/cards.go`). 왼쪽이나 오른쪽의 프로젝트 column(`packages/workbench-mygo/src/chrome.go:140-148`)과 아래의 프로젝트 행(`packages/workbench-mygo/src/chrome.go:157-163`)은 stage 전에 창에서 빠진다(`packages/workbench-mygo/src/components_work.go:14-22`). 저장된 크기가 없는 창 사이드바는 `sidebarWidth`의 plane 카드다(`packages/workbench-mygo/src/layout/sidebars.go:618-621`). 한 줄의 두 카드는 `Gap`의 corridor로 떨어진다(`packages/workbench-mygo/src/layout/grid.go:167-168`, `packages/workbench-mygo/src/layout/lay.go:177`).
+창의 plane은 창에서 stage와 프로젝트 column을 뺀 영역이다. Stage는 plane의 각 변에 테두리 `BorderWidth`를 포함해 `Gap`을 차지하고, seam에서는 `BorderWidth`를 차지한다(`stageInset`, `packages/workbench-mygo/src/cards.go`). 왼쪽이나 오른쪽의 프로젝트 column(`packages/workbench-mygo/src/chrome.go:140-156`)과 아래의 프로젝트 행(`packages/workbench-mygo/src/chrome.go:160-165`)은 stage 전에 창에서 빠진다(`packages/workbench-mygo/src/components_work.go:14-24`). 저장된 크기가 없는 창 사이드바는 `sidebarWidth`의 plane 카드다(`packages/workbench-mygo/src/layout/sidebars.go:618-621`). 한 줄의 두 카드는 `Gap`의 corridor로 떨어진다(`packages/workbench-mygo/src/layout/lay.go:41-43`, `packages/workbench-mygo/src/layout/lay.go:177`).
 
 왼쪽과 오른쪽 창 사이드바 사이의 내용 카드 한 줄에서 창은 다음과 같다.
 
