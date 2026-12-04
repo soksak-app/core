@@ -2,8 +2,8 @@
 
 use std::cell::RefCell;
 use std::ffi::{CStr, c_char, c_void};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use crate::framework::PlatformWebview;
 use block2::{Block, RcBlock};
@@ -95,18 +95,71 @@ pub fn join_view(
     })))
 }
 
-/// Calls ended with the window on the main thread each time a layout transaction of a window ends. The Rust host registers the
-/// only observer of the layout transactions of its process.
-pub fn watch_ends(ended: Box<dyn Fn(Handle) + Send + Sync>) {
+/// A function that receives the window of a layout transaction.
+type LayoutReport = Arc<dyn Fn(Handle) + Send + Sync>;
+
+/// The functions of the observer that observe_layout registered: the start and the end of each transaction.
+static OBSERVER: Mutex<Option<(LayoutReport, LayoutReport)>> = Mutex::new(None);
+
+/// The function that receives the window of each ended transaction for the waits of the host, beside the observer. Only one
+/// is kept.
+static ENDED: OnceLock<Box<dyn Fn(Handle) + Send + Sync>> = OnceLock::new();
+
+fn observer() -> std::sync::MutexGuard<'static, Option<(LayoutReport, LayoutReport)>> {
+    OBSERVER
+        .lock()
+        // default: a lock that a panicking thread poisoned still holds the functions of the observer, which this call reads or
+        // replaces; the panic hook records the panic.
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Registers the one observer of the layout transactions of the process in the library: its blocks give each start to the
+/// observer of observe_layout and each end to that observer and to the watch of watch_ends. A transaction that ends before the
+/// host watches the ends has no wait of the host, because the host starts its waits after its watch.
+fn observe_native() {
     unsafe extern "C" {
         fn surfaceLayoutObserve(
             started: &Block<dyn Fn(*mut c_void)>,
             ended: &Block<dyn Fn(*mut c_void)>,
         );
     }
-    let started = RcBlock::new(|_window: *mut c_void| {});
-    let end = RcBlock::new(move |window: *mut c_void| ended(window as Handle));
+    let started = RcBlock::new(|window: *mut c_void| {
+        let observed = observer().as_ref().map(|(started, _)| Arc::clone(started));
+        if let Some(started) = observed {
+            started(window as Handle);
+        }
+    });
+    let end = RcBlock::new(|window: *mut c_void| {
+        let observed = observer().as_ref().map(|(_, ended)| Arc::clone(ended));
+        if let Some(ended) = observed {
+            ended(window as Handle);
+        }
+        if let Some(ended) = ENDED.get() {
+            ended(window as Handle);
+        }
+    });
     unsafe { surfaceLayoutObserve(&started, &end) }
+}
+
+/// Calls started with the window on the main thread when a preparation of a window starts and ended when the transaction of the
+/// window ends, in place of the earlier observer. The library keeps one observer of the layout transactions of the process, so
+/// the host registers it and gives each start and end to this observer, and each end also to the watch of watch_ends.
+pub fn observe_layout(
+    started: Box<dyn Fn(Handle) + Send + Sync>,
+    ended: Box<dyn Fn(Handle) + Send + Sync>,
+) {
+    *observer() = Some((started.into(), ended.into()));
+    observe_native();
+}
+
+/// Calls ended with the window on the main thread each time a layout transaction of a window ends, beside the observer of
+/// observe_layout. Call it once.
+pub fn watch_ends(ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
+    ENDED
+        .set(ended)
+        .map_err(|_| "the ends of the layout transactions are already watched".to_string())?;
+    observe_native();
+    Ok(())
 }
 
 /// Cancels the surface placement transaction in progress of the window.

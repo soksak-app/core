@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 use std::ffi::{CStr, c_char, c_void};
-use std::sync::{Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use crate::framework::PlatformWebview;
 
@@ -34,35 +34,77 @@ unsafe extern "C" {
     fn free(pointer: *mut c_void);
 }
 
-/// The function that receives the window of each ended transaction. The library keeps one observer, so only one is kept.
+/// A function that receives the window of a layout transaction.
+type LayoutReport = Arc<dyn Fn(Handle) + Send + Sync>;
+
+/// The functions of the observer that observe_layout registered: the start and the end of each transaction.
+static OBSERVER: Mutex<Option<(LayoutReport, LayoutReport)>> = Mutex::new(None);
+
+/// The function that receives the window of each ended transaction for the waits of the host, beside the observer. Only one
+/// is kept.
 static ENDED: OnceLock<Box<dyn Fn(Handle) + Send + Sync>> = OnceLock::new();
 
-/// Calls ended with the window each time a layout transaction of a window ends. Call it once.
-pub fn watch_ends(ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
+fn observer() -> std::sync::MutexGuard<'static, Option<(LayoutReport, LayoutReport)>> {
+    OBSERVER
+        .lock()
+        // default: a lock that a panicking thread poisoned still holds the functions of the observer, which this call reads or
+        // replaces; the panic hook records the panic.
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Keeps started and ended as the observer of the layout transactions in place of the earlier observer, without the
+/// registration in the library.
+fn observe(started: Box<dyn Fn(Handle) + Send + Sync>, ended: Box<dyn Fn(Handle) + Send + Sync>) {
+    *observer() = Some((started.into(), ended.into()));
+}
+
+/// Keeps ended as the watch of the ends of the transactions, without the registration in the library. Only one is kept.
+fn watch(ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
     ENDED
         .set(ended)
-        .map_err(|_| "the ends of the layout transactions are already watched".to_string())?;
+        .map_err(|_| "the ends of the layout transactions are already watched".to_string())
+}
+
+/// Calls started with the window when a preparation of a window starts and ended when the transaction of the window ends, in
+/// place of the earlier observer. The library keeps one observer of the layout transactions of the process, so the host
+/// registers it and gives each start and end to this observer, and each end also to the watch of watch_ends.
+pub fn observe_layout(
+    started: Box<dyn Fn(Handle) + Send + Sync>,
+    ended: Box<dyn Fn(Handle) + Send + Sync>,
+) {
+    observe(started, ended);
+    // SAFETY: the function takes no arguments and runs its body on the main thread.
+    unsafe { nativeLayoutObserve() };
+}
+
+/// Calls ended with the window each time a layout transaction of a window ends, beside the observer of observe_layout. Call it
+/// once.
+pub fn watch_ends(ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
+    watch(ended)?;
     // SAFETY: the function takes no arguments and runs its body on the main thread.
     unsafe { nativeLayoutObserve() };
     Ok(())
 }
 
-/// The callback native_layout_started. The platform interface reports only the ends of the transactions, so a start needs no
-/// step of the host.
-pub extern "C" fn started(_window: usize) {}
+/// The callback native_layout_started: gives the window to the observer of observe_layout.
+pub extern "C" fn started(window: usize) {
+    let observed = observer().as_ref().map(|(started, _)| Arc::clone(started));
+    if let Some(started) = observed {
+        started(window as Handle);
+    }
+}
 
 /// The callback native_layout_ended: takes back the contexts of the joins of the window that a cancel ended, and gives the window
-/// to the function of watch_ends.
+/// to the observer of observe_layout and to the function of watch_ends. A transaction that ends before the host watches the ends
+/// has no wait of the host, because the host starts its waits after its watch.
 pub extern "C" fn ended(window: usize) {
     drop(take_joins(window));
-    match ENDED.get() {
-        Some(ended) => ended(window as Handle),
-        None => {
-            eprintln!(
-                "native callback native_layout_ended arrived before the ends of the layout transactions were watched"
-            );
-            std::process::abort();
-        }
+    let observed = observer().as_ref().map(|(_, ended)| Arc::clone(ended));
+    if let Some(ended) = observed {
+        ended(window as Handle);
+    }
+    if let Some(ended) = ENDED.get() {
+        ended(window as Handle);
     }
 }
 
@@ -352,3 +394,7 @@ pub fn inject_settled_failure() {
     // SAFETY: the function takes no arguments.
     unsafe { main_surfaceLayoutInjectSettledFailure() }
 }
+
+#[cfg(test)]
+#[path = "layout_test.rs"]
+mod layout_test;

@@ -1063,8 +1063,18 @@ pub trait Platform: CoreRootHost + Send + Sync {
         presented: Box<dyn FnOnce() + Send>,
         ended: Box<dyn FnOnce(&str) + Send>,
     ) -> Result<Option<ViewAbandon>, String>;
-    /// Calls ended on the UI thread with the window each time a layout transaction of a window ends, so a wait inside a
-    /// presentation request ends with the transaction it belongs to. Call it once, on the UI thread.
+    /// Registers the observer of the layout transactions of the process in place of the earlier one: started runs on the UI
+    /// thread with the window when a preparation of the window starts, and ended when the transaction of the window ends. A
+    /// framework adapter whose frames join the transactions registers it, because the library keeps one observer of the
+    /// process (`surfaceLayoutObserve`). Call it on the UI thread.
+    fn observe_layout(
+        &self,
+        started: Box<dyn Fn(Handle) + Send + Sync>,
+        ended: Box<dyn Fn(Handle) + Send + Sync>,
+    ) -> Result<(), String>;
+    /// Calls ended on the UI thread with the window each time a layout transaction of a window ends, beside the observer of
+    /// observe_layout, so a wait inside a presentation request ends with the transaction it belongs to. Call it once, on the UI
+    /// thread.
     fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String>;
     /// Sets the title bar of the window to height (pt) when a new page starts. A visible window is set inside the start
     /// transaction of ticket and committed together with the first presentation of the new page

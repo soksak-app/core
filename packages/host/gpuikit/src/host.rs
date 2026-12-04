@@ -8,6 +8,7 @@ mod menu;
 #[path = "platform/platform.rs"]
 pub mod platform;
 mod service;
+mod transaction_frames;
 
 use std::sync::Arc;
 
@@ -270,6 +271,10 @@ pub fn run(frontend: Arc<dyn Assets>) {
             platform::current()
                 .start_main_context(cx)
                 .map_err(Box::<dyn std::error::Error>::from),
+        ));
+        report_setup(soksak_host::startup::exit_on_failure(
+            "layout transactions",
+            transaction_frames::observe().map_err(Box::<dyn std::error::Error>::from),
         ));
         cx.on_action::<crate::framework::DockNewWindow>(|_action, _cx| {
             crate::framework::DOCK_NEW_WINDOW.with(|item| {

@@ -680,9 +680,16 @@ impl Platform for Darwin {
     ) -> Result<Option<crate::platform::ViewAbandon>, String> {
         layout::join_view(window, ticket, view, presented, ended)
     }
-    fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
-        layout::watch_ends(ended);
+    fn observe_layout(
+        &self,
+        started: Box<dyn Fn(Handle) + Send + Sync>,
+        ended: Box<dyn Fn(Handle) + Send + Sync>,
+    ) -> Result<(), String> {
+        layout::observe_layout(started, ended);
         Ok(())
+    }
+    fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
+        layout::watch_ends(ended)
     }
     fn start_page_titlebar(
         &self,
