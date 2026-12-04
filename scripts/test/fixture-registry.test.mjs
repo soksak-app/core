@@ -10,6 +10,13 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { processRuns } from "@soksak/window-check/process-group.mjs";
+import { nodeProgramCommand } from "@soksak/window-check/platform/platform.mjs";
+
+/** The file and arguments of `pnpm run build` in `dir` (docs/spec/verification.md#node-programs). */
+function pnpmBuild(dir) {
+  const pnpm = nodeProgramCommand("pnpm", ["--dir", dir, "run", "build"]);
+  return [pnpm.file, pnpm.args];
+}
 import { currentSystem, releasePlatform } from "../platform/platform.js";
 import { FIXTURES, STEP_TIMEOUT_MS, listedManifests, pluginManifest, WRONG_SHA256, buildFixtureRegistry, fixturePluginIds, fixtureRegistry, fixtureSources, main, nextPatch, npmSidecarRelease, pluginEntry,
   readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, withRevoked, withWrongHash } from "../fixture-registry.mjs";
@@ -111,7 +118,7 @@ test("the build script of each Go fixture sidecar outside go.work builds the exe
   const goSidecars = fixtureSources().sidecars.filter((dir) => existsSync(join(dir, "go.mod")) && !goWork.includes(`./${relative(join(FIXTURES, "..", ".."), dir)}`));
   assert.ok(goSidecars.length > 0, "e2e/fixtures/sidecars holds no Go module");
   for (const dir of goSidecars) {
-    const run = spawnSync("pnpm", ["--dir", dir, "run", "build"], { encoding: "utf8" });
+    const run = spawnSync(...pnpmBuild(dir), { encoding: "utf8" });
     assert.equal(run.status, 0, `${relative(FIXTURES, dir)}: the build script failed: ${run.stderr.trim()}`);
     const { executable } = JSON.parse(readFileSync(join(dir, "sidecar.json"), "utf8"));
     assert.ok(existsSync(join(dir, executable)), `${relative(FIXTURES, dir)}: the build made no ${executable}`);
@@ -135,7 +142,7 @@ test("the build script of each Rust fixture sidecar of this system copies the ex
   for (const dir of rustSidecars) {
     const { executable } = JSON.parse(readFileSync(join(dir, "sidecar.json"), "utf8"));
     rmSync(join(dir, executable), { force: true });
-    const run = spawnSync("pnpm", ["--dir", dir, "run", "build"], { encoding: "utf8", env: { ...process.env, CARGO_TARGET_DIR: targetDir } });
+    const run = spawnSync(...pnpmBuild(dir), { encoding: "utf8", env: { ...process.env, CARGO_TARGET_DIR: targetDir } });
     assert.equal(run.status, 0, `${relative(FIXTURES, dir)}: the build script failed: ${run.stderr.trim()}`);
     const built = join(targetDir, "release", basename(executable));
     assert.ok(readFileSync(join(dir, executable)).equals(readFileSync(built)), `${relative(FIXTURES, dir)}: ${executable} differs from ${built}`);

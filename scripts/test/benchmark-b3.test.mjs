@@ -14,7 +14,7 @@ import { judgeSession, readGoals, readSession } from "../b3-judge.mjs";
 import {
   appendRecord, b3Folder, baselineRecordFile, buildSteps, applicationsOf, attributionUnits, baselineCheckoutFailures, baselinePluginFailures, createSession, installedReleases, parseSwapUsage,
   activateWindow, readBaselineRecord, readCheckout, readTargetOutput, runUnit, scenarioTargets, sessionUnits, sidecarReleaseFailures,
-  surfacePlugins, targetCommand, traceStateOf, unitPlan,
+  e2eCheckArgv, surfacePlugins, targetCommand, traceStateOf, unitPlan,
 } from "../benchmark-b3.mjs";
 import { traceSettings } from "../measure-trace.mjs";
 import { B3_MEASUREMENTS, B3_SETTINGS } from "../../e2e/benchmark/measurements.mjs";
@@ -187,7 +187,8 @@ test("a target runs in the checkout of its application with its configuration fo
     "a benchmark applies the settings that B3_SETTINGS declares for it and takes no TRACE of the run");
   assert.equal(make.env.SOKSAK_RUN_ID, paths.runId);
   const check = targetCommand("e2e/benchmark/plain-view.test.mjs", { application: baseline, ...paths });
-  assert.deepEqual(check.argv, ["pnpm", "-F", "@soksak/e2e", "exec", "node", "./run.mjs", "--test", "--test-concurrency=1", "--test-global-setup=./setup.mjs", "benchmark/plain-view.test.mjs"]);
+  assert.deepEqual(check.argv, e2eCheckArgv("benchmark/plain-view.test.mjs"));
+  assert.deepEqual(e2eCheckArgv("benchmark/plain-view.test.mjs").slice(-10), ["-F", "@soksak/e2e", "exec", "node", "./run.mjs", "--test", "--test-concurrency=1", "--test-global-setup=./setup.mjs", "benchmark/plain-view.test.mjs"]);
   assert.equal(check.cwd, "/baseline");
   assert.equal(check.env.SOKSAK_B3_OUT, paths.out, "a check of e2e/ reads the path of its output from SOKSAK_B3_OUT");
   assert.throws(() => targetCommand("node elsewhere.mjs", { application: baseline, ...paths }), /^Error: the target "node elsewhere\.mjs" is neither a make target nor a check of e2e\/$/);

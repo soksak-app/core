@@ -102,6 +102,21 @@ export function countPerformanceCpuTime(pids) {
   return processTable.countPerformanceCpuTime(pids);
 }
 
+// The start of the Node programs of a package manager is chosen synchronously by the callers that start them with execFileSync, so
+// its implementation is loaded once with this module, as the process table is.
+const nodePrograms = new Map([["darwin", "./darwin/node-programs.mjs"], ["linux", "./linux/node-programs.mjs"],
+  ["win32", "./windows/node-programs.mjs"]]);
+const nodeProgram = nodePrograms.has(runPlatform()) ? await import(nodePrograms.get(runPlatform())) : undefined;
+
+/**
+ * The `{file, args}` that starts the Node program `name` of a package manager (npm, npx or pnpm) with `args` through execFile or
+ * spawn without a shell (docs/spec/verification.md#node-programs).
+ */
+export function nodeProgramCommand(name, args) {
+  if (nodeProgram === undefined) throw new PlatformOperationNotImplemented("nodeProgramCommand", runPlatform());
+  return nodeProgram.nodeProgramCommand(name, args);
+}
+
 /** The working directory of the process pid, or null when it ended. */
 export function workingDirectory(pid) {
   if (processTable === undefined) throw new PlatformOperationNotImplemented("workingDirectory", runPlatform());

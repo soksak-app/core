@@ -80,6 +80,7 @@
     "docs/spec/cases/layout/"
   ],
   "devDependencies": {
+    "@soksak/window-check": "workspace:*",
     "jsdom": "^30.0.1"
   },
   "peerDependencies": {

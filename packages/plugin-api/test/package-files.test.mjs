@@ -6,6 +6,13 @@ import { dirname, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "es-module-lexer/js";
 import test from "node:test";
+import { nodeProgramCommand } from "@soksak/window-check/platform/platform.mjs";
+
+/** Runs npm with `args` and `options` through execFileSync, which starts no shell (docs/spec/verification.md#node-programs). */
+function npm(args, options) {
+  const command = nodeProgramCommand("npm", args);
+  return execFileSync(command.file, command.args, options);
+}
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const contractRoot = join(packageRoot, "contract");
@@ -24,7 +31,7 @@ test("the packed SDK contains every current contract file", { timeout: 15000 }, 
   assert.ok(contractFiles.length > 0, "the SDK has no contract files to package");
   const destination = mkdtempSync(join(tmpdir(), "soksak-plugin-api-pack-"));
   try {
-    const output = execFileSync("npm", ["pack", "--json", "--pack-destination", destination], {
+    const output = npm(["pack", "--json", "--pack-destination", destination], {
       cwd: packageRoot,
       encoding: "utf8",
       timeout: 10000,
@@ -33,7 +40,7 @@ test("the packed SDK contains every current contract file", { timeout: 15000 }, 
     assert.equal(typeof pack?.filename, "string", "npm pack did not report its release filename");
     const releaseFile = join(destination, pack.filename);
     assert.ok(statSync(releaseFile).isFile(), "npm pack did not create its release file");
-    const entries = execFileSync("tar", ["-tzf", releaseFile], { encoding: "utf8", timeout: 5000 }).trim().split("\n");
+    const entries = execFileSync("tar", ["-tzf", releaseFile], { encoding: "utf8", timeout: 5000 }).trim().split(/\r?\n/);
     for (const file of contractFiles) {
       assert.ok(entries.includes(`package/${file}`), `${file} is missing from the packed SDK release`);
     }
@@ -82,13 +89,13 @@ test("the release file of the plugin API holds every module that an export reach
   const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
   const destination = mkdtempSync(join(tmpdir(), "soksak-plugin-api-closure-"));
   try {
-    const [pack] = JSON.parse(execFileSync("npm", ["pack", "--json", "--pack-destination", destination], {
+    const [pack] = JSON.parse(npm(["pack", "--json", "--pack-destination", destination], {
       cwd: packageRoot,
       encoding: "utf8",
       timeout: 10000,
     }));
     const entries = new Set(execFileSync("tar", ["-tzf", join(destination, pack.filename)], { encoding: "utf8", timeout: 5000 })
-      .trim().split("\n"));
+      .trim().split(/\r?\n/));
     const targets = Object.entries(manifest.exports).filter(([key]) => key !== "./package.json").map(([, target]) => target);
     for (const target of ["./testing.js", "./view-host.js", "./view-answer.js", "./view-events.js", "./view-commands.js", "./command-route.js"]) {
       assert.ok(targets.includes(target), `${target} is not an export of @soksak/plugin-api`);
@@ -121,7 +128,7 @@ test("the release file of the plugin API holds every module that an export reach
 test("an installed copy of the plugin API release resolves @soksak/plugin-api/testing with jsdom from the consumer", { timeout: 60000 }, () => {
   const work = mkdtempSync(join(tmpdir(), "soksak-plugin-api-install-"));
   try {
-    const [pack] = JSON.parse(execFileSync("npm", ["pack", "--json", "--pack-destination", work], {
+    const [pack] = JSON.parse(npm(["pack", "--json", "--pack-destination", work], {
       cwd: packageRoot,
       encoding: "utf8",
       timeout: 10000,

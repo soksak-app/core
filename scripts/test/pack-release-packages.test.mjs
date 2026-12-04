@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
+import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -122,7 +123,8 @@ test('a pnpm project with the default settings installs the window check release
   // koffi runs no install script, because its package holds the prebuilt binary of each platform, and the held file watcher has none;
   // no security setting is lowered.
   writeFileSync(join(project.path, 'pnpm-workspace.yaml'), "allowBuilds:\n  koffi: false\n");
-  execFileSync('pnpm', ['install', '--prefer-offline'], { cwd: project.path, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: { ...process.env, npm_config_user_agent: '' } });
+  const install = nodeProgramCommand('pnpm', ['install', '--prefer-offline']);
+  execFileSync(install.file, install.args, { cwd: project.path, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: { ...process.env, npm_config_user_agent: '' } });
   const imported = execFileSync(process.execPath, ['--input-type=module', '-e',
     "for (const m of ['catalog.mjs', 'start.mjs', 'folder-wait.mjs']) await import(`@soksak/window-check/${m}`); console.log('imported');"], { cwd: project.path, encoding: 'utf8' });
   assert.equal(imported.trim(), 'imported');

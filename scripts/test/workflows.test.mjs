@@ -2,6 +2,13 @@
 // a hosted label of the repository.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
+
+/** The workspace packages that `pnpm -r list` names (docs/spec/verification.md#node-programs). */
+function listedPackages() {
+  const pnpm = nodeProgramCommand('pnpm', ['-r', 'list', '--json', '--depth', '-1']);
+  return JSON.parse(execFileSync(pnpm.file, pnpm.args, { cwd: ROOT, encoding: 'utf8' }));
+}
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import test from 'node:test';
@@ -241,7 +248,7 @@ test('make test-headless-owners runs the Node tests of scripts/test, e2e/test an
 
 test('every system owner under platform/darwin/system runs in a macOS job of CI and in no Linux job', { timeout: 10_000 }, async () => {
   const { discoverNodeTests, selectNodeTests } = await import('../node-tests.mjs');
-  const packages = JSON.parse(execFileSync('pnpm', ['-r', 'list', '--json', '--depth', '-1'], { cwd: ROOT, encoding: 'utf8' }))
+  const packages = listedPackages()
     .map((item) => relative(ROOT, item.path) || '.')
     .sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
   const { tests } = discoverNodeTests({ root: ROOT, packages });
@@ -318,7 +325,7 @@ test('make test-mygo runs the contract run of the mygo host and the unit tests o
 
 test('CI JavaScript scopes cover every discovered test file exactly once', { timeout: 10_000 }, async () => {
   const { discoverNodeTests, selectNodeTests } = await import('../node-tests.mjs');
-  const packages = JSON.parse(execFileSync('pnpm', ['-r', 'list', '--json', '--depth', '-1'], { cwd: ROOT, encoding: 'utf8' }))
+  const packages = listedPackages()
     .map((item) => relative(ROOT, item.path) || '.')
     .sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
   const { tests } = discoverNodeTests({ root: ROOT, packages });

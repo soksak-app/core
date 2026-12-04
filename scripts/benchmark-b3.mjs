@@ -73,6 +73,7 @@ import { policyOfSetting } from '@soksak/window-check/log-policy.mjs';
 import { displayFailures, GOALS_FILE, readGoals, startConditionFailures, targetConditionFailures } from './b3-judge.mjs';
 import { readB3Out } from './b3-out.mjs';
 import { trusted } from '@soksak/window-check/accessibility.mjs';
+import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
 import { runPlan } from './test-app.mjs';
 import { FRAME_RECORDS, traceSettings } from './measure-trace.mjs';
 import { B3_MEASUREMENTS, B3_SETTINGS } from '../e2e/benchmark/measurements.mjs';
@@ -294,7 +295,7 @@ export function targetCommand(target, { application, configRoot, configDir, trac
   const check = /^e2e\/([\w./-]+\.test\.mjs)$/.exec(target);
   if (words.length === 1 && check) {
     return {
-      argv: ['pnpm', '-F', '@soksak/e2e', 'exec', 'node', './run.mjs', '--test', '--test-concurrency=1', '--test-global-setup=./setup.mjs', check[1]],
+      argv: e2eCheckArgv(check[1]),
       cwd: application.checkout, env: { ...env, SOKSAK_B3_OUT: out }, out,
     };
   }
@@ -520,6 +521,12 @@ export function createSession(folder, { phase, runs, applications, builds, toolc
   }, null, 2)}\n`);
   writeFileSync(join(folder, 'baseline.json'), `${JSON.stringify(baseline, null, 2)}\n`);
   writeFileSync(join(folder, 'runs.jsonl'), '');
+}
+
+/** The argv of the e2e check `file`, which pnpm runs and which starts through nodeProgramCommand (docs/spec/verification.md#node-programs). */
+export function e2eCheckArgv(file) {
+  const pnpm = nodeProgramCommand('pnpm', ['-F', '@soksak/e2e', 'exec', 'node', './run.mjs', '--test', '--test-concurrency=1', '--test-global-setup=./setup.mjs', file]);
+  return [pnpm.file, ...pnpm.args];
 }
 
 /** Appends a run record to `file` of the session folder. */

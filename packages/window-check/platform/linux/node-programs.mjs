@@ -1,0 +1,7 @@
+// The start of a Node program of a package manager on Linux (docs/spec/verification.md#node-programs): npm, npx and pnpm are
+// executable scripts with an interpreter line, which Node starts by name through PATH.
+
+/** The `{file, args}` that starts the program `name` with `args`: the name, which Node finds in PATH. */
+export function nodeProgramCommand(name, args) {
+  return { file: name, args };
+}

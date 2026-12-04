@@ -11,6 +11,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { temporaryFolder } from './temporary-folder.mjs';
+import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
 
 /** The folders of the packages that a core release publishes, in the order they are packed. */
 export const RELEASE_PACKAGES = Object.freeze([
@@ -119,7 +120,7 @@ export function releaseClosure(root, folder) {
 }
 
 /** Packs each folder of `folders` into `destination` and returns the paths of the release files. */
-export function packReleasePackages({ root, destination, folders = RELEASE_PACKAGES, pnpm = 'pnpm' }) {
+export function packReleasePackages({ root, destination, folders = RELEASE_PACKAGES }) {
   const published = new Map(RELEASE_PACKAGES.map((folder) => readJson(join(root, folder, 'package.json'))).map((manifest) => [manifest.name, manifest]));
   mkdirSync(destination, { recursive: true });
   const files = [];
@@ -128,7 +129,8 @@ export function packReleasePackages({ root, destination, folders = RELEASE_PACKA
     const name = releaseFileName(source.name, source.version);
     const work = temporaryFolder('soksak-release-pack-');
     try {
-      execFileSync(pnpm, ['-C', join(root, folder), 'pack', '--pack-destination', work.path], { stdio: ['ignore', 'ignore', 'inherit'] });
+      const pnpm = nodeProgramCommand('pnpm', ['-C', join(root, folder), 'pack', '--pack-destination', work.path]);
+      execFileSync(pnpm.file, pnpm.args, { stdio: ['ignore', 'ignore', 'inherit'] });
       const packed = join(work.path, name);
       execFileSync('tar', ['-xzf', packed, '-C', work.path]);
       const manifestPath = join(work.path, 'package', 'package.json');

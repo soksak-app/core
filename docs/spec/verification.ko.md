@@ -167,6 +167,10 @@ macOS는 root가 아닌 process에게 다른 사용자 process의 CPU time을 �
 
 다른 두 형태는 채택하지 않았다. 표를 읽는 core의 Node addon이나 shared library는 process를 읽는 모든 package에 native build, staging, 배포를 더하는데, system library 호출에는 그것이 필요 없다. 표를 출력하는 helper executable은 표를 다시 읽는 subprocess이며, 이 규칙이 없애는 결함 그 자체다.
 
+## Node programs
+
+Node 검사, script, test는 package manager의 program인 npm, npx, pnpm을 한 함수, `packages/window-check/platform/platform.mjs`의 `nodeProgramCommand(name, args)`로 시작한다. 이 함수는 execFile과 spawn이 shell 없이 시작하는 `{file, args}`를 준다. macOS와 Linux에서 각 program은 interpreter 줄이 있는 실행 script이므로 file은 이름이고, Node가 PATH에서 찾는다(`platform/darwin/node-programs.mjs`, `platform/linux/node-programs.mjs`). Windows에서 npm은 각 program을 그 package의 `node_modules` 폴더 옆에 command script `<name>.cmd`로 설치하고, Node는 shell 없이 command script를 시작하지 않으므로 이름으로 시작하면 `ENOENT`로 실패한다. 그래서 `platform/windows/node-programs.mjs`는 command interpreter가 찾는 대로 `PATH`의 폴더에서 `PATHEXT`의 확장자를 가진 첫 파일을 찾는다. 실행 파일은 그대로 시작하고, command script는 그 옆의 `node_modules/<package>/package.json`이 `bin`에 선언한 script를 실행 중인 Node로 시작한다. command script가 실행하는 것이 바로 그것이다. npm과 npx는 package npm에, pnpm은 package pnpm에 속한다. shell로 시작하는 방식은 고르지 않았다. shell은 인자를 다시 해석하고, Node는 `cmd.exe`용 인자 quoting을 주지 않는다.
+
 ## 앱 인수 검증
 
 창 검사는 frontmost application을 저장하거나 복원하거나 판정하지 않는다. 명세된 애플리케이션 동작은 자기 창을 활성화할 수 있고, 검사 중 사람이 앞으로 가져온 다른 애플리케이션은 검사가 일으킨 것이 아니며, 이전 애플리케이션을 활성화하면 그 사람에게서 활성화를 빼앗기 때문이다. 활성화 상태가 필요한 검사는 시험하는 동작의 선언된 status로 이를 확인한다.

@@ -34,8 +34,8 @@ import { parseArgs } from "node:util";
 import { APP_NAMES, requiredApps } from "./app.mjs";
 import { untilFolderState } from "./folder-wait.mjs";
 import { groupRuns, signalGroup } from "./process-group.mjs";
-import { applicationBundle, applicationExecutables, extractApplication, listProcesses, quitKeys, releaseExtension, releasePlatform,
-  runPlatform, waitForLockRelease } from "./platform/platform.mjs";
+import { applicationBundle, applicationExecutables, extractApplication, listProcesses, nodeProgramCommand, quitKeys, releaseExtension,
+  releasePlatform, runPlatform, waitForLockRelease } from "./platform/platform.mjs";
 import { START_PROBE } from "./start.mjs";
 
 /** The release files of core. */
@@ -342,9 +342,10 @@ export async function cachedBundle(cache, version, host, { platform = runPlatfor
 /**
  * Builds the registry folder `folder` of the repository `root`: the pack command writes the release of the repository, `pnpm pack`
  * the release of each fixture plugin, the entry of each sidecar that a plugin names is copied from the public index, and
- * `sok registry build` writes index.json. Resolves with the index path and the plugin ids.
+ * `sok registry build` writes index.json. Resolves with the index path and the plugin ids. `pnpm` is the file of a pnpm to start in place
+ * of the pnpm of the run, which starts through nodeProgramCommand (docs/spec/verification.md#node-programs).
  */
-export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pnpm = "pnpm", signal, indexUrl = PUBLIC_INDEX }) {
+export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pnpm, signal, indexUrl = PUBLIC_INDEX }) {
   const releases = join(folder, "releases");
   mkdirSync(releases, { recursive: true });
   // The start probe is packed from a copy inside the registry folder, so the pack reads no workspace of the installed package.
@@ -364,7 +365,10 @@ export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pn
       const [file, ...args] = packArgv(pack, releases);
       await step(`pack ${manifest.id}`, () => run(file, args, { cwd: root, signal, timeout: LIMITS.pack }));
     } else {
-      await step(`pack ${manifest.id}`, () => run(pnpm, ["pack", "--pack-destination", releases], { cwd: dir, signal, timeout: LIMITS.pack }));
+      const packArgs = ["pack", "--pack-destination", releases];
+      // default: without a pnpm of the caller the pnpm of the run packs.
+      const command = pnpm === undefined ? nodeProgramCommand("pnpm", packArgs) : { file: pnpm, args: packArgs };
+      await step(`pack ${manifest.id}`, () => run(command.file, command.args, { cwd: dir, signal, timeout: LIMITS.pack }));
     }
   }
   const named = plugins.some(({ manifest }) => Object.keys(manifest.dependencies ?? {}).length > 0);

@@ -23,6 +23,7 @@ import { startGithubStub } from "@soksak/kit/github-stub";
 
 import { releasePlatform } from "./platform/platform.js";
 import { combineFailures, runCommand } from "./test-command.mjs";
+import { nodeProgramCommand } from "@soksak/window-check/platform/platform.mjs";
 
 /** The folder of the core fixtures. */
 export const FIXTURES = fileURLToPath(new URL("../e2e/fixtures/", import.meta.url));
@@ -222,8 +223,8 @@ export async function runStep(id, command, args, { cwd, signal, timeoutMs = STEP
  */
 export async function pnpmPack(dir, out, { signal, timeoutMs } = {}) {
   mkdirSync(out, { recursive: true });
-  const { filename } = JSON.parse(await runStep(`pack ${dir}`, "pnpm", ["pack", "--json", "--pack-destination", resolve(out)],
-    { cwd: dir, signal, timeoutMs }));
+  const pnpm = nodeProgramCommand("pnpm", ["pack", "--json", "--pack-destination", resolve(out)]);
+  const { filename } = JSON.parse(await runStep(`pack ${dir}`, pnpm.file, pnpm.args, { cwd: dir, signal, timeoutMs }));
   return { release: filename, sha256: sha256(filename) };
 }
 
@@ -238,8 +239,8 @@ export async function npmSidecarRelease(dir, out, { platform = releasePlatform()
     throw new Error(`pack sidecar ${dir}: sidecar.json executable ${executable} is not an executable file; build the sidecar first`);
   }
   mkdirSync(out, { recursive: true });
-  const [{ filename }] = JSON.parse(await runStep(`pack sidecar ${dir}`, "npm", ["pack", "--json", "--pack-destination", resolve(out)],
-    { cwd: dir, signal, timeoutMs }));
+  const npm = nodeProgramCommand("npm", ["pack", "--json", "--pack-destination", resolve(out)]);
+  const [{ filename }] = JSON.parse(await runStep(`pack sidecar ${dir}`, npm.file, npm.args, { cwd: dir, signal, timeoutMs }));
   const pkg = read(join(dir, "package.json"));
   const release = join(resolve(out), `${sidecarFileName(pkg.name)}-${pkg.version}-${platform}.tgz`);
   renameSync(join(resolve(out), filename), release);
