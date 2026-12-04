@@ -5,7 +5,6 @@ use std::ffi::{CStr, CString, c_char, c_void};
 use block2::{Block, RcBlock};
 
 use crate::framework::Window;
-use objc2::runtime::Bool;
 use serde_json::Value;
 
 use super::super::{Frame, FullscreenResult, Handle, Hit, WindowFactsRead};
@@ -161,9 +160,10 @@ pub fn on_screen(window: Handle) -> Result<bool, String> {
 /// Calls changed with whether the window is on screen whenever the occlusion state of the window changes (NSWindowDidChangeOcclusionStateNotification).
 pub fn observe_occlusion(window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
     unsafe extern "C" {
-        fn sp_window_observe_occlusion(window: *mut c_void, changed: &Block<dyn Fn(Bool)>) -> bool;
+        // The block argument is the one-byte C bool; block2 encodes Rust bool arguments as no type, so the flag arrives as u8.
+        fn sp_window_observe_occlusion(window: *mut c_void, changed: &Block<dyn Fn(u8)>) -> bool;
     }
-    let changed = RcBlock::new(move |on_screen: Bool| changed(on_screen.as_bool()));
+    let changed = RcBlock::new(move |on_screen: u8| changed(on_screen != 0));
     if unsafe { sp_window_observe_occlusion(window as *mut c_void, &changed) } {
         Ok(())
     } else {

@@ -9,7 +9,6 @@ use std::ffi::{CString, c_char, c_int, c_void};
 
 use crate::framework::PlatformWebview;
 use block2::RcBlock;
-use objc2::runtime::Bool;
 
 use super::super::{
     ButtonHeld, Delivery, FrontmostApplication, Handle, Key, Pointer, PointerHeld, TextInput,
@@ -371,12 +370,14 @@ pub fn text(window: Handle, text: &TextInput) -> Result<Delivery, String> {
     })
 }
 
-/// Registers an application webview in the common native pointer routing and returns whether it was registered.
+/// Registers an application webview in the common native pointer routing and returns whether it was registered. The function
+/// answers BOOL, which is the one-byte C bool on the arm64 macOS that the host builds for.
 pub fn register(view: &PlatformWebview) -> bool {
     unsafe extern "C" {
-        fn webviewInputRegister(view: *const c_void) -> Bool;
+        fn webviewInputRegister(view: *const c_void) -> bool;
     }
-    unsafe { webviewInputRegister(view.inner().cast()).as_bool() }
+    // SAFETY: the inner pointer is the WKWebView of the web view.
+    unsafe { webviewInputRegister(view.inner().cast()) }
 }
 
 /// Ends the input registration of an application webview: the pointer routing forgets it, and the registration and the
@@ -392,9 +393,11 @@ pub fn unregister(view: &PlatformWebview) {
 /// whether it succeeded.
 pub fn ignore_page_focus(view: &PlatformWebview) -> bool {
     unsafe extern "C" {
-        fn webviewIgnorePageFocus(view: *const c_void) -> Bool;
+        // BOOL, as in register.
+        fn webviewIgnorePageFocus(view: *const c_void) -> bool;
     }
-    unsafe { webviewIgnorePageFocus(view.inner().cast()).as_bool() }
+    // SAFETY: the inner pointer is the WKWebView of the web view.
+    unsafe { webviewIgnorePageFocus(view.inner().cast()) }
 }
 
 /// The receivers of one watch of surfaceWatchMouse, whose address is the owner of the watch.
