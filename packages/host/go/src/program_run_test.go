@@ -165,25 +165,50 @@ func TestProgramRunStartFailureNamesTheProgram(t *testing.T) {
 	}
 }
 
+// programRunAnswer is the outcome and the error that RunProgram answers to a test that runs it in a goroutine.
+type programRunAnswer struct {
+	outcome ProgramOutcome
+	err     error
+}
+
+// startProgramRun runs run with ctx in a goroutine and waits until the run calls OnStart. It fails the test with the error of the
+// run when the run ends before its start, and fails it when the run has not started within 10 seconds, so a run that fails before
+// its start ends the test instead of holding it until the timeout of the package. The answer of the run arrives on the channel
+// that it returns.
+func startProgramRun(t *testing.T, ctx context.Context, run ProgramRun) <-chan programRunAnswer {
+	t.Helper()
+	started := make(chan struct{})
+	answers := make(chan programRunAnswer, 1)
+	run.OnStart = func(int) { close(started) }
+	go func() {
+		outcome, err := RunProgram(ctx, run)
+		answers <- programRunAnswer{outcome: outcome, err: err}
+	}()
+	select {
+	case <-started:
+	case answer := <-answers:
+		t.Fatalf("the run ended before its start: %v", answer.err)
+	case <-time.After(10 * time.Second):
+		t.Fatal("the run did not start within 10 seconds")
+	}
+	return answers
+}
+
 // contract: program.run.cancel-ends-the-group
 func TestProgramRunCancelKillsTheProgramGroup(t *testing.T) {
 	ctx, cancel := context.WithCancelCause(context.Background())
-	started := make(chan struct{})
-	done := make(chan ProgramOutcome, 1)
-	go func() {
-		outcome, _ := RunProgram(ctx, ProgramRun{
-			Name: "run", Program: "/bin/sh", Args: []string{"-c", "sleep 30 & echo started; wait"},
-			Directory: t.TempDir(), Environment: programRunEnvironment,
-			OnStart: func(int) { close(started) },
-		})
-		done <- outcome
-	}()
-	<-started
+	answers := startProgramRun(t, ctx, ProgramRun{
+		Name: "run", Program: "/bin/sh", Args: []string{"-c", "sleep 30 & echo started; wait"},
+		Directory: t.TempDir(), Environment: programRunEnvironment,
+	})
 	cancel(ProgramCancelled)
 	select {
-	case outcome := <-done:
-		if outcome.Result != "cancelled" {
-			t.Fatalf("result %q, want cancelled", outcome.Result)
+	case answer := <-answers:
+		if answer.err != nil {
+			t.Fatalf("RunProgram: %v", answer.err)
+		}
+		if answer.outcome.Result != "cancelled" {
+			t.Fatalf("result %q, want cancelled", answer.outcome.Result)
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("the run did not end: the child of the program kept the pipes open")
@@ -194,22 +219,18 @@ func TestProgramRunCancelKillsTheProgramGroup(t *testing.T) {
 func TestProgramRunEndKindsAreReportedAsTheirResult(t *testing.T) {
 	for _, end := range []ProgramEnd{ProgramProcessEnded, ProgramSurfaceClosed, ProgramWindowClosed} {
 		ctx, cancel := context.WithCancelCause(context.Background())
-		started := make(chan struct{})
-		done := make(chan ProgramOutcome, 1)
-		go func() {
-			outcome, _ := RunProgram(ctx, ProgramRun{
-				Name: "run", Program: "/bin/sleep", Args: []string{"30"},
-				Directory: t.TempDir(), Environment: programRunEnvironment,
-				OnStart: func(int) { close(started) },
-			})
-			done <- outcome
-		}()
-		<-started
+		answers := startProgramRun(t, ctx, ProgramRun{
+			Name: "run", Program: "/bin/sleep", Args: []string{"30"},
+			Directory: t.TempDir(), Environment: programRunEnvironment,
+		})
 		cancel(end)
 		select {
-		case outcome := <-done:
-			if outcome.Result != string(end) {
-				t.Fatalf("result %q, want %q", outcome.Result, end)
+		case answer := <-answers:
+			if answer.err != nil {
+				t.Fatalf("RunProgram ended by %s: %v", end, answer.err)
+			}
+			if answer.outcome.Result != string(end) {
+				t.Fatalf("result %q, want %q", answer.outcome.Result, end)
 			}
 		case <-time.After(10 * time.Second):
 			t.Fatalf("the run ended by %s did not end", end)
