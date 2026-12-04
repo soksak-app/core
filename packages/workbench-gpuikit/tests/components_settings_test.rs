@@ -1550,3 +1550,125 @@ fn the_plugin_tool_and_the_browse_card_place_their_parts() {
     run(&pressed);
     assert_eq!(*log.borrow(), ["filter updates", "update all", "browse"]);
 }
+
+use soksak_workbench_gpuikit::components_settings::{
+    BrowseCategory, BrowseHead, browse_head, browse_more,
+};
+
+/// BrowseHead draws the search and the sort in set-browse-sort-w at the end of its first line, the chips of the categories
+/// set-cat-h high and set-browse-cats-gap apart on the line space-2 under it, and the maker and the switch on the third line; a
+/// category without a plugin is disabled except 전체, and each control runs its handler with its value, as the button of the next
+/// rows runs its own; the sort takes a value (docs/spec/settings.md#browse).
+#[test]
+fn the_browse_head_places_its_lines_and_runs_its_controls() {
+    let look = look();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let rows = log.clone();
+    let (tree, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let log = &rows;
+        let change = |name: &'static str| {
+            let log = log.clone();
+            Rc::new(move |value: SharedString, _: &mut Window, _: &mut App| {
+                log.borrow_mut().push(format!("{name} {value}"))
+            })
+        };
+        let hide = log.clone();
+        let category = |value: &str, text: &str, count: usize| BrowseCategory {
+            value: value.to_string().into(),
+            text: text.to_string().into(),
+            count,
+        };
+        let head = BrowseHead {
+            sort: "installs".into(),
+            on_sort: change("sort"),
+            categories: vec![
+                category("all", "전체", 3),
+                category("agent", "에이전트", 2),
+                category("git", "깃", 0),
+                category("tool", "도구", 1),
+            ],
+            category: "all".into(),
+            on_category: change("category"),
+            maker: "all".into(),
+            on_maker: change("maker"),
+            hide: false,
+            on_hide: Rc::new(move |on: bool, _: &mut Window, _: &mut App| {
+                hide.borrow_mut().push(format!("hide {on}"))
+            }),
+            total: 12,
+            matched: Some(3),
+        };
+        div()
+            .flex()
+            .flex_col()
+            .w(px(800.))
+            .child(browse_head(
+                binder,
+                &look,
+                Control {
+                    binder: binder.clone(),
+                    name: "search".into(),
+                    width: 10.,
+                    height: 28.,
+                },
+                head,
+            ))
+            .child(browse_more(binder, &look, 30, counter(log, "more")))
+            .into_any_element()
+    });
+    let sort = bounds(&tree, "core.settings-tab.browse-sort");
+    assert_eq!(sort.size.width, px(metric("set-browse-sort-w")));
+    assert_eq!(sort.origin.x + sort.size.width, px(800.));
+    let chips: Vec<&Recorded> = tree
+        .iter()
+        .filter(|element| element.name == "core.settings-tab.browse-category")
+        .collect();
+    assert_eq!(chips.len(), 4);
+    assert!(chips.iter().all(|chip| chip.role == Some("radio")));
+    assert!(chips[2].press.is_none());
+    let (first, second) = (
+        chips[0].bounds.expect("a chip in the layout"),
+        chips[1].bounds.expect("a chip in the layout"),
+    );
+    assert_eq!(first.size.height, px(metric("set-cat-h")));
+    assert_eq!(
+        second.origin.x,
+        first.origin.x + first.size.width + px(metric("set-browse-cats-gap"))
+    );
+    let search = bounds(&tree, "search");
+    assert_eq!(
+        first.origin.y,
+        search.origin.y.min(sort.origin.y)
+            + search.size.height.max(sort.size.height)
+            + px(metric("space-2"))
+    );
+    assert_eq!(
+        tree.iter()
+            .filter(|element| element.name == "core.settings-tab.browse-maker")
+            .count(),
+        3
+    );
+    assert!(
+        element(&tree, "core.settings-tab.browse-sort")
+            .value
+            .is_some()
+    );
+    let mut pressed: Vec<Press> = vec![chips[1].press.clone().expect("a press")];
+    pressed.extend(
+        presses(&tree, "core.settings-tab.browse-maker")
+            .into_iter()
+            .nth(1)
+            .flatten(),
+    );
+    for name in [
+        "core.settings-tab.browse-hide",
+        "core.settings-tab.browse-more",
+    ] {
+        pressed.push(element(&tree, name).press.clone().expect("a press"));
+    }
+    run(&pressed);
+    assert_eq!(
+        *log.borrow(),
+        ["category agent", "maker official", "hide true", "more"]
+    );
+}

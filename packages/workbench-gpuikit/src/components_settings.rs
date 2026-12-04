@@ -1177,11 +1177,14 @@ pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoEle
 // `workbench.json` and its colors from the look, and records each named element through the binder element Bound.
 
 use crate::{
-    components::{Icon, Look},
+    components::{Icon, Look, mix, transparent},
     components_controls as controls,
     declarations::declarations as chrome,
 };
-use gpui_kit::{App, Window};
+use gpui_kit::{
+    App, Axis, Window,
+    base::{Radio, RadioGroup},
+};
 
 /// Change is the handler of a part that changes a value: it runs with the new value.
 type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
@@ -2815,4 +2818,246 @@ pub fn browse_card(
                 .icon("search")
                 .on_press(browse),
         )
+}
+
+/// BrowseCategory is one chip of the categories of Browse: its value, `all` or a category name, its text and the count of the catalog
+/// plugins of its category that the other filters keep.
+pub struct BrowseCategory {
+    pub value: SharedString,
+    pub text: SharedString,
+    pub count: usize,
+}
+
+/// BrowseHead is the state of the catalog head of Browse and the handlers of its controls: the sort, the categories with the chosen
+/// one, the maker, the switch that hides the installed plugins, the catalog count and, while a filter applies, the count of the rows
+/// that the filter keeps.
+pub struct BrowseHead {
+    pub sort: SharedString,
+    pub on_sort: Change<SharedString>,
+    pub categories: Vec<BrowseCategory>,
+    pub category: SharedString,
+    pub on_category: Change<SharedString>,
+    pub maker: SharedString,
+    pub on_maker: Change<SharedString>,
+    pub hide: bool,
+    pub on_hide: Change<bool>,
+    pub total: usize,
+    pub matched: Option<usize>,
+}
+
+/// browse_category draws the chips of the categories of Browse, the design's .set-cats: a radio group of chips set-browse-cats-gap
+/// apart, each the element core.settings-tab.browse-category with the role radio, set-cat-h high, padded by set-cat-pad-x, with the
+/// line width in line2 and the set-cat-r corner on bg, holding its text at set-text-sm in fg2 and its count set-cat-gap after it at
+/// set-cat-count-size in fg3. The chosen chip stands on acc-soft with the edge of rail mixed at set-cat-on-border-mix, its text in fg
+/// at weight 600 and its count in fg2; a chip without a plugin is disabled at set-cat-disabled-opacity, except `전체`. The press of a
+/// chip runs choose with its value ([browse](../../../docs/spec/settings.md#browse)).
+fn browse_category(
+    binder: &Rc<Binder>,
+    look: &Look,
+    categories: Vec<BrowseCategory>,
+    now: &SharedString,
+    choose: Change<SharedString>,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let count = categories.len();
+    let mut group = RadioGroup::new("core.settings-tab.browse-category")
+        .axis(Axis::Horizontal)
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .gap(d.length("set-browse-cats-gap"))
+        .aria_label("분류");
+    for (index, category) in categories.into_iter().enumerate() {
+        let on = &category.value == now;
+        let disabled = category.value != "all" && category.count == 0;
+        let press: Option<Press> = (!disabled).then(|| {
+            let (choose, value) = (choose.clone(), category.value.clone());
+            Rc::new(move |window: &mut Window, cx: &mut App| choose(value.clone(), window, cx))
+                as Press
+        });
+        let chip = Radio::new(ElementId::Name(
+            format!("core.settings-tab.browse-category/{index}").into(),
+        ))
+        .checked(on)
+        .disabled(disabled)
+        .set_position(index + 1, count)
+        .accessibility_label(category.text.clone())
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(d.length("set-cat-gap"))
+        .h(d.length("set-cat-h"))
+        .px(d.length("set-cat-pad-x"))
+        .border(p.bw)
+        .border_color(if on {
+            mix(p.rail, d.share("set-cat-on-border-mix"), transparent())
+        } else {
+            p.line2
+        })
+        .rounded(d.length("set-cat-r"))
+        .bg(if on { p.acc_soft } else { p.bg })
+        .text_size(d.length("set-text-sm"))
+        .text_color(if on { p.fg } else { p.fg2 })
+        .whitespace_nowrap()
+        .when(on, |chip| chip.font_weight(FontWeight::SEMIBOLD))
+        .when(disabled, |chip| {
+            chip.opacity(d.number("set-cat-disabled-opacity"))
+        })
+        .when(!disabled, |chip| {
+            chip.cursor_pointer()
+                .hover(move |style| style.text_color(p.fg))
+        })
+        .child(div().child(category.text.clone()).test_text(category.text))
+        .child(
+            div()
+                .text_size(d.length("set-cat-count-size"))
+                .text_color(if on { p.fg2 } else { p.fg3 })
+                .child(category.count.to_string()),
+        )
+        .when_some(press.clone(), |chip, press| {
+            chip.on_change(move |_, _, window, cx| press(window, cx))
+        });
+        let chip =
+            Bound::new(binder.clone(), "core.settings-tab.browse-category", chip).role("radio");
+        group = group.child(match press {
+            Some(press) => chip.on_press(press),
+            None => chip,
+        });
+    }
+    group
+}
+
+/// browse_head draws BrowseHead, the design's .set-browse-head: three lines space-2 apart. The first holds the search field, which the
+/// page owns with its input state, growing from set-browse-search-min, and the Select core.settings-tab.browse-sort `정렬` in
+/// set-browse-sort-w, set-browse-top-gap apart; the second the chips of the categories; the third the Segmented
+/// core.settings-tab.browse-maker `만든 이` in the box core.settings-tab.segmented, the switch core.settings-tab.browse-hide
+/// `설치한 것 숨기기` and, at the end of the line, the count line `<N>개` or `<matched>개 / <N>`, set-browse-sub-gap apart
+/// ([browse](../../../docs/spec/settings.md#browse)).
+pub fn browse_head(
+    binder: &Rc<Binder>,
+    look: &Look,
+    search: impl IntoElement,
+    head: BrowseHead,
+) -> impl IntoElement {
+    let d = chrome();
+    let option = |value: &str, text: &str| controls::SelectOption {
+        value: value.to_string().into(),
+        text: text.to_string().into(),
+        hint: None,
+    };
+    let choice = |value: &str, text: &str| controls::Choice {
+        value: value.to_string().into(),
+        text: text.to_string().into(),
+        icon: None,
+    };
+    let count = match head.matched {
+        Some(matched) => format!("{matched}개 / {}", head.total),
+        None => format!("{}개", head.total),
+    };
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(d.length("space-2"))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .w_full()
+                .gap(d.length("set-browse-top-gap"))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_grow(1.)
+                        .flex_basis(d.length("set-browse-search-min"))
+                        .min_w(px(0.))
+                        .child(search),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .w(d.length("set-browse-sort-w"))
+                        .flex_shrink_0()
+                        .child(
+                            controls::Select::new(
+                                binder,
+                                "core.settings-tab.browse-sort",
+                                vec![
+                                    option("installs", "설치 많은 순"),
+                                    option("updated", "최근 업데이트 순"),
+                                    option("name", "이름 순"),
+                                ],
+                                head.sort,
+                                *look,
+                            )
+                            .key("browse-sort")
+                            .label("정렬")
+                            .on_choose(head.on_sort),
+                        ),
+                ),
+        )
+        .child(browse_category(
+            binder,
+            look,
+            head.categories,
+            &head.category,
+            head.on_category,
+        ))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .w_full()
+                .gap(d.length("set-browse-sub-gap"))
+                .child(
+                    controls::Segmented::new(
+                        binder,
+                        "core.settings-tab.segmented",
+                        "core.settings-tab.browse-maker",
+                        vec![
+                            choice("all", "모두"),
+                            choice("official", "공식"),
+                            choice("community", "커뮤니티"),
+                        ],
+                        head.maker,
+                        *look,
+                    )
+                    .key("browse-maker")
+                    .label("만든 이")
+                    .on_choose(head.on_maker),
+                )
+                .child(
+                    controls::Toggle::new(
+                        binder,
+                        "core.settings-tab.browse-hide",
+                        "설치한 것 숨기기",
+                        head.hide,
+                        *look,
+                    )
+                    .key("hideInstalled")
+                    .on_change(head.on_hide),
+                )
+                .child(div().flex_grow(1.).flex_basis(px(0.)))
+                .child(controls::Caption::new(count, *look)),
+        )
+}
+
+/// browse_more draws the button core.settings-tab.browse-more `<next>개 더 보기` (sm) under the rows of Browse, which runs more
+/// ([browse](../../../docs/spec/settings.md#browse)).
+pub fn browse_more(binder: &Rc<Binder>, look: &Look, next: usize, more: Press) -> impl IntoElement {
+    controls::Button::new(
+        binder,
+        "core.settings-tab.browse-more",
+        format!("{next}개 더 보기"),
+        *look,
+    )
+    .small()
+    .on_press(more)
 }
