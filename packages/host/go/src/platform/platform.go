@@ -645,8 +645,9 @@ type Platform interface {
 	// of native once, as {total, truncated, boxes} or {error}.
 	BoxDocument(document unsafe.Pointer, selector, properties string, reply func(value string))
 	// CaptureDocument writes the capture of the region to path as a PNG, with options the JSON object of the capture options;
-	// reply receives the JSON reply of native once, as {path} or {error}.
-	CaptureDocument(document unsafe.Pointer, options, path string, reply func(value string))
+	// reply receives the JSON reply of native once, as {path} or {error}. The error is the refusal of a platform that has no
+	// capture, and reply then receives nothing.
+	CaptureDocument(document unsafe.Pointer, options, path string, reply func(value string)) error
 	// DocumentInteractionState returns the interactionState of the region as base64, empty when the web view yields none; ok
 	// is false for a closed region.
 	DocumentInteractionState(document unsafe.Pointer) (state string, ok bool)

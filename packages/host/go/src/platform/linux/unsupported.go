@@ -14,13 +14,6 @@ func unsupported(name string) error {
 	return fmt.Errorf("%s is not implemented on linux", name)
 }
 
-// unreachable fails in an operation that has no error result. Such an operation takes an object that only an operation of this
-// file makes (a web view, a document, a surface host or a shape), and that operation returns the not implemented error,
-// so this operation is not called. If it is called, that contract is broken, so it stops with an error that names the operation.
-func unreachable(name string) {
-	panic(unsupported(name))
-}
-
 func (implementation) CollectGarbage(unsafe.Pointer) error {
 	return unsupported("JavaScript garbage collection")
 }
@@ -53,8 +46,8 @@ func (implementation) AddDocumentScript(unsafe.Pointer, string) error {
 	return unsupported("view channel")
 }
 
-func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(string)) {
-	unreachable("document capture")
+func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(string)) error {
+	return unsupported("document capture")
 }
 
 func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8, float64, error) {

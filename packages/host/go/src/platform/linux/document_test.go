@@ -122,3 +122,14 @@ func TestABoxQueryRefusesANulInTheSelector(t *testing.T) {
 		t.Fatalf("replies %q", replies)
 	}
 }
+
+// A capture of a document region returns the not implemented error and sends no reply, so the capture request fails with that
+// error and the host keeps running.
+func TestCaptureDocumentReturnsTheNotImplementedError(t *testing.T) {
+	err := implementation{}.CaptureDocument(unsafe.Pointer(new(byte)), `{"mode":"still"}`, "/probe/document.png", func(value string) {
+		t.Errorf("the capture replied %q", value)
+	})
+	if err == nil || err.Error() != "document capture is not implemented on linux" {
+		t.Fatalf("CaptureDocument error %v, want document capture is not implemented on linux", err)
+	}
+}
