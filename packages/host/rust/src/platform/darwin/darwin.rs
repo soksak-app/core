@@ -288,7 +288,7 @@ impl Platform for Darwin {
     }
     #[cfg(feature = "diagnostics")]
     fn window_numbers(&self, window: &Window) -> Result<Vec<isize>, String> {
-        Ok(window::numbers(window::handle(window)?))
+        window::numbers(window::handle(window)?)
     }
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
         input::hit(window, x, y)

@@ -5,10 +5,6 @@ use std::ffi::{CStr, CString, c_char, c_void};
 use block2::{Block, RcBlock};
 
 use crate::framework::Window;
-#[cfg(feature = "diagnostics")]
-use objc2::msg_send;
-#[cfg(feature = "diagnostics")]
-use objc2::runtime::AnyObject;
 use objc2::runtime::Bool;
 use serde_json::Value;
 
@@ -340,28 +336,36 @@ pub fn set_titlebar_height(window: Handle, height: f64) -> Result<(), String> {
     Err(message)
 }
 
-#[cfg(feature = "diagnostics")]
-/// Returns the number that the window server assigned to this window and the windows attached to it.
+/// Returns the number that the window server assigned to this window and the windows attached to it, the window first
+/// (windowNumbers of host_api_capture.h), as the Go host of macOS reads them.
 ///
 /// The capture tool reads the composition result of the window server (page, surfaces, modals) by window number. It
 /// does not bring the window to the front and does not take the focus from another window. A screen region capture
-/// records the frontmost window, and bringing a window to the front changes the state under measurement.
-pub fn numbers(window: Handle) -> Vec<isize> {
-    unsafe {
-        let window = window as *mut AnyObject;
-        if window.is_null() {
-            return Vec::new();
+/// records the frontmost window, and bringing a window to the front changes the state under measurement. A handle without a
+/// window has no number, which is an error.
+#[cfg(feature = "diagnostics")]
+pub fn numbers(window: Handle) -> Result<Vec<isize>, String> {
+    unsafe extern "C" {
+        fn windowNumbers(window: usize, out: *mut std::ffi::c_long, max: i32) -> i32;
+    }
+    // The library records at most the capacity, so a list that fills it is read again with a larger capacity until it ends
+    // below the capacity.
+    let mut capacity = 8;
+    loop {
+        let mut out: Vec<std::ffi::c_long> = vec![0; capacity];
+        // SAFETY: window is the address of an NSWindow, and out holds capacity numbers.
+        let count = unsafe { windowNumbers(window, out.as_mut_ptr(), capacity as i32) };
+        let count = usize::try_from(count).map_err(|_| {
+            format!("window numbers: the native library answered the count {count}")
+        })?;
+        if count == 0 {
+            return Err("window numbers: the handle names no window".into());
         }
-        let mut out = vec![msg_send![window, windowNumber]];
-        let children: *mut AnyObject = msg_send![window, childWindows];
-        if !children.is_null() {
-            let count: usize = msg_send![children, count];
-            for i in 0..count {
-                let child: *mut AnyObject = msg_send![children, objectAtIndex: i];
-                out.push(msg_send![child, windowNumber]);
-            }
+        if count < capacity {
+            out.truncate(count);
+            return Ok(out.into_iter().map(|number| number as isize).collect());
         }
-        out
+        capacity *= 2;
     }
 }
 
