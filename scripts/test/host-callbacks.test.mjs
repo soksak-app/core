@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import test from "node:test";
+import { urlPath } from "../url-path.mjs";
 
-const fixtureHeader = (name) => new URL(`./fixtures/host-callbacks/${name}`, import.meta.url).pathname;
+const fixtureHeader = (name) => urlPath(new URL(`./fixtures/host-callbacks/${name}`, import.meta.url));
 // The text of a binding that its header no longer produces.
 const STALE_BINDING = "stale";
-const command = new URL("../check-host-callbacks.mjs", import.meta.url).pathname;
+const command = urlPath(new URL("../check-host-callbacks.mjs", import.meta.url));
 
 test("default callback outputs include the independent shared-host fixture and explicit outputs remain isolated", async () => {
   const { hostCallbackOutputPaths } = await import("../check-host-callbacks.mjs");
@@ -21,7 +22,7 @@ test("default callback outputs include the independent shared-host fixture and e
     fixtureOutput: "packages/host/go/tests/platform/darwin/standalone/bindings/callback_bindings.go",
     fixturePuregoOutput: "packages/host/go/tests/platform/darwin/standalone/nativecallback/callback_bindings.go",
   })) {
-    assert.equal(defaults[key], new URL(`../../${path}`, import.meta.url).pathname);
+    assert.equal(resolve(defaults[key]), resolve(urlPath(new URL(`../../${path}`, import.meta.url))));
   }
   const isolated = join(tmpdir(), "fixture_callbacks.go");
   assert.deepEqual(hostCallbackOutputPaths({ output: isolated }), {
@@ -214,7 +215,7 @@ test("cgo-free generated artifacts are checked and obsolete diagnostics are remo
 test("the Go binding checks run with the builds that compile Go, and the native library build needs no Go toolchain", { timeout: 30000 }, () => {
   // The CI native job and the Tauri release job install no Go, so a gofmt that their build runs fails them.
   const checks = (target) => {
-    const result = spawnSync("make", ["-n", "--no-print-directory", target], { cwd: new URL("../..", import.meta.url).pathname, encoding: "utf8" });
+    const result = spawnSync("make", ["-n", "--no-print-directory", target], { cwd: urlPath(new URL("../..", import.meta.url)), encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     return ["check-host-callbacks.mjs", "check-host-api.mjs"].filter((script) => result.stdout.includes(`scripts/${script}`));
   };

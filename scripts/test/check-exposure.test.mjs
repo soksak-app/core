@@ -3,9 +3,10 @@ import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {auditDeclarationCopies, auditDuplicateKeys, auditWorkbenchNames, auditWorkbenchRegistrations, DECLARATION_COPIES} from '../check-exposure.mjs';
+import { urlPath } from "../url-path.mjs";
 
 test('exposure audit checks published shared and orientation-specific section implementations',{timeout:10000},()=>{
- const output=execFileSync(process.execPath,[new URL('../check-exposure.mjs',import.meta.url).pathname],{encoding:'utf8',stdio:'pipe'});
+ const output=execFileSync(process.execPath,[urlPath(new URL('../check-exposure.mjs', import.meta.url))],{encoding:'utf8',stdio:'pipe'});
  assert.match(output,/Exposure checks passed: core/);
 });
 

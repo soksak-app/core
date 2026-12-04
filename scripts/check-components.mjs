@@ -19,8 +19,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "acorn";
 import { parse as parseHtml } from "parse5";
+import { urlPath } from "./url-path.mjs";
 
-const ROOT = new URL("../", import.meta.url).pathname;
+const ROOT = urlPath(new URL("../", import.meta.url));
 const WEB_DIR = "packages/workbench";
 const MYGO_DIR = "packages/workbench-mygo/src";
 

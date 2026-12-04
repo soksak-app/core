@@ -23,6 +23,7 @@
 - F1798-84: On Linux the end of a surface host closes the views and document regions that it holds, so no record of an open document names a web view that ended.
 - F1798-83: On Linux the close of a view or a document region that holds the keyboard gives the keyboard to its surface.
 - F1798-86: On Linux a press or a release that does not arrive in its web view writes its reason to the application log.
+- F1798-11-9: The check scripts, their tests and the window checks take the paths beside their modules through `fileURLToPath`, so they find the repository on Windows; the audit of the window check sources names files with forward slashes there.
 - F1798-111: The Linux focus test of the gpuikit container window passes the Rust format check.
 - F1798-11-10: The program lookup of a run fails with the error of the platform when it cannot test a candidate of the PATH, instead of reporting that no program was found.
 - F1798-82: The host file check reports the pair findings on every system before the main-thread audit, and the host file table lists the Linux files of the host pairs.

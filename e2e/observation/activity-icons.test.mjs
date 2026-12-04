@@ -10,8 +10,9 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { fresh } from "../fixture.mjs";
+import { fileURLToPath } from "node:url";
 
-const OUTPUT = new URL("../../target/activity-icons/", import.meta.url).pathname;
+const OUTPUT = fileURLToPath(new URL("../../target/activity-icons/", import.meta.url)).replaceAll("\\", "/");
 
 for (const app of Object.values(APPS))
   test(`${app.name}: stills of the activity icons in each mode`, { timeout: 180000 }, async (t) => {

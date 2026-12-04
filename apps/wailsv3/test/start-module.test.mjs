@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 test("Wails start module imports the start document from the asset path", { timeout: 5_000 }, async () => {
   const requested = [];
@@ -20,7 +21,7 @@ test("Wails start module imports the start document from the asset path", { time
     assert.equal(requested.length, 1, "the module did not request its start document once");
     assert.equal(
       new URL(requested[0]).pathname,
-      new URL("../runtime/start.js", import.meta.url).pathname,
+      fileURLToPath(new URL("../runtime/start.js", import.meta.url)).replaceAll("\\", "/"),
       "another module requested the Wails start asset",
     );
   } finally {
