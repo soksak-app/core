@@ -4,6 +4,19 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-42: The Linux window facts name the responder surface.
+- F1798-52: The waits and the still of a gpuikit window use the frame clocks that paint it.
+- F1798-53: The window state of a gpuikit window follows the GPUI window.
+- F1798-54: The close of a gpuikit window on Linux closes its web views first.
+- F1798-55: The failure table check reads the Linux sources.
+- F1798-81: The close of a Linux view waits for the loads of its process.
+- F1798-87: The main-thread audit reads the Linux layer.
+- F1798-89: A read of a watched Go entry is no change.
+- F1798-110: The Rust Linux recording has unit tests.
+- F1798-142: The Linux host places, orders, rounds and isolates framework web views.
+- F1798-162: The IBus portal of a display session starts.
+- F1798-163: The Go host reports a failed service receive.
+- F1798-164: The darwin binding checks run only on macOS.
 - F1798-33: The native test interface of the Go host tests exists on Linux.
 - F1798-35: The platform file check rejects test file names of one system.
 - F1798-47: The Linux library observes the screen and keymap once GDK opens the display.

@@ -4,6 +4,19 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-42: Linux window facts는 responder surface를 밝힌다.
+- F1798-52: Gpuikit 창의 wait와 still은 그것을 그리는 frame clock을 쓴다.
+- F1798-53: Gpuikit 창의 상태는 GPUI 창을 따른다.
+- F1798-54: Linux에서 gpuikit 창의 close는 web view를 먼저 닫는다.
+- F1798-55: Failure table check는 Linux source를 읽는다.
+- F1798-81: Linux view의 close는 그 process의 load를 기다린다.
+- F1798-87: Main-thread audit은 Linux layer를 읽는다.
+- F1798-89: 감시하는 Go entry의 read는 변경이 아니다.
+- F1798-110: Rust Linux recording에 unit test가 있다.
+- F1798-142: Linux host는 framework web view를 배치하고 순서를 정하고 둥글게 하고 격리한다.
+- F1798-162: Display session의 IBus portal이 시작한다.
+- F1798-163: Go host는 실패한 service receive를 보고한다.
+- F1798-164: Darwin binding check는 macOS에서만 돈다.
 - F1798-33: Go host test의 native test interface가 Linux에 있다.
 - F1798-35: Platform file check는 한 system의 test file 이름을 거부한다.
 - F1798-47: Linux library는 GDK가 display를 연 뒤 screen과 keymap을 관찰한다.
