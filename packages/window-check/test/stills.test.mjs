@@ -102,6 +102,19 @@ test("a failed still row whose windows could not be taken has no completion time
   assert.throws(changedRow(t, (list) => { list[0].completed = null; }), /^Error: still row 0 of .* is written without its completed time$/);
 });
 
+// The close of the recorded window fails the stills that were not requested yet (docs/spec/diagnostics.md, stills.jsonl): such a
+// still has no request or completion time and took no window.
+test("a failed still row that was never requested has no times and no window list", (t) => {
+  const failed = (list) => { Object.assign(list[2], { outcome: "failed", error: "the recorded window 7 closed" }); };
+  const rows = changedRow(t, failed)();
+  assert.deepEqual({ requested: rows[2].requested, completed: rows[2].completed, windows: rows[2].windows, outcome: rows[2].outcome },
+    { requested: null, completed: null, windows: null, outcome: "failed" });
+  assert.throws(changedRow(t, (list) => { failed(list); list[2].completed = "17000000"; }),
+    /^Error: still row 2 of .* failed without its request and has the completed time "17000000"$/);
+  assert.throws(changedRow(t, (list) => { failed(list); list[2].windows = []; }),
+    /^Error: still row 2 of .* failed without its request and has the window list \[\]$/);
+});
+
 // The stage times of a still row bracket the processing of the still after its completion and the write of its frame (docs/spec/diagnostics.md, stills.jsonl): each is an exact decimal mach time or null for a
 // stage that did not run.
 test("a still row whose stage times are not exact decimal mach times or null is refused", (t) => {

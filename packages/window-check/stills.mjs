@@ -30,7 +30,8 @@ const lateRow = (row) => row.requested !== null && Number(BigInt(row.requested) 
  * Checks row `row` at place `place` of the still recording `path` against its own fields and the timebase of the first row
  * `first`: a known outcome, exact decimal mach times, a request time exactly for a requested still, a completion time and a
  * window list for a written still and for a failed one whose windows were taken (a failed still whose windows could not be
- * taken has no completion time and the window list []), a request no earlier than the plan and a completion no earlier than the
+ * taken has no completion time and the window list []), no times and no window list for a still that was not requested,
+ * also when the close of the recorded window failed it, a request no earlier than the plan and a completion no earlier than the
  * request, the frame of its index exactly for a written still, an error exactly for a failed still, a positive gap, a positive
  * timebase equal to the first row's, and stage times (STAGES) that are exact decimal mach times or null, each stage for a
  * written still and none for a still that took no image, bracketed (BRACKETS) and in order (ORDER), and the colour of its
@@ -46,13 +47,16 @@ function requireStillRow(row, place, path, first) {
     }
   };
   exact("planned", row.planned);
-  const requested = row.outcome !== "not-requested";
+  // The close of the recorded window fails each still that was not requested yet, which keeps no request time
+  // (docs/spec/diagnostics.md, stills.jsonl).
+  const requested = row.outcome === "written" || (row.outcome === "failed" && row.requested !== null);
+  const unrequested = row.outcome === "not-requested" ? "is not-requested with" : "failed without its request and has";
   // A failed still whose windows could not be taken has no completion time (docs/spec/diagnostics.md, stills.jsonl).
-  const taken = row.outcome === "written" || (row.outcome === "failed" && row.completed !== null);
+  const taken = row.outcome === "written" || (requested && row.outcome === "failed" && row.completed !== null);
   for (const name of ["requested", "completed"]) {
     const owed = name === "requested" ? requested : taken;
     if (owed && row[name] === null) fail(`is ${row.outcome} without its ${name} time`);
-    if (!requested && row[name] !== null) fail(`is not-requested with a ${name} time`);
+    if (!requested && row[name] !== null) fail(`${unrequested} ${row.outcome === "not-requested" ? `a ${name} time` : `the ${name} time ${JSON.stringify(row[name])}`}`);
     if (row[name] !== null) exact(name, row[name]);
   }
   const { machTimebaseNumerator: numerator, machTimebaseDenominator: denominator } = row;
@@ -74,7 +78,9 @@ function requireStillRow(row, place, path, first) {
     && row.windows.every((window) => Number.isSafeInteger(window) && window > 0))) {
     fail(`has the window list ${JSON.stringify(row.windows)}, not window numbers`);
   }
-  if (!requested && row.windows !== null) fail("is not-requested with a window list");
+  if (!requested && row.windows !== null) {
+    fail(row.outcome === "not-requested" ? "is not-requested with a window list" : `${unrequested} the window list ${JSON.stringify(row.windows)}`);
+  }
   if (requested && !taken && !(Array.isArray(row.windows) && row.windows.length === 0)) {
     fail(`failed before its windows were taken and has the window list ${JSON.stringify(row.windows)}, not []`);
   }
