@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-20-17: On Linux the shared native library lists delivered notifications, waits for a process exit through a pidfd, reads the footprint of the host process from `/proc`, counts page objects and window objects with their waits, and watches left-button presses over surface hosts; the Rust and Go host libraries bind them. JavaScript garbage collection stays not implemented on Linux, because WebKitGTK 4.1 gives the UI process no call for it.
+- F1798-61: The Linux test targets check the commands and session bus services that `scripts/platform/linux/system-packages.json` declares before they open a display, and name each missing one with its Debian package.
+- F1798-62: On Linux the hit test takes its point and gives its frame in the window coordinates of the top-level window, also for a web view in a foreign top-level window, and finds an overlay child there.
 - F1798-57: The display session of the Linux window checks starts `gnome-keyring-daemon` with an unlocked keyring of the run and waits until it owns `org.freedesktop.secrets`, so the secret store works in the session; before, the bus activated the daemon without an unlocked default collection.
 - F1798-58: On Linux the shared native library stores each clipboard that it wrote through the clipboard manager before the process ends, so the text stays after the application ends; without a clipboard manager the application log records that the text ends with the process.
 - F1798-59: On Linux the window facts give the position of a web view and a native surface relative to the top-level window, also when their container lies in a foreign top-level window, and fail with the reason when the position cannot be read; before, a failed translation gave (0, 0).

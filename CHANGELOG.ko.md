@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-20-17: Linux에서 공유 native library는 전달된 notification을 나열하고, pidfd로 process 종료를 기다리며, `/proc`에서 host process footprint를 읽고, page object와 window object 수와 그 대기를 제공하며, surface host 위 왼쪽 버튼 press를 감시한다. Rust와 Go host library가 이를 바인딩한다. WebKitGTK 4.1이 UI process에 호출을 주지 않으므로 Linux에서 JavaScript garbage collection은 구현되지 않은 채로 남는다.
+- F1798-61: Linux test target은 display를 열기 전에 `scripts/platform/linux/system-packages.json`이 선언한 command와 session bus service를 검사하고, 빠진 것마다 그 Debian package를 적는다.
+- F1798-62: Linux에서 hit test는 점을 받고 frame을 줄 때 top-level window의 window 좌표를 쓰며, 외부 top-level window 안의 web view에서도 그렇고 그 안의 overlay child를 찾는다.
 - F1798-57: Linux 창 검사의 display session은 run의 unlock된 keyring으로 `gnome-keyring-daemon`을 시작하고 그것이 `org.freedesktop.secrets`를 소유할 때까지 기다리므로, session에서 secret store가 동작한다. 이전에는 bus가 unlock된 default collection 없이 daemon을 활성화했다.
 - F1798-58: Linux에서 공유 native library는 process가 끝나기 전에 자신이 쓴 clipboard를 clipboard manager로 저장하므로, application이 끝난 뒤에도 text가 남는다. clipboard manager가 없으면 application log가 text가 process와 함께 끝난다고 기록한다.
 - F1798-59: Linux의 창 사실은 web view와 native surface의 위치를 top-level window 기준으로 주고, 그 container가 외부 top-level window 안에 있을 때도 그렇다. 위치를 읽지 못하면 이유와 함께 실패한다. 이전에는 실패한 변환이 (0, 0)을 주었다.
