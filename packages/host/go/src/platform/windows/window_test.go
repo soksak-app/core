@@ -4,10 +4,14 @@ package windows
 
 import (
 	"encoding/json"
+	"fmt"
+	"os"
 	"reflect"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -27,12 +31,23 @@ var (
 // under the same name.
 const desktopLock = `Local\soksak-windows-desktop-tests`
 
+// lockReport is the time after which a test that waits for the desktop lock writes again which test of this process holds it. No
+// event announces that a wait is long, so the wait wakes at this interval only to write that line; it ends only when the lock is free.
+const lockReport = 60 * time.Second
+
+// desktopHolder names the test of this process that holds the desktop lock, which a test that waits long names.
+var desktopHolder struct {
+	sync.Mutex
+	name string
+}
+
 // holdDesktop takes the desktop lock for the test until its end. The windows, the foreground window, the keyboard focus, the cursor
 // and the input of the system belong to the one desktop of the session, so a test that shows a window, moves the foreground or the
 // focus, sends input or captures a window on the screen changes what another such test reads; each of them holds the lock, so they
 // run one at a time in a process and across the test processes of the Go and the Rust host. A mutex belongs to the thread that took
-// it, so the test keeps its thread until the release. A lock that an ended test process left is taken over (WAIT_ABANDONED), because
-// the desktop holds no state of the lock.
+// it, so the test keeps its thread until the release, and a release that fails or runs on another thread fails the test. The thread
+// handles its messages while it waits, so a thread that owns a window answers the messages that the holder of the lock sends to it.
+// A lock that an ended test process left is taken over (WAIT_ABANDONED), because the desktop holds no state of the lock.
 func holdDesktop(t *testing.T) {
 	t.Helper()
 	runtime.LockOSThread()
@@ -44,11 +59,50 @@ func holdDesktop(t *testing.T) {
 		runtime.UnlockOSThread()
 		t.Fatalf("the desktop lock: %v", err)
 	}
-	if event, err := sys.WaitForSingleObject(lock, sys.INFINITE); event != sys.WAIT_OBJECT_0 && event != sys.WAIT_ABANDONED {
-		runtime.UnlockOSThread()
-		t.Fatalf("the wait for the desktop lock answered %#x: %v", event, err)
+	began := time.Now()
+	for {
+		waited, _, err := procMsgWaitForMultipleObjects.Call(1, uintptr(unsafe.Pointer(&lock)), 0, uintptr(lockReport.Milliseconds()), qsAllInput)
+		if uint32(waited) == sys.WAIT_OBJECT_0 || uint32(waited) == sys.WAIT_ABANDONED {
+			break
+		}
+		if uint32(waited) == sys.WAIT_OBJECT_0+1 {
+			var message [48]byte // MSG
+			for {
+				if got, _, _ := procPeekMessageW.Call(uintptr(unsafe.Pointer(&message[0])), 0, 0, 0, pmRemove); got == 0 {
+					break
+				}
+				procTranslateMessage.Call(uintptr(unsafe.Pointer(&message[0])))
+				procDispatchMessageW.Call(uintptr(unsafe.Pointer(&message[0])))
+			}
+			continue
+		}
+		if uint32(waited) != uint32(sys.WAIT_TIMEOUT) {
+			runtime.UnlockOSThread()
+			t.Fatalf("the wait for the desktop lock answered %#x: %v", waited, err)
+		}
+		desktopHolder.Lock()
+		holder := desktopHolder.name
+		desktopHolder.Unlock()
+		if holder == "" {
+			holder = "a test of another process"
+		}
+		// The line goes to the standard error of the process at once, not to the output of the test that go test keeps until it ends.
+		if _, err := fmt.Fprintf(os.Stderr, "%s has waited %d s for the desktop lock, which %s holds\n", t.Name(),
+			int(time.Since(began).Seconds()), holder); err != nil {
+			t.Errorf("the line of a long wait for the desktop lock was not written: %v", err)
+		}
 	}
+	desktopHolder.Lock()
+	desktopHolder.name = t.Name()
+	desktopHolder.Unlock()
+	owner := sys.GetCurrentThreadId()
 	t.Cleanup(func() {
+		desktopHolder.Lock()
+		desktopHolder.name = ""
+		desktopHolder.Unlock()
+		if thread := sys.GetCurrentThreadId(); thread != owner {
+			t.Errorf("the desktop lock that thread %d took is released on thread %d", owner, thread)
+		}
 		if err := sys.ReleaseMutex(lock); err != nil {
 			t.Errorf("the desktop lock was not released: %v", err)
 		}

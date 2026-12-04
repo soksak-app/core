@@ -1,21 +1,23 @@
 use super::*;
 
 use ::windows::Win32::Foundation::{
-    CloseHandle, E_INVALIDARG, HANDLE, HWND, RECT, WAIT_ABANDONED, WAIT_OBJECT_0,
+    CloseHandle, E_INVALIDARG, HANDLE, HWND, RECT, WAIT_ABANDONED, WAIT_OBJECT_0, WAIT_TIMEOUT,
 };
 use ::windows::Win32::Graphics::Dwm::{
     DWM_CLOAKED_APP, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DwmGetWindowAttribute,
 };
-use ::windows::Win32::System::Threading::{
-    CreateMutexW, INFINITE, ReleaseMutex, WaitForSingleObject,
-};
+use ::windows::Win32::System::Threading::{CreateMutexW, GetCurrentThreadId, ReleaseMutex};
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    CW_USEDEFAULT, CreateWindowExW, DestroyWindow, IsWindow, IsWindowVisible, SW_SHOWNOACTIVATE,
-    ShowWindow, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
+    CW_USEDEFAULT, CreateWindowExW, DestroyWindow, DispatchMessageW, IsWindow, IsWindowVisible,
+    MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT, SW_SHOWNOACTIVATE,
+    ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
 };
 use ::windows::core::{PCWSTR, w};
 
+use std::io::Write;
+use std::marker::PhantomData;
 use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use webview2_com::NavigationCompletedEventHandler;
 
@@ -26,36 +28,119 @@ use crate::platform::windows::webview::tests::TestWebview;
 /// The name of the desktop lock of the Windows tests of both hosts, a mutex of the session that the Go tests take under the same name.
 const DESKTOP_LOCK: PCWSTR = w!(r"Local\soksak-windows-desktop-tests");
 
-/// The hold of the desktop lock by a test, which its drop releases on the thread that took it. The windows, the foreground window,
-/// the keyboard focus, the cursor and the input of the system belong to the one desktop of the session, so a test that shows a window,
-/// moves the foreground or the focus, sends input or captures a window on the screen changes what another such test reads; each of
-/// them holds the lock, so they run one at a time in a process and across the test processes of the Go and the Rust host.
-pub(in crate::platform) struct DesktopHold(HANDLE);
+/// The time after which a test that waits for the desktop lock writes again which test of this process holds it. No event announces
+/// that a wait is long, so the wait wakes at this interval only to write that line; it ends only when the lock is free.
+const LOCK_REPORT: Duration = Duration::from_secs(60);
+
+/// The name of the test of this process that holds the desktop lock, which a test that waits long names.
+static HOLDER: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// The hold of the desktop lock by a test. The windows, the foreground window, the keyboard focus, the cursor and the input of the
+/// system belong to the one desktop of the session, so a test that shows a window, moves the foreground or the focus, sends input or
+/// captures a window on the screen changes what another such test reads; each of them holds the lock, so they run one at a time in a
+/// process and across the test processes of the Go and the Rust host. The lock is a mutex, which only the thread that took it
+/// releases, so the hold is not Send: its drop runs on that thread, and a release that fails fails the test.
+pub(in crate::platform) struct DesktopHold {
+    lock: HANDLE,
+    thread: u32,
+    _owner_thread: PhantomData<*const ()>,
+}
 
 impl Drop for DesktopHold {
     fn drop(&mut self) {
-        // A test that panics drops the hold while it unwinds, so a failure here is a defect of the hold itself.
-        if let Err(failure) = unsafe { ReleaseMutex(self.0) } {
-            eprintln!("the desktop lock was not released: {failure}");
+        *lock_holder() = None;
+        let mut failures = Vec::new();
+        let thread = unsafe { GetCurrentThreadId() };
+        if thread != self.thread {
+            failures.push(format!(
+                "the desktop lock that thread {} took is released on thread {thread}",
+                self.thread
+            ));
         }
-        if let Err(failure) = unsafe { CloseHandle(self.0) } {
-            eprintln!("the desktop lock was not closed: {failure}");
+        if let Err(failure) = unsafe { ReleaseMutex(self.lock) } {
+            failures.push(format!("the desktop lock was not released: {failure}"));
+        }
+        if let Err(failure) = unsafe { CloseHandle(self.lock) } {
+            failures.push(format!("the desktop lock was not closed: {failure}"));
+        }
+        if failures.is_empty() {
+            return;
+        }
+        // A test that already fails unwinds through this drop, and a second panic would abort the run, so its failure is written.
+        if std::thread::panicking() {
+            eprintln!("{}", failures.join("; "));
+        } else {
+            panic!("{}", failures.join("; "));
         }
     }
 }
 
-/// Takes the desktop lock for the test on this thread. A lock that an ended test process left is taken over (WAIT_ABANDONED), because
-/// the desktop holds no state of the lock.
+/// The holder of the desktop lock in this process.
+fn lock_holder() -> std::sync::MutexGuard<'static, Option<String>> {
+    // default: a test that panicked while it held the name left a valid name or none.
+    HOLDER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Takes the desktop lock for the test on this thread. The thread handles its messages while it waits, so a thread that owns a window
+/// answers the messages that the holder of the lock sends to it. A lock that an ended test process left is taken over
+/// (WAIT_ABANDONED), because the desktop holds no state of the lock.
 pub(in crate::platform) fn hold_desktop() -> DesktopHold {
     let lock = unsafe { CreateMutexW(None, false, DESKTOP_LOCK) }.expect("the desktop lock");
-    let waited = unsafe { WaitForSingleObject(lock, INFINITE) };
-    assert!(
-        waited == WAIT_OBJECT_0 || waited == WAIT_ABANDONED,
-        "the wait for the desktop lock answered {:#x}: {}",
-        waited.0,
-        ::windows::core::Error::from_thread()
-    );
-    DesktopHold(lock)
+    let test = std::thread::current()
+        .name()
+        // default: a thread without a name is named by its identifier in the line of a long wait.
+        .map_or_else(
+            || format!("{:?}", std::thread::current().id()),
+            str::to_string,
+        );
+    let began = Instant::now();
+    loop {
+        let waited = unsafe {
+            MsgWaitForMultipleObjects(
+                Some(&[lock]),
+                false,
+                LOCK_REPORT.as_millis() as u32,
+                QS_ALLINPUT,
+            )
+        };
+        if waited == WAIT_OBJECT_0 || waited == WAIT_ABANDONED {
+            break;
+        }
+        if waited.0 == WAIT_OBJECT_0.0 + 1 {
+            let mut message = MSG::default();
+            while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
+                let _translated = unsafe { TranslateMessage(&message) };
+                unsafe { DispatchMessageW(&message) };
+            }
+            continue;
+        }
+        assert_eq!(
+            waited,
+            WAIT_TIMEOUT,
+            "the wait for the desktop lock answered {:#x}: {}",
+            waited.0,
+            ::windows::core::Error::from_thread()
+        );
+        // default: a lock that no test of this process holds is held by another test process.
+        let holder = lock_holder()
+            .clone()
+            .unwrap_or_else(|| "a test of another process".to_string());
+        // The line goes to the standard error of the process, not to the output of the test that the harness keeps until the test ends.
+        writeln!(
+            std::io::stderr(),
+            "{test} has waited {} s for the desktop lock, which {holder} holds",
+            began.elapsed().as_secs()
+        )
+        .expect("the line of a long wait for the desktop lock was not written");
+    }
+    *lock_holder() = Some(test);
+    DesktopHold {
+        lock,
+        thread: unsafe { GetCurrentThreadId() },
+        _owner_thread: PhantomData,
+    }
 }
 
 /// A hidden top-level window that a test creates on its thread and that ends with the test.
