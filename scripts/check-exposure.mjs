@@ -14,8 +14,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { auditExposure, sourceFiles } from "../packages/plugin-api/exposure-check.js";
+import { urlPath } from "./url-path.mjs";
 
-const ROOT = new URL("../", import.meta.url).pathname;
+const ROOT = urlPath(new URL("../", import.meta.url));
 const WORKBENCH = join(ROOT, "packages/workbench");
 // A plugin repository reads the names of the core declarations from this file of plugin-api. It is created from the workbench declarations.
 const CORE_EXPOSURE = join(ROOT, "packages/plugin-api/core-exposure.json");

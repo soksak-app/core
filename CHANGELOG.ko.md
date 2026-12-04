@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-11-9: check script, 그 test, 창 검사는 module 옆의 경로를 `fileURLToPath`로 얻으므로 Windows에서 저장소를 찾는다. 창 검사 source 감사는 그곳에서 파일을 forward slash로 이름한다.
 - F1798-111: gpuikit container window의 Linux focus test가 Rust format 검사를 통과한다.
 - F1798-11-10: run의 program 찾기는 PATH의 후보를 확인하지 못하면, program을 찾지 못했다고 보고하는 대신 platform의 error로 실패한다.
 - F1798-82: host file 검사가 모든 system에서 main-thread audit 전에 pair finding을 보고하고, host file 표가 host pair의 Linux file을 나열한다.

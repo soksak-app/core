@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-11-9: The check scripts, their tests and the window checks take the paths beside their modules through `fileURLToPath`, so they find the repository on Windows; the audit of the window check sources names files with forward slashes there.
 - F1798-111: The Linux focus test of the gpuikit container window passes the Rust format check.
 - F1798-11-10: The program lookup of a run fails with the error of the platform when it cannot test a candidate of the PATH, instead of reporting that no program was found.
 - F1798-82: The host file check reports the pair findings on every system before the main-thread audit, and the host file table lists the Linux files of the host pairs.

@@ -14,8 +14,9 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { objectiveCSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
 import { tableCells } from "./markdown-table.mjs";
+import { urlPath } from "./url-path.mjs";
 
-const ROOT = new URL("../", import.meta.url).pathname;
+const ROOT = urlPath(new URL("../", import.meta.url));
 
 // The two tables of the allowed differences: the language table compares the packages of the two languages, and the framework table
 // compares the packages of the frameworks. Each names the columns of the left and the right package of its pairs.

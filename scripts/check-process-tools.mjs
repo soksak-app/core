@@ -9,6 +9,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { urlPath } from "./url-path.mjs";
 
 const TOOLS = ["ps", "kill", "pgrep", "lsof"];
 // The tool is the first argument of exec.Command or exec.CommandContext in Go, of Command::new in Rust and of the child_process
@@ -37,7 +38,7 @@ export function processToolFindings(path, source) {
 }
 
 function main() {
-  const root = new URL("../", import.meta.url).pathname;
+  const root = urlPath(new URL("../", import.meta.url));
   const paths = execFileSync("git", ["ls-files", "-z", "--", "*.go", "*.rs", "*.mjs", "*.js", "*.cjs", "*.ts"], { cwd: root, encoding: "utf8" })
     .split("\0").filter(Boolean);
   const findings = [];

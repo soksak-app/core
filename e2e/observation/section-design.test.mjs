@@ -9,8 +9,9 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { cardSidebar, fresh } from "../fixture.mjs";
+import { fileURLToPath } from "node:url";
 
-const OUTPUT = new URL("../../target/section-design/", import.meta.url).pathname;
+const OUTPUT = fileURLToPath(new URL("../../target/section-design/", import.meta.url)).replaceAll("\\", "/");
 
 /** Waits until the sidebar shows the set with every section mounted and free of errors. */
 async function shown(s, sidebar, sections) {

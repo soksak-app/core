@@ -18,8 +18,9 @@ import { pathToFileURL } from "node:url";
 import { parse } from "acorn";
 import { declaresFile, specFilesOf, workspacePackages } from "./node-tests.mjs";
 import { fixturePluginIds, fixtureSources } from "./fixture-registry.mjs";
+import { urlPath } from "./url-path.mjs";
 
-const ROOT = resolve(process.argv[2] ?? new URL("../", import.meta.url).pathname);
+const ROOT = resolve(process.argv[2] ?? urlPath(new URL("../", import.meta.url)));
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "target", "frontend", "bin", "gen"]);
 const SKIP_FILES = new Set(["package.json", "plugin.json", "sidecar.json"]);
 const SOURCE = /\.(js|mjs|cjs|ts|tsx|html|css|json|go|rs|m|h|toml)$/;

@@ -11,8 +11,9 @@ import { BREAKS } from "./breaks.mjs";
 import { evidenceFolder, mutationVerdict, runMutationTest } from "./mutation-runner.mjs";
 import { changedMutationFiles, REQUIRED_BREAKS, selectRequiredBreaks } from "./required-breaks.mjs";
 import { copyWorkspace } from "./workspace-copy.mjs";
+import { fileURLToPath } from "node:url";
 
-const ROOT = new URL("../../../", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("../../../", import.meta.url)).replaceAll("\\", "/");
 // Listing and rejecting break ids need no copy, so they finish before one is made.
 const arguments_ = process.argv.slice(2);
 const listOnly = arguments_.includes("--list");
