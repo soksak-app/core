@@ -95,9 +95,6 @@ pub fn clipboard_write_text(_text: &str) -> Result<(), String> {
 pub fn open_link(_url: &str) -> Result<(), String> {
     missing("link open")
 }
-pub fn diagnostic_reports_directory() -> Result<std::path::PathBuf, String> {
-    missing("crash reports")
-}
 pub fn start_notifications(_receive: Box<dyn Fn(String) + Send + Sync>) -> Result<(), String> {
     missing("system notifications")
 }
@@ -579,10 +576,6 @@ pub fn change_input_source() -> Result<(), String> {
     missing("keyboard input sources")
 }
 
-pub fn install_fatal_handlers() -> Result<(), String> {
-    Err("install fatal handlers: not implemented on windows".to_string())
-}
-
 pub fn observe_activity() -> Result<(), String> {
     missing("activity observers")
 }
@@ -592,10 +585,6 @@ pub fn watch_file(
     _changed: std::sync::Arc<dyn Fn() + Send + Sync>,
 ) -> Result<Box<dyn FnOnce() + Send>, String> {
     missing("file watch")
-}
-
-pub fn replace_standard_error(_file: &std::fs::File) -> Result<(), String> {
-    missing("standard error replacement")
 }
 
 pub fn install_dock_menu(_new_window: Box<dyn Fn()>) -> Result<(), String> {

@@ -736,6 +736,9 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `platform.windows.quit-request.cancel-releases-the-session` | Windows에서 `CancelQuitRequests`는 기다리는 query의 reason을 지우고, query가 없으면 아무것도 바꾸지 않는다. 다음 query는 새 quit을 시작한다. | all |
 | `platform.windows.quit-request.session-end-ends-the-process` | Windows에서 session을 끝내는 `WM_ENDSESSION`은 answer 뒤에는 상태 0으로, 그 전에는 error line과 함께 상태 1로 process를 끝낸다. session을 유지하는 `WM_ENDSESSION`은 아무것도 바꾸지 않는다. | all |
 | `platform.windows.core-root.stored-once` | Windows에서 platform은 core root resolver를 저장하고, 두 번째 resolver를 `the core root resolver is already set`으로 거절하며, application이 정한 마지막 view import map을 보관한다. | all |
+| `platform.windows.stderr.replaced-for-every-writer` | Windows에서 표준 오류 교체는 파일을 process의 표준 handle과 C runtime의 descriptor 2로 만들므로, host 표준 library의 줄과 C runtime의 줄이 파일에 있던 내용 뒤에 붙는다. | all |
+| `platform.windows.fatal.exception-is-an-error-line` | Windows에서 어떤 handler도 받지 않은 exception은 24자 UTC 시각과 함께 `<time> error native fatal: <exception name>`을 표준 오류에 쓰고 process를 그 exception code로 끝낸다. 두 번째 설치는 아무것도 바꾸지 않는다. | tauriv2, gpuikit only: Go host는 Go runtime의 crash output으로 fatal 오류를 쓰고 filter를 설치하지 않는다 |
+| `platform.windows.crash.folder-is-the-local-dumps-folder` | Windows에서 crash report 폴더는 Windows Error Reporting의 `LocalDumps` key 아래 실행 파일 subkey의 `DumpFolder` 값, 없으면 그 key의 값, 없으면 `%LOCALAPPDATA%\CrashDumps`이며 환경 변수를 펼친다. key가 없거나 폴더가 상대 경로면 오류다. | all |
 | `log.application.start-replaces-standard-error` | 애플리케이션 로그를 시작하면 실행의 첫 줄을 쓰고 그 파일을 프로세스와 그 프로세스가 시작하는 자식의 표준 오류로 만든다. | all |
 | `logging.clone-events` | clone은 `host.clone.start` event, 출력 줄마다 `host.clone.line` event, 상태와 target을 적은 `host.clone.end` event를 기록하며, 어떤 event도 주소를 저장하지 않는다. | all |
 | `logging.clone-events-default-policy` | diagnostic build의 기본 정책은 clone의 start, line, end event를 저장하며, event class table은 이것들을 lifecycle로 선언한다. | all |

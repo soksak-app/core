@@ -507,6 +507,8 @@
 - F1798-90-1-3: Windows에서 GPUI adapter는 web view를 GPUI 창의 WebView2 child로 만들고, 이 child는 GPUI 그림 위에 놓인다. 각 web view는 host의 scheme을 갖고, child web view는 main web view의 environment를 가지며, native handle은 core, controller, controller의 container window이고, 창 크기를 따르는 web view는 매 resize 뒤 client 영역 위에 놓인다.
 - F1798-90-1-2: Windows에서 GPUI adapter의 창 연산이 GPUI 창의 HWND에 logical pixel로 동작하고, 창의 subclass가 그 resize, move, activation, close를 창의 listener에 전달한다.
 - F1798-90-1-1: GPUI framework adapter가 Windows platform module을 갖는다. GPUI를 그 Windows backend로 시작하고 시작 오류를 돌려주며, GPUI의 message loop가 WebView2를 돌리므로 toolkit loop가 필요 없다. 다른 연산은 `<operation> is not implemented on windows`로 답하고, deep link는 F1798-90-1-7이다.
+- F1798-90-2-10: Windows에서 Go와 Rust host가 process의 표준 오류를 handle, 표준 library, C runtime 모두에서 바꾸고, Rust host가 처리되지 않은 exception의 줄을 쓰며, 두 host가 Windows Error Reporting의 local dump 폴더를 crash report 폴더로 이름한다.
+- F1798-90-2-9: 두 언어의 sok library가 Windows에서 동작한다. release key, monotonic clock, 파일 lock, private event-log·lock 파일, process 확인과 대기, interrupt, 설정 폴더, 파일 동일성, volume의 읽기 전용 flag가 동작한다.
 - F1798-92: `scripts/check-unsupported-items.mjs`가 platform이 미구현으로 답하는데 그것을 만드는 열린 checklist 항목이 없는 연산과, system을 이름하지 않는 공용 코드의 답을 나열한다. Windows 연산은 F1798-90의 항목으로 등재했고, Windows 답은 Windows를 이름하며, 새 창 녹화와 input reference는 Windows platform이 직접 답하므로 공용 코드가 대신 답하지 않는다.
 - F1798-90-2-7: Windows에서 Go와 Rust host의 event log가 시작한다. 그곳에서 어떤 라이브러리도 채우지 않는 native ring은 아무것도 돌려주지 않고 손실을 보고하지 않으며, boot 식별자와 policy는 다른 system처럼 검사된다.
 - F1798-90-2-5: Windows에서 Go와 Rust host는 console control event를 termination signal로 받는다. 첫 event는 quit을 요청하고 다음 event는 process를 끝낸다.
