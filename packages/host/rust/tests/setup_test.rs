@@ -371,8 +371,12 @@ fn setup_records_a_skill_file_that_cannot_be_written() {
         .set_file_mode(&folder, 0o555)
         .unwrap();
     let (setups, changed) = h.setups();
-    setups.start();
-    changed.recv().unwrap();
+    // A process of uid 0 passes the mode, so the start runs bound by the file permission bits; its thread takes the
+    // capabilities of the thread that starts it.
+    soksak_host_test_support::test_system::with_file_permissions(|| {
+        setups.start();
+        changed.recv().unwrap();
+    });
     soksak_host::platform::current()
         .unwrap()
         .set_file_mode(&folder, 0o755)

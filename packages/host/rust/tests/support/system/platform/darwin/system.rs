@@ -187,3 +187,14 @@ pub fn raise_termination() -> std::io::Result<()> {
 pub fn ended_by_termination(status: ExitStatus) -> bool {
     status.signal() == Some(libc::SIGTERM)
 }
+
+/// Runs `action` and returns its result. The file permission bits bind each process of Darwin except one of uid 0, which
+/// passes them, and Darwin has no capability that a process of uid 0 can remove for an action; so a test that runs as uid 0
+/// fails here.
+pub fn with_file_permissions<T>(action: impl FnOnce() -> T) -> T {
+    assert!(
+        unsafe { libc::geteuid() } != 0,
+        "a process of uid 0 passes the file permission bits on darwin"
+    );
+    action()
+}

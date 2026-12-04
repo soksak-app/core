@@ -280,6 +280,11 @@ func TestSetupRegistersUserPathOnStart(t *testing.T) {
 
 // contract: setup.host.start-brings-the-skill-current
 func TestSetupRecordsASkillFileThatCannotBeWritten(t *testing.T) {
+	// A process of uid 0 passes the mode, and the start writes on a goroutine of its own, so the test runs in a process that
+	// the file permission bits bind.
+	if testplatform.RunBoundByFilePermissions(t) {
+		return
+	}
 	log := support.UseEventLog(t)
 	h := newSetupHome(t, "")
 	// Both agent folders hold a differing skill file in a folder that cannot be written; each one is recorded.

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // grantFixture writes a configuration folder with the enabled plugin tty, whose plugin.json grants the folder setting assets to
@@ -107,7 +109,13 @@ func TestResolveGrantFolderRefusesAFolderThatCannotBeRead(t *testing.T) {
 	})
 	folder := filepath.Join(parent, "assets")
 	grantFixture(t, config, "@scope/sidecar-worker", `"`+folder+`"`)
-	_, err := resolveGrantFolder(config, "tty", "@scope/sidecar-worker", "assets")
+	// A process of uid 0 passes the mode, so the read runs bound by the file permission bits.
+	var err error
+	if permissions := testplatform.WithFilePermissions(func() {
+		_, err = resolveGrantFolder(config, "tty", "@scope/sidecar-worker", "assets")
+	}); permissions != nil {
+		t.Fatal(permissions)
+	}
 	want := "plugin tty grant assets: " + folder + " cannot be read: "
 	if err == nil || !strings.HasPrefix(err.Error(), want) {
 		t.Fatalf("error = %v, want the prefix %q", err, want)

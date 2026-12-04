@@ -99,9 +99,11 @@ mod hold {
         system.capture_hold_new_window()?;
         let recording = Recording::new();
         let recorder = Arc::new(NativeRecorder { platform: system });
-        let error = recording
-            .start_new_window(recorder.clone(), &directory, PLAN, &make_blocked)
-            .expect_err("a second hold was accepted");
+        // A process of uid 0 passes the mode, so the removal of the failed hold runs bound by the file permission bits.
+        let error = soksak_host_test_support::test_system::with_file_permissions(|| {
+            recording.start_new_window(recorder.clone(), &directory, PLAN, &make_blocked)
+        })
+        .expect_err("a second hold was accepted");
         let kept = recording.running();
         soksak_host::platform::current()
             .unwrap()

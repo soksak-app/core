@@ -130,3 +130,8 @@ pub fn raise_termination() -> std::io::Result<()> {
 pub fn ended_by_termination(_status: std::process::ExitStatus) -> bool {
     panic!("termination signal is not implemented on windows")
 }
+
+/// Fails the test: file permission bits are not implemented on Windows.
+pub fn with_file_permissions<T>(_action: impl FnOnce() -> T) -> T {
+    panic!("file permission bits are not implemented on windows")
+}

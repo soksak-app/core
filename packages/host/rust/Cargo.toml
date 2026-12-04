@@ -189,6 +189,11 @@ sha2 = "0.10"
 # The stall watch test runs the main run loop of its child process on the main thread (tests/stall_watch_test.rs).
 core-foundation = "0.10"
 
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# The unit tests include the system calls of the test support (tests/support/system/platform/linux/system.rs), which set the
+# capability sets of a thread through caps.
+caps = "0.5"
+
 
 [lints]
 workspace = true

@@ -159,7 +159,10 @@ fn resolve_grant_folder_names_a_folder_that_cannot_be_read() {
     let folder = parent.path().join("assets").display().to_string();
     grant_fixture(config.path(), &format!("\"{folder}\""));
     let home = tempfile::tempdir().unwrap();
-    let got = resolve_grant_folder(config.path(), home.path(), "tty", SIDECAR, "assets");
+    // A process of uid 0 passes the mode, so the read runs bound by the file permission bits.
+    let got = soksak_host_test_support::test_system::with_file_permissions(|| {
+        resolve_grant_folder(config.path(), home.path(), "tty", SIDECAR, "assets")
+    });
     platform.set_file_mode(parent.path(), 0o755).unwrap();
     let want = format!("plugin tty grant assets: {folder} cannot be read: ");
     match got {
