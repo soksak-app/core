@@ -1857,6 +1857,7 @@ fn invalid_json_closes_connection() {
 | `cli.routine.panic-ends-the-process-with-the-panic-status` | `sok`이 시작한 routine의 panic은 routine 이름과 함께 standard error에 쓰이고, recorder에 전달되며, panic status로 process를 끝낸다. | all |
 | `cli.release-server.release-files-are-the-url-segments` | registry 폴더의 release 파일은 모든 plugin의 모든 version의 release URL 마지막 segment이고, release URL 없는 version은 그 plugin 파일 경로와 함께 거부된다. | tauriv2, gpuikit only: Go의 release 파일 서버는 test package의 파일(`tests/support/github_releases.go`)이고 Go `sok`의 module이 아니다 |
 | `cli.release-server.lists-the-release-files-of-an-owner` | release 서버는 owner의 등록된 폴더의 release 파일마다 fixture 횟수와 함께 release 하나를 나열하고, 첫 page 뒤에는 빈 목록을, 폴더 없는 owner에는 404를 응답한다. | tauriv2, gpuikit only: Go의 release 파일 서버는 test package의 파일(`tests/support/github_releases.go`)이고 Go `sok`의 module이 아니다 |
+| `cli.platform.current-is-the-registered-implementation` | `sok`의 platform 구현은 등록된 구현이다. 등록이 없으면 Go `sok`은 운영체제에 등록된 구현이 없다고 보고하고, Rust `sok`은 운영체제의 새 구현을 준다. | all |
 
 ## Workbench cases
 

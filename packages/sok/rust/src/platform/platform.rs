@@ -170,3 +170,7 @@ pub fn current() -> Result<std::sync::Arc<dyn Platform + Send + Sync>, String> {
     }
     Ok(native())
 }
+
+#[cfg(test)]
+#[path = "platform_test.rs"]
+mod tests;

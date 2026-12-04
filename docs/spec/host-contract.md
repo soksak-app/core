@@ -1857,6 +1857,7 @@ Items:
 | `cli.routine.panic-ends-the-process-with-the-panic-status` | A panic of a routine that `sok` starts is written to standard error with the name of the routine, handed to the recorder, and ends the process with the panic status. | all |
 | `cli.release-server.release-files-are-the-url-segments` | The release files of a registry folder are the last segments of the release URLs of every version of every plugin, and a version without a release URL is refused with the path of its plugin file. | tauriv2, gpuikit only: the Go server of release files is a file of the test package (`tests/support/github_releases.go`) and no module of the Go `sok` |
 | `cli.release-server.lists-the-release-files-of-an-owner` | The release server lists one release with the fixture count for each release file of the registered folder of an owner, an empty list after the first page, and answers 404 for an owner without a folder. | tauriv2, gpuikit only: the Go server of release files is a file of the test package (`tests/support/github_releases.go`) and no module of the Go `sok` |
+| `cli.platform.current-is-the-registered-implementation` | The platform implementation of `sok` is the registered one; without a registration the Go `sok` reports that no implementation is registered for the operating system, and the Rust `sok` gives a new implementation of the operating system. | all |
 
 ## Workbench cases
 
