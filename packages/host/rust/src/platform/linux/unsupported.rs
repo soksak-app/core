@@ -6,9 +6,7 @@ use std::path::Path;
 use crate::framework::PlatformWebview;
 use serde_json::Value;
 
-use super::super::{
-    DocumentOptions, Handle, ImagePresentation, ImageReleased, Insets, ProcessFootprint, Raster,
-};
+use super::super::{DocumentOptions, Handle, ImagePresentation, ImageReleased, Insets, Raster};
 
 /// Returns an error that contains operation in its name.
 fn missing<T>(operation: &str) -> Result<T, String> {
@@ -271,10 +269,6 @@ pub fn main_window() -> Result<Handle, String> {
 
 pub fn dock_select(_title: &str) -> Result<(), String> {
     missing("Dock menu")
-}
-
-pub fn process_footprint(_pid: u32) -> Result<ProcessFootprint, String> {
-    missing("process footprint")
 }
 
 pub fn create_image(

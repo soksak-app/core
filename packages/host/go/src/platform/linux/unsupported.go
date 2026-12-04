@@ -287,10 +287,6 @@ func (implementation) WantImageFrame(unsafe.Pointer) error {
 	return unsupported("image frame request")
 }
 
-func (implementation) ProcessFootprint(int) (platform.ProcessFootprint, error) {
-	return platform.ProcessFootprint{}, unsupported("process footprint")
-}
-
 func (implementation) SampleThreads(string) error {
 	return unsupported("thread sampling")
 }

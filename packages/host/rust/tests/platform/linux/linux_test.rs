@@ -24,6 +24,9 @@ mod link_test;
 #[path = "process_exit_test.rs"]
 mod process_exit_test;
 #[cfg(target_os = "linux")]
+#[path = "process_footprint_test.rs"]
+mod process_footprint_test;
+#[cfg(target_os = "linux")]
 #[path = "webview_test.rs"]
 mod webview_test;
 #[cfg(target_os = "linux")]
@@ -105,7 +108,11 @@ fn capture_tests() -> Vec<MainTest> {
         ),
         (
             "each_list_of_the_delivered_notifications_reaches_its_caller",
-            || on_display(capture_test::each_list_of_the_delivered_notifications_reaches_its_caller),
+            || {
+                on_display(
+                    capture_test::each_list_of_the_delivered_notifications_reaches_its_caller,
+                )
+            },
         ),
     ]
 }
@@ -142,6 +149,14 @@ fn service_tests() -> Vec<MainTest> {
         ("a_written_text_is_read_back_from_the_clipboard", || {
             on_display(clipboard_test::a_written_text_is_read_back_from_the_clipboard)
         }),
+        (
+            "the_footprint_of_a_process_is_read_from_its_counters",
+            || {
+                on_display(
+                    process_footprint_test::the_footprint_of_a_process_is_read_from_its_counters,
+                )
+            },
+        ),
         (
             "a_url_that_does_not_parse_is_refused_with_the_reason_of_the_library",
             || {

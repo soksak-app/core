@@ -25,5 +25,9 @@ bool hostProcessFootprintValues(const int64_t *ledgers, uint64_t *values,
 // ProcessFootprint order: total, internal, compressed, purgeable, graphics, media,
 // network, neural, and the resident size of the same reply.
 // Every output pointer is required and borrowed for this call.
+// On Linux, which keeps no ledgers, the return value is the errno of a failed read: step 1 reads /proc/<pid>/status and step 2
+// the DRM clients of /proc/<pid>/fdinfo; count/expected are the status fields found and read; negativeLedger is always -1. The
+// parts are RssAnon (internal), VmSwap (compressed), the resident memory of the DRM clients (graphics) and their sum (total),
+// with VmRSS as the resident size; purgeable, media, network and neural are 0 (host_api_process_footprint.c of Linux).
 int hostProcessFootprint(int pid, uint64_t *values, int *step, uint32_t *count,
     uint32_t *expected, int *negativeLedger, int64_t *negativeValue);

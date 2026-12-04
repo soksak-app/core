@@ -132,12 +132,6 @@ char *main_sp_input_source_current(void) { unsupported("main_sp_input_source_cur
 // host_api_page_objects.h
 void countPageObjects(void *view, bool document, uintptr_t handle) { unsupported("countPageObjects"); }
 
-// host_api_process_footprint.h
-int hostProcessFootprint(int pid, uint64_t *values, int *step, uint32_t *count, uint32_t *expected, int *negativeLedger,
-    int64_t *negativeValue) {
-    unsupported("hostProcessFootprint");
-}
-
 // host_api_webview.h
 bool main_sp_webview_collect_garbage(void *view) { unsupported("main_sp_webview_collect_garbage"); }
 void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h, double *out) { unsupported("modalAligned"); }

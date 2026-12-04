@@ -75,11 +75,13 @@ mod native;
 mod notifications;
 #[path = "observation.rs"]
 mod observation;
+#[path = "private_files.rs"]
+mod private_files;
 #[cfg(feature = "diagnostics")]
 #[path = "process_exit.rs"]
 mod process_exit;
-#[path = "private_files.rs"]
-mod private_files;
+#[path = "process_footprint.rs"]
+mod process_footprint;
 #[path = "processor_time.rs"]
 mod processor_time;
 #[path = "secret.rs"]
@@ -248,7 +250,7 @@ impl Platform for Linux {
         window::refresh_rate(window)
     }
     fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String> {
-        unsupported::process_footprint(pid)
+        process_footprint::process_footprint(pid)
     }
     fn processor_time(&self) -> Result<std::time::Duration, String> {
         processor_time::processor_time()
