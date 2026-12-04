@@ -85,7 +85,13 @@ fn the_host_refuses_a_held_lock_of_each_case_with_its_text() {
         std::fs::write(&lock, &content).expect("write process.lock");
         // The case is a live owner: it holds the advisory lock while the endpoint starts.
         let owner = std::fs::File::open(&lock).expect("open process.lock");
-        owner.try_lock().expect("hold process.lock as a live owner");
+        assert!(
+            soksak_host::platform::current()
+                .unwrap()
+                .try_lock_file(&owner)
+                .expect("hold process.lock as a live owner"),
+            "process.lock is held before the case"
+        );
         let refused = Endpoint::start(
             &config.path().join("sockets"),
             config.path(),

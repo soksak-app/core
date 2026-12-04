@@ -1487,6 +1487,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn open_private_file(&self, path: &Path) -> std::io::Result<std::fs::File>;
     /// Reports whether file is the file that path names now, which is the same device and inode.
     fn is_named_file(&self, file: &std::fs::File, path: &Path) -> Result<bool, String>;
+    /// Takes an exclusive lock on file without waiting, which other opens of the file do not take until file closes; the
+    /// content stays readable by other opens. It reports false when another open file holds the lock.
+    fn try_lock_file(&self, file: &std::fs::File) -> std::io::Result<bool>;
     /// Replaces the content of the file at path with data. If it does not exist, it is created as a file that only the
     /// current user reads and writes. The permissions of an existing file are not changed.
     fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String>;

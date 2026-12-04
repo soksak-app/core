@@ -334,3 +334,46 @@ func TestIsNamedFileFollowsThePath(t *testing.T) {
 		t.Fatalf("a replaced path names the file: %v, %v", named, err)
 	}
 }
+
+// contract: platform.windows.lock.one-byte-beyond-the-content
+func TestTheFileLockExcludesOtherOpensAndLeavesTheContentReadable(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "process.lock")
+	system := implementation{}
+	owner, err := system.CreatePrivateFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if locked, err := system.TryLockFile(owner); err != nil || !locked {
+		t.Fatalf("the first lock: %v, %v", locked, err)
+	}
+	if _, err := io.WriteString(owner, `{"pid":1,"boot":"b"}`); err != nil {
+		t.Fatalf("the owner cannot write under its lock: %v", err)
+	}
+	starter, err := system.OpenPrivateFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer starter.Close()
+	if locked, err := system.TryLockFile(starter); err != nil || locked {
+		t.Fatalf("a second open took the held lock: %v, %v", locked, err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != `{"pid":1,"boot":"b"}` {
+		t.Fatalf("the content of a held lock reads %q, %v", data, err)
+	}
+	if err := owner.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if locked, err := system.TryLockFile(starter); err != nil || !locked {
+		t.Fatalf("the lock was not released at the close: %v, %v", locked, err)
+	}
+	closed, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := closed.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := system.TryLockFile(closed); err == nil || !strings.HasPrefix(err.Error(), path+" cannot be locked: ") {
+		t.Fatalf("a closed file returned %v", err)
+	}
+}

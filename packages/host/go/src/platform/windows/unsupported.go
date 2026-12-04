@@ -612,10 +612,6 @@ func (implementation) ExitStatus(*os.ProcessState) (string, error) {
 	return "", unsupported("process exit status")
 }
 
-func (implementation) TryLockFile(*os.File) (bool, error) {
-	return false, unsupported("file locking")
-}
-
 func (implementation) InstallDock(func()) error {
 	return unsupported("Dock menu")
 }

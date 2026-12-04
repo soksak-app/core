@@ -1,6 +1,6 @@
 //! Files and directories for the current user only. The permissions are set with the Unix mode.
 
-use std::fs::{DirBuilder, File, OpenOptions, Permissions};
+use std::fs::{DirBuilder, File, OpenOptions, Permissions, TryLockError};
 use std::io::{ErrorKind, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::Path;
@@ -52,6 +52,16 @@ pub fn is_named_file(file: &File, path: &Path) -> Result<bool, String> {
         Ok(named) => Ok(opened.dev() == named.dev() && opened.ino() == named.ino()),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
         Err(error) => Err(format!("{}: {error}", path.display())),
+    }
+}
+
+/// Takes flock(LOCK_EX|LOCK_NB) on file through std. A lock held by another open file is reported as false, not as an
+/// error.
+pub fn try_lock_file(file: &File) -> std::io::Result<bool> {
+    match file.try_lock() {
+        Ok(()) => Ok(true),
+        Err(TryLockError::WouldBlock) => Ok(false),
+        Err(TryLockError::Error(error)) => Err(error),
     }
 }
 

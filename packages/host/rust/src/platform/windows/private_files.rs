@@ -11,8 +11,8 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle};
 use std::path::Path;
 
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_ALREADY_EXISTS, ERROR_INSUFFICIENT_BUFFER, GENERIC_READ, GENERIC_WRITE,
-    HANDLE, HLOCAL, LocalFree,
+    CloseHandle, ERROR_ALREADY_EXISTS, ERROR_INSUFFICIENT_BUFFER, ERROR_LOCK_VIOLATION,
+    GENERIC_READ, GENERIC_WRITE, HANDLE, HLOCAL, LocalFree,
 };
 #[cfg(feature = "diagnostics")]
 use windows::Win32::Security::Authorization::GetNamedSecurityInfoW;
@@ -33,6 +33,10 @@ use windows::Win32::Storage::FileSystem::{
     FILE_GENERIC_WRITE, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
     FILE_WRITE_DATA, GetFileInformationByHandle, OPEN_ALWAYS, OPEN_EXISTING,
 };
+use windows::Win32::Storage::FileSystem::{
+    LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY, LockFileEx,
+};
+use windows::Win32::System::IO::OVERLAPPED;
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::core::{BOOL, PCWSTR, PWSTR};
 
@@ -315,6 +319,36 @@ pub fn is_named_file(file: &File, path: &Path) -> Result<bool, String> {
     let named = identity(HANDLE(named.as_raw_handle()))
         .map_err(|error| format!("{}: {error}", path.display()))?;
     Ok(opened == named)
+}
+
+/// The offset of the one byte that try_lock_file locks, the largest offset below the end of the signed 64-bit range. A
+/// lock of LockFileEx refuses the reads and writes of other opens in its range, while flock of Unix is advisory and refuses
+/// nothing, so the lock covers a byte after the end of any content and other opens still read the content of a held lock
+/// file.
+const LOCK_OFFSET: u64 = (1 << 63) - 2;
+
+/// Takes LockFileEx(LOCKFILE_EXCLUSIVE_LOCK|LOCKFILE_FAIL_IMMEDIATELY) on the byte at LOCK_OFFSET of file. A lock held by
+/// another open file is reported as false, not as an error. Windows releases the lock when the file closes or the process
+/// ends.
+pub fn try_lock_file(file: &File) -> std::io::Result<bool> {
+    let mut overlapped = OVERLAPPED::default();
+    overlapped.Anonymous.Anonymous.Offset = LOCK_OFFSET as u32;
+    overlapped.Anonymous.Anonymous.OffsetHigh = (LOCK_OFFSET >> 32) as u32;
+    // SAFETY: the handle of file is open, and overlapped lives until the call returns, which it does at once.
+    match unsafe {
+        LockFileEx(
+            HANDLE(file.as_raw_handle()),
+            LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+            None,
+            1,
+            0,
+            &mut overlapped,
+        )
+    } {
+        Ok(()) => Ok(true),
+        Err(error) if error.code() == ERROR_LOCK_VIOLATION.to_hresult() => Ok(false),
+        Err(error) => Err(io_error(error)),
+    }
 }
 
 /// Replaces the content of the file at path with data. It is created with the private access list when it does not exist.
