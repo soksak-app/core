@@ -22,8 +22,10 @@ test("the row of this process holds its parent, its name, its arguments, its exe
     `footprint ${own.footprintBytes} and peak ${own.peakFootprintBytes}`);
 });
 
-test("a command with arguments larger than a read buffer and a path with spaces is read as its arguments joined by spaces", { timeout: 20000 }, async (t) => {
-  const argument = "x".repeat(90 * 1024);
+test("a command line near the limit of Windows and an argument with spaces is read as its arguments joined by spaces", { timeout: 20000 }, async (t) => {
+  // CreateProcessW takes a command line of at most 32767 characters with its NUL; the argument fills it but for the executable and
+  // the other arguments, so the read takes the whole line that the system keeps.
+  const argument = "x".repeat(32000);
   const child = spawn(process.execPath, ["-e", "process.stdin.resume()", "a b", argument], { stdio: ["pipe", "ignore", "ignore"] });
   t.after(() => child.kill());
   await once(child, "spawn");
