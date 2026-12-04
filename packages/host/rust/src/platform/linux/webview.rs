@@ -24,6 +24,7 @@ unsafe extern "C" {
         height: f64,
         error: *mut *mut c_char,
     ) -> bool;
+    fn sp_webview_raise(view: *mut c_void, error: *mut *mut c_char) -> bool;
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
     fn main_sp_surface_create(window: usize) -> *mut c_void;
@@ -158,6 +159,14 @@ pub fn place(webview: &PlatformWebview, x: f64, y: f64, w: f64, h: f64) -> Resul
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
     let placed = unsafe { sp_webview_place(webview.inner(), x, y, w, h, &mut error) };
     answer(placed, error, "sp_webview_place")
+}
+
+/// Puts a web view of the framework on top of the web views beside it (sp_webview_raise). Call it on the main thread.
+pub fn raise(webview: &PlatformWebview) -> Result<(), String> {
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let raised = unsafe { sp_webview_raise(webview.inner(), &mut error) };
+    answer(raised, error, "sp_webview_raise")
 }
 
 /// Creates a surface host in the window composition of window (docs/spec/native-surfaces.md#surface-host-container). The library

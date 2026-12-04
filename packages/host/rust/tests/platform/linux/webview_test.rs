@@ -23,6 +23,9 @@ unsafe extern "C" {
     fn gtk_window_get_focus(window: *mut c_void) -> *mut c_void;
     fn gtk_container_child_get(container: *mut c_void, child: *mut c_void, first: *const c_char, ...);
     fn gtk_widget_get_size_request(widget: *mut c_void, width: *mut c_int, height: *mut c_int);
+    fn gtk_widget_get_window(widget: *mut c_void) -> *mut c_void;
+    fn gdk_window_get_parent(window: *mut c_void) -> *mut c_void;
+    fn gdk_window_peek_children(window: *mut c_void) -> *mut GList;
 }
 
 #[link(name = "gobject-2.0")]
@@ -47,6 +50,26 @@ unsafe extern "C" {
 const G_IO_IN: c_uint = 1;
 
 /// The platform web view of a WebKitWebView, as the framework adapter gives it to the host.
+/// The first field of the GList of GLib, the list that gdk_window_peek_children returns with the topmost window first. The test
+/// reads only the data of the first link.
+#[repr(C)]
+struct GList {
+    data: *mut c_void,
+}
+
+/// Returns the GdkWindow of view and the topmost window beside it in their parent GdkWindow.
+fn window_and_topmost(view: *mut c_void) -> (*mut c_void, *mut c_void) {
+    // SAFETY: view is a widget of a shown window; a realized view has a GdkWindow whose parent holds at least that child.
+    unsafe {
+        let window = gtk_widget_get_window(view);
+        if window.is_null() {
+            return (window, window);
+        }
+        let children = gdk_window_peek_children(gdk_window_get_parent(window));
+        (window, if children.is_null() { std::ptr::null_mut() } else { (*children).data })
+    }
+}
+
 fn platform_webview(view: *mut c_void, window: *mut c_void) -> PlatformWebview {
     PlatformWebview {
         webview: view,
@@ -291,5 +314,51 @@ pub fn the_host_places_a_web_view_of_the_framework() -> Result<(), String> {
     match refused {
         Err(reason) if reason == "the web view is neither in a GtkFixed nor in a container window" => Ok(()),
         other => Err(format!("a web view in no container answered {other:?} for the placement")),
+    }
+}
+
+/// The host puts a web view of the framework in a GtkFixed on top of the web views beside it, and refuses a web view in no
+/// container of the framework.
+pub fn the_host_raises_a_web_view_of_the_framework() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web views are destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web views, and the window destroys them with itself.
+    let (earlier, later) = unsafe {
+        let fixed = gtk_bin_get_child(handle);
+        let earlier = webkit_web_view_new_with_context(context);
+        gtk_container_add(fixed, earlier);
+        gtk_widget_show(earlier);
+        let later = webkit_web_view_new_with_context(context);
+        gtk_container_add(fixed, later);
+        gtk_widget_show(later);
+        (earlier, later)
+    };
+    let (later_window, topmost_before) = window_and_topmost(later);
+    let raised = platform.raise_webview(&platform_webview(earlier, handle));
+    let (earlier_window, topmost_after) = window_and_topmost(earlier);
+    // SAFETY: the floating reference becomes the reference of the test, which it drops after the destroy.
+    let loose = unsafe { g_object_ref_sink(webkit_web_view_new_with_context(context)) };
+    let refused = platform.raise_webview(&platform_webview(loose, std::ptr::null_mut()));
+    drop(window);
+    // SAFETY: loose and context hold the references of the test, and no web view of the context is left after the destroys.
+    unsafe {
+        gtk_widget_destroy(loose);
+        g_object_unref(loose);
+        g_object_unref(context);
+    }
+    wait_for_child_processes()?;
+    if later_window.is_null() || topmost_before != later_window {
+        return Err("the later web view was not on top before the raise".into());
+    }
+    raised?;
+    if earlier_window.is_null() || topmost_after != earlier_window {
+        return Err("the raised web view is not on top of the web views beside it".into());
+    }
+    match refused {
+        Err(reason) if reason == "the web view is neither in a GtkFixed nor in a container window" => Ok(()),
+        other => Err(format!("a web view in no container answered {other:?} for the raise")),
     }
 }

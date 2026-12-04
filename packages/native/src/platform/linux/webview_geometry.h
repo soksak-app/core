@@ -159,6 +159,12 @@ void sp_composition_view_radius(void *view, double radius);
 // size of at least 1 pixel, so an empty frame makes a container of 1 pixel.
 bool sp_webview_place(void *view, double x, double y, double width, double height, char **error);
 
+// Puts view on top of the views beside it: in a GtkFixed its GdkWindow on top of the GdkWindows of the other children, which
+// GtkContainer draws in the order of their GdkWindows and GDK gives the pointer in the same order, and a container window on top of
+// the other children of its parent X window. A web view that is not realized has no GdkWindow yet, and GDK puts the window that its
+// realize makes on top of its siblings, as it does at each show of a window.
+bool sp_webview_raise(void *view, char **error);
+
 // Adds the surface hosts of window to hosts, in the order of their container.
 void sp_window_surface_hosts(GtkWindow *window, GPtrArray *hosts);
 

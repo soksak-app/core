@@ -443,7 +443,7 @@ impl Platform for Linux {
     }
 
     fn raise_webview(&self, view: &PlatformWebview) -> Result<(), String> {
-        unsupported::raise_webview(view)
+        webview::raise(view)
     }
     fn round_corners(&self, view: &PlatformWebview, radius: f64) -> Result<(), String> {
         unsupported::round_corners(view, radius)

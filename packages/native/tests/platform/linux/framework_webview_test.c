@@ -1,6 +1,7 @@
 // The web views of a framework on Linux (webview_geometry.h): a web view that Tauri puts in a GtkFixed with a GdkWindow of its own
-// and a web view that wry puts in a container window take a frame in the coordinates of the page of the main web view, and a handle
-// that is no web view, a frame that is no rectangle and a web view in another container are refused with their reason.
+// and a web view that wry puts in a container window take a frame in the coordinates of the page of the main web view and rise above
+// the web views beside them, and a handle that is no web view, a frame that is no rectangle and a web view in another container are
+// refused with their reason.
 #include "host_api_webview.h"
 #include "webview_geometry.h"
 #include "support/event_wait.h"
@@ -23,9 +24,11 @@ static void check(bool passed, const char *name, const char *detail) {
 
 static const unsigned long blue = 0x0000ff;
 static const unsigned long red = 0xff0000;
+static const unsigned long green = 0x00ff00;
 
 static const char bluePage[] = "<!doctype html><html><body style='margin:0;background:#0000ff'></body></html>";
 static const char redPage[] = "<!doctype html><html><body style='margin:0;background:#ff0000'></body></html>";
+static const char greenPage[] = "<!doctype html><html><body style='margin:0;background:#00ff00'></body></html>";
 
 // Whether the call answered false with reason, which it frees.
 static bool refusedWith(bool answered, char *error, const char *reason) {
@@ -57,6 +60,23 @@ static GtkWidget *tauriWindow(mainWindow window) {
     g_object_unref(main);
     gtk_widget_show(fixed);
     return fixed;
+}
+
+// The index of the X window of the realized widget among the children of its parent X window, from the bottom.
+static long stackIndex(GtkWidget *widget) {
+    GdkWindow *window = gtk_widget_get_window(widget);
+    Display *display = GDK_WINDOW_XDISPLAY(window);
+    XSync(display, False);
+    Window root, parent, *children = NULL, *above = NULL;
+    unsigned int count = 0;
+    XQueryTree(display, GDK_WINDOW_XID(window), &root, &parent, &above, &count);
+    if (above) XFree(above);
+    XQueryTree(display, parent, &root, &parent, &children, &count);
+    long index = -1;
+    for (unsigned int at = 0; at < count; at++)
+        if (children[at] == GDK_WINDOW_XID(window)) index = at;
+    if (children) XFree(children);
+    return index;
 }
 
 // The place and the size of the X window of the realized widget in its parent.
@@ -98,6 +118,21 @@ int main(int argc, char **argv) {
     mainWindowWaitPixel(window.window, 45, 65, red, "the placed web view shows at its frame");
     check(mainWindowPixel(window.window, 38, 58) == blue, "the main page shows outside the frame of the web view", NULL);
 
+    // A web view of the framework made later stands above the earlier one, until the raise of the earlier one.
+    GtkWidget *later = frameworkView(window.webview, greenPage);
+    gtk_fixed_put(GTK_FIXED(fixed), later, 0, 0);
+    gtk_widget_show(later);
+    eventWait("the page of the later framework web view loads", loaded, later);
+    error = NULL;
+    check(sp_webview_place(later, 60, 70, 100, 60, &error), "the later web view is placed", error);
+    free(error);
+    mainWindowWaitPixel(window.window, 75, 95, green, "the later web view stands above the earlier one");
+    error = NULL;
+    check(sp_webview_raise(view, &error), "the earlier web view is raised", error);
+    free(error);
+    mainWindowWaitPixel(window.window, 75, 95, red, "the raised web view stands above the later one");
+    check(mainWindowPixel(window.window, 160, 120) == green, "the later web view shows outside the raised one", NULL);
+
     error = NULL;
     bool answered = sp_webview_place(view, 0, 0, NAN, 10, &error);
     check(refusedWith(answered, error, "the frame of the web view is no rectangle"), "a frame that is no rectangle is refused", NULL);
@@ -105,6 +140,9 @@ int main(int argc, char **argv) {
     GtkWidget *label = g_object_ref_sink(gtk_label_new("view"));
     answered = sp_webview_place(label, 0, 0, 10, 10, &error);
     check(refusedWith(answered, error, "the placement names no web view"), "a handle that is no web view is refused", NULL);
+    error = NULL;
+    answered = sp_webview_raise(label, &error);
+    check(refusedWith(answered, error, "the raise names no web view"), "a raise of a handle that is no web view is refused", NULL);
     g_object_unref(label);
 
     // A web view in another container, here the box of a window, is refused.
@@ -113,6 +151,10 @@ int main(int argc, char **argv) {
     answered = sp_webview_place(boxed.webview, 0, 0, 10, 10, &error);
     check(refusedWith(answered, error, "the web view is neither in a GtkFixed nor in a container window"),
           "a web view in a box is refused", NULL);
+    error = NULL;
+    answered = sp_webview_raise(boxed.webview, &error);
+    check(refusedWith(answered, error, "the web view is neither in a GtkFixed nor in a container window"),
+          "a raise of a web view in a box is refused", NULL);
 
     // A web view in a container window that wry made in an X window places its container in that X window.
     Display *display = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
@@ -132,6 +174,17 @@ int main(int argc, char **argv) {
     place = placeOf(GTK_WIDGET(contained.window));
     check(place.x == 5 && place.y == 6 && place.width == 1 && place.height == 1, "an empty frame makes a container of 1 pixel",
           NULL);
+    // The raise of a web view in a container window raises the container among the children of its parent X window.
+    mainWindow beside = mainWindowCreate(0, 0, 50, 50, greenPage);
+    foreignContainer(beside.window, top, 0, 0, 50, 50);
+    check(stackIndex(GTK_WIDGET(beside.window)) > stackIndex(GTK_WIDGET(contained.window)),
+          "a container made later stands above the earlier one", NULL);
+    error = NULL;
+    check(sp_webview_raise(contained.webview, &error), "the web view in a container window is raised", error);
+    free(error);
+    check(stackIndex(GTK_WIDGET(contained.window)) > stackIndex(GTK_WIDGET(beside.window)),
+          "the raise puts the container above the other container", NULL);
+    foreignContainerEnd(beside.window);
     foreignContainerEnd(contained.window);
 
     mainWindowEnd();

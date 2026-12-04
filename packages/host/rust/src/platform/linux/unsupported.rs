@@ -23,10 +23,6 @@ pub fn collect_garbage(_view: &PlatformWebview) -> Result<(), String> {
     missing("JavaScript garbage collection")
 }
 
-pub fn raise_webview(_view: &PlatformWebview) -> Result<(), String> {
-    missing("webview ordering")
-}
-
 pub fn round_corners(_view: &PlatformWebview, _radius: f64) -> Result<(), String> {
     missing("webview corners")
 }

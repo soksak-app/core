@@ -957,6 +957,19 @@ bool sp_webview_place(void *view, double x, double y, double width, double heigh
     return true;
 }
 
+bool sp_webview_raise(void *view, char **error) {
+    if (!WEBKIT_IS_WEB_VIEW(view)) return refuse(error, "the raise names no web view");
+    GtkWidget *widget = view;
+    if (GTK_IS_FIXED(gtk_widget_get_parent(widget))) {
+        if (gtk_widget_get_realized(widget)) gdk_window_raise(gtk_widget_get_window(widget));
+        return true;
+    }
+    GtkWidget *container = containerWindow(widget);
+    if (!container) return refuse(error, "the web view is neither in a GtkFixed nor in a container window");
+    gdk_window_raise(gtk_widget_get_window(container));
+    return true;
+}
+
 // The script of sp_webview_count_objects: the elements of the main document with the elements of every open shadow root in it,
 // nested ones too, because a surface draws in the open shadow root of its host; and the documents of the page, which are the
 // document and its frames.
