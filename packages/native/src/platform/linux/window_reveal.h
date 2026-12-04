@@ -11,7 +11,7 @@
 // the frame of a window that is not mapped yet has no size. The host moves or sizes the window after this call when it restores a
 // stored frame.
 //
-// A GtkWindow around a foreign GdkWindow, the container that wry makes for a child web view, stands for its top-level window
+// A container window, the GtkWindow that wry makes for a child web view in another X window, stands for its top-level window
 // (sp_window_foreign_top of window_facts_linux.h): the function centers that window with its size and moves it with XMoveWindow,
 // and the container keeps its position in it. The containers of one top-level window are one window of the application.
 //
@@ -27,9 +27,9 @@ bool sp_window_place_new(GtkWindow *window, char **error);
 // load of the registered main web view ends (WEBKIT_LOAD_FINISHED of load-changed, which also follows a failed load) and the
 // main web view is mapped, makes it opaque at the next after-paint of the frame clock that paints the main web view and calls the
 // waiters of sp_window_after_reveal. The caller shows the window after this function, and the window draws the page while it is
-// transparent. A load that ended before the call still has its URI and is judged as ended. For a GtkWindow around a foreign
-// GdkWindow the opacity is that of its top-level window, and the clock is the frame clock of the GdkWindow of the main web view,
-// because GDK gives a foreign window no frame clock; for a window of GDK it is the frame clock of the window.
+// transparent. A load that ended before the call still has its URI and is judged as ended. For a container window
+// (sp_window_foreign_top of window_facts_linux.h) the opacity is that of its top-level window, and the container keeps none. The
+// clock is the frame clock of the window.
 //
 // Only a compositing manager applies the opacity of a window: under a window manager that does not compose, and on Xvfb, the
 // window is visible while its reveal is pending. On a page that draws in every frame, the after-paint can show an earlier frame
@@ -58,8 +58,8 @@ void sp_window_after_reveal(GtkWindow *window, sp_window_revealed done, void *co
 // orders it directly above its own frontmost window in the stacking order of the X server, or behind every window when it shows no
 // other window, and leaves a window that is already its only mapped window where it is. A window manager gives the window the
 // input focus when a person activates it. Before the window, it shows the registered main web view and each container between it
-// and the window, which a framework can leave hidden until it shows the window, and no other widget. For a GtkWindow around a
-// foreign GdkWindow it raises, focuses or orders the top-level window of the GdkWindow, which the framework maps itself, and leaves
+// and the window, which a framework can leave hidden until it shows the window, and no other widget. For a container window it
+// raises, focuses or orders the top-level window of the container, which the framework maps itself, and leaves
 // the order of the containers in that window; a failure to read that window is written to the application log as
 // `window show`, and the show then changes nothing. A NULL window, the handle 0, is no window, and its show changes nothing, as the
 // show of a nil window does on macOS.

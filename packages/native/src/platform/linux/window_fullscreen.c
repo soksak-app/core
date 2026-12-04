@@ -12,7 +12,7 @@
 
 // The full screen requests of one window, held as data of the GtkWindow from its first request until its destroy. surface is the
 // GdkWindow of top, whose filter reads the property changes and the destroy of top: the window of the GtkWindow for a window of
-// GDK, and a GdkWindow that GDK makes for the top-level window of a foreign GdkWindow.
+// GDK, and a GdkWindow that GDK makes for the top-level window of a container window.
 typedef struct {
     GtkWindow *window;
     Window top;
@@ -127,7 +127,7 @@ static fullscreenState *stateOf(GtkWindow *window, Window top, bool foreign) {
 }
 
 // The cause for which the request of window is refused, or NULL, with *top set to the top-level window and *foreign to whether it
-// holds a foreign GdkWindow. *failed is true when the X server answered a read with an error, which the application log holds.
+// holds a container window. *failed is true when the X server answered a read with an error, which the application log holds.
 static const char *refusal(GtkWindow *window, Window *top, bool *foreign, bool *failed) {
     *top = None;
     *foreign = false;
@@ -146,7 +146,8 @@ static const char *refusal(GtkWindow *window, Window *top, bool *foreign, bool *
     *foreign = foreignTop != 0;
     *top = *foreign ? foreignTop : GDK_WINDOW_XID(gtk_widget_get_window(widget));
     if (*foreign) {
-        // GDK does not follow the map state of a foreign window; a window manager unmaps an iconified client window.
+        // GDK does not follow the map state of a top-level window of another client; a window manager unmaps an iconified client
+        // window.
         XWindowAttributes attributes;
         gdk_x11_display_error_trap_push(display);
         Status read = XGetWindowAttributes(GDK_DISPLAY_XDISPLAY(display), *top, &attributes);

@@ -9,6 +9,7 @@
 #include "event_ring.h"
 #include "image_region_linux.h"
 #include "window_facts.h"
+#include "window_facts_linux.h"
 #include "window_keyboard.h"
 #include "webview_input.h"
 #include "window_objects_linux.h"
@@ -198,14 +199,14 @@ static void intersectShown(cairo_region_t *region, GtkWidget *fixed, GtkWidget *
     cairo_region_destroy(moved);
 }
 
-// A GdkWindow whose parent is a foreign window, as the GtkWindow that wry makes around a container X window of a child web view,
-// is a native X window (docs/spec/hosts.md#linux-state): the X server draws its background, black, wherever the window paints
-// nothing, and covers the main web view with it, because an X window without a compositing manager shows no window below it. The
-// GdkWindow of the container then takes the bounding shape of the X Shape extension (gdk_window_shape_combine_region) of what
+// The GdkWindow of a container window (sp_window_foreign_top), which wry reparents into the X window of the application for a child
+// web view, is a native X window (docs/spec/hosts.md#linux-state): the X server draws its background, black, wherever the window
+// paints nothing, and covers the main web view with it, because an X window without a compositing manager shows no window below it.
+// The GdkWindow of the container then takes the bounding shape of the X Shape extension (gdk_window_shape_combine_region) of what
 // draws in it: the children of the native planes of the shown surface hosts, inside the drawing regions of their plane, their host
-// and the container. The X server clips the windows of the hosts to it as well. A GdkWindow that GDK draws on the client side
-// draws through the cairo context of its toplevel, where the clipping widgets clip it, so only a native window takes the shape.
-// The layer of shapes takes the shape of its shown shapes in the same way.
+// and the container. The X server clips the windows of the hosts to it as well. A GdkWindow that GDK draws on the client side draws
+// through the cairo context of its toplevel, where the clipping widgets clip it, so only a native window takes the shape. The layer
+// of shapes takes the shape of its shown shapes in the same way.
 static void applyNativeShape(GtkWidget *overlay) {
     composition *record = compositionOf(overlay);
     GdkWindow *shapes = record ? layerWindow(record->shapes) : NULL;
@@ -961,12 +962,17 @@ static bool refuse(char **error, const char *reason) {
     return false;
 }
 
-// The container window that wry made for view: the toplevel GtkWindow of view when its GdkWindow is a foreign window, or NULL.
-static GtkWidget *containerWindow(GtkWidget *view) {
+// Sets *container to the container window that wry made for view (sp_window_foreign_top), or to NULL when the toplevel of view is
+// no container window. Returns false and sets *error (freed with free) when the X server answers the read of the window tree with
+// an error.
+static bool containerWindow(GtkWidget *view, GtkWidget **container, char **error) {
+    *container = NULL;
     GtkWidget *top = gtk_widget_get_toplevel(view);
-    if (!GTK_IS_WINDOW(top)) return NULL;
-    GdkWindow *window = gtk_widget_get_window(top);
-    return window && gdk_window_get_window_type(window) == GDK_WINDOW_FOREIGN ? top : NULL;
+    if (!GTK_IS_WINDOW(top) || !gtk_widget_get_realized(top)) return true;
+    uint32_t foreignTop = 0;
+    if (!sp_window_foreign_top(GTK_WINDOW(top), &foreignTop, error)) return false;
+    if (foreignTop != 0) *container = top;
+    return true;
 }
 
 bool sp_webview_place(void *view, double x, double y, double width, double height, char **error) {
@@ -987,11 +993,12 @@ bool sp_webview_place(void *view, double x, double y, double width, double heigh
         gtk_widget_set_size_request(widget, frameWidth, frameHeight);
         return true;
     }
-    GtkWidget *container = containerWindow(widget);
+    GtkWidget *container = NULL;
+    if (!containerWindow(widget, &container, error)) return false;
     if (!container) return refuse(error, "the web view is neither in a GtkFixed nor in a container window");
     gdk_window_move_resize(gtk_widget_get_window(container), (int)left, (int)top, MAX(frameWidth, 1), MAX(frameHeight, 1));
-    // GTK receives no configure event for a foreign window, so the container takes its new size through an allocation, as wry
-    // gives it in set_bounds.
+    // The container takes its new size through an allocation at once, as wry gives it in set_bounds, before GTK reads the configure
+    // event of the X server.
     GtkAllocation allocation = {0, 0, MAX(frameWidth, 1), MAX(frameHeight, 1)};
     gtk_widget_size_allocate(container, &allocation);
     return true;
@@ -1004,7 +1011,8 @@ bool sp_webview_raise(void *view, char **error) {
         if (gtk_widget_get_realized(widget)) gdk_window_raise(gtk_widget_get_window(widget));
         return true;
     }
-    GtkWidget *container = containerWindow(widget);
+    GtkWidget *container = NULL;
+    if (!containerWindow(widget, &container, error)) return false;
     if (!container) return refuse(error, "the web view is neither in a GtkFixed nor in a container window");
     gdk_window_raise(gtk_widget_get_window(container));
     return true;

@@ -123,13 +123,15 @@ unsigned long sp_input_person_buttons(void) { return sp_input_virtual_any() ? 0 
 
 // The top left of the content of window in the coordinates of its GdkWindow, which the toplevel coordinates of this file are. The
 // content of a window of GDK is the child of the window, which a framework fills with its widgets; a decoration that GTK draws in
-// the window lies outside it. The content of a GtkWindow around a foreign GdkWindow is its top-level window, as in the window facts
-// (window_facts.h), whose top left lies at the place of the GdkWindow in it (sp_window_top_place) subtracted from the origin.
+// the window lies outside it. The content of a container window is its top-level window (sp_window_foreign_top), as in the window
+// facts (window_facts.h), whose top left lies at the place of the GdkWindow in it (sp_window_top_place) subtracted from the origin.
 // Returns false and sets *failure (freed with free) when the window has no content or the place cannot be read.
 bool sp_input_content_origin(GtkWindow *window, int *x, int *y, char **failure) {
-    int placeX = 0, placeY = 0;
-    if (!sp_window_top_place(window, &placeX, &placeY, failure)) return false;
-    if (gdk_window_get_window_type(gtk_widget_get_window(GTK_WIDGET(window))) == GDK_WINDOW_FOREIGN) {
+    uint32_t top = 0;
+    if (!sp_window_foreign_top(window, &top, failure)) return false;
+    if (top != 0) {
+        int placeX = 0, placeY = 0;
+        if (!sp_window_top_place(window, &placeX, &placeY, failure)) return false;
         *x = -placeX;
         *y = -placeY;
         return true;
@@ -142,14 +144,12 @@ bool sp_input_content_origin(GtkWindow *window, int *x, int *y, char **failure) 
     return true;
 }
 
-// The deepest shown GdkWindow under window at the point x, y of window, with the point in its coordinates. The children of a
-// window are the windows that GTK created in it (sp_window_children), also in a GtkWindow around a foreign GdkWindow, whose windows
-// GDK makes children of the root window. GDK keeps the children of a window from the top one down, and routes an event of a person
-// in the same way: a child holds the point only in its input region, and a child that passes the pointer through
-// (gdk_window_set_pass_through) holds it only when a window inside it does, as the container and the surface hosts of a window
-// composition do (webview_geometry.h).
+// The deepest shown GdkWindow under window at the point x, y of window, with the point in its coordinates. GDK keeps the children
+// of a window from the top one down, and routes an event of a person in the same way: a child holds the point only in its input
+// region, and a child that passes the pointer through (gdk_window_set_pass_through) holds it only when a window inside it does, as
+// the container and the surface hosts of a window composition do (webview_geometry.h).
 GdkWindow *sp_input_window_at(GdkWindow *window, double x, double y, double *localX, double *localY) {
-    GList *children = sp_window_children(window);
+    GList *children = gdk_window_get_children(window);
     GdkWindow *found = NULL;
     for (GList *item = children; item && !found; item = item->next) {
         GdkWindow *child = item->data;
@@ -170,10 +170,9 @@ GdkWindow *sp_input_window_at(GdkWindow *window, double x, double y, double *loc
     return window;
 }
 
-// The point x, y of the toplevel GdkWindow top in the coordinates of its descendant window, which lies in the windows that GTK
-// created it in (sp_window_parent).
+// The point x, y of the toplevel GdkWindow top in the coordinates of its descendant window.
 static void pointIn(GdkWindow *window, GdkWindow *top, double x, double y, double *localX, double *localY) {
-    for (GdkWindow *step = window; step && step != top; step = sp_window_parent(step)) {
+    for (GdkWindow *step = window; step && step != top; step = gdk_window_get_parent(step)) {
         int stepX, stepY;
         gdk_window_get_position(step, &stepX, &stepY);
         x -= stepX;
@@ -414,7 +413,8 @@ bool sp_input_window_shown(GtkWindow *window) {
 }
 
 // The target of an input of pointer: for a drag and a release the GdkWindow of the press of the pointer and button, otherwise the
-// GdkWindow at the toplevel point. The point of the target is written to localX, localY.
+// GdkWindow at the toplevel point, or NULL for a point outside top, where GDK routes no input of a person to the window, as for a
+// point of the top-level window of a container window outside the container. The point of the target is written to localX, localY.
 static GdkWindow *pointerTarget(pointerState *pointer, GdkWindow *top, double x, double y, int phase, int button, double *localX,
     double *localY) {
     if (phase == 2 || phase == 3) {
@@ -423,6 +423,7 @@ static GdkWindow *pointerTarget(pointerState *pointer, GdkWindow *top, double x,
         pointIn(press->target, top, x, y, localX, localY);
         return press->target;
     }
+    if (x < 0 || y < 0 || x >= gdk_window_get_width(top) || y >= gdk_window_get_height(top)) return NULL;
     return sp_input_window_at(top, x, y, localX, localY);
 }
 
@@ -454,7 +455,11 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
         return SP_INPUT_DELIVERED;
     }
     if (phase == 4) {
-        GdkWindow *target = sp_input_window_at(top, windowX, windowY, &localX, &localY);
+        GdkWindow *target = pointerTarget(pointer, top, windowX, windowY, phase, button, &localX, &localY);
+        if (!target) {
+            setWhy(held, g_strdup("no widget at the point"));
+            return SP_INPUT_REJECTED;
+        }
         deliverScroll(target, localX, localY, deltaX, deltaY);
         return SP_INPUT_DELIVERED;
     }
@@ -473,7 +478,7 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
     }
     GdkWindow *target = pointerTarget(pointer, top, windowX, windowY, phase, button, &localX, &localY);
     if (!target) {
-        setWhy(held, g_strdup("no open press of the pointer and button in the window"));
+        setWhy(held, g_strdup(phase == 1 ? "no widget at the point" : "no open press of the pointer and button in the window"));
         return SP_INPUT_REJECTED;
     }
     GtkWidget *widget = widgetOf(target);

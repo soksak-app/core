@@ -147,7 +147,7 @@ int main(int argc, char **argv) {
     strip = hitAt(paged.window, 160, 230);
     check(!strip.main, "a point outside the registered main web view is not on the workbench", strip.text);
 
-    // A GtkWindow around a foreign GdkWindow hits in the window coordinates of its top-level window, as its facts give the places
+    // A container window hits in the window coordinates of its top-level window, as its facts give the places
     // of its web views: the container lies at (40, 30) of the top-level window. Each point lies elsewhere, or outside the
     // container, in the coordinates of the container.
     Display *framework = XOpenDisplay(NULL);

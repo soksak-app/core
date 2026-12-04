@@ -176,7 +176,7 @@ int main(int argc, char **argv) {
     gtk_widget_destroy(GTK_WIDGET(shown.window));
     check(answerIs(7, 2, "the window closed during the full screen request"), "the close of the window answers its request");
 
-    // A GtkWindow around a foreign GdkWindow asks for full screen of its top-level window.
+    // A container window asks for full screen of its top-level window.
     answering = true;
     Display *framework = XOpenDisplay(NULL);
     Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, 640, 480, 0, 0, 0);

@@ -43,17 +43,20 @@ static void reportFailure(const char *where, char *failure) {
 }
 
 // Sets *top to the X window that stands for window among the windows of the screen, the window that the library places, stacks
-// and makes transparent: the X window of a GtkWindow of GDK, or the top-level window that holds a foreign GdkWindow
+// and makes transparent: the X window of a GtkWindow of GDK, or the top-level window that holds a container window
 // (sp_window_foreign_top), and *foreign to whether it is the latter. *top is None for a window that is not realized, which has no
-// X window and cannot be foreign, because a GtkWindow takes a foreign GdkWindow only at its realize. Returns false and sets
+// X window and is no container, because wry reparents the GdkWindow of a container after its realize. Returns false and sets
 // *failure (freed with free) when the X server answers the read of the window tree with an error.
 static bool topLevelOf(GtkWindow *window, Window *top, bool *foreign, char **failure) {
-    uint32_t number = 0;
-    bool read = sp_window_number(window, &number, failure);
+    *top = None;
+    *foreign = false;
     GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
-    *top = number;
-    *foreign = native != NULL && gdk_window_get_window_type(native) == GDK_WINDOW_FOREIGN;
-    return read;
+    if (native == NULL || !GDK_IS_X11_WINDOW(native)) return true;
+    uint32_t foreignTop = 0;
+    if (!sp_window_foreign_top(window, &foreignTop, failure)) return false;
+    *foreign = foreignTop != 0;
+    *top = *foreign ? foreignTop : GDK_WINDOW_XID(native);
+    return true;
 }
 
 // The child of the root window that holds window, the stacking order of the X server being the order of the children of the root
@@ -263,7 +266,7 @@ void sp_window_show(GtkWindow *window) {
     if (sp_application_active()) {
         // gtk_window_present of a hidden window only maps it and leaves the input focus to a window manager, so the window is
         // mapped first and the present of the mapped window raises it and asks for the input focus: through _NET_ACTIVE_WINDOW
-        // when a window manager supports it, and from the X server otherwise. A foreign GdkWindow is a child window of its
+        // when a window manager supports it, and from the X server otherwise. A container window is a child window of its
         // top-level window, which the present would raise among the children of that window, so the top-level window is raised and
         // focused instead.
         gtk_window_set_focus_on_map(window, TRUE);
@@ -272,7 +275,7 @@ void sp_window_show(GtkWindow *window) {
         else if (!focusForeignTop(display, top, &failure)) reportFailure("window show", failure);
         return;
     }
-    // The framework of a foreign GdkWindow maps its top-level window itself.
+    // The framework of a container window maps its top-level window itself.
     bool wasMapped = gtk_widget_get_mapped(widget);
     if (foreign && !windowMapped(display, top, &wasMapped, &failure)) {
         reportFailure("window show", failure);
@@ -323,9 +326,8 @@ bool sp_window_place_new(GtkWindow *window, char **error) {
         gtk_window_move(window, area.x + (int)floor((area.width - width) / 2.0), area.y + (int)floor((area.height - height) / 2.0));
         return true;
     }
-    // gtk_window_move of a GtkWindow around a foreign GdkWindow moves that window inside its parent, so the top-level window is
-    // moved instead; a window manager that manages it receives the request and positions its frame with the gravity of the window,
-    // as for gtk_window_move.
+    // gtk_window_move of a container window moves that window inside its parent, so the top-level window is moved instead; a window
+    // manager that manages it receives the request and positions its frame with the gravity of the window, as for gtk_window_move.
     int scale = screenScale(screen);
     Window rootOfTop;
     int x = 0, y = 0;
@@ -381,8 +383,8 @@ bool sp_window_move(void *handle, double x, double y) {
         gtk_window_move(window, (int)round(x), (int)round(y));
         return true;
     }
-    // gtk_window_move of a GtkWindow around a foreign GdkWindow moves that window inside its parent, so the top-level window is
-    // moved instead; a window manager that manages it receives the request and positions its frame with the gravity of the window.
+    // gtk_window_move of a container window moves that window inside its parent, so the top-level window is moved instead; a window
+    // manager that manages it receives the request and positions its frame with the gravity of the window.
     gdk_x11_display_error_trap_push(display);
     XMoveWindow(GDK_DISPLAY_XDISPLAY(display), top, (int)round(x) * scale, (int)round(y) * scale);
     int code = gdk_x11_display_error_trap_pop(display);
@@ -394,7 +396,7 @@ bool sp_window_move(void *handle, double x, double y) {
 }
 
 // Sets *top to the top-level window of window (topLevelOf) when it is ordered in: mapped and not iconified, as the X server
-// reports for the top-level window of a foreign GdkWindow, whose map state GDK does not follow, and a window manager unmaps an
+// reports for the top-level window of a container window, whose map state GDK does not follow, and a window manager unmaps an
 // iconified client window. Returns false and writes the reason to the application log as where otherwise.
 static bool orderedIn(void *handle, const char *where, Window *top) {
     if (handle == NULL || !GTK_IS_WINDOW(handle)) {
@@ -450,16 +452,19 @@ bool sp_window_lower(void *handle) {
     return true;
 }
 
-// Sets _NET_WM_WINDOW_OPACITY of the foreign top-level window of window (sp_window_foreign_top) as GDK sets it for a top-level
-// window of its own: 0xffffffff × opacity, and no property for the opacity 1, which is opaque. gdk_window_set_opacity changes no
-// foreign window, and a compositing manager reads the opacity of a client window from its top-level window. A window of GDK keeps
-// its opacity through gtk_widget_set_opacity. Returns false and sets *failure (freed with free) when the X server answers with an
-// error.
-static bool foreignTopOpacity(GtkWindow *window, double opacity, char **failure) {
+// Sets the opacity of window. A container window (sp_window_foreign_top) takes it as _NET_WM_WINDOW_OPACITY of its foreign
+// top-level window, set as GDK sets it for a top-level window of its own: 0xffffffff × opacity, and no property for the opacity 1,
+// which is opaque. A compositing manager reads the opacity of a client window from that window, and the container itself keeps no
+// opacity. Any other window keeps its opacity through gtk_widget_set_opacity. Returns false and sets *failure (freed with free)
+// when the X server answers with an error.
+static bool windowOpacity(GtkWindow *window, double opacity, char **failure) {
     Window top = None;
     bool foreign = false;
     if (!topLevelOf(window, &top, &foreign, failure)) return false;
-    if (!foreign) return true;
+    if (!foreign) {
+        gtk_widget_set_opacity(GTK_WIDGET(window), opacity);
+        return true;
+    }
     GdkDisplay *display = gtk_widget_get_display(GTK_WIDGET(window));
     Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
     Atom property = gdk_x11_get_xatom_by_name_for_display(display, "_NET_WM_WINDOW_OPACITY");
@@ -533,9 +538,8 @@ static void revealEnd(windowReveal *reveal, bool revealed) {
 static void revealPainted(GdkFrameClock *clock, gpointer data) {
     (void)clock;
     windowReveal *reveal = data;
-    gtk_widget_set_opacity(GTK_WIDGET(reveal->window), 1);
     char *failure = NULL;
-    if (!foreignTopOpacity(reveal->window, 1, &failure)) reportFailure("window reveal", failure);
+    if (!windowOpacity(reveal->window, 1, &failure)) reportFailure("window reveal", failure);
     revealEnd(reveal, true);
 }
 
@@ -565,9 +569,7 @@ static void revealUnrealized(GtkWidget *widget, gpointer data) {
 }
 
 // Waits for the next after-paint of the frame clock that paints the mapped main web view and asks the clock for a paint, so a frame
-// comes also when nothing of the window changed. That is the frame clock of the window, except in a GtkWindow around a foreign
-// GdkWindow, which has no frame clock: GDK makes a window whose parent is foreign a top-level window of its own with a frame clock
-// of its own, so the GdkWindow of the main web view paints by that clock.
+// comes also when nothing of the window changed. That is the frame clock of the window.
 static void revealAfterPaint(windowReveal *reveal) {
     reveal->clock = g_object_ref(gdk_window_get_frame_clock(gtk_widget_get_window(GTK_WIDGET(reveal->main))));
     reveal->paintHandler = g_signal_connect(reveal->clock, "after-paint", G_CALLBACK(revealPainted), reveal);
@@ -592,15 +594,13 @@ static void revealLoadChanged(WebKitWebView *view, WebKitLoadEvent event, gpoint
 }
 
 // GTK 3 gives the opacity of a toplevel to its GdkWindow only when the opacity changes while the window is realized, so the
-// opacity 0 that was set before the realize is given to the GdkWindow at its realize, and to the top-level window of a foreign
-// GdkWindow, which a framework sets as the window of the GtkWindow in a handler of the realize that runs before this one.
+// opacity 0 that was set before the realize is given to the GdkWindow at its realize. A window that is not realized is no container
+// window, because wry reparents the GdkWindow of a container after its realize.
 static void revealRealized(GtkWidget *widget, gpointer data) {
     windowReveal *reveal = data;
     g_signal_handler_disconnect(reveal->window, reveal->realizeHandler);
     reveal->realizeHandler = 0;
     gdk_window_set_opacity(gtk_widget_get_window(widget), 0);
-    char *failure = NULL;
-    if (!foreignTopOpacity(reveal->window, 0, &failure)) reportFailure("window reveal", failure);
 }
 
 static void revealDestroyed(GtkWidget *widget, gpointer data) {
@@ -616,8 +616,7 @@ bool sp_window_reveal_after_load(GtkWindow *window, char **error) {
         return false;
     }
     if (pendingReveal(window)) return true;
-    if (!foreignTopOpacity(window, 0, error)) return false;
-    gtk_widget_set_opacity(GTK_WIDGET(window), 0);
+    if (!windowOpacity(window, 0, error)) return false;
     windowReveal *reveal = g_new0(windowReveal, 1);
     reveal->window = window;
     reveal->main = g_object_ref(main);

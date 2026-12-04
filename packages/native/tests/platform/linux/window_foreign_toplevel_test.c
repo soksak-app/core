@@ -1,11 +1,10 @@
-// The window operations of a GtkWindow whose GdkWindow is a foreign child window act on the top-level window that holds it
-// (packages/native/src/platform/linux/window_reveal.h, docs/spec/hosts.md#linux-state). wry 0.58 makes each child web view of an X
-// window this way (create_container_x11_window and create_gtk_window in src/webkitgtk/mod.rs): it creates a container X window as a
-// child of the window of the application, wraps it with gdk_x11_window_foreign_new_for_display, sets that GdkWindow as the window
-// of a new GtkWindow at its realize, adds a box with the web view, shows the GtkWindow and places it in its parent with
-// gtk_window_move and gdk_window_resize. The check makes that structure in a top-level window that a client of its own creates,
-// as GPUI creates its window through a connection of its own. Xvfb runs no window manager, so the top-level window is a child of
-// the root window and the stacking order, the position and the input focus are the ones that the library requests.
+// The window operations of a container window, a GtkWindow whose GdkWindow GDK created and reparented into an X window of another
+// client, act on the top-level window that holds it (packages/native/src/platform/linux/window_reveal.h,
+// docs/spec/hosts.md#linux-state). The wry fork makes each child web view of an X window this way (new_x11 and create_gtk_window in
+// src/webkitgtk/mod.rs), which support/foreign_window.c repeats. The check makes that structure in a top-level window that a client
+// of its own creates, as GPUI creates its window through a connection of its own. Xvfb runs no window manager, so the top-level
+// window is a child of the root window and the stacking order, the position and the input focus are the ones that the library
+// requests.
 #include "capture.h"
 #include "host_api_capture.h"
 #include "host_api_system.h"
@@ -246,8 +245,8 @@ int main(int argc, char **argv) {
     foreignContainer(main.window, top, MAIN_X, MAIN_Y, MAIN_WIDTH, MAIN_HEIGHT);
     mainWindow side = mainWindowCreate(SIDE_X, MAIN_Y, 200, 200, page("#0000ff"));
     foreignContainer(side.window, top, SIDE_X, MAIN_Y, 200, 200);
-    check(gdk_window_get_window_type(gtk_widget_get_window(GTK_WIDGET(main.window))) == GDK_WINDOW_FOREIGN,
-          "the GdkWindow of the container is a foreign window");
+    check(gdk_window_get_window_type(gtk_widget_get_window(GTK_WIDGET(main.window))) == GDK_WINDOW_TOPLEVEL,
+          "the GdkWindow of the container is a top-level window of GDK");
     long mainPlace = childIndex(top, xid(main.window));
     check(mainPlace >= 0 && childIndex(top, xid(side.window)) == mainPlace + 1,
           "the second container lies directly above the container of the main web view in the top-level window");
@@ -356,8 +355,8 @@ int main(int argc, char **argv) {
     check(requestedOpacity(xid(main.window)) == -1, "the revealed container asks for no opacity");
     mainWindowWaitPixel(main.window, 100, 100, 0x00ff00, "the container of the revealed window shows its page");
 
-    // GDK gives the foreign GdkWindow of the container no frame clock, so the presentation waits of the layout transactions and the
-    // still of the window wait for the paints of the frame clock that paints the main web view.
+    // The presentation waits of the layout transactions and the still of the window wait for the paints of the frame clock of the
+    // GdkWindow of the container, which GDK created.
     layoutAnswer presented = {0};
     sp_surface_layout_after_presentation(main.webview, layoutDone, &presented);
     eventWait("the presentation wait of the main web view in a foreign top-level window", layoutAnswered, &presented);
@@ -444,8 +443,7 @@ int main(int argc, char **argv) {
     check(order != NULL && JSON_NODE_HOLDS_OBJECT(order) && memberIs(json_node_get_object(order), "index", 1),
           "the order of the facts places the top-level window behind the window of the other application");
     check(!json_object_get_boolean_member(facts, "occluded"), "the top-level window that a part of shows is not occluded");
-    // GDK makes the GdkWindow of the web view a child of the root window, because its parent is a foreign window, so the position of
-    // the web view comes from its windows up to the container and the place of the container in the top-level window.
+    // The position of the web view is its place in the container plus the place of the container in the top-level window.
     JsonArray *webviews = json_object_get_array_member(facts, "webviews");
     JsonObject *view = webviews != NULL && json_array_get_length(webviews) == 1 ? json_array_get_object_element(webviews, 0) : NULL;
     check(view != NULL && memberIs(view, "x", MAIN_X) && memberIs(view, "y", MAIN_Y + BAR_HEIGHT) &&

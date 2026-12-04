@@ -114,7 +114,7 @@ typedef void (*sp_surface_layout_timed)(double time, const char *failure, void *
 void sp_surface_layout_after_settled(GtkWindow *window, sp_surface_presentation *present, sp_surface_layout_timed done,
     void *context);
 
-// done(time, NULL) runs once at the next frame of the frame clock that paints window (sp_window_frame_clock of
+// done(time, NULL) runs once at the next frame of the frame clock that paints window (sp_widget_frame_clock of
 // window_facts_linux.h), with the frame time of that frame plus the refresh period of the monitor that holds the window at that
 // frame (gdk_monitor_get_refresh_rate, ms, CLOCK_MONOTONIC), so a caller paces work by the frames of the window and assumes no
 // refresh rate. done(0, failure) runs at that frame when the X server reports no rate of the monitor, and the failure names the

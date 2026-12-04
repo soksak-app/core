@@ -265,33 +265,29 @@ static void unmapped(GtkWidget *window, gpointer data) {
 }
 
 // Makes GTK draw every window of the still in its next frame and finishes once each frame clock that paints them ended that frame.
-// A GtkWindow around a foreign GdkWindow paints by the frame clocks of the windows that GTK created in it (sp_window_painted).
 static void drawStep(stillRequest *request) {
     sp_stall_mark_capture_work();
     for (guint at = 0; at < request->windows->len; at++) {
         GtkWidget *window = g_ptr_array_index(request->windows, at);
         gulong unmap = g_signal_connect(window, "unmap", G_CALLBACK(unmapped), request);
         g_array_append_val(request->unmapHandlers, unmap);
-        GList *drawn = gtk_widget_get_mapped(window) ? sp_window_painted(GTK_WINDOW(window)) : NULL;
+        GdkWindow *drawn = gtk_widget_get_mapped(window) ? gtk_widget_get_window(window) : NULL;
         if (drawn == NULL) {
             captureFailure(&request->failure, "window %u is not on screen", loggedWindowNumber(window));
             finishStep(request);
             return;
         }
-        for (GList *item = drawn; item != NULL; item = item->next) {
-            GdkFrameClock *clock = gdk_window_get_frame_clock(item->data);
-            bool known = false;
-            for (guint other = 0; other < request->clocks->len; other++)
-                known = known || g_ptr_array_index(request->clocks, other) == clock;
-            gdk_window_invalidate_rect(item->data, NULL, TRUE);
-            if (known) continue;
-            g_ptr_array_add(request->clocks, g_object_ref(clock));
-            gulong handler = g_signal_connect(clock, "after-paint", G_CALLBACK(painted), request);
-            g_array_append_val(request->clockHandlers, handler);
-            request->pendingPaints++;
-            gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_PAINT);
-        }
-        g_list_free(drawn);
+        GdkFrameClock *clock = gdk_window_get_frame_clock(drawn);
+        bool known = false;
+        for (guint other = 0; other < request->clocks->len; other++)
+            known = known || g_ptr_array_index(request->clocks, other) == clock;
+        gdk_window_invalidate_rect(drawn, NULL, TRUE);
+        if (known) continue;
+        g_ptr_array_add(request->clocks, g_object_ref(clock));
+        gulong handler = g_signal_connect(clock, "after-paint", G_CALLBACK(painted), request);
+        g_array_append_val(request->clockHandlers, handler);
+        request->pendingPaints++;
+        gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_PAINT);
     }
 }
 
@@ -621,7 +617,7 @@ bool sp_capture_still(long windowNumber, const char *path, char **error) {
 // and requests it on a worker, whether or not the stills before it completed: the plan is a time that the caller set, and no event
 // of the X server or of GTK marks it, so the thread waits for that time on the clock of the recording. A recording without a gap
 // (gap 0) plans each still after still 0 at a frame of the recorded window: the after-paint of the frame clock that paints it
-// (sp_window_frame_clock), which the recording keeps updating so that the clock runs a frame at each refresh that GDK paces, also
+// (sp_widget_frame_clock), which the recording keeps updating so that the clock runs a frame at each refresh that GDK paces, also
 // while nothing in the window changes. The handler plans and requests the next still at each after-paint on the main thread, so
 // the recording follows the frames that the window gets and assumes no refresh rate. Each still reads the
 // Composite pixmaps of its windows on its worker through the XCB connection of the library, as a still does, so the main thread
@@ -1391,7 +1387,7 @@ static void attachStep(recording *r) {
     r->closeHandler = sp_observe_signal("capture.window_close", SP_OBSERVE_COUNT, window, "destroy",
         G_CALLBACK(recordedWindowClosed), r, 0);
     if (r->gap > 0) return;
-    GdkFrameClock *clock = sp_window_frame_clock(GTK_WINDOW(window));
+    GdkFrameClock *clock = sp_widget_frame_clock(window);
     if (clock == NULL) {
         r->clockFailure = g_strdup_printf("the recorded window %ld has no frame clock", r->windowNumber);
         return;

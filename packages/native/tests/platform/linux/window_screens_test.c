@@ -236,7 +236,7 @@ int main(int argc, char **argv) {
     eventWait("the window lies on the monitor again", positionIs, &back);
     check(main_sp_window_refresh_rate((uintptr_t)paged.window) == 60, "the window on the monitor again has its refresh rate");
 
-    // A GtkWindow around a foreign GdkWindow reads the size and the monitor of its top-level window.
+    // A container window reads the size and the monitor of its top-level window.
     Display *framework = XOpenDisplay(NULL);
     Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, 640, 480, 0, 0, 0);
     XMapWindow(framework, top);

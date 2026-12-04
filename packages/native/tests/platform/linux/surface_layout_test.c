@@ -117,7 +117,7 @@ static void refreshDone(double time, const char *failure, void *context) {
     answer->answered = true;
     answer->time = time;
     answer->failure = failure ? strdup(failure) : NULL;
-    GdkFrameClock *clock = sp_window_frame_clock(answer->window);
+    GdkFrameClock *clock = sp_widget_frame_clock(GTK_WIDGET(answer->window));
     answer->frameTime = clock ? (double)gdk_frame_clock_get_frame_time(clock) / 1000.0 : NAN;
 }
 static bool refreshAnswered(void *context) { return ((refreshAnswer *)context)->answered; }

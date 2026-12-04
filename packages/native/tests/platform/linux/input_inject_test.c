@@ -2,7 +2,7 @@
 // points, without the X server: a move, a press and a release, a drag, a double click and a scroll
 // (docs/spec/hosts.md#x11-display). A press or a release whose document does not receive it, and a scroll whose web view ends
 // during its wait or whose window is not shown, answer SP_INPUT_UNRECEIVED and write the reason to the application log. In a
-// GtkWindow around a foreign GdkWindow, as wry makes the container of a child web view of the gpuikit host, the points are window
+// container window, as wry makes the container of a child web view of the gpuikit host, the points are window
 // coordinates of the top-level window (docs/spec/hosts.md#linux-state). Each key that the library injects writes its key record
 // to the application log when it is sent or refused (docs/spec/diagnostics.md).
 #include "host_api_input.h"

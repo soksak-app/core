@@ -1,5 +1,5 @@
 // A window moves its frame to a position of the screen, and raises or lowers itself among the windows of the screen without the
-// input focus (window_facts.h, docs/spec/hosts.md#linux-state). A GtkWindow around a foreign GdkWindow moves, raises and lowers its
+// input focus (window_facts.h, docs/spec/hosts.md#linux-state). A container window (support/foreign_window.h) moves, raises and lowers its
 // top-level window and keeps its place in it. Xvfb runs no window manager, so the stacking order of the children of the root
 // window and their positions are the ones that the library requests.
 #include "host_api_window.h"
@@ -140,7 +140,7 @@ int main(int argc, char **argv) {
     check(!main_sp_window_raise(0) && !main_sp_window_lower(0) && !main_sp_window_move(0, 0, 0),
           "a missing window is neither raised, lowered nor moved");
 
-    // A GtkWindow around a foreign GdkWindow acts on its top-level window, and its container keeps its place in it.
+    // A container window acts on its top-level window, and the container keeps its place in it.
     Display *framework = XOpenDisplay(NULL);
     Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, 640, 480, 0, 0, 0);
     XMapWindow(framework, top);

@@ -95,7 +95,7 @@ static void traceValue(uint64_t ticket, unsigned stage, double value) {
 static void traceMark(uint64_t ticket, unsigned stage) { traceValue(ticket, stage, nowMs()); }
 
 // The paint that shows a traced commit: the end of the next paint of the window after the commit, and the frame time of its
-// frame. The record belongs to the after-paint handler of the frame clock that paints the window (sp_window_frame_clock) and
+// frame. The record belongs to the after-paint handler of the frame clock that paints the window (sp_widget_frame_clock) and
 // holds no reference to the frame clock, so GObject releases it when the handler is disconnected at the paint or destroyed with
 // the frame clock, whichever comes first.
 typedef struct {
@@ -148,7 +148,7 @@ static void traceCommit(void *owner, GArray *tickets, int path) {
         traceValue(ticket, 3, committed);
     }
     GtkWidget *window = GTK_IS_WINDOW(owner) ? owner : NULL;
-    GdkFrameClock *clock = window && gtk_widget_get_mapped(window) ? sp_window_frame_clock(GTK_WINDOW(window)) : NULL;
+    GdkFrameClock *clock = window && gtk_widget_get_mapped(window) ? sp_widget_frame_clock(window) : NULL;
     if (!clock) {
         sp_observe_delivered("surface_layout.trace_unmapped");
         return;
@@ -190,7 +190,7 @@ void surfaceLayoutTracePresented(uint64_t ticket) { traceMark(ticket, 2); }
 
 // The presentation update of a web view (surface_layout_linux.h): the page answers a script after its second animation frame, and
 // the wait then ends at the next after-paint of the frame clock that paints the web view (sp_widget_frame_clock), which is the
-// frame clock of its toplevel window, or its own in a GtkWindow around a foreign GdkWindow. The script runs in the main world of
+// frame clock of its toplevel window. The script runs in the main world of
 // the page, whose animation frames it requests, and reads nothing of the page.
 static const char *const presentationScript =
     "return new Promise(resolve => { let frames = count;"
@@ -977,13 +977,13 @@ static void settledUnmapped(GtkWidget *window, gpointer data) {
 }
 
 // The screen shows the presented state at the end of the paint of the next frame of the window, when GTK has given the drawing of
-// that frame to the X server; the frame is one of the frame clock that paints the window (sp_window_frame_clock). A window that
+// that frame to the X server; the frame is one of the frame clock that paints the window (sp_widget_frame_clock). A window that
 // is not mapped shows nothing, so its time is the time of the answer, and a window that is hidden before that paint answers at
 // its unmap.
 static void afterNextFrame(settleRequest *request) {
     request->stage = "frame";
     GtkWidget *window = GTK_WIDGET(request->window);
-    GdkFrameClock *clock = sp_window_frame_clock(request->window);
+    GdkFrameClock *clock = sp_widget_frame_clock(window);
     if (!clock || !gtk_widget_get_mapped(window)) {
         answerSettled(request, nowMs(), NULL);
         return;
@@ -1250,7 +1250,7 @@ static void refreshFrame(GdkFrameClock *clock, gpointer data) {
 
 void sp_surface_layout_after_refresh(GtkWindow *window, sp_surface_layout_timed done, void *context) {
     registerSources();
-    GdkFrameClock *clock = GTK_IS_WINDOW(window) ? sp_window_frame_clock(window) : NULL;
+    GdkFrameClock *clock = GTK_IS_WINDOW(window) ? sp_widget_frame_clock(GTK_WIDGET(window)) : NULL;
     if (!clock || !gtk_widget_get_mapped(GTK_WIDGET(window))) {
         done(0, "the window is on no screen", context);
         return;

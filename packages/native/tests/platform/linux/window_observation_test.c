@@ -201,8 +201,8 @@ static void cursorCases(void) {
 }
 
 // The gpuikit host holds its web view in a container that wry makes in the top-level window of GPUI, which a client of its own
-// creates (support/foreign_window.h). GDK makes the GdkWindow of that web view a child of the root window, because its parent is a
-// foreign window, so the top-level GdkWindow of the web view is its own GdkWindow and not the window of the container.
+// creates (support/foreign_window.h). The GdkWindow of the container is a top-level GdkWindow of GDK in that foreign window, so the
+// top-level GdkWindow of the web view is the GdkWindow of the container.
 static void foreignCursorCases(void) {
     Display *framework = XOpenDisplay(NULL);
     if (!framework) {
@@ -216,14 +216,10 @@ static void foreignCursorCases(void) {
     foreignContainer(page->window, top, 40, 30, 400, 300);
     inputPageWaitLoaded(page);
     GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(page->view));
-    check(gdk_window_get_toplevel(surface) == surface,
-        "the GdkWindow of the web view of a foreign container is a top-level GdkWindow of its own", NULL);
+    check(gdk_window_get_toplevel(surface) == gtk_widget_get_window(GTK_WIDGET(page->window)),
+        "the top-level GdkWindow of the web view of a foreign container is the GdkWindow of the container", NULL);
     void *observation = nativeWindowObserveCursor((uintptr_t)page->window, 9);
     check(observation != NULL, "the cursor of a window in a foreign top-level window is observed", NULL);
-    // The virtual key window gives its focus change to the widget that the GdkWindow of the window names, and wry names none for
-    // its container, so the check names the GtkWindow first; the cursor observation reads no such name. foreignContainerEnd names
-    // it too, but it also destroys the window, so the check names it here.
-    gdk_window_set_user_data(gtk_widget_get_window(GTK_WIDGET(page->window)), page->window);
     if (!sp_input_virtual_enter(page->window)) {
         fprintf(stderr, "FAIL: the window in a foreign top-level window does not become the virtual key window\n");
         exit(1);

@@ -6,7 +6,7 @@
 // The full screen state of a window on Linux (docs/spec/hosts.md#linux-state). An X11 window manager owns the full screen state of
 // a client window: a client asks for it with the _NET_WM_STATE client message of the Extended Window Manager Hints, and the window
 // manager reports the state in the _NET_WM_STATE property of the window. The request therefore goes to the top-level window of the
-// GtkWindow, the top-level window of a foreign GdkWindow (sp_window_foreign_top of window_facts_linux.h) or the X window of a
+// GtkWindow, the top-level window of a container window (sp_window_foreign_top of window_facts_linux.h) or the X window of a
 // window of GDK, and the property change that shows the asked state answers it.
 
 // The result of a full screen request, the FullscreenResult values of the hosts, as on macOS.
