@@ -30,14 +30,19 @@ async function implementation(operation, platform) {
 /** The operating system of the computer that runs the run, as Node names it; the default platform of every operation. */
 export const runPlatform = () => process.platform;
 
-/** The release platform `<system>-<arch>` of the computer that runs the run, which names the published application zips. */
+/** The release platform `<system>-<arch>` of the computer that runs the run, which names the published application release files. */
 export function releasePlatform({ platform = runPlatform(), arch = process.arch } = {}) {
   const system = releaseSystems.get(platform);
   if (system === undefined || !releaseArchitectures.has(arch)) throw new Error(`no release platform for ${platform}-${arch}`);
   return `${system}-${arch}`;
 }
 
-/** The path of the application that an application zip extracted into `folder` holds. */
+/** The extension of the release file of an application: `zip` or `tar.gz` (docs/spec/installation.md#application-forms). */
+export async function releaseExtension({ platform = runPlatform() } = {}) {
+  return (await implementation("releaseExtension", platform))();
+}
+
+/** The path of the application that an application release extracted into `folder` holds. */
 export async function applicationBundle(folder, { platform = runPlatform() } = {}) {
   return (await implementation("applicationBundle", platform))(folder);
 }
@@ -47,9 +52,9 @@ export async function applicationExecutables(application, host, { platform = run
   return (await implementation("applicationExecutables", platform))(application, host);
 }
 
-/** Extracts the application zip `zip` into the new folder `folder`. */
-export async function extractApplication(zip, folder, { platform = runPlatform(), run } = {}) {
-  return (await implementation("extractApplication", platform))(zip, folder, run);
+/** Extracts the application release `release` into the new folder `folder`. */
+export async function extractApplication(release, folder, { platform = runPlatform(), run } = {}) {
+  return (await implementation("extractApplication", platform))(release, folder, run);
 }
 
 /**

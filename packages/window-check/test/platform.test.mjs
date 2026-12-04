@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { applicationBundle, applicationExecutables, extractApplication, listProcesses, PlatformOperationNotImplemented, quitKeys,
-  releasePlatform, waitForLockRelease } from "../platform/platform.mjs";
+  releaseExtension, releasePlatform, waitForLockRelease } from "../platform/platform.mjs";
 
 /** A recorder of the programs that an operation runs: each call answers the next of `outputs`. */
 function recorder(...outputs) {
@@ -26,6 +26,7 @@ test("the release platform of the run is the system and the architecture of the 
 
 test("on macOS the application of an extracted zip is its bundle, whose Contents/MacOS holds the application and sok", async () => {
   const platform = "darwin";
+  assert.equal(await releaseExtension({ platform }), "zip");
   assert.equal(await applicationBundle("/c/0.0.41/mygo", { platform }), "/c/0.0.41/mygo/soksak.app");
   assert.deepEqual(await applicationExecutables("/c/soksak.app", "tauriv2", { platform }),
     { application: "/c/soksak.app/Contents/MacOS/sok-tauriv2", sok: "/c/soksak.app/Contents/MacOS/sok" });
@@ -42,19 +43,17 @@ test("on macOS the run extracts with ditto and waits for a lock with lockf", asy
   assert.deepEqual(lock.calls, [["lockf", "-s", "-t", "60", "/r/process.lock", "true"]]);
 });
 
-test("on Linux the application of an extracted zip is its folder soksak, which holds the application and sok", async () => {
+test("on Linux the application of an extracted gzip tar is its folder soksak, which holds the application and sok", async () => {
   const platform = "linux";
+  assert.equal(await releaseExtension({ platform }), "tar.gz");
   assert.equal(await applicationBundle("/c/0.0.41/mygo", { platform }), "/c/0.0.41/mygo/soksak");
   assert.deepEqual(await applicationExecutables("/c/soksak", "tauriv2", { platform }),
     { application: "/c/soksak/sok-tauriv2", sok: "/c/soksak/sok" });
   assert.deepEqual(await quitKeys({ platform }), { menu: "cmd+q", key: { key: "q", text: "q", modifiers: ["control"] } });
 });
 
-test("on Linux the run extracts with unzip and waits for a lock with flock", async () => {
+test("on Linux the run waits for a lock with flock", async () => {
   const platform = "linux";
-  const extract = recorder();
-  await extractApplication("/c/a.zip", "/c/a.partial", { platform, run: extract.run });
-  assert.deepEqual(extract.calls, [["unzip", "-q", "/c/a.zip", "-d", "/c/a.partial"]]);
   const lock = recorder();
   await waitForLockRelease("/r/process.lock", 60, { platform, run: lock.run });
   assert.deepEqual(lock.calls, [["flock", "--shared", "--wait", "60", "/r/process.lock", "true"]]);
@@ -75,6 +74,7 @@ test("an operation that the platform does not implement rejects with its name an
   for (const platform of ["win32"]) {
     const { calls, run } = recorder();
     const operations = {
+      releaseExtension: () => releaseExtension({ platform }),
       applicationBundle: () => applicationBundle("/c", { platform }),
       applicationExecutables: () => applicationExecutables("/c/app", "mygo", { platform }),
       extractApplication: () => extractApplication("/c/a.zip", "/c/a", { platform, run }),

@@ -103,6 +103,7 @@
     "@soksak/client": "workspace:*",
     "@soksak/log-contract": "workspace:*",
     "@soksak/plugin-api": "workspace:*",
-    "koffi": "3.3.7"
+    "koffi": "3.3.7",
+    "tar": "7.5.23"
   }
 }
