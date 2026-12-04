@@ -44,6 +44,8 @@ mod foreground_wait_windows;
 mod identity;
 #[path = "input.rs"]
 mod input;
+#[path = "memory_pressure.rs"]
+mod memory_pressure;
 #[path = "mouse_watch_windows.rs"]
 mod mouse_watch_windows;
 #[path = "show_windows.rs"]
@@ -855,10 +857,10 @@ impl Platform for Windows {
         unsupported::cancel_quit_requests()
     }
     fn on_memory_pressure(&self, report: crate::memory_pressure::Report) -> Result<(), String> {
-        unsupported::on_memory_pressure(report)
+        memory_pressure::start(report)
     }
     fn inject_memory_pressure(&self, level: &str) -> Result<(), String> {
-        unsupported::inject_memory_pressure(level)
+        memory_pressure::inject(level)
     }
     fn application_appearance_dark(&self) -> Result<bool, String> {
         unsupported::application_appearance_dark()
