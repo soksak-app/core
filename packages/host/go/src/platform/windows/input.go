@@ -56,9 +56,26 @@ func (implementation) InjectPointer(window platform.Window, pointer string, x, y
 	})
 }
 
-// InjectText is not implemented on Windows: the composition of input.text has no call of the DevTools protocol here yet.
-func (implementation) InjectText(platform.Window, int, string, int, int, int, int) (platform.PointerResult, error) {
-	return platform.PointerRejected, fmt.Errorf("input.text is not implemented on windows")
+// InjectText queues one step of a composition through the DevTools protocol of the web view of the window (textCalls), which gives
+// it to the focused element of the page in any window, as the input method gives it. The next input reports a call that failed,
+// because this call answers on the UI thread before the call ends. Call it on the UI thread.
+func (implementation) InjectText(window platform.Window, phase int, text string, selectionStart, selectionLength, replacementStart,
+	replacementLength int) (platform.PointerResult, error) {
+	view, err := webviewOf(uintptr(window))
+	if err != nil {
+		return platform.PointerRejected, err
+	}
+	calls, marked, result := textCalls(phase, text, selectionStart, selectionLength, replacementStart, replacementLength, view.marked)
+	if result != platform.PointerDelivered {
+		return result, nil
+	}
+	for _, call := range calls {
+		if err := view.queue.push(call, keyWait, nil); err != nil {
+			return platform.PointerRejected, err
+		}
+	}
+	view.marked = marked
+	return platform.PointerDelivered, nil
 }
 
 // InjectKey delivers a key input. In the foreground window it gives the system the keys of a person (system_keys.go), while another

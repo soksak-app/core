@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::platform::{Delivery, Key, Pointer, PointerHeld};
+use crate::platform::{Delivery, Key, Pointer, PointerHeld, TextInput, TextPhase};
 
 const PHASE_MOVE: i32 = 0;
 pub(crate) const PHASE_PRESS: i32 = 1;
@@ -256,6 +256,51 @@ pub(crate) fn key_call(key: &Key) -> Result<Call, Delivery> {
         event["unmodifiedText"] = json!(types);
     }
     Ok(Call::new("Input.dispatchKeyEvent", event))
+}
+
+/// The calls that give one step of a composition to the focused element of the page, and the marked text after it. marked is the
+/// marked text before the step, which the page holds after an earlier mark. A mark sets the composition with
+/// `Input.imeSetComposition`; an insert commits text with `Input.insertText`, which replaces the composition, after a composition of
+/// text over its replacement range when it has one; an unmark commits the marked text as it is, and does nothing without one. A
+/// selection outside the text and a range with a negative length are refused. Ranges count UTF-16 code units.
+pub(crate) fn text_calls(input: &TextInput, marked: &str) -> Result<(Vec<Call>, String), Delivery> {
+    let refused = || Delivery::Rejected(String::new());
+    // default: unmark takes no text, and a mark or an insert without one gives the empty text
+    let text = input.text.as_deref().unwrap_or("");
+    let length = text.encode_utf16().count() as i64;
+    if input.replacement_start >= 0 && input.replacement_length < 0 {
+        return Err(refused());
+    }
+    let composition = |start: i64, end: i64| {
+        let mut params = json!({"text": text, "selectionStart": start, "selectionEnd": end});
+        if input.replacement_start >= 0 {
+            params["replacementStart"] = json!(input.replacement_start);
+            params["replacementEnd"] = json!(input.replacement_start + input.replacement_length);
+        }
+        Call::new("Input.imeSetComposition", params)
+    };
+    match input.phase {
+        TextPhase::Mark => {
+            let (start, selected) = (input.selection_start, input.selection_length);
+            if start < 0 || selected < 0 || start + selected > length {
+                return Err(refused());
+            }
+            Ok((vec![composition(start, start + selected)], text.to_string()))
+        }
+        TextPhase::Insert => {
+            let insert = Call::new("Input.insertText", json!({"text": text}));
+            if input.replacement_start < 0 {
+                Ok((vec![insert], String::new()))
+            } else {
+                Ok((vec![composition(length, length), insert], String::new()))
+            }
+        }
+        TextPhase::Unmark if marked.is_empty() => Ok((Vec::new(), String::new())),
+        TextPhase::Unmark => Ok((
+            vec![Call::new("Input.insertText", json!({"text": marked}))],
+            String::new(),
+        )),
+    }
 }
 
 /// Makes a page count as active. Its `:focus` needs that, and a window behind others is not active.

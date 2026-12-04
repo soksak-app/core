@@ -11,8 +11,10 @@ use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_MOVE_FOCUS_REASO
 use super::system_keys::{KeyRoute, foreground_key_route, send_keys, system_keys};
 use super::ui_thread::{after_on_ui_thread, error};
 use super::webview::{View, view_of};
-use crate::platform::devtools_input::{Answer, Call, PHASE_PRESS, key_call, pointer_delivery};
-use crate::platform::{Delivery, Handle, Key, Pointer};
+use crate::platform::devtools_input::{
+    Answer, Call, PHASE_PRESS, key_call, pointer_delivery, text_calls,
+};
+use crate::platform::{Delivery, Handle, Key, Pointer, TextInput};
 
 /// How long a key may stay uncompleted before the next input reports it.
 const KEY_WAIT: Duration = Duration::from_secs(10);
@@ -106,6 +108,22 @@ fn deliver_waited_key(window: Handle, call: Call) {
     if let Err(failure) = view_of(window).and_then(|view| view.queue.push(call, KEY_WAIT, None)) {
         crate::application_log::log_error("input.key", failure);
     }
+}
+
+/// Queues one step of a composition through the DevTools protocol of the web view of the window (text_calls), which gives it to the
+/// focused element of the page in any window, as the input method gives it. The next input reports a call that failed, because this
+/// call answers on the UI thread before the call ends. Call it on the UI thread.
+pub fn text(window: Handle, input: &TextInput) -> Result<Delivery, String> {
+    let view = view_of(window)?;
+    let (calls, marked) = match text_calls(input, &view.marked.borrow()) {
+        Ok(step) => step,
+        Err(delivery) => return Ok(delivery),
+    };
+    for call in calls {
+        view.queue.push(call, KEY_WAIT, None)?;
+    }
+    *view.marked.borrow_mut() = marked;
+    Ok(Delivery::Delivered)
 }
 
 /// Asks the system for the foreground and gives the web view the focus. Input does not need it: a run that a person checks asks for it. The

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 	"unicode"
+	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -220,6 +221,51 @@ func keyCall(name, text string, modifiers uint, down bool) (devToolsCall, platfo
 		event["type"], event["text"], event["unmodifiedText"] = "keyDown", types, types
 	}
 	return newCall("Input.dispatchKeyEvent", event), platform.PointerDelivered
+}
+
+// The phases of platform.Platform.InjectText.
+const (
+	textMark = iota
+	textInsert
+	textUnmark
+)
+
+// textCalls returns the calls that give one step of a composition to the focused element of the page, and the marked text after
+// it. marked is the marked text before the step, which the page holds after an earlier mark. A mark sets the composition with
+// Input.imeSetComposition; an insert commits text with Input.insertText, which replaces the composition, after a composition of
+// text over its replacement range when it has one; an unmark commits the marked text as it is, and does nothing without one. A
+// selection outside the text, a range with a negative length and an unknown phase are refused. Ranges count UTF-16 code units.
+func textCalls(phase int, text string, selectionStart, selectionLength, replacementStart, replacementLength int, marked string) ([]devToolsCall, string, platform.PointerResult) {
+	length := len(utf16.Encode([]rune(text)))
+	composition := func(start, end int) devToolsCall {
+		params := map[string]any{"text": text, "selectionStart": start, "selectionEnd": end}
+		if replacementStart >= 0 {
+			params["replacementStart"], params["replacementEnd"] = replacementStart, replacementStart+replacementLength
+		}
+		return newCall("Input.imeSetComposition", params)
+	}
+	if replacementStart >= 0 && replacementLength < 0 {
+		return nil, marked, platform.PointerRejected
+	}
+	switch phase {
+	case textMark:
+		if selectionStart < 0 || selectionLength < 0 || selectionStart+selectionLength > length {
+			return nil, marked, platform.PointerRejected
+		}
+		return []devToolsCall{composition(selectionStart, selectionStart+selectionLength)}, text, platform.PointerDelivered
+	case textInsert:
+		insert := newCall("Input.insertText", map[string]any{"text": text})
+		if replacementStart < 0 {
+			return []devToolsCall{insert}, "", platform.PointerDelivered
+		}
+		return []devToolsCall{composition(length, length), insert}, "", platform.PointerDelivered
+	case textUnmark:
+		if marked == "" {
+			return nil, "", platform.PointerDelivered
+		}
+		return []devToolsCall{newCall("Input.insertText", map[string]any{"text": marked})}, "", platform.PointerDelivered
+	}
+	return nil, marked, platform.PointerRejected
 }
 
 // focusEmulation makes a page count as active. Its :focus needs that, and a window behind others is not active.

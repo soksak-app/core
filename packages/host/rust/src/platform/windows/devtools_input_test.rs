@@ -230,6 +230,86 @@ fn a_key_that_is_no_name_and_no_character_is_not_sent() {
     }
 }
 
+fn text_step(
+    phase: TextPhase,
+    text: &str,
+    selection: (i64, i64),
+    replacement: (i64, i64),
+) -> TextInput {
+    TextInput {
+        phase,
+        text: Some(text.to_string()),
+        selection_start: selection.0,
+        selection_length: selection.1,
+        replacement_start: replacement.0,
+        replacement_length: replacement.1,
+    }
+}
+
+/// The method and the parameters of each call of a step of `input.text`.
+fn steps(calls: &[Call]) -> Vec<(&'static str, Value)> {
+    calls
+        .iter()
+        .map(|call| (call.method, params(call)))
+        .collect()
+}
+
+// contract: platform.windows.input.text-step-becomes-composition-call
+#[test]
+fn a_step_of_a_composition_becomes_its_composition_call() {
+    let (calls, marked) =
+        text_calls(&text_step(TextPhase::Mark, "한", (0, 1), (-1, 0)), "").unwrap();
+    assert_eq!(
+        steps(&calls),
+        vec![(
+            "Input.imeSetComposition",
+            json!({"text": "한", "selectionStart": 0, "selectionEnd": 1})
+        )]
+    );
+    assert_eq!(marked, "한");
+    let (calls, marked) =
+        text_calls(&text_step(TextPhase::Insert, "한", (0, 0), (-1, 0)), "하").unwrap();
+    assert_eq!(
+        steps(&calls),
+        vec![("Input.insertText", json!({"text": "한"}))]
+    );
+    assert_eq!(marked, "");
+    let (calls, _) = text_calls(&text_step(TextPhase::Insert, "😀", (0, 0), (1, 2)), "").unwrap();
+    assert_eq!(
+        steps(&calls),
+        vec![
+            (
+                "Input.imeSetComposition",
+                json!({"text": "😀", "selectionStart": 2, "selectionEnd": 2, "replacementStart": 1, "replacementEnd": 3})
+            ),
+            ("Input.insertText", json!({"text": "😀"}))
+        ]
+    );
+    let mut unmark = text_step(TextPhase::Unmark, "", (0, 0), (-1, 0));
+    unmark.text = None;
+    let (calls, marked) = text_calls(&unmark, "하").unwrap();
+    assert_eq!(
+        steps(&calls),
+        vec![("Input.insertText", json!({"text": "하"}))]
+    );
+    assert_eq!(marked, "");
+    assert_eq!(text_calls(&unmark, ""), Ok((Vec::new(), String::new())));
+}
+
+// contract: platform.windows.input.text-step-outside-its-text-is-not-sent
+#[test]
+fn a_step_of_a_composition_outside_its_text_is_not_sent() {
+    for (selection, replacement) in [((0, 2), (-1, 0)), ((-1, 0), (-1, 0)), ((0, 0), (0, -1))] {
+        assert_eq!(
+            text_calls(
+                &text_step(TextPhase::Mark, "한", selection, replacement),
+                "하"
+            ),
+            Err(Delivery::Rejected(String::new()))
+        );
+    }
+}
+
 /// Holds the calls of a queue, which end when the test completes them, and the waits of a queue.
 #[derive(Default)]
 struct Fake {

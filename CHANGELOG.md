@@ -5,6 +5,7 @@
 
 ## 2026-12-04
 - F1798-90-8-11: On Windows the Go and Rust hosts move the keyboard to the workbench, the main web view or the window itself, keep a move while a modal waits for the end of the wait, let the injected keys wait for the decision or a modal and give them in their order, and drop them at the close of the window, so the mygo application no longer stops at its first modal keyboard call.
+- F1798-90-5-1-2: On Windows the Go and Rust hosts give the mark, insert and unmark steps of `input.text` to the focused element of the page through `Input.imeSetComposition` and `Input.insertText` of the DevTools protocol.
 - F1798-90-5-1-1: On Windows the Go and Rust hosts deliver a key of `input.key` to the foreground window through `SendInput`, as the scan code of its physical key or the UTF-16 units of its text, so the keyboard layout and the input method translate it; a key to another window of the active application returns 1006.
 - F1798-90-2-47-1: The program names and the PATH search of the Go and Rust sok read PATHEXT with the one reading of each language and return the error of a value that is no Unicode text; the file modes of both hosts take the program judgment of the sok platform.
 - F1798-90-5-2: On Windows the Go and Rust hosts deliver the press, the move and the scroll of `diagnostics.input.person` through `SendInput` at the screen pixel of the point, to the window under the pointer as the mouse of a person is delivered.

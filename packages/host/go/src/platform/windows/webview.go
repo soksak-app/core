@@ -23,6 +23,8 @@ type nativeWebview struct {
 	main              bool
 	presses           pressState
 	queue             inputQueue
+	// marked is the marked text that the last step of input.text left in the page, empty without a composition.
+	marked string
 	// failed is the handler of ProcessFailed, and failedToken its subscription.
 	failed      uintptr
 	failedToken int64

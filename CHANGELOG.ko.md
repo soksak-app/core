@@ -5,6 +5,7 @@
 
 ## 2026-12-04
 - F1798-90-8-11: Windows에서 Go와 Rust host가 keyboard를 workbench, 곧 main web view나 창 자신으로 옮기고, modal이 기다리는 동안의 이동은 wait의 끝까지 두며, 주입된 key를 decision이나 modal이 기다리는 동안 기다리게 했다가 순서대로 주고, 창이 닫히면 버린다. 그래서 mygo application이 첫 modal keyboard 호출에서 멈추지 않는다.
+- F1798-90-5-1-2: Windows에서 Go와 Rust host가 `input.text`의 mark, insert, unmark 단계를 DevTools protocol의 `Input.imeSetComposition`과 `Input.insertText`로 page의 focus된 요소에 준다.
 - F1798-90-5-1-1: Windows에서 Go와 Rust host가 foreground 창으로 가는 `input.key`의 키를 물리 키의 scan code나 text의 UTF-16 단위로 `SendInput`을 거쳐 전달하므로 keyboard layout과 입력기가 그것을 바꾼다. 활성 application의 다른 창으로 가는 키는 1006을 반환한다.
 - F1798-90-2-47-1: Go와 Rust sok의 program 이름과 PATH 찾기가 언어마다 하나인 읽기로 PATHEXT를 읽고 Unicode text가 아닌 값의 오류를 돌려주며, 두 host의 file mode는 sok platform의 program 판단을 쓴다.
 - F1798-90-5-2: Windows에서 Go와 Rust host가 `diagnostics.input.person`의 press, move, scroll을 그 점의 화면 pixel에서 `SendInput`으로, 사람의 mouse처럼 pointer 아래 창에 전달한다.

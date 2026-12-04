@@ -742,8 +742,8 @@ impl Platform for Windows {
     fn input_key(&self, window: Handle, key: &Key) -> Result<Delivery, String> {
         input::key(window, key)
     }
-    fn input_text(&self, _window: Handle, _text: &TextInput) -> Result<Delivery, String> {
-        Err("input.text is not implemented on windows".into())
+    fn input_text(&self, window: Handle, text: &TextInput) -> Result<Delivery, String> {
+        input::text(window, text)
     }
     fn virtual_key_end(&self, _reason: &str) -> Result<(), String> {
         Err("the virtual key window is not implemented on windows".into())

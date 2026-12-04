@@ -26,6 +26,8 @@ pub(super) struct View {
     pub(super) controller: ICoreWebView2Controller,
     pub(super) presses: RefCell<PressState>,
     pub(super) queue: InputQueue,
+    /// The marked text that the last step of input.text left in the page, empty without a composition.
+    pub(super) marked: RefCell<String>,
     /// Whether the first navigation of the main web view completed, and whether reveal_after_load cloaked the window until then.
     pub(super) loaded: Cell<bool>,
     pub(super) reveal_pending: Cell<bool>,
@@ -167,6 +169,7 @@ fn new_view(window: HWND, controller: ICoreWebView2Controller) -> Result<Rc<View
         queue: InputQueue::new(Box::new(ProtocolTransport(core)), after()),
         controller,
         presses: RefCell::default(),
+        marked: RefCell::default(),
         loaded: Cell::default(),
         reveal_pending: Cell::default(),
         notices: Default::default(),

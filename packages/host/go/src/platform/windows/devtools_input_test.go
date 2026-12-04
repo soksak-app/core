@@ -167,6 +167,69 @@ func TestAKeyThatIsNoNameAndNoCharacterIsNotSent(t *testing.T) {
 	}
 }
 
+// textStep is one call of a step of input.text: its method and its parameters.
+type textStep struct {
+	method string
+	params map[string]any
+}
+
+// textSteps reads the calls of a step of input.text.
+func textSteps(t *testing.T, calls []devToolsCall) []textStep {
+	t.Helper()
+	steps := []textStep{}
+	for _, call := range calls {
+		steps = append(steps, textStep{call.method, params(t, call)})
+	}
+	return steps
+}
+
+// contract: platform.windows.input.text-step-becomes-composition-call
+func TestAStepOfACompositionBecomesItsCompositionCall(t *testing.T) {
+	calls, marked, result := textCalls(textMark, "한", 0, 1, -1, 0, "")
+	want := []textStep{{"Input.imeSetComposition", map[string]any{"text": "한", "selectionStart": 0.0, "selectionEnd": 1.0}}}
+	if result != platform.PointerDelivered || marked != "한" || !reflect.DeepEqual(textSteps(t, calls), want) {
+		t.Fatalf("a mark gave %v %q %v, want %v", textSteps(t, calls), marked, result, want)
+	}
+	calls, marked, _ = textCalls(textInsert, "한", 0, 0, -1, 0, "하")
+	want = []textStep{{"Input.insertText", map[string]any{"text": "한"}}}
+	if marked != "" || !reflect.DeepEqual(textSteps(t, calls), want) {
+		t.Fatalf("an insert gave %v %q, want %v", textSteps(t, calls), marked, want)
+	}
+	calls, _, _ = textCalls(textInsert, "😀", 0, 0, 1, 2, "")
+	want = []textStep{
+		{"Input.imeSetComposition", map[string]any{"text": "😀", "selectionStart": 2.0, "selectionEnd": 2.0, "replacementStart": 1.0, "replacementEnd": 3.0}},
+		{"Input.insertText", map[string]any{"text": "😀"}},
+	}
+	if !reflect.DeepEqual(textSteps(t, calls), want) {
+		t.Fatalf("an insert over a range gave %v, want %v", textSteps(t, calls), want)
+	}
+	calls, marked, _ = textCalls(textUnmark, "", 0, 0, -1, 0, "하")
+	want = []textStep{{"Input.insertText", map[string]any{"text": "하"}}}
+	if marked != "" || !reflect.DeepEqual(textSteps(t, calls), want) {
+		t.Fatalf("an unmark gave %v %q, want %v", textSteps(t, calls), marked, want)
+	}
+	if calls, _, result := textCalls(textUnmark, "", 0, 0, -1, 0, ""); len(calls) != 0 || result != platform.PointerDelivered {
+		t.Fatalf("an unmark without marked text gave %v %v", calls, result)
+	}
+}
+
+// contract: platform.windows.input.text-step-outside-its-text-is-not-sent
+func TestAStepOfACompositionOutsideItsTextIsNotSent(t *testing.T) {
+	for _, step := range []struct {
+		phase, start, length, replacementStart, replacementLength int
+	}{
+		{textMark, 0, 2, -1, 0},
+		{textMark, -1, 0, -1, 0},
+		{textMark, 0, 0, 0, -1},
+		{3, 0, 0, -1, 0},
+	} {
+		calls, marked, result := textCalls(step.phase, "한", step.start, step.length, step.replacementStart, step.replacementLength, "하")
+		if result != platform.PointerRejected || len(calls) != 0 || marked != "하" {
+			t.Fatalf("%+v gave %v %q %v", step, calls, marked, result)
+		}
+	}
+}
+
 // fakeProtocol holds the calls of a queue, which end when the test completes them, and the waits of a queue.
 type fakeProtocol struct {
 	calls     []devToolsCall
