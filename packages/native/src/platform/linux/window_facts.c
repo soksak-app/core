@@ -25,7 +25,7 @@
 #include <xcb/composite.h>
 #include <xcb/res.h>
 
-// The registration of a window: a weak pointer to its main web view, which GObject clears when the web view is finalized. The
+// The registration of a window: a weak pointer to its main web view, which GObject clears when it disposes the web view. The
 // window owns the record, which removes the weak pointer when the window is finalized first.
 typedef struct {
     WebKitWebView *main;

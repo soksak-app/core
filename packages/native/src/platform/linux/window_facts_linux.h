@@ -11,8 +11,8 @@
 //
 // Registers main as the main web view of window. Returns false and sets *failure to a static text when main is not in window
 // or window has another main web view. A second call with the registered web view returns true. The registration ends when
-// main is finalized, so sp_window_main_webview never returns a web view that no longer exists. Call it on the thread that runs
-// the default GLib main context.
+// GObject disposes main, which comes before its finalization, so sp_window_main_webview never returns a web view that was
+// destroyed or no longer exists. Call it on the thread that runs the default GLib main context.
 bool sp_window_register_main(GtkWindow *window, WebKitWebView *main, const char **failure);
 
 // The top-level window of a GtkWindow whose GdkWindow is a foreign window (docs/spec/hosts.md#linux-state). wry makes the

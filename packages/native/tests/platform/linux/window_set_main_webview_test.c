@@ -1,6 +1,7 @@
 // The host registers the web view of the framework as the main web view of its window and reads it back
 // (packages/native/src/platform/linux/window_facts_linux.h).
 #include "host_api_webview.h"
+#include "support/event_wait.h"
 #include "support/main_window.h"
 
 #include <stdio.h>
@@ -13,12 +14,12 @@ static void check(bool passed, const char *name) {
     if (!passed) failures++;
 }
 
+// GObject frees the data of an object in its finalization, and clears weak pointers and calls weak reference notifies in its
+// dispose, which the destruction of a widget runs while references remain, so the free of the mark tells that no reference keeps
+// the web view.
 static bool finalized;
-static void webviewFinalized(gpointer data, GObject *object) {
-    (void)data;
-    (void)object;
-    finalized = true;
-}
+static void webviewFinalized(gpointer data) { *(bool *)data = true; }
+static bool isFinalized(void *data) { return *(bool *)data; }
 
 int main(int argc, char **argv) {
     mainWindowStart(&argc, &argv);
@@ -44,11 +45,14 @@ int main(int argc, char **argv) {
           "a second registration keeps the registered main web view");
     free(failure);
 
-    // The web view leaves the window and ends; the registration ends with it.
-    g_object_weak_ref(G_OBJECT(window.webview), webviewFinalized, NULL);
+    // The web view leaves the window and ends. The destruction runs the dispose of the web view, which ends the registration at
+    // once; WebKit releases its last references in later turns of the main context, and the web view is then finalized.
+    g_object_set_data_full(G_OBJECT(window.webview), "finalization", &finalized, webviewFinalized);
     gtk_widget_destroy(GTK_WIDGET(window.webview));
-    check(finalized && main_sp_window_main_webview((uintptr_t)window.window) == NULL,
-          "the registration ends when the main web view is finalized");
+    check(main_sp_window_main_webview((uintptr_t)window.window) == NULL,
+          "the registration ends when the main web view is disposed");
+    eventWait("the finalization of the main web view", isFinalized, &finalized);
+    check(finalized, "the destroyed main web view is finalized");
 
     mainWindowEnd();
     return failures ? 1 : 0;
