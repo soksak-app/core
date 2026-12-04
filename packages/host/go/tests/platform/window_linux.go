@@ -118,6 +118,10 @@ func nativeTestError(message *byte) error {
 // any height was set, and its window controls are an empty region.
 func TitlebarInPage(testing.TB) bool { return false }
 
+// NoMainWebViewCause is the cause that the native library gives when the registration of the main web view finds no web view in the
+// widget tree of the GtkWindow (docs/spec/host-contract.md, application.window.main-web-view-failure-names-its-cause).
+const NoMainWebViewCause = "the window holds no main web view in its widget tree"
+
 func Window(t testing.TB, onMain func(func()), width, height float64) platform.Window {
 	t.Helper()
 	requireNativeTest(t)

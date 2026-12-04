@@ -38,6 +38,10 @@ func TitledWindowWithMainPage(t testing.TB, onMain func(func()), width, height f
 // window buttons.
 func TitlebarInPage(testing.TB) bool { return true }
 
+// NoMainWebViewCause is the cause that the native library gives when the registration of the main web view finds no web view in the
+// content view of the window (docs/spec/host-contract.md, application.window.main-web-view-failure-names-its-cause).
+const NoMainWebViewCause = "the window holds no main web view in its content view"
+
 func ReleaseHeldPresentations(t testing.TB) {
 	t.Helper()
 	darwin.ReleaseHeldPresentations(t)

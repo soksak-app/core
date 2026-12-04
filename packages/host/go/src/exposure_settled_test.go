@@ -58,9 +58,16 @@ func TestSettledWaitBringsTheContentThroughTheFrontend(t *testing.T) {
 // without a main web view has no main presentation.
 // contract: exposure.settled-wait.presents-through-the-frontend
 func TestSettledWaitEndsWithTheFailureOfTheFrontend(t *testing.T) {
-	_, err := realSettledSurfaces(t, false).presented(context.Background())
-	if err == nil || err.Error() != "native presentation is unavailable" {
-		t.Fatalf("the settled wait ended with %v, want the error of the Frontend", err)
+	surfaces := realSettledSurfaces(t, false)
+	// The error of the Frontend is the refusal of the platform, whose text each platform states.
+	var refusal error
+	runOnMainThread(func() { _, refusal = surfaces.window.(*realPresentedFrontend).SettledPresentation() })
+	if refusal == nil {
+		t.Fatal("the platform made a main presentation of a window without a main web view")
+	}
+	_, err := surfaces.presented(context.Background())
+	if err == nil || err.Error() != refusal.Error() {
+		t.Fatalf("the settled wait ended with %v, want the error of the Frontend %q", err, refusal)
 	}
 }
 

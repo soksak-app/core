@@ -66,6 +66,9 @@ func TitlebarInPage(t testing.TB) bool {
 	return false
 }
 
+// NoMainWebViewCause is empty: this operating system has no native library that registers a main web view.
+const NoMainWebViewCause = ""
+
 func EndDocumentStore(string) error { return windowsNotImplemented() }
 
 // EndNativeTest has nothing to end: no function of the facade starts a window or a process on this system.

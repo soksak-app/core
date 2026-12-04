@@ -332,7 +332,7 @@ func TestAFailedRegistrationOfTheMainWebViewNamesItsCause(t *testing.T) {
 		t.Fatal(err)
 	}
 	runOnMainThread(func() { err = current.SetMainWebview(window) })
-	const want = "the main web view was not registered: the window holds no main web view in its content view"
+	want := "the main web view was not registered: " + testplatform.NoMainWebViewCause
 	if err == nil || err.Error() != want {
 		t.Fatalf("the registration of a window without a web view answered %v, want %q", err, want)
 	}
