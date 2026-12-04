@@ -1523,6 +1523,9 @@ func compact(raw json.RawMessage) string {
 	return out.String()
 }
 
+// errEarlierGroups refuses a stored layout that holds groups, the group list of the earlier form (docs/spec/groups.md#storage).
+var errEarlierGroups = errors.New("layout stores groups, the group list of the earlier form; the group cards are boxes of state")
+
 // ReadTree reads the stored layout of a space: the tree of the grid with its group cards as boxes, the leader of the root level and
 // lastCard as stored, each refused with the text of docs/spec/groups.md#storage; groups is the group list of the earlier form, which is
 // refused. A member that is absent is nil.
@@ -1531,7 +1534,7 @@ func ReadTree(stored State, groups, leader, lastCard json.RawMessage, options Gr
 		return nil, err
 	}
 	if groups != nil {
-		return nil, errors.New("layout stores groups, the group list of the earlier form; the group cards are boxes of state")
+		return nil, errEarlierGroups
 	}
 	if err := grid.Replace(stored); err != nil {
 		return nil, err

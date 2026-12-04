@@ -179,8 +179,8 @@ func list(raw json.RawMessage) ([]json.RawMessage, bool) {
 // isWindowSidebar is whether id names a fixed window sidebar.
 func isWindowSidebar(id string) bool { return IsWindowSide(id) }
 
-// layoutMembers are the members of a stored space layout (docs/spec/groups.md#storage), with groups, the earlier group list that ReadTree
-// refuses.
+// layoutMembers are the members of a stored space layout (docs/spec/groups.md#storage), with groups, the earlier group list that
+// CheckStoredLayout and ReadTree refuse with a text of its own.
 var layoutMembers = []string{"state", "leader", "lastCard", "focusedId", "named", "sidebars", "windowSidebars", "groups"}
 
 // CheckStoredLayout is the reason the stored layout of a space cannot be opened with the loaded plugins units, or nil when it can.
@@ -201,7 +201,7 @@ func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
 		return errors.New("obsolete window sidebar state")
 	}
 	// A member that the storage does not define is refused, so a member of an earlier form is not dropped at the next write; groups is
-	// refused by ReadTree with the text of the earlier group list (docs/spec/groups.md#storage).
+	// refused after the cards and the sidebar choices with the text of the earlier group list (docs/spec/groups.md#storage).
 	var unknown []string
 	for key := range kept {
 		if !slices.Contains(layoutMembers, key) {
@@ -298,6 +298,9 @@ func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
 		if content[id] {
 			return fmt.Errorf("sidebar choice %s names card %s, an earlier form of %s:left", id, id, id)
 		}
+	}
+	if _, has := kept["groups"]; has {
+		return errEarlierGroups
 	}
 	return nil
 }
