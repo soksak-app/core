@@ -281,7 +281,7 @@ var (
 
 // contract: platform.windows.file-drop.drop-delivers-file-urls
 func TestADropOfAPathOf260CharactersOrMoreDeliversThePath(t *testing.T) {
-	_ = testWindow(t)
+	testWindow(t)
 	startOLE(t)
 	// A folder of a name of 200 characters in a folder of another 200 holds a path longer than 260 characters.
 	long := filepath.Join(t.TempDir(), strings.Repeat("d", 200), strings.Repeat("e", 200))

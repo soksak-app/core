@@ -13,9 +13,10 @@ use std::os::windows::process::CommandExt;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use ::windows::Win32::Foundation::{
-    CloseHandle, ERROR_ACCESS_DENIED, ERROR_BROKEN_PIPE, ERROR_INVALID_PARAMETER, ERROR_IO_PENDING,
-    ERROR_MORE_DATA, ERROR_NO_MORE_FILES, ERROR_OPERATION_ABORTED, HANDLE, HANDLE_FLAG_INHERIT,
-    HANDLE_FLAGS, HWND, LPARAM, SetHandleInformation, WAIT_OBJECT_0,
+    CloseHandle, ERROR_ACCESS_DENIED, ERROR_BROKEN_PIPE, ERROR_INSUFFICIENT_BUFFER,
+    ERROR_INVALID_PARAMETER, ERROR_IO_PENDING, ERROR_MORE_DATA, ERROR_NO_MORE_FILES,
+    ERROR_OPERATION_ABORTED, HANDLE, HANDLE_FLAG_INHERIT, HANDLE_FLAGS, HWND, LPARAM,
+    SetHandleInformation, WAIT_OBJECT_0,
 };
 use ::windows::Win32::Security::SECURITY_ATTRIBUTES;
 use ::windows::Win32::Storage::FileSystem::{
@@ -679,10 +680,14 @@ pub fn spawn_program(
         HANDLE(stderr_write.as_raw_handle()),
     ];
     let mut size = 0usize;
-    // default: the first call fails with ERROR_INSUFFICIENT_BUFFER and writes the size that a list of one attribute needs,
-    // which is all that it is for.
+    // The first call fails with ERROR_INSUFFICIENT_BUFFER and writes the size that a list of one attribute needs, which is all
+    // that it is for; any other failure is reported.
     // SAFETY: the call writes only the size.
-    let _ = unsafe { InitializeProcThreadAttributeList(None, 1, None, &mut size) };
+    if let Err(error) = unsafe { InitializeProcThreadAttributeList(None, 1, None, &mut size) }
+        && error.code() != ERROR_INSUFFICIENT_BUFFER.to_hresult()
+    {
+        return Err(format!("InitializeProcThreadAttributeList size: {error}"));
+    }
     let mut list_memory = vec![0u64; size.div_ceil(8)];
     let list = LPPROC_THREAD_ATTRIBUTE_LIST(list_memory.as_mut_ptr().cast());
     // SAFETY: the memory holds size bytes, aligned for the list.

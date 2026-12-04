@@ -399,10 +399,14 @@ func uncoverButtons(window uintptr) error {
 		return err
 	}
 	// default: GetWindow answers 0 after the last child window and sets no error that matters here.
-	for child, _, _ := procGetWindow.Call(window, gwChild); child != 0; child, _, _ = procGetWindow.Call(child, gwHwndNext) {
+	child, _, _ := procGetWindow.Call(window, gwChild)
+	for child != 0 {
 		if err := leaveOut(child, buttons); err != nil {
 			return err
 		}
+		// default: GetWindow answers 0 after the last child window and sets no error that matters here.
+		next, _, _ := procGetWindow.Call(child, gwHwndNext)
+		child = next
 	}
 	return nil
 }
