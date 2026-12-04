@@ -7978,6 +7978,7 @@ dependencies = [
  "dirs 6.0.0",
  "futures",
  "gpui-kit",
+ "gpui-pre-windows",
  "gtk",
  "http",
  "muda",
@@ -7995,6 +7996,7 @@ dependencies = [
  "tokio",
  "url",
  "webkit2gtk",
+ "windows 0.62.2",
  "wry",
  "x11rb",
 ]

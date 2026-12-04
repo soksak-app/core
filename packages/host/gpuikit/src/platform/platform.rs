@@ -118,3 +118,16 @@ pub use darwin::{key_equivalent, window_notifications};
 
 #[cfg(target_os = "linux")]
 pub(crate) use linux::current;
+
+#[cfg(windows)]
+#[path = "windows/windows.rs"]
+#[cfg(feature = "test-seam")]
+pub mod windows;
+
+#[cfg(windows)]
+#[path = "windows/windows.rs"]
+#[cfg(not(feature = "test-seam"))]
+mod windows;
+
+#[cfg(windows)]
+pub(crate) use self::windows::current;

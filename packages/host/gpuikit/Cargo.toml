@@ -72,6 +72,20 @@ webkit2gtk = "3"
 x11rb = "0.13"
 raw-window-handle = "0.6"
 
+# gpui-pre-windows is the Windows backend of GPUI at the version that gpui-kit pins, so the adapter receives the error of its start
+# instead of the panic of gpui_kit::platform::application. windows is the major version that wry 0.58 and webview2-com name
+# their types with.
+[target.'cfg(windows)'.dependencies]
+gpui-pre-windows = { version = "=0.3.15", default-features = false }
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+raw-window-handle = "0.6"
+
 [dev-dependencies]
 tempfile = "3"
 soksak-host = { path = "../rust", features = ["test-seam"] }
@@ -103,5 +117,13 @@ path = "tests/platform/darwin/framework_test.rs"
 [[test]]
 name = "linux_window_test"
 path = "tests/platform/linux/linux_window_test.rs"
+harness = false
+required-features = ["test-seam"]
+
+# GPUI and WebView2 run on the main thread of the process, so this target runs its tests there (harness = false); it needs the
+# desktop of a signed-in session.
+[[test]]
+name = "windows_window_test"
+path = "tests/platform/windows/windows_window_test.rs"
 harness = false
 required-features = ["test-seam"]
