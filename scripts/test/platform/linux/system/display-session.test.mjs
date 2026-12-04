@@ -4,8 +4,9 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
 import { processFolderRoot } from '../../../../platform/linux/linux.mjs';
@@ -133,4 +134,30 @@ test('the IBus daemon of a display session starts its portal on the session bus 
   } finally {
     rmSync(folder, { recursive: true });
   }
+});
+
+// The session folder holds the X authority file, the keyring and the IBus files of a running session, so a folder that stays after its
+// run is not removed by name by any other process: the run that created it removes it, and keeps the logs of a failed session in
+// the evidence folder.
+test('a display run whose command fails removes its session folder and keeps the logs of the session in the evidence folder', { timeout: 120_000 }, async (t) => {
+  const evidence = mkdtempSync(join(tmpdir(), 'soksak-display-evidence-'));
+  t.after(() => rmSync(evidence, { recursive: true, force: true }));
+  const run = spawn(process.execPath, [DISPLAY_RUN, 'sh', '-c', 'echo "$XAUTHORITY"; exit 3'],
+    { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DISPLAY_RUN_EVIDENCE: evidence } });
+  let output = '';
+  let errors = '';
+  run.stdout.setEncoding('utf8');
+  run.stderr.setEncoding('utf8');
+  run.stdout.on('data', (chunk) => { output += chunk; });
+  run.stderr.on('data', (chunk) => { errors += chunk; });
+  const [code] = await once(run, 'exit');
+  const folder = dirname(output.trim());
+  // The run has ended, so a folder that it left is removed here and the test leaves no folder after a failure.
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  assert.equal(code, 3, errors);
+  assert.match(basename(folder), /^soksak-display-/);
+  assert.equal(existsSync(folder), false, `the session folder ${folder} remains after its run`);
+  const kept = join(evidence, basename(folder));
+  assert.equal(errors, `display-run: the logs of the display session ${folder} are in ${kept}\n`);
+  assert.deepEqual(readdirSync(kept).sort(), ['bus.log', 'ibus.log', 'keyring.log', 'xvfb.log']);
 });

@@ -1,13 +1,15 @@
 // The display run of the Linux test targets: it ends the command and then its display session after the command ended and after a
 // signal of the run, and the Makefiles start no display through xvfb-run. The session is injected, so the owners run on any system;
-// the Linux test targets run the display run against Xvfb and dbus-daemon.
+// the Linux test targets run the display run against Xvfb and dbus-daemon. The run removes the session folder that it created and
+// keeps the logs of a failed session in a folder of the evidence folder.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { runInDisplay } from '../../../platform/linux/display-run.mjs';
+import { endSessionFolder, runInDisplay } from '../../../platform/linux/display-run.mjs';
 
 const ROOT = join(import.meta.dirname, '../../../..');
 
@@ -74,4 +76,31 @@ test('the Makefiles start the displays of the Linux test targets through the dis
     assert.deepEqual(starts, [], `${file} starts xvfb-run, which leaves its Xvfb server after a signal ends it`);
     assert.ok(lines.some((line) => line.includes('scripts/platform/linux/display-run.mjs')), `${file} does not start the display run`);
   }
+});
+
+/** A session folder with the logs and the files that a session writes, in a new folder that the test removes. */
+function sessionFolder(t) {
+  const root = mkdtempSync(join(tmpdir(), 'soksak-display-run-test-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const folder = join(root, 'soksak-display-session');
+  mkdirSync(join(folder, 'keyring', 'data'), { recursive: true });
+  writeFileSync(join(folder, 'Xauthority'), 'cookie');
+  for (const log of ['xvfb.log', 'bus.log', 'keyring.log', 'ibus.log']) writeFileSync(join(folder, log), `${log}\n`);
+  return { folder, evidence: join(root, 'evidence') };
+}
+
+test('a run that failed keeps the logs of its session in a folder of the evidence folder and removes its session folder', (t) => {
+  const { folder, evidence } = sessionFolder(t);
+  const kept = endSessionFolder(folder, { failed: true, evidence });
+  assert.equal(kept, join(evidence, 'soksak-display-session'));
+  assert.deepEqual(readdirSync(kept).sort(), ['bus.log', 'ibus.log', 'keyring.log', 'xvfb.log']);
+  assert.equal(readFileSync(join(kept, 'ibus.log'), 'utf8'), 'ibus.log\n');
+  assert.equal(existsSync(folder), false, 'the session folder of the failed run remains');
+});
+
+test('a run that passed removes its session folder and keeps no logs', (t) => {
+  const { folder, evidence } = sessionFolder(t);
+  assert.equal(endSessionFolder(folder, { failed: false, evidence }), null);
+  assert.equal(existsSync(folder), false, 'the session folder of the passed run remains');
+  assert.equal(existsSync(evidence), false, 'the passed run created the evidence folder');
 });
