@@ -4,8 +4,7 @@ package linux
 
 // The document regions and the views of the surfaces, the core root and the view import map of the native view handler
 // (host_api_document.h). The library runs each operation on the main thread and answers through the callbacks of
-// callback_handlers.go with the handle that the call took. The capture of a region, the covered drawing and the viewport marker are
-// not implemented on Linux (unsupported.go).
+// callback_handlers.go with the handle that the call took.
 
 import (
 	"encoding/json"
