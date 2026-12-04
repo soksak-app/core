@@ -20798,6 +20798,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1782",
+    implementation: [
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn await_starts(&self) {" },
+      { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) awaitStarts() {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/sidecars_stop_test.rs", id: "a_stop_returns_after_the_starts_that_began_before_it" },
+      { file: "packages/host/go/src/sidecars_stop_test.go", id: "TestTheStopReturnsAfterTheStartsThatBeganBeforeIt" },
+    ],
+    expected: "The stop of the exit of both hosts returns after each start that began before it ended, and writes that it waits for it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1788",
     implementation: [
       { file: "packages/workbench/app.css", symbol: "#toasts { position: fixed; bottom: calc(var(--statusbar-h) + var(--toast-bottom));" },

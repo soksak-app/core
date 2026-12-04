@@ -3942,6 +3942,36 @@ impl<O: Owner> Sidecars<O> {
     pub fn stop(&self) {
         let processes = self.stop_running();
         self.stop_processes(processes, true, None);
+        self.await_starts();
+    }
+
+    /// Waits for the end of each start that began before the stop, such as the revival of a lost persistent connection on a
+    /// reader thread: such a start registers nothing and stops the process that it started on its own thread, so the stop
+    /// returns after that process stopped. It writes `sidecar <name>: the stop waits for its start` for each start
+    /// (docs/spec/sidecars.md#declaration-and-startup).
+    fn await_starts(&self) {
+        let mut state = self
+            .core
+            .state
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the sidecar state, which is only read; the
+            // panic hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner);
+        for name in &state.starting {
+            crate::application_log::log_info(
+                &format!("sidecar {name}"),
+                "the stop waits for its start",
+            );
+        }
+        while !state.starting.is_empty() {
+            state = self
+                .core
+                .started
+                .wait(state)
+                // default: a wait that a poisoned lock ends still returns the guard of the sidecar state, which is only
+                // read; the panic hook records the panic.
+                .unwrap_or_else(PoisonError::into_inner);
+        }
     }
 
     /// The image presents of these sidecars that wait for the main thread.
@@ -4037,7 +4067,7 @@ impl<O: Owner> Sidecars<O> {
             self.core.started.notify_all();
             // The host stops before the pending image detaches are acknowledged.
             image_detach::release_image_detaches(&mut state.image_detaches, false, |_| true);
-            // The stop waits for no start: a start that ends after this registers nothing and stops its own process
+            // A start that ends after this registers nothing and stops its own process, and the stop of the exit waits for it
             // (docs/spec/sidecars.md#declaration-and-startup).
             // A standard-I/O sidecar ends, so it does not answer a close. A persistent service answers a close that was
             // sent before the stop earlier than the close-owner response, so that surface is kept until the answer or
@@ -4382,12 +4412,17 @@ impl<O: Owner> Core<O> {
         // default: a lock that a panicking thread poisoned still holds the sidecar state, which the start amends; the
         // panic hook records the panic.
         let mut state = core.state.lock().unwrap_or_else(PoisonError::into_inner);
-        state.starting.remove(name);
-        core.started.notify_all();
         let Started {
             mut process,
             threads,
-        } = started?;
+        } = match started {
+            Ok(started) => started,
+            Err(error) => {
+                state.starting.remove(name);
+                core.started.notify_all();
+                return Err(error);
+            }
+        };
         process.plugins = core
             .declarations
             .read()
@@ -4423,8 +4458,17 @@ impl<O: Owner> Core<O> {
             };
             // The stop of the quit waits for each exit, and this thread waits for the exit of its own process.
             sidecars.stop_processes(vec![(name.to_string(), process)], true, None);
+            // The start ends after the stop of its own process, so the stop of the exit, which waits for the starts that began
+            // before it, returns after that stop (docs/spec/sidecars.md#declaration-and-startup).
+            // default: a lock that a panicking thread poisoned still holds the sidecar state, which the start amends; the
+            // panic hook records the panic.
+            let mut state = core.state.lock().unwrap_or_else(PoisonError::into_inner);
+            state.starting.remove(name);
+            core.started.notify_all();
             return Err("sidecars are stopped".into());
         }
+        state.starting.remove(name);
+        core.started.notify_all();
         Ok((state, true))
     }
 
