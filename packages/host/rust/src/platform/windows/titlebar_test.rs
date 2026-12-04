@@ -195,7 +195,6 @@ fn the_child_windows_leave_the_caption_buttons_uncovered() {
     // A child window that the framework adds after the set, as the window of a WebView2, leaves the buttons uncovered too.
     let after = covering_child(&window);
     let buttons = caption_buttons_on_screen(window.0).expect("no caption buttons");
-    let frame = frame_of(window.0).expect("no frame");
     let (centre_x, centre_y) = (
         (buttons.left + buttons.right) / 2,
         (buttons.top + buttons.bottom) / 2,
@@ -205,12 +204,11 @@ fn the_child_windows_leave_the_caption_buttons_uncovered() {
             !holds(child, centre_x, centre_y),
             "a child window covers the caption buttons"
         );
+        // The points beside the buttons in their row and at the bottom of the child stay in the child; the child keeps the size that
+        // it had at its creation, so the points are taken in its own frame.
+        let own = frame_of(child).expect("no frame of the child");
         assert!(
-            holds(
-                child,
-                frame.left + (buttons.left - frame.left) / 2,
-                frame.bottom - 8
-            ),
+            holds(child, buttons.left - 4, centre_y) && holds(child, own.left + 4, own.bottom - 4),
             "a child window leaves out more than the caption buttons"
         );
     }

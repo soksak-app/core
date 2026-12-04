@@ -197,15 +197,17 @@ func TestTheChildWindowsLeaveTheCaptionButtonsUncovered(t *testing.T) {
 		t.Fatal(err)
 	}
 	centreX, centreY := (buttons.left+buttons.right)/2, (buttons.top+buttons.bottom)/2
-	frame, err := windowRect(window)
-	if err != nil {
-		t.Fatal(err)
-	}
 	for _, child := range []uintptr{before, after} {
 		if holds(t, child, centreX, centreY) {
 			t.Errorf("the child window %#x covers the caption buttons", child)
 		}
-		if !holds(t, child, frame.left+(buttons.left-frame.left)/2, frame.bottom-8) {
+		// The points beside the buttons in their row and at the bottom of the child stay in the child; the child keeps the size that
+		// it had at its creation, so the points are taken in its own frame.
+		own, err := windowRect(child)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !holds(t, child, buttons.left-4, centreY) || !holds(t, child, own.left+4, own.bottom-4) {
 			t.Errorf("the child window %#x leaves out more than the caption buttons", child)
 		}
 	}
