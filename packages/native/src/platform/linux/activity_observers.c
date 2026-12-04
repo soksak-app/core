@@ -9,8 +9,8 @@
 
 #include "application_log.h"
 #include "event_ring.h"
-#include "input_virtual.h"
 #include "observe_glib.h"
+#include "window_facts.h"
 
 // Stores the event with the fields that the builder holds, and releases the builder.
 static void emit(uint8_t eventClass, const char *name, JsonBuilder *builder) {
@@ -68,7 +68,7 @@ static gboolean judgeActive(gpointer data) {
         if (gdk_display_has_pending(display)) return G_SOURCE_CONTINUE;
     }
     judgeSource = 0;
-    bool active = sp_input_virtual_real_active();
+    bool active = sp_application_active();
     if (active == applicationActive) return G_SOURCE_REMOVE;
     applicationActive = active;
     if (active) sp_observe_delivered(activationSource);
@@ -171,7 +171,7 @@ void sp_observe_activity(void) {
     static bool installed;
     if (installed) return;
     installed = true;
-    applicationActive = sp_input_virtual_real_active();
+    applicationActive = sp_application_active();
     // Each registration that the entrance refuses stores native.observe.failed, and the others still record their activity.
     bool focusIn =
         sp_observe_emission_hook("activity.window_focus", SP_OBSERVE_STORED, GTK_TYPE_WIDGET, "focus-in-event", focusChanged, NULL);

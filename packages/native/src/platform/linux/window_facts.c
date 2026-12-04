@@ -479,29 +479,39 @@ static bool foreignMaximized(xcb_connection_t *connection, uint32_t top, bool *m
     return true;
 }
 
-// Sets *active to whether a window of the application holds the focus: a toplevel that GTK made active, really or as the virtual
-// key window (input_virtual.h), or the foreign top-level window of a GtkWindow around a foreign GdkWindow while the input focus of
-// the X server lies in it, which no GtkWindow of the application is. Returns false and sets *failure (freed with free) when the X
-// server answers a read with an error.
-static bool applicationActive(xcb_connection_t *connection, bool *active, char **failure) {
-    *active = false;
+// Sets *focused to whether the input focus of the X server lies in the top-level window of a GtkWindow around a foreign GdkWindow,
+// as in the window of GPUI, which no GtkWindow of the application is, so GTK makes no toplevel active then. Returns false and sets
+// *failure (freed with free) when the X server answers a read with an error.
+static bool foreignTopFocused(bool *focused, char **failure) {
+    *focused = false;
+    *failure = NULL;
     GList *toplevels = gtk_window_list_toplevels();
     bool focusRead = false;
     uint32_t focus = XCB_NONE;
-    for (GList *item = toplevels; item != NULL && !*active && *failure == NULL; item = item->next) {
-        if (gtk_window_is_active(item->data)) {
-            *active = true;
-            break;
-        }
+    for (GList *item = toplevels; item != NULL && !*focused && *failure == NULL; item = item->next) {
         GdkWindow *native = gtk_widget_get_window(item->data);
         if (native == NULL || gdk_window_get_window_type(native) != GDK_WINDOW_FOREIGN) continue;
-        uint32_t top = 0;
+        xcb_connection_t *connection = gdkConnection(native);
         if (!focusRead && !inputFocus(connection, &focus, failure)) break;
         focusRead = true;
-        if (focus != XCB_NONE && sp_window_foreign_top(item->data, &top, failure)) windowHolds(connection, top, focus, active, failure);
+        if (focus == XCB_NONE) break;
+        uint32_t top = 0;
+        if (sp_window_foreign_top(item->data, &top, failure)) windowHolds(connection, top, focus, focused, failure);
     }
     g_list_free(toplevels);
     return *failure == NULL;
+}
+
+// Sets *active to whether a window of the application holds the focus: a toplevel that GTK made active, really or as the virtual
+// key window (input_virtual.h), or the foreign top-level window of a GtkWindow around a foreign GdkWindow (foreignTopFocused).
+// Returns false and sets *failure (freed with free) when the X server answers a read with an error.
+static bool applicationActive(bool *active, char **failure) {
+    *active = false;
+    *failure = NULL;
+    GList *toplevels = gtk_window_list_toplevels();
+    for (GList *item = toplevels; item != NULL && !*active; item = item->next) *active = gtk_window_is_active(item->data);
+    g_list_free(toplevels);
+    return *active || foreignTopFocused(active, failure);
 }
 
 bool sp_window_number(GtkWindow *window, uint32_t *number, char **failure) {
@@ -652,9 +662,18 @@ bool sp_window_on_screen(void *handle) {
     return shows;
 }
 
-// The application is really active while a toplevel of it is active and is not the virtual key window: GTK makes a toplevel active
-// at the focus change of the X server, and the virtual key window only within the application (input_virtual.h).
-bool sp_application_active(void) { return sp_input_virtual_real_active(); }
+// The application is really active while the X server focuses a top-level window of it: a toplevel that is active and is not the
+// virtual key window, because GTK makes a toplevel active at the focus change of the X server and the virtual key window only within
+// the application (input_virtual.h), or the top-level window of a GtkWindow around a foreign GdkWindow (foreignTopFocused). The X
+// input focus, not _NET_ACTIVE_WINDOW, decides, because GTK follows the focus changes of the X server for its own toplevels and the
+// X server keeps the input focus also without a window manager of the Extended Window Manager Hints.
+bool sp_application_active(void) {
+    if (sp_input_virtual_real_active()) return true;
+    bool focused = false;
+    char *failure = NULL;
+    if (!foreignTopFocused(&focused, &failure)) reportFailure("application active", failure);
+    return focused;
+}
 
 static bool widgetOrigin(GtkWidget *widget, GtkWidget *window, int *x, int *y);
 
@@ -793,7 +812,7 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
             return NULL;
         key = key || focused;
     }
-    if (!applicationActive(gdkConnection(native), &active, error)) return NULL;
+    if (!applicationActive(&active, error)) return NULL;
     // The frame and the pointer are screen coordinates, the coordinates of the root window minus the origin.
     int originX = 0, originY = 0;
     if (!sp_screen_origin(display, &originX, &originY, error)) return NULL;

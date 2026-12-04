@@ -8,6 +8,7 @@
 // the root window and the stacking order, the position and the input focus are the ones that the library requests.
 #include "capture.h"
 #include "host_api_capture.h"
+#include "host_api_system.h"
 #include "host_api_webview.h"
 #include "host_api_window.h"
 #include "observe.h"
@@ -314,6 +315,15 @@ int main(int argc, char **argv) {
     setWindowStates(framework, top, maximized, 1);
     check(!factOf(main.window, box, "zoomed"), "a window whose top-level window is maximized only vertically is not zoomed");
     setWindowStates(framework, top, NULL, 0);
+    // The application is really active while the X server focuses its top-level window, so the show of another window of it gives
+    // that window the input focus.
+    check(main_sp_application_active(), "the application whose top-level window holds the input focus is really active");
+    gtk_widget_hide(GTK_WIDGET(other.window));
+    main_sp_window_show((uintptr_t)other.window);
+    XSync(display(), False);
+    XGetInputFocus(display(), &focus, &revert);
+    check(focus == xid(other.window),
+          "the show of a window of an application whose top-level window holds the input focus gives it the input focus");
 
     // Another application takes the input focus, and the other window of the application lies in front of the top-level window.
     gtk_window_present(other.window);
