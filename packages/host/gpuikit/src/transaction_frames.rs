@@ -217,7 +217,7 @@ fn later(work: Box<dyn FnOnce(&mut Transactions) + Send>) {
     if let Err(error) = crate::service::post(Box::new(move |_cx| {
         TRANSACTIONS.with_borrow_mut(work);
     })) {
-        soksak_host::application_log::log_error("layout transaction", error);
+        soksak_host::application_log::log_error("surface layout", error);
     }
 }
 

@@ -556,7 +556,7 @@ export function auditHostParity({ tauriv2Runtime, tauriv2Bindings, gpuikitRuntim
   hostContractSpec, tauriv2MenuSource, wailsv3MenuSource, hostsSpec, endpointSpec,
   tauriv2DeclarationSource, wailsv3DeclarationSource, workbenchDeclarationSource,
   tauriv2PlatformSource, wailsv3PlatformSource, tauriv2ProductSources, wailsv3ProductSources,
-  tauriv2ApplicationSources, goApplicationSources, tauriv2Crate, tauriv2AdapterCrate, tauriv2PortSource, wailsv3PortSource }) {
+  tauriv2ApplicationSources, goApplicationSources, tauriv2Crate, tauriv2AdapterCrate, gpuikitAdapterCrate, tauriv2PortSource, wailsv3PortSource }) {
   const failures = [];
   const tauriv2 = {
     calls: runtimeCalls(tauriv2Runtime, 'const COMMAND = {', 'tauriv2 runtime'),
@@ -638,7 +638,7 @@ export function auditHostParity({ tauriv2Runtime, tauriv2Bindings, gpuikitRuntim
   const tauriv2Callers = Object.fromEntries(Object.entries(tauriv2ProductSources)
     .map(([file, source]) => [file, withoutRustTestItems(source)]));
   failures.push(...auditPlatformCallers('tauriv2', rustPlatformMethods(tauriv2PlatformSource), tauriv2Callers,
-    { language: 'rust', crate: tauriv2Crate, adapterCrates: tauriv2AdapterCrate ? [tauriv2AdapterCrate] : [], applications: tauriv2ApplicationSources }));
+    { language: 'rust', crate: tauriv2Crate, adapterCrates: [tauriv2AdapterCrate, gpuikitAdapterCrate].filter(Boolean), applications: tauriv2ApplicationSources }));
   failures.push(...auditPlatformCallers('wailsv3', goPlatformMethods(wailsv3PlatformSource), wailsv3ProductSources,
     { language: 'go', applications: goApplicationSources }));
   failures.push(...auditPortMethods(goPortMethods(wailsv3PortSource), rustPortMethods(tauriv2PortSource), allowedPortMethods(hostsSpec)));
@@ -690,7 +690,11 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     wailsv3PlatformSource: read('packages/host/go/src/platform/platform.go'),
     tauriv2ProductSources: hostProductSources(join(ROOT, 'packages/host/rust/src'), '.rs'),
     wailsv3ProductSources: hostProductSources(join(ROOT, 'packages/host/go/src'), '.go'),
-    tauriv2ApplicationSources: { ...applicationSources('packages/host/tauriv2/src', '.rs'), ...applicationSources('apps/tauriv2/src', '.rs') },
+    // The Rust language host library serves the Tauri and the gpuikit framework adapters, as the Go library serves Wails and mygo.
+    tauriv2ApplicationSources: {
+      ...applicationSources('packages/host/tauriv2/src', '.rs'), ...applicationSources('apps/tauriv2/src', '.rs'),
+      ...applicationSources('packages/host/gpuikit/src', '.rs'), ...applicationSources('apps/gpuikit/src', '.rs'),
+    },
     goApplicationSources: {
       ...applicationSources('packages/host/wailsv3/src', '.go'), ...applicationSources('apps/wailsv3/src', '.go'),
       ...applicationSources('packages/host/mygo/src', '.go'), ...applicationSources('apps/mygo/src', '.go'),
@@ -700,6 +704,8 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     wailsv3PortSource: read('packages/host/go/src/framework.go'),
     tauriv2AdapterCrate: ((crate) => ({ ...crate, root: `packages/host/tauriv2/src/${crate.root}` }))(
       libraryCrate(read('packages/host/tauriv2/Cargo.toml'), 'packages/host/tauriv2/Cargo.toml')),
+    gpuikitAdapterCrate: ((crate) => ({ ...crate, root: `packages/host/gpuikit/src/${crate.root}` }))(
+      libraryCrate(read('packages/host/gpuikit/Cargo.toml'), 'packages/host/gpuikit/Cargo.toml')),
   });
   for (const failure of failures) console.error(`FAIL: ${failure}`);
   if (failures.length > 0) {
