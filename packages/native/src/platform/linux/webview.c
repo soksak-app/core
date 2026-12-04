@@ -1,5 +1,5 @@
-// The main web view of a window and the observer of the layout transactions (host_api_webview.h, host_api_window.h,
-// host_api_layout.h). The window handle is the GtkWindow of the framework, and each function runs its body on the thread that
+// The main web view of a window, the dialogs of its pages and the observer of the layout transactions (host_api_webview.h,
+// host_api_window.h, host_api_layout.h). The window handle is the GtkWindow of the framework, and each function runs its body on the thread that
 // runs the default GLib main context through hostRunOnMain (main_thread_linux.h).
 #include "host_api_layout.h"
 #include "host_api_webview.h"
@@ -7,6 +7,7 @@
 #include "host_callbacks.h"
 #include "main_thread_linux.h"
 #include "surface_layout_linux.h"
+#include "webview_dialogs.h"
 #include "webview_geometry.h"
 #include "webview_input.h"
 #include "window_controls.h"
@@ -61,6 +62,8 @@ static void setMainWebviewOnMain(void *context) {
         call->failure = strdup(drawn);
         return;
     }
+    // The file choosers and the downloads of the main web view go through the dialogs of its window.
+    sp_webview_route_dialogs(main);
     // The main web view takes the input registration when it is set, so a press or a release into the main page answers after
     // the document received it (docs/spec/exposure.md#methods).
     char *refused = webviewInputRegister(main);
@@ -147,4 +150,72 @@ void nativeWindowStartPage(uintptr_t window, uint64_t ticket, double height, uin
     startPageReady ready = {callback, call.failure};
     hostRunOnWorker(startPageReadyOnWorker, &ready);
     free(call.failure);
+}
+
+// The dialogs of the pages of a window (webview_dialogs.h): the hold gives each request to the context of the hold, and an answer
+// gives its end to the context of the answer, each through native_dialog_requested and native_dialog_answered on the worker.
+typedef struct {
+    uintptr_t callback;
+    uint64_t request;
+    const char *text;
+} dialogDelivery;
+
+static void dialogRequestedOnWorker(void *context) {
+    dialogDelivery *delivery = context;
+    sp_host_callback_native_dialog_requested(delivery->callback, delivery->request, (char *)delivery->text);
+}
+
+static void dialogRequested(void *context, uint64_t request, const char *json) {
+    dialogDelivery delivery = {(uintptr_t)context, request, json};
+    hostRunOnWorker(dialogRequestedOnWorker, &delivery);
+}
+
+static void dialogAnsweredOnWorker(void *context) {
+    dialogDelivery *delivery = context;
+    sp_host_callback_native_dialog_answered(delivery->callback, (char *)delivery->text);
+}
+
+static void dialogAnswered(void *context, const char *error) {
+    dialogDelivery delivery = {(uintptr_t)context, 0, error};
+    hostRunOnWorker(dialogAnsweredOnWorker, &delivery);
+}
+
+typedef struct {
+    uintptr_t window;
+    uintptr_t callback;
+    void *hold;
+} dialogHoldCall;
+
+static void holdDialogsOnMain(void *context) {
+    dialogHoldCall *call = context;
+    GtkWindow *window = GTK_IS_WINDOW((void *)call->window) ? GTK_WINDOW((void *)call->window) : NULL;
+    call->hold = sp_window_hold_dialogs(window, dialogRequested, (void *)call->callback);
+}
+
+void *nativeWindowHoldDialogs(uintptr_t window, uintptr_t callback) {
+    dialogHoldCall call = {window, callback, NULL};
+    hostRunOnMain(holdDialogsOnMain, &call);
+    return call.hold;
+}
+
+static void releaseDialogsOnMain(void *hold) { sp_window_release_dialogs(hold); }
+void main_sp_window_release_dialogs(void *hold) { hostRunOnMain(releaseDialogsOnMain, hold); }
+
+typedef struct {
+    unsigned long long request;
+    char **paths;
+    size_t count;
+    bool cancel;
+    uintptr_t callback;
+} dialogAnswerCall;
+
+static void dialogAnswerOnMain(void *context) {
+    dialogAnswerCall *call = context;
+    sp_dialog_answer(call->request, (const char *const *)call->paths, call->count, call->cancel, dialogAnswered,
+        (void *)call->callback);
+}
+
+void nativeDialogAnswer(unsigned long long request, char **paths, size_t count, bool cancel, uintptr_t callback) {
+    dialogAnswerCall call = {request, paths, count, cancel, callback};
+    hostRunOnMain(dialogAnswerOnMain, &call);
 }

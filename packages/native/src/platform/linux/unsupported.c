@@ -79,10 +79,3 @@ void *nativeWebviewCreate(uintptr_t window, unsigned long long identifier, const
 void nativeWebviewEval(void *view, const char *script) { unsupported("nativeWebviewEval"); }
 void nativeWebviewHidden(void *view, bool hidden) { unsupported("nativeWebviewHidden"); }
 bool nativeWebviewNavigate(void *view, const char *url) { unsupported("nativeWebviewNavigate"); }
-
-// host_api_window.h
-void main_sp_window_release_dialogs(void *hold) { unsupported("main_sp_window_release_dialogs"); }
-void nativeDialogAnswer(unsigned long long request, char **paths, size_t count, bool cancel, uintptr_t callback) {
-    unsupported("nativeDialogAnswer");
-}
-void *nativeWindowHoldDialogs(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowHoldDialogs"); }

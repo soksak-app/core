@@ -23,16 +23,6 @@ func unreachable(name string) {
 	panic(unsupported(name))
 }
 
-func (implementation) HoldDialogs(platform.Window, func(uint64, string)) (unsafe.Pointer, error) {
-	return nil, unsupported("dialog hold")
-}
-
-func (implementation) ReleaseDialogs(unsafe.Pointer) {}
-
-func (implementation) AnswerDialog(_ uint64, _ []string, _ bool, answered func(string)) {
-	answered(unsupported("dialog answer").Error())
-}
-
 func (implementation) CollectGarbage(unsafe.Pointer) error {
 	return unsupported("JavaScript garbage collection")
 }

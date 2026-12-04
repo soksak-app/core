@@ -80,6 +80,14 @@ fn window_tests() -> Vec<MainTest> {
             "a_full_screen_request_is_answered_through_its_callback",
             || on_display(window_test::a_full_screen_request_is_answered_through_its_callback),
         ),
+        (
+            "the_dialogs_of_a_window_are_held_and_answered_through_the_library",
+            || {
+                on_display(
+                    window_test::the_dialogs_of_a_window_are_held_and_answered_through_the_library,
+                )
+            },
+        ),
     ]
 }
 

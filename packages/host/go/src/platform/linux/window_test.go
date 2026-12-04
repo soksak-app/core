@@ -87,6 +87,90 @@ func TestAFullScreenRequestThatTheLibraryDoesNotAcceptReturnsAnError(t *testing.
 	}
 }
 
+// A hold gives each request of the library to its function through native_dialog_requested, an answer gives the paths to the
+// library and its end to its function through native_dialog_answered, and the release ends the hold in the library; a hold that
+// the library refuses returns an error.
+func TestTheDialogsOfAWindowAreHeldAndAnsweredThroughTheCallbacksOfTheirHandles(t *testing.T) {
+	savedHold, savedRelease, savedAnswer := nativeWindowHoldDialogs, mainSpWindowReleaseDialogs, nativeDialogAnswer
+	savedCopy, savedFree := strdup, free
+	t.Cleanup(func() {
+		nativeWindowHoldDialogs, mainSpWindowReleaseDialogs, nativeDialogAnswer = savedHold, savedRelease, savedAnswer
+		strdup, free = savedCopy, savedFree
+	})
+	strdup = text
+	freed := 0
+	free = func(unsafe.Pointer) { freed++ }
+	holdAddress := unsafe.Pointer(&freed)
+	var holdContext uintptr
+	nativeWindowHoldDialogs = func(window, callback uintptr) unsafe.Pointer {
+		if window != 0x10 {
+			return nil
+		}
+		holdContext = callback
+		return holdAddress
+	}
+	var released []unsafe.Pointer
+	mainSpWindowReleaseDialogs = func(hold unsafe.Pointer) { released = append(released, hold) }
+	type answerCall struct {
+		request uint64
+		paths   []string
+		cancel  bool
+		handle  uintptr
+	}
+	var answerCalls []answerCall
+	nativeDialogAnswer = func(request uint64, paths **byte, count uint64, cancel bool, callback uintptr) {
+		var list []string
+		if count > 0 {
+			for _, path := range unsafe.Slice(paths, count) {
+				list = append(list, goString(path))
+			}
+		}
+		answerCalls = append(answerCalls, answerCall{request, list, cancel, callback})
+	}
+
+	type request struct {
+		number uint64
+		json   string
+	}
+	var requests []request
+	hold, err := (implementation{}).HoldDialogs(0x10, func(number uint64, json string) {
+		requests = append(requests, request{number, json})
+	})
+	if err != nil || hold != holdAddress {
+		t.Fatalf("the hold returned %p and %v, want the hold of the library", hold, err)
+	}
+	if _, err := (implementation{}).HoldDialogs(0x20, func(uint64, string) {}); err == nil ||
+		err.Error() != "the dialogs of the window are held already" {
+		t.Fatalf("a hold that the library refuses returned %v", err)
+	}
+	arrival(t, "native_dialog_requested").(func(uintptr, uint64, *byte))(holdContext, 3, text(`{"kind":"open"}`))
+	if len(requests) != 1 || requests[0] != (request{3, `{"kind":"open"}`}) {
+		t.Fatalf("the hold received %v, want the request 3", requests)
+	}
+
+	var ends []string
+	(implementation{}).AnswerDialog(3, []string{"/a", "/b"}, false, func(failure string) { ends = append(ends, failure) })
+	(implementation{}).AnswerDialog(4, nil, true, func(failure string) { ends = append(ends, failure) })
+	if len(answerCalls) != 2 || answerCalls[0].request != 3 || strings.Join(answerCalls[0].paths, ",") != "/a,/b" ||
+		answerCalls[0].cancel || answerCalls[1].request != 4 || len(answerCalls[1].paths) != 0 || !answerCalls[1].cancel {
+		t.Fatalf("the library received the answers %+v", answerCalls)
+	}
+	if freed != 2 {
+		t.Fatalf("the answers freed %d texts, want the 2 paths", freed)
+	}
+	answered := arrival(t, "native_dialog_answered").(func(uintptr, *byte))
+	answered(answerCalls[1].handle, nil)
+	answered(answerCalls[0].handle, text("no request 3 waits"))
+	if len(ends) != 2 || ends[0] != "" || ends[1] != "no request 3 waits" {
+		t.Fatalf("the answers ended with %q, want the end of the cancel and then the failure", ends)
+	}
+
+	(implementation{}).ReleaseDialogs(hold)
+	if len(released) != 1 || released[0] != holdAddress {
+		t.Fatalf("the library released %v, want the hold", released)
+	}
+}
+
 func TestTheRefreshRateIsTheRateOfTheLibraryAndNilWithoutOne(t *testing.T) {
 	saved := mainSpWindowRefreshRate
 	t.Cleanup(func() { mainSpWindowRefreshRate = saved })

@@ -211,6 +211,121 @@ pub fn a_full_screen_request_is_answered_through_its_callback() -> Result<(), St
     }
 }
 
+#[link(name = "webkit2gtk-4.1")]
+unsafe extern "C" {
+    fn webkit_web_context_new() -> *mut std::ffi::c_void;
+    fn webkit_web_view_new_with_context(context: *mut std::ffi::c_void) -> *mut std::ffi::c_void;
+    fn webkit_web_view_download_uri(
+        view: *mut std::ffi::c_void,
+        uri: *const std::ffi::c_char,
+    ) -> *mut std::ffi::c_void;
+}
+
+#[link(name = "gtk-3")]
+unsafe extern "C" {
+    fn gtk_bin_get_child(bin: *mut std::ffi::c_void) -> *mut std::ffi::c_void;
+    fn gtk_container_add(container: *mut std::ffi::c_void, widget: *mut std::ffi::c_void);
+    fn gtk_widget_show(widget: *mut std::ffi::c_void);
+}
+
+#[link(name = "gobject-2.0")]
+unsafe extern "C" {
+    fn g_object_unref(object: *mut std::ffi::c_void);
+}
+
+// The dialogs of a window whose main web view is registered are held through the library: a download of the web view is a request
+// with its name and its address, its answer ends when the file was written at the answered path, an answer of a request that waits
+// no more fails with the reason of the library, and a second hold of the window is refused until the first ends.
+pub fn the_dialogs_of_a_window_are_held_and_answered_through_the_library() -> Result<(), String> {
+    use super::gtk_window::wait_until;
+    use std::sync::mpsc;
+
+    let platform = soksak_host::platform::current()?;
+    let folder = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
+    let source = folder.path().join("source.txt");
+    std::fs::write(&source, "downloaded").map_err(|error| format!("source file: {error}"))?;
+    let target = folder.path().join("target.txt");
+    let uri = format!("file://{}", source.display());
+    // SAFETY: GTK runs on this thread; the test holds the context until the window destroyed the web view.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web view, and the window destroys the web view with
+    // itself.
+    let view = unsafe {
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(
+            gtk_bin_get_child(window.window as *mut std::ffi::c_void),
+            view,
+        );
+        gtk_widget_show(view);
+        view
+    };
+    let held = (|| -> Result<(), String> {
+        platform.set_main_webview(window.window, view as usize)?;
+        let (sender, requests) = mpsc::channel();
+        let hold = platform.hold_dialogs(
+            window.window,
+            Box::new(move |number, json| sender.send((number, json)).expect("the test waits")),
+        )?;
+        match platform.hold_dialogs(window.window, Box::new(|_, _| {})) {
+            Err(error) if error == "the dialogs of the window are held already" => {}
+            other => return Err(format!("a second hold of the window answered {other:?}")),
+        }
+        let text = std::ffi::CString::new(uri.clone()).map_err(|error| error.to_string())?;
+        // SAFETY: the web view is alive, and the download is a new reference that the test releases.
+        let download = unsafe { webkit_web_view_download_uri(view, text.as_ptr()) };
+        let (number, json) = wait_until(|| requests.try_recv().ok());
+        let request: serde_json::Value =
+            serde_json::from_str(&json).map_err(|error| format!("request {json}: {error}"))?;
+        if request["kind"] != "download"
+            || request["suggestedName"] != "source.txt"
+            || request["url"] != uri.as_str()
+        {
+            return Err(format!("the held download was the request {json}"));
+        }
+        let (sender, ends) = mpsc::channel();
+        let applied = sender.clone();
+        platform.answer_dialog(
+            number,
+            vec![target.display().to_string()],
+            false,
+            Box::new(move |result| applied.send(result).expect("the test waits")),
+        );
+        let end = wait_until(|| ends.try_recv().ok());
+        // SAFETY: the download is the reference of webkit_web_view_download_uri.
+        unsafe { g_object_unref(download) };
+        end?;
+        let written =
+            std::fs::read_to_string(&target).map_err(|error| format!("target: {error}"))?;
+        if written != "downloaded" {
+            return Err(format!("the answered download wrote {written:?}"));
+        }
+        platform.answer_dialog(
+            number,
+            vec![target.display().to_string()],
+            false,
+            Box::new(move |result| sender.send(result).expect("the test waits")),
+        );
+        match wait_until(|| ends.try_recv().ok()) {
+            Err(error) if error == format!("no request {number} waits") => {}
+            other => {
+                return Err(format!(
+                    "an answer of a request that waits no more gave {other:?}"
+                ));
+            }
+        }
+        platform.release_dialogs(hold);
+        let again = platform.hold_dialogs(window.window, Box::new(|_, _| {}))?;
+        platform.release_dialogs(again);
+        Ok(())
+    })();
+    drop(window);
+    // SAFETY: context holds the reference of the test, and no web view of the context is left after the destroy.
+    unsafe { g_object_unref(context) };
+    super::webview_test::wait_for_child_processes()?;
+    held
+}
+
 // A monitor for which no colour manager declares a profile gives a window no colour space.
 #[cfg(feature = "diagnostics")]
 pub fn a_window_on_a_monitor_without_a_profile_has_no_colour_space() -> Result<(), String> {

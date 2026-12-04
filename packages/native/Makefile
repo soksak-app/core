@@ -772,6 +772,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   display_session_secret_test \
   link_test \
   webview_geometry_test \
+  webview_dialogs_test \
   surface_keyboard_test \
   host_api_shapes_test \
   document_region_test \

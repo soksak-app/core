@@ -13,24 +13,6 @@ fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on linux"))
 }
 
-pub fn hold_dialogs(
-    _window: Handle,
-    _requested: Box<dyn Fn(u64, String)>,
-) -> Result<Handle, String> {
-    missing("dialog hold")
-}
-
-pub fn release_dialogs(_hold: Handle) {}
-
-pub fn answer_dialog(
-    _request: u64,
-    _paths: Vec<String>,
-    _cancel: bool,
-    answered: Box<dyn FnOnce(Result<(), String>) + Send>,
-) {
-    answered(missing("dialog answer"))
-}
-
 pub fn place_webview(
     _view: &PlatformWebview,
     _x: f64,

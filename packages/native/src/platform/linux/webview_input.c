@@ -1,5 +1,6 @@
 // The input registration of a WebKitGTK web view (webview_input.h).
 #include "webview_input.h"
+#include "webview_dialogs.h"
 
 #include <string.h>
 
@@ -175,6 +176,8 @@ char *webviewInputRegister(WebKitWebView *view) {
     // The web process runs the script before any later message of the view, so a press sent after this call finds it.
     webkit_web_view_evaluate_javascript(view, receiptScript, -1, SP_WEBVIEW_INPUT_WORLD, NULL, NULL, NULL, NULL);
     sp_window_object_change(SP_WINDOW_OBJECT_INPUT_REGISTRATION, 1);
+    // The file choosers and the downloads of every registered web view go through the dialogs of its window.
+    sp_webview_route_dialogs(view);
     return NULL;
 }
 

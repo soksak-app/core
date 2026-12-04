@@ -57,8 +57,6 @@ mod unbound {
         image_released(usize, u64, u64, c_int);
         native_settled_present(usize, *mut c_void);
         native_settled_present_ended(usize);
-        native_dialog_requested(usize, c_ulonglong, *mut c_char);
-        native_dialog_answered(usize, *mut c_char);
         view_message(usize, *mut c_char);
         view_ended(usize);
         view_responsiveness(usize, bool);
@@ -97,8 +95,8 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     native_responder_changed: fn(usize) = super::observation::changed;
     native_cursor_changed: fn(usize) = super::observation::changed;
     native_sheet_changed: fn(usize) = super::observation::changed;
-    native_dialog_requested: fn(usize, c_ulonglong, *mut c_char) = unbound::native_dialog_requested;
-    native_dialog_answered: fn(usize, *mut c_char) = unbound::native_dialog_answered;
+    native_dialog_requested: fn(usize, c_ulonglong, *mut c_char) = super::window::dialog_requested;
+    native_dialog_answered: fn(usize, *mut c_char) = super::window::dialog_answered;
     native_fullscreen_done: fn(usize, c_int, *mut c_char) = super::window::fullscreen_done;
     surface_pressed: fn(usize, *mut c_void) = super::input::surface_pressed;
     surface_point: fn(usize, c_int, f64, f64) = super::input::surface_point;

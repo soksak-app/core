@@ -2,12 +2,13 @@
 
 package linux
 
-// Window settings and window facts through the window functions of the native library (host_api_window.h, host_api_webview.h,
-// window_facts.h). A window is the address of its `GtkWindow`, which the framework adapter gives as the native window.
+// Window settings, window facts and the dialogs of the pages of a window through the window functions of the native library
+// (host_api_window.h, host_api_webview.h, window_facts.h). A window is the address of its `GtkWindow`, which the framework adapter gives as the native window.
 
 import (
 	"errors"
 	"fmt"
+	"sync"
 	"unsafe"
 
 	handles "github.com/soksak-app/core/packages/host/go/src/callback"
@@ -44,6 +45,9 @@ var (
 	mainSpWindowRaise           func(window uintptr) bool
 	mainSpWindowLower           func(window uintptr) bool
 	mainSpScreens               func() *byte
+	nativeWindowHoldDialogs     func(window, callback uintptr) unsafe.Pointer
+	mainSpWindowReleaseDialogs  func(hold unsafe.Pointer)
+	nativeDialogAnswer          func(request uint64, paths **byte, count uint64, cancel bool, callback uintptr)
 )
 
 func init() {
@@ -71,6 +75,79 @@ func init() {
 	bind("main_sp_window_raise", &mainSpWindowRaise)
 	bind("main_sp_window_lower", &mainSpWindowLower)
 	bind("main_sp_screens", &mainSpScreens)
+	bind("nativeWindowHoldDialogs", &nativeWindowHoldDialogs)
+	bind("main_sp_window_release_dialogs", &mainSpWindowReleaseDialogs)
+	bind("nativeDialogAnswer", &nativeDialogAnswer)
+}
+
+// dialogHolds holds the handle of the request function of each hold of the dialogs that has not ended. The library delivers no
+// release of the context, so the host deletes the handle after the end of the hold, which delivers no request after it returned.
+var dialogHolds = struct {
+	sync.Mutex
+	handles map[unsafe.Pointer]handles.Handle
+}{handles: map[unsafe.Pointer]handles.Handle{}}
+
+func (implementation) HoldDialogs(window platform.Window, requested func(request uint64, json string)) (unsafe.Pointer, error) {
+	handle := handles.NewHandle(requested)
+	hold := nativeWindowHoldDialogs(uintptr(window), uintptr(handle))
+	if hold == nil {
+		handle.Delete()
+		return nil, errors.New("the dialogs of the window are held already")
+	}
+	dialogHolds.Lock()
+	dialogHolds.handles[hold] = handle
+	dialogHolds.Unlock()
+	return hold, nil
+}
+
+func (implementation) ReleaseDialogs(hold unsafe.Pointer) {
+	mainSpWindowReleaseDialogs(hold)
+	dialogHolds.Lock()
+	handle, found := dialogHolds.handles[hold]
+	delete(dialogHolds.handles, hold)
+	dialogHolds.Unlock()
+	if found {
+		handle.Delete()
+	}
+}
+
+// dialogRequested is the callback native_dialog_requested: it gives the number and the JSON of a request to the function of its
+// hold.
+func dialogRequested(context uintptr, request uint64, json *byte) {
+	handles.Handle(context).Value().(func(uint64, string))(request, goString(json))
+}
+
+// AnswerDialog gives the paths to the library as texts of the C heap, which the library reads during the call; the list holds
+// only those addresses.
+func (implementation) AnswerDialog(request uint64, paths []string, cancel bool, answered func(failure string)) {
+	handle := handles.NewHandle(answered)
+	texts := make([]*byte, len(paths))
+	for index, path := range paths {
+		texts[index] = strdup(path)
+	}
+	defer func() {
+		for _, text := range texts {
+			free(unsafe.Pointer(text))
+		}
+	}()
+	var list **byte
+	if len(texts) > 0 {
+		list = &texts[0]
+	}
+	nativeDialogAnswer(request, list, uint64(len(texts)), cancel, uintptr(handle))
+}
+
+// dialogAnswered is the callback native_dialog_answered: it gives the end of an answer to its function, "" when the answer was
+// applied.
+func dialogAnswered(context uintptr, failure *byte) {
+	handle := handles.Handle(context)
+	answered := handle.Value().(func(string))
+	handle.Delete()
+	text := ""
+	if failure != nil {
+		text = goString(failure)
+	}
+	answered(text)
 }
 
 func (implementation) PrepareWindow(window platform.Window) error {

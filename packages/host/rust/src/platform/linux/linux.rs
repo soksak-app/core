@@ -211,10 +211,10 @@ impl Platform for Linux {
         window: Handle,
         requested: Box<dyn Fn(u64, String)>,
     ) -> Result<Handle, String> {
-        unsupported::hold_dialogs(window, requested)
+        window::hold_dialogs(window, requested)
     }
     fn release_dialogs(&self, hold: Handle) {
-        unsupported::release_dialogs(hold)
+        window::release_dialogs(hold)
     }
     fn answer_dialog(
         &self,
@@ -223,7 +223,7 @@ impl Platform for Linux {
         cancel: bool,
         answered: Box<dyn FnOnce(Result<(), String>) + Send>,
     ) {
-        unsupported::answer_dialog(request, paths, cancel, answered)
+        window::answer_dialog(request, paths, cancel, answered)
     }
 
     fn fullscreen(

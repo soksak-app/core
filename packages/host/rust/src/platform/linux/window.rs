@@ -1,8 +1,10 @@
-//! Window settings, window facts and window numbers through the window functions of the native library (host_api_window.h,
-//! host_api_webview.h, host_api_capture.h, window_facts.h). A window is the address of its `GtkWindow`, which the framework
-//! adapter gives as the native window.
+//! Window settings, window facts, window numbers and the dialogs of the pages of a window through the window functions of the
+//! native library (host_api_window.h, host_api_webview.h, host_api_capture.h, window_facts.h). A window is the address of its
+//! `GtkWindow`, which the framework adapter gives as the native window.
 
-use std::ffi::{CStr, c_char, c_int, c_long, c_void};
+use std::collections::HashMap;
+use std::ffi::{CStr, CString, c_char, c_int, c_long, c_ulonglong, c_void};
+use std::sync::{Mutex, PoisonError};
 
 use crate::framework::Window;
 use serde_json::Value;
@@ -40,6 +42,15 @@ unsafe extern "C" {
         context: *mut c_void,
     ) -> bool;
     fn nativeWindowFullscreen(window: usize, on: bool, callback: usize) -> bool;
+    fn nativeWindowHoldDialogs(window: usize, callback: usize) -> *mut c_void;
+    fn main_sp_window_release_dialogs(hold: *mut c_void);
+    fn nativeDialogAnswer(
+        request: c_ulonglong,
+        paths: *mut *mut c_char,
+        count: usize,
+        cancel: bool,
+        callback: usize,
+    );
     fn main_sp_window_refresh_rate(window: usize) -> c_long;
     #[cfg(feature = "diagnostics")]
     fn main_sp_window_color_space_facts(window: usize) -> *mut c_char;
@@ -460,4 +471,106 @@ pub fn lower(window: Handle) -> Result<(), String> {
 pub fn screens() -> Result<Value, String> {
     // SAFETY: the function takes no arguments.
     logged_facts(unsafe { main_sp_screens() }, "display list")
+}
+
+/// The function of a hold of the dialogs, which each request of the hold calls with its number and its JSON.
+struct DialogRequested(Box<dyn Fn(u64, String)>);
+
+/// The function that receives the end of an answer of a dialog.
+type DialogAnswered = Box<dyn FnOnce(Result<(), String>) + Send>;
+
+/// The context of each hold of the dialogs that has not ended, by the hold. The library delivers no release of a context, so the
+/// host frees it after the end of the hold, which delivers no request after it returned.
+static DIALOG_HOLDS: Mutex<Option<HashMap<Handle, usize>>> = Mutex::new(None);
+
+/// Holds the dialogs of the pages of the window (webview_dialogs.h): each request goes to requested with its number and its JSON,
+/// on the main thread, and release_dialogs ends the hold. It fails when the window holds its dialogs already.
+pub fn hold_dialogs(window: Handle, requested: Box<dyn Fn(u64, String)>) -> Result<Handle, String> {
+    let context = Box::into_raw(Box::new(DialogRequested(requested))) as usize;
+    // SAFETY: window is the address of a GtkWindow, and the library keeps the context until the hold ends.
+    let hold = unsafe { nativeWindowHoldDialogs(window, context) };
+    if hold.is_null() {
+        // SAFETY: the library refused the hold, so it holds no reference to the context.
+        drop(unsafe { Box::from_raw(context as *mut DialogRequested) });
+        return Err("the dialogs of the window are held already".into());
+    }
+    DIALOG_HOLDS
+        .lock()
+        // default: a lock that a panicking thread poisoned still holds the contexts, each of which is added or removed whole; the
+        // panic hook records the panic.
+        .unwrap_or_else(PoisonError::into_inner)
+        .get_or_insert_with(HashMap::new)
+        .insert(hold as Handle, context);
+    Ok(hold as Handle)
+}
+
+/// Ends the hold of hold_dialogs: each of its requests that waits is answered as cancelled. The function of the hold is freed after
+/// the end.
+pub fn release_dialogs(hold: Handle) {
+    // SAFETY: hold is a hold of hold_dialogs that has not ended.
+    unsafe { main_sp_window_release_dialogs(hold as *mut c_void) };
+    let context = DIALOG_HOLDS
+        .lock()
+        // default: a lock that a panicking thread poisoned still holds the contexts, each of which is added or removed whole; the
+        // panic hook records the panic.
+        .unwrap_or_else(PoisonError::into_inner)
+        .get_or_insert_with(HashMap::new)
+        .remove(&hold);
+    if let Some(context) = context {
+        // SAFETY: the hold ended, so the library delivers no request with the context any more.
+        drop(unsafe { Box::from_raw(context as *mut DialogRequested) });
+    }
+}
+
+/// The callback native_dialog_requested: gives a request to the function of its hold.
+pub extern "C" fn dialog_requested(context: usize, request: c_ulonglong, json: *mut c_char) {
+    // SAFETY: the context is the function of a hold that has not ended.
+    let requested = unsafe { &*(context as *const DialogRequested) };
+    // SAFETY: the library passes a NUL-terminated text that it holds during the call.
+    let json = unsafe { CStr::from_ptr(json) }
+        .to_string_lossy()
+        .into_owned();
+    (requested.0)(request, json)
+}
+
+/// Answers the request with paths, or cancels it; answered receives once whether the answer was applied, for a download when the
+/// file was written.
+pub fn answer_dialog(request: u64, paths: Vec<String>, cancel: bool, answered: DialogAnswered) {
+    let texts: Vec<CString> = match paths
+        .iter()
+        .map(|path| CString::new(path.as_str()))
+        .collect::<Result<_, _>>()
+    {
+        Ok(texts) => texts,
+        Err(error) => return answered(Err(format!("a path holds a NUL byte: {error}"))),
+    };
+    let mut pointers: Vec<*mut c_char> = texts
+        .iter()
+        .map(|text| text.as_ptr() as *mut c_char)
+        .collect();
+    let context = Box::into_raw(Box::new(answered)) as usize;
+    // SAFETY: the library reads the paths during the call and answers the context once through native_dialog_answered.
+    unsafe {
+        nativeDialogAnswer(
+            request,
+            pointers.as_mut_ptr(),
+            pointers.len(),
+            cancel,
+            context,
+        )
+    }
+}
+
+/// The callback native_dialog_answered: gives the end of an answer to its function, an error for a reason of the library.
+pub extern "C" fn dialog_answered(context: usize, error: *mut c_char) {
+    // SAFETY: the context is the function that answer_dialog passed with Box::into_raw, and the library answers each answer once.
+    let answered = unsafe { Box::from_raw(context as *mut DialogAnswered) };
+    answered(if error.is_null() {
+        Ok(())
+    } else {
+        // SAFETY: the library passes a NUL-terminated text that it holds during the call.
+        Err(unsafe { CStr::from_ptr(error) }
+            .to_string_lossy()
+            .into_owned())
+    })
 }
