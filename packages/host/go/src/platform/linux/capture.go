@@ -6,12 +6,14 @@ package linux
 // the windows that are transient for it, which the X server holds without moving the window to the front; the library answers
 // it through the diagnostic callback capture_answered. The list of the delivered notifications answers through the diagnostic
 // callback delivered_notifications. The layout trace and the settle state read the layout transactions of the library
-// (surface_layout_linux.h). The window recording is not implemented on Linux.
+// (surface_layout_linux.h). The open, the start and the stop of a recording and the wait for a new window run on a thread of the
+// library and answer through capture_answered as a still does; the library sets the hold of a new window on the main thread.
 
 import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"sync"
 	"unsafe"
 
@@ -22,6 +24,17 @@ import (
 var (
 	windowNumbers                func(window uintptr, out *int64, max int32) int32
 	scheduleCaptureStill         func(windowNumber int64, path *byte, context uintptr)
+	scheduleCaptureOpen          func(windowNumber int64, display bool, context uintptr)
+	scheduleCaptureStart         func(directory *byte, gap, seconds float64, frames int32, token uint64, context uintptr)
+	scheduleCaptureStop          func(after float64, token uint64, context uintptr)
+	holdCaptureNewWindow         func(error **byte) bool
+	scheduleCaptureWaitNewWindow func(token uint64, context uintptr)
+	releaseCaptureNewWindow      func()
+	endCaptureWait               func(token uint64, reason *byte)
+	captureMissed                func() int32
+	captureLate                  func() int32
+	captureLongestGap            func() float64
+	captureClock                 func() float64
 	listDeliveredNotifications   func()
 	surfaceLayoutTraceStart      func()
 	surfaceLayoutTraceStop       func(out *float64, capacity uintptr) uintptr
@@ -33,6 +46,17 @@ var (
 func init() {
 	bind("windowNumbers", &windowNumbers)
 	bind("scheduleCaptureStill", &scheduleCaptureStill)
+	bind("scheduleCaptureOpen", &scheduleCaptureOpen)
+	bind("scheduleCaptureStart", &scheduleCaptureStart)
+	bind("scheduleCaptureStop", &scheduleCaptureStop)
+	bind("main_sp_capture_hold_new_window", &holdCaptureNewWindow)
+	bind("scheduleCaptureWaitNewWindow", &scheduleCaptureWaitNewWindow)
+	bind("releaseCaptureNewWindow", &releaseCaptureNewWindow)
+	bind("endCaptureWait", &endCaptureWait)
+	bind("sp_capture_missed", &captureMissed)
+	bind("sp_capture_late", &captureLate)
+	bind("sp_capture_longest_gap", &captureLongestGap)
+	bind("sp_capture_clock", &captureClock)
 	bind("listDeliveredNotifications", &listDeliveredNotifications)
 	bind("main_surfaceLayoutTraceStart", &surfaceLayoutTraceStart)
 	bind("main_surfaceLayoutTraceStop", &surfaceLayoutTraceStop)
@@ -77,27 +101,57 @@ func (implementation) WindowNumbers(window platform.Window) ([]int, error) {
 	}
 }
 
-// stillAnswer is the answer of the library to a still: 1 for a written still, or a failure text.
-type stillAnswer struct {
+// captureAnswer is the answer of the library to a capture call: 1 or 0 with the error of a still, an open or a start, the number
+// of written frames with the error of the recording after a stop, or the number of the held window, or -1 with the end of its
+// wait. failed reports that the library answered an error text.
+type captureAnswer struct {
 	result  int64
 	failure string
+	failed  bool
 }
 
-// captureAnswered is the diagnostic callback capture_answered: it hands the answer of a still to the caller that waits for it.
+// captureAnswered is the diagnostic callback capture_answered: it hands the answer of a capture call to the caller that waits for
+// it. The library frees failure after the callback returns, so the text is copied.
 func captureAnswered(context uintptr, result int64, failure *byte) {
 	handle := handles.Handle(context)
-	answer := handle.Value().(chan stillAnswer)
+	answer := handle.Value().(chan captureAnswer)
 	handle.Delete()
-	answer <- stillAnswer{result: result, failure: goString(failure)}
+	answer <- captureAnswer{result: result, failure: goString(failure), failed: failure != nil}
+}
+
+// awaitCapture runs one capture call of the library through schedule, which receives the context of the call, and returns its
+// answer. The library runs the call on a thread of its own, and the call waits for steps on the main thread, so a call on the main
+// thread returns an error instead of waiting for itself.
+func awaitCapture(operation string, schedule func(context uintptr)) (captureAnswer, error) {
+	if isMainThread() {
+		return captureAnswer{}, fmt.Errorf("%s: the call waits for steps on the main thread, so it runs off the main thread", operation)
+	}
+	// The callback does not wait for the caller, so the channel holds the one answer.
+	answer := make(chan captureAnswer, 1)
+	schedule(uintptr(handles.NewHandle(answer)))
+	return <-answer, nil
+}
+
+// answerResult is the result of a still, an open or a start: nil for 1 without an error, the error of the library otherwise.
+func answerResult(operation string, answer captureAnswer) error {
+	switch {
+	case answer.failed:
+		return fmt.Errorf("%s: %s", operation, answer.failure)
+	case answer.result == 1:
+		return nil
+	default:
+		return fmt.Errorf("%s: native failure has no reason (result %d)", operation, answer.result)
+	}
 }
 
 // CaptureStill takes one picture of the window with the X window number windowNumber and its transient windows and writes it to
 // path as PNG. A still is taken off the main thread, because it waits for steps on the main thread.
 func (implementation) CaptureStill(windowNumber int, path string) error {
+	const operation = "still capture failed"
 	if isMainThread() {
 		return errors.New("still capture failed: a still is taken off the main thread, because it waits for steps on the main thread")
 	}
-	if err := withoutNul("still capture failed: the path", path); err != nil {
+	if err := withoutNul(operation+": the path", path); err != nil {
 		return err
 	}
 	target := strdup(path)
@@ -105,40 +159,120 @@ func (implementation) CaptureStill(windowNumber int, path string) error {
 		return errors.New("still capture failed: no memory for the copy of the path")
 	}
 	defer free(unsafe.Pointer(target))
-	// The callback runs on the main thread and does not wait for the caller, so the channel holds the one answer.
-	answer := make(chan stillAnswer, 1)
-	scheduleCaptureStill(int64(windowNumber), target, uintptr(handles.NewHandle(answer)))
-	got := <-answer
+	answer, err := awaitCapture(operation, func(context uintptr) { scheduleCaptureStill(int64(windowNumber), target, context) })
+	if err != nil {
+		return err
+	}
+	return answerResult(operation, answer)
+}
+
+// CaptureOpen prepares the window with the X window number windowNumber as the recording target. With display, it records the
+// windows of this application on the monitor that holds the window.
+func (implementation) CaptureOpen(windowNumber int, display bool) error {
+	const operation = "capture open failed"
+	answer, err := awaitCapture(operation, func(context uintptr) { scheduleCaptureOpen(int64(windowNumber), display, context) })
+	if err != nil {
+		return err
+	}
+	return answerResult(operation, answer)
+}
+
+// CaptureStart starts the recording of the prepared window in directory and returns once still 0 is written. A directory that
+// holds a NUL character and a frame count outside a C int are refused.
+func (implementation) CaptureStart(directory string, gap, seconds float64, frames int, token uint64) error {
+	const operation = "capture start failed"
+	if err := withoutNul(operation+": the directory", directory); err != nil {
+		return err
+	}
+	if frames < math.MinInt32 || frames > math.MaxInt32 {
+		return fmt.Errorf("%s: the frame count %d is outside the range of a C int", operation, frames)
+	}
+	folder := strdup(directory)
+	if folder == nil {
+		return fmt.Errorf("%s: no memory for the copy of the directory", operation)
+	}
+	defer free(unsafe.Pointer(folder))
+	answer, err := awaitCapture(operation, func(context uintptr) {
+		scheduleCaptureStart(folder, gap, seconds, int32(frames), token, context)
+	})
+	if err != nil {
+		return err
+	}
+	return answerResult(operation, answer)
+}
+
+// CaptureStop stops the recording and returns the number of written frames. The error of the recording fails the stop, which has
+// ended the recording all the same.
+func (implementation) CaptureStop(after float64, token uint64) (int, error) {
+	const operation = "capture stop failed"
+	answer, err := awaitCapture(operation, func(context uintptr) { scheduleCaptureStop(after, token, context) })
+	if err != nil {
+		return 0, err
+	}
+	if answer.failed {
+		return 0, fmt.Errorf("%s: %s", operation, answer.failure)
+	}
+	return int(answer.result), nil
+}
+
+// CaptureHoldNewWindow holds the next show of a window that is not mapped, for the recording of a new window from its first
+// still. The library sets the hold on the main thread.
+func (implementation) CaptureHoldNewWindow() error {
+	const operation = "capture hold of a new window failed"
+	var nativeError *byte
+	held := holdCaptureNewWindow(&nativeError)
+	if nativeError != nil {
+		return fmt.Errorf("%s: %s", operation, ownedText(nativeError))
+	}
+	if !held {
+		return fmt.Errorf("%s: native failure has no reason", operation)
+	}
+	return nil
+}
+
+// CaptureWaitNewWindow waits until a show was held and returns the X window number of the held window. The end of the wait of
+// token (CaptureEndWait) ends the hold and fails the wait with `no new window was shown before <reason>`.
+func (implementation) CaptureWaitNewWindow(token uint64) (int, error) {
+	const operation = "capture wait for a new window failed"
+	answer, err := awaitCapture(operation, func(context uintptr) { scheduleCaptureWaitNewWindow(token, context) })
 	switch {
-	case got.failure != "":
-		return fmt.Errorf("still capture failed: %s", got.failure)
-	case got.result == 1:
-		return nil
+	case err != nil:
+		return -1, err
+	case answer.failed:
+		return -1, errors.New(answer.failure)
+	case answer.result > 0:
+		return int(answer.result), nil
 	default:
-		return fmt.Errorf("still capture failed: native failure has no reason (result %d)", got.result)
+		return -1, fmt.Errorf("%s: native failure has no reason (result %d)", operation, answer.result)
 	}
 }
 
-func (implementation) CaptureOpen(int, bool) error { return unsupported("window recording") }
+// CaptureReleaseNewWindow ends the hold of a new window at once, from any thread: a held window goes on screen.
+func (implementation) CaptureReleaseNewWindow() { releaseCaptureNewWindow() }
 
-func (implementation) CaptureStart(string, float64, float64, int, uint64) error {
-	return unsupported("window recording")
+// CaptureEndWait ends the wait of the capture call of token with reason, from any thread; the library copies the reason before the
+// call returns. A reason that holds a NUL character ends the wait without its text, which the library names "its wait ended".
+func (implementation) CaptureEndWait(token uint64, reason string) {
+	if strings.IndexByte(reason, 0) >= 0 {
+		endCaptureWait(token, nil)
+		return
+	}
+	text := append([]byte(reason), 0)
+	endCaptureWait(token, &text[0])
 }
 
-func (implementation) CaptureStop(float64, uint64) (int, error) {
-	return 0, unsupported("window recording")
-}
+// CaptureMissed is the number of planned stills of the recording stopped last without a written frame.
+func (implementation) CaptureMissed() int { return int(captureMissed()) }
 
-// CaptureEndWait has no wait to end: this platform records no window, and a still ends with the answer of the library.
-func (implementation) CaptureEndWait(uint64, string) {}
+// CaptureLate is the number of stills of the recording stopped last requested more than one gap after their planned time.
+func (implementation) CaptureLate() int { return int(captureLate()) }
 
-func (implementation) CaptureMissed() int { return 0 }
+// CaptureLongestGap is the longest interval (ms) between the request times of two consecutive written frames of the recording
+// stopped last.
+func (implementation) CaptureLongestGap() float64 { return captureLongestGap() }
 
-func (implementation) CaptureLate() int { return 0 }
-
-func (implementation) CaptureLongestGap() float64 { return 0 }
-
-func (implementation) CaptureClock() float64 { return 0 }
+// CaptureClock is the current time (ms) on the clock of the request and completion times of the stills, CLOCK_MONOTONIC.
+func (implementation) CaptureClock() float64 { return captureClock() }
 
 func (implementation) LayoutTraceStart() { surfaceLayoutTraceStart() }
 
