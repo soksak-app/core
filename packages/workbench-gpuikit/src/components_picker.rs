@@ -1,0 +1,273 @@
+//! The picker components of the gpuikit workbench ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the
+//! layer of the picker at its anchor or its position, its question, its list, the heading of a group and an item. The layer takes its
+//! place from the `Positioner` of `gpui_base`, which anchors it below its trigger, flips it when no room is below and keeps it in the
+//! window; the open state and the dismissal belong to the picker model of the workbench, which runs `core.picker.close` for a press
+//! outside the layer and for the keys of the shortcut table. Each component takes its measures from the chrome tokens of
+//! `workbench.json` and its colors from the look; the radius setting comes from the caller.
+
+use std::rc::Rc;
+
+use gpui_kit::{
+    Anchor, Bounds, BoxShadow, InteractiveElement, IntoElement, ParentElement, Pixels, Point,
+    SharedString, Size, StatefulInteractiveElement, Styled,
+    base::{Align, Button, POPUP_PRIORITY, Placement, Positioner},
+    deferred, div, point,
+    prelude::FluentBuilder,
+    px, relative, rgba, svg,
+};
+
+use crate::{
+    binder::{Binder, Press},
+    components::{Look, declared, mix, transparent},
+    components_binder::Bound,
+};
+
+/// metric returns the picker chrome token `picker-<name>`, a length in points.
+fn metric(name: &str) -> Pixels {
+    declared().length(&format!("picker-{name}"))
+}
+
+/// rounded returns the radius setting radius by the chrome ratio ratio, rounded to a point (`--r-sm` and `--r-xs`).
+fn rounded(radius: Pixels, ratio: &str) -> Pixels {
+    px((f32::from(radius) * declared().number(ratio)).round())
+}
+
+/// PickerPlace is where the layer stands: below its anchor, the bounds of the element that opened it in the last frame, with its
+/// start or its end edge on the edge of the anchor, or at a position in the window when the anchor is not drawn.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PickerPlace {
+    Below { anchor: Bounds<Pixels>, start: bool },
+    At(Point<Pixels>),
+}
+
+/// picker_size returns the largest size of the layer: `picker-max-w` by `picker-max-h`, or, for a layer whose items stand in groups,
+/// `picker-grouped-max-w` by the smaller of `picker-grouped-max-h` and the window height less `picker-grouped-margin`.
+pub fn picker_size(grouped: bool, window_height: Pixels) -> Size<Pixels> {
+    if grouped {
+        Size {
+            width: metric("grouped-max-w"),
+            height: metric("grouped-max-h").min(window_height - metric("grouped-margin")),
+        }
+    } else {
+        Size {
+            width: metric("max-w"),
+            height: metric("max-h"),
+        }
+    }
+}
+
+/// picker_layer draws the layer of the picker at place, at most max in size, above the other objects of the window, the `.picker` of
+/// the design: a column at least `picker-min-w` wide with the padding `picker-outer-pad` and the line height `line-height`, on the
+/// card fill with the edge line of the theme border width, the middle radius of the radius setting by `r-sm-ratio`, and the shadow
+/// `picker-shadow-y`, `picker-shadow-blur` in black at `picker-shadow-alpha`. Below its anchor it stands `picker-anchor-gap` away.
+/// The panel takes the pointer over its bounds and runs close for a press outside it.
+pub fn picker_layer(
+    look: &Look,
+    radius: Pixels,
+    place: PickerPlace,
+    max: Size<Pixels>,
+    close: Press,
+    content: impl IntoElement,
+) -> impl IntoElement {
+    let declared = declared();
+    let positioner = match place {
+        PickerPlace::Below { anchor, start } => Positioner::side(anchor)
+            .placement(Placement::Bottom)
+            .align(if start { Align::Start } else { Align::End })
+            .offset(metric("anchor-gap")),
+        PickerPlace::At(position) => Positioner::corner(Anchor::TopLeft, position),
+    };
+    let shadow = mix(
+        rgba(0x000000ff),
+        declared.number("picker-shadow-alpha"),
+        transparent(),
+    );
+    let panel = div()
+        .id("core.picker")
+        .occlude()
+        .flex()
+        .flex_col()
+        .min_w(metric("min-w"))
+        .max_w(max.width)
+        .max_h(max.height)
+        .p(metric("outer-pad"))
+        .line_height(relative(declared.number("line-height")))
+        .bg(look.palette.card)
+        .border(look.palette.bw)
+        .border_color(look.palette.edge)
+        .rounded(rounded(radius, "r-sm-ratio"))
+        .shadow(vec![BoxShadow {
+            color: shadow.into(),
+            offset: point(px(0.), metric("shadow-y")),
+            blur_radius: metric("shadow-blur"),
+            spread_radius: px(0.),
+            inset: false,
+        }])
+        .on_mouse_down_out(move |_, window, cx| close(window, cx))
+        .child(content);
+    deferred(positioner.margin(px(0.)).occlude().child(panel)).with_priority(POPUP_PRIORITY)
+}
+
+/// picker_head draws the question of the layer over its items with the padding `picker-head-pad-top`, `picker-head-pad-x` and
+/// `picker-head-pad-bottom`, in the caption size and the muted color. GPUI 0.3.15 sets no letter spacing of a text, so the question
+/// has no tracking of a section (`section-tracking`).
+pub fn picker_head(look: &Look, title: impl Into<SharedString>) -> impl IntoElement {
+    div()
+        .flex_shrink_0()
+        .pt(metric("head-pad-top"))
+        .px(metric("head-pad-x"))
+        .pb(metric("head-pad-bottom"))
+        .text_size(look.text("text-caption-at-base"))
+        .text_color(look.palette.muted)
+        .child(title.into())
+}
+
+/// picker_list draws the scroll area of the items of the layer, which takes the height that the question leaves.
+pub fn picker_list(items: impl IntoElement) -> impl IntoElement {
+    div()
+        .id("core.picker.list")
+        .flex_1()
+        .min_h_0()
+        .overflow_y_scroll()
+        .flex()
+        .flex_col()
+        .child(items)
+}
+
+/// picker_group draws the heading of a group at depth, indented by `picker-indent` for each level, with the padding
+/// `picker-group-pad-top`, `picker-pad` and `picker-group-pad-bottom` and the gap `picker-gap`: the map of the plane of the group at
+/// the asset path map, `picker-grouped-icon` by `picker-icon-h`, named `core.picker.group-icon`, and its name, named
+/// `core.picker.group-name`, in the caption size and the muted color. It takes no press.
+pub fn picker_group(
+    binder: &Rc<Binder>,
+    look: &Look,
+    depth: usize,
+    map: impl Into<SharedString>,
+    name: impl Into<SharedString>,
+) -> impl IntoElement {
+    let (icon, icon_h, pad) = (metric("grouped-icon"), metric("icon-h"), metric("pad"));
+    div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(metric("gap"))
+        .pt(metric("group-pad-top"))
+        .pr(pad)
+        .pb(metric("group-pad-bottom"))
+        .pl(pad + metric("indent") * depth as f32)
+        .child(Bound::new(
+            binder.clone(),
+            "core.picker.group-icon",
+            div()
+                .w(icon)
+                .h(icon_h)
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(
+                    svg()
+                        .path(map.into())
+                        .w(icon)
+                        .h(icon_h)
+                        .text_color(look.palette.muted),
+                ),
+        ))
+        .child(Bound::new(
+            binder.clone(),
+            "core.picker.group-name",
+            div()
+                .min_w_0()
+                .truncate()
+                .text_size(look.text("text-caption-at-base"))
+                .text_color(look.palette.muted)
+                .child(name.into()),
+        ))
+}
+
+/// PickerItem is an item of the layer as its row draws it: the element name of its button, `core.picker.item` unless the item names
+/// its own, its key among the items, its name, the asset path of its icon, the mark at its end, its depth under its group and whether
+/// it is the active item.
+#[derive(Clone)]
+pub struct PickerItem {
+    pub expose: SharedString,
+    pub key: SharedString,
+    pub name: SharedString,
+    pub icon: Option<SharedString>,
+    pub mark: SharedString,
+    pub depth: usize,
+    pub active: bool,
+}
+
+/// picker_item draws an item of the layer: a button of the role `button` named by the item, which runs press when a person or the
+/// binder presses it, a row with the padding `picker-item-pad-y` and `picker-pad`, indented by `picker-indent` for each level, the
+/// gap `picker-gap` and the small radius of the radius setting by `r-xs-ratio`. It holds the icon slot, `picker-icon` by
+/// `picker-icon-h`, named `core.picker.item-icon`, the name in the control size named `core.picker.item-name`, and the mark at the end
+/// of the row after `picker-item-note-gap` in the caption size and the muted color. The row takes fg at the share `chip-hover-mix`
+/// under the pointer and at the share `chip-sel-mix` for the active item.
+pub fn picker_item(
+    binder: &Rc<Binder>,
+    look: &Look,
+    radius: Pixels,
+    item: PickerItem,
+    press: Press,
+) -> impl IntoElement {
+    let declared = declared();
+    let (icon, icon_h, pad) = (metric("icon"), metric("icon-h"), metric("pad"));
+    let fg = look.palette.fg;
+    let hover = mix(fg, declared.share("chip-hover-mix"), transparent());
+    let active = mix(fg, declared.share("chip-sel-mix"), transparent());
+    let click = press.clone();
+    let row = Button::new(SharedString::from(format!("core.picker.item:{}", item.key)))
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(metric("gap"))
+        .py(metric("item-pad-y"))
+        .pr(pad)
+        .pl(pad + metric("indent") * item.depth as f32)
+        .rounded(rounded(radius, "r-xs-ratio"))
+        .cursor_pointer()
+        .when(item.active, |row| row.bg(active))
+        .hover(move |row| row.bg(hover))
+        .on_click(move |_, window, cx| click(window, cx))
+        .child(Bound::new(
+            binder.clone(),
+            "core.picker.item-icon",
+            div()
+                .w(icon)
+                .h(icon_h)
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .when_some(item.icon, |slot, path| {
+                    slot.child(svg().path(path).w(icon).h(icon_h))
+                }),
+        ))
+        .child(Bound::new(
+            binder.clone(),
+            "core.picker.item-name",
+            div()
+                .whitespace_nowrap()
+                .text_size(look.text("text-control-at-base"))
+                .child(item.name),
+        ))
+        .child(
+            div()
+                .flex_1()
+                .flex()
+                .flex_row()
+                .justify_end()
+                .items_center()
+                .pl(metric("item-note-gap"))
+                .text_size(look.text("text-caption-at-base"))
+                .text_color(look.palette.muted)
+                .child(item.mark),
+        );
+    Bound::new(binder.clone(), item.expose, row)
+        .role("button")
+        .on_press(press)
+}
