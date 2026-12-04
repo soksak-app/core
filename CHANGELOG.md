@@ -23,6 +23,7 @@
 - F1798-84: On Linux the end of a surface host closes the views and document regions that it holds, so no record of an open document names a web view that ended.
 - F1798-83: On Linux the close of a view or a document region that holds the keyboard gives the keyboard to its surface.
 - F1798-86: On Linux a press or a release that does not arrive in its web view writes its reason to the application log.
+- F1798-90-2-7: On Windows the event log of the Go and Rust hosts starts: the native ring, which no library fills there, returns nothing and reports no loss, and the boot identifier and the policy are checked as on the other systems.
 - F1798-90-2-5: On Windows the Go and Rust hosts receive the console control events as termination signals: the first one requests quit and the next one ends the process.
 - F1798-90-2-3: The instant resize of the windows succeeds on Windows, where it needs no setting of the process.
 - F1798-90-2-2: On Windows the Go host starts only on the main thread of the process, which it makes the thread of its UI tasks.

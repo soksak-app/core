@@ -677,6 +677,7 @@ fn invalid_json_closes_connection() {
 | `platform.windows.page-process.failure-kind-decides-the-page` | WebView2의 browser process나 render process가 끝나면 page가 끝나고, 다른 종류의 process 실패는 page를 유지한다. | all |
 | `platform.windows.clock.monotonic-reads-unbiased-interrupt-time` | Windows에서 기록의 monotonic 시계는 `QueryUnbiasedInterruptTimePrecise`를 나노초로 읽는다. 0이 아니고, 뒤로 가지 않으며, 20ms sleep에 15ms 이상 1초 미만으로 늘어난다. | all |
 | `platform.windows.window.resize-animation-needs-no-process-setting` | Windows에서 창의 즉시 크기 변경은 성공하고 process에 대해 아무것도 바꾸지 않는다. Windows는 창에 새 크기를 바로 보내고, desktop window manager의 maximize·minimize transition은 각 창에 속한다. | all |
+| `platform.windows.events.native-ring-is-empty` | Windows에서 native ring의 pull은 0 byte를 돌려주고 빈 buffer를 거부하며, 각 channel의 손실은 0 event, 0 byte이고, 1~64자의 영문자·숫자·`-`·`_`로 된 boot 식별자만 받고, 각 level이 -1~4인 policy만 받는다. | all |
 | `log.application.start-replaces-standard-error` | 애플리케이션 로그를 시작하면 실행의 첫 줄을 쓰고 그 파일을 프로세스와 그 프로세스가 시작하는 자식의 표준 오류로 만든다. | all |
 | `logging.clone-events` | clone은 `host.clone.start` event, 출력 줄마다 `host.clone.line` event, 상태와 target을 적은 `host.clone.end` event를 기록하며, 어떤 event도 주소를 저장하지 않는다. | all |
 | `logging.clone-events-default-policy` | diagnostic build의 기본 정책은 clone의 start, line, end event를 저장하며, event class table은 이것들을 lifecycle로 선언한다. | all |

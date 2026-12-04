@@ -9,8 +9,8 @@ use serde_json::Value;
 
 use super::super::{
     ClipboardValue, CoreRootResolver, DOMOverlay, DocumentOptions, Frame, Handle, Hit,
-    ImagePresentation, ImageReleased, Insets, Listener, NativeEventWait, PersistentStream,
-    ProcessFootprint, Raster, WindowOverlay,
+    ImagePresentation, ImageReleased, Insets, Listener, PersistentStream, ProcessFootprint, Raster,
+    WindowOverlay,
 };
 
 /// Returns an error that contains operation in its name.
@@ -613,24 +613,8 @@ pub fn install_fatal_handlers() -> Result<(), String> {
     Err("install fatal handlers: not implemented on windows".to_string())
 }
 
-pub fn flush_native_observers() -> Result<(), String> {
-    missing("native observer flush")
-}
-
 pub fn observe_activity() -> Result<(), String> {
     missing("activity observers")
-}
-
-pub fn pull_native_events(_buffer: &mut [u8]) -> Result<usize, String> {
-    missing("native event pull")
-}
-
-pub fn native_event_wake() -> Result<NativeEventWait, String> {
-    missing("native event wake")
-}
-
-pub fn set_native_event_policy(_levels: [i8; 5]) -> Result<(), String> {
-    missing("native event policy")
 }
 
 pub fn watch_file(
@@ -638,14 +622,6 @@ pub fn watch_file(
     _changed: std::sync::Arc<dyn Fn() + Send + Sync>,
 ) -> Result<Box<dyn FnOnce() + Send>, String> {
     missing("file watch")
-}
-
-pub fn set_event_boot(_boot: &str) -> Result<(), String> {
-    missing("native event boot identifier")
-}
-
-pub fn take_native_event_loss(_channel: u8) -> Result<(u64, u64), String> {
-    missing("native event loss")
 }
 
 pub fn replace_standard_error(_file: &std::fs::File) -> Result<(), String> {

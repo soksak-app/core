@@ -228,30 +228,6 @@ func (implementation) SelectDisplayBackend() error { return nil }
 // needs.
 func (implementation) CheckDisplay() error { return nil }
 
-func (implementation) PullNativeEvents([]byte) (int, error) {
-	return 0, unsupported("native event pull")
-}
-
-func (implementation) NativeEventWake() (int, error) {
-	return 0, unsupported("native event wake")
-}
-
-func (implementation) TakeNativeEventLoss(uint8) (uint64, uint64, error) {
-	return 0, 0, unsupported("native event loss")
-}
-
-func (implementation) SetNativeEventPolicy([5]int8) error {
-	return unsupported("native event policy")
-}
-
-func (implementation) SetEventBoot(string) error {
-	return unsupported("event boot identifier")
-}
-
-func (implementation) FlushNativeObservers() error {
-	return unsupported("native observer flush")
-}
-
 func (implementation) ObserveActivity() error {
 	return unsupported("activity observers")
 }
