@@ -7,9 +7,8 @@ use crate::framework::PlatformWebview;
 use serde_json::Value;
 
 use super::super::{
-    ClipboardValue, CoreRootResolver, DOMOverlay, DocumentOptions, Frame, Handle, Hit,
-    ImagePresentation, ImageReleased, Insets, PersistentStream, ProcessFootprint, Raster,
-    WindowOverlay,
+    ClipboardValue, DOMOverlay, DocumentOptions, Frame, Handle, Hit, ImagePresentation,
+    ImageReleased, Insets, PersistentStream, ProcessFootprint, Raster, WindowOverlay,
 };
 
 /// Returns an error that contains operation in its name.
@@ -224,14 +223,6 @@ pub fn round_corners(_view: &PlatformWebview, _radius: f64) -> Result<(), String
 
 pub fn focus_webview(_view: &PlatformWebview) -> Result<(), String> {
     missing("webview focus")
-}
-
-pub fn set_core_root(_resolve: CoreRootResolver) -> Result<(), String> {
-    missing("core root")
-}
-
-pub fn set_view_import_map(_map: &str) -> Result<(), String> {
-    missing("view import map")
 }
 
 pub fn create_document(
