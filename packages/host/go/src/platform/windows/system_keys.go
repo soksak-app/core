@@ -88,7 +88,8 @@ func physicalOf(name string, modifiers uint) (physicalKey, string, bool) {
 		return physicalKey{}, "", false
 	}
 	shifted := modifiers&modifierShift != 0
-	switch place := found.code[len(found.code)-1:]; {
+	place := found.code[len(found.code)-1:]
+	switch {
 	case found.code == "Key"+place && shifted:
 		return scanCodes[place], place, true
 	case found.code == "Key"+place:

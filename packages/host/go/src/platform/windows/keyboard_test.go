@@ -9,7 +9,7 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
-const keyEvent = "Input.dispatchKeyEvent"
+const dispatchKeyEventMethod = "Input.dispatchKeyEvent"
 
 // focusOfThread is the window that holds the keyboard focus of the thread of the test.
 func focusOfThread() uintptr {
@@ -119,7 +119,7 @@ func TestInjectedKeysWaitForTheModalInTheirOrder(t *testing.T) {
 	(implementation{}).ModalHoldEnd(platform.Window(window))
 	injectKey(t, window)
 	completeAll(protocol)
-	if want := []string{focusEmulation.method, keyEvent, keyEvent, keyEvent}; !reflect.DeepEqual(protocol.methods(), want) {
+	if want := []string{focusEmulation.method, dispatchKeyEventMethod, dispatchKeyEventMethod, dispatchKeyEventMethod}; !reflect.DeepEqual(protocol.methods(), want) {
 		t.Fatalf("calls %v, want %v", protocol.methods(), want)
 	}
 }
@@ -137,7 +137,7 @@ func TestKeysWaitWhileTheDecisionOrTheModalWaits(t *testing.T) {
 	}
 	(implementation{}).KeysDecided(platform.Window(window))
 	completeAll(protocol)
-	if want := []string{focusEmulation.method, keyEvent}; !reflect.DeepEqual(protocol.methods(), want) {
+	if want := []string{focusEmulation.method, dispatchKeyEventMethod}; !reflect.DeepEqual(protocol.methods(), want) {
 		t.Fatalf("calls %v, want %v", protocol.methods(), want)
 	}
 }
@@ -165,7 +165,7 @@ func TestTheDecisionEndsByTheDecidedCallTheEndOfThePageOrAPress(t *testing.T) {
 			}
 			end(t, window)
 			completeAll(protocol)
-			want := []string{focusEmulation.method, keyEvent}
+			want := []string{focusEmulation.method, dispatchKeyEventMethod}
 			if name == "press" {
 				// The keys that waited go before the press.
 				want = append(want, "Input.dispatchMouseEvent")
@@ -186,7 +186,7 @@ func TestAWindowWhoseKeysDoNotWaitChangesNothingAtTheEnds(t *testing.T) {
 	(implementation{}).ModalHoldEnd(platform.Window(window))
 	injectKey(t, window)
 	completeAll(protocol)
-	if want := []string{focusEmulation.method, keyEvent}; !reflect.DeepEqual(protocol.methods(), want) {
+	if want := []string{focusEmulation.method, dispatchKeyEventMethod}; !reflect.DeepEqual(protocol.methods(), want) {
 		t.Fatalf("calls %v, want %v", protocol.methods(), want)
 	}
 }
