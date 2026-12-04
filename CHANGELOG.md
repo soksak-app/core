@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-05
+- F1826: Core 0.0.71 is released; v0.0.71 lists the three application zips and the five packages.
+
 ## 2026-12-04
 - F1826-1: Declare version 0.0.71.
 - F1825-3: The mygo workbench draws, reports and runs the tab actions as the main page does, keeps the width of their buttons in the tab measurement, and the recorded `core.grid` value of `status-values.json` holds `actions`.

@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-05
+- F1826: core 0.0.71을 릴리즈했다. v0.0.71은 application zip 세 개와 package 다섯 개를 나열한다.
+
 ## 2026-12-04
 - F1826-1: 버전 0.0.71을 선언한다.
 - F1825-3: mygo workbench가 메인 페이지처럼 탭 동작을 그리고 알리고 실행하며, 탭 측정에 버튼 너비를 두고, `status-values.json`의 기록된 `core.grid` 값은 `actions`를 담는다.
