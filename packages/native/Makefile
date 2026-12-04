@@ -780,6 +780,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   input_activate_test \
   mouse_buttons_test \
   mouse_watch_test \
+  workbench_presses_test \
   input_virtual_test \
   window_keyboard_test \
   activity_observers_test \
@@ -840,7 +841,7 @@ $(LINUX_BUILD)/host_test_api_test: tests/platform/linux/host_test_api_test.c $(L
 # A check of the input of a person makes that input in the X server through XTEST, as a person's mouse makes it there; the
 # library makes its own input in the process and links no XTEST.
 $(LINUX_BUILD)/input_pointers_test $(LINUX_BUILD)/mouse_buttons_test $(LINUX_BUILD)/mouse_watch_test $(LINUX_BUILD)/window_keyboard_test \
-  $(LINUX_BUILD)/webview_page_focus_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xtst)
+  $(LINUX_BUILD)/webview_page_focus_test $(LINUX_BUILD)/workbench_presses_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xtst)
 
 $(LINUX_BUILD)/document_view_import_map_test: tests/platform/linux/document_view_import_map_test.c $(LINUX_TEST_SUPPORT) $(LINUX_LIBRARY) $(VIEW_PAGE_CASES) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
 	@$(CC) $(LINUX_CFLAGS) -DVIEW_PAGE_CASES='"$(VIEW_PAGE_CASES)"' -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@

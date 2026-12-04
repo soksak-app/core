@@ -346,16 +346,20 @@ static WebKitWebView *webViewOf(GtkWidget *widget) {
 // A press on the workbench (window_keyboard.h): the widget of the GdkWindow that GDK gives the press is in the content of a window
 // that holds a surface, outside its surface hosts, and in no web view or in the main web view. GDK gives a press over a surface host
 // that takes no pointer there to the widget below, as macOS gives it to the view below a surface host that returns no hit target.
-static bool pressOnWorkbench(GtkWindow *window, GdkWindow *target) {
+static bool holdsSurface(GtkWindow *window) {
     GPtrArray *hosts = g_ptr_array_new();
     sp_window_surface_hosts(window, hosts);
-    bool holdsSurface = hosts->len > 0;
+    bool holds = hosts->len > 0;
     g_ptr_array_free(hosts, TRUE);
+    return holds;
+}
+
+static bool pressOnWorkbench(GtkWindow *window, GdkWindow *target) {
     gpointer data = NULL;
     if (target) gdk_window_get_user_data(target, &data);
     GtkWidget *content = gtk_bin_get_child(GTK_BIN(window));
     // silent: a window without a surface, a press of no widget and a press outside the content ask no decision, which is the answer.
-    if (!holdsSurface || !GTK_IS_WIDGET(data) || !content) return false;
+    if (!holdsSurface(window) || !GTK_IS_WIDGET(data) || !content) return false;
     GtkWidget *widget = data;
     if (widget != content && !gtk_widget_is_ancestor(widget, content)) return false;
     if (sp_surface_host_of(widget)) return false;
@@ -363,10 +367,11 @@ static bool pressOnWorkbench(GtkWindow *window, GdkWindow *target) {
     return !page || page == sp_window_main_webview(window);
 }
 
-void sp_window_pointer_passing(GtkWindow *window, bool down, GdkWindow *target) {
+// A left press of window (down) that began on the workbench when onWorkbench is true, or its release.
+static void leftPressPassing(GtkWindow *window, bool down, bool onWorkbench) {
     if (!workbenchPresses) workbenchPresses = g_hash_table_new(NULL, NULL);
     if (down) {
-        if (pressOnWorkbench(window, target)) {
+        if (onWorkbench) {
             keyboardOf(window, true);
             g_hash_table_add(workbenchPresses, window);
         } else {
@@ -375,6 +380,14 @@ void sp_window_pointer_passing(GtkWindow *window, bool down, GdkWindow *target) 
         return;
     }
     if (g_hash_table_remove(workbenchPresses, window)) sp_window_keys_wait_for_decision(window);
+}
+
+void sp_window_pointer_passing(GtkWindow *window, bool down, GdkWindow *target) {
+    leftPressPassing(window, down, down && pressOnWorkbench(window, target));
+}
+
+void sp_window_workbench_left_press(GtkWindow *window, bool down) {
+    leftPressPassing(window, down, down && holdsSurface(window));
 }
 
 // Whether a modal web view holds the keyboard of window or the keys wait for one to take it. A modal web view is a web view of the
