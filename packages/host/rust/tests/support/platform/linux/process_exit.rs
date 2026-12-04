@@ -14,7 +14,11 @@ pub fn wait_exited(pid: i32) {
         panic!("watch the exit of process {pid}: {error}");
     }
     let fd = fd as libc::c_int;
-    let mut poll = libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
+    let mut poll = libc::pollfd {
+        fd,
+        events: libc::POLLIN,
+        revents: 0,
+    };
     let result = loop {
         if unsafe { libc::poll(&mut poll, 1, -1) } >= 0 {
             break Ok(());
