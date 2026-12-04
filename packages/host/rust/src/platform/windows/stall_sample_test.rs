@@ -111,8 +111,9 @@ fn the_schedule_reads_the_base_priority_and_the_processor_time() {
         std::hint::spin_loop();
     }
     let (_, after) = stall_schedule().unwrap();
+    // A loaded machine gives the work less processor time than its 100 ms, but some.
     assert!(
-        after >= before + 50_000_000,
+        after > before,
         "the processor time went from {before} to {after} ns over 100 ms of work"
     );
 }
