@@ -113,15 +113,3 @@ pub fn kill_process_group(_group: i32) -> std::io::Result<()> {
         "process group is not implemented on windows",
     ))
 }
-
-/// Fails: the termination signal is not implemented on Windows.
-pub fn raise_termination() -> std::io::Result<()> {
-    Err(std::io::Error::other(
-        "termination signal is not implemented on windows",
-    ))
-}
-
-/// Fails the test: the termination signal is not implemented on Windows.
-pub fn ended_by_termination(_status: std::process::ExitStatus) -> bool {
-    panic!("termination signal is not implemented on windows")
-}

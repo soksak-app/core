@@ -181,3 +181,6 @@ pub fn raise_termination() -> std::io::Result<()> {
 pub fn ended_by_termination(status: ExitStatus) -> bool {
     status.signal() == Some(libc::SIGTERM)
 }
+
+/// Makes command start as it is: the termination that a child raises reaches only that child on this system.
+pub fn own_termination_group(_command: &mut std::process::Command) {}

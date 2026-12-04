@@ -8034,6 +8034,7 @@ dependencies = [
  "soksak-host",
  "tar",
  "url",
+ "windows 0.62.2",
 ]
 
 [[package]]
