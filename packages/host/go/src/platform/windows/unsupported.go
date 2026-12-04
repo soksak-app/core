@@ -116,23 +116,6 @@ func (implementation) SecretDelete(string, string) error {
 func (implementation) FileDrop(unsafe.Pointer, func(string)) error {
 	return unsupported("file drop")
 }
-func (implementation) SampleThreads(string) error {
-	return unsupported("thread sampling")
-}
-
-func (implementation) StallHeartbeat() (uint64, uint64) {
-	unreachable("stall heartbeat")
-	return 0, 0
-}
-
-func (implementation) StallSchedule() (int32, uint64, error) {
-	return 0, 0, unsupported("process schedule")
-}
-
-func (implementation) StallAwaitAwake() {
-	unreachable("stall await awake")
-}
-
 func (implementation) CollectGarbage(unsafe.Pointer) error {
 	return unsupported("JavaScript garbage collection")
 }

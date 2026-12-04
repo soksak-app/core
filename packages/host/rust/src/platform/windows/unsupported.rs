@@ -174,22 +174,6 @@ pub fn set_surface_overlays(_surface: Handle, _overlays: &[DOMOverlay]) -> Resul
     missing("surface DOM overlays")
 }
 
-pub fn sample_threads(_path: &std::path::Path) -> Result<(), String> {
-    missing("thread sampling")
-}
-
-pub fn stall_heartbeat() -> Result<(u64, u64), String> {
-    missing("stall heartbeat")
-}
-
-pub fn stall_await_awake() -> Result<(), String> {
-    missing("stall await awake")
-}
-
-pub fn stall_schedule() -> Result<(i32, u64), String> {
-    missing("process schedule")
-}
-
 pub fn collect_garbage(_view: &PlatformWebview) -> Result<(), String> {
     missing("JavaScript garbage collection")
 }

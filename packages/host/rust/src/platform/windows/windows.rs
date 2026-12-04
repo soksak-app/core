@@ -61,6 +61,8 @@ mod observe;
 mod private_files;
 #[path = "show_windows.rs"]
 mod show_windows;
+#[path = "stall_sample.rs"]
+mod stall_sample;
 #[path = "standard_error.rs"]
 mod standard_error;
 #[path = "termination.rs"]
@@ -327,19 +329,19 @@ impl Platform for Windows {
         unsupported::set_surface_overlays(surface, overlays)
     }
     fn sample_threads(&self, path: &std::path::Path) -> Result<(), String> {
-        unsupported::sample_threads(path)
+        stall_sample::sample_threads(path)
     }
 
     fn stall_heartbeat(&self) -> Result<(u64, u64), String> {
-        unsupported::stall_heartbeat()
+        stall_sample::stall_heartbeat()
     }
 
     fn stall_await_awake(&self) -> Result<(), String> {
-        unsupported::stall_await_awake()
+        stall_sample::stall_await_awake()
     }
 
     fn stall_schedule(&self) -> Result<(i32, u64), String> {
-        unsupported::stall_schedule()
+        stall_sample::stall_schedule()
     }
     fn hold_connection_activity(&self, held: bool) -> Result<(), String> {
         connection_activity::hold_connection_activity(held)
