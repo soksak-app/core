@@ -1716,7 +1716,7 @@ func (c *Sidecars) QuitStop(ended func()) bool {
 		ended()
 	}
 	if len(processes) == 0 {
-		go finish()
+		routine.Go("sidecar-quit-starts", finish)
 		return false
 	}
 	c.stopProcesses(processes, true, finish)
