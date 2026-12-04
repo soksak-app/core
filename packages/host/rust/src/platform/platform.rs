@@ -623,6 +623,17 @@ pub trait CoreRootHost {
     fn set_view_import_map(&self, map: &str) -> Result<(), String>;
 }
 
+/// How the receipt of the deep links of later starts ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeepLinkStart {
+    /// This process receives the deep links of later starts.
+    Received,
+    /// Another process of the application identifier receives them, and this start carries no address.
+    Elsewhere,
+    /// Another process of the application identifier received the address of this start, which ends.
+    Delivered,
+}
+
 /// The window, webview, surface placement, shape, input, capture, Dock, directory identification and endpoint functions
 /// that the operating system provides.
 ///
@@ -1448,6 +1459,16 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn post_notification(&self, identifier: &str, title: &str, body: &str) -> Result<(), String>;
     /// Clears the notification of identifier. Call it on the main thread.
     fn remove_notification(&self, identifier: &str) -> Result<(), String>;
+    /// Registers the program for scheme where the system starts a program for each address, and makes this process receive
+    /// through opened the deep links of the application identifier that later starts deliver. address is the deep link of this
+    /// start. Call it on the main thread before the configuration directory is opened (docs/spec/native-host.md#deep-links).
+    fn receive_deep_links(
+        &self,
+        identifier: &str,
+        scheme: &str,
+        address: Option<&str>,
+        opened: Box<dyn Fn(String)>,
+    ) -> Result<DeepLinkStart, String>;
     /// Names the process to the operating system by the application identifier before a window opens: on Windows the
     /// identifier is the AppUserModelID of the process, under which its windows, its jump list and its toasts appear. Call it
     /// once on the main thread before the framework creates a window.

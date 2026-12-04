@@ -203,6 +203,12 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
     soksak_host::prepare_platform();
     let app = AppHandle::new(Arc::new(Framework));
     soksak_host::manage_start_state(&app);
+    // A later start delivers its deep link to the running process before anything takes the lock of the configuration
+    // directory, and the first start receives the deep links of later starts (docs/spec/native-host.md#deep-links).
+    if let Err(error) = soksak_host::deep_link::receive_later_starts(&app) {
+        eprintln!("deep links: {error}");
+        std::process::exit(1);
+    }
     // The plugin setup runs before the window of the settings file is created, so the endpoint is opened here.
     let endpoint_app = app.clone();
     let endpoint = tauri::plugin::Builder::<tauri::Wry>::new("endpoint")

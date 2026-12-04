@@ -39,6 +39,8 @@ mod capture;
 mod child_process;
 #[path = "connection_activity.rs"]
 mod connection_activity;
+#[path = "deep_links.rs"]
+mod deep_links;
 #[path = "diagnostic_reports.rs"]
 mod diagnostic_reports;
 #[path = "dock.rs"]
@@ -988,6 +990,15 @@ impl Platform for Windows {
     }
     fn remove_notification(&self, identifier: &str) -> Result<(), String> {
         notifications::remove(identifier)
+    }
+    fn receive_deep_links(
+        &self,
+        identifier: &str,
+        scheme: &str,
+        address: Option<&str>,
+        opened: Box<dyn Fn(String)>,
+    ) -> Result<super::DeepLinkStart, String> {
+        deep_links::receive(identifier, scheme, address, opened)
     }
     fn set_application_identifier(&self, identifier: &str) -> Result<(), String> {
         application_identifier::set(identifier)

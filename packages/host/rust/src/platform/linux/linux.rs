@@ -1082,6 +1082,17 @@ impl Platform for Linux {
     fn remove_notification(&self, identifier: &str) -> Result<(), String> {
         notifications::remove(identifier)
     }
+    /// Keeps nothing: the desktop delivers the address of a deep link to the running process of a D-Bus
+    /// activatable application through the session bus.
+    fn receive_deep_links(
+        &self,
+        _identifier: &str,
+        _scheme: &str,
+        _address: Option<&str>,
+        _opened: Box<dyn Fn(String)>,
+    ) -> Result<super::DeepLinkStart, String> {
+        Ok(super::DeepLinkStart::Received)
+    }
     /// Sets nothing: the desktop names the application by its desktop file and the notification server by the name that the native library gives, so the process holds no identifier of its own.
     fn set_application_identifier(&self, _identifier: &str) -> Result<(), String> {
         Ok(())

@@ -187,6 +187,7 @@ windows = { version = "0.62", features = [
   "Win32_System_Registry",
   "Win32_System_SystemServices",
   "Win32_System_Shutdown",
+  "Win32_System_DataExchange",
   "Win32_System_Diagnostics_Debug",
   "Win32_System_Diagnostics_ProcessSnapshotting",
   "Win32_System_Diagnostics_ToolHelp",

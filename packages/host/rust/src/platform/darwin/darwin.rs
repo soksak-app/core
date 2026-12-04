@@ -1115,6 +1115,17 @@ impl Platform for Darwin {
     fn remove_notification(&self, identifier: &str) -> Result<(), String> {
         notifications::remove(identifier)
     }
+    /// Keeps nothing: macOS delivers the address of a deep link to the running application as an Apple event, so a
+    /// later start is no new process.
+    fn receive_deep_links(
+        &self,
+        _identifier: &str,
+        _scheme: &str,
+        _address: Option<&str>,
+        _opened: Box<dyn Fn(String)>,
+    ) -> Result<super::DeepLinkStart, String> {
+        Ok(super::DeepLinkStart::Received)
+    }
     /// Sets nothing: macOS names the application by the bundle identifier of its Info.plist, which the process cannot change.
     fn set_application_identifier(&self, _identifier: &str) -> Result<(), String> {
         Ok(())

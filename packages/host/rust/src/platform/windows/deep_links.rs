@@ -1,13 +1,14 @@
-//! The deep links of the Windows implementation. Windows opens an address of a URL scheme by starting the program that the key
+//! The deep links of Windows. Windows opens an address of a URL scheme by starting the program that the key
 //! `HKEY_CURRENT_USER\Software\Classes\<scheme>` of the user names, with the address as an argument (Registering an Application
-//! to a URI Scheme), so the host registers its program there and reads the address of its start from the application arguments
-//! (docs/spec/hosts.md#application-arguments). Each such start is a new process; a process that finds a running process of the
-//! same application identifier delivers its address to that process and ends, as the session bus delivers the links of a
-//! second start to the process that owns the identifier on Linux.
+//! to a URI Scheme), so the host registers its program there at each start and reads the address of its start from the
+//! application arguments (docs/spec/hosts.md#application-arguments). Each such start is a new process: a process that finds a
+//! running process of the same application identifier delivers its address to that process and ends, and a start without an
+//! address runs without deep links.
 //!
-//! The running process owns a message-only window whose class name holds the application identifier, and a second process
-//! sends it the address in a `WM_COPYDATA` message. Windows gives no notice for an address that a running program should
-//! receive, so the window is the channel between the two processes.
+//! The running process owns a message-only window whose class name holds the application identifier, and a later process sends
+//! it the address in a `WM_COPYDATA` message, as the Go host does with the same class name and tag. Windows gives no notice for
+//! an address that a running program should receive, so the window is the channel between the two processes. The host does this
+//! before it opens the configuration directory, because the running process holds its lock.
 
 use std::cell::OnceCell;
 
@@ -26,35 +27,31 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 };
 use ::windows::core::{HSTRING, PCWSTR};
 
+use super::super::DeepLinkStart;
+
 /// The tag of a `WM_COPYDATA` message that carries a deep link, `SOKL` in ASCII.
 const LINK_TAG: usize = 0x534f_4b4c;
 
-/// The time that a second process waits for the running process to take its address.
+/// The time that a later process waits for the running process to take its address.
 const SEND_WAIT_MS: u32 = 5000;
 
-/// How the registration of the deep links ended.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Registration {
-    /// This process owns the window of the application identifier and receives the deep links.
-    Primary,
-    /// Another process owns the window of the application identifier, so the deep links go to that process.
-    Remote,
-}
-
 thread_local! {
-    /// The receiver of the deep links of the window of this process, which runs on the main thread.
+    /// The receiver of the deep links of the window of this process, which runs on the thread of the window.
     static OPENED: OnceCell<Box<dyn Fn(String)>> = const { OnceCell::new() };
 }
 
 /// The class name of the window that receives the deep links of the application identifier id.
-fn class_name(id: &str) -> HSTRING {
+pub(super) fn class_name(id: &str) -> HSTRING {
     HSTRING::from(format!("soksak-deep-links-{id}"))
 }
 
 /// Writes one string value of a key of the current user.
 fn set_string(key: HKEY, name: Option<&str>, value: &str) -> Result<(), String> {
-    let wide: Vec<u16> = value.encode_utf16().chain(Some(0)).collect();
-    let bytes: Vec<u8> = wide.iter().flat_map(|unit| unit.to_le_bytes()).collect();
+    let bytes: Vec<u8> = value
+        .encode_utf16()
+        .chain(Some(0))
+        .flat_map(u16::to_le_bytes)
+        .collect();
     let name = name.map(HSTRING::from);
     let name = name
         .as_ref()
@@ -94,8 +91,9 @@ fn write_key(path: &str, values: &[(Option<&str>, &str)]) -> Result<(), String> 
     written.and(closed)
 }
 
-/// Registers the running program as the program of the URL scheme scheme for the current user.
-pub fn register_scheme(scheme: &str) -> Result<(), String> {
+/// Registers the running program as the program of the URL scheme scheme for the current user, with the command
+/// `"<program>" "%1"`.
+pub(super) fn register_scheme(scheme: &str) -> Result<(), String> {
     let program =
         std::env::current_exe().map_err(|error| format!("the program path is unknown: {error}"))?;
     let root = format!("Software\\Classes\\{scheme}");
@@ -120,9 +118,13 @@ unsafe extern "system" fn procedure(
         // SAFETY: the system passes a COPYDATASTRUCT with WM_COPYDATA, valid for the time of the message.
         let data = unsafe { &*(lparam.0 as *const COPYDATASTRUCT) };
         if data.dwData == LINK_TAG {
-            // SAFETY: the sender wrote cbData bytes of UTF-16 at lpData.
-            let units = unsafe {
-                std::slice::from_raw_parts(data.lpData as *const u16, data.cbData as usize / 2)
+            let units = if data.cbData == 0 {
+                &[][..]
+            } else {
+                // SAFETY: the sender wrote cbData bytes of UTF-16 at lpData.
+                unsafe {
+                    std::slice::from_raw_parts(data.lpData as *const u16, data.cbData as usize / 2)
+                }
             };
             match String::from_utf16(units) {
                 Ok(address) => OPENED.with(|opened| {
@@ -130,7 +132,7 @@ unsafe extern "system" fn procedure(
                         opened(address);
                     }
                 }),
-                Err(error) => soksak_host::application_log::log_error(
+                Err(error) => crate::application_log::log_error(
                     "deep link",
                     format!("an address of another process is no UTF-16 text: {error}"),
                 ),
@@ -142,15 +144,15 @@ unsafe extern "system" fn procedure(
     unsafe { DefWindowProcW(window, message, wparam, lparam) }
 }
 
-/// The deep link window of another process of the application identifier id, or None.
-pub fn running_window(id: &str) -> Option<HWND> {
+/// The deep link window of a running process of the application identifier id, or None.
+pub(super) fn running_window(id: &str) -> Option<HWND> {
     let class = class_name(id);
     // SAFETY: the class name lives during the call; a message-only window is found under HWND_MESSAGE.
     unsafe { FindWindowExW(Some(HWND_MESSAGE), None, &class, PCWSTR::null()) }.ok()
 }
 
 /// Sends address to the deep link window of the running process.
-pub fn send(window: HWND, address: &str) -> Result<(), String> {
+pub(super) fn send(window: HWND, address: &str) -> Result<(), String> {
     let units: Vec<u16> = address.encode_utf16().collect();
     let data = COPYDATASTRUCT {
         dwData: LINK_TAG,
@@ -181,28 +183,8 @@ pub fn send(window: HWND, address: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Registers the deep links of the application identifier id: the scheme of the current user names this program, and the
-/// process receives each address that a later process sends through opened, unless another process already receives them,
-/// whose deep link window the answer then names. A registration runs on the main thread, whose message loop dispatches the
-/// window messages.
-pub fn register(
-    id: &str,
-    scheme: &str,
-    opened: impl Fn(String) + 'static,
-) -> Result<(Registration, Option<HWND>), String> {
-    register_scheme(scheme)?;
-    listen(id, opened)
-}
-
-/// Receives through opened each address that a later process of the application identifier id sends, unless another
-/// process already receives them, whose deep link window the answer then names.
-pub fn listen(
-    id: &str,
-    opened: impl Fn(String) + 'static,
-) -> Result<(Registration, Option<HWND>), String> {
-    if let Some(window) = running_window(id) {
-        return Ok((Registration::Remote, Some(window)));
-    }
+/// Creates the deep link window of the application identifier id on this thread, whose messages opened receives.
+fn listen(id: &str, opened: Box<dyn Fn(String)>) -> Result<(), String> {
     let class = class_name(id);
     // SAFETY: GetModuleHandleW of no name reads the module of the program.
     let instance = unsafe { GetModuleHandleW(PCWSTR::null()) }
@@ -224,8 +206,8 @@ pub fn listen(
         }
     }
     OPENED
-        .with(|held| held.set(Box::new(opened)))
-        .map_err(|_| "the deep links are registered twice".to_string())?;
+        .with(|held| held.set(opened))
+        .map_err(|_| "the deep links are received twice".to_string())?;
     // SAFETY: the class is registered above, and a message-only window has no parent other than HWND_MESSAGE.
     unsafe {
         CreateWindowExW(
@@ -244,5 +226,33 @@ pub fn listen(
         )
     }
     .map_err(|error| format!("the deep link window is not created: {error}"))?;
-    Ok((Registration::Primary, None))
+    Ok(())
 }
+
+/// Registers the program for scheme and makes this process receive through opened the deep links of the application identifier
+/// id that later starts deliver. When another process of the identifier receives them, a start with an address sends it there
+/// and answers `Delivered`, so the caller ends the start, and a start without an address answers `Elsewhere`. Call it on the UI
+/// thread, whose message loop dispatches the messages of the window.
+pub fn receive(
+    id: &str,
+    scheme: &str,
+    address: Option<&str>,
+    opened: Box<dyn Fn(String)>,
+) -> Result<DeepLinkStart, String> {
+    register_scheme(scheme).map_err(|error| format!("deep link scheme: {error}"))?;
+    match (running_window(id), address) {
+        (Some(window), Some(address)) => {
+            send(window, address)?;
+            Ok(DeepLinkStart::Delivered)
+        }
+        (Some(_), None) => Ok(DeepLinkStart::Elsewhere),
+        (None, _) => {
+            listen(id, opened)?;
+            Ok(DeepLinkStart::Received)
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "deep_links_test.rs"]
+mod tests;
