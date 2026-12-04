@@ -248,19 +248,30 @@ func viewOriginDirectory(surface string, origin json.RawMessage) (*string, error
 	if path == "" {
 		return nil, fmt.Errorf("surface %q: view start origin directory is empty", surface)
 	}
-	if !localAbsolutePath(path) {
+	if !absolutePath(path) {
 		return nil, fmt.Errorf("surface %q: view start origin directory is not an absolute path", surface)
 	}
 	return &path, nil
 }
 
-// localAbsolutePath reports whether a view origin directory is an absolute path in the one local form: it starts with `/`,
-// not with `//` (UNC) or `/<letter>:` (drive), and holds no NUL byte. The rule is a string rule, so every host applies the same
-// test on every platform: the // and drive forms are refused for portability, not because the platform API accepts them.
-// The Rust host runs the same test (is_local_absolute_path).
-func localAbsolutePath(path string) bool {
-	drive := len(path) >= 3 && path[0] == '/' && ((path[1] >= 'A' && path[1] <= 'Z') || (path[1] >= 'a' && path[1] <= 'z')) && path[2] == ':'
-	return strings.HasPrefix(path, "/") && !strings.HasPrefix(path, "//") && !drive && !strings.Contains(path, "\x00")
+// absolutePath reports whether a view origin directory is an absolute path of a POSIX system or of Windows
+// (docs/spec/hosts.md#absolute-paths): it starts with `/` but not with `//` or `/<letter>:`, or with a drive letter, `:` and a
+// separator, or with `\\` and a name, and it holds no NUL byte. The rule is a text rule, so every host and the page apply the
+// same test on every system; the page cannot name the system of the host. The Rust host runs the same test (is_absolute_path),
+// and the page runs isAbsolutePath of plugin-api.
+func absolutePath(path string) bool {
+	if strings.Contains(path, "\x00") {
+		return false
+	}
+	letter := func(c byte) bool { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') }
+	separator := func(c byte) bool { return c == '\\' || c == '/' }
+	if strings.HasPrefix(path, "/") {
+		driveURL := len(path) >= 3 && letter(path[1]) && path[2] == ':'
+		return !strings.HasPrefix(path, "//") && !driveURL
+	}
+	drive := len(path) >= 3 && letter(path[0]) && path[1] == ':' && separator(path[2])
+	share := len(path) >= 3 && path[0] == '\\' && path[1] == '\\' && !separator(path[2])
+	return drive || share
 }
 
 type SurfaceRegion struct {

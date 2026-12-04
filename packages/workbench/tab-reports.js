@@ -1,4 +1,4 @@
-import { checkNotice, checkNoticeDone, checkNoticeProgress, isLocalAbsolutePath, originFault } from "@soksak/plugin-api";
+import { checkNotice, checkNoticeDone, checkNoticeProgress, isAbsolutePath, originFault } from "@soksak/plugin-api";
 import { log, report } from "./host.js";
 import { createNotices } from "./notices.js";
 import { onSettingsChange, value as settingValue } from "./settings.js";
@@ -262,7 +262,7 @@ export function reportDirectory(tabId, path) {
     directories.delete(tabId);
     return;
   }
-  if (typeof path !== "string" || !isLocalAbsolutePath(path)) {
+  if (typeof path !== "string" || !isAbsolutePath(path)) {
     throw new TypeError("a tab directory must be an absolute path");
   }
   directories.set(tabId, path);

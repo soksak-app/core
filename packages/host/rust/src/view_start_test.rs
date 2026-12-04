@@ -141,24 +141,35 @@ fn the_start_values_script_refuses_a_missing_origin() {
     );
 }
 
-// The origin directory is an absolute path in the one local form: a relative path, the // and /<letter>: prefixes and a NUL
-// byte are refused with the same text, and an absolute local path is accepted.
+// The origin directory is an absolute path of a POSIX system or of Windows (docs/spec/hosts.md#absolute-paths): a relative path,
+// a drive letter without a separator, a single \ at the start, the // and /<letter>: prefixes and a NUL byte are refused with the
+// same text, and each absolute form is accepted.
 #[test]
 // contract: view.start-values.refuses-a-missing-origin
-fn the_origin_directory_refuses_a_path_that_is_not_local_absolute() {
+fn the_origin_directory_refuses_a_path_that_is_not_absolute() {
     let text = r#"surface "probe-surface": view start origin directory is not an absolute path"#;
-    for path in ["relative", "C:\\x", "/C:/x", "//server/share", "a\u{0}b"] {
+    for path in [
+        "relative",
+        "C:x",
+        r"\x",
+        "/C:/x",
+        "//server/share",
+        "a\u{0}b",
+        "C:\\a\u{0}b",
+    ] {
         assert_eq!(
             view_origin_directory("probe-surface", Some(&json!({"directory": path}))),
             Err(text.to_string()),
             "the directory {path:?} is refused as not absolute"
         );
     }
-    assert_eq!(
-        view_origin_directory("probe-surface", Some(&json!({"directory": "/a"}))),
-        Ok(Some("/a".to_string())),
-        "an absolute local directory is accepted"
-    );
+    for path in ["/a", r"C:\x", "d:/x", r"\\server\share\x", r"\\?\C:\x"] {
+        assert_eq!(
+            view_origin_directory("probe-surface", Some(&json!({"directory": path}))),
+            Ok(Some(path.to_string())),
+            "the absolute directory {path:?} is accepted"
+        );
+    }
 }
 
 // The start value levels is the stored level of each class of the policy in force of the host writer, which the page reads only to

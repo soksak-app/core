@@ -263,7 +263,7 @@ test("surface context carries the tab state of a surface that declares surface.u
   assert.equal(Object.isFrozen(context.tab.state), true);
 });
 
-test("surface context requires an origin of the one form with null or a local absolute path", () => {
+test("surface context requires an origin of the one form with null or an absolute path", () => {
   const root = { appendChild() {} };
   const runtime = { exposure: { command() {} }, sidecar() {}, command() {}, emit() {}, native: {} };
   const at = 'surface "tab-o": view start origin';
@@ -277,11 +277,17 @@ test("surface context requires an origin of the one form with null or a local ab
     [{ directory: 3 }, form],
     [{ directory: "" }, `${at} directory is empty`],
     [{ directory: "relative" }, `${at} directory is not an absolute path`],
-    [{ directory: "C:\\x" }, `${at} directory is not an absolute path`],
+    [{ directory: "C:x" }, `${at} directory is not an absolute path`],
+    [{ directory: "\\x" }, `${at} directory is not an absolute path`],
     [{ directory: "/C:/x" }, `${at} directory is not an absolute path`],
     [{ directory: "//s/x" }, `${at} directory is not an absolute path`],
     [{ directory: "a\u0000b" }, `${at} directory is not an absolute path`],
   ];
+  // The absolute paths of Windows are origin directories as the POSIX ones are (docs/spec/hosts.md#absolute-paths).
+  for (const directory of ["C:\\x", "d:/x", "\\\\server\\share\\x", "\\\\?\\C:\\x"]) {
+    assert.equal(createSurfaceContext({ page: PAGE, origin: { directory }, closing: CLOSING, root, surfaceId: "tab-o", runtime, tab: TAB, icon: ICON }).origin.directory,
+      directory, `the origin directory ${JSON.stringify(directory)} is accepted`);
+  }
   for (const [origin, text] of refused) {
     assert.throws(() => createSurfaceContext({ page: PAGE, origin, closing: CLOSING, root, surfaceId: "tab-o", runtime, tab: TAB, icon: ICON }),
       (error) => error instanceof TypeError && error.message === text, `origin ${JSON.stringify(origin)} is refused with its text`);

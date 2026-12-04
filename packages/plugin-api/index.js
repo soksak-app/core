@@ -21,7 +21,7 @@ export { DOCUMENT_ACTIONS, DOCUMENT_NAME, observeRegionInsets, regionInsets } fr
 export { IMAGE_NAME } from "./image-region.js";
 export { createPluginRuntime, LOG_LEVELS } from "./plugin-runtime.js";
 export { isAbsolutePath } from "./absolute-path.js";
-export { createSurfaceContext, isLocalAbsolutePath, mountSurfaceModule, originFault, releaseSurfaceReady } from "./surface.js";
+export { createSurfaceContext, mountSurfaceModule, originFault, releaseSurfaceReady } from "./surface.js";
 export { createSurfaceCompositionController } from "./surface-composition.js";
 export { orderedSidecar } from "./sidecar-port.js";
 export { CLIPBOARD_TYPES, ClipboardError, base64Of, bytesFrom, createClipboardBridge, shellQuotePath } from "./clipboard.js";

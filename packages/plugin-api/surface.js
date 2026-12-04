@@ -1,4 +1,5 @@
 // The DOM surface module contract. The workbench owns the host element and the lifecycle.
+import { isAbsolutePath } from "./absolute-path.js";
 import { createPluginRuntime } from "./plugin-runtime.js";
 import { checkNotice, checkNoticeDone, checkNoticeProgress } from "./tab-notice.js";
 
@@ -8,14 +9,9 @@ const callable = (value, name) => {
 };
 const readyReleases = new WeakMap();
 
-// The one rule of a view origin directory (docs/spec/native-surfaces.md#view-surfaces): an absolute path in the local form. The
-// // (UNC) and /<letter>: (drive) prefixes and a NUL byte are refused, so every host applies the same string test on every platform.
-export function isLocalAbsolutePath(path) {
-  return path.startsWith("/") && !path.startsWith("//") && !/^\/[A-Za-z]:/.test(path) && !path.includes("\u0000");
-}
-
-// The fault of the origin of a surface, or null when it has the form {directory} with null or a local absolute path. The texts are
-// those of docs/spec/native-surfaces.md#view-surfaces; the checks run in order and the first match gives the text.
+// The fault of the origin of a surface, or null when it has the form {directory} with null or an absolute path
+// (docs/spec/hosts.md#absolute-paths). The texts are those of docs/spec/native-surfaces.md#view-surfaces; the checks run in order
+// and the first match gives the text.
 export function originFault(surfaceId, origin) {
   const at = `surface "${surfaceId}": view start origin`;
   if (origin === undefined) return `${at} is missing`;
@@ -25,7 +21,7 @@ export function originFault(surfaceId, origin) {
     return `${at} is not {directory} with a path or null`;
   }
   if (origin.directory === "") return `${at} directory is empty`;
-  if (origin.directory !== null && !isLocalAbsolutePath(origin.directory)) return `${at} directory is not an absolute path`;
+  if (origin.directory !== null && !isAbsolutePath(origin.directory)) return `${at} directory is not an absolute path`;
   return null;
 }
 

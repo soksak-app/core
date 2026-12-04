@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-90-2-58: page와 Go, Rust host에서 view origin directory와 탭이 기록하는 작업 폴더가 절대 경로 규칙을 따르므로 `C:\x`, `\\server\share\x`, `\\?\C:\x` 같은 Windows 경로를 받는다. 전에는 규칙이 `/`로 시작하는 경로만 받았으므로 Windows에서 `tab.directory`가 모든 작업 폴더를 거부했고, origin directory가 Windows 경로인 view는 시작하지 않았다.
 - F1798-90-2-57: plugin-api와 workbench가 절대 폴더 경로를 한 text 규칙 `isAbsolutePath`로 판정한다. 이 규칙은 POSIX system과 Windows의 절대 형식을 받고 `//`, `/<letter>:`, 구분자 없는 drive letter, 시작의 `\` 하나, NUL byte를 거부한다. 그래서 `folder`가 Windows 경로인 설치된 plugin이 불러와지고, host 없는 application의 staging이 Windows에서 통과하며, Folder 설정과 `projectsFolder`가 Windows 경로를 받는다. 전에는 `/installed-plugins.json` 검사가 `/`로 시작하지 않는 모든 folder를 거부했으므로 Windows에서 설치된 plugin이 하나도 불러와지지 않았다.
 - F1798-90-8-2-1: Windows에서 Go와 Rust host는 다른 system의 규칙대로 각 창의 layout transaction을 유지한다. preparation은 그것을 열거나 늘리고, 열린 preparation의 drawing notice 뒤에는 기다렸다가 끝 다음에 창의 message queue의 다음 turn에 시작한다. commit, 창이나 ticket의 cancel, 창의 파괴가 그것을 끝내고, 끝은 watch하는 쪽에 전달되며, trace와 settle state가 그것을 알린다. 그래서 page 시작의 cancel이 성공하고, Tauri application의 start document는 더 이상 500으로 답해지지 않는다. Windows에는 아직 document view가 없으므로 열린 transaction에 대한 view join은 계속 거절된다.
 - F1798-90-2-54: Rust host와 Go host의 grant test가 설정의 폴더를 JSON string으로 `settings.json`에 적으므로 Windows 경로도 유효한 JSON이 된다.

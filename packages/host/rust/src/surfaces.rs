@@ -219,7 +219,7 @@ pub(crate) fn view_origin_directory(
         Some(Value::String(path)) if path.is_empty() => Err(format!(
             "surface {surface:?}: view start origin directory is empty"
         )),
-        Some(Value::String(path)) if !is_local_absolute_path(path) => Err(format!(
+        Some(Value::String(path)) if !is_absolute_path(path) => Err(format!(
             "surface {surface:?}: view start origin directory is not an absolute path"
         )),
         Some(Value::String(path)) => Ok(Some(path.clone())),
@@ -227,15 +227,28 @@ pub(crate) fn view_origin_directory(
     }
 }
 
-/// Whether a view origin directory is an absolute path in the one local form: it starts with `/`, not with `//` (UNC) or
-/// `/<letter>:` (drive), and holds no NUL byte. The rule is a string rule, so every host applies the same test on every
-/// platform: the // and drive forms are refused for portability, not because the platform API accepts them. The Go host
-/// runs the same test (localAbsolutePath).
-fn is_local_absolute_path(path: &str) -> bool {
+/// Whether a view origin directory is an absolute path of a POSIX system or of Windows (docs/spec/hosts.md#absolute-paths): it
+/// starts with `/` but not with `//` or `/<letter>:`, or with a drive letter, `:` and a separator, or with `\\` and a name, and it
+/// holds no NUL byte. The rule is a text rule, so every host and the page apply the same test on every system; the page cannot
+/// name the system of the host. The Go host runs the same test (absolutePath), and the page runs `isAbsolutePath` of plugin-api.
+fn is_absolute_path(path: &str) -> bool {
     let bytes = path.as_bytes();
-    let drive =
-        bytes.len() >= 3 && bytes[0] == b'/' && bytes[1].is_ascii_alphabetic() && bytes[2] == b':';
-    path.starts_with('/') && !path.starts_with("//") && !drive && !path.contains('\0')
+    if path.contains('\0') {
+        return false;
+    }
+    if bytes.first() == Some(&b'/') {
+        let drive_url = bytes.len() >= 3 && bytes[1].is_ascii_alphabetic() && bytes[2] == b':';
+        return !path.starts_with("//") && !drive_url;
+    }
+    let drive = bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && matches!(bytes[2], b'\\' | b'/');
+    let share = bytes.len() >= 3
+        && bytes[0] == b'\\'
+        && bytes[1] == b'\\'
+        && !matches!(bytes[2], b'\\' | b'/');
+    drive || share
 }
 
 /// Checks the start values of the view of the surface (docs/spec/native-surfaces.md#view-surfaces).
