@@ -14,7 +14,11 @@ use std::io::Read;
 use std::path::PathBuf;
 
 unsafe extern "C" {
-    fn soksak_process_set_display_name(display_name: *const c_char, error: *mut c_char, error_capacity: usize) -> i32;
+    fn soksak_process_set_display_name(
+        display_name: *const c_char,
+        error: *mut c_char,
+        error_capacity: usize,
+    ) -> i32;
 }
 
 /// The version of package.json and the displayName of sidecar.json, embedded at build time.
@@ -31,10 +35,13 @@ fn set_display_name() {
     let name = CString::new(DISPLAY_NAME).expect("the display name holds no NUL");
     let mut error = [0 as c_char; 512];
     // SAFETY: the name is NUL-terminated and the error buffer has the capacity passed.
-    let status = unsafe { soksak_process_set_display_name(name.as_ptr(), error.as_mut_ptr(), error.len()) };
+    let status =
+        unsafe { soksak_process_set_display_name(name.as_ptr(), error.as_mut_ptr(), error.len()) };
     if status != 0 {
         // SAFETY: the function writes a NUL-terminated diagnostic into the buffer on failure.
-        let text = unsafe { std::ffi::CStr::from_ptr(error.as_ptr()) }.to_string_lossy().into_owned();
+        let text = unsafe { std::ffi::CStr::from_ptr(error.as_ptr()) }
+            .to_string_lossy()
+            .into_owned();
         fail(&format!("display name {DISPLAY_NAME}: {text}"));
     }
 }
@@ -59,7 +66,9 @@ fn main() {
             other => fail(&format!("unknown argument {other}")),
         }
     }
-    let Some(service_dir) = service_dir else { fail("--service-dir is required") };
+    let Some(service_dir) = service_dir else {
+        fail("--service-dir is required")
+    };
     set_display_name();
     if let Err(error) = server::run(&service_dir, log_dir) {
         fail(&error);

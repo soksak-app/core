@@ -994,10 +994,12 @@ check-rust-clippy: check-cargo build-native copy-frontend-tauriv2
 	@$(CARGO_ENV) $(CARGO) clippy --locked --workspace --tests -- -D warnings
 	@echo "Rust clippy check passed: 1 workspace, diagnostics and default builds"
 
-# Checks that every package of the Rust workspace is in rustfmt form.
+# Checks that every package of the Rust workspace and every Rust fixture sidecar, each its own workspace, is in rustfmt form.
+FIXTURE_RUST_MANIFESTS = $(wildcard e2e/fixtures/sidecars/*/Cargo.toml)
 check-rust-format: check-cargo
 	@$(CARGO) fmt --all --check
-	@echo "Rust format check passed: 1 workspace"
+	@for manifest in $(FIXTURE_RUST_MANIFESTS); do $(CARGO) fmt --all --check --manifest-path "$$manifest" || exit 1; done
+	@echo "Rust format check passed: 1 workspace and $(words $(FIXTURE_RUST_MANIFESTS)) fixture sidecar workspaces"
 
 # Runs the tests of the hosts in the default configuration and the diagnostic configuration and checks from the results that the host contract cases
 # (docs/spec/host-contract.md) run at the same level.

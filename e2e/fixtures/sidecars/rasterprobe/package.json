@@ -8,6 +8,6 @@
   "os": ["darwin"],
   "files": ["sidecar.json", "events.json", "bin"],
   "scripts": {
-    "build": "cargo build --release --locked && mkdir -p bin && cp target/release/sok-rasterprobe bin/sok-rasterprobe"
+    "build": "cargo build --release --locked && metadata=$(cargo metadata --format-version 1 --no-deps --locked) && target=$(node -p 'JSON.parse(process.argv[1]).target_directory' \"$metadata\") && mkdir -p bin && cp \"$target/release/sok-rasterprobe\" bin/sok-rasterprobe"
   }
 }

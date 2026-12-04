@@ -28,7 +28,11 @@ unsafe extern "C" {
     ) -> CFDictionaryRef;
     fn CFNumberCreate(allocator: CFTypeRef, kind: isize, value: *const c_void) -> CFTypeRef;
     fn CFDataCreate(allocator: CFTypeRef, bytes: *const u8, length: isize) -> CFTypeRef;
-    fn CFStringCreateWithCString(allocator: CFTypeRef, text: *const c_char, encoding: u32) -> CFStringRef;
+    fn CFStringCreateWithCString(
+        allocator: CFTypeRef,
+        text: *const c_char,
+        encoding: u32,
+    ) -> CFStringRef;
     fn CFRelease(value: CFTypeRef);
 }
 
@@ -89,8 +93,19 @@ impl Surface {
         // SAFETY: every key is a CoreFoundation string constant of the IOSurface framework and every value is created here and
         // released after the dictionary retains it.
         unsafe {
-            let values = [number(i64::from(width)), number(i64::from(height)), number(4), number(BGRA)];
-            let keys = [kIOSurfaceWidth, kIOSurfaceHeight, kIOSurfaceBytesPerElement, kIOSurfacePixelFormat, kIOSurfaceIsGlobal];
+            let values = [
+                number(i64::from(width)),
+                number(i64::from(height)),
+                number(4),
+                number(BGRA),
+            ];
+            let keys = [
+                kIOSurfaceWidth,
+                kIOSurfaceHeight,
+                kIOSurfaceBytesPerElement,
+                kIOSurfacePixelFormat,
+                kIOSurfaceIsGlobal,
+            ];
             let all = [values[0], values[1], values[2], values[3], kCFBooleanTrue];
             let properties = CFDictionaryCreate(
                 std::ptr::null(),
@@ -109,7 +124,9 @@ impl Surface {
             let surface = IOSurfaceCreate(properties);
             CFRelease(properties);
             if surface.is_null() {
-                return Err(format!("IOSurfaceCreate {width}x{height} returned no surface"));
+                return Err(format!(
+                    "IOSurfaceCreate {width}x{height} returned no surface"
+                ));
             }
             let key = string("soksak.frame");
             let data = CFDataCreate(std::ptr::null(), nonce.as_ptr(), nonce.len() as isize);
@@ -119,7 +136,13 @@ impl Surface {
             let space = string("kCGColorSpaceSRGB");
             IOSurfaceSetValue(surface, kIOSurfaceColorSpace, space);
             CFRelease(space);
-            Ok(Surface { surface, id: IOSurfaceGetID(surface), nonce, width, height })
+            Ok(Surface {
+                surface,
+                id: IOSurfaceGetID(surface),
+                nonce,
+                width,
+                height,
+            })
         }
     }
 
@@ -142,7 +165,10 @@ impl Surface {
 
     pub fn paint(&mut self, scene: &Scene) -> Result<(), String> {
         if (scene.width, scene.height) != (self.width, self.height) {
-            return Err(format!("a scene of {}x{} does not fit a surface of {}x{}", scene.width, scene.height, self.width, self.height));
+            return Err(format!(
+                "a scene of {}x{} does not fit a surface of {}x{}",
+                scene.width, scene.height, self.width, self.height
+            ));
         }
         // SAFETY: the surface is locked while its base address is written, within its bytes per row and height.
         unsafe {

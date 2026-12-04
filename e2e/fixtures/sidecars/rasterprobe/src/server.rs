@@ -56,15 +56,30 @@ fn exit(shared: &Shared, cause: &str) -> ! {
     for failure in &failures {
         record("error", "exit", failure);
     }
-    service.log().event(Level::Info, Class::Lifecycle, "sidecar.rasterprobe.exit", None, None, &[],
-        json!({"cause": cause, "failures": failures}));
+    service.log().event(
+        Level::Info,
+        Class::Lifecycle,
+        "sidecar.rasterprobe.exit",
+        None,
+        None,
+        &[],
+        json!({"cause": cause, "failures": failures}),
+    );
     if names_self(&shared.endpoint, shared.pid)
         && let Err(error) = std::fs::remove_file(&shared.endpoint)
     {
-        record("error", "exit", &format!("{}: {error}", shared.endpoint.display()));
+        record(
+            "error",
+            "exit",
+            &format!("{}: {error}", shared.endpoint.display()),
+        );
     }
     if let Err(error) = std::fs::remove_dir_all(&shared.socket_dir) {
-        record("error", "exit", &format!("{}: {error}", shared.socket_dir.display()));
+        record(
+            "error",
+            "exit",
+            &format!("{}: {error}", shared.socket_dir.display()),
+        );
     }
     record("info", "exit", cause);
     std::process::exit(if failures.is_empty() { 0 } else { 1 });
@@ -74,12 +89,18 @@ fn exit(shared: &Shared, cause: &str) -> ! {
 fn deliver(shared: &Shared, handled: &Handled) {
     let mut writers = lock(&shared.writers);
     for out in &handled.out {
-        let Some(writer) = writers.get_mut(&out.conn) else { continue };
+        let Some(writer) = writers.get_mut(&out.conn) else {
+            continue;
+        };
         let mut line = out.line.to_string();
         line.push('\n');
         // A connection that cannot be written ends, and its reader sees the end.
         if let Err(error) = writer.write_all(line.as_bytes()) {
-            record("error", "write", &format!("connection {}: {error}", out.conn));
+            record(
+                "error",
+                "write",
+                &format!("connection {}: {error}", out.conn),
+            );
         }
     }
 }
@@ -144,7 +165,8 @@ fn watch(shared: Arc<Shared>, dir: PathBuf) {
         if queue < 0 {
             exit(&shared, "kqueue failed");
         }
-        let path = CString::new(dir.as_os_str().as_encoded_bytes()).expect("the service folder holds no NUL");
+        let path = CString::new(dir.as_os_str().as_encoded_bytes())
+            .expect("the service folder holds no NUL");
         let folder = libc::open(path.as_ptr(), libc::O_EVTONLY);
         if folder < 0 {
             exit(&shared, "the service folder cannot be watched");
@@ -160,9 +182,21 @@ fn watch(shared: Arc<Shared>, dir: PathBuf) {
         let changes = [
             change(libc::SIGTERM as usize, libc::EVFILT_SIGNAL, 0),
             change(libc::SIGINT as usize, libc::EVFILT_SIGNAL, 0),
-            change(folder as usize, libc::EVFILT_VNODE, libc::NOTE_WRITE | libc::NOTE_DELETE | libc::NOTE_RENAME | libc::NOTE_REVOKE),
+            change(
+                folder as usize,
+                libc::EVFILT_VNODE,
+                libc::NOTE_WRITE | libc::NOTE_DELETE | libc::NOTE_RENAME | libc::NOTE_REVOKE,
+            ),
         ];
-        if libc::kevent(queue, changes.as_ptr(), changes.len() as i32, std::ptr::null_mut(), 0, std::ptr::null()) < 0 {
+        if libc::kevent(
+            queue,
+            changes.as_ptr(),
+            changes.len() as i32,
+            std::ptr::null_mut(),
+            0,
+            std::ptr::null(),
+        ) < 0
+        {
             exit(&shared, "kevent registration failed");
         }
         loop {
@@ -172,13 +206,23 @@ fn watch(shared: Arc<Shared>, dir: PathBuf) {
                 continue;
             }
             if event.filter == libc::EVFILT_SIGNAL {
-                exit(&shared, if event.ident == libc::SIGTERM as usize { "SIGTERM" } else { "SIGINT" });
+                exit(
+                    &shared,
+                    if event.ident == libc::SIGTERM as usize {
+                        "SIGTERM"
+                    } else {
+                        "SIGINT"
+                    },
+                );
             }
             if !dir.is_dir() {
                 exit(&shared, "the service folder was removed");
             }
             if !names_self(&shared.endpoint, shared.pid) {
-                exit(&shared, "endpoint.json was removed or names another service");
+                exit(
+                    &shared,
+                    "endpoint.json was removed or names another service",
+                );
             }
         }
     }
@@ -195,15 +239,23 @@ pub fn run(service_dir: &Path, log_dir: Option<PathBuf>) -> Result<(), String> {
         .map_err(|error| format!("{}: {error}", service_dir.join("lock").display()))?;
     // SAFETY: the descriptor is open for the life of the process, which keeps the lock.
     if unsafe { libc::flock(lock_file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-        return Err(format!("{}: another service holds the lock", service_dir.display()));
+        return Err(format!(
+            "{}: another service holds the lock",
+            service_dir.display()
+        ));
     }
     // The lock lives as long as the process.
     std::mem::forget(lock_file);
 
     // The socket folder lies in the temporary folder that TMPDIR names, so the folder of a test run holds it and removes
     // it with that run also when the sidecar is killed.
-    let template = CString::new(std::env::temp_dir().join("rasterprobe.XXXXXX").into_os_string().into_vec())
-        .map_err(|error| format!("the socket folder template: {error}"))?;
+    let template = CString::new(
+        std::env::temp_dir()
+            .join("rasterprobe.XXXXXX")
+            .into_os_string()
+            .into_vec(),
+    )
+    .map_err(|error| format!("the socket folder template: {error}"))?;
     let mut template = template.into_bytes_with_nul();
     // SAFETY: the template is a writable NUL-terminated buffer that mkdtemp fills in place.
     if unsafe { libc::mkdtemp(template.as_mut_ptr().cast()) }.is_null() {
@@ -211,10 +263,13 @@ pub fn run(service_dir: &Path, log_dir: Option<PathBuf>) -> Result<(), String> {
     }
     template.pop();
     let socket_dir = PathBuf::from(String::from_utf8(template).map_err(|error| error.to_string())?);
-    std::fs::set_permissions(&socket_dir, std::fs::Permissions::from_mode(0o700)).map_err(|error| error.to_string())?;
+    std::fs::set_permissions(&socket_dir, std::fs::Permissions::from_mode(0o700))
+        .map_err(|error| error.to_string())?;
     let socket = socket_dir.join("s");
-    let listener = UnixListener::bind(&socket).map_err(|error| format!("{}: {error}", socket.display()))?;
-    std::fs::set_permissions(&socket, std::fs::Permissions::from_mode(0o600)).map_err(|error| error.to_string())?;
+    let listener =
+        UnixListener::bind(&socket).map_err(|error| format!("{}: {error}", socket.display()))?;
+    std::fs::set_permissions(&socket, std::fs::Permissions::from_mode(0o600))
+        .map_err(|error| error.to_string())?;
 
     let token = random_hex(32);
     let identity = Identity {
@@ -223,7 +278,8 @@ pub fn run(service_dir: &Path, log_dir: Option<PathBuf>) -> Result<(), String> {
         token: token.clone(),
         directory: service_dir.display().to_string(),
     };
-    let executable = std::env::current_exe().map_err(|error| format!("current executable: {error}"))?;
+    let executable =
+        std::env::current_exe().map_err(|error| format!("current executable: {error}"))?;
     let log = EventLog::new(log_dir);
     log_start(&log, pid);
     let service = Service::new(identity, executable, log);
@@ -236,7 +292,9 @@ pub fn run(service_dir: &Path, log_dir: Option<PathBuf>) -> Result<(), String> {
         pid,
     });
 
-    let line = json!({"protocol": 1, "pid": pid, "socket": socket.display().to_string(), "token": token}).to_string();
+    let line =
+        json!({"protocol": 1, "pid": pid, "socket": socket.display().to_string(), "token": token})
+            .to_string();
     let next = service_dir.join("endpoint.json.next");
     let mut file = OpenOptions::new()
         .create(true)
@@ -245,17 +303,34 @@ pub fn run(service_dir: &Path, log_dir: Option<PathBuf>) -> Result<(), String> {
         .mode(0o600)
         .open(&next)
         .map_err(|error| format!("{}: {error}", next.display()))?;
-    file.write_all(line.as_bytes()).map_err(|error| format!("{}: {error}", next.display()))?;
+    file.write_all(line.as_bytes())
+        .map_err(|error| format!("{}: {error}", next.display()))?;
     drop(file);
-    std::fs::rename(&next, &endpoint).map_err(|error| format!("{}: {error}", endpoint.display()))?;
+    std::fs::rename(&next, &endpoint)
+        .map_err(|error| format!("{}: {error}", endpoint.display()))?;
     let mut stdout = std::io::stdout();
-    stdout.write_all(format!("{line}\n").as_bytes()).map_err(|error| format!("ready line: {error}"))?;
-    stdout.flush().map_err(|error| format!("ready line: {error}"))?;
+    stdout
+        .write_all(format!("{line}\n").as_bytes())
+        .map_err(|error| format!("ready line: {error}"))?;
+    stdout
+        .flush()
+        .map_err(|error| format!("ready line: {error}"))?;
     // The host reads only the ready line, and the service outlives the host that started it, so later output goes nowhere.
-    let null = OpenOptions::new().write(true).open("/dev/null").map_err(|error| format!("/dev/null: {error}"))?;
+    let null = OpenOptions::new()
+        .write(true)
+        .open("/dev/null")
+        .map_err(|error| format!("/dev/null: {error}"))?;
     // SAFETY: both descriptors are open; dup2 replaces the standard output.
     unsafe { libc::dup2(null.as_raw_fd(), libc::STDOUT_FILENO) };
-    record("info", "start", &format!("version {} pid {pid} endpoint {}", crate::VERSION, endpoint.display()));
+    record(
+        "info",
+        "start",
+        &format!(
+            "version {} pid {pid} endpoint {}",
+            crate::VERSION,
+            endpoint.display()
+        ),
+    );
 
     let watched = Arc::clone(&shared);
     let dir = service_dir.to_path_buf();
@@ -285,6 +360,13 @@ pub fn run(service_dir: &Path, log_dir: Option<PathBuf>) -> Result<(), String> {
 }
 
 fn log_start(log: &EventLog, pid: u32) {
-    log.event(Level::Info, Class::Lifecycle, "sidecar.rasterprobe.start", None, None, &[],
-        json!({"pid": pid, "version": crate::VERSION, "boot": log.boot()}));
+    log.event(
+        Level::Info,
+        Class::Lifecycle,
+        "sidecar.rasterprobe.start",
+        None,
+        None,
+        &[],
+        json!({"pid": pid, "version": crate::VERSION, "boot": log.boot()}),
+    );
 }

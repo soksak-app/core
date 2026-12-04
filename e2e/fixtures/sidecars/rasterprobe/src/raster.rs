@@ -29,7 +29,11 @@ impl Rgb {
     /// The color of the row bands: black on a light color and white on a dark one.
     pub fn contrast(self) -> Rgb {
         let luminance = 299 * u32::from(self.0) + 587 * u32::from(self.1) + 114 * u32::from(self.2);
-        if luminance >= 128_000 { Rgb(0, 0, 0) } else { Rgb(255, 255, 255) }
+        if luminance >= 128_000 {
+            Rgb(0, 0, 0)
+        } else {
+            Rgb(255, 255, 255)
+        }
     }
 }
 
@@ -47,7 +51,12 @@ impl Grid {
         let cell = |points: f64| ((points * factor * scale).round() as u32).max(1);
         let cell_width = cell(CELL_POINTS.0);
         let cell_height = cell(CELL_POINTS.1);
-        Grid { cell_width, cell_height, rows: height / cell_height, cols: width / cell_width }
+        Grid {
+            cell_width,
+            cell_height,
+            rows: height / cell_height,
+            cols: width / cell_width,
+        }
     }
 }
 
@@ -69,7 +78,11 @@ pub struct Scene {
 impl Scene {
     /// The color of the identity marker of the frame.
     pub fn marker(&self) -> Rgb {
-        Rgb((self.generation & 0xff) as u8, ((self.sequence >> 8) & 0xff) as u8, (self.sequence & 0xff) as u8)
+        Rgb(
+            (self.generation & 0xff) as u8,
+            ((self.sequence >> 8) & 0xff) as u8,
+            (self.sequence & 0xff) as u8,
+        )
     }
 
     /// The side of the identity marker in device pixels.
@@ -90,8 +103,16 @@ fn fill(buffer: &mut [u8], stride: usize, x0: u32, y0: u32, x1: u32, y1: u32, co
 
 /// Paints the scene into a BGRA buffer of `stride` bytes per row that holds at least `scene.height` rows.
 pub fn paint(buffer: &mut [u8], stride: usize, scene: &Scene) {
-    assert!(stride >= scene.width as usize * 4, "the stride {stride} is shorter than a row of {} pixels", scene.width);
-    assert!(buffer.len() >= stride * scene.height as usize, "the buffer is shorter than {} rows", scene.height);
+    assert!(
+        stride >= scene.width as usize * 4,
+        "the stride {stride} is shorter than a row of {} pixels",
+        scene.width
+    );
+    assert!(
+        buffer.len() >= stride * scene.height as usize,
+        "the buffer is shorter than {} rows",
+        scene.height
+    );
     fill(buffer, stride, 0, 0, scene.width, scene.height, scene.color);
     let band = scene.color.contrast();
     let cell = scene.grid.cell_height;
@@ -99,11 +120,21 @@ pub fn paint(buffer: &mut [u8], stride: usize, scene: &Scene) {
     for row in 0..scene.rows.min(scene.grid.rows) {
         let top = row * cell;
         let cells = cols - (scene.top + u64::from(row)) % cols;
-        let right = u32::try_from(cells).map_or(scene.width, |cells| (cells * scene.grid.cell_width).min(scene.width));
+        let right = u32::try_from(cells).map_or(scene.width, |cells| {
+            (cells * scene.grid.cell_width).min(scene.width)
+        });
         fill(buffer, stride, 0, top, right, top + cell - 1, band);
     }
     let side = scene.marker_side();
-    fill(buffer, stride, scene.width - side, scene.height - side, scene.width, scene.height, scene.marker());
+    fill(
+        buffer,
+        stride,
+        scene.width - side,
+        scene.height - side,
+        scene.width,
+        scene.height,
+        scene.marker(),
+    );
 }
 
 #[cfg(test)]
@@ -127,26 +158,75 @@ mod tests {
 
     #[test]
     fn the_grid_follows_the_scale_and_the_text_size_factor() {
-        assert_eq!(Grid::of(800, 600, 2.0, 1.0), Grid { cell_width: 16, cell_height: 32, rows: 18, cols: 50 });
-        assert_eq!(Grid::of(800, 600, 2.0, 1.5), Grid { cell_width: 24, cell_height: 48, rows: 12, cols: 33 });
-        assert_eq!(Grid::of(10, 10, 1.0, 0.01), Grid { cell_width: 1, cell_height: 1, rows: 10, cols: 10 });
+        assert_eq!(
+            Grid::of(800, 600, 2.0, 1.0),
+            Grid {
+                cell_width: 16,
+                cell_height: 32,
+                rows: 18,
+                cols: 50
+            }
+        );
+        assert_eq!(
+            Grid::of(800, 600, 2.0, 1.5),
+            Grid {
+                cell_width: 24,
+                cell_height: 48,
+                rows: 12,
+                cols: 33
+            }
+        );
+        assert_eq!(
+            Grid::of(10, 10, 1.0, 0.01),
+            Grid {
+                cell_width: 1,
+                cell_height: 1,
+                rows: 10,
+                cols: 10
+            }
+        );
     }
 
     #[test]
     fn a_frame_shows_its_color_its_row_bands_and_its_identity_marker() {
         let (width, height) = (40, 30);
         let grid = Grid::of(width, height, 1.0, 0.5);
-        assert_eq!(grid, Grid { cell_width: 4, cell_height: 8, rows: 3, cols: 10 });
-        let scene = Scene { width, height, grid, color: Rgb(0, 80, 180), rows: 2, top: 0, generation: 0x103, sequence: 0x0204 };
+        assert_eq!(
+            grid,
+            Grid {
+                cell_width: 4,
+                cell_height: 8,
+                rows: 3,
+                cols: 10
+            }
+        );
+        let scene = Scene {
+            width,
+            height,
+            grid,
+            color: Rgb(0, 80, 180),
+            rows: 2,
+            top: 0,
+            generation: 0x103,
+            sequence: 0x0204,
+        };
         let stride = width as usize * 4 + 16;
         let mut buffer = vec![0; stride * height as usize];
         paint(&mut buffer, stride, &scene);
         let band = Rgb(255, 255, 255);
         assert_eq!(pixel(&buffer, stride, 0, 0), band);
         assert_eq!(pixel(&buffer, stride, 0, 6), band);
-        assert_eq!(pixel(&buffer, stride, 0, 7), scene.color, "each band ends in a line of the session color");
+        assert_eq!(
+            pixel(&buffer, stride, 0, 7),
+            scene.color,
+            "each band ends in a line of the session color"
+        );
         assert_eq!(pixel(&buffer, stride, 0, 8), band);
-        assert_eq!(pixel(&buffer, stride, 0, 16), scene.color, "only the requested rows are painted");
+        assert_eq!(
+            pixel(&buffer, stride, 0, 16),
+            scene.color,
+            "only the requested rows are painted"
+        );
         assert_eq!(pixel(&buffer, stride, 39, 29), Rgb(3, 2, 4));
         assert_eq!(pixel(&buffer, stride, 32, 22), Rgb(3, 2, 4));
         assert_eq!(pixel(&buffer, stride, 31, 22), scene.color);
@@ -156,10 +236,27 @@ mod tests {
     fn requested_rows_beyond_the_grid_paint_the_rows_that_fit() {
         let (width, height) = (16, 20);
         let grid = Grid::of(width, height, 1.0, 0.5);
-        let scene = Scene { width, height, grid, color: Rgb(250, 250, 250), rows: 9, top: 0, generation: 1, sequence: 1 };
+        let scene = Scene {
+            width,
+            height,
+            grid,
+            color: Rgb(250, 250, 250),
+            rows: 9,
+            top: 0,
+            generation: 1,
+            sequence: 1,
+        };
         let mut buffer = vec![0; width as usize * 4 * height as usize];
         paint(&mut buffer, width as usize * 4, &scene);
-        assert_eq!(pixel(&buffer, width as usize * 4, 0, 8), Rgb(0, 0, 0), "a light color takes black bands");
-        assert_eq!(pixel(&buffer, width as usize * 4, 0, 17), scene.color, "the rest below the grid keeps the color");
+        assert_eq!(
+            pixel(&buffer, width as usize * 4, 0, 8),
+            Rgb(0, 0, 0),
+            "a light color takes black bands"
+        );
+        assert_eq!(
+            pixel(&buffer, width as usize * 4, 0, 17),
+            scene.color,
+            "the rest below the grid keeps the color"
+        );
     }
 }
