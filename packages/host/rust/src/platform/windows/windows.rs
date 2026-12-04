@@ -31,10 +31,10 @@ mod application_appearance;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
-#[path = "endpoint.rs"]
-mod endpoint;
 #[path = "dock.rs"]
 mod dock;
+#[path = "endpoint.rs"]
+mod endpoint;
 #[path = "events.rs"]
 mod events;
 #[path = "identity.rs"]
