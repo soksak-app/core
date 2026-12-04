@@ -287,13 +287,20 @@ BENCH_RUST_PACKAGE ?= soksak-host-tauriv2
 ifneq ($(origin TEST_TARGET),undefined)
 export TEST_TARGET
 endif
+# On Linux the runners of the Rust and Go tests (test-rust-alone, repeat-rust, repeat-go, repeat-go-package and the host runs of
+# scripts/test-hosts.mjs) run under the display session (LINUX_DISPLAY), because a host test that starts GTK, such as the start of
+# a host with its activity observers, opens the X11 display of DISPLAY (docs/spec/hosts.md#linux-state). Other systems run them
+# directly.
+ifeq ($(shell uname -s),Linux)
+TEST_DISPLAY = $(LINUX_DISPLAY) env
+endif
 ifneq ($(origin RUST_PROFILE),undefined)
 export RUST_PROFILE
 endif
 test-rust-alone: check-cargo
 	@case "$(PACKAGE)" in '') echo "test-rust-alone requires PACKAGE=<cargo package> [FEATURES=<features>] [MANIFEST=<Cargo.toml>]" >&2; exit 2;; esac
 	@$(CARGO_ENV) $(CARGO) test --locked -q --manifest-path $(MANIFEST) -p $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) --no-run
-	@$(CARGO_ENV) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") --count 1 --timeout $(TEST_TIMEOUT)
+	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") --count 1 --timeout $(TEST_TIMEOUT)
 
 # Runs the tests of a Rust package COUNT times in sequence. With TEST, runs only the test of that name.
 # This target reproduces and accepts an intermittent failure. At the first failure it reports the run number, the system load, and the output of that run.
@@ -309,7 +316,7 @@ benchmark-go: build-native
 repeat-rust: check-cargo
 	@case "$(PACKAGE)" in '') echo "repeat-rust requires PACKAGE=<cargo package> COUNT=<n> [TEST_TARGET=lib|test:<target>] [TEST=<name>] [FEATURES=<features>] [MANIFEST=<Cargo.toml>]" >&2; exit 2;; esac
 	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-rust requires COUNT=<n> with n >= 1" >&2; exit 2;; esac
-	@$(CARGO_ENV) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") $(if $(filter undefined,$(origin TEST_TARGET)),,--test-target "$$TEST_TARGET") $(if $(TEST),--test '$(TEST)') --count $(COUNT) --timeout $(TEST_TIMEOUT)
+	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") $(if $(filter undefined,$(origin TEST_TARGET)),,--test-target "$$TEST_TARGET") $(if $(TEST),--test '$(TEST)') --count $(COUNT) --timeout $(TEST_TIMEOUT)
 
 # Runs the tests of the Go packages of PACKAGE COUNT times in sequence. TEST is the go test -run regular expression and TAGS is the go test -tags value.
 # GO_LDFLAGS forwards caller-selected generic linker flags; it has no platform-specific default.
@@ -325,7 +332,7 @@ repeat-go:
 	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-go requires COUNT=<n> with n >= 1" >&2; exit 2;; esac
 	@case "$(PARALLEL)" in ''|*[!0-9]*|0) echo "repeat-go requires a positive PARALLEL" >&2; exit 2;; esac
 	@pids=""; c=1; while [ $$c -le $(PARALLEL) ]; do \
-	  $(call go-env) node scripts/go-tests.mjs --package '$(PACKAGE)' $(if $(TAGS),--tags '$(TAGS)') $(if $(TEST),--test '$(TEST)') --count $(COUNT) --timeout $(TEST_TIMEOUT) --ldflags='$(GO_LDFLAGS)' --cgo-ldflags='$(GO_LINK)' & pids="$$pids $$!"; c=$$((c + 1)); \
+	  $(TEST_DISPLAY) $(call go-env) node scripts/go-tests.mjs --package '$(PACKAGE)' $(if $(TAGS),--tags '$(TAGS)') $(if $(TEST),--test '$(TEST)') --count $(COUNT) --timeout $(TEST_TIMEOUT) --ldflags='$(GO_LDFLAGS)' --cgo-ldflags='$(GO_LINK)' & pids="$$pids $$!"; c=$$((c + 1)); \
 	done; \
 	failed=0; for pid in $$pids; do wait $$pid || failed=$$((failed + 1)); done; \
 	[ $$failed -eq 0 ] || { echo "FAIL: repeat-go: $$failed of $(PARALLEL) copies failed; load $$(uptime)" >&2; exit 1; }
@@ -336,7 +343,7 @@ repeat-go:
 repeat-go-package:
 	@case "$(PACKAGE)" in '') echo "repeat-go-package requires PACKAGE=<go package path> COUNT=<n> [TEST=<regexp>] [TAGS=<tags>]" >&2; exit 2;; esac
 	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-go-package requires COUNT=<n> with n >= 1" >&2; exit 2;; esac
-	@$(call go-env) node scripts/go-tests.mjs --package-run --package '$(PACKAGE)' --count $(COUNT) --timeout $(TEST_TIMEOUT) $(if $(TAGS),--tags '$(TAGS)') $(if $(TEST),--test '$(TEST)') --cgo-ldflags='$(GO_LINK)'
+	@$(TEST_DISPLAY) $(call go-env) node scripts/go-tests.mjs --package-run --package '$(PACKAGE)' --count $(COUNT) --timeout $(TEST_TIMEOUT) $(if $(TAGS),--tags '$(TAGS)') $(if $(TEST),--test '$(TEST)') --cgo-ldflags='$(GO_LINK)'
 
 # Runs the tests whose name matches the pattern in a Node test file COUNT times in sequence from the repository root.
 # Each repeat is one process of node --test with the limit TEST_TIMEOUT: the runner kills it at the limit and names it when it starts
@@ -853,25 +860,25 @@ check-rust-format: check-cargo
 # (docs/spec/host-contract.md) run at the same level.
 # Host contract tests build their fixture plugins and sidecars under test-owned temporary directories.
 test-hosts: check-cargo build-native-mygo build-native-tests copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-sok-json
-	@$(call go-env) $(CARGO_ENV) node scripts/test-hosts.mjs --go-ldflags="$(GO_INTERNAL_LINK)" --cgo-ldflags="$(GO_LINK)"
+	@$(TEST_DISPLAY) $(call go-env) $(CARGO_ENV) node scripts/test-hosts.mjs --go-ldflags="$(GO_INTERNAL_LINK)" --cgo-ldflags="$(GO_LINK)"
 
 # Per-language CI checks use the same selected host contract without discovering or building the other host.
 test-wailsv3: check-host-callbacks check-host-api build-native build-native-tests copy-frontend-wailsv3
-	@$(call go-env) node scripts/test-hosts.mjs --host wailsv3 --cgo-ldflags="$(GO_LINK)"
+	@$(TEST_DISPLAY) $(call go-env) node scripts/test-hosts.mjs --host wailsv3 --cgo-ldflags="$(GO_LINK)"
 
 test-tauriv2: check-cargo build-native build-native-tests copy-frontend-tauriv2
-	@$(CARGO_ENV) node scripts/test-hosts.mjs --host tauriv2
+	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/test-hosts.mjs --host tauriv2
 	@$(CARGO_ENV) node scripts/rust-tests.mjs --manifest apps/tauriv2/Cargo.toml --package sok-tauriv2 --features host-test --test-target test:view_theme_reload_test
 	@$(CARGO_ENV) node scripts/rust-tests.mjs --manifest apps/tauriv2/Cargo.toml --package sok-tauriv2 --features host-test --test-target test:view_reload_record_test
 
 # The contract run of the gpuikit host: the Rust language host library, the Rust sok and the GPUI framework adapter.
 test-gpuikit: check-cargo build-native build-native-tests
-	@$(CARGO_ENV) node scripts/test-hosts.mjs --host gpuikit
+	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/test-hosts.mjs --host gpuikit
 
 # The contract run of the mygo host, and the unit tests of its workbench and of its application.
 test-mygo: build-native-mygo build-native-tests copy-frontend-mygo
 	@CGO_ENABLED=0 $(call go-env) node scripts/go-tests.mjs --package './packages/workbench-mygo/...' --count 1 --timeout $(TEST_TIMEOUT) --ldflags='$(GO_INTERNAL_LINK)'
-	@$(call go-env) node scripts/test-hosts.mjs --host mygo --go-ldflags="$(GO_INTERNAL_LINK)"
+	@$(TEST_DISPLAY) $(call go-env) node scripts/test-hosts.mjs --host mygo --go-ldflags="$(GO_INTERNAL_LINK)"
 	@pnpm -F @soksak/mygo test
 
 # Release host checks build and audit only the selected application bundle; the release reads no registry (docs/spec/verification.md).
