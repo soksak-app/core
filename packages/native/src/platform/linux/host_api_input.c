@@ -108,6 +108,27 @@ int main_sp_input_key(uintptr_t window, const char *key, const char *text, unsig
     return call.result;
 }
 
+typedef struct {
+    uintptr_t window;
+    int phase;
+    const char *text;
+    long selectionStart, selectionLength, replacementStart, replacementLength;
+    int result;
+} textCall;
+
+static void textOnMain(void *context) {
+    textCall *call = context;
+    call->result = sp_input_text((void *)call->window, (sp_input_text_phase)call->phase, call->text, call->selectionStart,
+        call->selectionLength, call->replacementStart, call->replacementLength);
+}
+
+int main_sp_input_text(uintptr_t window, int phase, const char *text, long selection_start, long selection_length, long replacement_start,
+    long replacement_length) {
+    textCall call = {window, phase, text, selection_start, selection_length, replacement_start, replacement_length, SP_INPUT_REJECTED};
+    hostRunOnMain(textOnMain, &call);
+    return call.result;
+}
+
 static void virtualEndOnMain(void *context) { sp_input_virtual_end(context); }
 
 // A reason is required (docs/spec/exposure.md#methods); the binding rejects a request without one before it calls, so a NULL

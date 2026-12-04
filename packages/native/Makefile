@@ -764,6 +764,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   file_drop_test \
   image_frame_test \
   image_region_test \
+  input_text_test \
   clipboard_test \
   clipboard_store_test \
   secret_test \

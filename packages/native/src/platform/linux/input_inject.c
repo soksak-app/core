@@ -20,11 +20,13 @@
 #include <webkit2/webkit2.h>
 
 #include "application_log.h"
+#include "image_region_linux.h"
 #include "input_press_context.h"
 #include "input_virtual.h"
 #include "surface_layout_linux.h"
 #include "webview_geometry.h"
 #include "webview_input.h"
+#include "webview_input_method.h"
 #include "window_facts_linux.h"
 #include "window_keyboard.h"
 
@@ -1219,5 +1221,89 @@ sp_input_result sp_input_key(void *window, const char *key, const char *text, un
     const char *why = "";
     sp_input_result result = keyInput(window, key, text, modifiers, down, &why);
     if (reason) *reason = why;
+    return result;
+}
+
+static long textUnits(const char *text) {
+    long units = 0;
+    for (const char *at = text; *at; at = g_utf8_next_char(at)) units += g_utf8_get_char(at) >= 0x10000 ? 2 : 1;
+    return units;
+}
+
+// Whether the UTF-16 offset units of text falls at the end of a character of text.
+static bool characterBoundary(const char *text, long units) {
+    long counted = 0;
+    for (const char *at = text; counted < units; at = g_utf8_next_char(at)) {
+        if (!*at) return false;
+        counted += g_utf8_get_char(at) >= 0x10000 ? 2 : 1;
+    }
+    return counted == units;
+}
+
+static sp_input_result textInput(void *handle, sp_input_text_phase phase, const char *text, long selectionStart,
+    long selectionLength, long replacementStart, long replacementLength, const char **why) {
+    if (!onMainThread() || !GTK_IS_WINDOW(handle)) {
+        *why = "no window or not the main thread";
+        return SP_INPUT_REJECTED;
+    }
+    GtkWindow *window = GTK_WINDOW(handle);
+    if (!gtk_widget_get_window(GTK_WIDGET(window)) || !windowShown(window)) {
+        *why = "the window is not shown";
+        return SP_INPUT_REJECTED;
+    }
+    if (phase != SP_INPUT_TEXT_MARK && phase != SP_INPUT_TEXT_INSERT && phase != SP_INPUT_TEXT_UNMARK) {
+        *why = "unknown phase of a composition step";
+        return SP_INPUT_REJECTED;
+    }
+    if (phase != SP_INPUT_TEXT_UNMARK && (!text || !g_utf8_validate(text, -1, NULL))) {
+        *why = "a step of a composition needs a text in UTF-8";
+        return SP_INPUT_REJECTED;
+    }
+    if (phase == SP_INPUT_TEXT_MARK) {
+        long length = textUnits(text);
+        if (selectionStart < 0 || selectionLength < 0 || selectionStart > length || selectionLength > length - selectionStart ||
+            !characterBoundary(text, selectionStart) || !characterBoundary(text, selectionStart + selectionLength)) {
+            *why = "the selection is outside the marked text";
+            return SP_INPUT_REJECTED;
+        }
+    }
+    if (replacementStart < -1 || (replacementStart >= 0 && replacementLength < 0)) {
+        *why = "a replacement start is -1 or an offset in the marked text";
+        return SP_INPUT_REJECTED;
+    }
+    // A step of a composition keeps its order after the keys of the window: a key that waits for the keyboard of the window or
+    // for the activation of the window would come after the step.
+    if (heldWindow == window || sp_window_keys_wait_state(window, &(bool){false}, &(bool){false})) {
+        *why = "keys of the window wait for its keyboard; a step of a composition does not pass them";
+        return SP_INPUT_REJECTED;
+    }
+    if (heldWindow) releaseKeys();
+    if (!gtk_window_is_active(window) && !sp_input_virtual_enter(window)) {
+        *why = "another window of the application is active";
+        return SP_INPUT_INACTIVE;
+    }
+    GtkWidget *focus = gtk_window_get_focus(window);
+    if (focus && sp_region_is(focus)) {
+        return sp_region_input_text(focus, phase, text, selectionStart, selectionLength, replacementStart, replacementLength, why);
+    }
+    if (focus && WEBKIT_IS_WEB_VIEW(focus)) {
+        return sp_webview_input_text(WEBKIT_WEB_VIEW(focus), phase, text, selectionStart, selectionLength, replacementStart,
+            replacementLength, why);
+    }
+    *why = "the focus of the window is no text input client";
+    return SP_INPUT_REJECTED;
+}
+
+// A refusal is written to the application log, because the answer of sp_input_text carries no reason.
+sp_input_result sp_input_text(void *window, sp_input_text_phase phase, const char *text, long selectionStart, long selectionLength,
+    long replacementStart, long replacementLength) {
+    const char *why = "";
+    sp_input_result result =
+        textInput(window, phase, text, selectionStart, selectionLength, replacementStart, replacementLength, &why);
+    if (result != SP_INPUT_DELIVERED) {
+        char *detail = g_strdup_printf("a step of a composition is refused: %s", why);
+        sp_log_error("input text", detail);
+        g_free(detail);
+    }
     return result;
 }
