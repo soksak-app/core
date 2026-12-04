@@ -130,6 +130,8 @@ const (
 	pssCaptureThreadContext = 0x100
 	pssQueryVaCloneInfo     = 1
 	pssWalkThreads          = 3
+	// pssThreadFlagsTerminated is PSS_THREAD_FLAGS_TERMINATED: the thread ended before the snapshot.
+	pssThreadFlagsTerminated = 1
 	// contextFull is CONTEXT_FULL of amd64: the control, integer and floating point registers.
 	contextFull         = 0x10000b
 	imageFileMachineAMD = 0x8664
@@ -359,6 +361,10 @@ func snapshotThreads(names map[uint64]string) (samples []threadSample, err error
 		}
 		if code != 0 {
 			return nil, fmt.Errorf("PssWalkSnapshot: %w", syscall.Errno(code))
+		}
+		// A thread that ended before the snapshot runs no code and has no context, so it has no stack.
+		if entry.flags&pssThreadFlagsTerminated != 0 {
+			continue
 		}
 		frames, err := walkThread(clone, &entry, names)
 		if err != nil {

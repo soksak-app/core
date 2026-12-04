@@ -19,9 +19,9 @@ use ::windows::Win32::System::Diagnostics::Debug::{
 };
 use ::windows::Win32::System::Diagnostics::ProcessSnapshotting::{
     HPSS, HPSSWALK, PSS_CAPTURE_THREAD_CONTEXT, PSS_CAPTURE_THREADS, PSS_CAPTURE_VA_CLONE,
-    PSS_QUERY_VA_CLONE_INFORMATION, PSS_THREAD_ENTRY, PSS_VA_CLONE_INFORMATION, PSS_WALK_THREADS,
-    PssCaptureSnapshot, PssFreeSnapshot, PssQuerySnapshot, PssWalkMarkerCreate, PssWalkMarkerFree,
-    PssWalkSnapshot,
+    PSS_QUERY_VA_CLONE_INFORMATION, PSS_THREAD_ENTRY, PSS_THREAD_FLAGS_TERMINATED,
+    PSS_VA_CLONE_INFORMATION, PSS_WALK_THREADS, PssCaptureSnapshot, PssFreeSnapshot,
+    PssQuerySnapshot, PssWalkMarkerCreate, PssWalkMarkerFree, PssWalkSnapshot,
 };
 use ::windows::Win32::System::LibraryLoader::{
     GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -141,9 +141,9 @@ pub fn sample_threads(path: &std::path::Path) -> Result<(), String> {
             std::env::consts::ARCH
         ));
     }
-    // default: a sample that a panic ended left no state behind the lock.
     let _sample = SAMPLE
         .lock()
+        // default: a sample that a panic ended left no state behind the lock.
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut names = HashMap::new();
     let mut snapshots = Vec::new();
@@ -310,6 +310,10 @@ fn walk_snapshot(
         }
         if code != 0 {
             return Err(format!("PssWalkSnapshot: error {code}"));
+        }
+        // A thread that ended before the snapshot runs no code and has no context, so it has no stack.
+        if entry.Flags.0 & PSS_THREAD_FLAGS_TERMINATED.0 != 0 {
+            continue;
         }
         let frames = walk_thread(clone.VaCloneHandle, &entry, names)
             .map_err(|error| format!("thread {}: {error}", entry.ThreadId))?;

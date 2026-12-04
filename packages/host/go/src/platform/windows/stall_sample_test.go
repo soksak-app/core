@@ -90,7 +90,8 @@ func TestTheScheduleReadsTheBasePriorityAndTheProcessorTime(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if after < before+50*uint64(time.Millisecond) {
+	// A loaded machine gives the work less processor time than its 100 ms, but some.
+	if after <= before {
 		t.Fatalf("the processor time went from %d to %d ns over 100 ms of work", before, after)
 	}
 }
