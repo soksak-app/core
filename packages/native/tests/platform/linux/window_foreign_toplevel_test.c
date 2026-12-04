@@ -32,6 +32,8 @@ enum {
     MAIN_WIDTH = 320,
     MAIN_HEIGHT = 240,
     SIDE_X = 400,
+    // The height of a bar above the main web view in its container, as the gpuikit host puts its menu bar there.
+    BAR_HEIGHT = 24,
 };
 
 static int failures;
@@ -143,6 +145,11 @@ int main(int argc, char **argv) {
     // The container of the main web view and a second container in the same top-level window above it, as wry makes one for each
     // child web view.
     mainWindow main = mainWindowCreate(MAIN_X, MAIN_Y, MAIN_WIDTH, MAIN_HEIGHT, page("#00ff00"));
+    GtkWidget *bar = gtk_drawing_area_new();
+    gtk_widget_set_size_request(bar, -1, BAR_HEIGHT);
+    GtkWidget *box = gtk_bin_get_child(GTK_BIN(main.window));
+    gtk_box_pack_start(GTK_BOX(box), bar, FALSE, FALSE, 0);
+    gtk_box_reorder_child(GTK_BOX(box), bar, 0);
     foreignContainer(main.window, top, MAIN_X, MAIN_Y, MAIN_WIDTH, MAIN_HEIGHT);
     mainWindow side = mainWindowCreate(SIDE_X, MAIN_Y, 200, 200, page("#0000ff"));
     foreignContainer(side.window, top, SIDE_X, MAIN_Y, 200, 200);
@@ -259,7 +266,28 @@ int main(int argc, char **argv) {
     check(order != NULL && JSON_NODE_HOLDS_OBJECT(order) && memberIs(json_node_get_object(order), "index", 1),
           "the order of the facts places the top-level window behind the window of the other application");
     check(!json_object_get_boolean_member(facts, "occluded"), "the top-level window that a part of shows is not occluded");
+    // GDK makes the GdkWindow of the web view a child of the root window, because its parent is a foreign window, so the position of
+    // the web view comes from its windows up to the container and the place of the container in the top-level window.
+    JsonArray *webviews = json_object_get_array_member(facts, "webviews");
+    JsonObject *view = webviews != NULL && json_array_get_length(webviews) == 1 ? json_array_get_object_element(webviews, 0) : NULL;
+    check(view != NULL && memberIs(view, "x", MAIN_X) && memberIs(view, "y", MAIN_Y + BAR_HEIGHT) &&
+              memberIs(view, "width", MAIN_WIDTH) && memberIs(view, "height", MAIN_HEIGHT - BAR_HEIGHT),
+          "the web view of the facts lies below the bar of its container at its place in the top-level window");
     g_object_unref(parser);
+    // GTK realizes a widget that is added to a realized container, so the check unrealizes the hidden main web view: a web view
+    // that is not realized has no position in the window, and the read fails and names it.
+    gtk_widget_hide(GTK_WIDGET(main.webview));
+    gtk_widget_unrealize(GTK_WIDGET(main.webview));
+    long orderWindow = 0;
+    char *readError = NULL;
+    void *read = sp_window_facts_begin(main.window, box, &orderWindow, &readError);
+    char *expected =
+        g_strdup_printf("the position of the WebKitWebView %p cannot be read: it is not realized", (void *)main.webview);
+    check(read == NULL && g_strcmp0(readError, expected) == 0, "a read of the facts fails with the web view that is not realized");
+    if (read != NULL || g_strcmp0(readError, expected) != 0) fprintf(stderr, "read error: %s\n", readError ? readError : "(none)");
+    g_free(expected);
+    free(readError);
+    gtk_widget_show(GTK_WIDGET(main.webview));
     // A window of the other application over the whole top-level window covers it, also where no container lies.
     XMoveResizeWindow(client, foreign, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
     XSync(client, False);

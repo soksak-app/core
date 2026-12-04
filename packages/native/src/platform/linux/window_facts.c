@@ -546,10 +546,22 @@ bool sp_window_on_screen(void *handle) {
 // at the focus change of the X server, and the virtual key window only within the application (input_virtual.h).
 bool sp_application_active(void) { return sp_input_virtual_real_active(); }
 
-// The window coordinates of widget: relative to the top left of the X window of its toplevel.
-static void addWindowRect(JsonBuilder *builder, GtkWidget *widget, GtkWidget *window) {
+static bool widgetOrigin(GtkWidget *widget, GtkWidget *window, int *x, int *y);
+
+// Adds the window coordinates of widget: relative to the top left of the top-level window, which is the X window of window, or
+// the top-level window that holds the foreign X window of window at (left, top) of it. widgetOrigin, not
+// gtk_widget_translate_coordinates, gives the place of widget in window, because GDK makes the GdkWindow of a widget in a foreign
+// window a child of the root window, so gtk_widget_translate_coordinates finds no common ancestor there. Returns false and sets
+// *failure (freed with free) when the windows of widget do not lead to window, as for a widget that is not realized.
+static bool addWindowRect(JsonBuilder *builder, GtkWidget *widget, GtkWidget *window, int left, int top, char **failure) {
     int x = 0, y = 0;
-    gtk_widget_translate_coordinates(widget, window, 0, 0, &x, &y);
+    if (!widgetOrigin(widget, window, &x, &y)) {
+        *failure = failureText("the position of the %s %p cannot be read: %s", G_OBJECT_TYPE_NAME(widget), (void *)widget,
+            gtk_widget_get_realized(widget) ? "its windows do not lead to the window" : "it is not realized");
+        return false;
+    }
+    x += left;
+    y += top;
     json_builder_set_member_name(builder, "x");
     json_builder_add_int_value(builder, x);
     json_builder_set_member_name(builder, "y");
@@ -558,6 +570,25 @@ static void addWindowRect(JsonBuilder *builder, GtkWidget *widget, GtkWidget *wi
     json_builder_add_int_value(builder, gtk_widget_get_allocated_width(widget));
     json_builder_set_member_name(builder, "height");
     json_builder_add_int_value(builder, gtk_widget_get_allocated_height(widget));
+    return true;
+}
+
+// Sets *left and *up to the position of the X window of native in the X window top, in the coordinates of GDK of a window of the
+// scale factor scale. Returns false and sets *failure (freed with free) when the X server answers with an error.
+static bool foreignPlace(xcb_connection_t *connection, GdkWindow *native, uint32_t top, int scale, int *left, int *up,
+    char **failure) {
+    xcb_generic_error_t *error = NULL;
+    xcb_translate_coordinates_reply_t *place = xcb_translate_coordinates_reply(connection,
+        xcb_translate_coordinates(connection, (xcb_window_t)GDK_WINDOW_XID(native), top, 0, 0), &error);
+    if (place == NULL) {
+        *failure = error != NULL ? xError("TranslateCoordinates", error) : failureText("the connection to the X server ended");
+        free(error);
+        return false;
+    }
+    *left = place->dst_x / scale;
+    *up = place->dst_y / scale;
+    free(place);
+    return true;
 }
 
 static void collectWebViews(GtkWidget *widget, gpointer found) {
@@ -606,12 +637,16 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     if (!sp_window_foreign_top(GTK_WINDOW(window), &foreignTop, error)) return NULL;
     GdkRectangle frame;
     int contentWidth = 0, contentHeight = 0;
+    // The place of the X window of the window in its top-level window, which the window coordinates of its widgets add.
+    int placeX = 0, placeY = 0;
     if (foreignTop == 0) {
         gdk_window_get_frame_extents(native, &frame);
         contentWidth = gdk_window_get_width(native);
         contentHeight = gdk_window_get_height(native);
     } else if (!foreignFrame(gdkConnection(native), foreignTop, gdk_window_get_scale_factor(native), &frame, &contentWidth,
-                   &contentHeight, error)) {
+                   &contentHeight, error) ||
+               !foreignPlace(gdkConnection(native), native, foreignTop, gdk_window_get_scale_factor(native), &placeX, &placeY,
+                   error)) {
         return NULL;
     }
     JsonBuilder *builder = json_builder_new();
@@ -710,7 +745,11 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
         GdkRGBA background;
         webkit_web_view_get_background_color(WEBKIT_WEB_VIEW(webview), &background);
         json_builder_begin_object(builder);
-        addWindowRect(builder, webview, window);
+        if (!addWindowRect(builder, webview, window, placeX, placeY, error)) {
+            g_ptr_array_unref(views);
+            g_object_unref(builder);
+            return NULL;
+        }
         addMember(builder, "view");
         json_builder_add_int_value(builder, (gint64)(uintptr_t)webview);
         addMember(builder, "hidden");
@@ -737,7 +776,12 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     for (guint at = 0; at < hosts->len; at++) {
         GtkWidget *host = g_ptr_array_index(hosts, at);
         json_builder_begin_object(builder);
-        addWindowRect(builder, host, window);
+        if (!addWindowRect(builder, host, window, placeX, placeY, error)) {
+            g_ptr_array_unref(hosts);
+            g_ptr_array_unref(views);
+            g_object_unref(builder);
+            return NULL;
+        }
         addMember(builder, "view");
         json_builder_add_int_value(builder, (gint64)(uintptr_t)host);
         addMember(builder, "hidden");
