@@ -8067,8 +8067,8 @@ const FEATURE_LINKS = [
   {
     id: "F704",
     implementation: [{ file: "Makefile", symbol: "build-wailsv3: check-host-callbacks check-host-api build-native copy-frontend-wailsv3" }],
-    tests: [{ file: "scripts/test/host-callbacks.test.mjs", id: "the Go binding checks run with the builds that compile Go, and the native library build needs no Go toolchain" }],
-    expected: "The native library build and the Tauri builds and tests run no Go command, and the checks of the Go bindings run with the builds and tests of the Go hosts.",
+    tests: [{ file: "scripts/test/host-callbacks.test.mjs", id: "the Go binding checks run with the macOS builds that compile Go, and no Linux build and no native library build runs them" }],
+    expected: "The native library build and the Tauri builds and tests run no Go command, and the checks of the darwin Go bindings run with the macOS builds and tests of the Go hosts and with no build or test on Linux.",
     levels: ["unit"],
   },
   {

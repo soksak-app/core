@@ -699,7 +699,12 @@ endif
 
 # The native library build reads only the native sources. The Go bindings that the checks of the callback and host API declarations
 # hold are compiled by the Go hosts, so those checks run with the builds and tests of the Go hosts, which install Go; the Rust host and
-# the native tests install no Go.
+# the native tests install no Go. The checks compare the generated darwin bindings with the darwin headers, so GO_BINDING_CHECKS
+# names them only on macOS; the Linux Go bindings bind the shared object through purego by hand, and the tests of the Linux module
+# judge them (docs/spec/hosts.md#linux-state).
+ifneq ($(SYSTEM),Linux)
+GO_BINDING_CHECKS = check-host-callbacks check-host-api
+endif
 build-native:
 	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM)
 
@@ -710,7 +715,7 @@ check-host-api:
 create-host-api:
 	@node scripts/check-host-api.mjs --write
 
-build-native-mygo: check-host-callbacks check-host-api
+build-native-mygo: $(GO_BINDING_CHECKS)
 	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM) build-mygo
 
 .PHONY: build-native-tests
@@ -996,7 +1001,7 @@ test-hosts: check-cargo build-native-mygo build-native-tests copy-frontend-wails
 	@$(TEST_DISPLAY) $(call go-env) $(CARGO_ENV) node scripts/test-hosts.mjs --go-ldflags="$(GO_INTERNAL_LINK)" --cgo-ldflags="$(GO_LINK)"
 
 # Per-language CI checks use the same selected host contract without discovering or building the other host.
-test-wailsv3: check-host-callbacks check-host-api build-native build-native-tests copy-frontend-wailsv3
+test-wailsv3: $(GO_BINDING_CHECKS) build-native build-native-tests copy-frontend-wailsv3
 	@$(TEST_DISPLAY) $(call go-env) node scripts/test-hosts.mjs --host wailsv3 --cgo-ldflags="$(GO_LINK)"
 
 test-tauriv2: check-cargo build-native build-native-tests copy-frontend-tauriv2
