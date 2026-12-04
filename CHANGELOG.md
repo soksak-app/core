@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-72: A child web view of gpuikit on Linux shows without a GDK critical message.
+- F1798-182: The close of a child web view on Linux frees its GtkWindow.
+- F1798-183: A wry web view built on an X window has a GdkWindow with a frame clock.
+- F1798-201: The gpuikit close of a web view on Linux leaves the destruction to wry.
 - F1798-185: The document regions of Linux ignore the page focus.
 - F1798-197: `make check-unsupported-items` runs the unimplemented operation audit.
 - F1798-204: The unimplemented operation audit states that it reads the test support.

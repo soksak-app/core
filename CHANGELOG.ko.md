@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-72: Linux gpuikit의 child web view는 GDK critical message 없이 보인다.
+- F1798-182: Linux child web view의 close는 GtkWindow를 푼다.
+- F1798-183: X window 위에 만든 wry web view는 frame clock을 가진 GdkWindow를 가진다.
+- F1798-201: Linux gpuikit의 web view close는 파괴를 wry에 맡긴다.
 - F1798-185: Linux document region은 page focus를 무시한다.
 - F1798-197: `make check-unsupported-items`가 미구현 operation audit를 돌린다.
 - F1798-204: 미구현 operation audit는 test support를 읽는다고 명시한다.
