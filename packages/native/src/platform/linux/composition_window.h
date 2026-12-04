@@ -17,17 +17,21 @@
 // The keyboard: GPUI owns the focus proxy of its window, an InputOnly child window of the GPUI window of size 1 x 1 at (-1, -1) on
 // which GPUI selects the keys, and GPUI alone moves the X input focus inside its window: to the target of the keyboard, which the
 // library names in the property _GPUI_FOCUS_TARGET of type WINDOW of the GPUI window, at the WM_TAKE_FOCUS of an activation with
-// the time of that message, and again with that time whenever the library changes the target while the focus lies in the GPUI
-// window. The target is the composition window while it has a focus widget and the focus proxy otherwise; the library deletes the
-// property, which names the proxy, when it destroys the composition window. GPUI knows the time of each activation of its window,
-// so the X server ignores a move that a later focus change of another client made stale (SetInputFocus of dix/events.c), and the
-// library, which reads no event of an activation, names no time. The X server delivers a key to the focus window alone when the
-// window under the pointer lies outside it, so the keys of the workbench go to GPUI and the keys of a view to GTK wherever the
-// pointer lies.
+// the time of that message, at a FocusIn that leaves the focus on the GPUI window itself with the time of that event, and again
+// with the time of the last activation whenever the library changes the target while the focus lies in the GPUI window. The target
+// is the composition window while it has a focus widget and the focus proxy otherwise; the library deletes the property, which
+// names the proxy, when it destroys the composition window. GPUI knows the time of each activation of its window, so the X server
+// ignores a move that a later focus change of another client made stale (SetInputFocus of dix/events.c), and the library, which
+// reads no event of an activation, names no time for a move inside the GPUI window. The X server delivers a key to the focus window
+// alone when the window under the pointer lies outside it, so the keys of the workbench go to GPUI and the keys of a view to GTK
+// wherever the pointer lies.
 //
 // No window manager manages the composition window, so the window operations that concern its top-level window, the window
 // number, the frame, the stacking, the show and the activation, take the GPUI window as that window (sp_window_foreign_top of
-// window_facts_linux.h).
+// window_facts_linux.h). The library gives the GPUI window the focus only through its show and activation: with a window manager
+// that supports _NET_ACTIVE_WINDOW it asks for the activation with the later of the user time of GDK and _NET_WM_USER_TIME of the
+// GPUI window, which GPUI sets from its keys and presses; without one it sets the focus at the current time, and the show does so
+// only when no window holds the focus. The activation of a composition window ends when the focus lies in the GPUI window.
 //
 // The framework destroys the composition window before it destroys its GPUI window, whose destroy would destroy the X window of the
 // composition window under GDK.

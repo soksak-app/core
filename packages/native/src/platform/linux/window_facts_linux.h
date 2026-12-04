@@ -50,6 +50,12 @@ bool sp_window_foreign_top(GtkWindow *window, uint32_t *top, char **failure);
 // the default GLib main context.
 bool sp_window_number(GtkWindow *window, uint32_t *number, char **failure);
 
+// Sets *focused to whether the input focus of the X server lies in the top-level window (sp_window_foreign_top) of window, a
+// composition window or a GtkWindow around a foreign GdkWindow: on that window or on a window inside it, such as the focus proxy of
+// GPUI or the composition window. Returns false and sets *failure (freed with free) when window has no such top-level window or the
+// X server answers a read with an error. Call it on the thread that runs the default GLib main context.
+bool sp_window_top_focused(GtkWindow *window, bool *focused, char **failure);
+
 // The place of the X window of window in its top-level window (sp_window_foreign_top), in the pixels of GDK: the window coordinates
 // of the top-level window, which the facts, the hit test and the injected pointer input take and give (window_facts.h), are the
 // coordinates of the GdkWindow of window plus this place. Sets *x and *y to 0 for a window that is no container window, which is

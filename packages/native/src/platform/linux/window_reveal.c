@@ -173,20 +173,73 @@ static void showMainWebview(GtkWindow *window) {
     }
 }
 
-// Raises the foreign top-level window top and gives it the input focus through a GdkWindow that GDK makes for it, because
-// gdk_window_focus asks a window manager through _NET_ACTIVE_WINDOW when it supports it and raises and focuses the window from the
-// X server otherwise, as gtk_window_present does for a window of GDK. GDK keeps the GdkWindow of an X window in its table of
-// windows and returns it again for the next show. Returns false and sets *failure (freed with free) when GDK makes no GdkWindow,
-// for a window that the X server no longer knows.
+// Whether a window manager that supports _NET_ACTIVE_WINDOW manages the screen of display, which GDK reads from
+// _NET_SUPPORTING_WM_CHECK and _NET_SUPPORTED of the root window and reads again when the check window is destroyed.
+static bool activationManaged(GdkDisplay *display) {
+    return gdk_x11_screen_supports_net_wm_hint(gdk_display_get_default_screen(display),
+        gdk_atom_intern_static_string("_NET_ACTIVE_WINDOW"));
+}
+
+// The time of the last event of a person in the top-level window top: _NET_WM_USER_TIME of top (EWMH), which the framework of
+// the window sets from the presses and keys that it reads, as GPUI does for its windows (docs/spec/hosts.md#gpuikit-decisions, V2),
+// or 0 when top has none. GDK reads no event of a window of another client, so its own user time does not follow them.
+static guint32 topUserTime(GdkDisplay *display, Window top) {
+    Atom type = None;
+    int format = 0;
+    unsigned long count = 0, after = 0;
+    unsigned char *data = NULL;
+    gdk_x11_display_error_trap_push(display);
+    int read = XGetWindowProperty(GDK_DISPLAY_XDISPLAY(display), top,
+        gdk_x11_get_xatom_by_name_for_display(display, "_NET_WM_USER_TIME"), 0, 1, False, XA_CARDINAL, &type, &format, &count,
+        &after, &data);
+    // silent: a window that the X server no longer knows has no user time, and the request that follows reports it.
+    gdk_x11_display_error_trap_pop_ignored(display);
+    guint32 time = read == Success && type == XA_CARDINAL && format == 32 && count == 1 ? (guint32)*(unsigned long *)data : 0;
+    if (data) XFree(data);
+    return time;
+}
+
+// Whether the X time a is later than b; the X server counts its time in 32 bits, which wrap.
+static bool timeLater(guint32 a, guint32 b) { return (gint32)(a - b) > 0; }
+
+// Raises the foreign top-level window top and gives it the input focus. With a window manager that supports _NET_ACTIVE_WINDOW,
+// gdk_window_focus on a GdkWindow that GDK makes for top asks the window manager, with the later of the user time of GDK and the
+// user time of top, because a window manager may refuse a request whose time precedes the last event of a person. Without one,
+// no window manager gives the focus, so the library raises top and gives it the focus at the current time of the X server: the user
+// time of GDK precedes the focus changes that GDK did not read, which would make the X server ignore the request. GDK keeps the
+// GdkWindow of an X window in its table of windows and returns it again for the next show. Returns false and sets *failure (freed
+// with free) when GDK makes no GdkWindow or the X server refuses a request, for a window that it no longer knows.
 static bool focusForeignTop(GdkDisplay *display, Window top, char **failure) {
+    if (!activationManaged(display)) {
+        Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
+        gdk_x11_display_error_trap_push(display);
+        XRaiseWindow(xdisplay, top);
+        XSetInputFocus(xdisplay, top, RevertToParent, CurrentTime);
+        int code = gdk_x11_display_error_trap_pop(display);
+        if (code != 0) {
+            *failure = failureText("the X server refused the input focus for the top-level window 0x%lx with error %d", top, code);
+            return false;
+        }
+        return true;
+    }
     GdkWindow *surface = gdk_x11_window_foreign_new_for_display(display, top);
     if (!surface) {
         *failure = failureText("GDK made no window for the top-level window 0x%lx", top);
         return false;
     }
-    gdk_window_focus(surface, gdk_x11_display_get_user_time(display));
+    guint32 time = gdk_x11_display_get_user_time(display), topTime = topUserTime(display, top);
+    gdk_window_focus(surface, timeLater(topTime, time) ? topTime : time);
     g_object_unref(surface);
     return true;
+}
+
+// Sets *unfocused to whether no window holds the input focus of the X server: the focus is None or PointerRoot, as the X server
+// keeps it when no window manager or client set it.
+static void focusUnset(GdkDisplay *display, bool *unfocused) {
+    Window focus = None;
+    int revert = 0;
+    XGetInputFocus(GDK_DISPLAY_XDISPLAY(display), &focus, &revert);
+    *unfocused = focus == None || focus == PointerRoot;
 }
 
 bool sp_window_focus_foreign_top(GtkWindow *window, char **failure) {
@@ -305,6 +358,12 @@ void sp_window_show(GtkWindow *window) {
     int number = gdk_x11_screen_get_screen_number(screen);
     if (front != None) restack(xdisplay, number, shown, front, Above);
     else if (!wasMapped) restack(xdisplay, number, shown, None, Below);
+    // Without a window manager no window takes the focus that no window holds, and the X server then delivers each key to the
+    // window under the pointer, so the framework of a foreign top-level window, such as GPUI, receives no focus event and routes no
+    // key. The show gives the focus to such a window then; it takes no focus that another window holds.
+    bool unfocused = false;
+    if (foreign && !activationManaged(display)) focusUnset(display, &unfocused);
+    if (unfocused && !focusForeignTop(display, top, &failure)) reportFailure("window show", failure);
 }
 
 bool sp_window_place_new(GtkWindow *window, char **error) {

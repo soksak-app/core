@@ -1112,6 +1112,7 @@ struct activation {
     int pending;    // the members whose script round trip has not answered
     int references; // the activation itself and each round trip that has not returned
     bool focusAsked; // the window waits for the focus of the X server
+    GdkWindow *top;  // the top-level window of a composition window, whose focus changes the activation reads
     bool finished;
     sp_activate_done done;
     void *context;
@@ -1130,6 +1131,8 @@ static void releaseActivation(activation *wait) {
     g_free(wait);
 }
 
+static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data);
+
 static void finishActivation(activation *wait, sp_activate_result result) {
     if (wait->finished) return;
     wait->finished = true;
@@ -1141,15 +1144,31 @@ static void finishActivation(activation *wait, sp_activate_result result) {
         webviewInputForgetEnd(member->end);
         member->end = NULL;
     }
+    if (wait->top) {
+        gdk_window_remove_filter(wait->top, topFocusChanged, wait);
+        g_object_unref(wait->top);
+        wait->top = NULL;
+    }
     g_cancellable_cancel(wait->cancellable);
     // The X server names no frontmost application.
     wait->done(wait->context, result, NULL);
     releaseActivation(wait);
 }
 
-static void activationApplied(activation *wait) {
-    finishActivation(wait, gtk_window_is_active(wait->window) ? SP_ACTIVATE_DONE : SP_ACTIVATE_LOST);
+// Whether the window of wait is the key window: a composition window while the input focus lies in its GPUI window, on the focus
+// proxy or on the composition window, and any other window while GTK makes it active.
+static bool activationKey(activation *wait) {
+    if (!wait->top) return gtk_window_is_active(wait->window);
+    bool focused = false;
+    char *failure = NULL;
+    if (!sp_window_top_focused(wait->window, &focused, &failure)) {
+        sp_log_error("input inject", failure);
+        free(failure);
+    }
+    return focused;
 }
+
+static void activationApplied(activation *wait) { finishActivation(wait, activationKey(wait) ? SP_ACTIVATE_DONE : SP_ACTIVATE_LOST); }
 
 // WebKitGTK sends the active state of a web view to its web process after the turn in which the toplevel became active, not in
 // that turn (a script that runs in the turn of the change reads document.hasFocus() false; it reads true later). The page of the
@@ -1226,6 +1245,26 @@ static void activeChanged(GObject *object, GParamSpec *spec, activation *wait) {
     if (!wait->focusAsked) finishActivation(wait, SP_ACTIVATE_LOST);
 }
 
+// A focus change of the GPUI window of a composition window, whose focus the activation asked for or whose loss ends it. GDK
+// selects GDK_FOCUS_CHANGE_MASK of a foreign window as XI_FocusIn and XI_FocusOut of XInput 2; the input focus decides, because
+// the window receives focus events also for the moves between the window, the focus proxy and the composition window.
+static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
+    (void)event;
+    activation *wait = data;
+    const XEvent *x = xevent;
+    if (wait->finished || x->type != GenericEvent || !x->xcookie.data) return GDK_FILTER_CONTINUE;
+    int type = x->xcookie.evtype;
+    if (type != XI_FocusIn && type != XI_FocusOut) return GDK_FILTER_CONTINUE;
+    bool key = activationKey(wait);
+    if (key && wait->focusAsked) {
+        wait->focusAsked = false;
+        startRoundTrips(wait);
+    } else if (!key && !wait->focusAsked) {
+        finishActivation(wait, SP_ACTIVATE_LOST);
+    }
+    return GDK_FILTER_CONTINUE;
+}
+
 static void collectWebViews(GtkWidget *widget, gpointer data) {
     GPtrArray *found = data;
     if (!gtk_widget_get_mapped(widget)) return;
@@ -1234,6 +1273,38 @@ static void collectWebViews(GtkWidget *widget, gpointer data) {
         return;
     }
     if (GTK_IS_CONTAINER(widget)) gtk_container_forall(GTK_CONTAINER(widget), collectWebViews, found);
+}
+
+static void activateComposition(activation *wait) {
+    GtkWindow *window = wait->window;
+    uint32_t top = 0;
+    char *failure = NULL;
+    if (!sp_window_foreign_top(window, &top, &failure)) {
+        sp_log_error("input inject", failure);
+        free(failure);
+        finishActivation(wait, SP_ACTIVATE_NOT_KEY);
+        return;
+    }
+    GdkWindow *surface = gdk_x11_window_foreign_new_for_display(gtk_widget_get_display(GTK_WIDGET(window)), top);
+    if (!surface) {
+        sp_log_error("input inject", "GDK made no window for the GPUI window of a composition window");
+        finishActivation(wait, SP_ACTIVATE_NOT_KEY);
+        return;
+    }
+    // The event mask of a connection belongs to that connection, so the selection changes no mask of GPUI.
+    gdk_window_set_events(surface, gdk_window_get_events(surface) | GDK_FOCUS_CHANGE_MASK | GDK_STRUCTURE_MASK);
+    gdk_window_add_filter(surface, topFocusChanged, wait);
+    wait->top = surface;
+    if (activationKey(wait)) {
+        startRoundTrips(wait);
+        return;
+    }
+    wait->focusAsked = true;
+    if (!sp_window_focus_foreign_top(window, &failure)) {
+        sp_log_error("input inject", failure);
+        free(failure);
+        finishActivation(wait, SP_ACTIVATE_NOT_KEY);
+    }
 }
 
 static void activateWindow(void *handle, WebKitWebView *target, bool waitForAll, sp_activate_done done, void *context) {
@@ -1265,6 +1336,13 @@ static void activateWindow(void *handle, WebKitWebView *target, bool waitForAll,
     }
     g_ptr_array_free(views, TRUE);
     wait->destroyed = g_signal_connect(window, "destroy", G_CALLBACK(activationWindowDestroyed), wait);
+    // A composition window is the key window while the input focus lies in its GPUI window, where GPUI moves it to the focus proxy
+    // or to the composition window, and GTK makes the composition window active only while the focus lies on it. The activation
+    // asks the window manager for the GPUI window and reads the focus changes of that window (composition_window.h).
+    if (sp_composition_window_is(window)) {
+        activateComposition(wait);
+        return;
+    }
     wait->activeChanged = g_signal_connect(window, "notify::is-active", G_CALLBACK(activeChanged), wait);
     // In an application that is really active another toplevel holds the focus of the X server, and only the X server moves it:
     // GDK asks the X server, or the window manager when it supports _NET_ACTIVE_WINDOW, to focus the window, and the wait goes on
@@ -1272,24 +1350,6 @@ static void activateWindow(void *handle, WebKitWebView *target, bool waitForAll,
     // from the PropertyNotify of a property change on the window: the X server ignores a focus request whose time is earlier than
     // its last focus change or later than its current time, and the clock of the X server is not a clock of this process.
     if (!gtk_window_is_active(window) && sp_input_virtual_real_active()) {
-        // GTK makes a composition window active only while the X input focus lies on it, where GPUI moves it while a view of the
-        // window holds the keyboard; the window manager activates the GPUI window, the top-level window of the composition window,
-        // and no window manager manages the composition window itself (composition_window.h).
-        if (sp_composition_window_is(window)) {
-            if (!gtk_window_get_focus(window)) {
-                finishActivation(wait, SP_ACTIVATE_NOT_KEY);
-                return;
-            }
-            char *failure = NULL;
-            if (!sp_window_focus_foreign_top(window, &failure)) {
-                sp_log_error("input inject", failure);
-                free(failure);
-                finishActivation(wait, SP_ACTIVATE_NOT_KEY);
-                return;
-            }
-            wait->focusAsked = true;
-            return;
-        }
         wait->focusAsked = true;
         GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
         gdk_window_focus(native, gdk_x11_get_server_time(native));

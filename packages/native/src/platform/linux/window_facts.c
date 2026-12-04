@@ -513,6 +513,20 @@ static bool foreignTopFocused(bool *focused, char **failure) {
     return *failure == NULL;
 }
 
+bool sp_window_top_focused(GtkWindow *window, bool *focused, char **failure) {
+    *focused = false;
+    *failure = NULL;
+    uint32_t top = 0, focus = XCB_NONE;
+    if (!sp_window_foreign_top(window, &top, failure)) return false;
+    if (top == 0) {
+        *failure = failureText("the window has no foreign top-level window");
+        return false;
+    }
+    xcb_connection_t *connection = gdkConnection(gtk_widget_get_window(GTK_WIDGET(window)));
+    if (!inputFocus(connection, &focus, failure)) return false;
+    return focus == XCB_NONE || windowHolds(connection, top, focus, focused, failure);
+}
+
 // Sets *active to whether a window of the application holds the focus: a toplevel that GTK made active, really or as the virtual
 // key window (input_virtual.h), or the foreign top-level window of a container window (foreignTopFocused).
 // Returns false and sets *failure (freed with free) when the X server answers a read with an error.
