@@ -854,7 +854,7 @@ fn end(after: f64, token: u64) -> Result<i32, String> {
             .iter()
             .filter(|row| row.requested != 0)
             .map(|row| row.requested)
-            .last()
+            .next_back()
             // default: a recording whose stills were not requested ended at 0, a time that was not read.
             .unwrap_or(0);
         drop(state);

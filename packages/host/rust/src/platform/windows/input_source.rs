@@ -125,14 +125,14 @@ pub fn parse_identifier(identifier: &str) -> Result<SourceProfile, String> {
     match parts.as_slice() {
         ["layout", language, layout] => Ok(SourceProfile {
             kind: PROFILE_TYPE_KEYBOARD_LAYOUT,
-            language: hex(*language, 4).ok_or_else(refused)? as u16,
+            language: hex(language, 4).ok_or_else(refused)? as u16,
             class: GUID::zeroed(),
             profile: GUID::zeroed(),
-            layout: hex(*layout, 8).ok_or_else(refused)? as usize,
+            layout: hex(layout, 8).ok_or_else(refused)? as usize,
         }),
         ["tip", language, class, profile] => Ok(SourceProfile {
             kind: PROFILE_TYPE_INPUT_PROCESSOR,
-            language: hex(*language, 4).ok_or_else(refused)? as u16,
+            language: hex(language, 4).ok_or_else(refused)? as u16,
             class: parse_guid(class).ok_or_else(refused)?,
             profile: parse_guid(profile).ok_or_else(refused)?,
             layout: 0,

@@ -315,6 +315,17 @@ impl Platform for Windows {
         window::close_window(window)
     }
 
+    /// Windows destroys the child windows of a window with it, the WebView2 windows among them, and the subclass of the window
+    /// reports its close to the listeners in WM_DESTROY (`window.rs`), so GPUI closes the window now.
+    fn end_window(
+        &self,
+        _window: *mut c_void,
+        _views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
+        _remove: Box<dyn FnOnce() + Send>,
+    ) -> bool {
+        true
+    }
+
     fn scale_factor(&self, window: *mut c_void) -> Result<f64, String> {
         window::scale_factor(window)
     }
