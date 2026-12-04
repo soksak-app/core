@@ -375,6 +375,15 @@ func TestViewStopReasonOfADialogNamesTheDialog(t *testing.T) {
 	}
 }
 
+// contract: view.restart.limit-shows-service-error
+// The stop reason of a service states that the view is created again when core.service.reload runs (docs/spec/plugins.md#services).
+func TestViewStopReasonOfAServiceNamesTheReload(t *testing.T) {
+	const want = "the view failed 4 times within 300 seconds and is created again when core.service.reload runs"
+	if got := viewStopReason("service/main/probe"); got != want {
+		t.Fatalf("stop reason %q, want %q", got, want)
+	}
+}
+
 // contract: view.restart.limit-shows-error
 // The view-stopped payload carries the surface, the plugin and the reason.
 func TestViewStoppedEventCarriesSurfaceAndReason(t *testing.T) {

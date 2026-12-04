@@ -11,6 +11,7 @@ import { WINDOW_SIDES } from "@soksak/plugin-api";
 const registeredPlugins = [];
 const registeredSections = [];
 const registeredDialogs = [];
+const registeredServices = [];
 
 /**
  * Registers one plugin.
@@ -69,6 +70,26 @@ export function registerDialog(dialog) {
 /** The dialog name of the plugin, or null when the plugin declares no dialog of that name. */
 // default: null states that the plugin declares no dialog of that name, which the open call refuses.
 export const dialog = (pluginId, name) => registeredDialogs.find((d) => d.plugin === pluginId && d.name === name) ?? null;
+
+/**
+ * Registers the service of a plugin (docs/spec/plugins.md#services).
+ *
+ * @param {object} service
+ * @param {string} service.plugin  the plugin that declares it
+ * @param {string} service.page    the page of the service
+ * @param {(surfaceId: string) => object} service.surface  the surface of the service with the id that names the window
+ */
+export function registerService(service) {
+  if (registeredServices.some((s) => s.plugin === service.plugin)) throw new Error(`service already registered: ${service.plugin}`);
+  registeredServices.push(service);
+}
+
+/** The registered services in registration order. */
+export const services = () => registeredServices;
+
+/** The service of the plugin, or null when the plugin declares none or is not loaded. */
+// default: null states that the plugin runs no service in this window.
+export const service = (pluginId) => registeredServices.find((s) => s.plugin === pluginId) ?? null;
 
 /** Returns the plugins in registration order. The `+` menu uses this order. */
 export const plugins = () => registeredPlugins;

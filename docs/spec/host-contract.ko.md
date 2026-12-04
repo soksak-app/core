@@ -402,6 +402,7 @@ fn invalid_json_closes_connection() {
 | `view.restart.restores-state` | 프로세스가 끝난 뒤 호스트가 다시 만든 view는 기록의 surface를 가지므로, 새 view의 view 호출은 그 surface를 담은 `view-call`로 전달되고, workbench가 surface별로 보관하는 그 surface의 탭 상태는 끝나기 전과 같이 읽힌다. | all |
 | `view.restart.limit-shows-error` | 300초 안의 네 번째 view surface 실패는 `view-stopped {surface, plugin, reason}` event를 창의 workbench에 한 번 보내며, reason은 `the view failed 4 times within 300 seconds and is created again when its tab is reopened`이고, application log에 `error: view channel: <surface>: <reason>`을 쓴다. | all |
 | `view.restart.limit-shows-dialog-error` | id가 `dialog/`로 시작하는 [dialog surface](plugins.md#dialogs)가 300초 안에 네 번째로 실패하면 그 reason은 `the view failed 4 times within 300 seconds and is created again when its dialog is opened again`이다. | all |
+| `view.restart.limit-shows-service-error` | id가 `service/`로 시작하는 [service](plugins.md#services)가 300초 안에 네 번째로 실패하면 그 reason은 `the view failed 4 times within 300 seconds and is created again when core.service.reload runs`이다. | all |
 | `view.channel.overflow-closes` | 이유가 `queue full for <plugin>`인 `view.error` message는 그 surface의 view를 닫고 그 surface의 실패 하나로 센다. 이미 닫힌 view의 message는 아무것도 닫지 않는다. | all |
 | `view.origin.current-callback-is-dispatched` | 현재 view origin의 callback은 view dispatch 경로에 도달한다. | all |
 | `view.origin.retired-callback-is-cancelled` | 종료된 view origin의 callback은 dispatch 전에 취소되고 교체 view에는 도달하지 않는다. | all |

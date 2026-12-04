@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -87,9 +87,11 @@ import { shortcutDispatcher } from "./shortcut-dispatch.js";
 import { createPageLayout, planeDrawn, reportUncaught, verificationRows } from "./page-layout.js";
 
 /* Application interface. When it is absent, an implementation that does nothing is used. */
-import { chrome, log, onDocumentState, recordPageReload, onImageDetachEnded, onMemoryPressure, onMenuCommand, retainSidecarSessions, surfaces as host, watchReduceMotion } from "./host.js";
+import { chrome, log, onDocumentState, recordPageReload, onImageDetachEnded, onMemoryPressure, onMenuCommand, reloadView, retainSidecarSessions, surfaces as host, watchReduceMotion } from "./host.js";
 watchReduceMotion();
 import { holdImageDetachSurfaces, imageDetachEnded } from "./image-detach-waits.js";
+import { createProjectFollower, serviceCandidates } from "./services.js";
+const followServiceProjects = createProjectFollower();
 import { pressesFrame, setTextScope } from "./text-size.js";
 import { applyFrameText, chromeRow, drawnFrameText } from "./frame-text.js";
 
@@ -235,6 +237,12 @@ function dormant(shown, holders = null) {
       } : {}),
     });
   };
+  // The services of the window: every placement holds them with a seat that is never shown (docs/spec/plugins.md#services).
+  for (const entry of serviceCandidates(nameOfWindow())) {
+    seen.add(entry.id);
+    holders?.set(entry.id, "the services of the window");
+    out.push(entry);
+  }
   // An unloaded section has no seat, and it stays a surface of the memory saver.
   for (const { id, plugin, surface } of unloadedSections()) {
     if (seen.has(id)) continue;
@@ -379,6 +387,12 @@ onCommit((record) => {
       }), { retain: ids, unload });
     releaseRetainedSurfaceSlots(record, ids, unload);
     const placedIds = new Set(answer.placements.map(({ id }) => id));
+    // A service serves the project of its start values, so a placement that gives it another project restarts it
+    // (docs/spec/plugins.md#services).
+    const placedServices = placed.filter((entry) => entry.surface.service === true);
+    for (const surface of followServiceProjects(placedServices.map((entry) => ({ id: entry.id, project: entry.start?.project?.id ?? null })))) {
+      reloadView(surface).catch((error) => host.report(`service ${surface}: ${error.message}`));
+    }
     for (const surface of record.surfaces) if (placedIds.has(surface.id)) authorizeSurface(surface.id);
     if (record.drawn) await keyboardPlaced(answer.placements.filter(({ visible }) => visible).map(({ id }) => id), hostHeld);
     return answer;

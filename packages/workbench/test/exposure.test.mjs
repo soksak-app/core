@@ -965,6 +965,29 @@ test("runOwned of a view of another plugin runs a command that no tab surface of
   await wire.finish();
 });
 
+// contract: service.answers-without-surface
+test("the service of the owner answers a command without surface before its tabs and sections, and a named surface takes that surface", async () => {
+  const host = open("exposure-registry-service");
+  wire.declareReply("exposureForward", [
+    { result: { result: "service/main/probe" } },
+    { result: { result: "service/main/probe" } },
+    { result: { result: "tab-a" } },
+    { result: { result: "tab-a" } },
+  ]);
+  const plugins = { "tab-a": "probe", "spc-aaaaaa/left/probe.tree": "probe", "service/main/probe": "probe", "tab-x": "other" };
+  const made = coreRegistry(host);
+  made.configure({ surfacePlugin: (surface) => plugins[surface] ?? null, preferred: () => ["tab-a"] });
+  made.registered({ surface: "spc-aaaaaa/left/probe.tree", kind: "command", name: "probe.send" });
+  made.registered({ surface: "tab-a", kind: "command", name: "probe.send" });
+  made.registered({ surface: "service/main/probe", kind: "command", name: "probe.send" });
+  assert.equal(await made.run("probe.send", {}), "service/main/probe", "a request without surface takes the service before the preferred tab");
+  assert.equal(await made.runOwned("probe.send", {}, "probe", [], undefined, "tab-x"), "service/main/probe",
+    "a view of another plugin takes the service before the tabs and the sections of the owner");
+  assert.equal(await made.runOwned("probe.send", {}, "probe", [], undefined, "tab-a"), "tab-a", "a view of the owner runs the command that it registered");
+  assert.equal(await made.runOwned("probe.send", {}, "probe", [], "tab-a", "tab-x"), "tab-a", "a named surface takes that surface");
+  await wire.finish();
+});
+
 test("observe with sections follows a section surface of the owner while no tab surface registered the status, and moves to a tab that registers it", async () => {
   const host = open("exposure-registry-observe-section");
   wire.declareReply("exposureForward", { result: { result: null } });

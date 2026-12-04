@@ -1,0 +1,132 @@
+{
+  "name": "exposure-registry-service",
+  "description": "The page forwards a command that the service of its plugin registered to the service when the request names no surface, before the preferred tab and the sections of the plugin, also for a view of another plugin, and forwards it to the calling view of the plugin or to a named surface.",
+  "replay": false,
+  "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "a4539e93-9a82-48dd-a215-2848dcb543bf",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "service/main/probe",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {}
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "service/main/probe"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 2,
+          "surface": "service/main/probe",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "surface": "service/main/probe",
+            "cids": []
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "service/main/probe"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 3,
+          "surface": "tab-a",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "surface": "tab-a",
+            "cids": []
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "tab-a"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 4,
+          "surface": "tab-a",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "surface": "tab-a",
+            "cids": []
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "tab-a"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

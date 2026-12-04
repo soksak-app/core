@@ -192,7 +192,14 @@ function regionOf(command, params) {
   return fields;
 }
 
+/** Whether a surface id names the service of a plugin, `service/<window>/<plugin>` (docs/spec/plugins.md#services). */
+export const isServiceSurface = (surface) => typeof surface === "string" && surface.startsWith("service/");
+
+// The view calls that present, which a service is not served (docs/spec/plugins.md#services).
+const presents = (command) => command.startsWith("tab.") || command === "surface.menu" || command === "runtime.dialog.open";
+
 async function run(command, params, { plugin, surface, tab, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal }) {
+  if (isServiceSurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a service`);
 
   switch (command) {
     case "tab.state.read":
@@ -212,6 +219,9 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
         if (typeof payload.name !== "string" || payload.name === "") throw new TypeError(`view call ${fields.name} requires a non-empty name`);
         // A plugin command keeps the forwarding handler of runtime.command.register; a registration here would route its requests
         // to the exposure-request listeners of the view instead.
+        if (payload.kind === "element" && isServiceSurface(surface)) {
+          throw new Error(`view call ${fields.name} element ${payload.name} is not served to a service`);
+        }
         if (payload.kind === "command" && !surfaceDocumentEntry(payload.name)) {
           throw new Error(`view call ${fields.name}: command ${payload.name} is registered through runtime.command.register`);
         }

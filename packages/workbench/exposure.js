@@ -47,7 +47,15 @@ export function isDialogSurface(surface) {
  * so the form tells a tab from a section and a dialog, a dialog id starts with dialog/.
  */
 export function isSectionSurface(surface) {
-  return surface.includes("/") && !isDialogSurface(surface);
+  return surface.includes("/") && !isDialogSurface(surface) && !isServiceSurface(surface);
+}
+
+/**
+ * Whether a surface id names the service of a plugin, `service/<window>/<plugin>` (docs/spec/plugins.md#services). No space has the id
+ * service, so a section id never has this form.
+ */
+export function isServiceSurface(surface) {
+  return surface.startsWith("service/");
 }
 
 /**
@@ -204,6 +212,10 @@ export function createRegistry({ call = null, report = null } = {}) {
       }
       return requested;
     }
+    // The service of the plugin of the name answers first, so its plugin serves without a place in the layout
+    // (docs/spec/exposure.md#choosing-a-surface).
+    const service = serviceOf(owners, ownerOf(name));
+    if (service !== undefined) return service;
     const choices = tabSurfacesOf(owners);
     if (!choices.length) throw new ExposureError(EXPOSURE_ERRORS.unregistered, `${kind} ${name} is not registered`);
     const first = options.preferred().find((surface) => choices.includes(surface));
@@ -474,6 +486,15 @@ export function createRegistry({ call = null, report = null } = {}) {
    * a view of another plugin reaches it when no tab surface of owner registered the name (docs/spec/exposure.md#choosing-a-surface). A
    * hidden section counts, as it keeps running while hidden; a surface that a drawing or a place left out does not. undefined when none.
    */
+  /**
+   * The service surface of plugin owner among the surfaces that registered the name: it answers a request without surface first
+   * (docs/spec/exposure.md#choosing-a-surface). undefined when the service of owner did not register it.
+   */
+  function serviceOf(owners, owner) {
+    // default: a name that no surface registered has no owners, so it has no service.
+    return [...(owners?.keys() ?? [])].find((surface) => isServiceSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
+  }
+
   function sectionOf(owners, owner) {
     // default: a name that no surface registered has no owners, so it has no section surface.
     return [...(owners?.keys() ?? [])].find((surface) => isSectionSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
@@ -492,6 +513,8 @@ export function createRegistry({ call = null, report = null } = {}) {
     // will close its view, so no request of this document goes to it (docs/spec/plugins.md#sections).
     if (wanted && owners.has(wanted)) return options.leftOut(wanted) ? null : wanted;
     if (exact) return null;
+    const service = serviceOf(owners, ownerOf(name));
+    if (service !== undefined) return service;
     const choices = tabSurfacesOf(owners).filter((surface) => !options.leftOut(surface));
     // default: when the preferred surface has not registered, the surface registered last answers.
     const tab = options.preferred().find((surface) => choices.includes(surface)) ?? choices.at(-1);
@@ -663,6 +686,9 @@ export function createRegistry({ call = null, report = null } = {}) {
       if (caller !== undefined && owners?.has(caller) && options.surfacePlugin(caller) === owner && !options.leftOut(caller)) {
         return answer("command.run", commandRequest(name, params, caller, cids));
       }
+      // The service of the owner comes before its tabs and its sections (docs/spec/exposure.md#choosing-a-surface).
+      const service = serviceOf(owners, owner);
+      if (service !== undefined) return answer("command.run", commandRequest(name, params, service, cids));
       const choices = tabSurfacesOf(owners).filter((candidate) => options.surfacePlugin(candidate) === owner);
       // default: when the preferred surface has not registered, the surface registered last answers.
       const tab = options.preferred().find((candidate) => choices.includes(candidate)) ?? choices.at(-1);

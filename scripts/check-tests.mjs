@@ -3941,9 +3941,9 @@ const FEATURE_LINKS = [
   {
     id: "F1152",
     implementation: [
-      { file: "packages/plugin-api/index.js", symbol: "programs requires a surface or sections" },
-      { file: "packages/sok/go/src/manifest.go", symbol: "programs requires a surface or sections" },
-      { file: "packages/sok/rust/src/manifest.rs", symbol: "programs requires a surface or sections" },
+      { file: "packages/plugin-api/index.js", symbol: "programs requires a surface, sections or a service" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "programs requires a surface, sections or a service" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "programs requires a surface, sections or a service" },
       { file: "packages/workbench/environment.js", symbol: "function sectionSurfaceOf(pluginId, section, declarations, diagnostics, sidecars, programs) {" },
       { file: "packages/workbench/environment.js", symbol: "function dialogSurfaceOf(pluginId, name, { page, regions }, declarations, diagnostics, sidecars, programs) {" },
     ],
@@ -3957,7 +3957,7 @@ const FEATURE_LINKS = [
     id: "F1151",
     implementation: [
       { file: "packages/workbench/dialogs.js", symbol: "export const dialogSurfacePlugin = (surface) =>" },
-      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface);" },
+      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface);" },
     ],
     tests: [
       { file: "packages/workbench/test/dialog-surface.test.mjs", id: "the open dialog surface names its plugin, and no surface does once the dialog ends" },
@@ -3968,7 +3968,7 @@ const FEATURE_LINKS = [
   {
     id: "F1150",
     implementation: [
-      { file: "packages/workbench/memory-saver.js", symbol: "if (kind === \"dialog\") continue;" },
+      { file: "packages/workbench/memory-saver.js", symbol: "if (kind === \"dialog\" || kind === \"service\") continue;" },
     ],
     tests: [
       { file: "packages/workbench/test/memory-saver.test.mjs", id: "a dialog surface is left out of the memory saver, and an unknown kind is refused" },
@@ -19012,7 +19012,7 @@ const FEATURE_LINKS = [
     id: "F365",
     implementation: [
       { file: "packages/workbench/registry.js", symbol: "export function sectionSurfacePlugin(surface)" },
-      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface);" },
+      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface);" },
     ],
     tests: [
       { file: "packages/workbench/test/surface-plugins.test.mjs", id: "a section surface id names the plugin of its registered section" },
@@ -20798,6 +20798,53 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1831-1",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "service must be {page}" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "service must be {page}" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "service must be {{page}}" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+    ],
+    expected: "plugin-api and sok in Go and Rust accept service and refuse each invalid form with the text of the cases service.* of docs/spec/cases/manifest-validation.json.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1831-2",
+    implementation: [
+      { file: "packages/workbench/services.js", symbol: "export function serviceCandidates(window) {" },
+      { file: "packages/workbench/exposure.js", symbol: "function serviceOf(owners, owner) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.service.reload\", async ({ plugin }) => {" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "if (isServiceSurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a service`);" },
+      { file: "packages/host/go/src/view_lifecycle.go", symbol: "again = \"core.service.reload runs\"" },
+      { file: "packages/host/rust/src/view_lifecycle.rs", symbol: "\"core.service.reload runs\"" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/services.test.mjs", id: "a loaded plugin with a service has one hidden service surface in the window, which no tab or section holds" },
+      { file: "packages/workbench/test/exposure.test.mjs", id: "the service of the owner answers a command without surface before its tabs and sections, and a named surface takes that surface" },
+      { file: "packages/workbench/test/service-view-calls.test.mjs", id: "a service is refused tab.title, tab.focus, tab.footer, surface.menu and runtime.dialog.open, and nothing runs" },
+      { file: "packages/workbench/test/service-reload-command.test.mjs", id: "core.service.reload restarts the service of its plugin through the host and refuses a plugin without one" },
+      { file: "packages/host/go/src/view_lifecycle_test.go", id: "TestViewStopReasonOfAServiceNamesTheReload" },
+      { file: "packages/host/rust/tests/documents_test.rs", id: "view_stop_reason_of_a_service_names_the_reload" },
+    ],
+    expected: "The main page holds one hidden service surface for each loaded plugin with a service, chooses it first for a request without surface, refuses its view calls that present, restarts it with core.service.reload and on a project change, and the hosts name core.service.reload in its restart limit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1831-4",
+    implementation: [
+      { file: "packages/plugin-api/testing.js", symbol: "export function serviceStart(plugin, { window = \"main\", project = null } = {}) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/testing-host.test.mjs", id: "openView with serviceStart mounts the service of a plugin, which serves its commands and is refused the calls that present" },
+    ],
+    expected: "openView of @soksak/plugin-api/testing with the start values of serviceStart mounts the service of a plugin, whose commands answer and whose calls that present are refused.",
+    levels: ["unit"],
+  },
+  {
     id: "F1830",
     implementation: [
       { file: "packages/sok/go/src/hook.go", symbol: "func RoleFolderName(surface string) string {" },
@@ -22167,7 +22214,7 @@ const FEATURE_LINKS = [
   {
     id: "F1064",
     implementation: [
-      { file: "packages/plugin-api/index.js", symbol: "extends requires a surface or sections" },
+      { file: "packages/plugin-api/index.js", symbol: "extends requires a surface, sections or a service" },
     ],
     tests: [
       { file: "packages/plugin-api/test/validate.test.mjs", id: "extends is accepted with a surface or with sections and refused without either" },
@@ -22212,8 +22259,8 @@ const FEATURE_LINKS = [
   {
     id: "F1070",
     implementation: [
-      { file: "packages/sok/go/src/manifest.go", symbol: "extends requires a surface or sections" },
-      { file: "packages/sok/rust/src/manifest.rs", symbol: "extends requires a surface or sections" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "extends requires a surface, sections or a service" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "extends requires a surface, sections or a service" },
     ],
     tests: [
       { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },

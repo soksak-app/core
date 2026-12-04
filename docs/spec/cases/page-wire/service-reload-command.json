@@ -1,0 +1,80 @@
+{
+  "name": "service-reload-command",
+  "description": "The core.service.reload command sends viewReload with the service surface of its plugin to the host and answers that surface, and a plugin without a service sends nothing.",
+  "replay": false,
+  "reason": "The producer runs only the replay cases against the real host. The host side of viewReload is covered by the Go host tests of the view reload.",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "ebd29cb0-4540-4b01-bda0-0a5f7a0d3733",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "denied",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReload",
+        "payload": {
+          "surface": "service/main/fieldprobe"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

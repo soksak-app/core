@@ -5,7 +5,7 @@
 import { contributionsOf, installContributions } from "./contributions.js";
 import { registry as exposure } from "./exposure.js";
 import { declareProjectData } from "./plugin-data.js";
-import { registerDialog, registerPlugin, registerSection } from "./registry.js";
+import { registerDialog, registerPlugin, registerSection, registerService } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { setPluginSettings, setSidebarDefaults } from "./settings.js";
 import {
@@ -68,6 +68,17 @@ function dialogSurfaceOf(pluginId, name, { page, regions }, declarations, diagno
   const composition = regions === undefined ? { kind: "view", page } : { kind: "view", page, regions };
   return (opener, params) => ({ composition, surfaceId: `dialog/${pluginId}/${name}`, pluginId, declarations, sidecars,
     diagnostics, programs, unload: false, params, section: null, dialog: { name, opener },
+    contributions: (point) => contributionsOf(pluginId, point) });
+}
+
+/**
+ * Converts a service declaration into a function that returns the target of the service surface for its id
+ * `service/<window>/<plugin>` (docs/spec/plugins.md#services). A service presents nothing, so its composition is a view without
+ * regions, no tab opened it and it has no params, section or dialog. It carries the programs of the plugin, as a section surface does.
+ */
+function serviceSurfaceOf(pluginId, { page }, declarations, diagnostics, sidecars, programs) {
+  return (surfaceId) => ({ composition: { kind: "view", page }, surfaceId, pluginId, declarations, sidecars, diagnostics, programs,
+    unload: false, params: null, section: null, dialog: null, service: true,
     contributions: (point) => contributionsOf(pluginId, point) });
 }
 
@@ -199,6 +210,12 @@ export function installEnvironment(environmentDocument, installedDocument) {
       registerDialog({ plugin: manifest.id, name, page: dialog.page,
         // default: exposes is an optional field of plugin.json; without it there is no declaration.
         surface: dialogSurfaceOf(manifest.id, name, dialog, exposes ?? {}, diagnostics, manifestSidecars(manifest, pluginNames), manifest.programs ?? null) });
+    }
+    // default: service is an optional field of plugin.json; without it the plugin runs no service (docs/spec/plugins.md#services).
+    if (manifest.service !== undefined) {
+      registerService({ plugin: manifest.id, page: manifest.service.page,
+        // default: exposes is an optional field of plugin.json; without it there is no declaration.
+        surface: serviceSurfaceOf(manifest.id, manifest.service, exposes ?? {}, diagnostics, manifestSidecars(manifest, pluginNames), manifest.programs ?? null) });
     }
     if (exposes) exposure.declare(manifest.id, exposes);
     // default: data is an optional field of plugin.json; without it the plugin declares no project data.

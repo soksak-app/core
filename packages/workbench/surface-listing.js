@@ -13,6 +13,8 @@ export function surfaceKindOf(descriptor) {
   // default: a tab or a section descriptor has no dialog.
   const dialog = descriptor.dialog ?? null;
   if (dialog !== null) return { kind: "dialog", sidebar: null, dialog: { name: dialog.name, opener: dialog.opener } };
+  // A service presents nothing and has no section or dialog (docs/spec/plugins.md#services).
+  if (descriptor.service === true) return { kind: "service", sidebar: null, dialog: null };
   return section === null ? { kind: "tab", sidebar: null, dialog: null } : { kind: "section", sidebar: section.sidebar, dialog: null };
 }
 
@@ -28,7 +30,8 @@ export function retainedSurfaceEntries(mounts, seatedIds) {
   return mounts.filter((mount) => mount.composition === "view" && !seatedIds.has(mount.surface)).map((mount) => ({
     surface: mount.surface, plugin: mount.plugin, visible: false, dim: null, declared: null, applied: null,
     exposes: mount.exposes, status: mount.status, placeholder: null, composition: mount.composition, state: mount.state,
-    kind: mount.kind, sidebar: mount.sidebar,
+    // default: a mount whose descriptor is no dialog has the dialog null of core.surfaces.
+    kind: mount.kind, sidebar: mount.sidebar, dialog: mount.dialog ?? null,
   }));
 }
 

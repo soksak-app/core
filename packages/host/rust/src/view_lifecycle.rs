@@ -200,8 +200,11 @@ pub fn view_reloaded_event(surface: &str, plugin: &str, url: Option<&str>) -> se
 /// surface, whose id starts with dialog/, is created again when its dialog is opened again, and any other view when its tab or its
 /// section is shown again (docs/spec/plugins.md#dialogs).
 pub fn view_stop_reason(surface: &str) -> String {
+    // A service has no tab to reopen; core.service.reload restarts it (docs/spec/plugins.md#services).
     let again = if crate::modals::is_dialog_surface(surface) {
         "its dialog is opened again"
+    } else if surface.starts_with("service/") {
+        "core.service.reload runs"
     } else {
         "its tab is reopened"
     };

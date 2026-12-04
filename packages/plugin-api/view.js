@@ -635,8 +635,12 @@ export function createViewBridge({ handler, report }) {
       focusRead = true;
       queueMicrotask(readFocus);
     };
-    view.document.addEventListener("focusin", focusMoved, true);
-    view.document.addEventListener("focusout", focusMoved, true);
+    // A service presents nothing, so it reports no focus and opens no menu (docs/spec/plugins.md#services).
+    const presents = !String(view.sokSurface.surface).startsWith("service/");
+    if (presents) {
+      view.document.addEventListener("focusin", focusMoved, true);
+      view.document.addEventListener("focusout", focusMoved, true);
+    }
     // A right click opens the surface menu through the page (docs/spec/native-surfaces.md#view-surfaces, view calls): the default
     // menu of the web view holds operations, such as Reload, that no command declares. A right click that the plugin cancelled is its own.
     const openMenu = (event) => {
@@ -644,7 +648,7 @@ export function createViewBridge({ handler, report }) {
       event.preventDefault();
       calls.request("surface.menu", { x: event.clientX, y: event.clientY }).catch(recordError("surface menu"));
     };
-    view.addEventListener("contextmenu", openMenu);
+    if (presents) view.addEventListener("contextmenu", openMenu);
     view.addEventListener("pagehide", () => {
       if (batcher !== null) batcher.flush().catch(recordError("log batch flush"));
       view.document.removeEventListener("focusin", focusMoved, true);

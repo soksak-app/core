@@ -3,7 +3,7 @@
 // The view page is the bridge calls below, which the page module of a plugin makes through the same bridge.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openView, turn } from "../testing.js";
+import { openView, serviceStart, turn } from "../testing.js";
 
 const START = { surface: "probe-surface", params: null, origin: { directory: null }, project: null, section: null };
 const PROJECT = { id: "p1", root: "/projects/p1" };
@@ -459,4 +459,20 @@ test("a program run without a fixture rejects in the view and close names the ro
   await assert.rejects(view.bridge.runtime.program.run("probe-tool", []), /view host: program.probe-tool has no fixture/);
   await view.settled();
   await assert.rejects(view.close(), /view host: program.probe-tool has no fixture/);
+});
+
+// The service of a plugin is a view without presentation (docs/spec/plugins.md#services): openView with the start values of serviceStart
+// mounts it, its commands answer the requests of the host, and the view calls that present are refused as the workbench refuses them.
+test("openView with serviceStart mounts the service of a plugin, which serves its commands and is refused the calls that present", { timeout: 5000 }, async () => {
+  const start = serviceStart("probe", { project: PROJECT });
+  assert.deepEqual(start, { surface: "service/main/probe", params: null, origin: { directory: null }, project: PROJECT, section: null, dialog: null });
+  const { surface: _surface, ...withoutSurface } = fixtures({ declarations: PROBE });
+  const view = await openView("probe", { start, declarations: PROBE, host: withoutSurface });
+  const page = await view.load(PAGE);
+  await page.ready;
+  assert.deepEqual(await view.request("probe.echo", { n: 5 }), { echo: { n: 5 } });
+  await assert.rejects(page.bridge.calls.request("tab.title", "Service"), { message: "view call tab.title is not served to a service" });
+  await view.settled();
+  assert.equal(view.observed.tab.title, null, "the refused title reaches no tab");
+  await view.close();
 });

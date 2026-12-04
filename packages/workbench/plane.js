@@ -2712,8 +2712,8 @@ export async function closeTabById(tabId) {
    core.layout.open, core.layout.select and core.layout.close (docs/spec/cli.md#acting-on-a-layout). Each decides and changes the layout
    in the turn that runs it, so two applications sent at once run one after the other and the second finds what the first made. */
 
-/** The name of the window of this page for the errors of the layout operations. */
-function nameOfWindow() {
+/** The name of the window of this page, which the layout operations and the services name (docs/spec/plugins.md#services). */
+export function nameOfWindow() {
   if (windowName === null) throw new Error("the window of this page has no name; the start document did not name it");
   return windowName;
 }

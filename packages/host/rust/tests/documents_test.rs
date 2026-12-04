@@ -1054,6 +1054,16 @@ fn view_stop_reason_of_a_dialog_names_the_dialog() {
     );
 }
 
+// contract: view.restart.limit-shows-service-error
+// The stop reason of a service states that the view is created again when core.service.reload runs (docs/spec/plugins.md#services).
+#[test]
+fn view_stop_reason_of_a_service_names_the_reload() {
+    assert_eq!(
+        view_stop_reason("service/main/probe"),
+        "the view failed 4 times within 300 seconds and is created again when core.service.reload runs"
+    );
+}
+
 // contract: view.restart.limit-shows-error
 #[test]
 fn view_stop_event_names_the_surface_plugin_and_reason() {

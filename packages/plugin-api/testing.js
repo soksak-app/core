@@ -280,6 +280,18 @@ const SHAPE = {
  * replied and the route work of the test host has ended. close ends the view as a page ends: pagehide, then the window is removed
  * after the writer chain of the page ended, then the check that the case was played (case mode) or the failures (host mode).
  */
+/**
+ * The start values of the service of plugin (docs/spec/plugins.md#services): the surface service/<window>/<plugin>, params, section
+ * and dialog null, an origin without a directory and the project of the window, or null at the home. openView with these start values
+ * and host fixtures mounts the service: the fixtures take the surface of the start values, and the test host refuses the view calls that
+ * present as the workbench refuses them.
+ */
+export function serviceStart(plugin, { window = "main", project = null } = {}) {
+  if (typeof plugin !== "string" || plugin === "") throw new TypeError(`serviceStart requires the plugin id, found ${inspect(plugin)}`);
+  if (typeof window !== "string" || window === "" || window.includes("/")) throw new TypeError(`serviceStart window must be a window name, found ${inspect(window)}`);
+  return { surface: `service/${window}/${plugin}`, params: null, origin: { directory: null }, project, section: null, dialog: null };
+}
+
 export async function openView(name, { cases, host: fixtures, start, declarations = {}, layout = {}, html = "<!doctype html><body></body>", root, page = "" }) {
   if (cases !== undefined && fixtures !== undefined) throw new TypeError("openView takes either the case folder `cases` or the host fixtures `host`, not both");
   if (fixtures === undefined && !(cases instanceof URL)) throw new TypeError(`openView requires the case folder \`cases\` as a URL or the host fixtures \`host\`, found ${inspect(cases)}`);
@@ -291,7 +303,8 @@ export async function openView(name, { cases, host: fixtures, start, declaration
   // In host mode name is the plugin id of the view, so the fixtures do not name it a second time.
   if (fixtures !== undefined && "plugin" in fixtures) throw new TypeError("openView host fixtures take no plugin: the plugin of the view is the name");
   // default: a view that is not a dialog starts with dialog null (docs/spec/plugins.md#dialogs).
-  const testHost = fixtures === undefined ? null : createTestHost({ ...fixtures, plugin: name, dialog: start?.dialog ?? null });
+  // default: host fixtures without a surface take the surface of the start values, as the service of serviceStart does.
+  const testHost = fixtures === undefined ? null : createTestHost({ surface: start?.surface, ...fixtures, plugin: name, dialog: start?.dialog ?? null });
   const kase = testHost === null ? readCase(cases, name, SHAPE) : null;
   const plugin = testHost === null ? kase.plugin : name;
   const wire = kase === null ? null : createWire(name, kase, SHAPE);

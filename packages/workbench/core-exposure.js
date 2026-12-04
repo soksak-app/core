@@ -24,6 +24,7 @@ import { actionsOnTab, declaredTabActions, tabActionParams } from "./tab-actions
 import { checkNotice, checkNoticeDone, checkNoticeProgress, EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import * as projects from "./projects.js";
 import {
+  nameOfWindow,
   activeTab, addTabTo, assignSidebar, openFile, capture, cardActs, cardTextSizes, changeTextSize, closeCard, closePicker, closeTabById,
   currentGrid, currentTextScope, dragState, focusCard, foldSidebar,
   drawnCardRects, focused, fresh, fullscreenCard, moveTab, presentedCardRect, toggleCardFullscreen, onPicker, onSurfaceState, openCardMenu, openCardTabs, openCardTools, openSpaceApps, openSurfaceMenu, openTabMenu, onSurfaceContextMenu, pickItem, pickerState, plane, railState, selectTab,
@@ -45,6 +46,7 @@ import {
 } from "./host.js";
 import { keyboardResponder } from "./keyboard.js";
 import { dialogSurfacePlugin } from "./dialogs.js";
+import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { retainedSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
@@ -287,12 +289,12 @@ const planeOrigin = () => {
 const shift = (rect, origin) => ({ x: rect.x + origin.x, y: rect.y + origin.y, w: rect.w, h: rect.h });
 
 /**
- * Finds the plugin of a surface: the plugin of its section, the plugin of the open dialog, or the
+ * Finds the plugin of a surface: the plugin of its section, the plugin of the open dialog, the plugin of a service, or the
  * plugin of a tab of the active space or of a stored space.
  */
 function surfacePlugin(surface) {
-  // default: a surface that is no section is looked up as the page of the open dialog.
-  const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface);
+  // default: a surface that is no section is looked up as the page of the open dialog, then as a service.
+  const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface);
   if (owner !== null) return owner;
   // default: there is no card before the plane is created.
   for (const card of currentGrid()?.cards ?? []) {
@@ -1025,6 +1027,12 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     return { tab };
   });
   registry.element("core.tab.reload");
+  // The host restarts the service of the plugin in this window (docs/spec/plugins.md#services).
+  registry.command("core.service.reload", async ({ plugin }) => {
+    const surface = serviceSurfaceOf(nameOfWindow(), plugin);
+    await reloadView(surface);
+    return { surface };
+  });
   registry.command("core.tab.keep", ({ tab, keep }) => {
     memoryTab(tab);
     if (typeof keep !== "boolean") throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "keep must be a boolean");

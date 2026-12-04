@@ -2,6 +2,7 @@ package host
 
 import (
 	"fmt"
+	"strings"
 	"time"
 	"unsafe"
 )
@@ -36,6 +37,10 @@ func viewStopReason(surface string) string {
 	again := "its tab is reopened"
 	if IsDialogSurface(surface) {
 		again = "its dialog is opened again"
+	}
+	// A service has no tab to reopen; core.service.reload restarts it (docs/spec/plugins.md#services).
+	if strings.HasPrefix(surface, "service/") {
+		again = "core.service.reload runs"
 	}
 	return fmt.Sprintf("the view failed %d times within %d seconds and is created again when %s", viewRestartLimit, int(viewRestartWindow/time.Second), again)
 }
