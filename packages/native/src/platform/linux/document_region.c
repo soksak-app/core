@@ -718,9 +718,17 @@ void sp_document_close(void *document) {
     g_signal_handlers_disconnect_by_data(region->view, region);
     webkit_web_view_stop_loading(region->view);
     sp_document_binary_release(region);
+    // GTK unsets the focus of the window when the web view that holds it leaves the window, so the keyboard is read before.
+    GtkWidget *view = GTK_WIDGET(region->view);
+    GtkWidget *surface = region->surface;
+    GtkWidget *top = gtk_widget_get_toplevel(view);
+    GtkWidget *focus = GTK_IS_WINDOW(top) ? gtk_window_get_focus(GTK_WINDOW(top)) : NULL;
+    bool holdsKeyboard = focus && (focus == view || gtk_widget_is_ancestor(focus, view));
     // The plane, or the surface host of a view, holds the only reference to the web view, so its removal releases the view and its
     // record.
-    gtk_widget_destroy(GTK_WIDGET(region->view));
+    gtk_widget_destroy(view);
+    // The keyboard of a document that closes goes on inside its surface, which stays open, as that of an image region that closes.
+    if (holdsKeyboard) sp_surface_give_keyboard(surface, false);
 }
 
 void sp_document_region_free(gpointer data) {

@@ -148,7 +148,8 @@ char *sp_document_interaction_state(void *document);
 // the state is not base64, or the web view restores no history entry from it.
 const char *sp_document_restore(void *document, const char *state);
 
-// Removes and releases the web view. changed is not called afterward.
+// Removes and releases the web view. changed is not called afterward. A web view that holds the keyboard of its window gives it to
+// its surface (sp_surface_give_keyboard).
 void sp_document_close(void *document);
 
 // Called when the data store of a directory has ended. error is NULL, or the reason that the store did not end; it is released

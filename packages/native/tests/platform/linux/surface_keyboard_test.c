@@ -1,6 +1,7 @@
 // The keyboard of a surface (docs/spec/native-surfaces.md#keyboard-of-a-surface): a surface that declared an image region holds the
 // keyboard itself and keeps up to 256 keys that its page does not see; a surface without a region gives the keyboard to the main web
-// view, whose page its surface module is, and a surface that holds a view gives it to that view; a move waits for the release of an open left press, and a surface that closed while its
+// view, whose page its surface module is, and a surface that holds a view gives it to that view; the close of a view that holds the
+// keyboard gives it to its surface; a move waits for the release of an open left press, and a surface that closed while its
 // move waited leaves the keyboard to the workbench; a surface that closes with the keyboard gives it to the workbench; the close of a
 // surface records the keys that it kept as dropped.
 #include "document_view.h"
@@ -160,7 +161,13 @@ int main(int argc, char **argv) {
     check(inputPageCount(page, "keydown") == keys, "the main web view sees no key of the view", NULL);
     main_sp_surface_focus(plain);
     check(focusOf(page) == main, "a move from the view of a surface gives the keyboard on", NULL);
+
+    // The close of a view that holds the keyboard gives the keyboard to its surface, which stays open: the surface has no view and
+    // no region then, so its page is the main web view.
+    main_sp_surface_focus(viewed);
+    check(focusOf(page) == view, "the view that will close holds the keyboard", NULL);
     main_sp_document_close(view);
+    check(focusOf(page) == main, "the close of a view that holds the keyboard gives the keyboard to its surface", NULL);
     sp_document_store_close(store, storeClosed, NULL);
     eventWait("the data store of the view ends", stored, storeEnd);
     check(strcmp(storeEnd, "closed") == 0, "the data store of the view ends after the view closes", storeEnd);
