@@ -11,7 +11,9 @@ use soksak_workbench_gpuikit::layout::{
     groups::{GroupOptions, GroupTree},
     head, outline, sidebars, spaces,
     state::{self, Axis},
-    stored, tree, window_sidebars,
+    stored,
+    targets::{DROP_EDGE, TargetOptions},
+    tree, window_sidebars,
 };
 use support::cases::{Case, CaseFile, List, load};
 
@@ -845,6 +847,7 @@ fn group_call(
     tree: &mut GroupTree,
     call: &str,
     args: &Map<String, Value>,
+    targets: &TargetOptions,
 ) -> Result<Option<Value>, String> {
     let some = |value: Value| Ok(Some(value));
     let measures = Value::Object(args.clone());
@@ -904,6 +907,35 @@ fn group_call(
         "rect" => Ok(tree.rect(word(args, "card")?).map(rect_json)),
         "path" => Ok(tree.path(word(args, "card")?)),
         "level" => Ok(tree.level(word(args, "card")?).map(|level| json!(level))),
+        "drop" | "drag" => {
+            let options = TargetOptions {
+                group: match args.get("moving") {
+                    None => false,
+                    Some(moving) if moving == "group" => true,
+                    Some(other) => return Err(format!("unknown moving {other}")),
+                },
+                ..*targets
+            };
+            let points = match call {
+                "drop" => vec![json!([number(&measures, "x")?, number(&measures, "y")?])],
+                _ => args
+                    .get("points")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .ok_or("the step has no points")?,
+            };
+            let (mut hit, mut anchor) = (None, None);
+            for point in points {
+                let at = |i: usize| {
+                    point
+                        .get(i)
+                        .and_then(Value::as_f64)
+                        .ok_or("a point is no pair")
+                };
+                (hit, anchor) = tree.drag_at(anchor.as_ref(), at(0)?, at(1)?, options);
+            }
+            Ok(hit.map(|hit| hit.to_json()))
+        }
         other => Err(format!("unknown call {other}")),
     }
 }
@@ -929,6 +961,14 @@ fn run_groups(_: &CaseFile, case: &Case) -> Result<(), String> {
         return expect("the layout", &case.fields, read.map(|_| None));
     }
     let mut tree = read?;
+    let measure = |name: &str| options.get(name).and_then(Value::as_f64).unwrap_or(0.0);
+    let targets = TargetOptions {
+        header_px: measure("strip"),
+        edge: DROP_EDGE,
+        band: measure("band"),
+        band_margin: measure("bandMargin"),
+        group: false,
+    };
     let empty = Map::new();
     for (i, step) in steps(case).into_iter().enumerate() {
         let call = step["call"].as_str().unwrap_or_default().to_string();
@@ -942,7 +982,7 @@ fn run_groups(_: &CaseFile, case: &Case) -> Result<(), String> {
                 i + 1
             ));
         }
-        let result = group_call(&mut tree, &call, args);
+        let result = group_call(&mut tree, &call, args, &targets);
         expect(&format!("step {} {call}", i + 1), &step, result)?;
     }
     Ok(())

@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use super::number::fixed;
 
 /// A rectangle in points.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Rect {
     pub x: f64,
     pub y: f64,
