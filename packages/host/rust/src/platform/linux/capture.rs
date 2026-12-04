@@ -45,7 +45,6 @@ unsafe extern "C" {
     fn main_surfaceLayoutTraceStart();
     fn main_surfaceLayoutTraceStop(out: *mut f64, capacity: usize) -> usize;
     fn main_surfaceLayoutSettleState() -> *mut c_char;
-    fn free(pointer: *mut c_void);
 }
 
 /// The callback capture_answered: sends the answer of the still to the caller that waits for it. The library frees failure after
