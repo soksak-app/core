@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-122: The endpoint tests of both hosts take the socket path limit and a directory of another user from the test support of their system, so they judge both checks on Linux and as root.
+- F1798-120: The Rust tests on Linux connect to the Unix socket of the endpoint.
 - F1798-88: The Rust tests on Linux wait for the exit of a process through a pidfd and record and wake through the native event ring of the shared library.
 - F1798-124: On Linux both hosts give the identity of a directory and the version of the operating system, so a project clone and a workspace work on Linux.
 - F1798-123: On Linux both hosts start a sidecar in a new process group, signal and wait for that group, and wait for the end of a service process.

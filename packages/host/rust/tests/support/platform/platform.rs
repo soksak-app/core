@@ -5,7 +5,7 @@
 mod implementation;
 
 #[cfg(target_os = "linux")]
-#[path = "linux/unsupported.rs"]
+#[path = "linux/endpoint_client.rs"]
 mod implementation;
 
 #[cfg(windows)]

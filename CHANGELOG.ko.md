@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-122: 두 host의 endpoint test는 socket path 한도와 다른 사용자의 directory를 자기 system의 test support에서 가져오므로, Linux와 root에서도 두 검사를 판정한다.
+- F1798-120: Linux의 Rust test는 endpoint의 Unix socket에 연결한다.
 - F1798-88: Linux의 Rust test는 pidfd로 process의 종료를 기다리고, 공유 library의 native event ring으로 기록하고 깨운다.
 - F1798-124: Linux에서 두 host는 directory의 identity와 운영체제의 version을 주므로, Linux에서 project clone과 workspace가 동작한다.
 - F1798-123: Linux에서 두 host는 sidecar를 새 process group에서 시작하고, 그 group에 signal을 보내고 기다리며, service process의 끝을 기다린다.

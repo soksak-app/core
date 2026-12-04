@@ -12,6 +12,16 @@ pub fn connect(_address: &str) -> Connection {
     panic!("connect is not implemented on windows")
 }
 
+/// Fails the test: the endpoint socket path is not implemented on Windows.
+pub fn socket_path_limit() -> usize {
+    panic!("socket_path_limit is not implemented on windows")
+}
+
+/// Fails the test: the directory of another user is not implemented on Windows.
+pub fn foreign_owner_directory(_parent: &std::path::Path) -> std::path::PathBuf {
+    panic!("foreign_owner_directory is not implemented on windows")
+}
+
 /// The child with a serviced crash exception port, which only the host test library of macOS starts.
 pub mod crash_child {
     use std::ffi::c_int;

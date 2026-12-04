@@ -21,6 +21,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
@@ -510,8 +511,12 @@ func TestSocketDirectoryOpenToOthersIsRefused(t *testing.T) {
 
 // contract: endpoint.socket.refuses-foreign-owner
 func TestSocketDirectoryOfAnotherUserIsRefused(t *testing.T) {
-	// /usr is owned by root. The check looks at the owner before the permissions.
-	_, _, err := listen(t, "/usr", "test-owner")
+	// The check looks at the owner before the permissions.
+	foreign, err := testplatform.ForeignOwnerDirectory(support.SocketParent(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = listen(t, foreign, "test-owner")
 	if err == nil || !strings.Contains(err.Error(), "belongs to another user") {
 		t.Fatalf("got %v, want an owner error", err)
 	}
@@ -538,8 +543,12 @@ func TestSocketPathThatIsNotADirectoryIsRefused(t *testing.T) {
 func TestSocketPathOverTheLimitIsRefused(t *testing.T) {
 	sockets := filepath.Join(support.SocketParent(t), strings.Repeat("s", 120))
 	address := filepath.Join(sockets, fmt.Sprintf("test-long-%d.sock", os.Getpid()))
-	_, _, err := listen(t, sockets, "test-long")
-	want := fmt.Sprintf("endpoint socket path %s is %d bytes, over the limit of 103 bytes of a unix socket address", address, len(address))
+	limit, err := testplatform.SocketPathLimit()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = listen(t, sockets, "test-long")
+	want := fmt.Sprintf("endpoint socket path %s is %d bytes, over the limit of %d bytes of a unix socket address", address, len(address), limit)
 	if err == nil || err.Error() != want {
 		t.Fatalf("got %v, want %q", err, want)
 	}

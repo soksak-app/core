@@ -817,10 +817,11 @@ fn a_socket_directory_open_to_others_is_refused() {
 // contract: endpoint.socket.refuses-foreign-owner
 #[test]
 fn a_socket_directory_of_another_user_is_refused() {
-    // /usr is owned by root. The check looks at the owner before the permissions.
+    // The check looks at the owner before the permissions.
     let config = folder::Folder::new();
+    let foreign = endpoint_client::foreign_owner_directory(config.path());
     let page = CasePage::without_steps(&["main"]);
-    let refused = Endpoint::start(Path::new("/usr"), config.path(), "test-owner", page)
+    let refused = Endpoint::start(&foreign, config.path(), "test-owner", page)
         .err()
         .unwrap();
     assert!(refused.contains("belongs to another user"), "{refused}");
@@ -854,9 +855,10 @@ fn a_socket_path_over_the_limit_is_refused() {
     assert_eq!(
         refused,
         format!(
-            "endpoint socket path {} is {} bytes, over the limit of 103 bytes of a unix socket address",
+            "endpoint socket path {} is {} bytes, over the limit of {} bytes of a unix socket address",
             address.display(),
-            address.as_os_str().as_encoded_bytes().len()
+            address.as_os_str().as_encoded_bytes().len(),
+            endpoint_client::socket_path_limit()
         )
     );
 }
