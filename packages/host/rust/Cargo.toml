@@ -110,6 +110,11 @@ path = "tests/platform/darwin/darwin_test.rs"
 harness = false
 required-features = ["host-test"]
 
+# The tests of the entrance of the threads sit in the folder of their module, src/routine/.
+[[test]]
+name = "routine_test"
+path = "tests/routine/routine_test.rs"
+
 # The start of the process reads the arguments of the process, so this target runs its test without the harness, whose arguments the
 # start would refuse, and the test runs the start in a child of the same binary without arguments; it answers --list and --exact as
 # the harness does.

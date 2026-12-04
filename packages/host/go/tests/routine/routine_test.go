@@ -1,6 +1,6 @@
 // The entrance of the goroutines of the host (docs/spec/hosts.md#process-lifecycle): a panic of a goroutine that started
 // through routine.Go is the event `host.panic` in the event log before the process ends with status 2.
-package host_test
+package routine_test
 
 import (
 	"errors"
@@ -12,7 +12,28 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
+	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
+
+// TestMain installs the test main-thread functions of the native library, which the event log writer calls when it starts.
+func TestMain(m *testing.M) {
+	testplatform.InstallMainThread()
+	os.Exit(m.Run())
+}
+
+// readHostEventLog returns the events of the host in the event log of config, without the native events of the activity
+// observers that the writer installs.
+func readHostEventLog(t *testing.T, config string) []map[string]any {
+	t.Helper()
+	var events []map[string]any
+	for _, event := range support.ReadEvents(t, support.EventLogPath(t, config)) {
+		if event["layer"] != "native" {
+			events = append(events, event)
+		}
+	}
+	return events
+}
 
 const routineChild = "SOKSAK_ROUTINE_CHILD"
 
