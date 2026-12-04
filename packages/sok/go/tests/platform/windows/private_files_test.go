@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode"
+	"unicode/utf8"
 
 	sys "golang.org/x/sys/windows"
 
@@ -246,7 +248,11 @@ func TestAReplacementFileIsPrivateAndBesideItsDestination(t *testing.T) {
 		t.Fatalf("folder holds %v, %v; want only state.json", entries, err)
 	}
 	missing := filepath.Join(folder, "missing", "state.json")
-	want := missing + ": " + sys.ERROR_PATH_NOT_FOUND.Error()
+	text := sys.ERROR_PATH_NOT_FOUND.Error()
+	// The reason is the text of the system error with a lowercase first letter (contract
+	// cli.file.errors-name-the-path-and-the-reason).
+	first, size := utf8.DecodeRuneInString(text)
+	want := missing + ": " + string(unicode.ToLower(first)) + text[size:]
 	if _, err := selectedPlatform(t).CreateReplacementFile(missing); err == nil || err.Error() != want {
 		t.Fatalf("CreateReplacementFile in a missing folder = %v; want %s", err, want)
 	}

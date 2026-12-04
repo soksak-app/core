@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode"
+	"unicode/utf8"
 
 	// The command registers the implementation of the operating system that runs it, as cmd/sok does.
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
@@ -62,7 +64,11 @@ func TestAReplacementInAMissingFolderIsRefused(t *testing.T) {
 	if !errors.Is(createErr, fs.ErrNotExist) {
 		t.Fatalf("create %s in a missing folder = %v; want a missing path", path, createErr)
 	}
-	want := fileError(path, createErr).Error()
+	text := osReason(createErr)
+	// The reason is the text of the system error with a lowercase first letter (contract
+	// cli.file.errors-name-the-path-and-the-reason).
+	first, size := utf8.DecodeRuneInString(text)
+	want := path + ": " + string(unicode.ToLower(first)) + text[size:]
 	err := replaceFile(path, []byte("{}"))
 	if !errors.Is(err, fs.ErrNotExist) || err.Error() != want {
 		t.Fatalf("replaceFile in a missing folder = %v; want %s", err, want)
