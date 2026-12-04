@@ -103,7 +103,7 @@ func ownConfiguration(configDir string) (func(), error) {
 	for attempt := 0; attempt < lockAttempts; attempt++ {
 		file, err := system.OpenProcessLockFile(path)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", path, err)
+			return nil, fileError(path, err)
 		}
 		locked, err := system.TryLockFile(file)
 		if err != nil {

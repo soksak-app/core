@@ -4,7 +4,18 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
+
+// lockFilePlatform supplies only the open of the lock file, which the platforms of Linux and macOS make with these flags.
+type lockFilePlatform struct {
+	platform.Platform
+}
+
+func (lockFilePlatform) OpenProcessLockFile(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+}
 
 // The lock file that another process holds is read to name its owner. A read that fails names the file and the reason text of the
 // system error, without the operation, as the Rust command line words it: the open of a path under a regular file fails with "not a
@@ -30,5 +41,22 @@ func TestAFailedReadOfAHeldLockNamesTheFileAndTheReason(t *testing.T) {
 	}
 	if contents, present, err := heldLockContents(filepath.Join(folder, "gone")); contents != nil || present || err != nil {
 		t.Fatalf("the read of a file that is gone answered %q, %v, %v; want nothing", contents, present, err)
+	}
+}
+
+// A lock file that cannot be opened names the file and the reason text of the system error, without the operation, as the
+// Rust command line words it: the open of a directory at the path of the lock for writing fails with "is a directory".
+func TestAFailedOpenOfTheLockNamesTheFileAndTheReason(t *testing.T) {
+	folder := t.TempDir()
+	path := filepath.Join(folder, "process.lock")
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	previous, _ := platform.Current()
+	platform.Register(lockFilePlatform{Platform: previous})
+	t.Cleanup(func() { platform.Register(previous) })
+	_, err := ownConfiguration(folder)
+	if want := path + ": is a directory"; err == nil || err.Error() != want {
+		t.Fatalf("the open of a directory at the lock path answered %v; want %q", err, want)
 	}
 }

@@ -395,6 +395,16 @@ func heldLockContents(path string) ([]byte, bool, error) {
 	return contents, true, nil
 }
 
+// staleLockContents reads the free lock file at path through file, which holds its lock. A failed read names the file and the
+// reason, as the Rust host words it.
+func staleLockContents(file *os.File, path string) ([]byte, error) {
+	contents, err := io.ReadAll(file)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %s", path, osReason(err))
+	}
+	return contents, nil
+}
+
 func acquireProcessLock(directory string) (*processLock, error) {
 	system, err := platform.Current()
 	if err != nil {
@@ -410,8 +420,9 @@ func acquireProcessLock(directory string) (*processLock, error) {
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
+		// A failed open names the file and the reason, as the Rust host words it.
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %s", path, osReason(err))
 		}
 		locked, err := system.TryLockFile(file)
 		if err != nil {
@@ -448,7 +459,7 @@ func acquireProcessLock(directory string) (*processLock, error) {
 		var unrecordedEnd *UnrecordedEnd
 		if existed {
 			// The contents are read through the locked file, so they cannot change while they are checked.
-			contents, err := io.ReadAll(file)
+			contents, err := staleLockContents(file, path)
 			if err != nil {
 				return nil, errors.Join(err, file.Close())
 			}

@@ -1314,7 +1314,16 @@ fn held_lock_contents(path: &Path) -> Result<Option<Vec<u8>>, String> {
     }
 }
 
-/// The refusal of a lock call that failed on the lock file at path, in the words of the Go host.
+/// Reads the free lock file at path through file, which holds its lock. A failed read names the file and the reason, in the
+/// words of the Go host.
+fn stale_lock_contents(mut file: &std::fs::File, path: &Path) -> Result<Vec<u8>, String> {
+    let mut contents = Vec::new();
+    file.read_to_end(&mut contents)
+        .map_err(|error| lock_failure(path, &error))?;
+    Ok(contents)
+}
+
+/// The refusal of an open, a lock call or a read that failed on the lock file at path, in the words of the Go host.
 fn lock_failure(path: &Path, error: &std::io::Error) -> String {
     format!("{}: {}", path.display(), crate::setup::os_reason(error))
 }
@@ -1343,10 +1352,10 @@ impl ProcessLock {
                         Ok(file) => (file, true),
                         // The file was removed after the create failed, so the next attempt creates it.
                         Err(error) if error.kind() == ErrorKind::NotFound => continue,
-                        Err(error) => return Err(format!("{}: {error}", path.display())),
+                        Err(error) => return Err(lock_failure(&path, &error)),
                     }
                 }
-                Err(error) => return Err(format!("{}: {error}", path.display())),
+                Err(error) => return Err(lock_failure(&path, &error)),
             };
             match file.try_lock() {
                 Ok(()) => {}
@@ -1369,10 +1378,7 @@ impl ProcessLock {
             let mut unrecorded_end = None;
             if existed {
                 // The contents are read through the locked file, so they cannot change while they are checked.
-                let mut contents = Vec::new();
-                (&file)
-                    .read_to_end(&mut contents)
-                    .map_err(|read| format!("{}: {read}", path.display()))?;
+                let contents = stale_lock_contents(&file, &path)?;
                 if !contents.is_empty() {
                     unrecorded_end = Some(unrecorded_end_of(&contents));
                 }

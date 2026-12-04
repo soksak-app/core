@@ -1,5 +1,5 @@
-//! The refusals of a failed lock call on process.lock and of a failed read of a held process.lock, which the Go host words the
-//! same way.
+//! The refusals of a failed open of process.lock, of a failed lock call on it and of a failed read of a held or a stale
+//! process.lock, which the Go host words the same way.
 
 use super::*;
 
@@ -36,4 +36,32 @@ fn a_failed_read_of_a_held_lock_names_the_file_and_the_reason() {
         Err(format!("{}: is a directory", directory.display()))
     );
     assert_eq!(held_lock_contents(&folder.path().join("gone")), Ok(None));
+}
+
+// A lock file that cannot be opened names the file and the reason text of the system error, without the operation and the
+// error number, as the Go host words it: a directory at the path of the lock exists, so the create fails, and the open of a
+// directory for writing fails with "is a directory".
+#[test]
+fn a_failed_open_of_the_lock_names_the_file_and_the_reason() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("process.lock");
+    std::fs::create_dir(&path).unwrap();
+    assert_eq!(
+        ProcessLock::acquire(folder.path()).err(),
+        Some(format!("{}: is a directory", path.display()))
+    );
+}
+
+// A free lock file that was present is read through the locked file to name the earlier run. A read that fails names the file
+// and the reason text of the system error, without the operation and the error number, as the Go host words it: the read of
+// a file that is open only for writing fails with "bad file descriptor".
+#[test]
+fn a_failed_read_of_a_stale_lock_names_the_file_and_the_reason() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("process.lock");
+    let file = std::fs::File::create(&path).unwrap();
+    assert_eq!(
+        stale_lock_contents(&file, &path),
+        Err(format!("{}: bad file descriptor", path.display()))
+    );
 }
