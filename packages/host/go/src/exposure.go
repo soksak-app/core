@@ -774,7 +774,7 @@ func (s *Surfaces) reloadPage() error {
 	pageReady := s.ready
 	s.host.mu.Unlock()
 	if pageReady {
-		flush := map[string]any{"name": "core.projects.flush", "params": map[string]any{}}
+		flush := map[string]any{"name": "core.projects.flush", "params": map[string]any{}, "caller": coreCaller}
 		if _, err := s.host.ask(context.Background(), s, "command.run", flush); err != nil {
 			return err
 		}
@@ -934,7 +934,8 @@ func (b hostBackend) PageRequest(ctx context.Context, window, method string, par
 // an endpoint connection: ctx ends the request. The page refuses a command that it does not declare with its error. It is a function,
 // not a method of Host, because the call entrance of Host takes only the methods whose parameters it can decode.
 func PageCommand(ctx context.Context, h *Host, window, name string, params json.RawMessage) (json.RawMessage, error) {
-	request, err := json.Marshal(map[string]any{"name": name, "params": params})
+	// The request comes from outside every surface, as an endpoint request of a process of no surface (docs/spec/exposure.md#the-caller-of-a-command).
+	request, err := json.Marshal(map[string]any{"name": name, "params": params, "caller": outsideCaller})
 	if err != nil {
 		return nil, fmt.Errorf("encode command %s: %w", name, err)
 	}

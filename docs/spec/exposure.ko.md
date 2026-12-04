@@ -245,8 +245,8 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 | 형태 | 요청 |
 | --- | --- |
 | `{kind: "surface", surface}` | 표면이 요청했다. 그 view, section, dialog, [service](plugins.ko.md#services)가 view 호출(`runtime.command`, `runtime.command.run`)로, 모듈 표면이 표면 context의 호출로 명령을 실행했거나, 그 표면이 시작한 process가 endpoint로 보냈다. process의 표면은 `agent.surface`가 그 process에 답하는 표면이며, 호스트는 이를 연결의 socket에서 읽는다([process identity](sidecars.ko.md#프로세스-identity)) |
-| `{kind: "core"}` | core가 요청했다. 누름, 키, 메뉴 항목, 또는 다른 명령을 실행하는 core 명령 같은 workbench의 단계다 |
-| `{kind: "outside"}` | 어떤 표면도 시작하지 않은 process의 endpoint 연결이다. 그 process에는 `agent.surface`가 1014로 실패한다 |
+| `{kind: "core"}` | core가 요청했다. 누름, 키, 메뉴 항목, 다른 명령을 실행하는 core 명령 같은 workbench의 단계, 또는 `host.window.reload` 전의 project flush 같은 host의 단계다 |
+| `{kind: "outside"}` | 어떤 표면도 시작하지 않은 process의 endpoint 연결이다. 그 process에는 `agent.surface`가 1014로 실패한다. 또는 애플리케이션이 열도록 요청받은 link다([딥링크](native-host.ko.md#딥링크)) |
 
 호스트는 endpoint에서 main page나 mygo workbench로 전달하는 모든 `command.run`에 `caller`를 더하며, 요청에 `caller` 멤버가 있는 endpoint의 `command.run`은 -32602 `command.run takes no caller: the application sets it`로 거부한다. 유효한 `caller`가 없는 전달된 `command.run`은 페이지의 registry와 mygo workbench가 -32602 `command.run for <name> requires a caller`로 거부한다. view의 명령은 view 요청으로 caller를 받는다([view 명령](native-surfaces.ko.md#view-표면)). 이유는 caller를 위해 동작하는 명령, 예를 들어 session을 그 view의 탭에 보여 주는 session view가 요청이 지정한 표면을 믿지 않게 하려는 것이다. 그런 parameter는 어떤 caller든 다른 표면을 대신해 동작하게 한다. `host.*` 명령은 handler context가 없는 호스트에서 실행된다.
 

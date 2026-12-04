@@ -1821,14 +1821,24 @@ func commandRun(e *Endpoint, conn *endpointConn, params json.RawMessage, reply *
 		}
 		return e.backend.HostCommand(window, name, fields.Params, reply)
 	}
-	caller, err := e.connectionCaller(reply.Context(), conn)
-	if err != nil {
-		return nil, err
+	// A request of the host without a connection, a link that the application is asked to open, comes from outside every surface.
+	caller := outsideCaller
+	if conn != nil {
+		if caller, err = e.connectionCaller(reply.Context(), conn); err != nil {
+			return nil, err
+		}
 	}
 	delete(members, "window")
 	members["caller"] = caller
 	return e.pageRequest(reply.Context(), window, "command.run", mustJSON(members))
 }
+
+// outsideCaller and coreCaller are the callers of a command request that no surface made: a request from outside every surface, and a
+// step of the host itself (docs/spec/exposure.md#the-caller-of-a-command).
+var (
+	outsideCaller = json.RawMessage(`{"kind":"outside"}`)
+	coreCaller    = json.RawMessage(`{"kind":"core"}`)
+)
 
 // connectionCaller returns the caller of a command request of the connection (docs/spec/exposure.md#the-caller-of-a-command):
 // {kind: "surface", surface} with the surface of the process that made the connection, which the host reads from the socket as
@@ -1848,7 +1858,7 @@ func (e *Endpoint) connectionCaller(ctx context.Context, conn *endpointConn) (js
 	var refusal *ProcessIdentityError
 	switch {
 	case errors.As(err, &refusal):
-		return mustJSON(map[string]string{"kind": "outside"}), nil
+		return outsideCaller, nil
 	case err != nil:
 		return nil, err
 	}

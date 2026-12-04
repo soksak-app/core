@@ -290,6 +290,10 @@ func TestALinkThatTheApplicationIsAskedToOpenRunsOnceTheWindowIsReady(t *testing
 	if !strings.Contains(request, "command.run") || !strings.Contains(request, "core.fixture") {
 		t.Fatalf("the workbench received %s", request)
 	}
+	// A link comes from outside every surface (docs/spec/exposure.md#the-caller-of-a-command).
+	if !strings.Contains(request, `"caller":{"kind":"outside"}`) {
+		t.Fatalf("the link ran without the caller outside: %s", request)
+	}
 	log := run.quit(t)
 	if !strings.Contains(log, refusedLink) || !strings.Contains(log, "is not soksak") {
 		t.Fatalf("the refused link wrote no record:\n%s", log)
