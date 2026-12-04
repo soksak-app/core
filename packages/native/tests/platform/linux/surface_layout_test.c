@@ -526,6 +526,21 @@ int main(int argc, char **argv) {
     check(answers[40].calls == 1 && answers[40].text && strstr(answers[40].text, "on no screen"),
           "the refresh wait of a window that is not mapped fails at once");
 
+    // A traced commit of a window that is not mapped is shown by no paint: the trace states the commit, and the record keeps no
+    // displayed and no refreshed time.
+    main_surfaceLayoutTraceStart();
+    nativeWindowLayoutBegin(otherWindow, 430, 54);
+    unsigned long long unmapped = sp_observe_count("surface_layout.trace_unmapped");
+    size_t paintsBefore = sp_surface_layout_trace_paints();
+    check(answers[54].calls == 1 && answers[54].allowed && main_surfaceLayoutCommit(otherWindow, 430),
+          "the traced transaction of a window that is not mapped commits");
+    check(sp_surface_layout_trace_paints() == paintsBefore, "the traced commit of a window that is not mapped waits for no paint");
+    check(sp_observe_count("surface_layout.trace_unmapped") == unmapped + 1,
+          "the trace states the traced commit of a window that is not mapped");
+    check(main_surfaceLayoutTraceStop(records, 2) == 1 && records[0] == 430 && records[5] == SURFACE_LAYOUT_COMMIT_PRESENT &&
+              isnan(records[8]) && isnan(records[9]),
+          "a traced commit of a window that is not mapped keeps no displayed and no refreshed time");
+
     // A traced commit waits for the paint that shows it, and the destroy of its window ends the frame clock first: the trace
     // releases what it held for that paint and states the end, and the record keeps no displayed and no refreshed time.
     main_surfaceLayoutTraceStart();

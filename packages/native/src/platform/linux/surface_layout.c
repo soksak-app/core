@@ -34,7 +34,7 @@ void sp_surface_layout_ended(GtkWindow *window) {
 // paint that ends the frame of a settled wait, the frame of a refresh wait, the drawing notice of a page, the turn that starts the
 // waiting preparations of a window, the destroy of a window that has a transaction or a main page, the transaction that a press
 // or a key down ended, the destroy of a joined view, the paint that shows a traced commit, the end of a frame clock before that
-// paint, and the modal web views and the reveals that a settled wait waited for.
+// paint, the traced commit of a window that is not mapped, and the modal web views and the reveals that a settled wait waited for.
 static void registerSources(void) {
     static bool registered;
     if (registered) return;
@@ -50,6 +50,8 @@ static void registerSources(void) {
     sp_observe_counter("surface_layout.trace_paint", SP_OBSERVE_COUNT, "the paints that show the commit of a traced transaction");
     sp_observe_counter("surface_layout.trace_clock_end", SP_OBSERVE_RECORD,
         "the frame clocks that ended before the paint that shows the commit of a traced transaction");
+    sp_observe_counter("surface_layout.trace_unmapped", SP_OBSERVE_RECORD,
+        "the traced commits of windows that are not mapped, which no paint shows");
     sp_observe_counter("surface_layout.settled_modal", SP_OBSERVE_COUNT, "the modal web views that a settled wait waited for");
     sp_observe_counter("surface_layout.settled_reveal", SP_OBSERVE_COUNT, "the reveals that a settled wait waited for");
 }
@@ -132,7 +134,8 @@ static void traceReleased(gpointer data, GClosure *closure) {
 }
 
 // Records the commit of the transaction of owner through path for each of its tickets, and asks the paint of the window that shows
-// it. A window that is not mapped paints nothing, so its record keeps no displayed time.
+// it. A window that is not mapped paints nothing, so its record keeps no displayed and no refreshed time, and the counter states
+// the commit.
 static void traceCommit(void *owner, GArray *tickets, int path) {
     if (!trace) return;
     double committed = nowMs();
@@ -144,8 +147,10 @@ static void traceCommit(void *owner, GArray *tickets, int path) {
     }
     GtkWidget *window = GTK_IS_WINDOW(owner) ? owner : NULL;
     GdkFrameClock *clock = window && gtk_widget_get_mapped(window) ? gtk_widget_get_frame_clock(window) : NULL;
-    // silent: a window that is not mapped shows no commit, and its record keeps no displayed time.
-    if (!clock) return;
+    if (!clock) {
+        sp_observe_delivered("surface_layout.trace_unmapped");
+        return;
+    }
     tracePaint *paint = g_new0(tracePaint, 1);
     tracePaints++;
     paint->tickets = g_array_ref(tickets);
