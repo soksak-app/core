@@ -1127,6 +1127,9 @@ impl Platform for Windows {
     fn exit_status(&self, status: std::process::ExitStatus) -> Result<String, String> {
         endpoint::exit_status(status)
     }
+    fn program_file(&self, declared: &std::path::Path) -> std::path::PathBuf {
+        child_process::program_file(declared)
+    }
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
         child_process::new_process_group(command);
         Ok(())

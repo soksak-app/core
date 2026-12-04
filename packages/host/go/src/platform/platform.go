@@ -866,6 +866,9 @@ type Platform interface {
 	// group unless they leave it (docs/spec/sidecars.md#declaration-and-startup). Call it before starting command, and call
 	// JoinProcessGroup right after the start.
 	NewProcessGroup(command *exec.Cmd) error
+	// ProgramFile is the file that the system starts for the declared executable path of a sidecar: the path itself on macOS and
+	// Linux, and the path with ".exe" appended on Windows (docs/spec/sidecars.md#executable-file).
+	ProgramFile(declared string) string
 	// JoinProcessGroup completes the group of the started command of NewProcessGroup. On Windows the group is a job object, which
 	// the standard library cannot name at the start, so the process starts suspended and this assigns it to its job and resumes
 	// it; when that fails, it ends the process, which the caller still reaps. On Linux and macOS the start made the group, so it

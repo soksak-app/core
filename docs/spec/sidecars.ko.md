@@ -12,7 +12,7 @@
 
 | 필드 | 의미 |
 | --- | --- |
-| `executable` | 빌드된 실행 파일의 sidecar 안 경로 |
+| `executable` | 빌드된 실행 파일의 sidecar 안 경로. Windows의 확장자는 적지 않는다([실행 파일](#실행-파일)) |
 | `displayName` | 필수 프로세스 표시 이름으로 형식은 `soksak://sidecar/<id>`이며 `<id>`는 소문자 식별자 한 요소다. 사이드카는 자기 versioned `sidecar.json`에서 build time에 embed한 이 값을 운영체제 프로세스 identity에 적용한다. package dependency 이름과 실행 파일 경로와는 별개이며, 호스트는 이 값을 child environment에 설정하지 않는다. |
 | `protocol` | 메시지 형식 버전. 현재 버전은 `1` |
 | `helpers` | 선택 필드. 헬퍼 프로그램 목록. 각 항목은 `name`(헬퍼 `package.json`의 `name`)과 `executable`(헬퍼 폴더 안의 경로)을 가진다 |
@@ -38,6 +38,22 @@
 호스트는 표준 입출력을 쓰는 사이드카를 새 프로세스 그룹의 leader로 시작하므로, 사이드카가 시작한 프로세스는 그 그룹을 떠나지 않는 한 그 그룹에 속한다. Windows에서 프로세스 그룹은 job object이고, 표준 라이브러리는 프로세스 시작 때 job을 지정하지 못한다. 그래서 호스트는 사이드카를 멈춘(suspended) 채 시작하고, 마지막 handle이 닫힐 때 프로세스를 끝내는 새 job에 넣은 뒤 다시 실행한다. 그러므로 사이드카가 시작한 각 프로세스는 그 job에 속하고, 끝난 호스트는 그중 어느 것도 남기지 않는다. 그곳에서 강제 종료 신호는 job의 끝(`TerminateJobObject`)이고, 종료 신호는 job 프로세스의 top-level 창에 `WM_CLOSE`를 보내며, 사이드카가 호스트의 console을 함께 쓰면 사이드카의 console 프로세스 그룹에 `CTRL_BREAK_EVENT`를 보낸다. 둘 다 전달되지 않는 그룹은 SIGTERM handler가 없는 프로세스가 그 신호에 끝나듯 끝낸다. 사이드카의 끝은 그 프로세스의 종료이고, 호스트는 그것을 출력의 끝이 아니라 운영체제(자식 프로세스의 wait)에서 안다. 사이드카가 시작해 그 표준 출력이나 표준 오류를 상속한 프로세스는 사이드카가 끝난 뒤에도 그 파이프를 열어 두기 때문이다. 사이드카 프로세스가 종료하면 호스트는 사이드카의 프로세스 그룹을 강제 종료 신호로 끝내고, 그 순간 사이드카의 표준 출력과 표준 오류에 있는 것을 읽은 뒤 두 읽기를 끝낸다. 그래서 파이프를 열어 둔 프로세스는, 그룹을 떠난 프로세스도, 사이드카의 끝을 붙잡지 않고 나중 쓰기로 호스트에 쓰지 않는다. 호스트는 사이드카 프로세스를 reap 하지 않고 그 종료를 읽은 뒤 그룹을 끝내고, 그 끝 뒤에 프로세스를 reap 한다. reap 전까지 leader 의 pid 는 자기 그룹만 가리키고 다른 프로세스를 가리키지 않으며, 그룹이 끝난 뒤 호스트는 그 그룹에 다른 신호를 보내지 않는다. 프로세스 그룹은 leader가 reap된 뒤에도 마지막 프로세스가 reap될 때까지 존재하고, 각 시스템은 프로세스가 모두 끝난 그룹에 보내는 신호에 자기 규칙으로 답한다: Darwin은 그룹 신호를 그룹의 프로세스 가운데 zombie도 아니고 종료 중도 아닌 각 프로세스에 전달하고 어느 프로세스에도 전달되지 않으면 EPERM으로 거절하며, Linux는 그룹의 zombie에도 전달하고 성공으로 답한다. Linux는 호스트가 그룹의 어떤 프로세스에도 신호를 보낼 수 없을 때, 예를 들어 다른 사용자의 zombie일 때 EPERM으로 거절한다. 그래서 호스트는 시스템의 프로세스 테이블에서 그룹의 어떤 프로세스도 실행 중이 아니면 EPERM을 그룹의 끝으로 받고, 그룹의 프로세스가 실행 중일 때의 EPERM은 그 프로세스들을 밝히는 error(`operation not permitted; running: pid <pid>, ...`)로 보고한다. 중지는 멈추는 각 사이드카의 표준 입력을 닫고 그 프로세스 그룹에 종료 신호(SIGTERM)를 보낸다. 사이드카는 둘 중 어느 것이든 중지로 받아 마지막 쓰기 뒤에 끝나야 한다. 종료 신호를 처리하는 사이드카는 시작한 쓰기를 마친 뒤 끝난다. 중지의 종료 신호가 프로세스를 끝낼 때 호스트가 아직 사이드카의 표준 입력에 쓰지 않은 줄은 쓰이지 않는다. 호스트는 그 줄에 대해 `info` level로 `sidecar <name>: the stop ended the process before a line was written`를 쓰고 error 줄은 쓰지 않는다. 사이드카의 중지를 끝내는 time limit은 없다. 그 끝은 프로세스의 종료다. 그 종료까지 호스트는 사이드카의 표준 출력과 표준 오류를 읽으므로, 끝나면서 하는 사이드카의 쓰기는 막히지도 실패하지도 않는다. 앱의 quit이 실행하는 중지는 멈추는 각 프로세스의 종료와 각 persistent service 연결의 끝으로 끝나고, 호스트는 각 프로세스에 대해 `info` level로 `sidecar <name>: the quit waits for the exit of process <pid>`를 쓴다. 애플리케이션은 그 끝 뒤에 끝나고, 두 번째 quit 요청은 남은 것을 강제 종료한다([프로세스 생명주기](hosts.ko.md#프로세스-생명주기)). 그 밖의 중지, 예를 들어 plugin 작업 뒤 사이드카를 없애거나 바꾸는 선언은 바로 반환한다. 아직 종료하지 않은 프로세스는 멈추는 중으로 남고, 그 종료 때 호스트가 회수하며 아래 규칙대로 그 종료를 쓴다. 멈추는 중인 프로세스는 사이드카 이름이 아니라 그 프로세스에 속한다. 같은 사이드카의 시작은 그 사이드카의 멈추는 프로세스를 기다리지 않고, 새 프로세스는 멈추는 프로세스의 출력, 표면, 종료 기록을 함께 쓰지 않는다. 중지는 먼저 main thread를 기다리는 사이드카의 image present와 그 뒤의 image present를 모두 `the host is stopping its sidecars`로 거부한다. image를 present하는 read thread는 main thread를 기다리고, 두 host의 exit는 main thread에서 중지를 실행하므로, 어떤 read thread도 자기 사이드카의 끝을 기다리는 thread를 기다리지 않는다. 멈추는 동안 0이 아닌 종료 상태나 중지의 종료 신호가 아닌 신호로 끝난 사이드카는 로그에 `sidecar <name>: exited while stopping: <exit>`로 쓴다. 호스트가 강제 종료한 프로세스와, [실패](#실패) 뒤 호스트가 출력을 더 읽지 않은 프로세스에는 이 줄을 쓰지 않는다. `<exit>`는 두 호스트에서 `exit status <code>`나 `signal <number>`다. 호스트는 사이드카를 멈춤으로 표시하고, persistent service 의 endpoint 줄이나 hello 답을 기다리는 시작을 끝내며, 실행 중인 프로세스를 멈춘다. 그 뒤에 끝나는 시작은 아무것도 등록하지 않고 자기가 시작한 프로세스를 자기 스레드에서 이 규칙대로 멈추며, 그 시작을 기다린 요청은 멈춤 뒤의 요청처럼 실패한다. 종료의 멈춤은 그보다 먼저 시작된 각 시작, 예컨대 reader 스레드에서 끊긴 persistent 연결을 되살리는 시작이 끝난 뒤에 반환하고, quit 멈춤은 그 뒤에 끝난다. 둘 다 기다리는 각 시작마다 `sidecar <name>: the stop waits for its start`를 `info` 수준으로 쓴다. 그래서 그런 시작이 시작한 프로세스는 멈춤보다 오래 남지 않는다. 그 밖의 멈춤은 시작을 기다리지 않는다.
 
 `sidecar.json` 파일을 가진 패키지만 실행 가능한 사이드카이고, 사이드카 repository의 다른 패키지는 그 사이드카가 사용하는 공유 라이브러리와 헬퍼다.
+
+### 실행 파일
+
+`sidecar.json`의 실행 파일 경로, 곧 `executable`, `replay.executable`, 각 helper의 `executable`은 Windows의 확장자 없이 빌드된 program을 가리키며, `sidecar.json` 하나가 모든 platform의 release에 쓰인다. macOS와 Linux에서 경로의 file은 그 경로 자체다. Windows에서는 그 경로에 `.exe`를 붙인 것이다. host는 `<folder>/<executable>.exe`를 시작하고, `sok debug replay`는 replay executable을 `.exe`를 붙여 시작하며, installer는 `windows-x64`와 `windows-arm64` release에 `.exe`를 붙인 file이 있기를 요구한다([사이드카 release](installation.ko.md#sidecar-release)). persistent service의 service folder와 service pipe는 `.exe` 없는 선언 경로의 base name으로 이름 지어지므로, 모든 system에서 같은 이름을 가진다([서비스 전송](persistent-services.ko.md#서비스-전송)). 마지막 segment가 대소문자와 관계없이 `.exe`로 끝나는 선언 경로는 `validateSidecar`, installer, 그리고 sidecar를 선언할 때의 host가 `<file>: <field> <path> names the extension .exe, which Windows adds`로 거부한다. Windows에서는 `<name>.exe.exe`를, 다른 system에서는 그 build가 쓰지 않는 file 이름을 가리키기 때문이다. 각 host는 자기 platform(Go platform의 `ProgramFile`, Rust platform의 `program_file`)으로 file을 정하고 정확히 그 file을 시작하며, 다른 확장자는 찾지 않는다.
+
+이유:
+
+- build 도구가 그 이름을 쓴다. `go build`는 `GOOS`가 `windows`일 때 main package의 실행 파일을 `<name>.exe`로 이름 짓고, cargo는 Windows target의 binary를 `<name>.exe`로 이름 짓는다(`std::env::consts::EXE_SUFFIX`). 그래서 Windows용 sidecar build는 별도 규칙 없이 선언한 이름에 `.exe`를 붙인 file을 쓴다. 출력 이름을 정하는 build, 예를 들어 `go build -o`는 Windows용으로 `<name>.exe`를 쓴다.
+- Windows는 program file을 전체 이름으로만 시작한다. `CreateProcessW`는 `lpApplicationName`에 확장자를 가정하지 않는다. 그렇지 않으면 두 host는 서로 다르게 고르는 library에 선택을 맡기게 된다. Rust 표준 library는 그 확장자가 없는 program 경로에 `.exe`를 붙이고 다른 것은 시작하지 않는다. Go의 `os/exec`는 확장자 없는 절대 경로를 `PATHEXT`의 각 확장자(`.COM`, `.EXE`, `.BAT`, `.CMD` 등) 순서로 찾으므로, Rust host가 아무 file도 시작하지 않는 곳에서 `<name>.com`을, 또는 `cmd.exe`를 거쳐 `<name>.bat`과 `<name>.cmd`를 시작한다. 그래서 host가 `.exe`를 직접 정하고, `cmd.exe`가 program의 명령줄 규칙과 다른 규칙으로 인자를 읽는 batch file은 결코 sidecar가 되지 않는다.
+- Tauri는 application의 sidecar(`bundle.externalBin`)를 확장자 없는 경로로 선언하고 Windows에서는 `.exe`를 붙인 file을 시작한다. 같은 규칙이다.
+
+거부한 선택:
+
+- `sidecar.json`에 system마다 `executable` 항목을 두는 것: manifest가 program 하나에 값 여러 개를 가지고, `validateSidecar`, installer, host가 platform key를 읽어야 하며, service folder와 service pipe의 이름이 되는 base name이 system마다 달라질 수 있다.
+- 모든 system에서 `.exe`를 붙여 선언하는 것: macOS와 Linux는 program을 `.exe`로 이름 짓지 않고, 각 release가 다른 system의 file 이름을 담게 된다.
+- process library의 해석에 맡기는 것: 위와 같이 Go와 Rust는 확장자 없는 경로를 다르게 해석한다.
 
 ## 메시지
 

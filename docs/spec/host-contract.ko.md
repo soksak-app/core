@@ -780,6 +780,7 @@ fn invalid_json_closes_connection() {
 | `platform.windows.process-group.wait-leaves-the-exit-to-its-owner` | Windows에서 자식 process의 exit wait는 그것이 끝날 때 끝나고 exit code를 owner에게 남기며, 그 exit는 `exit status <code>`로 적힌다. | all |
 | `platform.windows.process-group.output-end-ends-the-reads` | Windows에서 자식 output의 end는 자식이 pipe를 열어 두어도 그 read를 pipe가 가진 것에서 끝낸다. | tauriv2 only: Go host는 exit output을 `ReadAvailable`(`platform.windows.pipe.read-available-takes-what-the-pipe-holds`)로 읽는다 |
 | `platform.windows.process-group.session-leader-is-detached` | Windows에서 session을 이끄는 process는 host의 console 없이, 자기 console process group 안에서 시작한다. | all |
+| `platform.windows.sidecar.declared-executable-is-its-exe-file` | Windows에서 선언한 sidecar executable 경로의 file은 그 경로에 `.exe`를 붙인 것이다. 경로 `<name>`에 대해 program `<name>.exe`가 시작되고, 그 옆의 batch file `<name>.cmd`는 시작되지 않는다([executable file](sidecars.ko.md#실행-파일)). | all |
 | `platform.windows.login-shell.is-the-command-interpreter` | Windows에서 사용자의 login shell은 변수 `ComSpec`이 가리키는 절대 경로이며 파일이다. | all |
 | `platform.windows.login-shell.logon-environment-holds-the-user-variables` | Windows에서 사용자의 새 logon 환경은 사용자가 `HKCU\Environment`에 둔 변수를 참조를 펼친 값으로 담고, 사용자 PATH의 각 폴더를 담은 PATH를 가진다. | all |
 | `platform.windows.process-exit.wait-answers-the-exit-and-its-end` | Windows에서 process exit의 diagnostic wait는 process가 끝날 때와 더는 없는 process에 대해 UI thread에서 true로 답하고, end가 먼저 오면 false로 답하며, 한 번만 답한다. | all |

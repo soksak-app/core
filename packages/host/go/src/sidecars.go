@@ -2255,7 +2255,7 @@ func (c *Sidecars) launch(name string, lost *revival, attach bool) (*sidecar, er
 	if err != nil {
 		return nil, fmt.Errorf("sidecar %s: %w", name, err)
 	}
-	cmd := exec.Command(program, arguments...)
+	cmd := exec.Command(current.ProgramFile(program), arguments...)
 	if cmd.Env, err = c.environment(); err != nil {
 		return nil, fmt.Errorf("sidecar %s: %w", name, err)
 	}
@@ -2572,7 +2572,7 @@ func (c *Sidecars) processPersistent(name, program string, lost *revival, attach
 				return nil, errRestartLimit
 			}
 		}
-		cmd = exec.Command(program, "--service-dir", serviceDir, "--log-dir", filepath.Join(c.configDir, "logs"))
+		cmd = exec.Command(current.ProgramFile(program), "--service-dir", serviceDir, "--log-dir", filepath.Join(c.configDir, "logs"))
 		if cmd.Env, err = c.environment(); err != nil {
 			return nil, fmt.Errorf("sidecar %s: %w", name, err)
 		}
