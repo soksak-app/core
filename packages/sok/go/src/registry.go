@@ -67,7 +67,7 @@ const packageRoot = "package/"
 const binarySegment = ".binary"
 
 // manifestModules are the modules that plugin.json loads and their names: the surface module, the page of a view
-// composition, the page of each dialog, in the sorted order of the dialog names, and the page of the settings view.
+// composition, the page of each dialog, in the sorted order of the dialog names, and the page of the service.
 func manifestModules(manifest map[string]any) [][2]string {
 	var modules [][2]string
 	add := func(what string, value any) {
@@ -87,6 +87,9 @@ func manifestModules(manifest map[string]any) [][2]string {
 				add("dialog page", dialog["page"])
 			}
 		}
+	}
+	if service, ok := manifest["service"].(map[string]any); ok {
+		add("service page", service["page"])
 	}
 	return modules
 }

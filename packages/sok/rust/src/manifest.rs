@@ -25,7 +25,7 @@ const SET_TITLE_MAX: usize = 40;
 const MENU_TITLE_MAX: usize = 40;
 
 /// The members that plugin.json may hold (validateManifest).
-const TOP_LEVEL_KEYS: [&str; 26] = [
+const TOP_LEVEL_KEYS: [&str; 27] = [
     "id",
     "name",
     "description",
@@ -34,6 +34,7 @@ const TOP_LEVEL_KEYS: [&str; 26] = [
     "icon",
     "surface",
     "sections",
+    "service",
     "preview",
     "dependencies",
     "background",
@@ -1453,6 +1454,23 @@ fn is_view_page(value: Option<&Value>) -> bool {
     })
 }
 
+/// Checks the service of plugin.json (checkService of the reader): {page}, whose page is a path inside the plugin release
+/// that ends in .html (docs/spec/plugins.md#services).
+fn check_service(where_: &str, raw: &Value) -> Result<(), String> {
+    let Some(service) = raw
+        .as_object()
+        .filter(|service| service.len() == 1 && service.contains_key("page"))
+    else {
+        return Err(format!("{where_}: service must be {{page}}"));
+    };
+    if !is_view_page(service.get("page")) {
+        return Err(format!(
+            "{where_}: service page must be a path inside the plugin release that ends in .html"
+        ));
+    }
+    Ok(())
+}
+
 /// Checks the dialogs of plugin.json (checkDialogs of the reader): each name has the form of a region name and maps to
 /// {page, regions?}, whose page is a page of the plugin as the page of a view composition and whose regions are the regions
 /// of a view composition (docs/spec/plugins.md#dialogs). The map of serde_json is sorted, so the names are read in the
@@ -2814,11 +2832,21 @@ fn check_setting_component(
     Ok(())
 }
 
-/// Checks the data declarations (validateManifest of the reader): a surface or sections is required, and each key holds a
-/// schema and a default that matches it, with a positive integer format.
+/// Tells whether plugin.json declares a view of the plugin: a surface, sections or a service
+/// (docs/spec/plugins.md#services).
+fn has_manifest_view(manifest: &Map<String, Value>) -> bool {
+    ["surface", "sections", "service"]
+        .iter()
+        .any(|key| manifest.contains_key(*key))
+}
+
+/// Checks the data declarations (validateManifest of the reader): a surface, sections or a service is required, and each
+/// key holds a schema and a default that matches it, with a positive integer format.
 fn check_data(where_: &str, manifest: &Map<String, Value>, raw: &Value) -> Result<(), String> {
-    if !manifest.contains_key("surface") && !manifest.contains_key("sections") {
-        return Err(format!("{where_}: data requires a surface or sections"));
+    if !has_manifest_view(manifest) {
+        return Err(format!(
+            "{where_}: data requires a surface, sections or a service"
+        ));
     }
     let data = raw
         .as_object()
@@ -3054,14 +3082,16 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         ));
     }
     let has = |key: &str| manifest.contains_key(key);
+    // A tab, a section and the service are the views of a plugin (docs/spec/plugins.md#services).
+    let has_view = has_manifest_view(manifest);
     if let Some(raw) = manifest.get("data") {
         check_data(&where_, manifest, raw)?;
     }
     let mut dependencies = Map::new();
     if let Some(raw) = manifest.get("dependencies") {
-        if !has("surface") && !has("sections") && !has("contributes") {
+        if !has_view && !has("contributes") {
             return Err(format!(
-                "{where_}: dependencies require a surface, sections or contributes"
+                "{where_}: dependencies require a surface, sections, a service or contributes"
             ));
         }
         dependencies = check_dependencies(&where_, raw)?;
@@ -3075,8 +3105,10 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
             .map_err(|error| format!("{where_}: {error}"))?;
     }
     if let Some(raw) = manifest.get("requires") {
-        if !has("surface") && !has("sections") {
-            return Err(format!("{where_}: requires require a surface or sections"));
+        if !has_view {
+            return Err(format!(
+                "{where_}: requires require a surface, sections or a service"
+            ));
         }
         check_plugin_categories("requires", raw, Some(&categories))
             .map_err(|error| format!("{where_}: {error}"))?;
@@ -3095,8 +3127,10 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         check_dialogs(&where_, raw, &sidecars)?;
     }
     if let Some(raw) = manifest.get("extends") {
-        if !has("surface") && !has("sections") {
-            return Err(format!("{where_}: extends requires a surface or sections"));
+        if !has_view {
+            return Err(format!(
+                "{where_}: extends requires a surface, sections or a service"
+            ));
         }
         check_extends(&where_, raw)?;
     }
@@ -3113,8 +3147,10 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         if raw != &Value::Bool(true) {
             return Err(format!("{where_}: sessions must be true"));
         }
-        if !has("surface") {
-            return Err(format!("{where_}: sessions requires a surface"));
+        if !has("surface") && !has("service") {
+            return Err(format!(
+                "{where_}: sessions requires a surface or a service"
+            ));
         }
         if sidecars.len() != 1 {
             return Err(format!(
@@ -3123,8 +3159,10 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         }
     }
     if let Some(raw) = manifest.get("programs") {
-        if !has("surface") && !has("sections") {
-            return Err(format!("{where_}: programs requires a surface or sections"));
+        if !has_view {
+            return Err(format!(
+                "{where_}: programs requires a surface, sections or a service"
+            ));
         }
         check_programs(&where_, raw)?;
     }
@@ -3136,6 +3174,9 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     }
     if let Some(raw) = manifest.get("sections") {
         check_sections(&where_, id, &sidecars, raw)?;
+    }
+    if let Some(raw) = manifest.get("service") {
+        check_service(&where_, raw)?;
     }
     if let Some(raw) = manifest.get("preview") {
         if !has("surface") {
@@ -3153,8 +3194,10 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         )?;
     }
     if let Some(raw) = manifest.get("exposes") {
-        if !has("surface") && !has("sections") {
-            return Err(format!("{where_}: exposes require a surface or sections"));
+        if !has_view {
+            return Err(format!(
+                "{where_}: exposes require a surface, sections or a service"
+            ));
         }
         // The member dom is removed: an exposed element is declared in exposes.element (docs/spec/exposure.md#declarations).
         if raw.get("dom").is_some() {
@@ -3167,9 +3210,9 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     if let Some(raw) = manifest.get("settings") {
         check_settings(&where_, raw, &declared_commands(manifest))?;
     }
-    if !has("surface") && !has("sections") && !has("contributes") {
+    if !has_view && !has("contributes") {
         return Err(format!(
-            "{where_}: a plugin requires a surface, sections or contributes"
+            "{where_}: a plugin requires a surface, sections, a service or contributes"
         ));
     }
     if let Some(raw) = manifest.get("sidebars") {

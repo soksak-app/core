@@ -84,7 +84,7 @@ test("exposes are rejected for each invalid field", () => {
   assert.throws(() => validateManifest({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", sections: [{ id: "probe.list", name: "List", module: "ui/list.js" }], exposes: exposes() }),
     /section probe.list module is removed/);
   assert.throws(() => validateManifest({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", exposes: exposes() }),
-    /exposes require a surface or sections/);
+    /exposes require a surface, sections or a service/);
   assert.throws(() => validateExposureFile({ exposes: exposes() }), /must be core.<name>/);
   assert.throws(() => validateExposureFile({ exposes: {}, extra: 1 }), /unknown field extra/);
 });

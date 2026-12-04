@@ -930,6 +930,13 @@ export function settingDeclarations(manifest) {
 const isViewPage = (page) => isText(page) && page.endsWith(".html") &&
   page.split("/").every((segment) => segment !== "" && segment !== "." && segment !== ".." && segment !== ".binary");
 
+// checkService checks the service of plugin.json: {page}, whose page is a path inside the plugin release that ends in .html
+// (docs/spec/plugins.md#services).
+function checkService(where, service) {
+  if (!isObject(service) || !Object.hasOwn(service, "page") || Object.keys(service).length !== 1) throw new Error(`${where}: service must be {page}`);
+  if (!isViewPage(service.page)) throw new Error(`${where}: service page must be a path inside the plugin release that ends in .html`);
+}
+
 // checkDialogs checks the dialogs of plugin.json: each name has the form of a region name and maps to {page, regions?}, whose page is
 // a page of the plugin as the page of a view composition and whose regions are the regions of a view composition
 // (docs/spec/plugins.md#dialogs).
@@ -1329,8 +1336,8 @@ export function validateManifest(manifest, options = {}) {
   }
   // The settings view is removed: a plugin declares its settings, which the settings tab draws (docs/spec/settings.md#controls).
   if (manifest.settingsView !== undefined) throw new Error(`plugin ${manifest.id}: settingsView is removed; a plugin declares its settings`);
-  only("plugin.json", manifest, ["id", "name", "description", "maker", "mark", "icon", "surface", "sections", "preview", "dependencies", "background", "programs", "exposes", "settings",
-    "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires", "grants", "tabActions"]);
+  only("plugin.json", manifest, ["id", "name", "description", "maker", "mark", "icon", "surface", "sections", "service", "preview", "dependencies", "background", "programs",
+    "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires", "grants", "tabActions"]);
   validateEventsPath("plugin.json", manifest.events);
   const { id } = manifest;
   if (typeof id !== "string" || !ID.test(id)) throw new Error(`plugin.json: invalid id ${id}`);
@@ -1348,9 +1355,11 @@ export function validateManifest(manifest, options = {}) {
   if (typeof manifest.maker !== "string" || [...manifest.maker].length < 1 || [...manifest.maker].length > PLUGIN_MAKER_MAX) {
     throw new Error(`${where}: maker must be 1 to ${PLUGIN_MAKER_MAX} characters`);
   }
+  // A tab, a section and the service are the views of a plugin (docs/spec/plugins.md#services).
+  const hasView = manifest.surface !== undefined || manifest.sections !== undefined || manifest.service !== undefined;
   if (manifest.data !== undefined) {
-    // The views of a surface or of a section read and write project data (docs/spec/plugins.md#project-data).
-    if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: data requires a surface or sections`);
+    // The views of a surface, of a section or of the service read and write project data (docs/spec/plugins.md#project-data).
+    if (!hasView) throw new Error(`${where}: data requires a surface, sections or a service`);
     if (!isObject(manifest.data)) throw new Error(`${where}: data must be an object`);
     for (const [key, entry] of sortedEntries(manifest.data)) {
       if (!ID.test(key)) throw new Error(`${where}: invalid data key ${key}`);
@@ -1372,9 +1381,7 @@ export function validateManifest(manifest, options = {}) {
   if (manifest.dependencies !== undefined) {
     // A sidecar dependency serves a view of the plugin, and a plugin dependency serves the contributions
     // (docs/spec/plugins.md#pluginjson).
-    if (manifest.surface === undefined && manifest.sections === undefined && manifest.contributes === undefined) {
-      throw new Error(`${where}: dependencies require a surface, sections or contributes`);
-    }
+    if (!hasView && manifest.contributes === undefined) throw new Error(`${where}: dependencies require a surface, sections, a service or contributes`);
     checkDependencies(where, manifest.dependencies);
   }
   // A plugin serves the plugin categories it lists and requires the ones it lists in requires (docs/spec/plugins.md#plugin-categories).
@@ -1383,7 +1390,7 @@ export function validateManifest(manifest, options = {}) {
     checkPluginCategories(where, "categories", manifest.categories);
   }
   if (manifest.requires !== undefined) {
-    if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: requires require a surface or sections`);
+    if (!hasView) throw new Error(`${where}: requires require a surface, sections or a service`);
     checkPluginCategories(where, "requires", manifest.requires, manifest.categories);
   }
   checkGrants(where, manifest.grants, manifest);
@@ -1392,7 +1399,7 @@ export function validateManifest(manifest, options = {}) {
     checkDialogs(where, manifest.dialogs, manifestSidecars(manifest));
   }
   if (manifest.extends !== undefined) {
-    if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: extends requires a surface or sections`);
+    if (!hasView) throw new Error(`${where}: extends requires a surface, sections or a service`);
     checkExtends(where, manifest.extends);
   }
   if (manifest.contributes !== undefined) checkContributes(where, id, manifest.contributes);
@@ -1404,11 +1411,11 @@ export function validateManifest(manifest, options = {}) {
   // The persistent transport of the sidecar is checked by the host, which reads sidecar.json (docs/spec/plugins.md#owned-sessions).
   if (manifest.sessions !== undefined) {
     if (manifest.sessions !== true) throw new Error(`${where}: sessions must be true`);
-    if (manifest.surface === undefined) throw new Error(`${where}: sessions requires a surface`);
+    if (manifest.surface === undefined && manifest.service === undefined) throw new Error(`${where}: sessions requires a surface or a service`);
     if (manifestSidecars(manifest).length !== 1) throw new Error(`${where}: sessions requires one sidecar in dependencies`);
   }
   if (manifest.programs !== undefined) {
-    if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: programs requires a surface or sections`);
+    if (!hasView) throw new Error(`${where}: programs requires a surface, sections or a service`);
     checkPrograms(where, manifest.programs);
   }
   if (manifest.accounts !== undefined) checkAccounts(where, manifest);
@@ -1514,6 +1521,7 @@ export function validateManifest(manifest, options = {}) {
       if (section.unload !== undefined) checkUnload(where, `section ${section.id}`, section.unload);
     }
   }
+  if (manifest.service !== undefined) checkService(where, manifest.service);
   if (manifest.preview !== undefined) {
     if (manifest.surface === undefined) throw new Error(`${where}: preview requires a surface`);
     if (!isObject(manifest.preview)) throw new Error(`${where}: preview must be an object`);
@@ -1525,9 +1533,7 @@ export function validateManifest(manifest, options = {}) {
   if (manifest.tabActions !== undefined) checkTabActions(where, manifest.tabActions, manifest.surface?.params);
   if (manifest.exposes !== undefined) {
     // The exposes of a plugin declare its statuses, commands and elements (docs/spec/exposure.md).
-    if (manifest.surface === undefined && manifest.sections === undefined) {
-      throw new Error(`${where}: exposes require a surface or sections`);
-    }
+    if (!hasView) throw new Error(`${where}: exposes require a surface, sections or a service`);
     // The member dom is removed: an exposed element is declared in exposes.element (docs/spec/exposure.md#declarations).
     if (isObject(manifest.exposes) && manifest.exposes.dom !== undefined) {
       throw new Error(`${where}: exposes.dom is removed; an exposed element is declared in exposes.element`);
@@ -1537,9 +1543,7 @@ export function validateManifest(manifest, options = {}) {
   // A core declaration names the commands of the core option; a plugin names the commands it exposes.
   // default: a core option without commands names no command.
   checkSettings(`${where}`, manifest.settings, options.core, options.core === undefined ? declaredCommandNames(manifest) : options.core.commands ?? [], options.corePages === true);
-  if (manifest.surface === undefined && manifest.sections === undefined && manifest.contributes === undefined) {
-    throw new Error(`${where}: a plugin requires a surface, sections or contributes`);
-  }
+  if (!hasView && manifest.contributes === undefined) throw new Error(`${where}: a plugin requires a surface, sections, a service or contributes`);
   if (manifest.sidebars !== undefined) validatePluginSidebarDefaults(manifest);
   return withSettingDefaults(manifest);
 }

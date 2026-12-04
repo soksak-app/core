@@ -49,8 +49,8 @@ const (
 )
 
 // topLevelKeys are the members that plugin.json may hold (validateManifest).
-var topLevelKeys = []string{"id", "name", "description", "maker", "mark", "icon", "surface", "sections", "preview", "dependencies", "background",
-	"programs", "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts",
+var topLevelKeys = []string{"id", "name", "description", "maker", "mark", "icon", "surface", "sections", "service", "preview", "dependencies",
+	"background", "programs", "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts",
 	"categories", "requires", "grants", "tabActions"}
 
 // pluginCategoryCases is the case file of the plugin categories (docs/spec/cases/plugin-categories.json), the one authored list of core.
@@ -786,15 +786,16 @@ func ValidateManifest(value any) error {
 		return fmt.Errorf("%s: maker must be 1 to %d characters", where, makerMax)
 	}
 	_, hasSurface := manifest["surface"]
-	_, hasSections := manifest["sections"]
 	_, hasContributes := manifest["contributes"]
+	// A tab, a section and the service are the views of a plugin (docs/spec/plugins.md#services).
+	hasView := hasManifestView(manifest)
 	if err := checkData(where, manifest); err != nil {
 		return err
 	}
 	dependencies := map[string]any{}
 	if raw, ok := manifest["dependencies"]; ok {
-		if !hasSurface && !hasSections && !hasContributes {
-			return fmt.Errorf("%s: dependencies require a surface, sections or contributes", where)
+		if !hasView && !hasContributes {
+			return fmt.Errorf("%s: dependencies require a surface, sections, a service or contributes", where)
 		}
 		deps, err := checkDependencies(where, raw)
 		if err != nil {
@@ -806,8 +807,8 @@ func ValidateManifest(value any) error {
 	if _, has := manifest["categories"]; has && !hasSurface {
 		return fmt.Errorf("%s: categories require a surface", where)
 	}
-	if _, has := manifest["requires"]; has && !hasSurface && !hasSections {
-		return fmt.Errorf("%s: requires require a surface or sections", where)
+	if _, has := manifest["requires"]; has && !hasView {
+		return fmt.Errorf("%s: requires require a surface, sections or a service", where)
 	}
 	if _, _, err := ManifestCategories(manifest); err != nil {
 		return err
@@ -826,8 +827,8 @@ func ValidateManifest(value any) error {
 		}
 	}
 	if raw, ok := manifest["extends"]; ok {
-		if _, hasSections := manifest["sections"]; !hasSurface && !hasSections {
-			return fmt.Errorf("%s: extends requires a surface or sections", where)
+		if !hasView {
+			return fmt.Errorf("%s: extends requires a surface, sections or a service", where)
 		}
 		if err := checkExtends(where, raw); err != nil {
 			return err
@@ -850,16 +851,16 @@ func ValidateManifest(value any) error {
 		if raw != true {
 			return fmt.Errorf("%s: sessions must be true", where)
 		}
-		if !hasSurface {
-			return fmt.Errorf("%s: sessions requires a surface", where)
+		if _, hasService := manifest["service"]; !hasSurface && !hasService {
+			return fmt.Errorf("%s: sessions requires a surface or a service", where)
 		}
 		if len(sidecars) != 1 {
 			return fmt.Errorf("%s: sessions requires one sidecar in dependencies", where)
 		}
 	}
 	if raw, ok := manifest["programs"]; ok {
-		if _, hasSections := manifest["sections"]; !hasSurface && !hasSections {
-			return fmt.Errorf("%s: programs requires a surface or sections", where)
+		if !hasView {
+			return fmt.Errorf("%s: programs requires a surface, sections or a service", where)
 		}
 		if err := checkPrograms(where, raw); err != nil {
 			return err
@@ -880,6 +881,11 @@ func ValidateManifest(value any) error {
 			return err
 		}
 	}
+	if raw, ok := manifest["service"]; ok {
+		if err := checkService(where, raw); err != nil {
+			return err
+		}
+	}
 	if raw, ok := manifest["preview"]; ok {
 		if !hasSurface {
 			return fmt.Errorf("%s: preview requires a surface", where)
@@ -896,8 +902,8 @@ func ValidateManifest(value any) error {
 		}
 	}
 	if raw, ok := manifest["exposes"]; ok {
-		if !hasSurface && !hasSections {
-			return fmt.Errorf("%s: exposes require a surface or sections", where)
+		if !hasView {
+			return fmt.Errorf("%s: exposes require a surface, sections or a service", where)
 		}
 		// The member dom is removed: an exposed element is declared in exposes.element (docs/spec/exposure.md#declarations).
 		if exposes, isObject := raw.(map[string]any); isObject {
@@ -914,8 +920,8 @@ func ValidateManifest(value any) error {
 			return err
 		}
 	}
-	if !hasSurface && !hasSections && !hasContributes {
-		return fmt.Errorf("%s: a plugin requires a surface, sections or contributes", where)
+	if !hasView && !hasContributes {
+		return fmt.Errorf("%s: a plugin requires a surface, sections, a service or contributes", where)
 	}
 	if raw, ok := manifest["sidebars"]; ok {
 		if err := checkSidebarDefaults(where, manifest, raw); err != nil {
@@ -925,17 +931,24 @@ func ValidateManifest(value any) error {
 	return nil
 }
 
-// checkData checks the data declarations (validateManifest): a surface or sections is required, and each key holds a schema
-// and a default that matches it, with a positive integer format.
+// hasManifestView tells whether plugin.json declares a view of the plugin: a surface, sections or a service
+// (docs/spec/plugins.md#services).
+func hasManifestView(manifest map[string]any) bool {
+	_, hasSurface := manifest["surface"]
+	_, hasSections := manifest["sections"]
+	_, hasService := manifest["service"]
+	return hasSurface || hasSections || hasService
+}
+
+// checkData checks the data declarations (validateManifest): a surface, sections or a service is required, and each key
+// holds a schema and a default that matches it, with a positive integer format.
 func checkData(where string, manifest map[string]any) error {
 	raw, ok := manifest["data"]
 	if !ok {
 		return nil
 	}
-	_, hasSurface := manifest["surface"]
-	_, hasSections := manifest["sections"]
-	if !hasSurface && !hasSections {
-		return fmt.Errorf("%s: data requires a surface or sections", where)
+	if !hasManifestView(manifest) {
+		return fmt.Errorf("%s: data requires a surface, sections or a service", where)
 	}
 	data, ok := raw.(map[string]any)
 	if !ok {
@@ -2746,6 +2759,19 @@ func checkExposes(owner string, raw any) error {
 				return fmt.Errorf("%s: activity must be true", at)
 			}
 		}
+	}
+	return nil
+}
+
+// checkService checks the service of plugin.json (checkService of the reader): {page}, whose page is a path inside the
+// plugin release that ends in .html (docs/spec/plugins.md#services).
+func checkService(where string, raw any) error {
+	service, ok := raw.(map[string]any)
+	if _, hasPage := service["page"]; !ok || !hasPage || len(service) != 1 {
+		return fmt.Errorf("%s: service must be {page}", where)
+	}
+	if !isViewPage(service["page"]) {
+		return fmt.Errorf("%s: service page must be a path inside the plugin release that ends in .html", where)
 	}
 	return nil
 }

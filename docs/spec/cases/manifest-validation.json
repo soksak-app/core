@@ -492,7 +492,7 @@
         "description": "Sample."
       },
       "accepted": false,
-      "error": "plugin probe: a plugin requires a surface, sections or contributes",
+      "error": "plugin probe: a plugin requires a surface, sections, a service or contributes",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -525,7 +525,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: data requires a surface or sections",
+      "error": "plugin probe: data requires a surface, sections or a service",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -1019,7 +1019,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: dependencies require a surface, sections or contributes",
+      "error": "plugin probe: dependencies require a surface, sections, a service or contributes",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -1643,7 +1643,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: extends requires a surface or sections",
+      "error": "plugin probe: extends requires a surface, sections or a service",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -5305,7 +5305,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: exposes require a surface or sections",
+      "error": "plugin probe: exposes require a surface, sections or a service",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -8457,7 +8457,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: sessions requires a surface",
+      "error": "plugin probe: sessions requires a surface or a service",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -9208,7 +9208,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: programs requires a surface or sections",
+      "error": "plugin probe: programs requires a surface, sections or a service",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -10314,6 +10314,354 @@
         "ui/edit.html"
       ],
       "error": "plugin probe: dialogs requires a surface or sections"
+    },
+    {
+      "id": "service.accepts-with-exposes",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "exposes": {
+          "commands": [
+            {
+              "name": "probe.run",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            }
+          ]
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.accepts-with-sessions",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "dependencies": {
+          "@scope/sidecar-x": "^0.1.0"
+        },
+        "sessions": true
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.accepts-with-declarations",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "data": {
+          "k": {
+            "schema": {
+              "type": "string"
+            },
+            "default": "a"
+          }
+        },
+        "programs": {
+          "run": {
+            "program": "git",
+            "args": [
+              "status"
+            ]
+          }
+        },
+        "requires": [
+          "terminal"
+        ],
+        "extends": {
+          "p": {
+            "version": "1.0.0",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "dependencies": {
+          "@scope/sidecar-x": "^0.1.0"
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.not-object",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": "ui/service.html"
+      },
+      "accepted": false,
+      "error": "plugin probe: service must be {page}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.array",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": [
+          {
+            "page": "ui/service.html"
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: service must be {page}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.without-page",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {}
+      },
+      "accepted": false,
+      "error": "plugin probe: service must be {page}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.extra-member",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html",
+          "regions": []
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service must be {page}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-not-text",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": 7
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-empty",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": ""
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-not-html",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.js"
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-absolute",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "/ui/service.html"
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-outside",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "../service.html"
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-binary",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/.binary/service.html"
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.dialogs-require-view",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "dialogs": {
+          "edit": {
+            "page": "ui/edit.html"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: dialogs requires a surface or sections",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.categories-require-surface",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "categories": [
+          "terminal"
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: categories require a surface",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.preview-requires-surface",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "preview": {
+          "ink": "--fg"
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: preview requires a surface",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
     },
     {
       "id": "settingsView.removed",
@@ -11893,7 +12241,7 @@
         ]
       },
       "accepted": false,
-      "error": "plugin probe: requires require a surface or sections",
+      "error": "plugin probe: requires require a surface, sections or a service",
       "packageFiles": [
         "plugin.json"
       ]
