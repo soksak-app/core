@@ -215,6 +215,24 @@ typedef void (*sp_document_boxes_reply)(void *context, const char *json);
 // names. A fixed script of the script world of the host runs the measurement, so the page supplies no code. reply is called once.
 void sp_document_boxes(void *document, const char *selector, const char *properties, sp_document_boxes_reply reply, void *context);
 
+// The reply of sp_document_capture: the JSON object {"path": <file>} of the PNG that was written, {"frames": [<file>, ...],
+// "count": <n>} of a sequence, or {"error": <text>}. json is released when the call returns. Called once, after sp_document_capture
+// returns.
+typedef void (*sp_document_capture_reply)(void *context, const char *json);
+
+// Writes the image of the web view of the region to path as a PNG, through webkit_web_view_get_snapshot
+// (docs/spec/native-surfaces.md#region-capture). options is the JSON object of the capture options; its mode is still, scroll or
+// sequence, and any other mode replies with an error and writes no file. A still takes the viewport. A scroll takes the viewport at
+// each step from the top to the bottom of the document, stitches the steps into one PNG of the whole document with the width of
+// the region, and restores the scroll position; a document no taller than the region takes one still. A sequence takes a still
+// every `every` milliseconds at the frames of the frame clock of the window, at most `count` of them and for at most `for`
+// milliseconds, writes frame n beside path as <stem>-<n>.png and replies with the frames; its minimum every is one frame of the
+// refresh rate that the monitor of the window reports at the request, and a monitor that reports none refuses every sequence. The
+// image has the region rectangle at device pixels. A region that is not shown, a closed region and a region with no document reply
+// with their error text without writing a file. A capture that starts while another capture of the region runs waits for it. The
+// caller creates the folder of path. reply is called once.
+void sp_document_capture(void *document, const char *options, const char *path, sp_document_capture_reply reply, void *context);
+
 // Takes the bytes that the binary store of the region keeps under id and releases the id (docs/spec/native-surfaces.md#document-regions).
 // Returns NULL and sets bytes to a copy that the caller releases with free and length to its size, or returns the static reason of
 // the failure: a closed region, an id that is not given or not stored, or a copy that fails.

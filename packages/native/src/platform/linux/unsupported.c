@@ -22,9 +22,6 @@ _Noreturn static void unsupported(const char *operation) {
 // through main_sp_launcher_install (launcher.h).
 bool installDockMenu(void) { unsupported("installDockMenu"); }
 
-// host_api_document.h
-void documentCapture(void *document, const char *options, const char *path, uintptr_t context) { unsupported("documentCapture"); }
-
 // host_api_document_draw_covered.h
 bool main_sp_document_draw_covered(uintptr_t window, bool draw) { unsupported("main_sp_document_draw_covered"); }
 

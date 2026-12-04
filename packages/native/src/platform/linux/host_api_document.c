@@ -187,6 +187,7 @@ static void documentStream(void *context, const char *json) { deliver(sp_host_ca
 static void documentEvent(void *context, const char *json) { deliver(sp_host_callback_document_event, context, json); }
 static void documentQueried(void *context, const char *json) { deliver(sp_host_callback_document_queried, context, json); }
 static void documentBoxed(void *context, const char *json) { deliver(sp_host_callback_document_boxed, context, json); }
+static void documentCaptured(void *context, const char *json) { deliver(sp_host_callback_document_captured, context, json); }
 static void viewMessage(void *context, const char *json) { deliver(sp_host_callback_view_message, context, json); }
 
 static void viewEndedOnWorker(void *context) { sp_host_callback_view_ended((uintptr_t)context); }
@@ -304,6 +305,23 @@ static void boxesOnMain(void *context) {
 void documentBoxes(void *document, const char *selector, const char *properties, uintptr_t context) {
     receiverCall call = {document, context, selector, properties};
     hostRunOnMain(boxesOnMain, &call);
+}
+
+typedef struct {
+    void *document;
+    uintptr_t context;
+    const char *options, *path;
+} captureCall;
+
+// sp_document_capture reads the options and copies the path before it returns.
+static void captureOnMain(void *context) {
+    captureCall *call = context;
+    sp_document_capture(call->document, call->options, call->path, documentCaptured, (void *)call->context);
+}
+
+void documentCapture(void *document, const char *options, const char *path, uintptr_t context) {
+    captureCall call = {document, context, options, path};
+    hostRunOnMain(captureOnMain, &call);
 }
 
 static void postOnMain(void *context) {

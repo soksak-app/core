@@ -788,6 +788,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   document_region_test \
   document_page_test \
   document_binary_test \
+  document_capture_test \
   document_session_test \
   view_channel_test
 

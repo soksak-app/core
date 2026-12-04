@@ -1,6 +1,7 @@
 // The parts of a document region on Linux that its files share (document_region.c, document_scheme.c, document_blur.c,
-// document_page.c, document_binary.c). The functions of document_view.h are the interface of the regions; this header holds
-// their record and the functions between the files. Every function runs on the thread that runs the default GLib main context.
+// document_page.c, document_binary.c, document_capture.c). The functions of document_view.h are the interface of the regions;
+// this header holds their record and the functions between the files. Every function runs on the thread that runs the default
+// GLib main context.
 #pragma once
 
 #include <gtk/gtk.h>
@@ -90,6 +91,10 @@ typedef struct {
     // (document_binary.c).
     GHashTable *binaries;
     gsize binaryTotal;
+    // The captures of the region in the order of their requests: the first one runs, and the others wait for it, or NULL before the
+    // first capture (document_capture.c). Each capture holds a reference of the web view, so the queue is empty when the record is
+    // released.
+    GQueue *captures;
 } sp_document_region;
 
 // The record of the open region handle, or NULL with an error record that names the operation for a handle of no open region.

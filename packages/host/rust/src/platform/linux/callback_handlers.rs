@@ -56,7 +56,6 @@ mod unbound {
         native_message(c_ulonglong, *mut c_char);
         native_settled_present(usize, *mut c_void);
         native_settled_present_ended(usize);
-        document_captured(usize, *mut c_char);
     }
 }
 
@@ -100,7 +99,7 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     core_root_serve: fn(usize, *mut c_char, *mut c_char, *mut *mut c_void, *mut usize, *mut *mut c_char) -> bool = super::document::core_root_serve;
     document_queried: fn(usize, *mut c_char) = super::document::replied;
     document_boxed: fn(usize, *mut c_char) = super::document::replied;
-    document_captured: fn(usize, *mut c_char) = unbound::document_captured;
+    document_captured: fn(usize, *mut c_char) = super::document::replied;
     document_event: fn(usize, *mut c_char) = super::document::event;
     memory_pressure: fn(*mut c_char, c_ulonglong) = super::memory_pressure::reported;
     dock_new_window: fn() = super::dock::new_window;

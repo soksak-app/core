@@ -3,6 +3,7 @@
 
 use crate::framework::PlatformWebview;
 
+#[cfg(feature = "diagnostics")]
 use super::super::Handle;
 
 /// Returns an error that contains operation in its name.
@@ -38,15 +39,6 @@ pub fn raise_webview(_view: &PlatformWebview) -> Result<(), String> {
 
 pub fn round_corners(_view: &PlatformWebview, _radius: f64) -> Result<(), String> {
     missing("webview corners")
-}
-
-pub fn capture_document(
-    _document: Handle,
-    _options: &str,
-    _path: &str,
-    _reply: Box<dyn FnOnce(String) + Send>,
-) -> Result<(), String> {
-    missing("document capture")
 }
 
 pub fn ignore_page_focus(_view: &PlatformWebview) -> Result<bool, String> {

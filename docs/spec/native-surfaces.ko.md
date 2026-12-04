@@ -407,8 +407,9 @@ host call `documentCapture {document, options}`은 즉시 `{id}`를 돌려준다
 - `capture({mode: "sequence", every, count, for})`은 `every` 밀리초 간격으로 still capture를 찍는다. 개수는 최대 `count`장, 시간은 최대 `for` 밀리초이며, `count` 또는 `for`가 필요하고 먼저 도달한 한도에서 끝나며, 멈추는 operation은 없다. `{frames, count}`를 담은 `document-capture` event 한 개로 끝나며, `frames`는 촬영 순서의 경로 목록, `count`는 그 개수다. frame 쓰기가 실패하면 요청은 그 오류로 끝나고, 오류 텍스트는 그 전에 쓴 frame의 경로를 밝힌다. 최소 `every`는 요청 시점에 읽은 window 디스플레이의 한 display frame이며, 고정된 frame 시간은 적용하지 않는다. 그 최소값보다 작은 `every`는 요청에서 읽은 최소값을 밝히는 오류로 거부한다. frame은 window의 display frame에 맞춰 촬영한다. 각 frame은 요청한 경로 옆에 `<stem>-<n>.png`로 쓰며, `n`은 촬영 순서로 1부터 센다. 최소값은 요청 시점에 window 화면의 최대 frame rate를 쓰고, 최대 frame rate를 보고하지 않는 화면은 모든 sequence를 거부한다.
 - `capture({mode: "scroll"})`은 영역 문서 전체를 한 장의 PNG로 만들고 그 `path`를 event로 돌려주며, 문서의 세로 단계마다 viewport를 still capture해 영역 너비로 이어 붙인다. 영역 viewport보다 높지 않은 문서는 still capture 한 장의 `path`로 끝난다. 마지막 단계 뒤에 문서의 스크롤 위치를 복원한다.
 - 보이지 않는 영역의 capture는 `document region is not shown`으로, 문서가 없는 영역의 capture는 `document region has no document`로 거부한다. 다른 surface의 영역 capture는 [문서 영역](#문서-영역)의 소유 규칙으로 거부한다.
-- darwin의 native capture 모듈이 자신의 still capture로 `sequence`와 `scroll` 모드를 구성한다. 그래서 host는 호출의 옵션을 바꾸지 않고 그대로 넘긴다. native capture 모듈이 모드를 제공하지 않는 host는 그 모드를 모드 이름을 담은 명시적 오류로 거부한다.
-- capture 작업은 darwin 작업이다. Windows와 linux는 `not implemented on <os>`를 돌려준다([host specification](hosts.md)).
+- darwin과 linux의 native capture 모듈이 자신의 still capture로 `sequence`와 `scroll` 모드를 구성한다. 그래서 host는 호출의 옵션을 바꾸지 않고 그대로 넘긴다. native capture 모듈이 모드를 제공하지 않는 host는 그 모드를 모드 이름을 담은 명시적 오류로 거부한다.
+- linux에서 still capture는 영역 web view의 공개 `webkit_web_view_get_snapshot`을 visible region으로 부른 것이며, 그 그림은 영역의 device pixel마다 pixel 하나를 가진다. `scroll` capture는 영역의 content world script로 문서를 움직이고 viewport 그림을 cairo로 이어 붙인다. `sequence`는 최소 간격을 창의 monitor의 `gdk_monitor_get_refresh_rate`에서 읽고, frame을 `gtk_widget_add_tick_callback`으로 web view의 frame clock에 맞춘다. Xvfb처럼 refresh rate를 알리지 않는 monitor에서는 모든 sequence를 거부한다.
+- Windows는 capture 작업에 `not implemented on windows`를 돌려준다([host specification](hosts.md)).
 
 ### 문서 스트림
 

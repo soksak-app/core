@@ -41,6 +41,12 @@ unsafe extern "C" {
         properties: *const c_char,
         context: usize,
     );
+    fn documentCapture(
+        document: *mut c_void,
+        options: *const c_char,
+        path: *const c_char,
+        context: usize,
+    );
     fn documentBinaryTake(
         document: *mut c_void,
         id: *const c_char,
@@ -138,10 +144,10 @@ pub extern "C" fn responsiveness(context: usize, responsive: bool) {
     callback(responsive);
 }
 
-/// The receiver of one reply of a query or a box query. The library answers each call once.
+/// The receiver of one reply of a query, a box query or a capture. The library answers each call once.
 struct ReplyReceiver(Box<dyn FnOnce(String) + Send>);
 
-/// The callback document_queried and document_boxed: delivers the one reply of a call.
+/// The callback document_queried, document_boxed and document_captured: delivers the one reply of a call.
 pub extern "C" fn replied(context: usize, value: *mut c_char) {
     // SAFETY: the context is the receiver that the call passed with Box::into_raw, and the library answers each call once.
     let receiver = unsafe { Box::from_raw(context as *mut ReplyReceiver) };
@@ -232,6 +238,33 @@ pub fn boxes(
             document as *mut c_void,
             selector.as_ptr(),
             properties.as_ptr(),
+            receiver as usize,
+        )
+    };
+    Ok(())
+}
+
+/// Writes the capture of the region as a PNG file at path, with options the JSON object of the capture options; reply receives the
+/// JSON reply of native once, as {path}, {frames, count} or {error}. Native reads the options and copies the path before the call
+/// returns, so the C strings live only for the call.
+pub fn capture(
+    document: Handle,
+    options: &str,
+    path: &str,
+    reply: Box<dyn FnOnce(String) + Send>,
+) -> Result<(), String> {
+    let options = CString::new(options)
+        .map_err(|_| "options must not contain a NUL character".to_string())?;
+    let path =
+        CString::new(path).map_err(|_| "path must not contain a NUL character".to_string())?;
+    let receiver = Box::into_raw(Box::new(ReplyReceiver(reply)));
+    // SAFETY: the texts live during the call, which reads them, and the library answers the context once through
+    // document_captured.
+    unsafe {
+        documentCapture(
+            document as *mut c_void,
+            options.as_ptr(),
+            path.as_ptr(),
             receiver as usize,
         )
     };

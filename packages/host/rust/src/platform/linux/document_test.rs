@@ -103,3 +103,18 @@ fn a_reply_reaches_its_receiver_once() {
         "the reply arrived more than once"
     );
 }
+
+// A capture path that a C text cannot carry is refused with its error, and the native layer receives no call.
+#[test]
+fn a_capture_refuses_a_nul_in_the_path() {
+    let result = capture(
+        1,
+        "{\"mode\":\"still\"}",
+        "/probe/a\0b.png",
+        Box::new(|value| panic!("the capture replied {value}")),
+    );
+    assert_eq!(
+        result,
+        Err("path must not contain a NUL character".to_string())
+    );
+}

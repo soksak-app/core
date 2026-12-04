@@ -64,7 +64,7 @@ var callbacks = []callback{
 	{"core_root_serve", coreRootServe},
 	{"document_queried", documentReplied},
 	{"document_boxed", documentReplied},
-	{"document_captured", func(uintptr, *byte) { abortArrival("document_captured") }},
+	{"document_captured", documentReplied},
 	{"document_event", documentDelivered},
 	{"memory_pressure", memoryPressureReported},
 	{"dock_new_window", dockNewWindowArrived},

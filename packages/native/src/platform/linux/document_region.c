@@ -750,6 +750,7 @@ void sp_document_region_free(gpointer data) {
     if (region->outcomes) g_hash_table_unref(region->outcomes);
     sp_document_page_free(region);
     sp_document_binary_release(region);
+    if (region->captures) g_queue_free(region->captures);
     g_free(region);
 }
 

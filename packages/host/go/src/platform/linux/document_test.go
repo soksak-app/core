@@ -123,13 +123,44 @@ func TestABoxQueryRefusesANulInTheSelector(t *testing.T) {
 	}
 }
 
-// A capture of a document region returns the not implemented error and sends no reply, so the capture request fails with that
-// error and the host keeps running.
-func TestCaptureDocumentReturnsTheNotImplementedError(t *testing.T) {
+// The one reply of a capture reaches its receiver, the native layer receives the options and the path, and the callback deletes
+// the handle of the call.
+func TestACaptureReplyReachesItsReceiverOnce(t *testing.T) {
+	savedCapture := documentCapture
+	t.Cleanup(func() { documentCapture = savedCapture })
+	var context uintptr
+	var options, path string
+	documentCapture = func(_ unsafe.Pointer, givenOptions, givenPath string, handle uintptr) {
+		options, path, context = givenOptions, givenPath, handle
+	}
+	var replies []string
 	err := implementation{}.CaptureDocument(unsafe.Pointer(new(byte)), `{"mode":"still"}`, "/probe/document.png", func(value string) {
+		replies = append(replies, value)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if options != `{"mode":"still"}` || path != "/probe/document.png" {
+		t.Fatalf("the native layer received the options %q and the path %q", options, path)
+	}
+	documentReplied(context, text(`{"path":"/probe/document.png"}`))
+	if len(replies) != 1 || replies[0] != `{"path":"/probe/document.png"}` {
+		t.Fatalf("replies %q", replies)
+	}
+	if live(context) {
+		t.Fatal("the reply kept the handle of the call")
+	}
+}
+
+// A capture path that a C text cannot carry is refused with its error, and the native layer receives no call.
+func TestACaptureRefusesANulInThePath(t *testing.T) {
+	savedCapture := documentCapture
+	t.Cleanup(func() { documentCapture = savedCapture })
+	documentCapture = func(unsafe.Pointer, string, string, uintptr) { t.Error("the native layer received the path") }
+	err := implementation{}.CaptureDocument(unsafe.Pointer(new(byte)), `{"mode":"still"}`, "/probe/a\x00b.png", func(value string) {
 		t.Errorf("the capture replied %q", value)
 	})
-	if err == nil || err.Error() != "document capture is not implemented on linux" {
-		t.Fatalf("CaptureDocument error %v, want document capture is not implemented on linux", err)
+	if err == nil || err.Error() != "the capture path holds a NUL character" {
+		t.Fatalf("CaptureDocument error %v, want the capture path holds a NUL character", err)
 	}
 }

@@ -549,7 +549,7 @@ impl Platform for Linux {
         path: &str,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::capture_document(document, options, path, reply)
+        document::capture(document, options, path, reply)
     }
     fn box_document(
         &self,
