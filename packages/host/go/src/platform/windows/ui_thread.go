@@ -93,6 +93,10 @@ func createWindow(className string, proc, exStyle, parent uintptr) (uintptr, err
 // startUIThread makes the calling thread the thread that post runs tasks on. Call it on the UI thread.
 var startUIThread = sync.OnceValue(func() error {
 	window, err := createMessageWindow("soksak-ui-tasks", syscall.NewCallback(func(window, message, wParam, lParam uintptr) uintptr {
+		if message == wmStallHeartbeat {
+			answerStallHeartbeat()
+			return 0
+		}
 		if message != wmRunTasks {
 			// default: DefWindowProcW sets no error that GetLastError reads, so its value is the whole answer and the error of Call holds nothing.
 			result, _, _ := procDefWindowProcW.Call(window, message, wParam, lParam)

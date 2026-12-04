@@ -20,9 +20,29 @@ use crate::platform::devtools_input::Cancel;
 use crate::platform::ui_queue::{Task, UiQueue};
 
 const RUN_TASKS: u32 = WM_APP + 1;
+/// The message of the heartbeat of the stall watch (stall_sample.rs).
+const STALL_HEARTBEAT: u32 = WM_APP + 2;
 
 /// The thread that started the task window.
 static STARTED: OnceLock<u32> = OnceLock::new();
+/// The task window, as its address.
+static TASK_WINDOW: OnceLock<isize> = OnceLock::new();
+
+/// Posts the heartbeat of the stall watch to the task window, which the UI thread answers when its message loop dispatches it.
+pub(super) fn post_stall_heartbeat() -> Result<(), String> {
+    let window = TASK_WINDOW
+        .get()
+        .ok_or_else(|| "the UI thread has no task window".to_string())?;
+    unsafe {
+        PostMessageW(
+            Some(HWND(*window as *mut _)),
+            STALL_HEARTBEAT,
+            WPARAM(0),
+            LPARAM(0),
+        )
+    }
+    .map_err(|e| e.to_string())
+}
 /// The queue of the UI thread.
 static TASKS: LazyLock<Arc<UiQueue>> = LazyLock::new(|| {
     Arc::new(UiQueue::new(
@@ -86,6 +106,10 @@ unsafe extern "system" fn task_window_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    if message == STALL_HEARTBEAT {
+        super::stall_sample::answer_stall_heartbeat();
+        return LRESULT(0);
+    }
     if message != RUN_TASKS {
         return unsafe { DefWindowProcW(window, message, wparam, lparam) };
     }
@@ -164,6 +188,9 @@ pub(super) fn start_task_window() -> Result<(), String> {
         "UI task window",
     )?;
     let window = window.0 as isize;
+    TASK_WINDOW
+        .set(window)
+        .map_err(|_| "the UI task window started twice".to_string())?;
     TASKS.start(Box::new(move || {
         unsafe {
             PostMessageW(

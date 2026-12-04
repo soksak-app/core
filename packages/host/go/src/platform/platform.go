@@ -520,7 +520,8 @@ type Platform interface {
 	// thread calls it (docs/spec/logging.md, stalls).
 	StallHeartbeat() (now, answered uint64)
 	// StallAwaitAwake blocks the calling goroutine and its thread while the main run loop waits for an event, and returns at once
-	// while it does not. The watch of the main thread calls it (docs/spec/logging.md, stalls).
+	// while it does not. Windows reports the wait of a message loop to no other thread, so there it returns at once and the
+	// heartbeat is a message that the UI thread answers. The watch of the main thread calls it (docs/spec/logging.md, stalls).
 	StallAwaitAwake()
 	// StallSchedule returns the scheduling priority of this process, which is 4 while the system runs it in the background, and the
 	// CPU time that its threads used, in nanoseconds. The watch of the main thread records them with a stall (docs/spec/logging.md, stalls).

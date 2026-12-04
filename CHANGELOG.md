@@ -327,6 +327,7 @@
 
 ## 2026-12-04
 - F1798-90-3-2-1: On Windows the Wails adapter gives the WebView2 of each window to the platform and shows its windows through the host, with the Wails fork release `v3.1.0-soksak.2`.
+- F1798-90-2-22: On Windows the stall watch of the Go and Rust hosts sends its heartbeat as a message to the UI thread, reads the base priority and the processor time of the process, and samples the stacks of every thread with ten process snapshots that dbghelp walks.
 - F1798-90-2-20: On Windows the guard of the main thread against asynchronous signals of the Go host succeeds on the main thread without a mask and fails on another thread, because Windows delivers no asynchronous signal to a thread.
 - F1798-90-2-33: On Windows a writing command of the Rust sok takes the process lock with `LockFileEx` on the one byte that the hosts lock, through the new platform operation `try_lock_file`, so another open reads the owner of a held lock and a second command is refused with the text that names the owner.
 - F1798-90-2-8: On Windows the Go and Rust hosts record the activity of the application and of its windows (activation, key window, minimize, display and keyboard layout changes) with the events and the registration records of the native activity observers of the other systems.

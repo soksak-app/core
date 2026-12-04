@@ -112,6 +112,7 @@ packages/host/go/                          packages/host/rust/
         mouse_watch.go  mouse 버튼과 창 입력            mouse_watch.rs
         mouse_watch_windows.go  raw mouse input         mouse_watch_windows.rs
         connection_activity.go  endpoint connection의 power throttling  connection_activity.rs
+        stall_sample.go  stall heartbeat, schedule, thread sample  stall_sample.rs
         endpoint.go    named pipe, process entry        endpoint.rs
         unsupported.go "not implemented" 동작         unsupported.rs
       linux/                                     linux/
