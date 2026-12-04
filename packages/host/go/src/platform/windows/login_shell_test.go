@@ -19,10 +19,17 @@ func TestTheLogonEnvironmentHoldsTheVariablesOfTheUser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer key.Close()
-	// The variable of the user is set for the test only, as a value that the logon expands, and removed after it.
+	// The cleanups run in reverse order, so the key closes after the removal of the variable.
+	t.Cleanup(func() {
+		if err := key.Close(); err != nil {
+			t.Errorf("close the key: %v", err)
+		}
+	})
+	// The variable of the user is set for the test only, as a value that the logon expands, and removed after it. It refers to
+	// USERPROFILE, which CreateEnvironmentBlock sets from the profile of the token before it expands the variables of the user;
+	// it sets USERNAME after them, so a reference to USERNAME expands to the name of the system environment.
 	name := fmt.Sprintf("SOKSAK_TEST_LOGON_%d", os.Getpid())
-	if err := key.SetExpandStringValue(name, "%USERNAME%-logon"); err != nil {
+	if err := key.SetExpandStringValue(name, "%USERPROFILE%-logon"); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
@@ -44,7 +51,13 @@ func TestTheLogonEnvironmentHoldsTheVariablesOfTheUser(t *testing.T) {
 			values[strings.ToUpper(variable)] = value
 		}
 	}
-	if want := os.Getenv("USERNAME") + "-logon"; values[strings.ToUpper(name)] != want {
+	// The block belongs to the user of the token: its USERNAME and USERPROFILE are those of this process.
+	for _, variable := range []string{"USERNAME", "USERPROFILE"} {
+		if values[variable] != os.Getenv(variable) {
+			t.Errorf("the logon environment holds %s=%q, want %q", variable, values[variable], os.Getenv(variable))
+		}
+	}
+	if want := os.Getenv("USERPROFILE") + "-logon"; values[strings.ToUpper(name)] != want {
 		t.Fatalf("the logon environment holds %s=%q, want %q", name, values[strings.ToUpper(name)], want)
 	}
 	userPath, _, err := key.GetStringValue("Path")

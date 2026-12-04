@@ -84,9 +84,11 @@ fn expand(value: &str) -> String {
 // contract: platform.windows.login-shell.logon-environment-holds-the-user-variables
 #[test]
 fn the_logon_environment_holds_the_variables_of_the_user() {
-    // The variable of the user is set for the test only, as a value that the logon expands, and removed after it.
+    // The variable of the user is set for the test only, as a value that the logon expands, and removed after it. It refers to
+    // USERPROFILE, which CreateEnvironmentBlock sets from the profile of the token before it expands the variables of the
+    // user; it sets USERNAME after them, so a reference to USERNAME expands to the name of the system environment.
     let name = format!("SOKSAK_TEST_LOGON_RUST_{}", std::process::id());
-    let data: Vec<u16> = "%USERNAME%-logon\0".encode_utf16().collect();
+    let data: Vec<u16> = "%USERPROFILE%-logon\0".encode_utf16().collect();
     // SAFETY: the data has the size that the call states.
     let set = unsafe {
         RegSetKeyValueW(
@@ -110,9 +112,17 @@ fn the_logon_environment_holds_the_variables_of_the_user() {
             .find(|(variable, _)| variable.to_string_lossy().eq_ignore_ascii_case(wanted))
             .map(|(_, value)| value.to_string_lossy().into_owned())
     };
+    // The block belongs to the user of the token: its USERNAME and USERPROFILE are those of this process.
+    for variable in ["USERNAME", "USERPROFILE"] {
+        assert_eq!(
+            value(variable),
+            std::env::var(variable).ok(),
+            "the logon environment holds another {variable}"
+        );
+    }
     assert_eq!(
         value(&name),
-        Some(format!("{}-logon", std::env::var("USERNAME").unwrap()))
+        Some(format!("{}-logon", std::env::var("USERPROFILE").unwrap()))
     );
     let path = value("Path").expect("the logon environment holds a PATH");
     let logon_path: Vec<String> = path.split(';').map(str::to_lowercase).collect();
