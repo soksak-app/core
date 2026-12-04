@@ -227,6 +227,28 @@ test("host structure audit rejects a language host library whose code or contrac
   ]);
 });
 
+test("host structure audit reports the pair findings and the main-thread audit that the platform does not implement", { timeout: 5000 }, async () => {
+  const { hostStructureErrors } = await import("../check-host-files.mjs");
+  const tracked = [
+    "packages/host/go/go.mod", "packages/host/go/src/host.go", "packages/host/go/src/extra.go",
+    "packages/host/rust/Cargo.toml", "packages/host/rust/build.rs", "packages/host/rust/src/host.rs",
+    "packages/host/wailsv3/src/host.go", "packages/host/wailsv3/src/bridge.js",
+    "packages/host/tauriv2/src/host.rs",
+    "packages/sok/go/go.mod", "packages/sok/go/src/sok.go", "packages/sok/go/src/cmd/sok/main.go",
+    "packages/sok/rust/Cargo.toml", "packages/sok/rust/src/sok.rs", "packages/sok/rust/src/main.rs",
+    "apps/wailsv3/src/main.go", "apps/wailsv3/runtime/index.js", "apps/tauriv2/src/main.rs", "apps/tauriv2/runtime/index.js", "apps/tauriv2/build.rs",
+    "packages/host/mygo/src/host.go", "packages/host/mygo/src/workbench.go", "apps/mygo/src/main.go",
+    "packages/host/gpuikit/src/host.rs", "packages/host/gpuikit/src/frontend.rs", "apps/gpuikit/src/main.rs", "apps/gpuikit/runtime/index.js",
+    "packages/native/src/platform/darwin/host_api_window.m",
+  ];
+  const { errors, markerErrors } = await hostStructureErrors(tracked, () => "", { pairs: languagePairs(PARITY), hostsMarkdown: TWO_TABLES, platform: "linux" });
+  assert.ok(errors.includes("packages/host/go/src/extra: no counterpart in packages/host/rust"), errors.join("\n"));
+  assert.ok(errors.includes("the main-thread audit selects no file with the prefix packages/host/go/src/platform/darwin/"), errors.join("\n"));
+  // The audit that the platform does not implement fails with the error of its operation after the findings of the other audits.
+  assert.equal(errors.at(-1), "the main-thread audit: objectiveCSyntaxTree is not implemented on linux");
+  assert.deepEqual(markerErrors, []);
+});
+
 test("a prefix audit of the host structure fails when a prefix selects no file", { timeout: 1000 }, async () => {
   const { auditPrefixes } = await import("../check-host-files.mjs");
   const tracked = ["packages/host/go/src/platform/darwin/window.go", "packages/host/tauriv2/src/host.rs", "packages/host/go/src/host.go",

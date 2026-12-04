@@ -772,21 +772,42 @@ async function auditFolder(folder, paths, platform) {
   return lines.filter((line, index) => lines.indexOf(line) === index);
 }
 
+/**
+ * Returns the errors of every audit of the host structure for tracked, the repository paths that Git tracks or would track, whose
+ * text read(path) returns: errors holds the findings of the prefix, pair, library and command argument audits, then those of the
+ * main-thread audit, and markerErrors those of the unimplemented-marker check. The audits other than the main-thread audit read
+ * only the tracked files and run on every system. The main-thread audit needs the Objective-C compiler of the platform; where the
+ * platform does not implement it, its PlatformOperationNotImplemented is the last error, so the run fails with the operation that
+ * the platform lacks after it reported the findings of the other audits. Any other error of an audit is thrown.
+ */
+export async function hostStructureErrors(tracked, read, {
+  pairs = languagePairs(readFileSync(`${ROOT}docs/spec/verification.md`, "utf8")),
+  hostsMarkdown = readFileSync(`${ROOT}docs/spec/hosts.md`, "utf8"),
+  platform,
+} = {}) {
+  const errors = auditPrefixes(tracked);
+  errors.push(...auditHostPairs(tracked, pairs, hostsMarkdown));
+  errors.push(...auditLibraryImports(tracked, read));
+  errors.push(...auditLibraryNames(tracked, read));
+  for (const file of tracked.filter((path) => path.startsWith(COMMAND_SOURCES) && path.endsWith(".rs"))) {
+    errors.push(...findUndecodedCommandArguments(read(file), file));
+  }
+  const markerErrors = findUnimplementedMarkers(tracked, read);
+  const sources = Object.fromEntries(tracked.filter(mainThreadSource).map((path) => [path, read(path)]));
+  try {
+    errors.push(...await auditMainThreadCalls(sources, { platform }));
+  } catch (error) {
+    if (!(error instanceof PlatformOperationNotImplemented)) throw error;
+    errors.push(`the main-thread audit: ${error.message}`);
+  }
+  return { errors, markerErrors };
+}
+
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const tracked = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
     { cwd: ROOT, encoding: "utf8" }).split("\0").filter((path) => path && existsSync(`${ROOT}${path}`));
   const pairs = languagePairs(readFileSync(`${ROOT}docs/spec/verification.md`, "utf8"));
-  const errors = auditPrefixes(tracked);
-  errors.push(...auditHostPairs(tracked, pairs));
-  errors.push(...auditLibraryImports(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8")));
-  errors.push(...auditLibraryNames(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8")));
-  for (const file of tracked.filter((path) => path.startsWith(COMMAND_SOURCES) && path.endsWith(".rs"))) {
-    errors.push(...findUndecodedCommandArguments(readFileSync(`${ROOT}${file}`, "utf8"), file));
-  }
-  errors.push(...await auditMainThreadCalls(Object.fromEntries(tracked
-    .filter(mainThreadSource)
-    .map((path) => [path, readFileSync(`${ROOT}${path}`, "utf8")]))));
-  const markerErrors = findUnimplementedMarkers(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8"));
+  const { errors, markerErrors } = await hostStructureErrors(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8"), { pairs });
   if (markerErrors.length) {
     console.error("Unimplemented-operation markers found (anti-regression check failed):");
     console.error(markerErrors.join("\n"));
