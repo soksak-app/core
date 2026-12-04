@@ -51,7 +51,7 @@ const (
 // topLevelKeys are the members that plugin.json may hold (validateManifest).
 var topLevelKeys = []string{"id", "name", "description", "maker", "mark", "icon", "surface", "sections", "preview", "dependencies", "background",
 	"programs", "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts",
-	"categories", "requires", "grants"}
+	"categories", "requires", "grants", "tabActions"}
 
 // pluginCategoryCases is the case file of the plugin categories (docs/spec/cases/plugin-categories.json), the one authored list of core.
 // The copy beside this file is made by make copy-sok-json.
@@ -888,6 +888,13 @@ func ValidateManifest(value any) error {
 			return err
 		}
 	}
+	if raw, ok := manifest["tabActions"]; ok {
+		// silent: a manifest without a surface or without surface params has no params schema, which checkTabActions refuses.
+		surface, _ := manifest["surface"].(map[string]any)
+		if err := checkTabActions(where, raw, surface["params"]); err != nil {
+			return err
+		}
+	}
 	if raw, ok := manifest["exposes"]; ok {
 		if !hasSurface && !hasSections {
 			return fmt.Errorf("%s: exposes require a surface or sections", where)
@@ -1018,6 +1025,107 @@ func checkCategoryList(where, member string, raw any, served []string) ([]string
 func isPluginCategory(value any) bool {
 	name, ok := value.(string)
 	return ok && slices.Contains(pluginCategories, name)
+}
+
+// The most actions that tabActions lists, the most characters of the label of one, and the most characters of a program name of
+// its apps (docs/spec/plugins.md#tab-actions).
+const (
+	tabActionsMax     = 8
+	tabActionLabelMax = 16
+	tabActionAppMax   = 64
+)
+
+// checkTabActions checks tabActions (checkTabActions of the reader): 1 to 8 actions {id, label, on: {category, apps?}, open: {params}}
+// of a plugin with surface params, each id of the form of an id and listed once, a label of 1 to 16 characters, a category that a
+// plugin provides, apps as different program names of 1 to 64 characters, and params that map string properties of surface params
+// to "$tab" (docs/spec/plugins.md#tab-actions).
+func checkTabActions(where string, raw any, params any) error {
+	if params == nil {
+		return fmt.Errorf("%s: tabActions require surface params", where)
+	}
+	actions, ok := raw.([]any)
+	if !ok || len(actions) == 0 || len(actions) > tabActionsMax {
+		return fmt.Errorf("%s: tabActions must be a list of 1 to %d actions", where, tabActionsMax)
+	}
+	// silent: checkSurface has checked surface params as a schema of type object.
+	schema, _ := params.(map[string]any)
+	// silent: a schema without properties names no property, so each name of open.params is refused below.
+	properties, _ := schema["properties"].(map[string]any)
+	seen := map[string]bool{}
+	for _, rawAction := range actions {
+		action, ok := rawAction.(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s: a tab action must be an object", where)
+		}
+		if err := only(where+" tab action", action, "id", "label", "on", "open"); err != nil {
+			return err
+		}
+		id, isText := action["id"].(string)
+		if !isText || !idPattern.MatchString(id) {
+			return fmt.Errorf("%s: tab action id %s must have the form [a-z][a-z0-9-]*", where, jsFieldText(action, "id"))
+		}
+		at := where + ": tab action " + id
+		if seen[id] {
+			return fmt.Errorf("%s is repeated", at)
+		}
+		seen[id] = true
+		label, isText := action["label"].(string)
+		if count := utf8.RuneCountInString(label); !isText || count < 1 || count > tabActionLabelMax {
+			return fmt.Errorf("%s label must be 1 to %d characters", at, tabActionLabelMax)
+		}
+		on, ok := action["on"].(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s on must be an object", at)
+		}
+		if err := only(where+" tab action "+id+" on", on, "category", "apps"); err != nil {
+			return err
+		}
+		category, isText := on["category"].(string)
+		if !isText || !slices.Contains(pluginCategories, category) || !slices.Contains(pluginCategoryFunctions, category) {
+			return fmt.Errorf("%s category %s must be a plugin category that a plugin provides", at, jsFieldText(on, "category"))
+		}
+		if rawApps, has := on["apps"]; has {
+			apps, ok := rawApps.([]any)
+			valid := ok && len(apps) > 0
+			for _, app := range apps {
+				name, isText := app.(string)
+				count := utf8.RuneCountInString(name)
+				valid = valid && isText && count >= 1 && count <= tabActionAppMax
+			}
+			if !valid {
+				return fmt.Errorf("%s apps must be a list of program names of 1 to %d characters", at, tabActionAppMax)
+			}
+			listed := map[string]bool{}
+			for _, app := range apps {
+				name := app.(string)
+				if listed[name] {
+					return fmt.Errorf("%s app %s is repeated", at, name)
+				}
+				listed[name] = true
+			}
+		}
+		open, ok := action["open"].(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s open must be an object", at)
+		}
+		if err := only(where+" tab action "+id+" open", open, "params"); err != nil {
+			return err
+		}
+		members, ok := open["params"].(map[string]any)
+		if !ok || len(members) == 0 {
+			return fmt.Errorf("%s open params must be an object of 1 or more members", at)
+		}
+		for _, name := range sortedKeys(members) {
+			property, _ := properties[name].(map[string]any) // silent: a name that no property declares has no schema, which the check refuses.
+			if property == nil || property["type"] != "string" {
+				return fmt.Errorf("%s open param %s must name a string property of surface params", at, name)
+			}
+			if members[name] != "$tab" {
+				return fmt.Errorf("%s open param %s must be \"$tab\"", at, name)
+			}
+		}
+	}
+	return nil
 }
 
 // checkGrants checks the folder grants of plugin.json: each names a dependency sidecar and a global folder setting of the plugin,

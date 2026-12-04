@@ -82,6 +82,7 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 | `sections` | 아니오 | 사이드바 섹션 `{ "id": "<플러그인 id>.<이름>", "name", "composition", "height", "unload"? }`. 각 섹션은 [section surface](#섹션), 즉 사이드바에 그려지는 plugin의 view다. `composition`은 `view` 합성이고, `height`는 `"fill"` 또는 포인트 단위 양의 정수다 |
 | `dialogs` | 아니오 | `{ "<name>": { "page": "<path>", "regions"?: [ ... ] } }`: plugin의 view가 [dialog](#dialogs)로 여는 page. `name`은 `[a-z0-9][a-z0-9-]{0,63}` 형식이고, `page`는 view composition의 `page`와 같은 page 경로이며, `regions`는 view composition의 `regions`와 같은 dialog page의 region이다. `surface`나 `sections`가 필요하다 |
 | `sidebars` | 아니오 | 로컬 기본 세트와 선택적인 네 변 `card` 연결([기본 사이드바 세트](#기본-사이드바-세트)) |
+| `tabActions` | 아니오 | `[ { "id", "label", "on": { "category", "apps"? }, "open": { "params": { "<name>": "$tab" } } } ]`: 플러그인이 한 category의 플러그인 탭에 놓는 [탭 동작](#탭-동작)이며, core가 선언으로 그리고 실행한다. `surface`와 `surface.params`가 필요하다 |
 | `preview` | 아니오 | `{ "ink": "--<토큰>" }`: 프로젝트 홈 미리보기에서 플러그인 카드의 색을 정하는 테마 토큰 이름. `surface`가 필요하다 |
 | `dependencies` | 아니오 | `{ "<package>": "<version range>" }`: plugin이 필요로 하는 sidecar와 plugin, 그리고 plugin이 함께 동작하는 그 version의 범위([version과 범위](installation.ko.md#version과-범위)). 의존은 plugin의 view나 상태 모듈이 쓰는 [사이드카](sidecars.ko.md)를 가리키며 그때 `surface`, `sections`나 `state`가 필요하거나, plugin이 기여하는 [확장 지점](#확장-지점)을 가진 plugin이나, 그 plugin의 선언된 status, command나 프로젝트 데이터를 plugin의 view가 따라가거나 실행하거나 읽는 plugin을 가리키며 plugin을 설치하면 그것도 설치된다. plugin 의존은 `exposes.status`에 선언한 status와 `exposes.commands`에 선언한 command만 plugin의 view에 준다([view calls](native-surfaces.ko.md#view-표면)). element나 다른 항목은 주지 않는다. 프로젝트 데이터를 위해 가리킨 plugin은 `data`에 선언한 key만 plugin의 view에 준다([프로젝트 데이터](#프로젝트-데이터)). registry index나 `installed.json`의 plugin이 그 package 이름을 가지면 의존은 plugin을 가리키고, 아니면 sidecar를 가리킨다. Plugin 의존의 key는 그 plugin의 package(예: `@soksak/plugin-agents`)이며 plugin id가 아니다. 각 host는 key를 그 package의 load된 plugin id로 풀고, 의존을 읽거나 따라가는 view call은 그 plugin id(예: `agents`)를 명명한다. plugin이 다른 sidecar와 plugin에 요구하는 것의 유일한 선언이다 |
 | `events` | 아니오 | plugin의 event catalog 파일의 패키지 안 경로([logging](logging.ko.md#catalog)). 릴리스는 그 파일을 담는다 |
@@ -127,6 +128,50 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 코어는 로컬 세트 ID를 `<plugin>.<local>`로, 카드 매핑을 `{place: "card-<side>", plugin, set}`으로, 창 매핑을 `{place: "window-<side>", plugin, set}`으로 정규화한다. 환경의 `sidebars`가 없으면 정규화한 기본값을 사용한다. 명시적 환경 `sidebars`는 `sets`와 `links`를 모두 제공하고 두 목록 전체를 교체한다. 저장된 공통·프로젝트 목록은 [설정](settings.ko.md#저장되는-세트와-연결)의 규칙으로 각 유효 목록을 덮어쓴다. 덮어쓰기가 제거한 기본값은 복원하지 않는다. 환경이 출력을 덮어써도 플러그인 선언은 검증한다.
 
 창 연결은 등록된 플러그인을 요구하지만 표면은 요구하지 않고, 카드 연결은 표면을 요구한다. 변(`left`, `right`, `top`, `bottom`) 연결은 일반 선택이며 `plugin: null`을 요구한다. 플러그인별 창 연결은 `window-left`, `window-right`, `window-top`, `window-bottom`을 쓴다.
+
+## 탭 동작
+
+`tabActions`는 플러그인이 다른 플러그인의 탭에 놓는 동작을 선언한다. core는 각 동작을 그것이 맞는 모든 탭에 그리고 선언만으로 실행한다. 선언한 플러그인의 page가 실행 중일 필요가 없고, `environment.json` member, sidebar set, section 선택 어느 것도 동작을 더하거나 숨기거나 없애지 않는다.
+
+`tabActions`는 동작 `{ "id", "label", "on": { "category", "apps"? }, "open": { "params" } }` 1개에서 8개의 목록이며, `surface`와 `surface.params`가 필요하다.
+
+- `id`는 `[a-z][a-z0-9-]*` 형식이고 목록에서 한 번 나온다. 동작의 이름은 `<plugin id>.<id>`다.
+- `label`은 탭이 보이는 1자에서 16자의 글이다.
+- `on.category`는 `requires`의 항목처럼 어떤 플러그인이 제공하는 core의 [plugin category](#plugin-categories)다. 동작은 그 category를 `categories`에 나열한 플러그인의 탭에 맞는다.
+- `on.apps`가 있으면 서로 다른 프로그램 이름 1개 이상의 목록이며, 각 이름은 1자에서 64자의 글이다. 그러면 동작은 [프로그램 상태](program-state.ko.md#보고)의 `app`이 목록에 있는 탭에만 맞는다. 프로그램 상태가 없거나 `app`이 `null`인 탭은 맞지 않는다. `apps`가 없으면 동작은 그 category의 모든 탭에 맞는다.
+- `open.params`는 member 1개 이상의 object다. 각 member는 `surface.params`의 `string` 형식 property를 가리키고, 값은 동작이 놓인 탭의 id를 뜻하는 글 `"$tab"`이다.
+
+manifest 검사는 선언을 다음 글로 거부한다. `<plugin>`은 `plugin <id>`, `<action>`은 동작의 `id`, `<value>`는 JavaScript template literal이 적는 값이다. `docs/spec/cases/manifest-validation.json`의 공유 case가 `@soksak/plugin-api`와 Go, Rust의 sok에 대해 이 글을 정한다.
+
+| 발견 | 글 |
+| --- | --- |
+| `surface.params` 없는 `tabActions` | `<plugin>: tabActions require surface params` |
+| 항목 1개에서 8개의 목록이 아닌 값 | `<plugin>: tabActions must be a list of 1 to 8 actions` |
+| object가 아닌 항목 | `<plugin>: a tab action must be an object` |
+| `id`, `label`, `on`, `open` 밖의 member | `<plugin> tab action: unknown field <member>` |
+| 형식 밖의 `id` | `<plugin>: tab action id <value> must have the form [a-z][a-z0-9-]*` |
+| 앞 항목이 가진 `id` | `<plugin>: tab action <action> is repeated` |
+| 1자에서 16자의 글이 아닌 `label` | `<plugin>: tab action <action> label must be 1 to 16 characters` |
+| object가 아닌 `on` | `<plugin>: tab action <action> on must be an object` |
+| `category`와 `apps` 밖의 `on` member | `<plugin> tab action <action> on: unknown field <member>` |
+| 어떤 플러그인이 제공하는 core의 plugin category가 아닌 `category` | `<plugin>: tab action <action> category <value> must be a plugin category that a plugin provides` |
+| 1자에서 64자의 글 1개 이상의 목록이 아닌 `apps` | `<plugin>: tab action <action> apps must be a list of program names of 1 to 64 characters` |
+| `apps`가 두 번 나열한 프로그램 이름 | `<plugin>: tab action <action> app <app> is repeated` |
+| object가 아닌 `open` | `<plugin>: tab action <action> open must be an object` |
+| `params` 밖의 `open` member | `<plugin> tab action <action> open: unknown field <member>` |
+| member 1개 이상의 object가 아닌 `params` | `<plugin>: tab action <action> open params must be an object of 1 or more members` |
+| `surface.params`의 `string` 형식 property를 가리키지 않는 member | `<plugin>: tab action <action> open param <name> must name a string property of surface params` |
+| 값이 `"$tab"`이 아닌 member | `<plugin>: tab action <action> open param <name> must be "$tab"` |
+
+각 창은 불러온 플러그인의 동작을 그린다. 불러오지 않았거나 켜지 않은 플러그인은 탭에 동작을 놓지 않는다. 탭의 동작은 맞는 동작을 plugin id 순서로, 한 플러그인 안에서는 그 목록 순서로 늘어놓은 것이다. 카드 머리의 각 탭은 자기 동작마다 이름과 닫기 버튼 사이에 label을 글, tooltip, 접근성 이름으로 가진 버튼을 탭 닫기 버튼의 크기, padding, opacity로 보이며, hover는 닫기의 error color 없이 opacity만 올린다. element 이름은 `core.tab.action`이고 버튼은 `{tab, action}`을 parameter로 가진다. 버튼은 탭의 control이다. 누르면 탭을 먼저 선택하지 않고 동작을 실행하며, Tab key는 닫기 버튼처럼 여기에 멈춘다. 탭은 버튼을 포함해 최대 200 point 너비이므로 이름이 먼저 잘린다. 버튼은 탭의 프로그램 상태를 따라 바뀌므로, 탭의 프로그램이 시작하면 동작이 나타나고 끝나면 사라진다.
+
+`core.tab.action {tab, action}`은 탭 `tab`에서 동작 `action`을 실행한다. `tab`은 `core.layout.select`의 `tab`처럼 보이는 space의 탭을 가리킨다([레이아웃에 동작하기](cli.ko.md#레이아웃에-동작하기)). 명령은 탭을 담은 카드, 선언한 플러그인, 각 `"$tab"`을 탭의 id로 바꾼 `open.params`로 `core.layout.open {card, plugin, params}`를 실행한다. 그 열기는 params가 같은 선언한 플러그인의 첫 탭을 카드에서 선택하거나 카드에 하나를 더하므로, 두 번째 누름은 첫 누름이 연 탭을 선택한다. 명령은 열기의 `{card, tab}`을 답한다. 동작이 맞지 않는 탭은, 불러온 어느 플러그인도 선언하지 않은 동작을 포함해, `tab action <action> does not match tab <tab>`으로 거부하고, 열기의 거부는 명령의 거부다.
+
+`core.grid`는 content card의 각 탭에 대해 `cards[].tabs[]`에 `actions`를 알린다. 탭의 동작을 순서대로 `{action, label}`로 담고, 동작이 없으면 `[]`다.
+
+### 결정: 선언이 동작을 놓는다
+
+다른 플러그인의 탭에 놓는 동작은 core가 그리고 실행하는 `plugin.json`의 선언이며, 선언한 플러그인의 page가 실행 중에 더하는 control이 아니다. 동작은 그 탭이 있는 동안 늘 있어야 한다. 선언한 플러그인의 탭이 하나도 열려 있지 않을 때, space의 어느 sidebar도 그 section을 담지 않을 때, 사람이 `environment.json`이나 설정에서 그 section을 빼는 sidebar set을 골랐을 때도 그렇다. page가 더한 control은 그 page가 실행되는 동안만 있고, section view는 보이는 space의 sidebar가 section을 담는 동안만 실행되므로([섹션](#섹션)), 둘 다 동작을 그것과 관계없는 선택에 매이게 한다. 대상 플러그인의 탭도 그것을 그릴 수 없다. 플러그인은 다른 플러그인을 이름으로 적지 않기 때문이다. 선언은 core가 이미 모든 탭에 대해 알리는 category와 프로그램 이름(`categories`와 [프로그램 상태](program-state.ko.md))을 적으므로, core는 어느 플러그인의 page 없이도 탭을 맞추고, 누름은 `core.layout.open`을 다시 쓰므로 탭 동작은 layout 동작이 열 수 없는 탭을 열지 않는다.
 
 ## 섹션
 section id와 plugin id는 한 번 공개되면 불변이다. tab·저장된 settings·저장된 project data가 그것들을 참조하고, 이름을 바꾸면 저장된 참조가 해석되지 않는다([저장 데이터 형식](installation.ko.md#저장-데이터-형식)).

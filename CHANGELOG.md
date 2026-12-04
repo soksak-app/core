@@ -6,6 +6,7 @@
 ## 2026-12-04
 - F1822-1: Declare version 0.0.70.
 - F1821: The native workbench takes no tab that the window closed for a status that it follows, while the registrations of that tab stand; exposure.md states the rule for a closed tab.
+- F1825-1: plugin-api and sok in Go and Rust accept the member `tabActions` of plugin.json and refuse each invalid form with the texts of `docs/spec/plugins.md#tab-actions`, which 20 shared cases `tab-actions.*` of `manifest-validation.json` state.
 - F1820: The view calls of a dependency state that a section that a drawing or a place left out serves no command and no status; a test of the native workbench holds that such a section receives no call.
 - F1819: Core 0.0.69 is released; v0.0.69 lists the three application zips and the five packages.
 - F1819-1: Declare version 0.0.69.

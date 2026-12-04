@@ -82,6 +82,7 @@ The package holds what every plugin repository needs for those checks, so a plug
 | `sections` | no | Sidebar sections `{ "id": "<plugin id>.<name>", "name", "composition", "height", "unload"? }`; each section is a [section surface](#sections), a view of the plugin drawn in the sidebar; `composition` is a `view` composition, and `height` is `"fill"` or a positive integer of points; a section that declares `actions` is refused |
 | `dialogs` | no | `{ "<name>": { "page": "<path>", "regions"?: [ ... ] } }`: the pages that the views of the plugin open as [dialogs](#dialogs); `name` has the form `[a-z0-9][a-z0-9-]{0,63}`, `page` is a path of a page as the `page` of a view composition, and `regions` are the regions of the dialog page as the `regions` of a view composition; requires `surface` or `sections` |
 | `sidebars` | no | Local default sets and optional four-side `card` assignments ([default sidebar sets](#default-sidebar-sets)) |
+| `tabActions` | no | `[ { "id", "label", "on": { "category", "apps"? }, "open": { "params": { "<name>": "$tab" } } } ]`: the [tab actions](#tab-actions) that the plugin puts on the tabs of the plugins of a category, which core draws and runs from the declaration; requires `surface` with `surface.params` |
 | `preview` | no | `{ "ink": "--<token>" }`: the theme token name that colors the plugin's cards in project home previews; requires `surface` |
 | `dependencies` | no | `{ "<package>": "<version range>" }`: the sidecars and plugins the plugin needs, each with the range of its versions that the plugin works with ([versions and ranges](installation.md#versions-and-ranges)). A dependency names either a [sidecar](sidecars.md) that a view or the state module of the plugin uses, and then requires `surface`, `sections` or `state`, or a plugin whose [extension points](#extension-points) the plugin contributes to, or whose declared statuses, commands or project data a view of the plugin follows, runs or reads, and installing the plugin installs it. A plugin dependency gives the views of the plugin only the statuses that it declares in `exposes.status` and the commands that it declares in `exposes.commands` ([view calls](native-surfaces.md#view-surfaces)), and no element or other entry; a dependency named for its project data gives them only the keys that it declares in `data` ([project data](#project-data)). A dependency names a plugin when a plugin of the registry index or of `installed.json` has that package name, and a sidecar otherwise. The key of a plugin dependency is the package of that plugin, such as `@soksak/plugin-agents`, and not its plugin id; each host resolves the key to the id of the loaded plugin of that package, and a view call that reads or follows the dependency names that plugin id, such as `agents`. It is the only declaration of the plugin's requirements of other sidecars and plugins |
 | `events` | no | Path inside the package of the file with the event catalog of the plugin ([logging](logging.md#catalog)); the release packs the file |
@@ -127,6 +128,50 @@ A `window` mapping accepts `left`, `right`, `top` and `bottom` local set IDs and
 Core normalizes each local set ID to `<plugin>.<local>`, each card mapping to `{place: "card-<side>", plugin, set}`, and each window mapping to `{place: "window-<side>", plugin, set}`. An omitted environment `sidebars` uses these normalized defaults. An explicit environment `sidebars` supplies both `sets` and `links` and replaces both lists completely. Stored common and project lists then override each effective list as specified in [settings](settings.md#stored-sets-and-links). Defaults removed by an override are not restored. Plugin declarations are validated even when environment overrides replace their output.
 
 Window links require registered plugins but not surfaces; card links require surfaces. A side link (`left`, `right`, `top` or `bottom`) is the general choice and requires `plugin: null`; a plugin-specific window link uses `window-left`, `window-right`, `window-top` or `window-bottom`.
+
+## Tab actions
+
+`tabActions` declares the actions that a plugin puts on the tabs of other plugins. Core draws each action on every tab that it matches and runs it from the declaration alone: no page of the declaring plugin has to run, and no `environment.json` member, sidebar set or section choice adds, hides or removes an action.
+
+`tabActions` is a list of 1 to 8 actions `{ "id", "label", "on": { "category", "apps"? }, "open": { "params" } }` and requires `surface` with `surface.params`:
+
+- `id` has the form `[a-z][a-z0-9-]*` and occurs once in the list. The action is named `<plugin id>.<id>`.
+- `label` is a text of 1 to 16 characters, which the tab shows.
+- `on.category` is a [plugin category](#plugin-categories) of core that a plugin provides, as an entry of `requires`. The action matches a tab whose plugin lists the category in `categories`.
+- `on.apps`, when present, is a list of 1 or more different program names, each a text of 1 to 64 characters. The action then matches only a tab whose [program state](program-state.md#status) has an `app` in the list; a tab without a program state, or with `app` `null`, does not match. Without `apps` the action matches every tab of the category.
+- `open.params` is an object of 1 or more members. Each member names a property of `surface.params` of type `string`, and its value is the text `"$tab"`, which stands for the id of the tab that the action is on.
+
+The manifest check refuses the declaration with these texts, where `<plugin>` is `plugin <id>`, `<action>` is the `id` of the action and `<value>` is the value as the JavaScript template literal writes it; the shared cases of `docs/spec/cases/manifest-validation.json` state them for `@soksak/plugin-api` and for sok in Go and in Rust:
+
+| Found | Text |
+| --- | --- |
+| `tabActions` without `surface.params` | `<plugin>: tabActions require surface params` |
+| a value that is not a list of 1 to 8 entries | `<plugin>: tabActions must be a list of 1 to 8 actions` |
+| an entry that is not an object | `<plugin>: a tab action must be an object` |
+| a member other than `id`, `label`, `on` and `open` | `<plugin> tab action: unknown field <member>` |
+| an `id` outside its form | `<plugin>: tab action id <value> must have the form [a-z][a-z0-9-]*` |
+| an `id` that an earlier entry has | `<plugin>: tab action <action> is repeated` |
+| a `label` that is not a text of 1 to 16 characters | `<plugin>: tab action <action> label must be 1 to 16 characters` |
+| an `on` that is not an object | `<plugin>: tab action <action> on must be an object` |
+| a member of `on` other than `category` and `apps` | `<plugin> tab action <action> on: unknown field <member>` |
+| a `category` that is not a plugin category of core that a plugin provides | `<plugin>: tab action <action> category <value> must be a plugin category that a plugin provides` |
+| `apps` that is not a list of 1 or more texts of 1 to 64 characters | `<plugin>: tab action <action> apps must be a list of program names of 1 to 64 characters` |
+| a program name that `apps` lists twice | `<plugin>: tab action <action> app <app> is repeated` |
+| an `open` that is not an object | `<plugin>: tab action <action> open must be an object` |
+| a member of `open` other than `params` | `<plugin> tab action <action> open: unknown field <member>` |
+| `params` that is not an object of 1 or more members | `<plugin>: tab action <action> open params must be an object of 1 or more members` |
+| a member that names no property of type `string` of `surface.params` | `<plugin>: tab action <action> open param <name> must name a string property of surface params` |
+| a member whose value is not `"$tab"` | `<plugin>: tab action <action> open param <name> must be "$tab"` |
+
+Each window draws the actions of its loaded plugins; a plugin that is not loaded or not enabled puts no action on a tab. The actions of a tab are the matching actions in the order of the plugin ids and, for one plugin, in the order of its list. Each tab of a card head shows each of its actions between its name and its close button as a button with the label as its text, its tooltip and its accessible name, drawn at the size, the padding and the opacity of the close button of the tab, whose hover raises its opacity without the error color of the close; its element name is `core.tab.action`, and the button carries `{tab, action}` as its parameters. The button is a control of the tab: a press runs the action without selecting the tab first, and the Tab key stops on it as on the close button. A tab is at most 200 points wide with its buttons, so the name is cut first. The buttons change with the program state of the tab, so an action appears when the program of the tab starts and leaves when it ends.
+
+`core.tab.action {tab, action}` runs the action `action` on the tab `tab`, which is a tab of the shown space as the `tab` of `core.layout.select` names it ([acting on a layout](cli.md#acting-on-a-layout)): it runs `core.layout.open {card, plugin, params}` with the card that holds the tab, the declaring plugin and `open.params` with each `"$tab"` replaced by the id of the tab. That opening selects the first tab of the declaring plugin in the card whose params equal those, or adds one to the card, so a second press selects the tab that the first opened. The command answers the `{card, tab}` of the opening. A tab that the action does not match, an action that no loaded plugin declares included, is refused with `tab action <action> does not match tab <tab>`, and a refusal of the opening is the refusal of the command.
+
+`core.grid` reports `actions` for each tab of a content card, in `cards[].tabs[]`: the actions of the tab as `{action, label}` in their order, `[]` when it has none.
+
+### Decision: the declaration places the action
+
+An action on the tabs of other plugins is a declaration of `plugin.json` that core draws and runs, and not a control that a page of the declaring plugin adds at run time. The action must exist whenever its tab exists: when the declaring plugin has no tab open, when no sidebar of the space holds a section of it, and when the person chose sidebar sets in `environment.json` or in the settings that leave its sections out. A control that a page adds exists only while that page runs, and a section view runs only while a sidebar of the shown space holds the section ([sections](#sections)), so either would make the action depend on a choice that has nothing to do with it. The tab of the target plugin cannot draw it either, because a plugin names no other plugin. The declaration names a category and program names, which core already reports for every tab (`categories` and [program state](program-state.md)), so core matches the tabs without a page of either plugin, and the press reuses `core.layout.open`, so a tab action opens no tab that the layout operations could not open.
 
 ## Sections
 A section id and a plugin id are immutable once a release publishes them: tabs, stored settings and stored project data reference them, and a rename leaves the stored references to them unresolved ([stored data formats](installation.md#stored-data-formats)).

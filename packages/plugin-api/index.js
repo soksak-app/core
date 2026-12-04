@@ -1257,6 +1257,66 @@ function checkPluginCategories(where, member, categories, listed = []) {
   }
 }
 
+/** The most actions that tabActions lists and the most characters of the label of one (docs/spec/plugins.md#tab-actions). */
+const TAB_ACTIONS_MAX = 8;
+const TAB_ACTION_LABEL_MAX = 16;
+/** The most characters of a program name that the apps of a tab action list, as the app of a program state (docs/spec/program-state.md#value). */
+const TAB_ACTION_APP_MAX = 64;
+
+/**
+ * Checks tabActions: 1 to 8 actions {id, label, on: {category, apps?}, open: {params}} of a plugin with surface params, each id of the
+ * form of an id and listed once, a label of 1 to 16 characters, a category that a plugin provides, apps as different program names of
+ * 1 to 64 characters, and params that map string properties of surface params to "$tab" (docs/spec/plugins.md#tab-actions).
+ */
+function checkTabActions(where, actions, params) {
+  if (params === undefined) throw new Error(`${where}: tabActions require surface params`);
+  if (!Array.isArray(actions) || actions.length === 0 || actions.length > TAB_ACTIONS_MAX) {
+    throw new Error(`${where}: tabActions must be a list of 1 to ${TAB_ACTIONS_MAX} actions`);
+  }
+  const seen = new Set();
+  for (const action of actions) {
+    if (!isObject(action)) throw new Error(`${where}: a tab action must be an object`);
+    only(`${where} tab action`, action, ["id", "label", "on", "open"]);
+    if (typeof action.id !== "string" || !ID.test(action.id)) throw new Error(`${where}: tab action id ${action.id} must have the form [a-z][a-z0-9-]*`);
+    const at = `${where}: tab action ${action.id}`;
+    if (seen.has(action.id)) throw new Error(`${at} is repeated`);
+    seen.add(action.id);
+    if (typeof action.label !== "string" || [...action.label].length < 1 || [...action.label].length > TAB_ACTION_LABEL_MAX) {
+      throw new Error(`${at} label must be 1 to ${TAB_ACTION_LABEL_MAX} characters`);
+    }
+    if (!isObject(action.on)) throw new Error(`${at} on must be an object`);
+    only(`${where} tab action ${action.id} on`, action.on, ["category", "apps"]);
+    if (!PLUGIN_CATEGORIES.includes(action.on.category) || !PLUGIN_CATEGORY_FUNCTIONS.includes(action.on.category)) {
+      throw new Error(`${at} category ${action.on.category} must be a plugin category that a plugin provides`);
+    }
+    // default: apps is optional; an action without it matches every tab of the category.
+    if (action.on.apps !== undefined) {
+      const { apps } = action.on;
+      if (!Array.isArray(apps) || apps.length === 0 ||
+        apps.some((app) => typeof app !== "string" || [...app].length < 1 || [...app].length > TAB_ACTION_APP_MAX)) {
+        throw new Error(`${at} apps must be a list of program names of 1 to ${TAB_ACTION_APP_MAX} characters`);
+      }
+      const listed = new Set();
+      for (const app of apps) {
+        if (listed.has(app)) throw new Error(`${at} app ${app} is repeated`);
+        listed.add(app);
+      }
+    }
+    if (!isObject(action.open)) throw new Error(`${at} open must be an object`);
+    only(`${where} tab action ${action.id} open`, action.open, ["params"]);
+    if (!isObject(action.open.params) || Object.keys(action.open.params).length === 0) {
+      throw new Error(`${at} open params must be an object of 1 or more members`);
+    }
+    for (const name of Object.keys(action.open.params).sort(compareKeys)) {
+      // default: a params schema without properties names no property, so no param of an action names one of it.
+      if (!Object.hasOwn(params.properties ?? {}, name) || params.properties[name]?.type !== "string") {
+        throw new Error(`${at} open param ${name} must name a string property of surface params`);
+      }
+      if (action.open.params[name] !== "$tab") throw new Error(`${at} open param ${name} must be "$tab"`);
+    }
+  }
+}
+
 export function validateManifest(manifest, options = {}) {
   if (!isObject(manifest)) throw new Error("plugin.json: expected an object");
   // The state module is removed: a plugin declares its project data with data (docs/spec/plugins.md#project-data).
@@ -1270,7 +1330,7 @@ export function validateManifest(manifest, options = {}) {
   // The settings view is removed: a plugin declares its settings, which the settings tab draws (docs/spec/settings.md#controls).
   if (manifest.settingsView !== undefined) throw new Error(`plugin ${manifest.id}: settingsView is removed; a plugin declares its settings`);
   only("plugin.json", manifest, ["id", "name", "description", "maker", "mark", "icon", "surface", "sections", "preview", "dependencies", "background", "programs", "exposes", "settings",
-    "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires", "grants"]);
+    "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires", "grants", "tabActions"]);
   validateEventsPath("plugin.json", manifest.events);
   const { id } = manifest;
   if (typeof id !== "string" || !ID.test(id)) throw new Error(`plugin.json: invalid id ${id}`);
@@ -1462,6 +1522,7 @@ export function validateManifest(manifest, options = {}) {
       throw new Error(`${where}: preview.ink must be a theme token name`);
     }
   }
+  if (manifest.tabActions !== undefined) checkTabActions(where, manifest.tabActions, manifest.surface?.params);
   if (manifest.exposes !== undefined) {
     // The exposes of a plugin declare its statuses, commands and elements (docs/spec/exposure.md).
     if (manifest.surface === undefined && manifest.sections === undefined) {

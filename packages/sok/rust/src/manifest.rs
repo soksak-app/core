@@ -25,7 +25,7 @@ const SET_TITLE_MAX: usize = 40;
 const MENU_TITLE_MAX: usize = 40;
 
 /// The members that plugin.json may hold (validateManifest).
-const TOP_LEVEL_KEYS: [&str; 25] = [
+const TOP_LEVEL_KEYS: [&str; 26] = [
     "id",
     "name",
     "description",
@@ -51,6 +51,7 @@ const TOP_LEVEL_KEYS: [&str; 25] = [
     "categories",
     "requires",
     "grants",
+    "tabActions",
 ];
 
 /// The case file of the plugin categories (docs/spec/cases/plugin-categories.json), the one authored list of core. Rust sok includes it
@@ -733,6 +734,135 @@ fn declared_commands(manifest: &Map<String, Value>) -> Vec<&str> {
         })
         // default: names that are not text declare no command; the menu, save and drop checks then refuse the name.
         .unwrap_or_default()
+}
+
+/// The most actions that tabActions lists, the most characters of the label of one, and the most characters of a program name of
+/// its apps (docs/spec/plugins.md#tab-actions).
+const TAB_ACTIONS_MAX: usize = 8;
+const TAB_ACTION_LABEL_MAX: usize = 16;
+const TAB_ACTION_APP_MAX: usize = 64;
+
+/// Checks tabActions (checkTabActions of the reader): 1 to 8 actions {id, label, on: {category, apps?}, open: {params}} of a plugin
+/// with surface params, each id of the form of an id and listed once, a label of 1 to 16 characters, a category that a plugin
+/// provides, apps as different program names of 1 to 64 characters, and params that map string properties of surface params to
+/// "$tab" (docs/spec/plugins.md#tab-actions).
+fn check_tab_actions(where_: &str, raw: &Value, params: Option<&Value>) -> Result<(), String> {
+    let Some(params) = params else {
+        return Err(format!("{where_}: tabActions require surface params"));
+    };
+    let actions = raw
+        .as_array()
+        .filter(|actions| (1..=TAB_ACTIONS_MAX).contains(&actions.len()))
+        .ok_or_else(|| {
+            format!("{where_}: tabActions must be a list of 1 to {TAB_ACTIONS_MAX} actions")
+        })?;
+    let properties = params.get("properties").and_then(Value::as_object);
+    let in_range = |text: &str, max: usize| (1..=max).contains(&text.chars().count());
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    for action in actions {
+        let action = action
+            .as_object()
+            .ok_or_else(|| format!("{where_}: a tab action must be an object"))?;
+        only(
+            &format!("{where_} tab action"),
+            action,
+            &["id", "label", "on", "open"],
+        )?;
+        let id = action
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|id| is_id(id))
+            .ok_or_else(|| {
+                format!(
+                    "{where_}: tab action id {} must have the form [a-z][a-z0-9-]*",
+                    js_field_text(action, "id")
+                )
+            })?;
+        let at = format!("{where_}: tab action {id}");
+        if !seen.insert(id) {
+            return Err(format!("{at} is repeated"));
+        }
+        if !action
+            .get("label")
+            .and_then(Value::as_str)
+            .is_some_and(|label| in_range(label, TAB_ACTION_LABEL_MAX))
+        {
+            return Err(format!(
+                "{at} label must be 1 to {TAB_ACTION_LABEL_MAX} characters"
+            ));
+        }
+        let on = action
+            .get("on")
+            .and_then(Value::as_object)
+            .ok_or_else(|| format!("{at} on must be an object"))?;
+        only(
+            &format!("{where_} tab action {id} on"),
+            on,
+            &["category", "apps"],
+        )?;
+        if !on
+            .get("category")
+            .and_then(Value::as_str)
+            .is_some_and(|category| {
+                PLUGIN_CATEGORIES.iter().any(|name| name == category)
+                    && PLUGIN_CATEGORY_FUNCTIONS
+                        .iter()
+                        .any(|name| name == category)
+            })
+        {
+            return Err(format!(
+                "{at} category {} must be a plugin category that a plugin provides",
+                js_field_text(on, "category")
+            ));
+        }
+        if let Some(apps) = on.get("apps") {
+            let names: Option<Vec<&str>> = apps
+                .as_array()
+                .filter(|apps| !apps.is_empty())
+                .and_then(|apps| {
+                    apps.iter()
+                        .map(|app| {
+                            app.as_str()
+                                .filter(|name| in_range(name, TAB_ACTION_APP_MAX))
+                        })
+                        .collect()
+                });
+            let names = names.ok_or_else(|| {
+                format!("{at} apps must be a list of program names of 1 to {TAB_ACTION_APP_MAX} characters")
+            })?;
+            let mut listed: BTreeSet<&str> = BTreeSet::new();
+            for name in names {
+                if !listed.insert(name) {
+                    return Err(format!("{at} app {name} is repeated"));
+                }
+            }
+        }
+        let open = action
+            .get("open")
+            .and_then(Value::as_object)
+            .ok_or_else(|| format!("{at} open must be an object"))?;
+        only(&format!("{where_} tab action {id} open"), open, &["params"])?;
+        let members = open
+            .get("params")
+            .and_then(Value::as_object)
+            .filter(|members| !members.is_empty())
+            .ok_or_else(|| format!("{at} open params must be an object of 1 or more members"))?;
+        for name in sorted_keys(members) {
+            let typed = properties
+                .and_then(|properties| properties.get(name.as_str()))
+                .and_then(|property| property.get("type"))
+                .is_some_and(|kind| kind == "string");
+            if !typed {
+                return Err(format!(
+                    "{at} open param {name} must name a string property of surface params"
+                ));
+            }
+            if members.get(name.as_str()).and_then(Value::as_str) != Some("$tab") {
+                return Err(format!("{at} open param {name} must be \"$tab\""));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Checks the folder grants of plugin.json: each names a dependency sidecar and a global folder setting of the plugin, once per pair
@@ -3012,6 +3142,15 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
             return Err(format!("{where_}: preview requires a surface"));
         }
         check_preview(&where_, raw)?;
+    }
+    if let Some(raw) = manifest.get("tabActions") {
+        check_tab_actions(
+            &where_,
+            raw,
+            manifest
+                .get("surface")
+                .and_then(|surface| surface.get("params")),
+        )?;
     }
     if let Some(raw) = manifest.get("exposes") {
         if !has("surface") && !has("sections") {

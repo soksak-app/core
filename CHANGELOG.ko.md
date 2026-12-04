@@ -6,6 +6,7 @@
 ## 2026-12-04
 - F1822-1: 버전 0.0.70을 선언한다.
 - F1821: native workbench는 자기가 따르는 status에 창이 닫은 tab을 그 tab의 등록이 남아 있는 동안에도 고르지 않는다. exposure.md가 닫힌 tab에 대한 규칙을 적는다.
+- F1825-1: plugin-api와 Go, Rust의 sok가 plugin.json의 member `tabActions`를 받아들이고, 잘못된 각 형태를 `docs/spec/plugins.md#tab-actions`의 글로 거부한다. `manifest-validation.json`의 공유 case `tab-actions.*` 20개가 이를 정한다.
 - F1820: 의존 plugin의 view call 규칙이 drawing이나 place가 빼 놓은 section은 command와 status를 제공하지 않는다고 적는다. native workbench의 테스트가 그런 section이 call을 받지 않음을 확인한다.
 - F1819: core 0.0.69를 릴리즈했다. v0.0.69는 application zip 세 개와 package 다섯 개를 나열한다.
 - F1819-1: 버전 0.0.69를 선언한다.

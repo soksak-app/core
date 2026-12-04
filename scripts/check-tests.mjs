@@ -20810,6 +20810,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1825-1",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "function checkTabActions(where, actions, params) {" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "func checkTabActions(where string, raw any, params any) error {" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_tab_actions(where_: &str, raw: &Value, params: Option<&Value>) -> Result<(), String> {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+    ],
+    expected: "plugin-api and sok in Go and Rust accept tabActions and refuse each invalid form with the text of the cases tab-actions.* of docs/spec/cases/manifest-validation.json.",
+    levels: ["unit"],
+  },
+  {
     id: "F1820",
     implementation: [
       { file: "packages/workbench/exposure.js", symbol: "return [...(owners?.keys() ?? [])].find((surface) => isSectionSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));" },

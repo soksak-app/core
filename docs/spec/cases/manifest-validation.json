@@ -18102,6 +18102,1123 @@
         "plugin.json",
         "ui/page.html"
       ]
+    },
+    {
+      "id": "tab-actions.accepts-category-and-apps",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.accepts-category-without-apps",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.require-surface-params",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tabActions require surface params",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.empty-list",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": []
+      },
+      "accepted": false,
+      "error": "plugin probe: tabActions must be a list of 1 to 8 actions",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.more-than-eight",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "a0",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          },
+          {
+            "id": "a1",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          },
+          {
+            "id": "a2",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          },
+          {
+            "id": "a3",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          },
+          {
+            "id": "a4",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          },
+          {
+            "id": "a5",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          },
+          {
+            "id": "a6",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          },
+          {
+            "id": "a7",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          },
+          {
+            "id": "a8",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tabActions must be a list of 1 to 8 actions",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.entry-not-object",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          "gui"
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: a tab action must be an object",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.unknown-field",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            },
+            "icon": "plus"
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe tab action: unknown field icon",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.id-form",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "Gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab action id Gui must have the form [a-z][a-z0-9-]*",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.id-repeated",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          },
+          {
+            "id": "gui",
+            "label": "Other",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab action gui is repeated",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.label-length",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "xxxxxxxxxxxxxxxxx",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab action gui label must be 1 to 16 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.on-not-object",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": "terminal",
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab action gui on must be an object",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.on-unknown-field",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "plugin": "x"
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe tab action gui on: unknown field plugin",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.category-catalog-only",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "edit"
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab action gui category edit must be a plugin category that a plugin provides",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.apps-empty",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": []
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab action gui apps must be a list of program names of 1 to 64 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.app-repeated",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "codex",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab action gui app codex is repeated",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.open-not-object",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": [
+              "tab"
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab action gui open must be an object",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.open-unknown-field",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              },
+              "side": "right"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe tab action gui open: unknown field side",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.open-params-empty",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {}
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab action gui open params must be an object of 1 or more members",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.open-param-not-string-property",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "size": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab action gui open param size must name a string property of surface params",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-actions.open-param-value",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "open": {
+              "params": {
+                "tab": "tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab action gui open param tab must be \"$tab\"",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
     }
   ]
 }
