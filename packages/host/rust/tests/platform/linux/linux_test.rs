@@ -15,6 +15,9 @@ mod clipboard_test;
 #[path = "gtk_window.rs"]
 mod gtk_window;
 #[cfg(target_os = "linux")]
+#[path = "image_test.rs"]
+mod image_test;
+#[cfg(target_os = "linux")]
 #[path = "input_test.rs"]
 mod input_test;
 #[cfg(target_os = "linux")]
@@ -198,6 +201,9 @@ fn webview_tests() -> Vec<MainTest> {
         }),
         ("the_host_places_surface_hosts_and_shapes", || {
             on_display(webview_test::the_host_places_surface_hosts_and_shapes)
+        }),
+        ("the_host_presents_an_image_region", || {
+            on_display(image_test::the_host_presents_an_image_region)
         }),
     ]
 }

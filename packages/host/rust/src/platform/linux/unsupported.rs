@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::framework::PlatformWebview;
 use serde_json::Value;
 
-use super::super::{Handle, ImagePresentation, ImageReleased, Insets, Raster};
+use super::super::{Handle, Insets};
 
 /// Returns an error that contains operation in its name.
 fn missing<T>(operation: &str) -> Result<T, String> {
@@ -149,58 +149,6 @@ pub fn dock_select(_title: &str) -> Result<(), String> {
     missing("Dock menu")
 }
 
-pub fn create_image(
-    _surface: Handle,
-    _name: &str,
-    _event: Box<dyn Fn(String)>,
-    _released: ImageReleased,
-) -> Result<Handle, String> {
-    missing("image view")
-}
-
-pub fn place_image(_image: Handle, _insets: Insets, _visible: bool) -> Result<(), String> {
-    missing("image placement")
-}
-
-pub fn image_raster(_image: Handle) -> Result<Option<Raster>, String> {
-    missing("image raster geometry")
-}
-pub fn image_surface_placed(_image: Handle) -> Result<bool, String> {
-    missing("image surface placement")
-}
-
-pub fn set_image_background(_image: Handle, _enabled: bool) -> Result<(), String> {
-    missing("image background")
-}
-
-pub fn image_facts(_image: Handle) -> Result<String, String> {
-    missing("image facts")
-}
-
-pub fn present_image(_image: Handle, _presentation: ImagePresentation) -> Result<bool, String> {
-    missing("image presentation")
-}
-
-pub fn focus_image(_image: Handle) -> Result<(), String> {
-    missing("image focus")
-}
-
-pub fn caret_image(_image: Handle, _x: f64, _y: f64, _w: f64, _h: f64) -> Result<(), String> {
-    missing("image caret")
-}
-
-pub fn text_image(_image: Handle, _utf8: &str) -> Result<(), String> {
-    missing("image text")
-}
-
-pub fn close_image(_image: Handle) -> Result<(), String> {
-    missing("image removal")
-}
-
-pub fn want_image_frame(_image: Handle) -> Result<(), String> {
-    missing("image frame request")
-}
-
 pub fn wait_service_process_end(
     _pid: u32,
     _stop: &super::super::StopSignal,
@@ -228,13 +176,6 @@ pub fn document_viewport_marker(
 
 pub fn register_input(_view: &PlatformWebview) -> Result<bool, String> {
     missing("input registration")
-}
-
-pub fn input_text(
-    _window: Handle,
-    _text: &super::super::TextInput,
-) -> Result<super::super::Delivery, String> {
-    missing("text input")
 }
 
 #[cfg(feature = "diagnostics")]

@@ -7,7 +7,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 
-use super::super::{ButtonHeld, Delivery, FrontmostApplication, Handle, Key, Pointer, PointerHeld};
+use super::super::{
+    ButtonHeld, Delivery, FrontmostApplication, Handle, Key, Pointer, PointerHeld, TextInput,
+};
 
 unsafe extern "C" {
     fn activateWindowAt(window: usize, x: f64, y: f64, handle: usize);
@@ -34,6 +36,15 @@ unsafe extern "C" {
     fn main_sp_input_virtual_end(reason: *const c_char);
     fn surfaceWatchMouse(window: usize, owner: usize) -> usize;
     fn surfaceUnwatchMouse(monitor: usize);
+    fn main_sp_input_text(
+        window: usize,
+        phase: c_int,
+        text: *const c_char,
+        selection_start: std::ffi::c_long,
+        selection_length: std::ffi::c_long,
+        replacement_start: std::ffi::c_long,
+        replacement_length: std::ffi::c_long,
+    ) -> c_int;
 }
 
 /// The receivers of one watch of surfaceWatchMouse, whose address is the owner of the watch.
@@ -336,6 +347,46 @@ pub fn key(window: Handle, key: &Key) -> Result<Delivery, String> {
         )
     };
     Ok(key_delivery(result, reason))
+}
+
+/// Gives one step of a composition to the focus of window: an image region or a web view (input_inject.h sp_input_text). A
+/// text that contains a NUL character returns an error.
+pub fn text(window: Handle, text: &TextInput) -> Result<Delivery, String> {
+    let typed = text
+        .text
+        .as_deref()
+        .map(CString::new)
+        .transpose()
+        .map_err(|e| e.to_string())?;
+    let typed = typed
+        .as_ref()
+        .map_or(std::ptr::null(), |typed| typed.as_ptr());
+    // SAFETY: window is the address of a GtkWindow, which the library checks, and the text lives until the call returns.
+    let result = unsafe {
+        main_sp_input_text(
+            window,
+            text.phase as c_int,
+            typed,
+            text.selection_start as std::ffi::c_long,
+            text.selection_length as std::ffi::c_long,
+            text.replacement_start as std::ffi::c_long,
+            text.replacement_length as std::ffi::c_long,
+        )
+    };
+    Ok(text_delivery(result))
+}
+
+/// The delivery of a result of sp_input_text. The answer carries no reason: the library writes the reason of a refusal to the
+/// application log, which the rejection names.
+pub(super) fn text_delivery(result: i32) -> Delivery {
+    match result {
+        SP_INPUT_DELIVERED => Delivery::Delivered,
+        SP_INPUT_INACTIVE => Delivery::Inactive,
+        SP_INPUT_REJECTED => Delivery::Rejected(
+            "the step of the composition was refused; the application log states the reason".into(),
+        ),
+        other => panic!("sp_input_text answered the unknown result {other}"),
+    }
 }
 
 /// The delivery of a result of sp_input_key with its reason. The library sets the reason of every answer, so an answer without it

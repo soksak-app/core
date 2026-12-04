@@ -1,7 +1,7 @@
 //! The answers of the input callbacks of the native library: the result, the held state and the web view that a delivery reached.
 
 use super::super::Delivery;
-use super::input::{Delivered, SpInputHeld, delivered, delivery, key_delivery};
+use super::input::{Delivered, SpInputHeld, delivered, delivery, key_delivery, text_delivery};
 use std::ffi::CString;
 use std::sync::mpsc;
 
@@ -89,4 +89,17 @@ fn a_refused_key_carries_the_reason_of_the_library() {
         Delivery::Rejected("unknown key name".to_string())
     );
     assert_eq!(key_delivery(0, c"".as_ptr()), Delivery::Delivered);
+}
+
+// contract: endpoint.input.rejection-reason
+#[test]
+fn a_refused_composition_step_names_the_log_of_its_reason() {
+    assert_eq!(text_delivery(0), Delivery::Delivered);
+    assert_eq!(text_delivery(2), Delivery::Inactive);
+    assert_eq!(
+        text_delivery(1),
+        Delivery::Rejected(
+            "the step of the composition was refused; the application log states the reason".into()
+        )
+    );
 }

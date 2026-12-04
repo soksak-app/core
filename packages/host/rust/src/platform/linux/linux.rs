@@ -51,6 +51,8 @@ mod endpoint;
 mod events;
 #[path = "file_watch.rs"]
 mod file_watch;
+#[path = "image.rs"]
+mod image;
 #[path = "input.rs"]
 mod input;
 #[cfg(test)]
@@ -562,44 +564,50 @@ impl Platform for Linux {
         event: Box<dyn Fn(String)>,
         released: ImageReleased,
     ) -> Result<Handle, String> {
-        unsupported::create_image(surface, name, event, released)
+        image::create(surface, name, event, released)
     }
     fn place_image(&self, image: Handle, insets: Insets, visible: bool) -> Result<(), String> {
-        unsupported::place_image(image, insets, visible)
+        image::place(image, insets, visible);
+        Ok(())
     }
     fn image_raster(&self, image: Handle) -> Result<Option<Raster>, String> {
-        unsupported::image_raster(image)
+        Ok(image::raster(image))
     }
     fn image_surface_placed(&self, image: Handle) -> Result<bool, String> {
-        unsupported::image_surface_placed(image)
+        Ok(image::surface_placed(image))
     }
     fn set_image_background(&self, image: Handle, enabled: bool) -> Result<(), String> {
-        unsupported::set_image_background(image, enabled)
+        image::background(image, enabled);
+        Ok(())
     }
     fn image_facts(&self, image: Handle) -> Result<String, String> {
-        unsupported::image_facts(image)
+        image::facts(image)
     }
     fn present_image(
         &self,
         image: Handle,
         presentation: ImagePresentation,
     ) -> Result<bool, String> {
-        unsupported::present_image(image, presentation)
+        image::present(image, presentation)
     }
     fn focus_image(&self, image: Handle) -> Result<(), String> {
-        unsupported::focus_image(image)
+        image::focus(image);
+        Ok(())
     }
     fn caret_image(&self, image: Handle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
-        unsupported::caret_image(image, x, y, w, h)
+        image::caret(image, x, y, w, h);
+        Ok(())
     }
     fn text_image(&self, image: Handle, utf8: &str) -> Result<(), String> {
-        unsupported::text_image(image, utf8)
+        image::text(image, utf8)
     }
     fn close_image(&self, image: Handle) -> Result<(), String> {
-        unsupported::close_image(image)
+        image::close(image);
+        Ok(())
     }
     fn want_image_frame(&self, image: Handle) -> Result<(), String> {
-        unsupported::want_image_frame(image)
+        image::want_frame(image);
+        Ok(())
     }
 
     fn begin_layout(
@@ -750,7 +758,7 @@ impl Platform for Linux {
         input::key(window, key)
     }
     fn input_text(&self, window: Handle, text: &TextInput) -> Result<Delivery, String> {
-        unsupported::input_text(window, text)
+        input::text(window, text)
     }
     fn virtual_key_end(&self, reason: &str) -> Result<(), String> {
         input::virtual_end(reason)
