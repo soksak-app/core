@@ -168,6 +168,12 @@ pub fn kill_process_group(group: i32) -> std::io::Result<()> {
     }
 }
 
+/// The answer of Linux to a signal to a process group whose processes have all ended and whose last member is not reaped yet:
+/// success, because Linux delivers a group signal to a zombie of the group; ESRCH comes only after its last member was reaped.
+pub fn ended_group_signal_answer() -> Result<(), std::io::ErrorKind> {
+    Ok(())
+}
+
 /// Raises SIGTERM in this process, the termination signal of the system.
 pub fn raise_termination() -> std::io::Result<()> {
     if unsafe { libc::raise(libc::SIGTERM) } == 0 {

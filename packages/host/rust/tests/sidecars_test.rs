@@ -3041,9 +3041,10 @@ drain /dev/null
     wait_exited(child);
 }
 
-// Darwin answers a signal to a process group whose processes have all ended (zombies, or processes that are exiting) with EPERM,
-// not ESRCH, because the group exists until its last process is reaped. The end of such a group is no error, also when its
-// leader was already reaped: the host judges the group by the states of its processes, not by its leader
+// A process group whose processes have all ended (zombies, or processes that are exiting) exists until its last process is
+// reaped, and the system answers a signal to it by its own rule: Darwin delivers the signal to no zombie and answers EPERM, and
+// Linux delivers it to the zombies and answers success. The end of such a group is no error on each system, also when its
+// leader was already reaped: the host judges a refusal by the states of the processes of the group, not by its leader
 // (docs/spec/sidecars.md#declaration-and-startup).
 // contract: sidecars.end.a-group-of-ended-processes-has-ended
 #[test]
@@ -3069,13 +3070,14 @@ fn the_end_of_a_group_whose_processes_have_ended_is_no_error() {
         .expect("wait for the exit of the member");
     leader.kill().expect("kill the leader");
     leader.wait().expect("reap the leader");
-    // The premise: the group holds only the zombie member, and Darwin refuses a signal to it with EPERM.
+    // The premise: the group holds only the zombie member, and the system answers a signal to it as it answers a group of
+    // ended processes.
     let answer = soksak_host_test_support::test_system::kill_process_group(
         i32::try_from(group).expect("group id"),
     );
     assert_eq!(
-        answer.as_ref().map_err(std::io::Error::kind),
-        Err(std::io::ErrorKind::PermissionDenied),
+        answer.as_ref().map(|_| ()).map_err(std::io::Error::kind),
+        soksak_host_test_support::test_system::ended_group_signal_answer(),
         "the signal to a group of a zombie: {answer:?}"
     );
     assert_eq!(platform.end_process_group(group), Ok(()), "end");

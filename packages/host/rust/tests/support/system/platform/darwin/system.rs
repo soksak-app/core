@@ -168,6 +168,12 @@ pub fn kill_process_group(group: i32) -> std::io::Result<()> {
     }
 }
 
+/// The answer of Darwin to a signal to a process group whose processes have all ended and whose last member is not reaped yet:
+/// EPERM, because Darwin delivers a group signal to no zombie and the group exists until its last member is reaped.
+pub fn ended_group_signal_answer() -> Result<(), std::io::ErrorKind> {
+    Err(std::io::ErrorKind::PermissionDenied)
+}
+
 /// Raises SIGTERM in this process, the termination signal of the system.
 pub fn raise_termination() -> std::io::Result<()> {
     if unsafe { libc::raise(libc::SIGTERM) } == 0 {

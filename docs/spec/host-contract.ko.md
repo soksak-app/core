@@ -1317,7 +1317,7 @@ fn invalid_json_closes_connection() {
 | `project-removal.abandon.records-each-allowed-removal` | 제거에 대한 질문을 받은 창이 끝나면 제거를 허용하고, 그 요청마다 `window`와 `project`를 가진 event `host.project.removal_allowed`를 저장한다. 다른 창의 요청에는 저장하지 않는다. | all |
 | `project-removal.ask.ends-with-the-owner-page` | 제거 요청은 요청받은 창의 페이지가 끝나면(WebContent process가 끝나거나 다음 페이지가 시작하면) 끝난다. host는 그 끝의 turn에 제거해도 된다고 답한다. | all |
 | `sidecars.end.is-the-process-exit` | 표준 입출력 사이드카는 새 프로세스 그룹의 leader로 시작한다. 그 종료가 프로세스 그룹과 읽기를 끝내므로, 출력을 열어 둔 프로세스가 실행 중인 사이드카의 실패나 중지를 붙잡지 않는다. | all |
-| `sidecars.end.a-group-of-ended-processes-has-ended` | 프로세스가 모두 끝나 시스템이 신호를 EPERM으로 거절하는 프로세스 그룹에 보내는 강제 종료 신호와 종료 신호는 leader가 reap된 뒤에도 성공한다. 호스트는 그 거절을 그룹 프로세스들의 상태로 판단하고, 실행 중인 프로세스만 그것을 error로 만든다. | all |
+| `sidecars.end.a-group-of-ended-processes-has-ended` | 프로세스가 모두 끝난 프로세스 그룹에 보내는 강제 종료 신호와 종료 신호는, 시스템이 Darwin처럼 신호를 EPERM으로 거절하든 Linux처럼 그룹의 zombie에 전달하든, leader가 reap된 뒤에도 성공한다. 호스트는 거절을 그룹 프로세스들의 상태로 판단하고, 실행 중인 프로세스만 그것을 error로 만든다. | all |
 | `sidecars.end.group-ends-before-leader-reap` | 표준 입출력 sidecar 의 exit wait 는 끝난 프로세스를 reap 하기 전에 그 process group 을 끝낸다. 그룹이 끝나는 동안 leader 는 아무도 reap 하지 않은 호스트의 프로세스이므로 그 pid 는 자기 그룹만 가리키고 다른 프로세스를 가리키지 않으며, 그룹이 끝난 뒤 호스트는 그 그룹에 다른 신호를 보내지 않는다. | all |
 | `sidecars.stop.waits-for-earlier-starts` | 종료의 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤에 반환하고, 기다리는 각 시작마다 `sidecar <name>: the stop waits for its start`를 `info` 수준으로 쓴다. 그런 시작은 아무것도 등록하지 않고, 끝나기 전에 자기가 시작한 프로세스를 멈춘다. | all |
 | `sidecars.quit-stop.waits-for-earlier-starts` | quit 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤에 끝난다. 실행 중인 프로세스가 없고 그런 시작이 있으면 애플리케이션이 아직 끝나지 않는다고 답하고, 각 시작마다 `sidecar <name>: the stop waits for its start`를 `info` 수준으로 쓰며, 시작이 끝난 뒤 자기 끝을 실행한다. | all |

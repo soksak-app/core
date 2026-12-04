@@ -114,6 +114,11 @@ pub fn kill_process_group(_group: i32) -> std::io::Result<()> {
     ))
 }
 
+/// Fails the test: process groups are not implemented on Windows.
+pub fn ended_group_signal_answer() -> Result<(), std::io::ErrorKind> {
+    panic!("process group is not implemented on windows")
+}
+
 /// Fails: the termination signal is not implemented on Windows.
 pub fn raise_termination() -> std::io::Result<()> {
     Err(std::io::Error::other(
