@@ -1,10 +1,11 @@
 // The display and the session bus of an end-to-end run on Linux (docs/operations/examples.md#end-to-end-run). The run starts an Xvfb
-// display and a dbus-daemon of its own as its children, so the applications of the run open no window on the display of the person
-// and reach no session bus of the person, and the run ends both and reads their exit statuses.
+// display, a dbus-daemon and a Secret Service of its own as its children, so the applications of the run open no window on the
+// display of the person, reach no session bus of the person and read or change no secret of the person, and the run ends each of
+// them and reads their exit statuses.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdirSync, openSync, closeSync, writeFileSync } from 'node:fs';
+import { mkdirSync, openSync, closeSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
 import { describeEnd } from '../process.mjs';
@@ -46,6 +47,56 @@ export function xauthority(cookie) {
   const family = Buffer.alloc(2);
   family.writeUInt16BE(0xffff);
   return Buffer.concat([family, ...field(Buffer.alloc(0)), ...field(Buffer.alloc(0)), ...field(Buffer.from('MIT-MAGIC-COOKIE-1')), ...field(cookie)]);
+}
+
+/**
+ * Starts gnome-keyring-daemon with its secrets component as the Secret Service of the session bus `env`, with its keyrings and its
+ * control socket in `keyring`, and resolves with the daemon once it owns org.freedesktop.secrets. --unlock reads the password of the
+ * login keyring from the standard input and creates that keyring, which the daemon makes the default collection and keeps unlocked,
+ * so a write of the secret store asks for no password. The daemon starts before any client of the bus calls the Secret Service, so
+ * the bus activates no second daemon from its service file, whose daemon has no unlocked default collection. `gdbus wait` waits
+ * for the name on the bus, which tells the start of the daemon.
+ */
+async function startSecretService(env, keyring, log) {
+  const data = join(keyring, 'data');
+  const runtime = join(keyring, 'runtime');
+  mkdirSync(data, { recursive: true, mode: 0o700 });
+  mkdirSync(runtime, { recursive: true, mode: 0o700 });
+  const output = openSync(log, 'a');
+  let daemon;
+  try {
+    daemon = spawn('gnome-keyring-daemon', ['--foreground', '--components=secrets', '--unlock'],
+      { env: { ...process.env, ...env, XDG_DATA_HOME: data, XDG_RUNTIME_DIR: runtime }, detached: true, stdio: ['pipe', output, output] });
+  } finally {
+    closeSync(output);
+  }
+  const started = new Promise((resolve, reject) => {
+    daemon.once('spawn', resolve);
+    daemon.once('error', (error) => reject(new Error(`cannot start gnome-keyring-daemon: ${error.message}`)));
+  });
+  try {
+    await started;
+    daemon.stdin.end(randomBytes(16).toString('hex'));
+    const wait = spawn('gdbus', ['wait', '--session', '--timeout', String(START_LIMIT_MS / 1000), 'org.freedesktop.secrets'],
+      { env: { ...process.env, ...env }, stdio: ['ignore', 'ignore', 'pipe'] });
+    let reason = '';
+    wait.stderr.setEncoding('utf8');
+    wait.stderr.on('data', (chunk) => { reason += chunk; });
+    const [code, signal] = await new Promise((resolve, reject) => {
+      wait.once('exit', (...end) => resolve(end));
+      wait.once('error', (error) => reject(new Error(`cannot start gdbus: ${error.message}`)));
+    });
+    if (code !== 0) {
+      const daemonEnd = daemon.exitCode !== null || daemon.signalCode !== null
+        ? `gnome-keyring-daemon ended with ${describeEnd({ code: daemon.exitCode, signal: daemon.signalCode })}` : 'gnome-keyring-daemon runs';
+      throw new Error(`gnome-keyring-daemon does not own org.freedesktop.secrets: gdbus wait ended with ${describeEnd({ code, signal })}`
+        + `${reason.trim() === '' ? '' : `: ${reason.trim()}`}; ${daemonEnd}`);
+    }
+    return daemon;
+  } catch (error) {
+    try { await endChild(daemon, 'gnome-keyring-daemon'); } catch (endError) { throw new Error(`${error.message}; ${endError.message}`); }
+    throw error;
+  }
 }
 
 /** The first line that `child` writes to its standard output; its exit, its failed start or the limit first rejects with the name `what`. */
@@ -112,11 +163,12 @@ async function untilGroupEnds(group, limitMs) {
 }
 
 /**
- * Starts the display and the session bus of a run in `folder`, which the run creates and keeps with its logs: an Xvfb display that
- * chooses a free display number and admits the clients of an X authority file of the run, and a dbus-daemon whose activated
- * services, the portals, read the portal configuration of the run and draw on that display. Resolves with `env`, the variables that
- * the applications and the window checks of the run get, and `end`, which ends the bus, waits until every service that the bus
- * started has exited and then ends the display. dbus-daemon leads a process group of its own, and the services that it activates
+ * Starts the display, the session bus and the Secret Service of a run in `folder`, which the run creates and keeps with its logs: an
+ * Xvfb display that chooses a free display number and admits the clients of an X authority file of the run, a dbus-daemon whose
+ * activated services, the portals, read the portal configuration of the run and draw on that display, and gnome-keyring-daemon with
+ * an unlocked default collection that the run creates in `folder` (startSecretService). Resolves with `env`, the variables that the
+ * applications and the window checks of the run get, and `end`, which ends the Secret Service and removes its collection, ends the
+ * bus, waits until every service that the bus started has exited and then ends the display. dbus-daemon leads a process group of its own, and the services that it activates
  * stay in that group after they leave it as their parent, so the group names them. A service that remains after the limit is ended
  * with SIGTERM, and the end fails and names it.
  */
@@ -130,15 +182,17 @@ export async function openDisplaySession(folder) {
   writeFileSync(busFile, busConfiguration(processFolderRoot()));
   const display = startDetached('Xvfb', ['-displayfd', '1', '-auth', authority, '-nolisten', 'tcp', '-screen', '0', SCREEN], process.env, join(folder, 'xvfb.log'));
   let bus;
+  let secrets;
   try {
     const env = { DISPLAY: `:${await firstLine(display, 'Xvfb')}`, XAUTHORITY: authority };
     bus = startDetached('dbus-daemon', [`--config-file=${busFile}`, '--nofork', '--print-address=1'], { ...process.env, ...env, XDG_CONFIG_HOME: xdg },
       join(folder, 'bus.log'));
     env.DBUS_SESSION_BUS_ADDRESS = await firstLine(bus, 'dbus-daemon');
-    return { env, end: () => endDisplaySession(display, bus) };
+    secrets = await startSecretService(env, join(folder, 'keyring'), join(folder, 'keyring.log'));
+    return { env, end: () => endDisplaySession(display, bus, secrets, join(folder, 'keyring')) };
   } catch (error) {
     const failures = [error];
-    for (const [child, what] of [[bus, 'dbus-daemon'], [display, 'Xvfb']]) {
+    for (const [child, what] of [[secrets, 'gnome-keyring-daemon'], [bus, 'dbus-daemon'], [display, 'Xvfb']]) {
       if (child === undefined) continue;
       try { await endChild(child, what); } catch (endError) { failures.push(endError); }
     }
@@ -146,8 +200,12 @@ export async function openDisplaySession(folder) {
   }
 }
 
-async function endDisplaySession(display, bus) {
+async function endDisplaySession(display, bus, secrets, keyring) {
   const failures = [];
+  try {
+    await endChild(secrets, 'gnome-keyring-daemon');
+    rmSync(keyring, { recursive: true });
+  } catch (error) { failures.push(error.message); }
   try { await endChild(bus, 'dbus-daemon'); } catch (error) { failures.push(error.message); }
   const stayed = await untilGroupEnds(bus.pid, SERVICE_END_LIMIT_MS);
   if (stayed.length > 0) {

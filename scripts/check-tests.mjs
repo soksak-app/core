@@ -92,10 +92,13 @@ lane("language test adapter manifest", "declaration", ["scripts/language-test-ca
 lane("test evidence", "js-ts", ["scripts/test-evidence.mjs", "scripts/platform/platform.js", "scripts/platform/darwin/process-executable.mjs", "scripts/platform/process.mjs",
   "scripts/platform/linux/linux.mjs", "scripts/platform/linux/process-executable.mjs", "scripts/platform/darwin/darwin.mjs", "scripts/platform/darwin/artifacts.mjs",
   "scripts/platform/darwin/end-to-end.mjs", "scripts/platform/windows/windows.mjs", "scripts/platform/endpoint-quit.mjs", "scripts/platform/linux/artifacts.mjs",
-  "scripts/platform/linux/end-to-end.mjs", "scripts/platform/linux/session.mjs"], ["scripts/test/test-evidence.test.mjs", "scripts/test/platform.test.mjs",
+  "scripts/platform/linux/end-to-end.mjs"], ["scripts/test/test-evidence.test.mjs", "scripts/test/platform.test.mjs",
   "scripts/test/platform/darwin/process-evidence.test.mjs", "scripts/test/platform/darwin/end-to-end.test.mjs", "scripts/test/platform/linux/end-to-end.test.mjs",
-  "scripts/test/fixtures/test-evidence/**/*"]),
+  "scripts/test/fixtures/test-evidence/**/*"], { sharedTests: true }),
 lane("Linux display run", "js-ts", ["scripts/platform/linux/display-run.mjs"], ["scripts/test/platform/linux/display-run.test.mjs"]),
+// The display session: its files are judged by a script test, and its Secret Service by a native test that runs on the session bus
+// of the display run.
+lane("Linux display session", "js-ts", ["scripts/platform/linux/session.mjs"], ["scripts/test/platform/linux/end-to-end.test.mjs", "packages/native/tests/platform/linux/display_session_secret_test.c"], { testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
 lane("candidate identity", "js-ts", ["scripts/candidate-identity.mjs"], ["scripts/test/candidate-identity.test.mjs"]),
 lane("candidate acceptance gate", "js-ts", ["scripts/candidate-acceptance.mjs"], ["scripts/test/candidate-acceptance.test.mjs"]),
 lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scripts/test/pack-release-packages.test.mjs"]),

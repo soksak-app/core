@@ -760,6 +760,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   image_frame_test \
   clipboard_test \
   secret_test \
+  display_session_secret_test \
   link_test \
   webview_geometry_test \
   surface_keyboard_test \
