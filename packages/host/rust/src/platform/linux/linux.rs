@@ -84,6 +84,9 @@ mod input_reference;
 #[cfg(all(test, feature = "diagnostics"))]
 #[path = "input_reference_test.rs"]
 mod input_reference_test;
+#[cfg(feature = "diagnostics")]
+#[path = "input_source.rs"]
+mod input_source;
 #[cfg(test)]
 #[path = "input_test.rs"]
 mod input_test;
@@ -933,25 +936,23 @@ impl Platform for Linux {
     }
     #[cfg(feature = "diagnostics")]
     fn input_source(&self) -> Result<(Option<String>, String), String> {
-        unsupported::input_source()
+        input_source::current()
     }
     #[cfg(feature = "diagnostics")]
     fn select_input_source(
         &self,
-        _role: &str,
+        role: &str,
         adopted: Box<dyn Fn(Result<(), String>)>,
     ) -> super::InputSourceEnd {
-        adopted(unsupported::change_input_source());
-        Box::new(|_| {})
+        input_source::select(role, adopted)
     }
     #[cfg(feature = "diagnostics")]
     fn restore_input_source(
         &self,
-        _source: &str,
+        source: &str,
         adopted: Box<dyn Fn(Result<(), String>)>,
     ) -> super::InputSourceEnd {
-        adopted(unsupported::change_input_source());
-        Box::new(|_| {})
+        input_source::restore(source, adopted)
     }
 
     fn on_termination(&self, quit: Box<dyn Fn(i32, i32) + Send>) -> Result<(), String> {

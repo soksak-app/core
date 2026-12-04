@@ -58,16 +58,6 @@ pub fn unregister_input(_view: &PlatformWebview) -> Result<(), String> {
     missing("webview input unregistration")
 }
 
-#[cfg(feature = "diagnostics")]
-pub fn input_source() -> Result<(Option<String>, String), String> {
-    missing("keyboard input sources")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn change_input_source() -> Result<(), String> {
-    missing("keyboard input sources")
-}
-
 pub fn dock_items() -> Result<Value, String> {
     missing("Dock menu")
 }

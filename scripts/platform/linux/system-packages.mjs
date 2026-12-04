@@ -1,18 +1,19 @@
 // The system packages that the Linux test targets need at run time (system-packages.json): the commands that the display session
-// and the tests start and the session bus services that the bus of the display session activates. The display run judges them
-// before it starts its display (display-run.mjs), so a host without one fails with the name of each missing command or service and
-// its Debian package instead of with the start error of the first one.
+// and the tests start, the session bus services that the bus of the display session activates and the IBus engines that the IBus
+// daemon of the display session lists. The display run judges the commands and the services before it starts its display
+// (display-run.mjs), and the display session judges the engines once its IBus daemon runs (session.mjs), so a host without one fails
+// with the name of each missing command, service or engine and its Debian package instead of with the start error of the first one.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 
 /** The tracked declaration of the system packages. */
 export const DECLARATION = join(import.meta.dirname, 'system-packages.json');
 
-const KEYS = ['description', 'commands', 'sessionServices'];
+const KEYS = ['description', 'commands', 'sessionServices', 'ibusEngines'];
 
 /**
- * Reads the declaration `file` as {file, commands, sessionServices}, each of the two a Map from the name of a command or of a session
- * bus service to its Debian package. A declaration of another form is refused with an error that names the file and what it found.
+ * Reads the declaration `file` as {file, commands, sessionServices, ibusEngines}, each of the three a Map from the name of a command,
+ * of a session bus service or of an IBus engine to its Debian package. A declaration of another form is refused with an error that names the file and what it found.
  */
 export function readDeclaration(file) {
   let value;
@@ -34,7 +35,7 @@ export function readDeclaration(file) {
     }
     return new Map(Object.entries(names));
   };
-  return { file, commands: packages('commands'), sessionServices: packages('sessionServices') };
+  return { file, commands: packages('commands'), sessionServices: packages('sessionServices'), ibusEngines: packages('ibusEngines') };
 }
 
 /**
@@ -114,4 +115,15 @@ export function missingSystemPackages(declaration, env) {
     }
   }
   return missing;
+}
+
+/**
+ * The lines that name each IBus engine of `declaration` that is not in `listed`, the engine names that the IBus daemon lists, with
+ * its Debian package, in the order of the declaration; empty when none is missing. An engine is a component of IBus that the daemon
+ * reads from its component folder, and a component may list its engines only when the daemon runs its program, so the daemon judges
+ * which engines exist.
+ */
+export function missingIbusEngines(declaration, listed) {
+  return [...declaration.ibusEngines].filter(([engine]) => !listed.has(engine))
+    .map(([engine, found]) => `the IBus engine ${engine} is not installed: install the Debian package ${found}`);
 }

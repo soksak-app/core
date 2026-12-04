@@ -773,6 +773,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   image_region_test \
   input_text_test \
   input_reference_test \
+  input_source_test \
   clipboard_test \
   clipboard_store_test \
   secret_test \

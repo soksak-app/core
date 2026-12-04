@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { verifyApplicationArtifact } from '../../../platform/linux/artifacts.mjs';
 import { listProcesses, waitForLockRelease } from '../../../platform/linux/end-to-end.mjs';
-import { boundToRun, busConfiguration, PORTALS_CONF, privilegesGained, xauthority } from '../../../platform/linux/session.mjs';
+import { boundToRun, busConfiguration, listedEngines, PORTALS_CONF, privilegesGained, xauthority } from '../../../platform/linux/session.mjs';
 
 test('listProcesses lists this process with its parent, executable and arguments', { timeout: 10000 }, async () => {
   const own = (await listProcesses()).find((record) => record.pid === process.pid);
@@ -97,4 +97,11 @@ test('a process of the display session that gained an identity or a capability a
   assert.equal(privilegesGained(status(), status({ user: '1000\t0' }), file), true);
   assert.equal(privilegesGained(status(), status({ group: '1000\t0' }), file), true);
   assert.throws(() => privilegesGained(status(), 'Name:\tprocess\n', file), { message: '/proc/7/status has no Uid line' });
+});
+
+test('the engines of an answer of GetEnginesByNames are read from the GVariant text of gdbus', { timeout: 10000 }, () => {
+  const answer = "([<('IBusEngineDesc', @a{sv} {}, 'hangul', 'Hangul', 'Korean Input Method', 'ko', 'GPL', '', 'ibus-hangul', 'kr', uint32 99)>, "
+    + "<('IBusEngineDesc', {'note': <'a, b'>}, 'xkb:us::eng', 'English (US)', 'English (US)', 'en', 'GPL', '', 'ibus-keyboard', 'us', uint32 50)>],)\n";
+  assert.deepEqual(listedEngines(answer), ['hangul', 'xkb:us::eng']);
+  assert.deepEqual(listedEngines('(@av [],)\n'), []);
 });

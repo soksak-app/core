@@ -35,13 +35,6 @@ bool main_sp_document_viewport_marker(void *document, bool enabled, uint8_t *rgb
 
 // host_api_input.h
 
-// host_api_input_source.h
-void endInputSourceSelection(uintptr_t callback, const char *reason) { unsupported("endInputSourceSelection"); }
-const char *inputSourceIdentifierRole(const char *identifier) { unsupported("inputSourceIdentifierRole"); }
-const char *inputSourceRoleIdentifier(const char *role) { unsupported("inputSourceRoleIdentifier"); }
-void inputSourceSelectAndAwait(const char *identifier, uintptr_t callback) { unsupported("inputSourceSelectAndAwait"); }
-char *main_sp_input_source_current(void) { unsupported("main_sp_input_source_current"); }
-
 // host_api_layout.h
 
 // host_api_webview.h

@@ -20,6 +20,9 @@ mod gtk_window;
 #[cfg(target_os = "linux")]
 #[path = "image_test.rs"]
 mod image_test;
+#[cfg(all(target_os = "linux", feature = "diagnostics"))]
+#[path = "input_source_test.rs"]
+mod input_source_test;
 #[cfg(target_os = "linux")]
 #[path = "input_test.rs"]
 mod input_test;
@@ -166,6 +169,9 @@ fn diagnostic_tests() -> Vec<MainTest> {
         ),
         ("a_count_wait_answers_the_count_or_its_own_end", || {
             on_display(window_objects_test::a_count_wait_answers_the_count_or_its_own_end)
+        }),
+        ("a_role_is_selected_and_read_back_through_ibus", || {
+            on_display(input_source_test::a_role_is_selected_and_read_back_through_ibus)
         }),
     ]
 }

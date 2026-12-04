@@ -1,5 +1,5 @@
 // The display session of a Linux run ends with the run also when SIGKILL ends the run, which the run cannot handle. The test starts
-// a real display run on Xvfb, dbus-daemon and gnome-keyring-daemon, so it is a system owner of Linux that the Linux test target
+// a real display run on Xvfb, dbus-daemon, gnome-keyring-daemon and ibus-daemon, so it is a system owner of Linux that the Linux test target
 // `make -C packages/native test` runs (docs/operations/examples.md#linux-system-packages).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -62,14 +62,14 @@ function signal(pid, name) {
 const COMMAND = 'gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop'
   + ' --method org.freedesktop.DBus.Peer.Ping > /dev/null || exit 1; echo "$$ $XAUTHORITY"; exec sleep 600';
 
-test('SIGKILL of a display run ends Xvfb, the session bus, the services of the bus and the Secret Service of its session', { timeout: 120_000 }, async () => {
+test('SIGKILL of a display run ends Xvfb, the session bus, the services of the bus, the Secret Service and the IBus daemon of its session', { timeout: 120_000 }, async () => {
   const run = spawn(process.execPath, [DISPLAY_RUN, 'sh', '-c', COMMAND], { stdio: ['ignore', 'pipe', 'inherit'] });
   const [command, authority] = (await firstLine(run)).split(' ');
   const groups = new Set();
   try {
     const session = processes().filter((row) => row.ppid === run.pid && row.pid !== Number(command));
-    assert.deepEqual(session.map(({ name }) => name).sort(), ['Xvfb', 'dbus-daemon', 'gnome-keyring-d'],
-      'the display run has other children than Xvfb, dbus-daemon and gnome-keyring-daemon');
+    assert.deepEqual(session.map(({ name }) => name).sort(), ['Xvfb', 'dbus-daemon', 'gnome-keyring-d', 'ibus-daemon'],
+      'the display run has other children than Xvfb, dbus-daemon, gnome-keyring-daemon and ibus-daemon');
     for (const { pgid } of session) groups.add(pgid);
     assert.ok(members(groups).some(({ name }) => name === 'xdg-desktop-por'), 'the bus of the session runs no xdg-desktop-portal');
     run.kill('SIGKILL');

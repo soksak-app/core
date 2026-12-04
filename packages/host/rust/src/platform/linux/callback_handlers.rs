@@ -59,11 +59,6 @@ mod unbound {
         document_captured(usize, *mut c_char);
         dock_new_window();
     }
-
-    #[cfg(feature = "diagnostics")]
-    unbound! {
-        native_input_source_adopted(usize, *mut c_char);
-    }
 }
 
 callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
@@ -116,7 +111,7 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
 
 #[cfg(feature = "diagnostics")]
 callback_table!(DiagnosticCallbacks, DIAGNOSTIC_CALLBACK_NAMES, DIAGNOSTIC_CALLBACKS, {
-    native_input_source_adopted: fn(usize, *mut c_char) = unbound::native_input_source_adopted;
+    native_input_source_adopted: fn(usize, *mut c_char) = super::input_source::adopted;
     window_objects_counted: fn(usize, c_long, c_long, c_long, bool) = super::window_objects::counted;
     page_objects_counted: fn(usize, c_long, c_long, *mut c_char) = super::page_objects::counted;
     delivered_notifications: fn(usize, *mut c_char) = super::capture::delivered;

@@ -6,7 +6,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { DECLARATION, missingSystemPackages, readDeclaration, serviceFolders } from '../../../platform/linux/system-packages.mjs';
+import { DECLARATION, missingIbusEngines, missingSystemPackages, readDeclaration, serviceFolders } from '../../../platform/linux/system-packages.mjs';
 
 /** A folder of the test that the test removes at its end. */
 function folder(t) {
@@ -28,12 +28,14 @@ const declaration = {
   // Services that no package of the system declares, because the data folder of dbus-daemon, /usr/share, is a service folder of
   // every environment.
   sessionServices: new Map([['org.soksak.test.Portal', 'soksak-test-portal'], ['org.soksak.test.Backend', 'soksak-test-backend']]),
+  ibusEngines: new Map([['xkb:us::eng', 'ibus'], ['hangul', 'ibus-hangul'], ['mozc-jp', 'ibus-mozc']]),
 };
 
-test('the tracked declaration names a Debian package for each command and session bus service', () => {
+test('the tracked declaration names a Debian package for each command, session bus service and IBus engine', () => {
   const read = readDeclaration(DECLARATION);
-  for (const command of ['Xvfb', 'dbus-daemon', 'gdbus', 'gnome-keyring-daemon', 'setpriv', 'xfsettingsd']) assert.ok(read.commands.has(command), command);
+  for (const command of ['Xvfb', 'dbus-daemon', 'gdbus', 'gnome-keyring-daemon', 'ibus-daemon', 'setpriv', 'xfsettingsd']) assert.ok(read.commands.has(command), command);
   for (const service of ['org.freedesktop.portal.Desktop', 'org.freedesktop.impl.portal.desktop.gtk']) assert.ok(read.sessionServices.has(service), service);
+  for (const engine of ['xkb:us::eng', 'hangul', 'mozc-jp']) assert.ok(read.ibusEngines.has(engine), engine);
 });
 
 test('a declaration that is not the declared form is refused with the file and what it found', (t) => {
@@ -43,11 +45,13 @@ test('a declaration that is not the declared form is refused with the file and w
     assert.throws(() => readDeclaration(path), { message: `${path}: ${message}` });
   };
   refused('[]', 'the declaration is no object: []');
-  refused('{"description":"d","commands":{},"sessionServices":{},"modules":{}}', 'the declaration has the unknown key modules');
-  refused('{"description":"d","sessionServices":{}}', 'the declaration has no commands');
-  refused('{"description":"d","commands":{"Xvfb":1},"sessionServices":{}}', 'commands names no Debian package for Xvfb: 1');
-  refused('{"description":"d","commands":{"Xvfb":""},"sessionServices":{}}', 'commands names no Debian package for Xvfb: ""');
-  refused('{"description":"d","commands":{},"sessionServices":[]}', 'sessionServices is no object: []');
+  refused('{"description":"d","commands":{},"sessionServices":{},"ibusEngines":{},"modules":{}}', 'the declaration has the unknown key modules');
+  refused('{"description":"d","sessionServices":{},"ibusEngines":{}}', 'the declaration has no commands');
+  refused('{"description":"d","commands":{"Xvfb":1},"sessionServices":{},"ibusEngines":{}}', 'commands names no Debian package for Xvfb: 1');
+  refused('{"description":"d","commands":{"Xvfb":""},"sessionServices":{},"ibusEngines":{}}', 'commands names no Debian package for Xvfb: ""');
+  refused('{"description":"d","commands":{},"sessionServices":[],"ibusEngines":{}}', 'sessionServices is no object: []');
+  refused('{"description":"d","commands":{},"sessionServices":{}}', 'the declaration has no ibusEngines');
+  refused('{"description":"d","commands":{},"sessionServices":{},"ibusEngines":{"hangul":null}}', 'ibusEngines names no Debian package for hangul: null');
   assert.throws(() => readDeclaration(join(path, 'missing.json')), { message: new RegExp(`^${join(path, 'missing.json')}: cannot read the declaration: ENOTDIR`) });
 });
 
@@ -84,4 +88,12 @@ test('the service folders are those of the standard session service folders of d
 test('a PATH without folders and an environment without a home are refused', () => {
   assert.throws(() => missingSystemPackages(declaration, { HOME: '/home/a' }), { message: 'PATH is not set, so no command can be found' });
   assert.throws(() => serviceFolders({}), { message: 'neither XDG_DATA_HOME nor HOME is set, so the service folder of the user is unknown' });
+});
+
+test('each IBus engine that the daemon does not list is named with its package', () => {
+  assert.deepEqual(missingIbusEngines(declaration, new Set(['xkb:us::eng', 'xkb:de::ger'])), [
+    'the IBus engine hangul is not installed: install the Debian package ibus-hangul',
+    'the IBus engine mozc-jp is not installed: install the Debian package ibus-mozc',
+  ]);
+  assert.deepEqual(missingIbusEngines(declaration, new Set(['mozc-jp', 'hangul', 'xkb:us::eng'])), []);
 });
