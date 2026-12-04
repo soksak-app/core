@@ -758,8 +758,10 @@ fn replaces_the_endpoint_of_another_process(pid: u32, published: std::time::Syst
 #[test]
 fn persistent_transport_replaces_the_endpoint_of_a_reused_pid() {
     // The process that holds the pid of the endpoint starts after the publication time, which the modification time of
-    // the endpoint states. It reads its input, whose write end the Child holds, so it runs until the check ends it.
-    let published = std::time::SystemTime::now();
+    // the endpoint states. It reads its input, whose write end the Child holds, so it runs until the check ends it. The
+    // publication precedes the start by a second, more than the clock tick in which Linux records a start time
+    // (docs/spec/persistent-services.md#endpoint-publisher).
+    let published = std::time::SystemTime::now() - Duration::from_secs(1);
     let mut other = Command::new("cat")
         .stdin(std::process::Stdio::piped())
         .spawn()
@@ -775,11 +777,37 @@ fn persistent_transport_replaces_the_endpoint_of_a_reused_pid() {
 }
 
 // An endpoint whose pid names a live process of another user is stale, although that process started before the
-// publication: the service runs as the user of the host. 1 is launchd, which root runs.
+// publication: the service runs as the user of the host. A check that root does not run uses process 1, the first
+// process of the system, which root runs; a check that root runs starts a process of the user nobody (65534).
 // contract: sidecars-transport.endpoint.foreign-process-is-not-the-publisher
 #[test]
 fn persistent_transport_replaces_the_endpoint_of_a_process_of_another_user() {
-    replaces_the_endpoint_of_another_process(1, std::time::SystemTime::now());
+    // SAFETY: geteuid reads the effective user of this process.
+    if unsafe { libc::geteuid() } != 0 {
+        replaces_the_endpoint_of_another_process(1, std::time::SystemTime::now());
+        return;
+    }
+    let mut other = {
+        use std::os::unix::process::CommandExt;
+        Command::new("sleep")
+            .arg("30")
+            .uid(65534)
+            .gid(65534)
+            .spawn()
+            .unwrap()
+    };
+    let pid = other.id();
+    let checked = std::panic::catch_unwind(|| {
+        replaces_the_endpoint_of_another_process(
+            pid,
+            std::time::SystemTime::now() + Duration::from_secs(60),
+        )
+    });
+    other.kill().unwrap();
+    other.wait().unwrap();
+    if let Err(panic) = checked {
+        std::panic::resume_unwind(panic);
+    }
 }
 
 // contract: sidecars-transport.endpoint.live-unreachable-reported-without-replacement

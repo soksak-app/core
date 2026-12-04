@@ -56,6 +56,10 @@ name = "service_process_darwin"
 path = "tests/platform/darwin/service_process_test.rs"
 
 [[test]]
+name = "service_process_linux"
+path = "tests/platform/linux/service_process_test.rs"
+
+[[test]]
 name = "private_files_windows"
 path = "tests/platform/windows/private_files_test.rs"
 
