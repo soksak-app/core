@@ -238,7 +238,10 @@ pub fn judge_crash_reports_folder(answer: Result<std::path::PathBuf, String>) {
     let pattern = pattern.trim_end();
     let expected = if let Some(command) = pattern.strip_prefix('|') {
         let program = command.split([' ', '\t']).next().unwrap();
-        match Path::new(program).file_name().and_then(|name| name.to_str()) {
+        match Path::new(program)
+            .file_name()
+            .and_then(|name| name.to_str())
+        {
             Some("systemd-coredump") => Some(std::path::PathBuf::from("/var/lib/systemd/coredump")),
             Some("apport") => Some(std::path::PathBuf::from("/var/crash")),
             _ => None,

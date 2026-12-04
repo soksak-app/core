@@ -1431,8 +1431,7 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// called. On macOS the Dock menu belongs to the bundle that runs, which the system knows by its identifier; on Linux the
     /// identifier names the desktop entry and the name on the session bus of the launcher actions
     /// (docs/spec/hosts.md#linux-state).
-    fn install_dock_menu(&self, identifier: &str, new_window: Box<dyn Fn()>)
-    -> Result<(), String>;
+    fn install_dock_menu(&self, identifier: &str, new_window: Box<dyn Fn()>) -> Result<(), String>;
 
     // Clipboard. The implementations follow the contract that the caller calls them on the main thread.
     fn clipboard_read(&self, kind: &str) -> Result<ClipboardValue, String>;
