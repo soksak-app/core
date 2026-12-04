@@ -4,11 +4,12 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
-import { boundToRun } from '../../../../platform/linux/session.mjs';
+import { processFolderRoot } from '../../../../platform/linux/linux.mjs';
+import { boundToRun, openDisplaySession } from '../../../../platform/linux/session.mjs';
 
 const DISPLAY_RUN = join(import.meta.dirname, '../../../../platform/linux/display-run.mjs');
 /** The time that the processes of the session have to exit after the run ended: the limit of the services of the bus in session.mjs. */
@@ -101,4 +102,35 @@ test('a process that boundToRun starts runs its file only while its parent is th
   assert.deepEqual(await start(process.pid), { code: 0, signal: null, output: 'ran\n' });
   // A parent other than the named run stands for a run that exited before setpriv set the parent death signal.
   assert.deepEqual(await start(1), { code: 1, signal: null, output: '' });
+});
+
+// ibus-daemon has the session bus activate its portal, org.freedesktop.portal.IBus, at its start, and the portal connects to the bus
+// of the daemon through the address file of the daemon, which it finds by its own XDG_CONFIG_HOME, the one of the session bus.
+test('the IBus daemon of a display session starts its portal on the session bus without a failed activation', { timeout: 120_000 }, async () => {
+  const folder = mkdtempSync(join(processFolderRoot(), 'soksak-display-portal-'));
+  try {
+    const session = await openDisplaySession(folder);
+    let waited;
+    try {
+      waited = await new Promise((resolve, reject) => {
+        const wait = spawn('gdbus', ['wait', '--address', session.env.DBUS_SESSION_BUS_ADDRESS, '--timeout', '30', 'org.freedesktop.portal.IBus'],
+          { stdio: ['ignore', 'ignore', 'pipe'] });
+        let reason = '';
+        wait.stderr.setEncoding('utf8');
+        wait.stderr.on('data', (chunk) => { reason += chunk; });
+        wait.once('error', reject);
+        wait.once('exit', (code) => resolve({ code, reason: reason.trim() }));
+      });
+    } finally {
+      await session.end();
+    }
+    const ibusLog = readFileSync(join(folder, 'ibus.log'), 'utf8');
+    const busLog = readFileSync(join(folder, 'bus.log'), 'utf8');
+    assert.equal(ibusLog.includes('portal is not running'), false, `ibus-daemon wrote that its portal does not run: ${ibusLog.trim()}`);
+    assert.equal(/Activated service 'org\.freedesktop\.portal\.IBus' failed/.test(busLog), false,
+      `the session bus failed the activation of the IBus portal: ${busLog.trim()}`);
+    assert.deepEqual(waited, { code: 0, reason: '' }, 'the IBus portal owns no name on the session bus');
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
 });

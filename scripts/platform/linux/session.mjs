@@ -199,15 +199,16 @@ export function listedEngines(text) {
 }
 
 /**
- * Starts ibus-daemon as the input method framework of the session, without a panel and an emoji extension, which draw windows, and
- * with its configuration, its cache and the address file of the display in `folder`, and resolves with the daemon and its address
- * once the daemon wrote its address file, which it writes when its bus listens; the file system event of the folder tells the
- * write. The daemon serves the interface org.freedesktop.IBus on that bus, not on the session bus, so the clients of the run find
- * it through IBUS_ADDRESS. Each engine that the declaration of the system packages names must be installed (missingIbusEngines).
+ * Starts ibus-daemon as the input method framework of the session, without a panel and an emoji extension, which draw windows, with
+ * its configuration and the address file of the display in `config` and its cache in `cache`, and resolves with the daemon and its
+ * address once the daemon wrote its address file, which it writes when its bus listens; the file system event of the folder tells
+ * the write. The daemon serves the interface org.freedesktop.IBus on that bus, not on the session bus, so the clients of the run find
+ * it through IBUS_ADDRESS. At its start the daemon has the session bus activate its portal, org.freedesktop.portal.IBus, which
+ * finds the bus of the daemon through the address file under its own XDG_CONFIG_HOME, the one of the session bus, so `config` is
+ * the XDG_CONFIG_HOME of the session bus. Each engine that the declaration of the system packages names must be installed
+ * (missingIbusEngines).
  */
-async function startInputMethod(env, folder, log) {
-  const config = join(folder, 'config');
-  const cache = join(folder, 'cache');
+async function startInputMethod(env, config, cache, log) {
   const addresses = join(config, 'ibus', 'bus');
   mkdirSync(addresses, { recursive: true, mode: 0o700 });
   mkdirSync(cache, { recursive: true, mode: 0o700 });
@@ -361,11 +362,11 @@ async function untilGroupEnds(group, limitMs) {
  * with its logs: an Xvfb display that chooses a free display number and admits the clients of an X authority file of the run, a
  * dbus-daemon whose activated services, the portals, read the portal configuration of the run and draw on that display,
  * gnome-keyring-daemon with an unlocked default collection that the run creates in `folder` (startSecretService), and ibus-daemon
- * with its configuration in `folder` (startInputMethod). Resolves with `env`, the variables that the applications and the window
- * checks of the run get, among them IBUS_ADDRESS and XDG_DATA_HOME, a data folder of the run, so the desktop entry and the D-Bus
- * service file that an application writes there stay out of the data folder of the person and the bus reads that service folder,
- * and `end`, which ends the IBus daemon and its components, ends the Secret Service and removes its collection, ends the bus, waits
- * until every service that the bus started has exited and then ends the display. dbus-daemon leads a process group of its own, and the services that it activates
+ * with its configuration in the XDG_CONFIG_HOME of the bus and its cache in `folder` (startInputMethod). Resolves with `env`, the
+ * variables that the applications and the window checks of the run get, among them IBUS_ADDRESS and XDG_DATA_HOME, a data folder of
+ * the run, so the desktop entry and the D-Bus service file that an application writes there stay out of the data folder of the person
+ * and the bus reads that service folder, and `end`, which ends the IBus daemon and its components, ends the Secret Service and removes
+ * its collection, ends the bus, waits until every service that the bus started has exited and then ends the display. dbus-daemon leads a process group of its own, and the services that it activates
  * stay in that group after they leave it as their parent, so the group names them. A service that remains after the limit is ended
  * with SIGTERM, and the end fails and names it. Xvfb, dbus-daemon, gnome-keyring-daemon and ibus-daemon start through boundToRun, so they end
  * also when the run ends without calling `end`, and the run calls this function from its main thread.
@@ -392,9 +393,9 @@ export async function openDisplaySession(folder) {
     env.DBUS_SESSION_BUS_ADDRESS = await firstLine(bus, 'dbus-daemon');
     checkUnprivileged(bus.pid, 'dbus-daemon');
     secrets = await startSecretService(env, join(folder, 'keyring'), join(folder, 'keyring.log'));
-    ibus = await startInputMethod(env, join(folder, 'ibus'), join(folder, 'ibus.log'));
+    ibus = await startInputMethod(env, xdg, join(folder, 'ibus'), join(folder, 'ibus.log'));
     env.IBUS_ADDRESS = ibus.address;
-    return { env, end: () => endDisplaySession(display, bus, secrets, join(folder, 'keyring'), ibus, join(folder, 'ibus'), env) };
+    return { env, end: () => endDisplaySession(display, bus, secrets, join(folder, 'keyring'), ibus, [join(folder, 'ibus'), join(xdg, 'ibus')], env) };
   } catch (error) {
     const failures = [error];
     for (const [child, what] of [[secrets, 'gnome-keyring-daemon'], [bus, 'dbus-daemon'], [display, 'Xvfb']]) {
@@ -405,11 +406,11 @@ export async function openDisplaySession(folder) {
   }
 }
 
-async function endDisplaySession(display, bus, secrets, keyring, ibus, ibusFolder, env) {
+async function endDisplaySession(display, bus, secrets, keyring, ibus, ibusFolders, env) {
   const failures = [];
   try {
     await endInputMethod(ibus.daemon, ibus.address, env);
-    rmSync(ibusFolder, { recursive: true });
+    for (const ibusFolder of ibusFolders) rmSync(ibusFolder, { recursive: true });
   } catch (error) { failures.push(error.message); }
   try {
     await endChild(secrets, 'gnome-keyring-daemon');
