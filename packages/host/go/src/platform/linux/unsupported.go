@@ -5,7 +5,6 @@ package linux
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"unsafe"
 )
 
@@ -40,26 +39,6 @@ func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8,
 
 func (implementation) DrawDocumentsCovered(unsafe.Pointer, bool) error {
 	return unsupported("covered drawing of document regions")
-}
-
-func (implementation) WaitServiceProcessEnd(int, <-chan struct{}) (bool, error) {
-	return false, unsupported("service process wait")
-}
-
-func (implementation) NewProcessGroup(*exec.Cmd) error {
-	return unsupported("new process group")
-}
-
-func (implementation) EndProcessGroup(int) error {
-	return unsupported("process group end")
-}
-
-func (implementation) TerminateProcessGroup(int) error {
-	return unsupported("process group termination")
-}
-
-func (implementation) WaitProcessExit(int) error {
-	return unsupported("process exit wait")
 }
 
 func (implementation) SampleThreads(string) error {

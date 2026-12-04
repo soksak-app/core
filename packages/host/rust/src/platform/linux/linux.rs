@@ -4,7 +4,8 @@
 //! stall watch, core root, clipboard, link and secret store functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
 //! X11) through the functions of its host API declaration (`host_api.json`), as the Go host library calls the library on macOS
 //! (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
-//! termination signals and the fatal signal records use the POSIX interfaces of Linux. Every other function returns a "not
+//! termination signals, the fatal signal records, and the process groups, the exits and the output ends of child processes use
+//! the POSIX and system call interfaces of Linux. Every other function returns a "not
 //! implemented on linux" error from unsupported before it calls the library, whose functions of those operations end the process.
 
 use std::fs::Metadata;
@@ -52,6 +53,9 @@ mod dock;
 mod document;
 #[path = "endpoint.rs"]
 mod endpoint;
+#[cfg(test)]
+#[path = "endpoint_test.rs"]
+mod endpoint_test;
 #[path = "events.rs"]
 mod events;
 #[path = "file_watch.rs"]
@@ -1113,7 +1117,7 @@ impl Platform for Linux {
         endpoint::process_entry(pid)
     }
     fn wait_service_process_end(&self, pid: u32, stop: &super::StopSignal) -> Result<bool, String> {
-        unsupported::wait_service_process_end(pid, stop)
+        endpoint::wait_service_process_end(pid, stop)
     }
     fn new_session(&self, command: &mut std::process::Command) -> Result<(), String> {
         endpoint::new_session(command)
@@ -1122,7 +1126,8 @@ impl Platform for Linux {
         endpoint::exit_status(status)
     }
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
-        unsupported::new_process_group(command)
+        child_process::new_process_group(command);
+        Ok(())
     }
     fn set_program_name(
         &self,
@@ -1136,21 +1141,26 @@ impl Platform for Linux {
         child_process::exit_signal(status)
     }
     fn end_process_group(&self, pid: u32) -> Result<(), String> {
-        unsupported::end_process_group(pid)
+        child_process::end_process_group(pid)
     }
     fn terminate_process_group(&self, pid: u32) -> Result<(), String> {
-        unsupported::terminate_process_group(pid)
+        child_process::terminate_process_group(pid)
     }
     fn exited_by_termination(&self, status: std::process::ExitStatus) -> bool {
         endpoint::exited_by_termination(status)
     }
     fn wait_process_exit(&self, pid: u32) -> Result<(), String> {
-        unsupported::wait_process_exit(pid)
+        child_process::wait_process_exit(pid)
     }
     fn exit_output(
         &self,
         output: super::OutputPipe,
     ) -> Result<(Box<dyn std::io::Read + Send>, super::OutputEnd), String> {
-        unsupported::exit_output(output)
+        let descriptor = match output {
+            super::OutputPipe::Stdout(pipe) => std::os::fd::OwnedFd::from(pipe),
+            super::OutputPipe::Stderr(pipe) => std::os::fd::OwnedFd::from(pipe),
+        };
+        let (reads, end) = child_process::exit_output(descriptor)?;
+        Ok((Box::new(reads), Box::new(move || end.end())))
     }
 }

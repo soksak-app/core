@@ -82,13 +82,6 @@ pub fn dock_select(_title: &str) -> Result<(), String> {
     missing("Dock menu")
 }
 
-pub fn wait_service_process_end(
-    _pid: u32,
-    _stop: &super::super::StopSignal,
-) -> Result<bool, String> {
-    missing("service process wait")
-}
-
 #[cfg(feature = "diagnostics")]
 pub fn draw_documents_covered(_window: Handle, _draw: bool) -> Result<(), String> {
     missing("covered document drawing")
@@ -116,26 +109,4 @@ pub fn directory_identity(_path: &Path, _metadata: &std::fs::Metadata) -> Result
 /// No identity is valid, because directory_identity gives none.
 pub fn is_valid_directory_identity(_identity: &str) -> bool {
     false
-}
-
-pub fn new_process_group(_command: &mut std::process::Command) -> Result<(), String> {
-    missing("new process group")
-}
-
-pub fn end_process_group(_pid: u32) -> Result<(), String> {
-    missing("process group end")
-}
-
-pub fn terminate_process_group(_pid: u32) -> Result<(), String> {
-    missing("process group termination")
-}
-
-pub fn wait_process_exit(_pid: u32) -> Result<(), String> {
-    missing("process exit wait")
-}
-
-pub fn exit_output(
-    _output: super::super::OutputPipe,
-) -> Result<(Box<dyn std::io::Read + Send>, super::super::OutputEnd), String> {
-    missing("output end")
 }

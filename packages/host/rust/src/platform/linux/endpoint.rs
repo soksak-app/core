@@ -79,6 +79,98 @@ fn boot_time() -> Result<i64, String> {
         .map_err(|error| format!("cannot read the boot time: btime of /proc/stat: {error}"))
 }
 
+/// Waits for the end of the service process `pid` on a pidfd of the process, which poll reports readable when the process
+/// ends, also while it stays a zombie, or for `stop`, which writes to an eventfd of the same poll. A process that does not
+/// exist has ended; pidfd_open answers ESRCH for it.
+pub fn wait_service_process_end(pid: u32, stop: &super::super::StopSignal) -> Result<bool, String> {
+    let failed = |error: std::io::Error| format!("cannot wait for service process {pid}: {error}");
+    let Ok(id) = libc::pid_t::try_from(pid) else {
+        return Ok(true);
+    };
+    if id == 0 {
+        return Ok(true);
+    }
+    // SAFETY: pidfd_open only creates a descriptor of the process.
+    let descriptor = unsafe { libc::syscall(libc::SYS_pidfd_open, id, 0) };
+    if descriptor < 0 {
+        let error = std::io::Error::last_os_error();
+        if error.raw_os_error() == Some(libc::ESRCH) {
+            return Ok(true);
+        }
+        return Err(failed(error));
+    }
+    // SAFETY: the pidfd is a new descriptor that nothing else owns.
+    let process = unsafe { OwnedFd::from_raw_fd(descriptor as i32) };
+    // SAFETY: eventfd only creates a descriptor.
+    let descriptor = unsafe { libc::eventfd(0, libc::EFD_CLOEXEC | libc::EFD_NONBLOCK) };
+    if descriptor < 0 {
+        return Err(format!(
+            "cannot wait for service process {pid}: stop event: {}",
+            std::io::Error::last_os_error()
+        ));
+    }
+    // The eventfd closes when the function returns, after the watch below is dropped, so no wake writes to a closed or
+    // reused descriptor.
+    // SAFETY: the eventfd is a new descriptor that nothing else owns.
+    let wake = unsafe { OwnedFd::from_raw_fd(descriptor) };
+    // A write that fails leaves the wait to the end of the process, and the wait returns that failure with its answer.
+    let trigger_failure = std::sync::Arc::new(std::sync::Mutex::new(None::<String>));
+    let raw = wake.as_raw_fd();
+    let failure = std::sync::Arc::clone(&trigger_failure);
+    let Some(watch) = stop.watch(move || {
+        // SAFETY: the eventfd stays open while the watch lives.
+        if unsafe { libc::eventfd_write(raw, 1) } != 0 {
+            *failure
+                .lock()
+                // default: the slot holds only the text of the failure, which a panic does not tear.
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                Some(std::io::Error::last_os_error().to_string());
+        }
+    }) else {
+        return Ok(false);
+    };
+    let ended = wait_process_descriptor(&process, &wake).map_err(failed);
+    drop(watch);
+    let trigger_failure = trigger_failure
+        .lock()
+        // default: the slot holds only the text of the failure, which a panic does not tear.
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
+    match (ended, trigger_failure) {
+        (Ok(_), Some(error)) => Err(format!(
+            "cannot wake the wait for service process {pid}: {error}"
+        )),
+        (ended, _) => ended,
+    }
+}
+
+/// Waits until the pidfd `process` or the eventfd `wake` is readable, and answers whether the process ended.
+fn wait_process_descriptor(process: &OwnedFd, wake: &OwnedFd) -> std::io::Result<bool> {
+    let mut descriptors = [
+        libc::pollfd {
+            fd: process.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        },
+        libc::pollfd {
+            fd: wake.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        },
+    ];
+    loop {
+        // SAFETY: descriptors holds the two entries that the call states, and both descriptors are open.
+        if unsafe { libc::poll(descriptors.as_mut_ptr(), 2, -1) } < 0 {
+            let error = std::io::Error::last_os_error();
+            if error.raw_os_error() == Some(libc::EINTR) {
+                continue;
+            }
+            return Err(error);
+        }
+        return Ok(descriptors[0].revents != 0);
+    }
+}
+
 /// Writes the wait status of an ended process as `exit status <code>` or `signal <number>`.
 pub fn exit_status(status: std::process::ExitStatus) -> Result<String, String> {
     use std::os::unix::process::ExitStatusExt;

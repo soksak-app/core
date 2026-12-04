@@ -19,6 +19,7 @@ import (
 	"syscall"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/host/go/src/routine"
 	"golang.org/x/sys/unix"
 )
 
@@ -196,6 +197,69 @@ func bootTime() (int64, error) {
 		}
 	}
 	return 0, errors.New("cannot read the boot time: /proc/stat has no btime line")
+}
+
+// WaitServiceProcessEnd waits for the end of the service process pid on a pidfd of the process, which poll reports readable when
+// the process ends, also while it stays a zombie, or for stop, which writes to an eventfd of the same poll. A process that does
+// not exist has ended; pidfd_open answers ESRCH for it.
+func (implementation) WaitServiceProcessEnd(pid int, stop <-chan struct{}) (ended bool, err error) {
+	if pid <= 0 || pid > math.MaxInt32 {
+		return true, nil
+	}
+	process, err := unix.PidfdOpen(pid, 0)
+	if errors.Is(err, unix.ESRCH) {
+		return true, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("cannot wait for service process %d: pidfd: %w", pid, err)
+	}
+	defer closeWaitDescriptor(&err, pid, "pidfd", process)
+	wake, err := unix.Eventfd(0, unix.EFD_CLOEXEC)
+	if err != nil {
+		return false, fmt.Errorf("cannot wait for service process %d: stop event: %w", pid, err)
+	}
+	defer closeWaitDescriptor(&err, pid, "stop event", wake)
+	// The write runs before the eventfd closes: the wait ends the stop goroutine and waits for it. A write that fails leaves the
+	// wait to the end of the process, and the wait returns that failure with its answer.
+	done, triggered := make(chan struct{}), make(chan error, 1)
+	routine.Go("service-process-wait-stop", func() {
+		select {
+		case <-stop:
+			_, err := unix.Write(wake, []byte{1, 0, 0, 0, 0, 0, 0, 0})
+			triggered <- err
+		case <-done:
+			triggered <- nil
+		}
+	})
+	ended, err = waitProcessDescriptor(process, wake, pid)
+	close(done)
+	if triggerErr := <-triggered; triggerErr != nil && err == nil {
+		err = fmt.Errorf("cannot wake the wait for service process %d: %w", pid, triggerErr)
+	}
+	return ended, err
+}
+
+// waitProcessDescriptor waits until the pidfd process or the eventfd wake is readable, and answers whether the process ended.
+func waitProcessDescriptor(process, wake, pid int) (bool, error) {
+	descriptors := []unix.PollFd{{Fd: int32(process), Events: unix.POLLIN}, {Fd: int32(wake), Events: unix.POLLIN}}
+	for {
+		_, err := unix.Poll(descriptors, -1)
+		switch {
+		case errors.Is(err, unix.EINTR):
+			continue
+		case err != nil:
+			return false, fmt.Errorf("cannot wait for service process %d: %w", pid, err)
+		}
+		return descriptors[0].Revents != 0, nil
+	}
+}
+
+// closeWaitDescriptor closes the descriptor name of the wait for the service process pid, and sets err to the failure of the
+// close when the wait has no error of its own.
+func closeWaitDescriptor(err *error, pid int, name string, descriptor int) {
+	if closeErr := unix.Close(descriptor); closeErr != nil && *err == nil {
+		*err = fmt.Errorf("cannot wait for service process %d: close the %s: %w", pid, name, closeErr)
+	}
 }
 
 // NewSession makes command the leader of a new session with setsid.
