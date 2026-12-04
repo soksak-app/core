@@ -8,7 +8,8 @@
 // window that a still redirects for the first time held no pixels of its covered part, so the still makes GTK draw the whole window
 // once more and waits for the end of that frame before it reads the pixmap.
 //
-// A recording is a series of such stills, each one requested at its planned time (the second part of this file).
+// A recording is a series of such stills, each one requested at its planned time (the second part of this file), and the recording
+// of a new window starts on a window that the hold of its show kept off the screen.
 #define _GNU_SOURCE
 #include "capture.h"
 #include "application_log.h"
@@ -17,6 +18,7 @@
 #include "stall_watch.h"
 #include "ui_queue.h"
 #include "window_order.h"
+#include "window_reveal.h"
 
 #include <cairo.h>
 #include <errno.h>
@@ -1492,6 +1494,156 @@ static int finishRecording(recording *r) {
 }
 
 // The plan of a start, or the reason it is refused. The arguments are checked before the prepared window.
+// The recording of a new window from its first still (sp_capture_hold_new_window). The hold is set while it waits for or holds a
+// show, and the held window, off the screen, keeps its X window number until the start of its recording puts it on screen and
+// takes still 0 of it. The state is guarded by recordingLock, and recordingChanged announces the held show to the wait.
+static bool holdSet;
+static bool heldShown;
+static long heldNumber = -1;
+
+// Takes the held window on the main thread: GTK creates the X window of a window that it has not shown at its realization, so the
+// window is realized off the screen and the wait reports that X window.
+static void windowHeld(void *context, GtkWindow *window) {
+    (void)context;
+    gtk_widget_realize(GTK_WIDGET(window));
+    long number = windowNumberOf(GTK_WIDGET(window));
+    g_mutex_lock(&recordingLock);
+    heldNumber = number;
+    heldShown = true;
+    g_cond_broadcast(&recordingChanged);
+    g_mutex_unlock(&recordingLock);
+}
+
+static bool isHeldWindow(long windowNumber) {
+    g_mutex_lock(&recordingLock);
+    bool held = heldShown && heldNumber > 0 && heldNumber == windowNumber;
+    g_mutex_unlock(&recordingLock);
+    return held;
+}
+
+// Clears the state of the hold of this file, after the hold of the show ended.
+static void forgetHold(void) {
+    g_mutex_lock(&recordingLock);
+    holdSet = false;
+    heldShown = false;
+    heldNumber = -1;
+    g_cond_broadcast(&recordingChanged);
+    g_mutex_unlock(&recordingLock);
+}
+
+bool sp_capture_hold_new_window(char **error) {
+    if (error == NULL) {
+        sp_log_error("capture hold", "an error output is required");
+        return false;
+    }
+    *error = NULL;
+    if (gettid() != getpid()) return operationFailure(error, "the hold of a new window is set on the main thread");
+    g_mutex_lock(&recordingLock);
+    bool running = current != NULL;
+    // The failure of the wait that this hold begins is the error of the recordings, so the hold begins it without the failures of
+    // earlier waits, as the start of a recording does.
+    if (!running) clearError();
+    g_mutex_unlock(&recordingLock);
+    if (running) return operationFailure(error, "capture is already running");
+    if (!sp_window_show_hold_next(windowHeld, NULL)) return operationFailure(error, "a new window is already held for a recording");
+    g_mutex_lock(&recordingLock);
+    holdSet = true;
+    heldShown = false;
+    heldNumber = -1;
+    g_mutex_unlock(&recordingLock);
+    return true;
+}
+
+long sp_capture_wait_new_window(uint64_t token) {
+    g_mutex_lock(&recordingLock);
+    char *failure = NULL;
+    long number = -1;
+    if (!holdSet) {
+        failure = g_strdup("no new window is held for a recording");
+    } else {
+        const char *end = NULL;
+        while (holdSet && !heldShown && (end = endOf(token)) == NULL) g_cond_wait(&recordingChanged, &recordingLock);
+        if (heldShown && heldNumber > 0) number = heldNumber;
+        else if (heldShown) failure = g_strdup("the held window has no X window");
+        else if (end != NULL) failure = endedWait("no new window was shown", end);
+        else failure = g_strdup("no new window was shown before the hold ended");
+    }
+    bool held = holdSet;
+    forgetEnds(token);
+    g_mutex_unlock(&recordingLock);
+    if (failure == NULL) return number;
+    setCaptureError(failure);
+    g_free(failure);
+    if (held) sp_capture_release_new_window();
+    return -1;
+}
+
+static void releaseHeldWindow(void) {
+    GtkWindow *window = sp_window_show_release_held();
+    if (window != NULL) g_object_unref(window);
+    forgetHold();
+}
+
+static void releaseHeldStep(uintptr_t unused) {
+    (void)unused;
+    releaseHeldWindow();
+}
+
+void sp_capture_release_new_window(void) {
+    if (gettid() == getpid()) releaseHeldWindow();
+    else sp_ui_enqueue(releaseHeldStep, 0);
+}
+
+// The wait of the start for the map of the held window, which ends at the map-event of the window or at its destroy.
+typedef struct {
+    stillRequest *request;
+    GtkWidget *window;
+    gulong mapHandler;
+    gulong destroyHandler;
+} heldShow;
+
+static void endHeldShow(heldShow *show, const char *failure) {
+    g_signal_handler_disconnect(show->window, show->mapHandler);
+    g_signal_handler_disconnect(show->window, show->destroyHandler);
+    if (failure != NULL) captureFailure(&show->request->failure, "%s", failure);
+    finishStep(show->request);
+    g_object_unref(show->window);
+    g_free(show);
+}
+
+static gboolean heldMapped(GtkWidget *window, GdkEvent *event, gpointer data) {
+    (void)window, (void)event;
+    endHeldShow(data, NULL);
+    return FALSE;
+}
+
+static void heldShowDestroyed(GtkWidget *window, gpointer data) {
+    (void)window;
+    heldShow *show = data;
+    char *failure = g_strdup_printf("the held window %ld was destroyed before it was mapped", show->request->windowNumber);
+    endHeldShow(show, failure);
+    g_free(failure);
+}
+
+// Puts the held window on screen on the main thread (sp_window_show_release_held) and finishes once the X server mapped it, which
+// it reports with map-event: a window manager maps a window that a client asks to map in a later request of its own, and a still
+// reads the pixmap of a mapped window only.
+static void showHeldStep(stillRequest *request) {
+    sp_stall_mark_capture_work();
+    GtkWindow *window = sp_window_show_release_held();
+    forgetHold();
+    if (window == NULL) {
+        captureFailure(&request->failure, "the held window %ld was destroyed before its recording", request->windowNumber);
+        finishStep(request);
+        return;
+    }
+    heldShow *show = g_new0(heldShow, 1);
+    show->request = request;
+    show->window = GTK_WIDGET(window);
+    show->mapHandler = g_signal_connect(window, "map-event", G_CALLBACK(heldMapped), show);
+    show->destroyHandler = g_signal_connect(window, "destroy", G_CALLBACK(heldShowDestroyed), show);
+}
+
 static char *planStills(double gap, double seconds, int frames, guint *planned) {
     if (!isfinite(gap) || gap < 1 || gap > 1000) return g_strdup("gap must be a number of milliseconds from 1 to 1000");
     bool hasSeconds = seconds != 0, hasFrames = frames != 0;
@@ -1524,13 +1676,16 @@ bool sp_capture_open(long windowNumber, bool display, char **error) {
     if (running) return operationFailure(error, "capture is already running");
     // The open reads the windows on the main thread and waits for that step.
     if (gettid() == getpid()) return operationFailure(error, "a recording is opened off the main thread");
-    stillRequest *request = newRequest(windowNumber, display);
-    char *failure = NULL;
-    bool prepared = prepareWindows(request, true, &failure) != NULL;
-    endRequest(request);
-    if (!prepared) {
-        *error = failure;
-        return false;
+    // The held window is off the screen until the start puts it there.
+    if (display || !isHeldWindow(windowNumber)) {
+        stillRequest *request = newRequest(windowNumber, display);
+        char *failure = NULL;
+        bool prepared = prepareWindows(request, true, &failure) != NULL;
+        endRequest(request);
+        if (!prepared) {
+            *error = failure;
+            return false;
+        }
     }
     g_mutex_lock(&recordingLock);
     preparedWindow = windowNumber;
@@ -1589,10 +1744,15 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
         return refuseStart(token, error, failure);
     }
     // Still 0 takes the windows that the start prepares: a window that the recording redirects for the first time is drawn again
-    // in full before still 0 reads it. A window that GTK does not show fails still 0 and with it the start.
+    // in full before still 0 reads it. A window that GTK does not show fails still 0 and with it the start. A held window goes on
+    // screen first, and still 0 takes it once the X server mapped it.
     stillRequest *request = newRequest(windowNumber, display);
     char *prepareFailure = NULL;
-    if (prepareWindows(request, false, &prepareFailure) != NULL) r->target = g_array_ref(request->numbers);
+    if (!display && isHeldWindow(windowNumber)) {
+        runOnMain(request, showHeldStep);
+        prepareFailure = stepFailure(request);
+    }
+    if (prepareFailure == NULL && prepareWindows(request, false, &prepareFailure) != NULL) r->target = g_array_ref(request->numbers);
     else r->targetFailure = prepareFailure;
     r->area = request->area;
     r->scale = request->scale > 0 ? request->scale : 1;

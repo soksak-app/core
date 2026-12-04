@@ -1,6 +1,7 @@
-// Places a new window, shows it after its first screen is presented, and shows a window without taking the input focus from
-// another application (window_reveal.h); moves, raises and lowers a window (sp_window_move, sp_window_raise and sp_window_lower of
-// window_facts.h), which act on the same top-level window as the placement and the show.
+// Places a new window, shows it after its first screen is presented, shows a window without taking the input focus from another
+// application, and holds the next show for the recording of a new window (window_reveal.h); moves, raises and lowers a window
+// (sp_window_move, sp_window_raise and sp_window_lower of window_facts.h), which act on the same top-level window as the placement
+// and the show.
 #define _GNU_SOURCE
 #include "window_reveal.h"
 #include "application_log.h"
@@ -213,8 +214,53 @@ static bool windowMapped(GdkDisplay *display, Window window, bool *mapped, char 
     return true;
 }
 
+// The hold of the next show (sp_window_show_hold_next): set while it waits for a show, and the held window with the handler of its
+// destroy once a show was held. Only the main thread reads and changes it.
+static struct {
+    bool set;
+    sp_window_held held;
+    void *context;
+    GtkWindow *window;
+    gulong destroyHandler;
+} showHold;
+
+static void heldDestroyed(GtkWidget *widget, gpointer data) {
+    (void)data;
+    g_signal_handler_disconnect(widget, showHold.destroyHandler);
+    showHold.destroyHandler = 0;
+    g_object_unref(showHold.window);
+    showHold.window = NULL;
+}
+
+bool sp_window_show_hold_next(sp_window_held held, void *context) {
+    if (showHold.set || showHold.window) return false;
+    showHold.set = true;
+    showHold.held = held;
+    showHold.context = context;
+    return true;
+}
+
+GtkWindow *sp_window_show_release_held(void) {
+    showHold.set = false;
+    GtkWindow *window = showHold.window;
+    if (!window) return NULL;
+    g_signal_handler_disconnect(window, showHold.destroyHandler);
+    showHold.destroyHandler = 0;
+    showHold.window = NULL;
+    sp_window_show(window);
+    gdk_display_sync(gtk_widget_get_display(GTK_WIDGET(window)));
+    return window;
+}
+
 void sp_window_show(GtkWindow *window) {
     GtkWidget *widget = GTK_WIDGET(window);
+    if (showHold.set && !gtk_widget_get_mapped(widget)) {
+        showHold.set = false;
+        showHold.window = g_object_ref(window);
+        showHold.destroyHandler = g_signal_connect(window, "destroy", G_CALLBACK(heldDestroyed), NULL);
+        showHold.held(showHold.context, window);
+        return;
+    }
     GdkDisplay *display = gtk_widget_get_display(widget);
     Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
     showMainWebview(window);

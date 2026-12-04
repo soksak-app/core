@@ -16,9 +16,6 @@ _Noreturn static void unsupported(const char *operation) {
 }
 
 // host_api_capture.h
-bool main_sp_capture_hold_new_window(char **error) { unsupported("main_sp_capture_hold_new_window"); }
-void releaseCaptureNewWindow(void) { unsupported("releaseCaptureNewWindow"); }
-void scheduleCaptureWaitNewWindow(uint64_t token, uintptr_t context) { unsupported("scheduleCaptureWaitNewWindow"); }
 
 // host_api_dock.h
 bool installDockMenu(void) { unsupported("installDockMenu"); }

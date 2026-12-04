@@ -114,3 +114,41 @@ pub fn each_list_of_the_delivered_notifications_reaches_its_caller() -> Result<(
     }
     Ok(())
 }
+
+// The hold of a new window keeps the next show of a window that is not mapped off the screen and reports the X window of that
+// window to a wait off the main thread; the release puts the window on screen. A second hold while one is set is refused.
+pub fn a_held_new_window_is_reported_and_released_through_the_library() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    platform.capture_hold_new_window()?;
+    match platform.capture_hold_new_window() {
+        Err(error)
+            if error
+                == "capture hold of a new window failed: a new window is already held for a recording" =>
+            {}
+        other => return Err(format!("a second hold answered {other:?}")),
+    }
+    let window = TestWindow::new(40, 40);
+    platform.show_window(window.window)?;
+    if window.mapped() {
+        return Err("the held show mapped the window".into());
+    }
+    let (sender, answer) = mpsc::channel();
+    std::thread::spawn(move || {
+        let result = platform.capture_wait_new_window(1);
+        // The main thread waits on the receiver until this send.
+        sender
+            .send(result)
+            .expect("the main thread waits for the answer of the wait");
+        wake();
+    });
+    let number = wait_until(|| answer.try_recv().ok())?;
+    if number != window.number() {
+        return Err(format!(
+            "the wait reported the window {number}, not the held window {}",
+            window.number()
+        ));
+    }
+    platform.capture_release_new_window();
+    wait_until(|| window.mapped().then_some(()));
+    Ok(())
+}

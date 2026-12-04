@@ -172,6 +172,12 @@ impl TestWindow {
         }
     }
 
+    #[cfg(feature = "diagnostics")]
+    /// Whether the X server mapped the window since it was shown last.
+    pub fn mapped(&self) -> bool {
+        self.heard.mapped.get()
+    }
+
     /// Whether GTK reports the window as active.
     pub fn active(&self) -> bool {
         // SAFETY: the window is alive.

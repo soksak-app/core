@@ -32,7 +32,11 @@ unsafe extern "C" {
         context: usize,
     );
     fn scheduleCaptureStop(after: f64, token: u64, context: usize);
+    fn main_sp_capture_hold_new_window(error: *mut *mut c_char) -> bool;
+    fn scheduleCaptureWaitNewWindow(token: u64, context: usize);
+    fn releaseCaptureNewWindow();
     fn endCaptureWait(token: u64, reason: *const c_char);
+    fn free(pointer: *mut c_void);
     fn sp_capture_missed() -> c_int;
     fn sp_capture_late() -> c_int;
     fn sp_capture_longest_gap() -> f64;
@@ -165,6 +169,52 @@ pub fn stop(after: f64, token: u64) -> Result<i32, String> {
             )
         }),
     }
+}
+
+/// Holds the next show of a window that is not mapped, for the recording of a new window from its first still. Call it on the main
+/// thread.
+pub fn hold_new_window() -> Result<(), String> {
+    let operation = "capture hold of a new window failed";
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: error receives a text of the library on a failure.
+    let held = unsafe { main_sp_capture_hold_new_window(&mut error) };
+    if error.is_null() {
+        return if held {
+            Ok(())
+        } else {
+            Err(format!("{operation}: native failure has no reason"))
+        };
+    }
+    // SAFETY: the library answers a NUL-terminated text that it allocated with malloc, which is freed once.
+    let reason = unsafe { CStr::from_ptr(error) }
+        .to_string_lossy()
+        .into_owned();
+    unsafe { free(error.cast()) };
+    Err(format!("{operation}: {reason}"))
+}
+
+/// Waits until a show was held and returns the X window number of the held window. The library waits on a thread of its own, so
+/// the call runs off the main thread, which shows the window. The end of the wait of token (end_wait) ends the hold and fails the
+/// wait with `no new window was shown before <reason>`.
+pub fn wait_new_window(token: u64) -> Result<isize, String> {
+    let operation = "capture wait for a new window failed";
+    // SAFETY: the library answers the context once through capture_answered.
+    let answer = call(operation, |context| unsafe {
+        scheduleCaptureWaitNewWindow(token, context)
+    })?;
+    match (answer.result, answer.failure) {
+        (_, Some(failure)) => Err(failure),
+        (number, None) if number > 0 => Ok(number as isize),
+        (number, None) => Err(format!(
+            "{operation}: native failure has no reason (result {number})"
+        )),
+    }
+}
+
+/// Ends the hold of a new window at once, from any thread: a held window goes on screen.
+pub fn release_new_window() {
+    // SAFETY: the library ends the hold on the main thread.
+    unsafe { releaseCaptureNewWindow() }
 }
 
 /// Ends the wait of the capture call of token with reason. A reason that holds a NUL character ends it without its text.

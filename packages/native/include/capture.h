@@ -24,8 +24,9 @@ bool sp_capture_open(long windowNumber, bool display, char **error);
 // and fails while a recording runs or a hold is set. sp_capture_wait_new_window waits, off the main thread, until a show was held
 // and returns the number of that window; the end of the wait of token (sp_capture_end_wait) ends the hold, puts a held window on
 // screen and fails the wait with `no new window was shown before <reason>` in sp_capture_error, returning -1.
-// sp_capture_open accepts the held window off the screen. sp_capture_start puts it on screen on the main thread and requests
-// still 0 in the same main-thread step, after the order has committed, whether or not the still succeeds.
+// sp_capture_open accepts the held window off the screen. sp_capture_start puts it on screen on the main thread, whether or not the
+// still succeeds, and requests still 0 after the order has committed: in the same main-thread step on macOS, and once the X server
+// reported the map of the window on Linux, where a window manager maps a window in a later request of its own.
 // sp_capture_release_new_window, from any thread, ends the hold at once: the caller calls it on every failure before the start.
 bool sp_capture_hold_new_window(char **error);
 long sp_capture_wait_new_window(uint64_t token);

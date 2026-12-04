@@ -141,6 +141,14 @@ fn capture_tests() -> Vec<MainTest> {
                 )
             },
         ),
+        (
+            "a_held_new_window_is_reported_and_released_through_the_library",
+            || {
+                on_display(
+                    capture_test::a_held_new_window_is_reported_and_released_through_the_library,
+                )
+            },
+        ),
     ]
 }
 

@@ -65,3 +65,22 @@ void sp_window_after_reveal(GtkWindow *window, sp_window_revealed done, void *co
 //
 // Call it on the thread that runs the default GLib main context.
 void sp_window_show(GtkWindow *window);
+
+// The call of sp_window_show_hold_next with the window whose show it held.
+typedef void (*sp_window_held)(void *context, GtkWindow *window);
+
+// Holds the next show of a window that is not mapped, for a diagnostic recording of a new window that starts before the window
+// goes on screen (sp_capture_hold_new_window). The next sp_window_show of a window that GTK does not map leaves that window off the
+// screen and calls held(context, window) once; every other show is unchanged. A held window that is destroyed ends the held show.
+// Returns false while a hold is set or a show is held. Only a diagnostic recording sets a hold, so a show of an application that
+// records nothing never meets one.
+//
+// Call it on the thread that runs the default GLib main context.
+bool sp_window_show_hold_next(sp_window_held held, void *context);
+
+// Ends the hold: shows the held window as sp_window_show does and waits until the X server processed the requests of the show,
+// or drops a hold that no show took. Returns the shown window with the reference of the hold, which the caller releases with
+// g_object_unref, or NULL when no show was held. A call without a hold changes nothing.
+//
+// Call it on the thread that runs the default GLib main context.
+GtkWindow *sp_window_show_release_held(void);

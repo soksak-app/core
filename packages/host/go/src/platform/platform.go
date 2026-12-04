@@ -343,7 +343,8 @@ type Capturer interface {
 
 // NewWindowCapturer is the recording of a new window from its first still (docs/spec/endpoint.md, diagnostics.capture.start
 // newWindow). The platform holds the next show of a window that is not on screen, and the start of the recording of that window
-// puts the window on screen and requests still 0 in the same main-thread step, so still 0 holds the first content of the window.
+// puts the window on screen and requests still 0 once the window server shows it, so still 0 holds the first content of the
+// window.
 type NewWindowCapturer interface {
 	// CaptureHoldNewWindow holds the next show of a window that is not on screen. It fails while a recording runs or a hold is set.
 	CaptureHoldNewWindow() error

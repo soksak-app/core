@@ -217,3 +217,51 @@ char *main_surfaceLayoutSettleState(void) {
     hostRunOnMain(settleStateOnMain, &state);
     return state;
 }
+
+// The recording of a new window from its first still: the hold is set on the main thread, the wait for the held show runs on a
+// thread of its own and answers its context with the number of the held window, or -1 with the error of the wait, and the release
+// ends the hold from any thread.
+typedef struct {
+    char **error;
+    bool held;
+} holdCall;
+
+static void holdOnMain(void *context) {
+    holdCall *call = context;
+    call->held = sp_capture_hold_new_window(call->error);
+}
+bool main_sp_capture_hold_new_window(char **error) {
+    holdCall call = { error, false };
+    hostRunOnMain(holdOnMain, &call);
+    return call.held;
+}
+
+typedef struct {
+    uint64_t token;
+    uintptr_t context;
+} waitCall;
+
+static gpointer waitNewWindow(gpointer data) {
+    waitCall *call = data;
+    long number = sp_capture_wait_new_window(call->token);
+    char *error = number < 0 ? strdup(sp_capture_error()) : NULL;
+    if (number < 0 && error == NULL) {
+        fprintf(stderr, "error: capture: no memory for the error of a wait\n");
+        abort();
+    }
+    captureAnswer answer = { call->context, number, error };
+    hostRunOnWorker(answerOnWorker, &answer);
+    free(error);
+    free(call);
+    return NULL;
+}
+void scheduleCaptureWaitNewWindow(uint64_t token, uintptr_t context) {
+    waitCall *call = malloc(sizeof *call);
+    if (call == NULL) {
+        fprintf(stderr, "error: capture: no memory for the wait for a new window\n");
+        abort();
+    }
+    *call = (waitCall){ token, context };
+    g_thread_unref(g_thread_new("soksak.capture.wait", waitNewWindow, call));
+}
+void releaseCaptureNewWindow(void) { sp_capture_release_new_window(); }
