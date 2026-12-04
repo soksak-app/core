@@ -696,6 +696,9 @@ fn invalid_json_closes_connection() {
 | `platform.windows.private.existing-file-keeps-its-access` | Windows에서 이미 있는 파일이나 디렉터리에 대한 private 연산은 그 access list를 유지하고, 열린 private 파일은 다른 open이 읽고 지울 수 있다. | all |
 | `platform.windows.private.reader-refuses-another-user` | Windows에서 확인을 거치는 비공개 디렉터리는 파일을 `<path> is not a directory`로, 현재 사용자가 아닌 소유자를 `<path> belongs to another user`로, 다른 SID를 허용하는 entry를 `<path> grants access to <SID>, want the current user alone`으로 거부하며, NULL access list는 everyone을 허용하는 entry로 본다. | all |
 | `platform.windows.lock.one-byte-beyond-the-content` | Windows에서 파일 lock은 offset 2^63 − 2의 byte에 거는, 바로 실패하는 배타 `LockFileEx`다. 그 파일의 다른 open은 lock이 잡혀 있다는 답을 받고, 잡힌 lock 파일의 내용은 다른 open이 읽고 잡은 쪽이 쓸 수 있으며, 잡은 파일을 닫으면 lock이 풀린다. | all |
+| `platform.windows.quit-request.query-holds-the-session-until-the-answer` | Windows에서 UI thread의 숨은 top-level 창이 `WM_QUERYENDSESSION`을 받는다. 첫 query는 sender 없이 quit을 부르고 reason으로 session 종료를 붙잡고 0을 답하며, answer 전의 query는 두 번째 quit 없이 다시 0을 답하고, `AnswerQuitRequests` 뒤에는 reason이 지워지고 query는 1을 답한다. | all |
+| `platform.windows.quit-request.cancel-releases-the-session` | Windows에서 `CancelQuitRequests`는 기다리는 query의 reason을 지우고, query가 없으면 아무것도 바꾸지 않는다. 다음 query는 새 quit을 시작한다. | all |
+| `platform.windows.quit-request.session-end-ends-the-process` | Windows에서 session을 끝내는 `WM_ENDSESSION`은 answer 뒤에는 상태 0으로, 그 전에는 error line과 함께 상태 1로 process를 끝낸다. session을 유지하는 `WM_ENDSESSION`은 아무것도 바꾸지 않는다. | all |
 | `log.application.start-replaces-standard-error` | 애플리케이션 로그를 시작하면 실행의 첫 줄을 쓰고 그 파일을 프로세스와 그 프로세스가 시작하는 자식의 표준 오류로 만든다. | all |
 | `logging.clone-events` | clone은 `host.clone.start` event, 출력 줄마다 `host.clone.line` event, 상태와 target을 적은 `host.clone.end` event를 기록하며, 어떤 event도 주소를 저장하지 않는다. | all |
 | `logging.clone-events-default-policy` | diagnostic build의 기본 정책은 clone의 start, line, end event를 저장하며, event class table은 이것들을 lifecycle로 선언한다. | all |
