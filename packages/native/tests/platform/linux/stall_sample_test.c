@@ -1,14 +1,17 @@
 // The sample of the threads of a stalled process on Linux (stall_sample.h): sp_stall_sample writes, for one second, the stack of
 // every thread that answers the sample signal and the kernel state of every thread into a file. The main thread blocks the
 // asynchronous signals as a host does (sp_block_async_signals) and still answers, a thread that blocks every signal is reported
-// with its kernel state, a thread that runs is sampled while it runs, and the thread that samples is not sampled.
+// with its kernel state, a thread that runs is sampled while it runs, the thread that samples is not sampled, and a sample while
+// another sample runs fails.
 #define _GNU_SOURCE
+#include <fcntl.h>
 #include <pthread.h>
 #include <signal.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 #include "signals.h"
@@ -85,6 +88,18 @@ static void *sampler(void *unused) {
     return NULL;
 }
 
+// The sample whose file is a FIFO. sp_stall_sample takes the sample of the process before it opens the file, and the open of a FIFO
+// for writing waits until a reader opens it, so the sample runs once the open of the FIFO for reading returns.
+static char fifoPath[256];
+static char *fifoError;
+static bool fifoSampled;
+
+static void *fifoSampler(void *unused) {
+    (void)unused;
+    fifoSampled = sp_stall_sample(fifoPath, &fifoError);
+    return NULL;
+}
+
 // The section of the thread tid: from its line "Thread <tid> " to the next empty line.
 static char *section(const char *text, pid_t tid) {
     char head[64];
@@ -156,6 +171,34 @@ int main(void) {
               strstr(refusal, "/proc/stall-sample-test/missing.txt") != NULL,
         "a file that cannot be written fails the sample with an error that names the file");
     free(refusal);
+
+    // The handler of the sample signal and the request that it answers are one state of the process, so one sample runs at a time.
+    const char *folder = getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp";
+    char overlapPath[256];
+    snprintf(fifoPath, sizeof fifoPath, "%s/stall-sample-test-%d.fifo", folder, getpid());
+    snprintf(overlapPath, sizeof overlapPath, "%s/stall-sample-test-%d-overlap.txt", folder, getpid());
+    if (mkfifo(fifoPath, 0600)) return 4;
+    pthread_t fifoThread;
+    if (pthread_create(&fifoThread, NULL, fifoSampler, NULL)) return 3;
+    int fifo = open(fifoPath, O_RDONLY | O_CLOEXEC);
+    if (fifo < 0) return 4;
+    char *overlap = NULL;
+    bool refused = !sp_stall_sample(overlapPath, &overlap) && overlap != NULL &&
+                   strcmp(overlap, "thread sample: another sample of the threads runs") == 0 && access(overlapPath, F_OK) != 0;
+    check(refused, "a sample while another sample runs fails, states the running sample and writes no file");
+    if (!refused && overlap != NULL) fprintf(stderr, "%s\n", overlap);
+    free(overlap);
+    char drained[4096];
+    ssize_t length;
+    while ((length = read(fifo, drained, sizeof drained)) > 0) {
+    }
+    check(length == 0, "the file of the running sample is read to its end");
+    close(fifo);
+    pthread_join(fifoThread, NULL);
+    check(fifoSampled && fifoError == NULL, "the running sample ends with its file");
+    free(fifoError);
+    unlink(fifoPath);
+    unlink(overlapPath);
     free(text);
     free(own);
     free(main);
