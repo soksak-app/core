@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1826-1: Declare version 0.0.71.
 - F1825-3: The mygo workbench draws, reports and runs the tab actions as the main page does, keeps the width of their buttons in the tab measurement, and the recorded `core.grid` value of `status-values.json` holds `actions`.
 - F1825-2: The main page draws the tab actions of its loaded plugins as `core.tab.action` buttons on the tabs whose category and program app they match, reports them as `actions` of each tab in `core.grid`, and runs `core.tab.action {tab, action}` as `core.layout.open` of the declaring plugin in the card of the tab, so the action exists without a page of that plugin; the page-wire case `tab-actions-page` holds the watches of the program states.
 - F1825-1: plugin-api and sok in Go and Rust accept the member `tabActions` of plugin.json and refuse each invalid form with the texts of `docs/spec/plugins.md#tab-actions`, which 20 shared cases `tab-actions.*` of `manifest-validation.json` state.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1826-1: 버전 0.0.71을 선언한다.
 - F1825-3: mygo workbench가 메인 페이지처럼 탭 동작을 그리고 알리고 실행하며, 탭 측정에 버튼 너비를 두고, `status-values.json`의 기록된 `core.grid` 값은 `actions`를 담는다.
 - F1825-2: 메인 페이지가 불러온 플러그인의 탭 동작을 category와 프로그램 app이 맞는 탭에 `core.tab.action` 버튼으로 그리고, `core.grid`의 각 탭 `actions`로 알리고, `core.tab.action {tab, action}`을 탭의 카드에서 선언한 플러그인의 `core.layout.open`으로 실행한다. 그래서 동작은 그 플러그인의 page 없이도 있다. page-wire case `tab-actions-page`가 프로그램 상태의 watch를 담는다.
 - F1825-1: plugin-api와 Go, Rust의 sok가 plugin.json의 member `tabActions`를 받아들이고, 잘못된 각 형태를 `docs/spec/plugins.md#tab-actions`의 글로 거부한다. `manifest-validation.json`의 공유 case `tab-actions.*` 20개가 이를 정한다.
