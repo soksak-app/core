@@ -81,7 +81,7 @@ pub(crate) fn own_configuration(config_dir: &Path) -> Result<Box<dyn FnOnce() + 
                 };
                 return Err(held_refusal(config_dir, &contents));
             }
-            Err(TryLockError::Error(error)) => return Err(format!("{}: {error}", path.display())),
+            Err(TryLockError::Error(error)) => return Err(lock_failure(&path, &error)),
         }
         // The file at path was replaced after this open, so the lock is on a file that no longer names the lock.
         if !system.same_file(&file, &path)? {
@@ -120,3 +120,12 @@ pub(crate) fn own_configuration(config_dir: &Path) -> Result<Box<dyn FnOnce() + 
     }
     Err(format!("could not acquire process lock {}", path.display()))
 }
+
+/// The refusal of a lock call that failed on the lock file at path, in the words of the Go command line.
+fn lock_failure(path: &Path, error: &std::io::Error) -> String {
+    crate::files::file_error(path.display(), error)
+}
+
+#[cfg(test)]
+#[path = "ownership_lock_test.rs"]
+mod lock_test;

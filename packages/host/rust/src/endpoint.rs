@@ -1300,6 +1300,15 @@ fn held_refusal(directory: &Path, contents: &[u8]) -> String {
     )
 }
 
+/// The refusal of a lock call that failed on the lock file at path, in the words of the Go host.
+fn lock_failure(path: &Path, error: &std::io::Error) -> String {
+    format!("{}: {}", path.display(), crate::setup::os_reason(error))
+}
+
+#[cfg(test)]
+#[path = "endpoint_process_lock_test.rs"]
+mod process_lock_test;
+
 /// The owner that the contents of a lock file name: a JSON object with a positive pid and a non-empty boot.
 fn parse_owner(contents: &str) -> Option<LockOwner> {
     // default: contents that do not parse are not the current form, and the callers report them.
@@ -1336,9 +1345,7 @@ impl ProcessLock {
                     };
                     return Err(held_refusal(directory, &contents));
                 }
-                Err(TryLockError::Error(error)) => {
-                    return Err(format!("{}: {error}", path.display()));
-                }
+                Err(TryLockError::Error(error)) => return Err(lock_failure(&path, &error)),
             }
             // The file at path was replaced after this open, so the lock is on a file that no longer names the lock.
             if !platform.is_named_file(&file, &path)? {
