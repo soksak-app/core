@@ -76,6 +76,12 @@ mod input_person;
 #[path = "input_person_test.rs"]
 mod input_person_test;
 #[cfg(feature = "diagnostics")]
+#[path = "input_reference.rs"]
+mod input_reference;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_reference_test.rs"]
+mod input_reference_test;
+#[cfg(feature = "diagnostics")]
 #[path = "input_source.rs"]
 mod input_source;
 #[cfg(all(test, feature = "diagnostics"))]
@@ -859,15 +865,17 @@ impl Platform for Windows {
     #[cfg(feature = "diagnostics")]
     fn input_reference(
         &self,
-        _window: Handle,
-        _action: &str,
-        _document: Option<&str>,
+        window: Handle,
+        action: &str,
+        document: Option<&str>,
         done: Box<dyn Fn(Result<Value, String>)>,
     ) {
-        done(unsupported::input_reference());
+        input_reference::call(window, action, document, done);
     }
     #[cfg(feature = "diagnostics")]
-    fn end_input_reference_wait(&self, _window: Handle, _reason: &str) {}
+    fn end_input_reference_wait(&self, window: Handle, reason: &str) {
+        input_reference::end(window, reason);
+    }
     #[cfg(feature = "diagnostics")]
     fn dispatch_person_input(
         &self,

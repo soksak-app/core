@@ -649,6 +649,9 @@ fn invalid_json_closes_connection() {
 | `platform.windows.input.protocol-focus-is-the-virtual-key-window` | queue가 focus emulation을 요청한 web view가 virtual key window다. 다른 web view의 첫 protocol input은 앞 web view의 emulation을 `Emulation.setFocusEmulationEnabled` false로 끝내고, virtual key window의 끝은 그 이유로 같은 일을 하며 없으면 아무것도 하지 않는다. 그 web view가 닫히면 호출 없이 끝나고, 각 변경은 `entered`나 `ended`와 이유를 담은 `native.input.virtual`로 기록되며, 끝난 web view는 다음 input에서 emulation을 다시 요청한다. | all |
 | `platform.windows.input-source.identifier-names-its-profile` | 각 역할의 input source 식별자는 그 TSF profile로 다시 읽히며, keyboard layout은 `layout:<language>:<keyboard layout>`, input processor는 `tip:<language>:<class>:<profile>`이고, 그 역할을 이름한다. | all |
 | `platform.windows.input-source.identifier-that-is-no-profile-is-refused` | TSF profile이 아닌 식별자는 `<identifier> is no input profile of windows`로 거부되고, 역할 표 밖의 역할이나 profile에는 input source가 없다. | all |
+| `platform.windows.input-reference.document-holds-the-composition-at-the-caret` | input reference의 문서는 caret 자리에 조합 문자열을 넣은 control의 text다. 조합이 있는 동안 `marked`는 그 범위, `selected`는 그 cursor이고, 없으면 `marked`는 null, `selected`는 control의 선택이며, 단위는 UTF-16 code unit이다. | all |
+| `platform.windows.input-reference.place-is-inset-and-bounded` | control은 client area의 왼쪽 위에서 20 point 떨어져, 최대 360×160 point로, 오른쪽과 아래 가장자리에서 20 point 떨어져 서고, 80×80 point보다 작은 client area는 거부된다. | all |
+| `platform.windows.input-reference.requests-are-judged-before-the-window` | 모르는 action과, 기다림이 아닌데 주어지거나 기다림에 없는 문서는 어떤 창도 읽기 전에 거부되고, 닫힌 reference는 `{open: false}`로 읽히고 닫히며, 닫힌 reference의 focus와 기다림은 거부된다. | all |
 | `platform.windows.input.failed-call-answers-its-failure` | 실패로 끝난 호출은 그 실패를 호출자에게 답한다. | all |
 | `platform.windows.input.unanswered-failure-goes-to-next-input` | 답할 호출자가 없는 호출의 실패는 다음 입력이 돌려주고, 그다음 입력은 받는다. | all |
 | `platform.windows.input.call-that-cannot-start-answers-and-next-runs` | web view가 시작을 거절한 호출은 그 실패를 곧바로 답하고, 다음 호출은 보낸다. | all |

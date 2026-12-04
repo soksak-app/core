@@ -471,8 +471,3 @@ pub fn close_image(_image: Handle) -> Result<(), String> {
 pub fn want_image_frame(_image: Handle) -> Result<(), String> {
     missing("image frame request")
 }
-
-#[cfg(feature = "diagnostics")]
-pub fn input_reference() -> Result<serde_json::Value, String> {
-    Err("input reference is not implemented on windows".into())
-}

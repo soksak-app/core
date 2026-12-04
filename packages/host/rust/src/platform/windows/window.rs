@@ -270,7 +270,7 @@ pub(super) fn scale(window: HWND) -> Result<f64, String> {
 }
 
 /// The size of the client area of window in points, its pixels divided by its scale.
-fn content_size(window: HWND) -> Result<(f64, f64), String> {
+pub(super) fn content_size(window: HWND) -> Result<(f64, f64), String> {
     let mut client = RECT::default();
     unsafe { GetClientRect(window, &mut client) }.map_err(|e| {
         format!(

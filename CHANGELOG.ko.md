@@ -5,6 +5,7 @@
 
 ## 2026-12-04
 - F1798-90-4-1: Windows 에서 Go host 와 Rust host 의 still 은 대화 상자처럼 다른 창이 소유한 창을 PrintWindow(PW_RENDERFULLCONTENT)로 그린다. Windows.Graphics.Capture 는 작업 전환기가 나열하는 창만 받고 소유된 창은 E_INVALIDARG 로 거절하기 때문이며, 소유자가 없는 창은 그대로 Windows.Graphics.Capture 로 찍는다.
+- F1798-90-5-1-4: Windows에서 Go와 Rust host가 진단 input reference를 창의 view 위의 system edit control로 연다. 그 문서는 caret 자리에 IMM32 조합을 담고, 기다림은 control의 message로 끝난다.
 - F1798-90-5-1-3: Windows에서 Go와 Rust host가 `diagnostics.input.source`의 keyboard input source를 TSF input profile로 읽고 선택한다. 미국 keyboard layout, Microsoft IME Korean, Microsoft IME Japanese이며, 입력기는 native mode로 열린다.
 - F1798-90-5-1-5: Windows에서 DevTools protocol이 활성으로 보이게 한 web view가 Go와 Rust host의 virtual key window다. 다른 web view가 그것을 옮기고, `input.virtual.end`와 web view의 닫힘이 그것을 끝내며, 각 변경은 `native.input.virtual`로 기록된다.
 - F1798-90-8-11: Windows에서 Go와 Rust host가 keyboard를 workbench, 곧 main web view나 창 자신으로 옮기고, modal이 기다리는 동안의 이동은 wait의 끝까지 두며, 주입된 key를 decision이나 modal이 기다리는 동안 기다리게 했다가 순서대로 주고, 창이 닫히면 버린다. 그래서 mygo application이 첫 modal keyboard 호출에서 멈추지 않는다.
