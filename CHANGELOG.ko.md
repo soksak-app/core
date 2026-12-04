@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-150: Linux에서 `sok app relaunch`와 두 host의 relaunch 준비는 application folder를 시작하고, activation 없는 start는 activation 변수를 넘기지 않는다.
+- F1798-149: 각 application의 Linux build는 application folder를 쓰고, release job은 그것을 gzip tar로 게시한다.
 - F1798-148: Linux에서 host test를 따로 또는 반복해 돌리는 make target은 Linux display에서 test를 돌린다.
 - F1798-147: main web view의 native 검사는 registration이 dispose에서 끝나고 web view가 그 뒤에 finalize되는지 판단한다.
 - F1798-146: 두 host의 sidecar 환경 test는 start file이 PATH 앞에 folder를 넣는 system에서도 통과한다.

@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-150: On Linux `sok app relaunch` and the relaunch preparation of both hosts start the application folder, and a start without activation passes no activation variable.
+- F1798-149: The Linux build of each application writes its application folder, and the release job publishes it as a gzip tar.
 - F1798-148: On Linux the make targets that run host tests alone or repeatedly run them under the Linux display.
 - F1798-147: The native check of the main web view judges that the registration ends at the dispose and that the web view is finalized afterwards.
 - F1798-146: The sidecar environment tests of both hosts pass on a system whose start files put folders in front of the PATH.
