@@ -4,6 +4,12 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-195: surface를 빼는 Go sync는 surface 전에 region을 닫는다.
+- F1798-170: process identity package test는 system의 native test를 돌린다.
+- F1798-171: fixture sidecar는 cargo target folder에서 실행 파일을 가져온다.
+- F1798-186: Rust host는 Linux에서 web view input을 등록한다.
+- F1798-202: 실패한 process lock 호출은 Go처럼 reason을 쓴다.
+- F1798-203: `make check-fallbacks`가 fallback 검사를 돌린다.
 - F1798-72: Linux gpuikit의 child web view는 GDK critical message 없이 보인다.
 - F1798-182: Linux child web view의 close는 GtkWindow를 푼다.
 - F1798-183: X window 위에 만든 wry web view는 frame clock을 가진 GdkWindow를 가진다.
