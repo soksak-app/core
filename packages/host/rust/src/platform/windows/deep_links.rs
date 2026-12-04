@@ -13,7 +13,8 @@
 use std::cell::OnceCell;
 
 use ::windows::Win32::Foundation::{
-    ERROR_CLASS_ALREADY_EXISTS, GetLastError, HWND, LPARAM, LRESULT, WPARAM,
+    ERROR_CLASS_ALREADY_EXISTS, GetLastError, HWND, LPARAM, LRESULT, SetLastError, WIN32_ERROR,
+    WPARAM,
 };
 use ::windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -58,6 +59,7 @@ fn set_string(key: HKEY, name: Option<&str>, value: &str) -> Result<(), String> 
         .map_or(PCWSTR::null(), |name| PCWSTR(name.as_ptr()));
     // SAFETY: the key is open for writing, and the name and the bytes live during the call.
     unsafe { RegSetValueExW(key, name, None, REG_SZ, Some(&bytes)) }
+        // silent: ok turns the status of RegSetValueExW into the Result reported on the next line
         .ok()
         .map_err(|error| format!("registry value: {error}"))
 }
@@ -79,6 +81,7 @@ fn write_key(path: &str, values: &[(Option<&str>, &str)]) -> Result<(), String> 
             None,
         )
     }
+    // silent: ok turns the status of RegCreateKeyExW into the Result reported on the next line
     .ok()
     .map_err(|error| format!("registry key {path}: {error}"))?;
     let written = values
@@ -86,6 +89,7 @@ fn write_key(path: &str, values: &[(Option<&str>, &str)]) -> Result<(), String> 
         .try_for_each(|(name, value)| set_string(key, *name, value));
     // SAFETY: the key was opened above and is closed once.
     let closed = unsafe { RegCloseKey(key) }
+        // silent: ok turns the status of RegCloseKey into the Result reported on the next line
         .ok()
         .map_err(|error| format!("registry key {path}: close: {error}"));
     written.and(closed)
@@ -144,11 +148,21 @@ unsafe extern "system" fn procedure(
     unsafe { DefWindowProcW(window, message, wparam, lparam) }
 }
 
-/// The deep link window of a running process of the application identifier id, or None.
-pub(super) fn running_window(id: &str) -> Option<HWND> {
+/// The deep link window of a running process of the application identifier id, or None when no process owns one. FindWindowExW
+/// answers no window both when none matches, which leaves the error of the thread at the zero that is set before the call, and
+/// when the search fails, whose error is reported.
+pub(super) fn running_window(id: &str) -> Result<Option<HWND>, String> {
     let class = class_name(id);
+    // SAFETY: SetLastError only writes the error of this thread.
+    unsafe { SetLastError(WIN32_ERROR(0)) };
     // SAFETY: the class name lives during the call; a message-only window is found under HWND_MESSAGE.
-    unsafe { FindWindowExW(Some(HWND_MESSAGE), None, &class, PCWSTR::null()) }.ok()
+    match unsafe { FindWindowExW(Some(HWND_MESSAGE), None, &class, PCWSTR::null()) } {
+        Ok(window) => Ok(Some(window)),
+        Err(error) if error.code().is_ok() => Ok(None),
+        Err(error) => Err(format!(
+            "the deep link window of {id} cannot be found: {error}"
+        )),
+    }
 }
 
 /// Sends address to the deep link window of the running process.
@@ -240,7 +254,7 @@ pub fn receive(
     opened: Box<dyn Fn(String)>,
 ) -> Result<DeepLinkStart, String> {
     register_scheme(scheme).map_err(|error| format!("deep link scheme: {error}"))?;
-    match (running_window(id), address) {
+    match (running_window(id)?, address) {
         (Some(window), Some(address)) => {
             send(window, address)?;
             Ok(DeepLinkStart::Delivered)

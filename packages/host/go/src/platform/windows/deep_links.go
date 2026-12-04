@@ -99,8 +99,12 @@ func runningDeepLinkWindow(identifier string) (uintptr, error) {
 	if err != nil {
 		return 0, err
 	}
-	// default: FindWindowExW answers 0 when no window has the class, which is the answer of this function.
-	window, _, _ := procFindWindowExW.Call(hwndMessage, 0, uintptr(unsafe.Pointer(class)), 0)
+	// FindWindowExW answers 0 both when no window has the class, which leaves the error of the thread at the zero that the call of
+	// Go sets before it, and when the search fails, whose error is reported.
+	window, _, callErr := procFindWindowExW.Call(hwndMessage, 0, uintptr(unsafe.Pointer(class)), 0)
+	if window == 0 && callErr != sys.Errno(0) {
+		return 0, fmt.Errorf("the deep link window of %s cannot be found: %w", identifier, callErr)
+	}
 	return window, nil
 }
 

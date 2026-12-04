@@ -17,7 +17,8 @@ use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
 use ::windows::Win32::Foundation::{
-    DRAGDROP_E_NOTREGISTERED, HWND, LPARAM, LRESULT, POINT, POINTL, RECT, WPARAM,
+    DRAGDROP_E_NOTREGISTERED, DV_E_CLIPFORMAT, DV_E_DVASPECT, DV_E_FORMATETC, DV_E_LINDEX,
+    DV_E_TYMED, HWND, LPARAM, LRESULT, POINT, POINTL, RECT, S_FALSE, S_OK, WPARAM,
 };
 use ::windows::Win32::Graphics::Gdi::ScreenToClient;
 use ::windows::Win32::System::Com::{
@@ -28,12 +29,15 @@ use ::windows::Win32::System::Ole::{
     OleInitialize, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop,
 };
 use ::windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
+use ::windows::Win32::System::Threading::GetCurrentProcessId;
 use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
 use ::windows::Win32::UI::Shell::{
     DefSubclassProc, DragQueryFileW, HDROP, IShellItemArray, RemoveWindowSubclass,
     SHCreateShellItemArrayFromDataObject, SIGDN_DESKTOPABSOLUTEPARSING, SetWindowSubclass,
 };
-use ::windows::Win32::UI::WindowsAndMessaging::{EnumChildWindows, WM_DESTROY};
+use ::windows::Win32::UI::WindowsAndMessaging::{
+    EnumChildWindows, GetWindowThreadProcessId, WM_DESTROY,
+};
 use ::windows::core::{BOOL, Interface, Ref, implement};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Controller, ICoreWebView2Controller4,
@@ -81,12 +85,22 @@ pub fn file_drop(main: Handle, receive: Box<Receive>) -> Result<(), String> {
         )
     })?;
     let mut registered = vec![window];
-    for child in descendants(window) {
-        // A descendant window of another process, as a window of the WebView2 browser process, takes no target of this process; OLE
-        // then gives a drag over it to the nearest ancestor window with a target, which the window itself is.
-        if register(child, &target()).is_ok() {
-            registered.push(child);
+    let children = match descendants(window) {
+        Ok(children) => children,
+        Err(e) => {
+            revoke(&registered);
+            return Err(format!("file drop: {e}"));
         }
+    };
+    for child in children {
+        if let Err(e) = register(child, &target()) {
+            revoke(&registered);
+            return Err(format!(
+                "file drop: the window {:#x} takes no drop target: {e}",
+                child.0 as Handle
+            ));
+        }
+        registered.push(child);
     }
     if !unsafe { SetWindowSubclass(window, Some(destroyed), SUBCLASS, 0) }.as_bool() {
         revoke(&registered);
@@ -143,8 +157,10 @@ pub(super) fn allow_external_drop(
         .map_err(|e| error("put_AllowExternalDrop", e))
 }
 
-/// The descendant windows of window, in the order of EnumChildWindows.
-fn descendants(window: HWND) -> Vec<HWND> {
+/// The descendant windows of window that belong to this process, in the order of EnumChildWindows. A descendant window of another
+/// process, as a window of the WebView2 browser process, takes no drop target of this process; OLE gives a drag over it to the
+/// nearest ancestor window with a target.
+fn descendants(window: HWND) -> Result<Vec<HWND>, String> {
     unsafe extern "system" fn add(child: HWND, found: LPARAM) -> BOOL {
         // SAFETY: descendants passes its vector, which lives until EnumChildWindows returns.
         unsafe { &mut *(found.0 as *mut Vec<HWND>) }.push(child);
@@ -154,7 +170,22 @@ fn descendants(window: HWND) -> Vec<HWND> {
     // EnumChildWindows answers no failure: its result is the value that the callback returned last.
     let _last =
         unsafe { EnumChildWindows(Some(window), Some(add), LPARAM(&raw mut found as isize)) };
-    found
+    let own = unsafe { GetCurrentProcessId() };
+    let mut owned = Vec::with_capacity(found.len());
+    for child in found {
+        let mut process = 0;
+        if unsafe { GetWindowThreadProcessId(child, Some(&mut process)) } == 0 {
+            return Err(format!(
+                "the descendant window {:#x} has no process: {}",
+                child.0 as Handle,
+                ::windows::core::Error::from_thread()
+            ));
+        }
+        if process == own {
+            owned.push(child);
+        }
+    }
+    Ok(owned)
 }
 
 /// Revokes the targets of the platform on windows. A window that was destroyed lost its target with it.
@@ -204,7 +235,7 @@ unsafe extern "system" fn destroyed(
 /// pair its surrogates, while a file URL of the page names text, which the hosts read back as a path; a name with a code unit without its
 /// pair is therefore refused with an error that names it, and no name is changed.
 pub(super) fn dropped_paths(data: &IDataObject) -> Result<Option<Vec<PathBuf>>, String> {
-    let names = match hdrop_paths(data) {
+    let names = match hdrop_paths(data)? {
         Some(names) => names,
         None => match shell_item_paths(data)? {
             Some(names) => names,
@@ -224,8 +255,18 @@ pub(super) fn dropped_paths(data: &IDataObject) -> Result<Option<Vec<PathBuf>>, 
         .map(Some)
 }
 
-/// The paths of the `CF_HDROP` of data, or None when data offers none.
-fn hdrop_paths(data: &IDataObject) -> Option<Vec<OsString>> {
+/// The answers of QueryGetData for a format, medium, aspect or index that the data does not offer.
+const NOT_OFFERED: [::windows::core::HRESULT; 5] = [
+    DV_E_FORMATETC,
+    DV_E_TYMED,
+    DV_E_DVASPECT,
+    DV_E_LINDEX,
+    DV_E_CLIPFORMAT,
+];
+
+/// The paths of the `CF_HDROP` of data, or None when data offers none. QueryGetData answers S_OK for a format that GetData gives, and
+/// S_FALSE or a `DV_E_*` code for a format that the data does not offer; any other answer and a failed GetData are errors.
+fn hdrop_paths(data: &IDataObject) -> Result<Option<Vec<OsString>>, String> {
     let format = FORMATETC {
         cfFormat: CF_HDROP.0,
         ptd: std::ptr::null_mut(),
@@ -233,7 +274,14 @@ fn hdrop_paths(data: &IDataObject) -> Option<Vec<OsString>> {
         lindex: -1,
         tymed: TYMED_HGLOBAL.0 as u32,
     };
-    let mut medium = unsafe { data.GetData(&format) }.ok()?;
+    let offered = unsafe { data.QueryGetData(&format) };
+    if offered != S_OK {
+        if offered == S_FALSE || NOT_OFFERED.contains(&offered) {
+            return Ok(None);
+        }
+        return Err(error("QueryGetData", ::windows::core::Error::from(offered)));
+    }
+    let mut medium = unsafe { data.GetData(&format) }.map_err(|e| error("GetData", e))?;
     let files = HDROP(unsafe { medium.u.hGlobal }.0);
     let count = unsafe { DragQueryFileW(files, u32::MAX, None) };
     let mut paths = Vec::with_capacity(count as usize);
@@ -244,7 +292,7 @@ fn hdrop_paths(data: &IDataObject) -> Option<Vec<OsString>> {
         paths.push(OsString::from_wide(&name[..copied]));
     }
     unsafe { ReleaseStgMedium(&mut medium) };
-    (!paths.is_empty()).then_some(paths)
+    Ok((!paths.is_empty()).then_some(paths))
 }
 
 /// The paths of the shell items of data, or None when data holds no shell item. The path of an item is its parsing name relative to the

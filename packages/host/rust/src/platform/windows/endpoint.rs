@@ -622,6 +622,7 @@ fn process_table() -> Result<Vec<u64>, String> {
             continue;
         }
         status
+            // silent: ok turns the status of NtQuerySystemInformation into the Result reported on the next line
             .ok()
             .map_err(|error| format!("cannot read the process table: {error}"))?;
         return Ok(buffer);

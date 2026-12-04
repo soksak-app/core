@@ -16,7 +16,9 @@ fn a_later_start_delivers_its_address_and_one_without_an_address_runs_on() {
     let sink = Rc::clone(&received);
     let result = (|| {
         assert!(
-            running_window(&id).is_none(),
+            running_window(&id)
+                .expect("the deep link window search failed")
+                .is_none(),
             "a window of {id} exists before the test"
         );
         assert_eq!(
@@ -29,7 +31,9 @@ fn a_later_start_delivers_its_address_and_one_without_an_address_runs_on() {
             Ok(DeepLinkStart::Received)
         );
         assert!(
-            running_window(&id).is_some(),
+            running_window(&id)
+                .expect("the deep link window search failed")
+                .is_some(),
             "the first start has no window"
         );
         assert_eq!(

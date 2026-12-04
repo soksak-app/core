@@ -37,6 +37,7 @@ const SUBCLASS: usize = 0x736f_6b6e;
 /// framework.
 pub(super) fn drawn_ticket(message: &str) -> Option<u64> {
     serde_json::from_str::<serde_json::Value>(message)
+        // default: a message that is no JSON is a message of the framework, which names no ticket.
         .ok()?
         .get("surfaceDrawn")?
         .as_u64()

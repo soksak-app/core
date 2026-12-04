@@ -51,12 +51,22 @@ const (
 	dropEffectNone         = 0
 	dropEffectCopy         = 1
 	dragDropENotRegistered = 0x80040100
-	wmDestroy              = 0x0002
+	// The answers of QueryGetData: S_OK and S_FALSE, and the DV_E_* codes for a format, medium, aspect or index that the data does
+	// not offer.
+	resultOK      = 0
+	resultFalse   = 1
+	dvEFormatEtc  = 0x80040064
+	dvELindex     = 0x80040068
+	dvETymed      = 0x80040069
+	dvEClipFormat = 0x8004006A
+	dvEDvAspect   = 0x8004006B
+	wmDestroy     = 0x0002
 	// fileDropSubclass is the identifier of the subclass procedure that ends the file drop of a window at its destruction.
 	fileDropSubclass = 0x736f6b64
 
 	// The vtable slots of IDataObject.
-	dataObjectGetData = 3
+	dataObjectGetData      = 3
+	dataObjectQueryGetData = 5
 )
 
 // The interfaces of a drop target and the controller interface that holds the drop setting of a WebView2.
@@ -158,10 +168,16 @@ func startFileDrop(window uintptr, bounds func() (rect, error), receive func(str
 	if err := drop.register(window, bounds, window); err != nil {
 		return fmt.Errorf("the window %#x takes no drop target: %w", window, err)
 	}
-	for _, child := range descendantWindows(window) {
-		// silent: a descendant window of another process, as a window of the WebView2 browser process, takes no target of this process;
-		// OLE then gives a drag over it to the nearest ancestor window with a target, which the window itself is.
-		_ = drop.register(window, bounds, child)
+	children, err := descendantWindows(window)
+	if err != nil {
+		drop.end()
+		return err
+	}
+	for _, child := range children {
+		if err := drop.register(window, bounds, child); err != nil {
+			drop.end()
+			return fmt.Errorf("the window %#x takes no drop target: %w", child, err)
+		}
 	}
 	// default: SetWindowSubclass reports its failure in its result alone and sets no error that GetLastError reads.
 	if done, _, _ := procSetWindowSubclass.Call(window, fileDropDestroyed(), fileDropSubclass, 0); done == 0 {
@@ -273,14 +289,28 @@ var addChildWindow = syscall.NewCallback(func(window, _ uintptr) uintptr {
 	return 1
 })
 
-// descendantWindows returns the descendant windows of window, in the order of EnumChildWindows.
-func descendantWindows(window uintptr) []uintptr {
+// descendantWindows returns the descendant windows of window that belong to this process, in the order of EnumChildWindows. A
+// descendant window of another process, as a window of the WebView2 browser process, takes no drop target of this process; OLE gives
+// a drag over it to the nearest ancestor window with a target.
+func descendantWindows(window uintptr) ([]uintptr, error) {
 	childWindows.Lock()
-	defer childWindows.Unlock()
 	childWindows.found = nil
 	// default: EnumChildWindows answers no failure: its result is the value that the callback returned last.
 	procEnumChildWindows.Call(window, addChildWindow, 0)
-	return childWindows.found
+	found := childWindows.found
+	childWindows.Unlock()
+	own := sys.GetCurrentProcessId()
+	owned := make([]uintptr, 0, len(found))
+	for _, child := range found {
+		var process uint32
+		if _, err := sys.GetWindowThreadProcessId(sys.HWND(child), &process); err != nil {
+			return nil, fmt.Errorf("the descendant window %#x has no process: %w", child, err)
+		}
+		if process == own {
+			owned = append(owned, child)
+		}
+	}
+	return owned, nil
 }
 
 // droppedPaths returns the file paths that the data object data offers, or nil when it offers none or an item without a path of the file
@@ -290,9 +320,11 @@ func descendantWindows(window uintptr) []uintptr {
 // units that need not pair its surrogates, while a file URL of the page names text, which the hosts read back as a path; a name with a
 // code unit without its pair is therefore refused with an error that names it, and no name is changed.
 func droppedPaths(data uintptr) ([]string, error) {
-	names := hdropPaths(data)
+	names, err := hdropPaths(data)
+	if err != nil {
+		return nil, err
+	}
 	if names == nil {
-		var err error
 		if names, err = shellItemPaths(data); err != nil || names == nil {
 			return nil, err
 		}
@@ -323,12 +355,21 @@ func pathText(name []uint16) (string, error) {
 	return string(utf16.Decode(name)), nil
 }
 
-// hdropPaths returns the names of the CF_HDROP of data, or nil when data offers none.
-func hdropPaths(data uintptr) [][]uint16 {
+// hdropPaths returns the names of the CF_HDROP of data, or nil when data offers none. QueryGetData answers S_OK for a format that
+// GetData gives, and S_FALSE or a DV_E_* code for a format that the data does not offer; any other answer and a failed GetData are
+// errors.
+func hdropPaths(data uintptr) ([][]uint16, error) {
 	format := formatEtc{format: cfHdrop, aspect: dvaspectContent, index: -1, tymed: tymedHGlobal}
+	switch result := comCall(data, dataObjectQueryGetData, uintptr(unsafe.Pointer(&format))); uint32(result) {
+	case resultOK:
+	case resultFalse, dvEFormatEtc, dvETymed, dvEDvAspect, dvELindex, dvEClipFormat:
+		return nil, nil
+	default:
+		return nil, resultError("QueryGetData", result)
+	}
 	var medium stgMedium
 	if result := comCall(data, dataObjectGetData, uintptr(unsafe.Pointer(&format)), uintptr(unsafe.Pointer(&medium))); failedResult(result) {
-		return nil
+		return nil, resultError("GetData", result)
 	}
 	// default: ReleaseStgMedium returns nothing and sets no error.
 	defer procReleaseStgMedium.Call(uintptr(unsafe.Pointer(&medium)))
@@ -344,9 +385,9 @@ func hdropPaths(data uintptr) [][]uint16 {
 		paths = append(paths, append([]uint16(nil), name[:copied]...))
 	}
 	if len(paths) == 0 {
-		return nil
+		return nil, nil
 	}
-	return paths
+	return paths, nil
 }
 
 // The values of the shell items of a drop (shobjidl.h).

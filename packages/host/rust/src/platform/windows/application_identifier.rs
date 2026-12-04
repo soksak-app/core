@@ -61,6 +61,7 @@ pub(super) fn register(identifier: &str) -> Result<(), String> {
             None,
         )
     }
+    // silent: ok turns the status of RegCreateKeyExW into the Result reported on the next line
     .ok()
     .map_err(|error| format!("registry key {path}: {error}"))?;
     let value: Vec<u8> = DISPLAY_NAME
@@ -78,10 +79,12 @@ pub(super) fn register(identifier: &str) -> Result<(), String> {
             Some(&value),
         )
     }
+    // silent: ok turns the status of RegSetValueExW into the Result reported on the next line
     .ok()
     .map_err(|error| format!("registry value {path}\\DisplayName: {error}"));
     // SAFETY: the key was opened above and is closed once.
     let closed = unsafe { RegCloseKey(key) }
+        // silent: ok turns the status of RegCloseKey into the Result reported on the next line
         .ok()
         .map_err(|error| format!("registry key {path}: close: {error}"));
     written.and(closed)
