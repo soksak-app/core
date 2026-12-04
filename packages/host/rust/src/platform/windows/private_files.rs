@@ -54,7 +54,7 @@ fn private_file_access(user: &str) -> String {
 
 /// The I/O error of a failed Win32 call. The crate carries the Win32 code inside an HRESULT, and std reads the error kind
 /// only from the Win32 code.
-fn io_error(error: windows::core::Error) -> std::io::Error {
+pub(super) fn io_error(error: windows::core::Error) -> std::io::Error {
     let code = error.code().0 as u32;
     if code & 0xFFFF_0000 == 0x8007_0000 {
         std::io::Error::from_raw_os_error((code & 0xFFFF) as i32)
@@ -64,7 +64,7 @@ fn io_error(error: windows::core::Error) -> std::io::Error {
 }
 
 /// The path as a NUL-terminated wide string.
-fn wide(path: &Path) -> Vec<u16> {
+pub(super) fn wide(path: &Path) -> Vec<u16> {
     path.as_os_str()
         .encode_wide()
         .chain(std::iter::once(0))
@@ -72,7 +72,7 @@ fn wide(path: &Path) -> Vec<u16> {
 }
 
 /// Frees memory that the system allocated with LocalAlloc for a conversion or a query.
-fn free_local(memory: *mut c_void) -> Result<(), String> {
+pub(super) fn free_local(memory: *mut c_void) -> Result<(), String> {
     // SAFETY: memory is the allocation that the system returned, and nothing reads it after this call.
     let left = unsafe { LocalFree(Some(HLOCAL(memory))) };
     if left.0.is_null() {
@@ -83,7 +83,7 @@ fn free_local(memory: *mut c_void) -> Result<(), String> {
 }
 
 /// The text of a SID, such as `S-1-5-21-…`.
-fn sid_text(sid: PSID) -> Result<String, String> {
+pub(super) fn sid_text(sid: PSID) -> Result<String, String> {
     let mut text = PWSTR::null();
     // SAFETY: sid is a valid SID, and the call stores an allocation in text.
     unsafe { ConvertSidToStringSidW(sid, &mut text) }.map_err(|error| format!("SID: {error}"))?;
@@ -360,7 +360,9 @@ pub fn write_private_file(path: &Path, data: &[u8]) -> Result<(), String> {
 }
 
 /// The access list of descriptor. It is null for a NULL list, which allows every access to everyone.
-fn access_list(descriptor: PSECURITY_DESCRIPTOR) -> windows::core::Result<Option<*mut ACL>> {
+pub(super) fn access_list(
+    descriptor: PSECURITY_DESCRIPTOR,
+) -> windows::core::Result<Option<*mut ACL>> {
     let (mut present, mut defaulted) = (BOOL::default(), BOOL::default());
     let mut dacl = std::ptr::null_mut();
     // SAFETY: descriptor is a valid descriptor, and the call stores a pointer into it.

@@ -447,9 +447,9 @@ fn resolve_plugin(
         Ok(metadata) if !metadata.is_file() => Err(format!(
             "program {program} is not a regular executable file"
         )),
-        Ok(metadata) => {
+        Ok(_) => {
             let mode = current()
-                .and_then(|platform| platform.file_mode(&metadata))
+                .and_then(|platform| platform.file_mode(&file))
                 .map_err(|error| format!("program {program}: {error}"))?;
             if mode & 0o111 == 0 {
                 Err(format!(
@@ -472,8 +472,8 @@ fn resolve(
     environment: &[(OsString, OsString)],
 ) -> Result<Option<PathBuf>, String> {
     let platform = current().map_err(|error| format!("program {program}: {error}"))?;
-    resolve_with(program, directory, environment, &|metadata| {
-        platform.file_mode(metadata)
+    resolve_with(program, directory, environment, &|path| {
+        platform.file_mode(path)
     })
 }
 
@@ -482,7 +482,7 @@ fn resolve_with(
     program: &str,
     directory: &Path,
     environment: &[(OsString, OsString)],
-    file_mode: &dyn Fn(&std::fs::Metadata) -> Result<u32, String>,
+    file_mode: &dyn Fn(&Path) -> Result<u32, String>,
 ) -> Result<Option<PathBuf>, String> {
     if program.contains('/') {
         let path = Path::new(program);
@@ -514,7 +514,7 @@ fn resolve_with(
             && metadata.is_file()
         {
             let mode =
-                file_mode(&metadata).map_err(|error| format!("program {program}: {error}"))?;
+                file_mode(&candidate).map_err(|error| format!("program {program}: {error}"))?;
             if mode & 0o111 != 0 {
                 return Ok(Some(candidate));
             }

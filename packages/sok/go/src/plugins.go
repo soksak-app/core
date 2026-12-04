@@ -19,6 +19,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // RegistryFile is the file inside the configuration directory that holds the address of the registry index that
@@ -781,6 +783,10 @@ func checkServiceFolders(configDir string, state *InstalledState) error {
 // form plugin:<path> names a regular file with an execute bit in the installed version folder (docs/spec/plugins.md#pluginjson).
 // The manifests were checked by ValidateManifest, so the paths have the form that the check of the reader accepts.
 func checkProgramFiles(configDir string, state *InstalledState, ids []string) error {
+	system, err := platform.Current()
+	if err != nil {
+		return err
+	}
 	for _, id := range ids {
 		plugin := state.Plugins[id]
 		installed, err := ReadInstalledManifest(configDir, id, plugin)
@@ -811,7 +817,7 @@ func checkProgramFiles(configDir string, state *InstalledState, ids []string) er
 				return fmt.Errorf("plugin %s: programs.%s program %s is not found", id, name, program)
 			case err != nil:
 				return fileError(file, err)
-			case !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0:
+			case !system.ExecutableFile(file, info):
 				return fmt.Errorf("plugin %s: programs.%s program %s is not a regular executable file", id, name, program)
 			}
 		}

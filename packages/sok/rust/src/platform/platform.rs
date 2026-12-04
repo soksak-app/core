@@ -35,8 +35,9 @@ pub trait Platform {
     -> Result<(), String>;
     /// The user configuration folder, at the same location as os.UserConfigDir of Go.
     fn config_dir(&self) -> Result<PathBuf, String>;
-    /// Whether the file has an execute bit. It sets the mode of a release entry.
-    fn executable(&self, metadata: &std::fs::Metadata) -> bool;
+    /// Whether the file at path, which metadata describes, is a regular file that the system runs as a program: one with an
+    /// execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows.
+    fn executable(&self, path: &std::path::Path, metadata: &std::fs::Metadata) -> bool;
     /// The release key (`<os>-<arch>`) of this platform; an architecture without a key is an error.
     fn key(&self) -> Result<String, String>;
     /// Ok when this operating system has the user PATH registration, and otherwise the reason that it has none

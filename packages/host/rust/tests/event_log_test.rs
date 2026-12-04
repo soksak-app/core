@@ -274,7 +274,7 @@ fn the_folder_is_0700_and_the_file_is_0600() {
     let path = log.path().to_path_buf();
     log.flush().unwrap();
     let platform = soksak_host::platform::current().unwrap();
-    let mode = |p: &Path| platform.file_mode(&fs::metadata(p).unwrap()).unwrap() & 0o777;
+    let mode = |p: &Path| platform.file_mode(std::path::Path::new(&p)).unwrap() & 0o777;
     assert_eq!(mode(&path), 0o600);
     assert_eq!(mode(path.parent().unwrap()), 0o700);
 }

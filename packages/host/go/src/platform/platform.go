@@ -977,6 +977,10 @@ type Platform interface {
 	// DockSelect runs the Dock menu item with the title title. Call it on the UI thread.
 	DockSelect(title string) error
 
+	// ExecutableFile reports whether the file at path, which info describes, is a regular file that the system runs as a program:
+	// one with an execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows.
+	ExecutableFile(path string, info os.FileInfo) bool
+
 	// DirectoryIdentity returns the string that identifies a directory.
 	DirectoryIdentity(path string, info os.FileInfo) (string, error)
 	// DirectoryIdentityForm names the form that DirectoryIdentity returns, for the error of a stored identity of another form.

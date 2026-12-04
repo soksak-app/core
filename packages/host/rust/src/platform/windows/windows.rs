@@ -51,6 +51,8 @@ mod endpoint;
 mod events;
 #[path = "file_drop.rs"]
 mod file_drop;
+#[path = "file_mode.rs"]
+mod file_mode;
 #[path = "file_watch.rs"]
 mod file_watch;
 #[path = "identity.rs"]
@@ -1007,11 +1009,11 @@ impl Platform for Windows {
         // The access of a new file comes from its folder.
         std::fs::OpenOptions::new()
     }
-    fn file_mode(&self, _metadata: &Metadata) -> Result<u32, String> {
-        Err("file mode is not implemented on windows".to_string())
+    fn file_mode(&self, path: &Path) -> Result<u32, String> {
+        file_mode::file_mode(path)
     }
-    fn set_file_mode(&self, _path: &Path, _mode: u32) -> Result<(), String> {
-        Err("file mode change is not implemented on windows".to_string())
+    fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String> {
+        file_mode::set_file_mode(path, mode)
     }
     fn directory_identity(&self, path: &Path, _metadata: &Metadata) -> Result<String, String> {
         identity::identity(path)
@@ -1055,12 +1057,15 @@ impl Platform for Windows {
     fn join_process_group(&self, child: &std::process::Child) -> Result<(), String> {
         child_process::join_process_group(child)
     }
+    /// Keeps the program path as the first argument. Windows gives a program its command line, whose first argument is the
+    /// module name by the convention of CreateProcess, and the standard library of Rust writes the program path there and
+    /// has no other first argument (docs/spec/hosts.md#windows-state).
     fn set_program_name(
         &self,
         _command: &mut std::process::Command,
         _name: &str,
     ) -> Result<(), String> {
-        Err("program name is not implemented on windows".to_string())
+        Ok(())
     }
     fn exit_signal(&self, _status: std::process::ExitStatus) -> Option<i32> {
         // Windows has no signals: every process ends with an exit code.

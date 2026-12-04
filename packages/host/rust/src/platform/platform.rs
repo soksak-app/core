@@ -1493,8 +1493,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String>;
     /// The options that create a file for the current user only. The caller adds how it opens the file.
     fn private_file_options(&self) -> std::fs::OpenOptions;
-    /// The permission bits of the file that metadata describes, in the form of the Unix mode (`0o7777`).
-    fn file_mode(&self, metadata: &Metadata) -> Result<u32, String>;
+    /// The permission bits of the file or directory at path, in the form of the Unix mode (`0o7777`); a symbolic link is
+    /// followed. On Windows they are read from the access list (docs/spec/hosts.md#windows-state).
+    fn file_mode(&self, path: &Path) -> Result<u32, String>;
     /// Sets the permission bits of the file or directory at path to mode, in the form of the Unix mode (`0o7777`). It
     /// changes an existing file or directory as well.
     fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String>;

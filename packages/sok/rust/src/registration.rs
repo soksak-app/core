@@ -31,7 +31,7 @@ pub(crate) fn find_on_path(
         let Ok(metadata) = std::fs::metadata(&candidate) else {
             continue;
         };
-        if !metadata.is_file() || !platform.executable(&metadata) {
+        if !platform.executable(&candidate, &metadata) {
             continue;
         }
         let resolved = std::fs::canonicalize(&candidate)

@@ -187,7 +187,33 @@ fn set_executable_clears_the_read_only_attribute() {
         "the file stayed read-only"
     );
     assert!(
-        !platform.executable(&metadata),
-        "a file of Windows has an execute bit"
+        platform.executable(&path, &metadata),
+        "a regular file with the extension .exe is no program"
+    );
+}
+
+// contract: platform.windows.file-mode.program-extensions
+#[test]
+fn a_program_is_a_regular_file_with_an_extension_of_pathext() {
+    let folder = Folder::new("programs");
+    let platform = platform::current().expect("select platform");
+    // The program extensions of every Windows system hold .EXE and .CMD and no .TXT, also when PATHEXT is not set.
+    for (name, want) in [
+        ("sok.exe", true),
+        ("run.CMD", true),
+        ("sok", false),
+        ("notes.txt", false),
+    ] {
+        let path = folder.path().join(name);
+        std::fs::write(&path, "").expect("create");
+        let metadata = std::fs::metadata(&path).expect("metadata");
+        assert_eq!(platform.executable(&path, &metadata), want, "{name}");
+    }
+    let directory = folder.path().join("bin.exe");
+    std::fs::create_dir(&directory).expect("directory");
+    let metadata = std::fs::metadata(&directory).expect("metadata");
+    assert!(
+        !platform.executable(&directory, &metadata),
+        "a directory is a program"
     );
 }

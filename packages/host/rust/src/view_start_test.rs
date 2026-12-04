@@ -193,7 +193,7 @@ fn the_start_values_script_carries_the_data_folder_of_the_plugin() {
     assert!(metadata.is_dir());
     let mode = crate::platform::current()
         .unwrap()
-        .file_mode(&metadata)
+        .file_mode(&folder)
         .unwrap();
     assert_eq!(mode & 0o777, 0o700);
     let start: ViewStart = serde_json::from_value(

@@ -506,7 +506,7 @@ func enableUserPath(system platform.Platform, files userPathFiles, record userPa
 	targetCurrent := false
 	if target != "" {
 		if info, err := os.Stat(target); err == nil {
-			if !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
+			if !system.ExecutableFile(target, info) {
 				return false, userPathConflict(files.target)
 			}
 			resolved, err := filepath.EvalSymlinks(target)
@@ -537,7 +537,7 @@ func enableUserPath(system platform.Platform, files userPathFiles, record userPa
 		if err != nil {
 			return false, fileError(canonical, err)
 		}
-		if !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 || filepath.Base(canonical) != "sok" {
+		if !system.ExecutableFile(canonical, info) || filepath.Base(canonical) != "sok" {
 			return false, fmt.Errorf("%s: expected an executable sok", canonical)
 		}
 		if err := RequireWritableVolume(canonical); err != nil {

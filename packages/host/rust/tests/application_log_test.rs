@@ -76,7 +76,7 @@ fn open_log_appends_to_a_smaller_file_and_creates_a_private_file() {
     assert_eq!(
         soksak_host::platform::current()
             .unwrap()
-            .file_mode(&std::fs::metadata(&path).unwrap())
+            .file_mode(&path)
             .unwrap()
             & 0o777,
         0o600

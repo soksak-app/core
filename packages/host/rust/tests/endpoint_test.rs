@@ -265,7 +265,7 @@ fn a_stale_lock_is_taken_over_and_names_the_previous_run() {
 fn mode(path: &Path) -> u32 {
     soksak_host::platform::current()
         .unwrap()
-        .file_mode(&std::fs::metadata(path).unwrap())
+        .file_mode(std::path::Path::new(&path))
         .unwrap()
         & 0o777
 }

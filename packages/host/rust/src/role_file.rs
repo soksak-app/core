@@ -268,8 +268,7 @@ fn write_role_temporary(
         file.write_all(content.as_bytes())
             .map_err(|e| e.to_string())?;
         file.as_file().sync_all().map_err(|e| e.to_string())?;
-        let metadata = file.as_file().metadata().map_err(|e| e.to_string())?;
-        let mode = crate::platform::current()?.file_mode(&metadata)? & 0o777;
+        let mode = crate::platform::current()?.file_mode(&temporary)? & 0o777;
         if mode != 0o600 {
             return Err(format!(
                 "role file {}: mode {mode:o} is not 0600",

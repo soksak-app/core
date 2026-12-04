@@ -305,7 +305,7 @@ mod tests {
         assert_eq!(std::fs::read(&first).unwrap(), png);
         let mode = crate::platform::current()
             .unwrap()
-            .file_mode(&std::fs::metadata(&first).unwrap())
+            .file_mode(std::path::Path::new(&first))
             .unwrap();
         assert_eq!(mode & 0o777, 0o600, "clipboard image mode {mode:o}");
         // The second save creates a new file and does not overwrite the first file.

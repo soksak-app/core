@@ -477,7 +477,7 @@ fn enable(
     let target_is_ready = match &private {
         Link::Missing => false,
         Link::Target(target) if is_sok(target)? => match fs::metadata(target) {
-            Ok(info) if info.is_file() && system.executable(&info) => {
+            Ok(info) if system.executable(target, &info) => {
                 let resolved = fs::canonicalize(target)
                     .map_err(|error| file_error(target.display(), &error))?;
                 if !is_sok(&resolved)? {
@@ -508,9 +508,7 @@ fn enable(
             .map_err(|error| file_error(executable.display(), &error))?;
         let target = registered_sok(&target)?;
         let info = fs::metadata(&target).map_err(|error| file_error(target.display(), &error))?;
-        if !info.is_file()
-            || !system.executable(&info)
-            || target.file_name().is_none_or(|name| name != "sok")
+        if !system.executable(&target, &info) || target.file_name().is_none_or(|name| name != "sok")
         {
             return Err(format!("{}: expected an executable sok", target.display()));
         }

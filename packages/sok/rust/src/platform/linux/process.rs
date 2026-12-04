@@ -33,9 +33,9 @@ impl Platform for Linux {
         Linux::config_dir()
     }
 
-    fn executable(&self, metadata: &std::fs::Metadata) -> bool {
+    fn executable(&self, _path: &std::path::Path, metadata: &std::fs::Metadata) -> bool {
         use std::os::unix::fs::PermissionsExt;
-        metadata.permissions().mode() & 0o111 != 0
+        metadata.is_file() && metadata.permissions().mode() & 0o111 != 0
     }
 
     fn set_executable(&self, path: &std::path::Path, executable: bool) -> Result<(), String> {

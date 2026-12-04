@@ -34,13 +34,17 @@ type MCPInstall struct {
 // when none does. exec.LookPath reads the PATH of the process, and the setup operations read the PATH of the environment that the
 // host gives them, so the folders are searched here.
 func findOnPath(path, name string) (string, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return "", err
+	}
 	for _, dir := range filepath.SplitList(path) {
 		if dir == "" {
 			continue
 		}
 		candidate := filepath.Join(dir, name)
 		info, err := os.Stat(candidate)
-		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
+		if err != nil || !system.ExecutableFile(candidate, info) {
 			continue
 		}
 		resolved, err := filepath.EvalSymlinks(candidate)

@@ -134,13 +134,17 @@ func resolveProgram(program, directory, pluginFolder string, environment []strin
 			pathValue = value
 		}
 	}
+	system, err := platform.Current()
+	if err != nil {
+		return "", fmt.Errorf("program %s: %w", program, err)
+	}
 	for _, folder := range filepath.SplitList(pathValue) {
 		if folder == "" {
 			folder = "."
 		}
 		candidate := filepath.Join(folder, program)
 		info, err := os.Stat(candidate)
-		if err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0 {
+		if err == nil && system.ExecutableFile(candidate, info) {
 			return candidate, nil
 		}
 	}
@@ -155,6 +159,10 @@ func resolvePluginProgram(program, path, folder string) (string, error) {
 	if folder == "" {
 		return "", fmt.Errorf("program %s: the plugin folder is not known", program)
 	}
+	system, err := platform.Current()
+	if err != nil {
+		return "", fmt.Errorf("program %s: %w", program, err)
+	}
 	file := filepath.Join(folder, filepath.FromSlash(path))
 	info, err := os.Stat(file)
 	switch {
@@ -162,7 +170,7 @@ func resolvePluginProgram(program, path, folder string) (string, error) {
 		return "", fmt.Errorf("program not found: %s", program)
 	case err != nil:
 		return "", fmt.Errorf("program %s: %w", program, err)
-	case !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0:
+	case !system.ExecutableFile(file, info):
 		return "", fmt.Errorf("program %s is not a regular executable file", program)
 	}
 	return file, nil

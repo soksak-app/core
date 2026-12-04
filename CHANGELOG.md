@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-90-2-21: On Windows a program is a regular file with an extension of PATHEXT in the Go host and in the Go and Rust sok, the Rust host reads and writes the permission bits of a file from its access list, and its program start keeps the program path as the first argument.
 - F1798-90-2-19: On Windows the Go and Rust hosts install the Dock menu as the jump list of the application, whose task `새 창` starts the program with the deep link `soksak://core/window.new`, and list and run its items in the process.
 - F1798-90-2-38: On Windows the Rust host takes the top-level window of the parent window of a WebView2 controller as the window of its web view, so it accepts the main web view that wry creates in a container child window, and the GPUI adapter registers its main web view under the GPUI window.
 - F1798-90-2-18: On Windows the Go and Rust hosts set the application identifier as the AppUserModelID of the process, register it for toasts, and show each system notification as a toast of the application, which they replace, remove, list from the history of the notification center and deliver on activation.

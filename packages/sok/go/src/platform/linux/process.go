@@ -135,3 +135,8 @@ func (linux) UserConfigFolder(home string, variables map[string]string) (string,
 	// default: the specification ignores an XDG_CONFIG_HOME that is missing, empty or relative.
 	return filepath.Join(home, ".config"), nil
 }
+
+// ExecutableFile reports whether the file is a regular file with an execute bit, as the process execution of the system requires.
+func (linux) ExecutableFile(_ string, info os.FileInfo) bool {
+	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
+}

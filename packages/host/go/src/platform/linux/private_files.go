@@ -78,3 +78,8 @@ func (implementation) SecureServiceDirectory(path string) error {
 func (implementation) PrivateDirectory(path string) error {
 	return privateDirectory(path)
 }
+
+// ExecutableFile reports whether the file is a regular file with an execute bit, as the process execution of the system requires.
+func (implementation) ExecutableFile(_ string, info os.FileInfo) bool {
+	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
+}

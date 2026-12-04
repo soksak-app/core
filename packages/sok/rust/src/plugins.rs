@@ -586,7 +586,7 @@ fn check_program_files(
                     ));
                 }
                 Err(error) => return Err(crate::files::file_error(file.display(), &error)),
-                Ok(metadata) if !metadata.is_file() || !platform.executable(&metadata) => {
+                Ok(metadata) if !platform.executable(&file, &metadata) => {
                     return Err(format!(
                         "plugin {id}: programs.{name} program {program} is not a regular executable file"
                     ));

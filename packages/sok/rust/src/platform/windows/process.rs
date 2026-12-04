@@ -354,11 +354,17 @@ impl Platform for Windows {
         Windows::config_dir()
     }
 
-    /// Windows keeps no execute bit: a file runs by its format and the extension of its name, and the file modes of the Go library
-    /// have no execute bit on Windows either. No file therefore has the bit, and a check that requires it refuses the file in both
-    /// languages.
-    fn executable(&self, _metadata: &std::fs::Metadata) -> bool {
-        false
+    /// Windows keeps no execute bit: the command processor and the search of a program run a file by its extension, so a program
+    /// is a regular file whose extension is one of PATHEXT, or of `.COM;.EXE;.BAT;.CMD` when PATHEXT is not set.
+    fn executable(&self, path: &Path, metadata: &std::fs::Metadata) -> bool {
+        metadata.is_file()
+            && program_extension(
+                path,
+                std::env::var("PATHEXT")
+                    .ok()
+                    .filter(|value| !value.is_empty())
+                    .as_deref(),
+            )
     }
 
     /// Windows keeps no execute bit, and the only bit of the modes 0755 and 0644 that a file of Windows keeps is the write bit of
@@ -713,4 +719,18 @@ impl Platform for Windows {
     fn exec(&self, program: &Path, arguments: &[String]) -> String {
         unsupported::exec(program, arguments)
     }
+}
+
+/// Whether the extension of path is one of extensions, a PATHEXT list, or of the default list `.COM;.EXE;.BAT;.CMD`, without
+/// regard to letter case.
+pub(crate) fn program_extension(path: &Path, extensions: Option<&str>) -> bool {
+    let Some(extension) = path.extension().and_then(|extension| extension.to_str()) else {
+        return false;
+    };
+    extensions
+        // default: Windows runs these extensions when PATHEXT is not set.
+        .unwrap_or(".COM;.EXE;.BAT;.CMD")
+        .split(';')
+        .filter_map(|listed| listed.strip_prefix('.'))
+        .any(|listed| listed.eq_ignore_ascii_case(extension))
 }

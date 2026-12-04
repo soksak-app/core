@@ -234,7 +234,7 @@ fn account_homes_are_listed_created_and_removed() {
     std::fs::write(accounts.join("note"), "").unwrap();
     let mode = crate::platform::current()
         .unwrap()
-        .file_mode(&std::fs::metadata(accounts.join("account-1")).unwrap())
+        .file_mode(&accounts.join("account-1"))
         .unwrap();
     assert_eq!(mode & 0o777, 0o700);
     std::fs::write(accounts.join("account-1/settings.json"), "{}").unwrap();

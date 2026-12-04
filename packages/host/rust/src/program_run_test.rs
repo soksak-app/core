@@ -189,7 +189,7 @@ fn an_error_of_the_platform_while_a_candidate_is_tested_fails_the_lookup() {
     std::fs::write(tools.join("soksak-run-tool"), "").unwrap();
     let environment = vec![(OsString::from("PATH"), tools.into_os_string())];
     let refused =
-        |_: &std::fs::Metadata| Err("file mode is not implemented on this system".to_string());
+        |_: &std::path::Path| Err("file mode is not implemented on this system".to_string());
     assert_eq!(
         super::resolve_with("soksak-run-tool", project.path(), &environment, &refused),
         Err("program soksak-run-tool: file mode is not implemented on this system".to_string())
