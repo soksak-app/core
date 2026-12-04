@@ -1,12 +1,15 @@
 //! The Windows implementation of the platform interface of the GPUI framework adapter: GPUI on its Windows backend, whose
-//! message loop of the main thread also runs the WebView2 controllers of the wry web views. The operations that this
-//! implementation does not implement return `<operation> is not implemented on windows` from unsupported.rs.
+//! message loop of the main thread also runs the WebView2 controllers of the wry web views, and the window operations on the
+//! HWND of a GPUI window, which is the window of this implementation. The operations that this implementation does not
+//! implement return `<operation> is not implemented on windows` from unsupported.rs.
 
 use std::ffi::c_void;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use ::windows::Win32::Foundation::HWND;
 use gpui_kit as gpui;
+use raw_window_handle::{HasWindowHandle, RawWindowHandle, Win32WindowHandle};
 use soksak_host::framework::{AppHandle, Color, LogicalPosition, LogicalSize, PlatformWebview};
 use soksak_host::menu::Menu;
 use wry::WebView;
@@ -15,6 +18,8 @@ use super::{Platform, WindowListener};
 
 #[path = "unsupported.rs"]
 mod unsupported;
+#[path = "window.rs"]
+pub mod window;
 
 /// The Windows implementation of the platform interface.
 pub(crate) struct Windows;
@@ -34,6 +39,38 @@ pub fn application() -> Result<gpui::Application, String> {
     Ok(gpui::Application::with_platform(Rc::new(platform)))
 }
 
+/// The parent window of a wry web view: the HWND of a GPUI window, given to wry as a Win32 window handle.
+pub struct ParentWindow(HWND);
+
+impl HasWindowHandle for ParentWindow {
+    fn window_handle(
+        &self,
+    ) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
+        let handle = std::num::NonZeroIsize::new(self.0.0 as isize)
+            .ok_or(raw_window_handle::HandleError::Unavailable)?;
+        let raw = RawWindowHandle::Win32(Win32WindowHandle::new(handle));
+        // SAFETY: the handle names the window of a GPUI window, which lives while the record of the window holds it.
+        Ok(unsafe { raw_window_handle::WindowHandle::borrow_raw(raw) })
+    }
+}
+
+impl ParentWindow {
+    /// The HWND of the parent window, as a window of this implementation.
+    pub fn window(&self) -> *mut c_void {
+        self.0.0
+    }
+}
+
+/// The parent window of the web views of a GPUI window: its HWND.
+pub fn parent_window(window: &gpui::Window) -> Result<ParentWindow, String> {
+    let handle = HasWindowHandle::window_handle(window)
+        .map_err(|error| format!("the GPUI window has no window handle: {error}"))?;
+    let RawWindowHandle::Win32(handle) = handle.as_raw() else {
+        return Err("the GPUI window is not a Win32 window".to_string());
+    };
+    Ok(ParentWindow(HWND(handle.hwnd.get() as *mut c_void)))
+}
+
 impl Platform for Windows {
     fn application(&self) -> Result<gpui::Application, String> {
         application()
@@ -48,72 +85,72 @@ impl Platform for Windows {
     /// The message loop of GPUI dispatches the messages of WebView2, so host work outside it leaves nothing to wake.
     fn wake_main_context(&self) {}
 
-    fn native_window(&self, _window: &gpui::Window) -> Result<*mut c_void, String> {
-        unsupported::native_window()
+    fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
+        parent_window(window).map(|parent| parent.window())
     }
 
     fn title(&self, window: *mut c_void) -> Result<String, String> {
-        unsupported::title(window)
+        window::title(window)
     }
 
     fn set_title(&self, window: *mut c_void, title: &str) -> Result<(), String> {
-        unsupported::set_title(window, title)
+        window::set_title(window, title)
     }
 
     fn focus_window(&self, window: *mut c_void) -> Result<(), String> {
-        unsupported::focus_window(window)
+        window::focus_window(window)
     }
 
     fn is_focused(&self, window: *mut c_void) -> Result<bool, String> {
-        unsupported::is_focused(window)
+        window::is_focused(window)
     }
 
     fn close_window(&self, window: *mut c_void) -> Result<(), String> {
-        unsupported::close_window(window)
+        window::close_window(window)
     }
 
     fn scale_factor(&self, window: *mut c_void) -> Result<f64, String> {
-        unsupported::scale_factor(window)
+        window::scale_factor(window)
     }
 
     fn size(&self, window: *mut c_void) -> Result<LogicalSize, String> {
-        unsupported::size(window)
+        window::size(window)
     }
 
     fn position(&self, window: *mut c_void) -> Result<LogicalPosition, String> {
-        unsupported::position(window)
+        window::position(window)
     }
 
     fn set_size(&self, window: *mut c_void, size: LogicalSize) -> Result<(), String> {
-        unsupported::set_size(window, size)
+        window::set_size(window, size)
     }
 
     fn set_position(&self, window: *mut c_void, position: LogicalPosition) -> Result<(), String> {
-        unsupported::set_position(window, position)
+        window::set_position(window, position)
     }
 
     fn maximize(&self, window: *mut c_void) -> Result<(), String> {
-        unsupported::maximize(window)
+        window::maximize(window)
     }
 
     fn unmaximize(&self, window: *mut c_void) -> Result<(), String> {
-        unsupported::unmaximize(window)
+        window::unmaximize(window)
     }
 
     fn is_maximized(&self, window: *mut c_void) -> Result<bool, String> {
-        unsupported::is_maximized(window)
+        window::is_maximized(window)
     }
 
     fn is_fullscreen(&self, window: *mut c_void) -> Result<bool, String> {
-        unsupported::is_fullscreen(window)
+        window::is_fullscreen(window)
     }
 
     fn is_minimized(&self, window: *mut c_void) -> Result<bool, String> {
-        unsupported::is_minimized(window)
+        window::is_minimized(window)
     }
 
     fn observe_window(&self, window: *mut c_void, listener: WindowListener) -> Result<(), String> {
-        unsupported::observe_window(window, listener)
+        window::observe(window, listener)
     }
 
     fn main_webview(
