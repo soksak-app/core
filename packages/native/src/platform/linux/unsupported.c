@@ -39,8 +39,6 @@ void documentCapture(void *document, const char *options, const char *path, uint
 void documentSetViewEnded(void *document, uintptr_t context) { unsupported("documentSetViewEnded"); }
 void documentSetViewMessage(void *document, uintptr_t context) { unsupported("documentSetViewMessage"); }
 void documentSetViewResponsiveness(void *document, uintptr_t context) { unsupported("documentSetViewResponsiveness"); }
-char *main_sp_document_interaction_state(void *document) { unsupported("main_sp_document_interaction_state"); }
-const char *main_sp_document_restore(void *document, const char *state) { unsupported("main_sp_document_restore"); }
 
 // host_api_document_draw_covered.h
 bool main_sp_document_draw_covered(uintptr_t window, bool draw) { unsupported("main_sp_document_draw_covered"); }

@@ -89,6 +89,15 @@ void sp_document_background(void *document, bool enabled);
 // of the dark theme of the GtkSettings of the screen of the document, from which WebKitGTK derives prefers-color-scheme.
 void sp_document_appearance(void *document, bool dark);
 
+// Returns the serialized session state of the region (webkit_web_view_session_state_serialize) as base64 in a string that the
+// caller releases with free, an empty string when the region has loaded nothing, or NULL for a closed region.
+char *sp_document_interaction_state(void *document);
+
+// Restores the session state, base64 of a serialized session state, into a region that has loaded nothing yet, which then loads
+// the current entry of that history. Returns NULL, or a static error text: the region is closed or has already loaded a document,
+// the state is not base64, or the web view restores no history entry from it.
+const char *sp_document_restore(void *document, const char *state);
+
 // Removes and releases the web view. changed is not called afterward.
 void sp_document_close(void *document);
 

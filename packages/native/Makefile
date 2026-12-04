@@ -773,7 +773,8 @@ NATIVE_LINUX_TESTS = main_thread_test \
   host_api_shapes_test \
   document_region_test \
   document_page_test \
-  document_binary_test
+  document_binary_test \
+  document_session_test
 
 $(LINUX_BUILD)/host_api_symbols_test: tests/platform/linux/host_api_symbols_test.c $(LINUX_LIBRARY) $(LINUX_HOST_API_NAMES)
 	@$(CC) $(LINUX_CFLAGS) -DLINUX_LIBRARY='"$(LINUX_LIBRARY)"' -DHOST_API_NAMES='"$(LINUX_HOST_API_NAMES)"' $< -ldl -o $@

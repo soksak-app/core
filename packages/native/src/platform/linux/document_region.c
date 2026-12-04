@@ -513,6 +513,57 @@ void sp_document_appearance(void *document, bool dark) {
     g_object_set(gtk_widget_get_settings(GTK_WIDGET(region->view)), "gtk-application-prefer-dark-theme", dark, NULL);
 }
 
+char *sp_document_interaction_state(void *document) {
+    sp_document_region *region = sp_document_region_of(document, "the interaction state");
+    if (!region) return NULL;
+    // A region that has loaded nothing has no history entry, and a restore of its serialized state restores no entry, so the
+    // region returns no state.
+    if (!webkit_back_forward_list_get_current_item(webkit_web_view_get_back_forward_list(region->view))) return strdup("");
+    WebKitWebViewSessionState *state = webkit_web_view_get_session_state(region->view);
+    GBytes *bytes = webkit_web_view_session_state_serialize(state);
+    webkit_web_view_session_state_unref(state);
+    gsize length = 0;
+    const guchar *data = g_bytes_get_data(bytes, &length);
+    char *encoded = length ? g_base64_encode(data, length) : NULL;
+    g_bytes_unref(bytes);
+    char *text = strdup(encoded ? encoded : "");
+    g_free(encoded);
+    return text;
+}
+
+// Whether text is base64 of the standard alphabet with its padding. g_base64_decode skips characters outside the alphabet and
+// decodes a text of any length, so it tells no text that is not base64.
+static bool isBase64(const char *text) {
+    size_t length = strlen(text);
+    if (!length || length % 4) return false;
+    size_t padding = text[length - 1] == '=' ? (text[length - 2] == '=' ? 2 : 1) : 0;
+    for (size_t index = 0; index < length - padding; index++)
+        if (!g_ascii_isalnum(text[index]) && text[index] != '+' && text[index] != '/') return false;
+    return true;
+}
+
+const char *sp_document_restore(void *document, const char *state) {
+    sp_document_region *region = sp_document_region_of(document, "the restore");
+    if (!region) return "the document region is closed";
+    WebKitBackForwardList *list = webkit_web_view_get_back_forward_list(region->view);
+    if (webkit_back_forward_list_get_current_item(list)) return "the document region has already loaded a document";
+    if (!state || !isBase64(state)) return "the interactionState is not base64";
+    gsize length = 0;
+    guchar *data = g_base64_decode(state, &length);
+    GBytes *bytes = g_bytes_new_take(data, length);
+    WebKitWebViewSessionState *session = webkit_web_view_session_state_new(bytes);
+    g_bytes_unref(bytes);
+    if (!session) return "the web view refused the interactionState";
+    webkit_web_view_restore_session_state(region->view, session);
+    webkit_web_view_session_state_unref(session);
+    WebKitBackForwardListItem *current = webkit_back_forward_list_get_current_item(list);
+    if (!current) return "the web view refused the interactionState";
+    // The restore loads no page, so the region loads the current entry of the restored history.
+    webkit_web_view_go_to_back_forward_list_item(region->view, current);
+    request(region);
+    return NULL;
+}
+
 void sp_document_close(void *document) {
     sp_document_region *region = sp_document_region_of(document, "the close");
     if (!region) return;

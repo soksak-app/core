@@ -269,6 +269,35 @@ bool main_sp_document_stream_on(void *document, const char *stream, bool on) {
 
 typedef struct {
     void *document;
+    const char *state;
+    char *text;
+    const char *failure;
+} sessionCall;
+
+static void interactionStateOnMain(void *context) {
+    sessionCall *call = context;
+    call->text = sp_document_interaction_state(call->document);
+}
+
+char *main_sp_document_interaction_state(void *document) {
+    sessionCall call = {.document = document};
+    hostRunOnMain(interactionStateOnMain, &call);
+    return call.text;
+}
+
+static void restoreOnMain(void *context) {
+    sessionCall *call = context;
+    call->failure = sp_document_restore(call->document, call->state);
+}
+
+const char *main_sp_document_restore(void *document, const char *state) {
+    sessionCall call = {.document = document, .state = state};
+    hostRunOnMain(restoreOnMain, &call);
+    return call.failure;
+}
+
+typedef struct {
+    void *document;
     const void *input;
     const char *text, *type;
     void **bytes;
