@@ -371,11 +371,16 @@ int main(int argc, char **argv) {
     check(settled.failure == NULL && sp_observe_count("surface_layout.settled_frame") == settledFrames + 1,
           "the settled wait of a window in a foreign top-level window ends at the paint of the next frame");
     g_free(settled.failure);
+    // Xvfb reports no refresh rate of its monitor, so the refresh wait ends at the frame with the failure that names the monitor
+    // that holds the top-level window.
+    unsigned long long refreshFrames = sp_observe_count("surface_layout.refresh_frame");
     layoutAnswer refreshed = {0};
     sp_surface_layout_after_refresh(main.window, layoutTimed, &refreshed);
     eventWait("the refresh wait of a window in a foreign top-level window", layoutAnswered, &refreshed);
-    check(refreshed.failure == NULL && refreshed.time > 0, "the refresh wait of a window in a foreign top-level window ends at a frame");
-    if (refreshed.failure) fprintf(stderr, "refresh failure: %s\n", refreshed.failure);
+    check(refreshed.failure != NULL && strstr(refreshed.failure, "no refresh rate of monitor 0") != NULL &&
+              sp_observe_count("surface_layout.refresh_frame") == refreshFrames + 1,
+          "the refresh wait of a window in a foreign top-level window ends at a frame and reads the monitor of the window");
+    if (refreshed.failure) printf("refresh failure: %s\n", refreshed.failure);
     g_free(refreshed.failure);
     surfaceLayoutTraceStart();
     layoutAnswer begun = {0};

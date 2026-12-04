@@ -1214,15 +1214,38 @@ static void refreshFrame(GdkFrameClock *clock, gpointer data) {
     refreshWait *wait = data;
     g_signal_handler_disconnect(clock, wait->handler);
     gint64 frameTime = gdk_frame_clock_get_frame_time(clock);
-    gint64 interval = 0, presentation = 0;
-    gdk_frame_clock_get_refresh_info(clock, frameTime, &interval, &presentation);
+    // The frame clock holds the refresh interval of the window only when a compositing manager reports it through
+    // _NET_WM_FRAME_TIMINGS, which a window without the frame synchronization of GDK never receives, and a default interval of
+    // GDK otherwise, so the wait reads the rate of the monitor that holds the window at this frame. GDK keeps that rate from the
+    // mode of the CRTC of the monitor, which it reads again at each RRScreenChangeNotify, in millihertz, and gives 0 when the
+    // mode has no dot clock, as the mode of Xvfb has none.
+    GdkWindow *surface = gtk_widget_get_window(wait->window);
+    char *failure = NULL;
+    double time = 0;
+    if (surface == NULL) {
+        failure = g_strdup("the window is on no screen");
+    } else {
+        GdkDisplay *display = gdk_window_get_display(surface);
+        GdkMonitor *monitor = gdk_display_get_monitor_at_window(display, surface);
+        int millihertz = gdk_monitor_get_refresh_rate(monitor);
+        if (millihertz > 0) {
+            // The frame time is on the clock of g_get_monotonic_time, CLOCK_MONOTONIC in microseconds.
+            time = (double)frameTime / 1000.0 + 1000000.0 / millihertz;
+        } else {
+            int index = 0;
+            while (index < gdk_display_get_n_monitors(display) && gdk_display_get_monitor(display, index) != monitor) index++;
+            const char *model = gdk_monitor_get_model(monitor);
+            failure = g_strdup_printf("the X server reports no refresh rate of monitor %d (%s)", index,
+                model != NULL ? model : "no model");
+        }
+    }
     g_object_unref(wait->clock);
     g_object_unref(wait->window);
     sp_surface_layout_timed done = wait->done;
     void *context = wait->context;
     g_free(wait);
-    // The frame time is on the clock of g_get_monotonic_time, CLOCK_MONOTONIC in microseconds.
-    done((double)(frameTime + interval) / 1000.0, NULL, context);
+    done(time, failure, context);
+    g_free(failure);
 }
 
 void sp_surface_layout_after_refresh(GtkWindow *window, sp_surface_layout_timed done, void *context) {
