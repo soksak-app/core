@@ -4,6 +4,11 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-1-5: The gpuikit workbench records its element tree and holds the first component parts.
+- F1798-1-12: The Linux library observes the raw presses of the workbench.
+- F1798-1-13: The Linux refresh wait reads the rate of the monitor.
+- F1798-1-14: The gpuikit adapter keeps the transaction frame states.
+- F1798-1-15: The Rust host library keeps the reported workbench dialog.
 - F1798-247: The `sok` replacement file is private and names its target.
 - F1798-248: The unreadable file test of `sok` holds for root.
 - F1798-250: The gpuikit and Go layouts refuse stored groups with their text.
