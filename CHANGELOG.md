@@ -472,6 +472,7 @@
 - F1798-148: On Linux the make targets that run host tests alone or repeatedly run them under the Linux display.
 - F1798-147: The native check of the main web view judges that the registration ends at the dispose and that the web view is finalized afterwards.
 - F1798-146: The sidecar environment tests of both hosts pass on a system whose start files put folders in front of the PATH.
+- F1798-90-2-8: On Windows the Go and Rust hosts record the activity of the application and of its windows (activation, key window, minimize, display and keyboard layout changes) with the events and the registration records of the native activity observers of the other systems.
 - F1798-90-2-9: The sok libraries of both languages run on Windows: the release key, the monotonic clock, the file locks, the private event-log and lock files, the process checks and waits, the interrupts, the configuration folder, the file identity and the read-only flag of a volume.
 - F1798-90-2-12: On Windows the Go and Rust hosts lock a file with `LockFileEx` on one byte after the end of any content, so a second start reads the content of a held `process.lock` and names its owner; the Rust process lock takes the lock through the new platform operation `try_lock_file`.
 - F1798-90-2-6: On Windows the Go and Rust hosts create their private files and directories with a protected access list that allows the current user alone, keep the access of an existing one, and refuse a checked private directory of another owner or with an entry for another user.

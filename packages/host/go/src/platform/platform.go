@@ -929,7 +929,8 @@ type Platform interface {
 	SetEventBoot(boot string) error
 
 	// ObserveActivity installs the observers that record the activity of the application and of its windows as events of
-	// the native ring (docs/spec/logging.md#entrances). A second call installs nothing more.
+	// the native ring, or on a system without a native library through RecordNative (docs/spec/logging.md#entrances). A second
+	// call installs nothing more.
 	ObserveActivity() error
 
 	// FlushNativeObservers stores the summary of every counted source of the native observers that has deliveries after its last
@@ -1092,6 +1093,14 @@ func Substitute(p Platform) (restore func()) {
 		defer mu.Unlock()
 		current = previous
 	}
+}
+
+// RecordNative stores an event of the layer `native` with its level, its name and its fields. A system without a native
+// library (Windows) records its observations through it in the host event log, with the names, classes and fields that the
+// native library of the other systems stores (docs/spec/logging.md#writers). The host sets it in its initialization; until then
+// a record is reported on the standard error.
+var RecordNative = func(level, event string, fields map[string]any) {
+	fmt.Fprintf(os.Stderr, "native event %s: the host has not set the recorder of the native events\n", event)
 }
 
 // Dispatcher passes the document commits and the messages that a web view announced on the UI thread to a handler outside the UI thread. A receiver can wait for the main

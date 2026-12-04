@@ -11,7 +11,9 @@ use windows::Win32::System::Console::{
     SetConsoleCtrlHandler,
 };
 use windows::Win32::System::Shutdown::{ShutdownBlockReasonCreate, ShutdownBlockReasonDestroy};
-use windows::Win32::UI::WindowsAndMessaging::{DefWindowProcW, WM_ENDSESSION, WM_QUERYENDSESSION};
+use windows::Win32::UI::WindowsAndMessaging::{
+    DefWindowProcW, WINDOW_EX_STYLE, WM_ENDSESSION, WM_QUERYENDSESSION,
+};
 use windows::core::{BOOL, PCWSTR, w};
 
 use super::ui_thread::class_window;
@@ -209,6 +211,7 @@ pub fn on_quit_request(quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
         Some(quit_window_proc),
         "quit request window",
         None,
+        WINDOW_EX_STYLE(0),
     )
     .map_err(|error| format!("failed to register the quit request handler: {error}"))?;
     let state = QuitRequestState::new(

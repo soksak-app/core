@@ -231,6 +231,20 @@ pub(crate) fn buffered_fields(name: &str) -> Vec<serde_json::Value> {
         .collect()
 }
 
+/// The name and the fields of each record that the start buffer holds, in the order of the buffer.
+#[cfg(test)]
+pub(crate) fn buffered_events() -> Vec<(String, serde_json::Value)> {
+    records()
+        .buffer
+        .iter()
+        .map(|record| {
+            let fields =
+                serde_json::from_str(record.fields.text.get()).expect("a buffered record is JSON");
+            (record.event.clone(), fields)
+        })
+        .collect()
+}
+
 /// The fields of each record of event name of surface that the start buffer holds, in the order of the buffer. The buffer holds
 /// the records of every test of the binary, which run in parallel, so a test reads only the records of a surface of its own.
 #[cfg(test)]
@@ -314,6 +328,30 @@ pub fn emit_host(level: Level, event: &str, fields: serde_json::Value) {
     match Fields::of(&fields) {
         // events: forwarded
         Ok(text) => store_event(level, "host", event, event, Vec::new(), text),
+        Err(error) => {
+            eprintln!("event writer: the fields of {event} cannot be serialized: {error}")
+        }
+    }
+}
+
+/// Stores an event of the layer `native` that the platform code of a system without a native library (Windows) records in the
+/// host event log, with the names, classes and fields that the native library of the other systems stores
+/// (docs/spec/logging.md#writers). It passes the gate of the class that the catalog declares for the name, as the native ring passes
+/// it. A name outside `native.` and fields that cannot be serialized are reported on the standard error and nothing is stored.
+pub fn emit_native(level: Level, event: &str, fields: serde_json::Value) {
+    if !event.starts_with("native.") {
+        eprintln!("event writer: the native event {event:?} does not start with native.");
+        return;
+    }
+    if let Some(class) = soksak_sok::event_classes::class_of(event)
+        && !soksak_sok::event_log::passes_every_gate(event)
+        && !crate::log_policy::gate_event(class, level)
+    {
+        return;
+    }
+    match Fields::of(&fields) {
+        // events: forwarded
+        Ok(text) => store_event(level, "native", event, event, Vec::new(), text),
         Err(error) => {
             eprintln!("event writer: the fields of {event} cannot be serialized: {error}")
         }

@@ -226,8 +226,12 @@ windows = { version = "0.62", features = [
   "Win32_UI_Input",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Shell",
+  "Win32_UI_TextServices",
   "Win32_UI_WindowsAndMessaging",
 ] }
+# The COM objects that the host implements, such as the TSF sink of the activity observers, use its implement macro, whose code names
+# this crate.
+windows-core = "0.62"
 
 [dev-dependencies]
 # The tests of the host and the application tests share the fixtures of this crate (packages/host/rust/tests/support).

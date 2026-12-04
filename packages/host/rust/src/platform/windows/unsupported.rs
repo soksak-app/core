@@ -566,10 +566,6 @@ pub fn change_input_source() -> Result<(), String> {
     missing("keyboard input sources")
 }
 
-pub fn observe_activity() -> Result<(), String> {
-    missing("activity observers")
-}
-
 pub fn install_dock_menu(_new_window: Box<dyn Fn()>) -> Result<(), String> {
     missing("Dock menu")
 }

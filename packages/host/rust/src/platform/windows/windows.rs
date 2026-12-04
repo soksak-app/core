@@ -29,6 +29,8 @@ pub enum WindowFactsRead {}
 const RECEIVE_WAIT: Duration = Duration::from_secs(2);
 const ACTIVATE_WAIT: Duration = Duration::from_secs(5);
 
+#[path = "activity_observers.rs"]
+mod activity_observers;
 #[path = "application_appearance.rs"]
 mod application_appearance;
 #[cfg(feature = "diagnostics")]
@@ -58,6 +60,8 @@ mod input;
 mod memory_pressure;
 #[path = "mouse_watch_windows.rs"]
 mod mouse_watch_windows;
+#[path = "observe.rs"]
+mod observe;
 #[path = "private_files.rs"]
 mod private_files;
 #[path = "show_windows.rs"]
@@ -917,7 +921,7 @@ impl Platform for Windows {
         events::flush_observers()
     }
     fn observe_activity(&self) -> Result<(), String> {
-        unsupported::observe_activity()
+        activity_observers::observe_activity()
     }
     fn replace_standard_error(&self, file: &std::fs::File) -> Result<(), String> {
         standard_error::replace(file)

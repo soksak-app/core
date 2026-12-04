@@ -100,17 +100,18 @@ pub(super) fn message_window(
     proc: WNDPROC,
     place: &str,
 ) -> Result<HWND, String> {
-    class_window(class_name, proc, place, Some(HWND_MESSAGE))
+    class_window(class_name, proc, place, Some(HWND_MESSAGE), WINDOW_EX_STYLE(0))
 }
 
-/// Registers a window class of that name and creates a window of it on this thread with parent: HWND_MESSAGE for a
-/// message-only window, or None for a hidden top-level window, which also receives the broadcasts of the system. place names
-/// the window in an error.
+/// Registers a window class of that name and creates a window of it on this thread with the extended style ex_style and parent:
+/// HWND_MESSAGE for a message-only window, or None for a hidden top-level window, which also receives the broadcasts of the
+/// system. place names the window in an error.
 pub(super) fn class_window(
     class_name: PCWSTR,
     proc: WNDPROC,
     place: &str,
     parent: Option<HWND>,
+    ex_style: WINDOW_EX_STYLE,
 ) -> Result<HWND, String> {
     let instance: HMODULE = unsafe { GetModuleHandleW(PCWSTR::null()) }
         .map_err(|e| error(&format!("{place} module"), e))?;
@@ -129,7 +130,7 @@ pub(super) fn class_window(
     }
     unsafe {
         CreateWindowExW(
-            WINDOW_EX_STYLE(0),
+            ex_style,
             class_name,
             PCWSTR::null(),
             WINDOW_STYLE(0),
