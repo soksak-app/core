@@ -417,9 +417,10 @@ static GtkWidget *frameworkKeyWidget(GtkWidget *widget) {
 }
 
 static void focusWorkbenchNow(GtkWindow *window) {
-    // The workbench of a composition window is GPUI, which receives the keys through the focus proxy of the window.
+    // The workbench of a composition window is GPUI: a composition window without a focus widget names the focus proxy of GPUI as
+    // the target of the keyboard (composition_window.h).
     if (sp_composition_window_is(window)) {
-        sp_composition_window_focus_workbench(window);
+        gtk_window_set_focus(window, NULL);
         return;
     }
     GtkWidget *target = GTK_WIDGET(sp_window_main_webview(window));

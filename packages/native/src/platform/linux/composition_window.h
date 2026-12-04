@@ -15,15 +15,15 @@
 // presses of the workbench of the window (sp_workbench_presses_watch of workbench_presses_linux.h).
 //
 // The keyboard: GPUI owns the focus proxy of its window, an InputOnly child window of the GPUI window of size 1 x 1 at (-1, -1) on
-// which GPUI selects the keys, and moves the X input focus from the GPUI window to the proxy when the window manager gives it to the
-// GPUI window. The library moves the X input focus only between the proxy and the composition window: to the composition window
-// when a widget of it takes the focus or when the proxy receives the focus while the composition window has a focus widget, and to
-// the proxy when the workbench takes the keyboard or when the composition window receives the focus without a focus widget. A move
-// at a FocusIn takes the time of that event, and a move of the focus widget or of the workbench runs only while the focus lies on
-// the proxy or the composition window and takes the time of the last FocusIn of either, so the X server ignores a move that a later
-// focus change of another client made stale (SetInputFocus of dix/events.c). The X server delivers a key to the focus window alone
-// when the window under the pointer lies outside it, so the keys of the workbench go to GPUI and the keys of a view to GTK wherever
-// the pointer lies.
+// which GPUI selects the keys, and GPUI alone moves the X input focus inside its window: to the target of the keyboard, which the
+// library names in the property _GPUI_FOCUS_TARGET of type WINDOW of the GPUI window, at the WM_TAKE_FOCUS of an activation with
+// the time of that message, and again with that time whenever the library changes the target while the focus lies in the GPUI
+// window. The target is the composition window while it has a focus widget and the focus proxy otherwise; the library deletes the
+// property, which names the proxy, when it destroys the composition window. GPUI knows the time of each activation of its window,
+// so the X server ignores a move that a later focus change of another client made stale (SetInputFocus of dix/events.c), and the
+// library, which reads no event of an activation, names no time. The X server delivers a key to the focus window alone when the
+// window under the pointer lies outside it, so the keys of the workbench go to GPUI and the keys of a view to GTK wherever the
+// pointer lies.
 //
 // The framework destroys the composition window before it destroys its GPUI window, whose destroy would destroy the X window of the
 // composition window under GDK.
@@ -35,7 +35,3 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
 
 // Whether window is a composition window that sp_composition_window_create made.
 bool sp_composition_window_is(GtkWindow *window);
-
-// Gives the keyboard of the composition window window to the workbench: removes the focus widget of the window and moves the X
-// input focus from the composition window to the focus proxy. focusWorkbenchNow of window_keyboard.c calls it.
-void sp_composition_window_focus_workbench(GtkWindow *window);
