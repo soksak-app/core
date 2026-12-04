@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-184: The core pins kit 0.0.22, whose event check reads the C sources.
 - F1798-112: A send into an ended web view answers its end.
 - F1798-113: A scroll into a hidden Linux window is not received.
 - F1798-114: The Linux input records take the macOS form.
