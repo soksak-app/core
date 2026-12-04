@@ -51,10 +51,16 @@ fn look() -> Look {
     }
 }
 
+/// Draw gives the controls of a page.
+type Draw = dyn Fn(&Rc<Binder>) -> Vec<AnyElement>;
+
+/// DrawFields gives the field controls of a page over its input states.
+type DrawFields = dyn Fn(&Rc<Binder>, &[Entity<InputState>]) -> Vec<AnyElement>;
+
 /// Page draws the controls that its draw function gives, in a column under the root of the window.
 struct Page {
     binder: Rc<Binder>,
-    draw: Box<dyn Fn(&Rc<Binder>) -> Vec<AnyElement>>,
+    draw: Box<Draw>,
 }
 
 impl Render for Page {
@@ -423,7 +429,7 @@ fn a_menu_item_reports_the_role_menuitem_and_runs_its_press(app: &mut TestAppCon
 struct FieldPage {
     binder: Rc<Binder>,
     inputs: Vec<Entity<InputState>>,
-    draw: Box<dyn Fn(&Rc<Binder>, &[Entity<InputState>]) -> Vec<AnyElement>>,
+    draw: Box<DrawFields>,
 }
 
 impl Render for FieldPage {
@@ -482,10 +488,10 @@ fn enter(cx: &mut VisualTestContext, element: &Element, text: &str) {
 }
 
 /// texts returns a change handler that records each text and the record.
-fn texts() -> (
-    Rc<RefCell<Vec<String>>>,
-    Rc<dyn Fn(SharedString, &mut Window, &mut App)>,
-) {
+/// TextChange is the handler that a control runs with a text.
+type TextChange = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
+
+fn texts() -> (Rc<RefCell<Vec<String>>>, TextChange) {
     let seen = Rc::new(RefCell::new(Vec::new()));
     let change = {
         let seen = seen.clone();

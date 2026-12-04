@@ -1863,7 +1863,7 @@ impl RenderOnce for Select {
             (state.open, state.at, state.trigger, state.focus.clone())
         };
         let count = self.options.len();
-        let set_open: Rc<dyn Fn(bool, &mut Window, &mut App)> = Rc::new({
+        let set_open: Change<bool> = Rc::new({
             let state = state.clone();
             move |open, _, cx| {
                 state.update(cx, |state, cx| {
@@ -1873,7 +1873,7 @@ impl RenderOnce for Select {
                 })
             }
         });
-        let choose: Rc<dyn Fn(usize, &mut Window, &mut App)> = Rc::new({
+        let choose: Change<usize> = Rc::new({
             let (state, focus, choose) = (state.clone(), focus.clone(), self.choose.clone());
             let values: Vec<SharedString> = self
                 .options
