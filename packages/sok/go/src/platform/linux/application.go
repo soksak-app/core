@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"unicode"
@@ -160,19 +161,28 @@ func applicationExecutable(folder string) (string, error) {
 	return found[0], nil
 }
 
+// activationVariables are the variables of the startup notification that ask the window manager or the compositor to
+// activate the window of a started application: DESKTOP_STARTUP_ID on X11 and XDG_ACTIVATION_TOKEN on Wayland. GTK reads
+// them at its start and removes them from its own environment.
+var activationVariables = []string{"DESKTOP_STARTUP_ID", "XDG_ACTIVATION_TOKEN"}
+
 // OpenApplication starts the executable of the application folder with the arguments in a new session, with the standard input
-// and output on /dev/null and the standard error of sok. Linux has no request that starts an application without activating it,
-// so a start without activation is an error. The application outlives sok, which ends after the update; the init process
-// reaps it then.
+// and output on /dev/null and the standard error of sok. A start without activation removes the activation variables from the
+// environment of the application, so it asks for no activation and the window manager or the compositor keeps the active
+// window; a start with activation passes the environment of sok unchanged. The application outlives sok, which ends after
+// the update; the init process reaps it then.
 func (linux) OpenApplication(bundle string, arguments []string, activate bool) error {
-	if !activate {
-		return errors.New("starting an application without activating it is not implemented on linux")
-	}
 	executable, err := applicationExecutable(bundle)
 	if err != nil {
 		return err
 	}
 	command := exec.Command(executable, arguments...)
+	if !activate {
+		command.Env = slices.DeleteFunc(os.Environ(), func(variable string) bool {
+			name, _, _ := strings.Cut(variable, "=")
+			return slices.Contains(activationVariables, name)
+		})
+	}
 	command.Stderr = os.Stderr
 	command.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	if err := command.Start(); err != nil {

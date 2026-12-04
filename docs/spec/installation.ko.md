@@ -96,7 +96,7 @@ Linux application folder는 애플리케이션이 실행 중에 읽는 것을 �
 - `frontend/`: gpuikit처럼 실행 파일 옆의 folder에서 실행 중에 page를 읽는 애플리케이션의 page([프런트엔드와 실행 파일](hosts.ko.md#프런트엔드와-실행-파일)). 다른 애플리케이션은 page를 실행 파일에 넣는다.
 - `version`: core version과 줄바꿈 하나. 예를 들어 `0.0.68` 뒤에 줄바꿈 하나이며, build가 core manifest의 version에서 쓴다. 다른 형태의 파일은 `<file>: the version file must hold the version and one newline, found <text>`로 실패한다.
 
-Linux release의 entry는 `soksak/`와 그 아래의 파일과 folder다. 풀기는 일반 파일과 folder만 받는다. 절대 이름이나 `..`를 담은 이름은 `release entry <name> leaves the folder`로, 다른 종류의 entry는 `release entry <name> is neither a regular file nor a folder`로 실패한다. 각 파일은 entry에 실행 bit가 있으면 mode 0755, 없으면 0644를 받는다. Linux에는 애플리케이션을 활성으로 만들지 않고 시작하는 요청이 없으므로, `sok app relaunch`가 쓰는 활성화 없는 시작은 Linux에서 `starting an application without activating it is not implemented on linux`로 실패한다([진단 빌드](endpoint.ko.md#진단-빌드)).
+Linux release의 entry는 `soksak/`와 그 아래의 파일과 folder다. 풀기는 일반 파일과 folder만 받는다. 절대 이름이나 `..`를 담은 이름은 `release entry <name> leaves the folder`로, 다른 종류의 entry는 `release entry <name> is neither a regular file nor a folder`로 실패한다. 각 파일은 entry에 실행 bit가 있으면 mode 0755, 없으면 0644를 받는다. Linux에는 새 애플리케이션을 background에 두는 launch 요청이 없다. 시작된 애플리케이션의 window가 활성이 되는지는 X11에서는 window manager가, Wayland에서는 compositor가 정하고, launcher는 startup notification, 곧 X11의 변수 `DESKTOP_STARTUP_ID`와 Wayland의 변수 `XDG_ACTIVATION_TOKEN`으로 그 활성화를 요청하며, GTK는 시작할 때 이 변수를 읽는다. `sok app relaunch`가 쓰는 활성화 없는 시작([진단 빌드](endpoint.ko.md#진단-빌드))은 애플리케이션의 환경에서 두 변수를 지우므로, 애플리케이션은 활성화를 요청하지 않고 활성 window는 활성으로 남는다. 활성화하는 시작은 `sok`의 환경을 그대로 넘긴다.
 
 ## 받기
 

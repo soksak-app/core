@@ -198,12 +198,19 @@ func startDetached(command *exec.Cmd, subject, event string) error {
 }
 
 // PrepareAppRelaunch prepares the command that starts the application again after this process pid has ended
-// (docs/spec/endpoint.md#diagnostic-builds): `sok app relaunch` of the running bundle, which the relaunch does not
-// change, with the arguments of the application.
+// (docs/spec/endpoint.md#diagnostic-builds): `sok app relaunch` of the running application, which the relaunch does not
+// change, with the arguments of the application. The running application and its sok are those of the platform
+// (docs/spec/installation.md#application-forms).
 func PrepareAppRelaunch(executable string, pid int, arguments []string) (*exec.Cmd, error) {
-	macOS := filepath.Dir(executable)
-	target := filepath.Dir(filepath.Dir(macOS))
-	if filepath.Base(macOS) != "MacOS" || !strings.HasSuffix(target, ".app") {
+	applications, err := sokplatform.Current()
+	if err != nil {
+		return nil, fmt.Errorf("application relaunch: %w", err)
+	}
+	target, err := applications.ExecutableBundle(executable)
+	if err != nil {
+		return nil, fmt.Errorf("application relaunch: %w", err)
+	}
+	if target == "" {
 		return nil, fmt.Errorf("application relaunch: %s does not run from an application bundle", executable)
 	}
 	args := []string{"app", "relaunch", "--wait", strconv.Itoa(pid), "--target", target}
@@ -211,7 +218,8 @@ func PrepareAppRelaunch(executable string, pid int, arguments []string) (*exec.C
 		args = append(args, "--")
 		args = append(args, arguments...)
 	}
-	command := exec.Command(filepath.Join(macOS, "sok"), args...)
+	// sok is beside the executable of the application on every platform.
+	command := exec.Command(filepath.Join(filepath.Dir(executable), "sok"), args...)
 	// The command outlives this process, so its failure message has no other reader than the standard error file of this run
 	// (docs/spec/logging.md#files).
 	command.Stderr = os.Stderr
