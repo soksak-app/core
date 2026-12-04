@@ -10,7 +10,9 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::ffi::c_void;
+use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
@@ -198,16 +200,32 @@ unsafe extern "system" fn destroyed(
 /// The file paths that data offers, or None when it offers none or an item without a path of the file system. The shell offers the
 /// paths of the files that a person drags as `CF_HDROP`, whose names DragQueryFileW gives at the length that it reports; File Explorer
 /// builds no `CF_HDROP` when a path holds 260 characters or more, and then the paths are read from the shell items of the data, which
-/// have no such limit. A read of the shell items that fails is an error.
+/// have no such limit. A read of the shell items that fails is an error. A name of Windows is a sequence of UTF-16 code units that need not
+/// pair its surrogates, while a file URL of the page names text, which the hosts read back as a path; a name with a code unit without its
+/// pair is therefore refused with an error that names it, and no name is changed.
 pub(super) fn dropped_paths(data: &IDataObject) -> Result<Option<Vec<PathBuf>>, String> {
-    match hdrop_paths(data) {
-        Some(paths) => Ok(Some(paths)),
-        None => shell_item_paths(data),
-    }
+    let names = match hdrop_paths(data) {
+        Some(names) => names,
+        None => match shell_item_paths(data)? {
+            Some(names) => names,
+            None => return Ok(None),
+        },
+    };
+    names
+        .into_iter()
+        .map(|name| match name.to_str() {
+            Some(_) => Ok(PathBuf::from(name)),
+            None => Err(format!(
+                "the dropped path {} holds a UTF-16 code unit without its pair, which no file URL of the page names",
+                name.to_string_lossy()
+            )),
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map(Some)
 }
 
 /// The paths of the `CF_HDROP` of data, or None when data offers none.
-fn hdrop_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
+fn hdrop_paths(data: &IDataObject) -> Option<Vec<OsString>> {
     let format = FORMATETC {
         cfFormat: CF_HDROP.0,
         ptd: std::ptr::null_mut(),
@@ -223,7 +241,7 @@ fn hdrop_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
         let length = unsafe { DragQueryFileW(files, index, None) } as usize;
         let mut name = vec![0u16; length + 1];
         let copied = unsafe { DragQueryFileW(files, index, Some(&mut name)) } as usize;
-        paths.push(PathBuf::from(String::from_utf16_lossy(&name[..copied])));
+        paths.push(OsString::from_wide(&name[..copied]));
     }
     unsafe { ReleaseStgMedium(&mut medium) };
     (!paths.is_empty()).then_some(paths)
@@ -233,7 +251,7 @@ fn hdrop_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
 /// file system, as a virtual item of the shell, which no file URL names. The path of an item is its parsing name relative to the desktop,
 /// which the shell builds from the names of the folders of the item at any length; the path of the file system of an item
 /// (`SIGDN_FILESYSPATH`) holds at most 260 characters.
-fn shell_item_paths(data: &IDataObject) -> Result<Option<Vec<PathBuf>>, String> {
+fn shell_item_paths(data: &IDataObject) -> Result<Option<Vec<OsString>>, String> {
     // default: data that holds no shell item offers no path, which leaves the drag without files.
     let Ok(items) = (unsafe { SHCreateShellItemArrayFromDataObject::<_, IShellItemArray>(data) })
     else {
@@ -251,11 +269,9 @@ fn shell_item_paths(data: &IDataObject) -> Result<Option<Vec<PathBuf>>, String> 
         }
         let name = unsafe { item.GetDisplayName(SIGDN_DESKTOPABSOLUTEPARSING) }
             .map_err(|e| error("IShellItem::GetDisplayName", e))?;
-        let path = unsafe { name.to_string() };
+        let path = OsString::from_wide(unsafe { name.as_wide() });
         unsafe { CoTaskMemFree(Some(name.0 as *const c_void)) };
-        paths.push(PathBuf::from(
-            path.map_err(|e| error("the parsing name of a shell item", e))?,
-        ));
+        paths.push(path);
     }
     Ok((!paths.is_empty()).then_some(paths))
 }

@@ -22,6 +22,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
 
 	sys "golang.org/x/sys/windows"
@@ -284,16 +285,45 @@ func descendantWindows(window uintptr) []uintptr {
 // droppedPaths returns the file paths that the data object data offers, or nil when it offers none or an item without a path of the file
 // system. The shell offers the paths of the files that a person drags as CF_HDROP, whose names DragQueryFileW gives at the length that it
 // reports; File Explorer builds no CF_HDROP when a path holds 260 characters or more, and then the paths are read from the shell items of
-// the data, which have no such limit. A read of the shell items that fails is an error.
+// the data, which have no such limit. A read of the shell items that fails is an error. A name of Windows is a sequence of UTF-16 code
+// units that need not pair its surrogates, while a file URL of the page names text, which the hosts read back as a path; a name with a
+// code unit without its pair is therefore refused with an error that names it, and no name is changed.
 func droppedPaths(data uintptr) ([]string, error) {
-	if paths := hdropPaths(data); paths != nil {
-		return paths, nil
+	names := hdropPaths(data)
+	if names == nil {
+		var err error
+		if names, err = shellItemPaths(data); err != nil || names == nil {
+			return nil, err
+		}
 	}
-	return shellItemPaths(data)
+	paths := make([]string, 0, len(names))
+	for _, name := range names {
+		path, err := pathText(name)
+		if err != nil {
+			return nil, err
+		}
+		paths = append(paths, path)
+	}
+	return paths, nil
 }
 
-// hdropPaths returns the paths of the CF_HDROP of data, or nil when data offers none.
-func hdropPaths(data uintptr) []string {
+// pathText is the text of the UTF-16 name of a path, or an error that names the path when a code unit of it lacks its pair.
+func pathText(name []uint16) (string, error) {
+	for at := 0; at < len(name); at++ {
+		unit := rune(name[at])
+		switch {
+		case unit >= 0xD800 && unit < 0xDC00 && at+1 < len(name) && name[at+1] >= 0xDC00 && name[at+1] < 0xE000:
+			at++
+		case unit >= 0xD800 && unit < 0xE000:
+			return "", fmt.Errorf("the dropped path %s holds a UTF-16 code unit without its pair, which no file URL of the page names",
+				string(utf16.Decode(name)))
+		}
+	}
+	return string(utf16.Decode(name)), nil
+}
+
+// hdropPaths returns the names of the CF_HDROP of data, or nil when data offers none.
+func hdropPaths(data uintptr) [][]uint16 {
 	format := formatEtc{format: cfHdrop, aspect: dvaspectContent, index: -1, tymed: tymedHGlobal}
 	var medium stgMedium
 	if result := comCall(data, dataObjectGetData, uintptr(unsafe.Pointer(&format)), uintptr(unsafe.Pointer(&medium))); failedResult(result) {
@@ -303,14 +333,14 @@ func hdropPaths(data uintptr) []string {
 	defer procReleaseStgMedium.Call(uintptr(unsafe.Pointer(&medium)))
 	// default: DragQueryFileW answers each count and length in its result and sets no error.
 	count, _, _ := procDragQueryFileW.Call(medium.handle, 0xFFFFFFFF, 0, 0)
-	paths := make([]string, 0, count)
+	paths := make([][]uint16, 0, count)
 	for index := uintptr(0); index < count; index++ {
 		// default: DragQueryFileW answers the length of the name in its result and sets no error.
 		length, _, _ := procDragQueryFileW.Call(medium.handle, index, 0, 0)
 		name := make([]uint16, length+1)
 		// default: DragQueryFileW answers the length of the name that it copied in its result and sets no error.
 		copied, _, _ := procDragQueryFileW.Call(medium.handle, index, uintptr(unsafe.Pointer(&name[0])), length+1)
-		paths = append(paths, sys.UTF16ToString(name[:copied]))
+		paths = append(paths, append([]uint16(nil), name[:copied]...))
 	}
 	if len(paths) == 0 {
 		return nil
@@ -338,7 +368,7 @@ var (
 // is no item of the file system, as a virtual item of the shell, which no file URL names. The path of an item is its parsing name
 // relative to the desktop, which the shell builds from the names of the folders of the item at any length; the path of the file system of
 // an item (SIGDN_FILESYSPATH) holds at most 260 characters.
-func shellItemPaths(data uintptr) ([]string, error) {
+func shellItemPaths(data uintptr) ([][]uint16, error) {
 	var items uintptr
 	// default: data that holds no shell item offers no path, which leaves the drag without files.
 	if result, _, _ := procSHCreateShellItemArrayFromDataObject.Call(data, uintptr(unsafe.Pointer(&iidShellItemArray)), uintptr(unsafe.Pointer(&items))); failedResult(result) {
@@ -349,7 +379,7 @@ func shellItemPaths(data uintptr) ([]string, error) {
 	if result := comCall(items, shellItemArrayGetCount, uintptr(unsafe.Pointer(&count))); failedResult(result) {
 		return nil, resultError("IShellItemArray::GetCount", result)
 	}
-	paths := make([]string, 0, count)
+	paths := make([][]uint16, 0, count)
 	for index := uint32(0); index < count; index++ {
 		path, filesystem, err := shellItemPath(items, index)
 		if err != nil || !filesystem {
@@ -364,24 +394,24 @@ func shellItemPaths(data uintptr) ([]string, error) {
 }
 
 // shellItemPath returns the parsing name of the item at index of items, and whether the item is an item of the file system.
-func shellItemPath(items uintptr, index uint32) (string, bool, error) {
+func shellItemPath(items uintptr, index uint32) ([]uint16, bool, error) {
 	var item uintptr
 	if result := comCall(items, shellItemArrayGetItemAt, uintptr(index), uintptr(unsafe.Pointer(&item))); failedResult(result) {
-		return "", false, resultError("IShellItemArray::GetItemAt", result)
+		return nil, false, resultError("IShellItemArray::GetItemAt", result)
 	}
 	defer comCall(item, slotRelease)
 	var attributes uint32
 	if result := comCall(item, shellItemGetAttributes, sfgaoFileSystem, uintptr(unsafe.Pointer(&attributes))); failedResult(result) {
-		return "", false, resultError("IShellItem::GetAttributes", result)
+		return nil, false, resultError("IShellItem::GetAttributes", result)
 	}
 	if attributes&sfgaoFileSystem == 0 {
-		return "", false, nil
+		return nil, false, nil
 	}
 	var name uintptr
 	if result := comCall(item, shellItemGetDisplayName, sigdnDesktopAbsoluteParsing, uintptr(unsafe.Pointer(&name))); failedResult(result) {
-		return "", false, resultError("IShellItem::GetDisplayName", result)
+		return nil, false, resultError("IShellItem::GetDisplayName", result)
 	}
-	path := sys.UTF16ToString(wideAt(name))
+	path := wideAt(name)
 	// default: CoTaskMemFree returns nothing and sets no error.
 	procCoTaskMemFree.Call(name)
 	return path, true, nil

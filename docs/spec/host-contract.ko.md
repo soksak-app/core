@@ -692,6 +692,7 @@ fn invalid_json_closes_connection() {
 | `platform.windows.file-drop.main-web-view-takes-no-external-drop` | Windows에서 main web view의 file drop은 WebView2의 drop을 끄고 창과 그 하위 창에 drop target을 등록한다. 두 번째 file drop은 첫 번째를 바꾸고, 창의 파괴가 이를 끝내며, 등록된 main web view가 아닌 web view는 거부된다. COM만 시작한 thread도 target을 등록한다. | all |
 | `platform.windows.file-drop.drop-delivers-file-urls` | Windows에서 파일 경로를 주는 drag는 copy로 답하고, 그 drop은 pointer 아래 page의 점에서 경로마다 파일 URL(폴더는 끝에 slash)을 담은 `{urls, x, y}`를 전달한다. data가 shell item으로 주는 260자 이상의 경로도 전달된다. | all |
 | `platform.windows.file-drop.drag-without-files-is-refused` | Windows에서 파일 경로를 주지 않는 drag는 들어올 때와 움직일 때 거부되고, 그 drop은 아무것도 전달하지 않는다. | all |
+| `platform.windows.file-drop.unpaired-surrogate-is-refused` | Windows에서 file drop은 이름을 data가 담은 code unit 그대로 읽고, 짝이 없는 UTF-16 code unit을 담은 이름의 drag는 들어올 때와 drop에서 거부되며, drop은 아무것도 전달하지 않는다. | all |
 | `platform.windows.window.on-screen-is-shown-uncloaked-and-unminimized` | Windows에서 창은 보이고, cloak되지 않았고, monitor 위에 있는 동안 화면 위에 있다. 숨은 창과 cloak된 창은 그렇지 않고, 파괴된 창은 오류다. | all |
 | `platform.windows.window.content-size-is-the-client-area-in-points` | Windows에서 창의 content 크기는 client 영역을 scale로 나눈 값이고, 파괴된 창은 오류다. | wailsv3, mygo only: Rust host에는 content 크기 연산이 없다 |
 | `platform.windows.window.facts-read-the-window` | Windows에서 창의 사실은 frame, point의 client 영역, 같은 level의 보이는 창 사이의 순서(화면 위에 없는 창은 null), main web view, null인 sheet와 cursor, 등록되지 않은 activation observation을 준다. 파괴된 창과 사실이 없는 read는 오류다. | all |

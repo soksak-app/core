@@ -319,6 +319,44 @@ fn a_drop_of_a_path_of_260_characters_or_more_delivers_the_path() {
         .expect("the test data object was not made");
     unsafe { ILFree(Some(item.cast_const())) };
     // The shell items of the data hold the path whatever its length.
-    assert_eq!(shell_item_paths(&data), Ok(Some(vec![long.clone()])));
+    assert_eq!(
+        shell_item_paths(&data),
+        Ok(Some(vec![long.clone().into_os_string()]))
+    );
     assert_eq!(dropped_paths(&data), Ok(Some(vec![long])));
+}
+
+// contract: platform.windows.file-drop.unpaired-surrogate-is-refused
+#[test]
+fn a_path_with_an_unpaired_surrogate_is_refused_and_not_changed() {
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    start_ole();
+    let window = TestWindow::new();
+    let main = TestWebview::new(&window);
+    let (receive, received) = receiver();
+    let target: IDropTarget = Target::new(window.0, main.0.clone(), Rc::downgrade(&receive)).into();
+    // A name of Windows may hold a surrogate without its pair; no file is needed, because the drop reads the names that the data offers.
+    let mut name: Vec<u16> = r"C:\dropped-".encode_utf16().collect();
+    name.push(0xD800);
+    let path = PathBuf::from(OsString::from_wide(&name));
+    let data = files_data(&[&path]);
+    // The names are read without loss: the code unit is the one that the data holds.
+    let read = hdrop_paths(&data).expect("no names");
+    assert_eq!(read[0].encode_wide().collect::<Vec<_>>(), name);
+    let refused = dropped_paths(&data).expect_err("a path with an unpaired surrogate was taken");
+    assert!(refused.contains("without its pair"), "{refused}");
+    let point = screen_point(&window, 5, 5);
+    let mut effect = DROPEFFECT_COPY;
+    unsafe { target.DragEnter(&data, MODIFIERKEYS_FLAGS(0), point, &mut effect) }
+        .expect("the drag did not enter");
+    assert_eq!(effect, DROPEFFECT_NONE);
+    unsafe { target.Drop(&data, MODIFIERKEYS_FLAGS(0), point, &mut effect) }
+        .expect("the drop failed");
+    assert_eq!(effect, DROPEFFECT_NONE);
+    assert!(
+        received
+            .lock()
+            .expect("the test receiver failed")
+            .is_empty()
+    );
 }

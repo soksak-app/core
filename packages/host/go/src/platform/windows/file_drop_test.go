@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf16"
 	"unsafe"
 
 	sys "golang.org/x/sys/windows"
@@ -59,14 +60,21 @@ func emptyData(t *testing.T) uintptr {
 // filesData returns a data object of the shell that offers paths as CF_HDROP, as the shell offers the files that a person drags.
 func filesData(t *testing.T, paths ...string) uintptr {
 	t.Helper()
+	wide := make([][]uint16, 0, len(paths))
+	for _, path := range paths {
+		wide = append(wide, utf16.Encode([]rune(path)))
+	}
+	return filesDataWide(t, wide...)
+}
+
+// filesDataWide returns a data object of the shell that offers the names, sequences of UTF-16 code units, as CF_HDROP.
+func filesDataWide(t *testing.T, paths ...[]uint16) uintptr {
+	t.Helper()
 	data := emptyData(t)
 	var names []uint16
 	for _, path := range paths {
-		wide, err := sys.UTF16FromString(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		names = append(names, wide...)
+		names = append(names, path...)
+		names = append(names, 0)
 	}
 	names = append(names, 0)
 	// DROPFILES: pFiles, pt, fNC and fWide.
@@ -296,10 +304,37 @@ func TestADropOfAPathOf260CharactersOrMoreDeliversThePath(t *testing.T) {
 	}
 	defer comCall(data, slotRelease)
 	// The shell items of the data hold the path whatever its length.
-	if got, err := shellItemPaths(data); err != nil || !slices.Equal(got, []string{long}) {
+	if got, err := shellItemPaths(data); err != nil || len(got) != 1 || string(utf16.Decode(got[0])) != long {
 		t.Fatalf("shell item paths %q, %v, want %q", got, err, long)
 	}
 	if got, err := droppedPaths(data); err != nil || !slices.Equal(got, []string{long}) {
 		t.Fatalf("dropped paths %q, %v, want %q", got, err, long)
+	}
+}
+
+// contract: platform.windows.file-drop.unpaired-surrogate-is-refused
+func TestAPathWithAnUnpairedSurrogateIsRefusedAndNotChanged(t *testing.T) {
+	window := testWindow(t)
+	startOLE(t)
+	// A name of Windows may hold a surrogate without its pair; no file is needed, because the drop reads the names that the data offers.
+	name := append(utf16.Encode([]rune(`C:\dropped-`)), 0xD800)
+	data := filesDataWide(t, name)
+	// The names are read without loss: the code unit is the one that the data holds.
+	if read := hdropPaths(data); len(read) != 1 || !slices.Equal(read[0], name) {
+		t.Fatalf("names %v, want %v", read, name)
+	}
+	if paths, err := droppedPaths(data); err == nil || !strings.Contains(err.Error(), "without its pair") {
+		t.Fatalf("paths %q, error %v, want the refusal of the path", paths, err)
+	}
+	target, received := testTarget(t, window)
+	point := dropScreenPoint(t, window, 5, 5)
+	effect := uint32(dropEffectCopy)
+	comCall(target.address(), dropTargetDragEnter, data, 0, point, uintptr(unsafe.Pointer(&effect)))
+	if effect != dropEffectNone {
+		t.Fatalf("the drag answered %d, want none", effect)
+	}
+	comCall(target.address(), dropTargetDrop, data, 0, point, uintptr(unsafe.Pointer(&effect)))
+	if effect != dropEffectNone || len(*received) != 0 {
+		t.Fatalf("the drop answered %d and delivered %q, want none", effect, *received)
 	}
 }
