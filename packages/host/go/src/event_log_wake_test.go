@@ -3,13 +3,11 @@ package host
 import (
 	"os"
 	"runtime"
-	"syscall"
 	"testing"
 	"time"
 
-	"golang.org/x/sys/unix"
-
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 type pipeWake struct {
@@ -19,23 +17,15 @@ type pipeWake struct {
 
 func (p pipeWake) NativeEventWake() (int, error) { return p.descriptor, nil }
 
-// libraryPipe makes a pipe as the native library makes its wake pipe: both ends do not block and close on exec, and no file of
-// the test owns the read end, whose descriptor it returns with a file of the write end.
+// libraryPipe makes a pipe as the native library makes its wake pipe and closes its write end at the end of the test.
 func libraryPipe(t *testing.T) (int, *os.File) {
 	t.Helper()
-	ends := make([]int, 2)
-	if err := syscall.Pipe(ends); err != nil {
+	descriptor, writer, err := testplatform.LibraryWakePipe()
+	if err != nil {
 		t.Fatal(err)
 	}
-	for _, end := range ends {
-		if err := syscall.SetNonblock(end, true); err != nil {
-			t.Fatal(err)
-		}
-		syscall.CloseOnExec(end)
-	}
-	writer := os.NewFile(uintptr(ends[1]), "native event wake writer")
 	t.Cleanup(func() { writer.Close() })
-	return ends[0], writer
+	return descriptor, writer
 }
 
 // A byte in the pipe of the native ring reaches the Wake of the writer, again after the first.
@@ -78,7 +68,7 @@ func TestNativeWakeKeepsTheDescriptorOfTheLibraryOpenForASecondWriter(t *testing
 			t.Fatalf("round %d: the byte did not reach the wake of the second writer", round)
 		}
 	}
-	if _, err := unix.FcntlInt(uintptr(descriptor), unix.F_GETFD, 0); err != nil {
+	if err := testplatform.DescriptorOpen(descriptor); err != nil {
 		t.Fatalf("the descriptor of the library is closed: %v", err)
 	}
 }
