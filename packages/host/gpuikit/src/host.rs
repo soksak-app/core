@@ -7,6 +7,10 @@ mod frontend;
 mod menu;
 #[path = "platform/platform.rs"]
 pub mod platform;
+// The main-thread window test starts the service and updates the application through it; only the test-seam feature exposes it.
+#[cfg(feature = "test-seam")]
+pub mod service;
+#[cfg(not(feature = "test-seam"))]
 mod service;
 mod transaction_frames;
 
@@ -276,12 +280,17 @@ pub fn run(frontend: Arc<dyn Assets>) {
             "layout transactions",
             transaction_frames::observe().map_err(Box::<dyn std::error::Error>::from),
         ));
-        cx.on_action::<crate::framework::DockNewWindow>(|_action, _cx| {
-            crate::framework::DOCK_NEW_WINDOW.with(|item| {
-                if let Some(new_window) = item.borrow().as_ref() {
-                    new_window();
-                }
-            });
+        // GPUI runs an action inside an update of the application, and the new window updates the application itself, so
+        // the item runs in a task of the event loop after that update.
+        cx.on_action::<crate::framework::DockNewWindow>(|_action, cx| {
+            cx.spawn(async move |_cx| {
+                crate::framework::DOCK_NEW_WINDOW.with(|item| {
+                    if let Some(new_window) = item.borrow().as_ref() {
+                        new_window();
+                    }
+                });
+            })
+            .detach();
         });
         // A platform that cannot provide these steps ends with status 1 before it opens a window.
         report_setup(soksak_host::startup::exit_on_failure(

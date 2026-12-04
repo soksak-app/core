@@ -59,7 +59,7 @@ impl port::Framework for Framework {
             task();
             return Ok(());
         }
-        service::post(Box::new(move |_| task())).map_err(port::Error::from)
+        service::post_step(task).map_err(port::Error::from)
     }
 
     fn spawn_blocking(&self, task: port::BlockingBody) -> BlockingTask {
@@ -133,15 +133,7 @@ impl port::Framework for Framework {
     fn new_window(&self, options: WindowOptions) -> port::Result<Arc<dyn port::Frontend>> {
         soksak_host::platform::current()?;
         let app = application();
-        let (sender, receiver) = std::sync::mpsc::channel();
-        service::post(Box::new(move |cx: &mut App| {
-            // default: a receiver that ended before the window opened drops its answer.
-            let _ = sender.send(open_window(&app, options, cx));
-        }))
-        .map_err(port::Error::from)?;
-        receiver
-            .recv()
-            .map_err(|_| port::Error::from("the main thread ended before it opened the window"))?
+        service::update(move |cx| open_window(&app, options, cx)).map_err(port::Error::from)?
     }
 
     fn windows(&self) -> Vec<Arc<dyn port::Frontend>> {

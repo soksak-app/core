@@ -161,6 +161,77 @@ fn a_child_web_view_of_the_gpui_window_loads_its_page_and_answers() -> Result<()
     }
 }
 
+/// Ends the process with the failure of the test name when the test has not ended within LIMIT: a main thread that waits for
+/// itself never returns to the runner. The watch ends when the test drops the sender that this function returns.
+#[cfg(target_os = "linux")]
+fn end_after_limit(name: &'static str) -> std::sync::mpsc::Sender<()> {
+    let (watch, ended) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        if let Err(std::sync::mpsc::RecvTimeoutError::Timeout) = ended.recv_timeout(LIMIT) {
+            println!("failed {name}: the test did not end within {LIMIT:?}");
+            std::process::exit(1);
+        }
+    });
+    watch
+}
+
+// The library runs a command of a page or of the endpoint on the main thread in a step that a thread of its own posts through
+// the framework, and the command that opens a project in a new window or opens a new window opens the window inside that step.
+// contract: gpuikit.service.main-thread-step-opens-a-window
+#[cfg(target_os = "linux")]
+fn a_step_of_the_main_thread_opens_a_window_at_once() -> Result<(), String> {
+    use soksak_host::framework::Framework as _;
+    use soksak_host_gpuikit::platform::linux;
+    use soksak_host_gpuikit::service;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let _watch = end_after_limit("a_step_of_the_main_thread_opens_a_window_at_once");
+    let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+    let application = linux::application()?;
+    let shared = Rc::clone(&answer);
+    application.run(move |cx: &mut gpui::App| {
+        service::start(cx);
+        let (opened, mut openings) = futures::channel::mpsc::unbounded::<Result<(), String>>();
+        std::thread::spawn(move || {
+            let (stepped, steps) = std::sync::mpsc::channel();
+            let posted = soksak_host_gpuikit::Framework.post(Box::new(move || {
+                let window = service::update(|cx| {
+                    cx.open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+                        .map(drop)
+                        .map_err(|error| format!("open window: {error}"))
+                });
+                // default: the thread of the test waits for this answer until it ends.
+                let _ = stepped.send(window);
+            }));
+            let window = match posted {
+                Ok(()) => steps
+                    .recv()
+                    .map_err(|_| "the step ended without an answer".to_string())
+                    .and_then(|window| window.and_then(|window| window)),
+                Err(error) => Err(format!("post: {error}")),
+            };
+            // default: the application ended before the answer, which leaves the test without an answer and fails it.
+            let _ = opened.unbounded_send(window);
+        });
+        cx.spawn(async move |cx| {
+            let window = futures::StreamExt::next(&mut openings)
+                .await
+                .unwrap_or_else(|| {
+                    Err("the thread of the test ended without an answer".to_string())
+                });
+            *shared.borrow_mut() = Some(window);
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
+    });
+    // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
+    answer
+        .borrow_mut()
+        .take()
+        .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
+}
+
 /// Runs work with the parent window of a GPUI window on the main thread of a GPUI application whose GLib main context runs, and
 /// returns its answer.
 #[cfg(target_os = "linux")]
@@ -967,6 +1038,10 @@ fn the_framework_receives_the_launcher_actions_and_the_deep_links_through_the_se
 fn main() {
     #[cfg(target_os = "linux")]
     main_thread::run(&[
+        (
+            "a_step_of_the_main_thread_opens_a_window_at_once",
+            a_step_of_the_main_thread_opens_a_window_at_once,
+        ),
         (
             "a_child_web_view_of_the_gpui_window_loads_its_page_and_answers",
             a_child_web_view_of_the_gpui_window_loads_its_page_and_answers,

@@ -952,7 +952,7 @@ specification, 그 declaration, 그 shared case가 동작의 유일한 출처이
 
 ### GPUI framework
 
-- **Main thread.** gpuikit host는 Tauri host처럼 main thread에서 Rust를 돌리며 worker가 필요 없다. [main-thread rule](#wails-host의-main-thread)은 goroutine stack을 Go heap이 쥐는 Go code의 규칙이다(row H19).
+- **Main thread.** gpuikit host는 Tauri host처럼 main thread에서 Rust를 돌리며 worker가 필요 없다. [main-thread rule](#wails-host의-main-thread)은 goroutine stack을 Go heap이 쥐는 Go code의 규칙이다(row H19). adapter의 main-thread service는 library가 main thread에 post한 host work, 곧 page나 endpoint의 command를 GPUI application의 update 밖에서 실행한다. 그래서 새 창에서 project 열기와 `core.window.new`처럼 창을 여는 step은 그 step 안에서 application을 update하고 창을 바로 연다. 창 열기를 main thread에 post하고 그곳에서 기다리는 step은 자기 자신을 기다리게 된다. GPUI는 update 안의 update를 거부하므로, GPUI가 update 안에서 실행하는 action인 Dock menu의 new window item은 그 update 뒤 event loop의 task에서 실행된다.
 - **Main page 없음.** Rust framework port는 Go port가 가진, main page 없는 framework의 경로를 갖는다: `Workbench` interface, frame count, 다음 frame 뒤의 pointer input 응답(row P9, P11, H32는 두 언어의 row가 된다).
 - **Native view.** view page, document region, image region은 `packages/native`의 surface host로 남는다. 이들은 GPUI view 위의 window composition에 놓이고, card를 그리는 frame이 layout transaction에 합류한다([gpuikit 결정](#gpuikit-결정)의 결정 K2부터 K4).
 - **Element tree.** workbench의 binder가 exposure request가 읽는 element tree(`core.workbench.audit`, element rectangle, element action)를 주므로, window check가 `endpoint.json`을 통해 gpuikit application에 대해 돈다(결정 K1).
