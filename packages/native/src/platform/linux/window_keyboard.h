@@ -82,6 +82,15 @@ bool sp_window_keys_take(GtkWindow *window, GdkEvent *event, bool injected, sp_w
 // delivers the press after the call.
 void sp_window_keys_pressed(GtkWindow *window);
 
+// A left press of window (down) or its release (up) passes to the widgets of window, before GTK delivers it: target is the GdkWindow
+// that the press or the release goes to. The release of a left press that began on the workbench of a window that holds a surface
+// opens the wait for the decision of the workbench (docs/spec/native-surfaces.md#keyboard-of-a-surface). The workbench is a widget
+// of the content of the window outside its surface hosts and outside its modal web views; a modal web view, a web view of the
+// window other than the main web view, takes the keyboard itself, and a press on a title bar of the window, which is no content,
+// asks no decision. The event function of the library follows the presses of a person; sp_input_pointer calls it for the first
+// left press and the last left release of its pointers in the window.
+void sp_window_pointer_passing(GtkWindow *window, bool down, GdkWindow *target);
+
 // The release of a left press of window was delivered, or, with lost, the press of a person ended without its release in the
 // window, because another client took the pointer: the move of the keyboard that waits runs once no other left press of the
 // window is open.

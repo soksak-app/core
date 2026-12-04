@@ -52,6 +52,8 @@ typedef struct {
 } windowKeyboard;
 
 static GHashTable *keyboards;
+// The windows whose open left press began on the workbench (sp_window_pointer_passing).
+static GHashTable *workbenchPresses;
 static unsigned long pieces;
 static bool watching;
 
@@ -76,6 +78,7 @@ static void freeMove(gpointer data) {
 // The close of a window drops its keys and the moves that wait for a release (docs/spec/native-surfaces.md#keyboard-of-a-surface).
 static void windowDestroyed(GtkWidget *widget, gpointer data) {
     (void)data;
+    if (workbenchPresses) g_hash_table_remove(workbenchPresses, widget);
     windowKeyboard *keyboard = g_hash_table_lookup(keyboards, widget);
     if (!keyboard) return;
     g_hash_table_remove(keyboards, widget);
@@ -170,6 +173,14 @@ static void keyboardEvent(GdkEvent *event, gpointer data) {
     case GDK_3BUTTON_PRESS: {
         GtkWindow *window = windowOfEvent(event->button.window);
         if (window) sp_window_keys_pressed(window);
+        // GDK reports a GDK_BUTTON_PRESS before the second and the third press event of a click, so that event is the press.
+        if (window && event->type == GDK_BUTTON_PRESS && event->button.button == 1)
+            sp_window_pointer_passing(window, true, event->button.window);
+        break;
+    }
+    case GDK_BUTTON_RELEASE: {
+        GtkWindow *window = event->button.button == 1 ? windowOfEvent(event->button.window) : NULL;
+        if (window) sp_window_pointer_passing(window, false, event->button.window);
         break;
     }
     default:
@@ -299,6 +310,40 @@ static WebKitWebView *webViewOf(GtkWidget *widget) {
         if (WEBKIT_IS_WEB_VIEW(widget)) return WEBKIT_WEB_VIEW(widget);
     }
     return NULL;
+}
+
+// A press on the workbench (window_keyboard.h): the widget of the GdkWindow that GDK gives the press is in the content of a window
+// that holds a surface, outside its surface hosts, and in no web view or in the main web view. GDK gives a press over a surface host
+// that takes no pointer there to the widget below, as macOS gives it to the view below a surface host that returns no hit target.
+static bool pressOnWorkbench(GtkWindow *window, GdkWindow *target) {
+    GPtrArray *hosts = g_ptr_array_new();
+    sp_window_surface_hosts(window, hosts);
+    bool holdsSurface = hosts->len > 0;
+    g_ptr_array_free(hosts, TRUE);
+    gpointer data = NULL;
+    if (target) gdk_window_get_user_data(target, &data);
+    GtkWidget *content = gtk_bin_get_child(GTK_BIN(window));
+    // silent: a window without a surface, a press of no widget and a press outside the content ask no decision, which is the answer.
+    if (!holdsSurface || !GTK_IS_WIDGET(data) || !content) return false;
+    GtkWidget *widget = data;
+    if (widget != content && !gtk_widget_is_ancestor(widget, content)) return false;
+    if (sp_surface_holds_widget(widget)) return false;
+    WebKitWebView *page = webViewOf(widget);
+    return !page || page == sp_window_main_webview(window);
+}
+
+void sp_window_pointer_passing(GtkWindow *window, bool down, GdkWindow *target) {
+    if (!workbenchPresses) workbenchPresses = g_hash_table_new(NULL, NULL);
+    if (down) {
+        if (pressOnWorkbench(window, target)) {
+            keyboardOf(window, true);
+            g_hash_table_add(workbenchPresses, window);
+        } else {
+            g_hash_table_remove(workbenchPresses, window);
+        }
+        return;
+    }
+    if (g_hash_table_remove(workbenchPresses, window)) sp_window_keys_wait_for_decision(window);
 }
 
 // Whether a modal web view holds the keyboard of window or the keys wait for one to take it. A modal web view is a web view of the

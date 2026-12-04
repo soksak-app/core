@@ -129,3 +129,6 @@ GtkWidget *sp_surface_host_of(GtkWidget *widget);
 // WebKitWebView. The caller keeps context until done is called.
 typedef void (*sp_page_objects_done)(void *context, long elements, long documents, const char *error);
 void sp_webview_count_objects(void *view, bool document, sp_page_objects_done done, void *context);
+
+// Whether widget is a surface host or a widget inside one.
+bool sp_surface_holds_widget(GtkWidget *widget);

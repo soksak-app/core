@@ -6,6 +6,7 @@
 // keyboard to a modal web view.
 #include "host_api_input.h"
 #include "host_api_webview.h"
+#include "webview_geometry.h"
 #include "window_keyboard.h"
 #include "support/event_wait.h"
 #include "support/input_page.h"
@@ -34,6 +35,17 @@ static void delivered(uintptr_t context, int result, sp_input_held *held, uintpt
     eventWake();
 }
 static bool answered(void *count) { return answers >= *(int *)count; }
+
+// The widgets that received the last press of a pointer, for the detail of a check.
+static char pressedBy[256];
+static gboolean notePress(GtkWidget *widget, GdkEventButton *event, gpointer name) {
+    gpointer data = NULL;
+    gdk_window_get_user_data(event->window, &data);
+    size_t used = strlen(pressedBy);
+    snprintf(pressedBy + used, sizeof pressedBy - used, "%s(%s) ", (const char *)name, data ? G_OBJECT_TYPE_NAME(data) : "none");
+    (void)widget;
+    return FALSE;
+}
 
 // Presses and releases a key through the library and reports whether both were accepted.
 static bool type(inputPage *page, const char *key) {
@@ -107,6 +119,34 @@ typedef struct {
 static bool focusIs(void *context) {
     focusWait *wait = context;
     return focusOf(wait->page) == wait->widget;
+}
+
+// A widget that is mapped, with its width and its height when they are not 0, and, with a window, at the point x, y of that
+// window.
+typedef struct {
+    GtkWidget *widget;
+    GtkWidget *window;
+    int x, y, width, height;
+} placedWait;
+
+static bool widgetPlaced(void *context) {
+    placedWait *wait = context;
+    if (!gtk_widget_get_mapped(wait->widget) || (wait->width && gtk_widget_get_allocated_width(wait->widget) != wait->width) ||
+        (wait->height && gtk_widget_get_allocated_height(wait->widget) != wait->height))
+        return false;
+    GdkWindow *surface = gtk_widget_get_window(wait->widget);
+    if (gtk_widget_get_has_window(wait->widget) && !gdk_window_is_viewable(surface)) return false;
+    int x = 0, y = 0;
+    return !wait->window || (gtk_widget_translate_coordinates(wait->widget, wait->window, 0, 0, &x, &y) && x == wait->x && y == wait->y);
+}
+
+typedef struct {
+    GtkWindow *window;
+} decisionWait;
+
+static bool decisionOpen(void *context) {
+    bool decision = false, modal = false;
+    return sp_window_keys_wait_state(((decisionWait *)context)->window, &decision, &modal) && decision;
 }
 
 // Moves the pointer of the X server to the point x, y of the main web view of page.
@@ -270,6 +310,91 @@ int main(int argc, char **argv) {
     XSync(display, False);
     eventWait("the release of the person's press runs the move that waits", focusIs, &onPage);
     inputPageWait(page, "click", clicks + 2);
+    check(!sp_window_keys_wait_state(page->window, &decision, &modal),
+          "the release of a press in a window without a surface asks no decision of the workbench", NULL);
+
+    // The release of a left press on the workbench of a window that holds a surface opens the wait for the decision of the
+    // workbench. A press in a surface and a press on a modal web view ask no decision.
+    gtk_widget_destroy(entry);
+    void *surface = main_sp_surface_create(window);
+    check(surface != NULL, "the window holds a surface host", NULL);
+    // The surface stands at the right end of the main web view, which the widgets packed beside it in the box made narrower.
+    int surfaceX = gtk_widget_get_allocated_width(GTK_WIDGET(page->view)) - 90;
+    main_webviewSetFrame(surface, surfaceX, 0, 80, 60);
+    main_webviewSetSurfaceHidden(surface, false);
+    GtkWidget *region = gtk_event_box_new();
+    gtk_widget_set_size_request(region, 80, 60);
+    gtk_fixed_put(GTK_FIXED(sp_surface_native_plane(surface)), region, 0, 0);
+    gtk_widget_show(region);
+    // The modal web view stands in a GtkLayout of its size below the main web view: a box gives a child its natural height
+    // before it gives the rest to the children that expand, and the natural height of a web view follows its page, while a
+    // GtkLayout asks only its own size.
+    GtkWidget *modalView = webkit_web_view_new_with_related_view(page->view);
+    GtkWidget *modalLayout = gtk_layout_new(NULL, NULL);
+    gtk_widget_set_size_request(modalLayout, 40, 20);
+    gtk_widget_set_size_request(modalView, 40, 20);
+    gtk_layout_put(GTK_LAYOUT(modalLayout), modalView, 0, 0);
+    gtk_box_pack_start(GTK_BOX(box), modalLayout, FALSE, FALSE, 0);
+    gtk_widget_show(modalView);
+    gtk_widget_show(modalLayout);
+    placedWait regionPlaced = {region, GTK_WIDGET(page->window), surfaceX, 0, 80, 60}, modalPlaced = {modalView, NULL, 0, 0, 40, 20};
+    eventWait("the region of the surface is placed", widgetPlaced, &regionPlaced);
+    eventWait("the modal web view is placed", widgetPlaced, &modalPlaced);
+    placedWait viewPlaced = {GTK_WIDGET(page->view), GTK_WIDGET(page->window), 0, 0, 400,
+                             gtk_widget_get_allocated_height(box) - 20};
+    eventWait("the main web view is placed", widgetPlaced, &viewPlaced);
+    g_signal_connect(page->view, "button-press-event", G_CALLBACK(notePress), "view");
+    g_signal_connect(page->window, "button-press-event", G_CALLBACK(notePress), "window");
+    g_signal_connect(region, "button-press-event", G_CALLBACK(notePress), "region");
+    g_signal_connect(modalView, "button-press-event", G_CALLBACK(notePress), "modal");
+    pressedBy[0] = 0;
+    expected = answers + 2;
+    int workbenchPresses = inputPageCount(page, "pointerdown");
+    injectPointer(window, strdup("main"), 50, 30, 1, 0, 0, 0, 1, 1);
+    injectPointer(window, strdup("main"), 50, 30, 3, 0, 0, 0, 1, 1);
+    eventWait("the click on the workbench", answered, &expected);
+    bool waits = sp_window_keys_wait_state(page->window, &decision, &modal);
+    char workbenchDetail[512];
+    GtkAllocation viewAllocation;
+    gtk_widget_get_allocation(GTK_WIDGET(page->view), &viewAllocation);
+    snprintf(workbenchDetail, sizeof workbenchDetail,
+             "wait %d, decision %d, modal %d, pointerdown of the page %d of %d, pressed %s, main web view %d,%d %dx%d", waits,
+             decision, modal, inputPageCount(page, "pointerdown"), workbenchPresses + 1, pressedBy, viewAllocation.x,
+             viewAllocation.y, viewAllocation.width, viewAllocation.height);
+    check(waits && decision && !modal,
+          "the release of a press on the workbench of a window that holds a surface opens the wait for the decision",
+          workbenchDetail);
+    main_sp_window_keys_decided(window);
+    check(!sp_window_keys_wait_state(page->window, &decision, &modal), "the decided call ends the wait of the workbench press",
+          NULL);
+    expected = answers + 2;
+    injectPointer(window, strdup("main"), surfaceX + 20, 20, 1, 0, 0, 0, 1, 1);
+    injectPointer(window, strdup("main"), surfaceX + 20, 20, 3, 0, 0, 0, 1, 1);
+    eventWait("the click in the surface", answered, &expected);
+    check(!sp_window_keys_wait_state(page->window, &decision, &modal), "the release of a press in a surface asks no decision", NULL);
+    int modalX = 0, modalY = 0;
+    gtk_widget_translate_coordinates(modalView, GTK_WIDGET(page->window), 20, 10, &modalX, &modalY);
+    expected = answers + 2;
+    injectPointer(window, strdup("main"), modalX, modalY, 1, 0, 0, 0, 1, 1);
+    injectPointer(window, strdup("main"), modalX, modalY, 3, 0, 0, 0, 1, 1);
+    eventWait("the click on the modal web view", answered, &expected);
+    check(!sp_window_keys_wait_state(page->window, &decision, &modal),
+          "the release of a press on a modal web view asks no decision", NULL);
+    gtk_widget_destroy(modalLayout);
+    int presses = inputPageCount(page, "pointerdown");
+    movePersonTo(display, page, 50, 30);
+    XTestFakeButtonEvent(display, 1, True, CurrentTime);
+    XSync(display, False);
+    inputPageWait(page, "pointerdown", presses + 1);
+    check(!sp_window_keys_wait_state(page->window, &decision, &modal), "a press on the workbench opens no wait before its release",
+          NULL);
+    XTestFakeButtonEvent(display, 1, False, CurrentTime);
+    XSync(display, False);
+    decisionWait personDecision = {page->window};
+    eventWait("the release of the person's press on the workbench opens the wait", decisionOpen, &personDecision);
+    check(true, "the release of a person's press on the workbench opens the wait for the decision", NULL);
+    main_sp_window_keys_decided(window);
+    main_sp_surface_close(surface);
 
     // A window without a main web view gives the keyboard to the first widget of its content that takes it.
     GtkWidget *plain = gtk_window_new(GTK_WINDOW_TOPLEVEL);

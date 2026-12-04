@@ -811,3 +811,10 @@ void sp_webview_count_objects(void *view, bool document, sp_page_objects_done do
     webkit_web_view_evaluate_javascript(WEBKIT_WEB_VIEW(view), countObjectsScript, -1, document ? "soksak-document" : NULL, NULL,
         NULL, objectsCounted, call);
 }
+
+bool sp_surface_holds_widget(GtkWidget *widget) {
+    for (; widget; widget = gtk_widget_get_parent(widget)) {
+        if (g_object_get_data(G_OBJECT(widget), hostKey)) return true;
+    }
+    return false;
+}

@@ -475,6 +475,7 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
         // the window holds.
         if (!otherPress(pointer, window, NULL)) moveTo(window, top, windowX, windowY);
         unsigned long before = pointerButtons(pointer);
+        bool firstLeft = button == 0 && !sp_input_press_open(window, 0);
         openPress(pointer, button, window, target, page, windowX, windowY);
         // GDK gives the second and the third press of a person's double and triple click their own event types, from which
         // WebKitGTK takes the click count of the page event.
@@ -483,6 +484,8 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
         // and the keys go before it (window_keyboard.c).
         sp_surface_layout_end_by_input();
         sp_window_keys_pressed(window);
+        // The first left press of the pointers in the window passes to its widgets, as the press of a person does (window_keyboard.h).
+        if (firstLeft) sp_window_pointer_passing(window, true, target);
         deliverButton(type, target, localX, localY, button, before);
         return SP_INPUT_DELIVERED;
     }
@@ -496,6 +499,7 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
     unsigned long buttons = pointerButtons(pointer);
     GdkWindow *kept = g_object_ref(target);
     endPress(press);
+    if (button == 0 && !sp_input_press_open(window, 0)) sp_window_pointer_passing(window, false, kept);
     deliverButton(GDK_BUTTON_RELEASE, kept, localX, localY, button, buttons);
     g_object_unref(kept);
     // The keyboard move that waits for the release of the left press runs before the delivery returns (window_keyboard.h).
@@ -604,6 +608,7 @@ static void interruptGestures(GdkEvent *event) {
                 press->windowY);
             GtkWindow *window = g_object_ref(press->window);
             endPress(press);
+            if (button == 0 && !sp_input_press_open(window, 0)) sp_window_pointer_passing(window, false, target);
             deliverButton(GDK_BUTTON_RELEASE, target, localX, localY, button, buttons);
             g_object_unref(target);
             g_free(pointer->interruptions[button]);
