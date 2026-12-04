@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-243: host는 deep link를 도착 순서대로 실행한다.
+- F1798-244: Tauri adapter는 Linux에서 deep link plugin을 등록하지 않는다.
 - F1798-235: Linux host는 지정한 main web view를 등록한다.
 - F1798-236: Linux 창 닫기는 해제된 object에서 handler를 끊지 않는다.
 - F1798-249: 균등 배치는 끝난 card의 id를 내주지 않는다.

@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-243: The hosts run deep links in their order of arrival.
+- F1798-244: The Tauri adapter registers no deep link plugin on Linux.
 - F1798-235: The Linux hosts register the main web view that they name.
 - F1798-236: Closing a Linux window disconnects no handler from a freed object.
 - F1798-249: An even arrangement issues no id of an ended card.
