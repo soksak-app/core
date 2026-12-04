@@ -155,6 +155,30 @@ test("each target whose recipe runs CARGO requires check-cargo", () => {
   assert.deepEqual(missing, [], `targets that run cargo without check-cargo: ${missing.join(", ")}`);
 });
 
+// cargo writes its executables into the target folder that cargo metadata reports: CARGO_TARGET_DIR, the build.target-dir of the cargo
+// configuration, or target/ of the workspace. A recipe that copies an executable that cargo built takes it from that folder, so a
+// CARGO_TARGET_DIR outside the checkout gives the recipe the executable of its own build (docs/operations/examples.md#temporary-folders).
+test("a recipe copies an executable that cargo built from the target folder that cargo metadata reports", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "soksak-make-target-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const target = join(folder, "elsewhere");
+  mkdirSync(join(target, "release"), { recursive: true });
+  writeFileSync(join(target, "release", "sok-probe"), "built by cargo\n");
+  const probe = join(folder, "probe.mk");
+  writeFileSync(probe, `probe-copy:\n\t@$(call cargo-copy,sok-probe,release,${join(folder, "copied")})\n`);
+  const result = spawnSync("make", ["--no-print-directory", "-f", "Makefile", "-f", probe, "probe-copy"], {
+    cwd: root, encoding: "utf8", timeout: 60000, env: { ...process.env, CARGO_TARGET_DIR: target },
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.ok(existsSync(join(folder, "copied")), `the recipe copied nothing: ${result.stdout}${result.stderr}`);
+  assert.equal(readFileSync(join(folder, "copied"), "utf8"), "built by cargo\n");
+  // Every copy of an executable that cargo built goes through cargo-copy; a copy from a path under target/ of the checkout does not
+  // follow the target folder of cargo.
+  const copies = readFileSync(join(root, "Makefile"), "utf8").replace(/\\\n/g, " ").split("\n")
+    .filter((line) => !/^\s*#/.test(line) && /\bcp\s+"?target\//.test(line)).map((line) => line.trim());
+  assert.deepEqual(copies, [], `recipes that copy from target/ of the checkout:\n${copies.join("\n")}`);
+});
+
 test("check-cargo stops with a message when neither the PATH of make nor the cargo folder of HOME holds cargo", () => {
   const result = make({ home: "/nonexistent" }, ["Makefile"], "check-cargo");
   assert.notEqual(result.status, 0, result.stdout + result.stderr);

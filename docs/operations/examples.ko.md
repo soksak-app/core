@@ -38,7 +38,7 @@ Linux에서는 같은 target이 각 host의 application folder를 만든다([애
 
 `make check-host-files`는 Wails host source를 Windows용으로도 vet하고(`check-windows-build`), 두 host와 두 앱을 debug 앱의 구성으로 macOS용으로 컴파일한다(`check-host-debug`).
 
-Rust build는 `target/`을 빠르게 늘린다. Cargo는 `CARGO_INCREMENTAL=0`으로 실행한다. 각 verification checkout은 자기 `target/`, native build output과 application bundle을 보유한다. Application recipe는 checkout-relative `target/{debug,release}` 경로에서 실행 파일을 복사하므로 공유 Cargo target은 다른 checkout의 bytes를 제공하거나 복사할 입력을 해당 경로에 남기지 않을 수 있다. 이 recipe에서는 `CARGO_TARGET_DIR`를 설정하지 않고 target 폴더를 공유하거나 다른 checkout의 host crate를 정리하지 않는다. 시작 전에 계획한 build에 필요한 disk 공간을 확인한다. 현재 task가 소유하고 실행 중인 process가 사용하지 않는 verification output만 제거한다. `target/test-runs/`는 test runner의 실행을 보관하며(Test runner 참고), `node scripts/test-runs.mjs prune`이 실패 없는 실행을 제거한다.
+Rust build는 `target/`을 빠르게 늘린다. Cargo는 `CARGO_INCREMENTAL=0`으로 실행한다. 각 verification checkout은 자기 `target/`, native build output과 application bundle을 보유한다. Application recipe는 `cargo metadata`가 보고하는 target 폴더에서 실행 파일을 복사하며, 이 폴더는 `CARGO_TARGET_DIR`와 Cargo configuration의 `build.target-dir`를 따른다. 여러 checkout이 공유하는 target 폴더에서는 다른 checkout의 build가 recipe의 build와 복사 사이에 실행 파일을 바꿀 수 있으므로, 다른 checkout과 동시에 build하는 각 checkout은 자기 target 폴더를 사용한다. 다른 checkout의 host crate를 정리하지 않는다. 시작 전에 계획한 build에 필요한 disk 공간을 확인한다. 현재 task가 소유하고 실행 중인 process가 사용하지 않는 verification output만 제거한다. `target/test-runs/`는 test runner의 실행을 보관하며(Test runner 참고), `node scripts/test-runs.mjs prune`이 실패 없는 실행을 제거한다.
 
 ## Linux 시스템 패키지
 

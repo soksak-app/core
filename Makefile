@@ -577,6 +577,12 @@ export CARGO := $(shell PATH="$(PATH)" command -v cargo)
 check-cargo:
 	@test -n "$(CARGO)" || { echo "make: cargo is on neither PATH nor $(CARGO_HOME)/bin; rustup installs it there" >&2; exit 1; }
 
+# Copies the executable $(1) that cargo built with the profile $(2) to the path $(3). cargo writes into the target folder that cargo
+# metadata reports: CARGO_TARGET_DIR, the build.target-dir of the cargo configuration, or target/ of the workspace; so the copy takes
+# the executable from that folder and follows a target folder outside the checkout. A cargo metadata that fails or reports no target
+# folder stops the recipe before the copy.
+cargo-copy = target=$$($(CARGO) metadata --format-version 1 --no-deps --locked | node -e 'const folder = JSON.parse(require("fs").readFileSync(0, "utf8")).target_directory; if (typeof folder !== "string" || folder === "") throw new Error("cargo metadata reports no target_directory"); console.log(folder)') && cp "$$target/$(2)/$(1)" $(3)
+
 # The minimum macOS version of the native apps, 14.4; the newest API that the native code calls, the display link of a window
 # or a view (displayLinkWithTarget:selector:), needs macOS 14.0. This is the one declaration of the version: packages/native reads it,
 # and every Go and Rust command of a target gets it here (docs/spec/hosts.md#packagesnative).
@@ -662,8 +668,8 @@ bundle-install = node scripts/platform/darwin/prepare-app-bundle.mjs --install -
 # Builds the command line sok (docs/spec/cli.md) and places it beside the executables of the bundle. The first argument is the bundle and the second is the profile.
 sok-wailsv3 = $(call go-env) go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath) -ldflags "$(if $(filter release,$(2)),-s -w )$(GO_LINK)" $(if $(filter debug,$(2)),-tags "$(WAILS_DEBUG_TAGS)",$(if $(DIAGNOSTIC_RELEASE),-tags diagnostics)) -o ../../../$(1)/Contents/MacOS/sok ./src/cmd/sok
 sok-mygo = CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath) -ldflags "$(if $(filter release,$(2)),-s -w )$(GO_INTERNAL_LINK)" $(if $(filter debug,$(2)),-tags "diagnostics dev mygo",-tags "$(if $(DIAGNOSTIC_RELEASE),diagnostics )mygo") -o ../../../$(1)/Contents/MacOS/sok ./src/cmd/sok
-sok-tauriv2 = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && cp target/$(2)/sok $(1)/Contents/MacOS/sok
-sok-gpuikit = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features gpuikit$(comma)$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features gpuikit$(comma)diagnostics,--features gpuikit)) && cp target/$(2)/sok $(1)/Contents/MacOS/sok
+sok-tauriv2 = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && $(call cargo-copy,sok,$(2),$(1)/Contents/MacOS/sok)
+sok-gpuikit = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features gpuikit$(comma)$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features gpuikit$(comma)diagnostics,--features gpuikit)) && $(call cargo-copy,sok,$(2),$(1)/Contents/MacOS/sok)
 
 else
 # Linux runs each application from its application folder <folder>/<host>/soksak (docs/spec/installation.md#application-forms),
@@ -701,8 +707,8 @@ GO_ORIGIN = -r \$$ORIGIN
 # and the second is the profile. sok loads no shared object of packages/native.
 sok-wailsv3 = CGO_ENABLED=0 go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath -ldflags "-s -w") $(if $(filter debug,$(2)),-tags "$(WAILS_DEBUG_TAGS)",$(if $(DIAGNOSTIC_RELEASE),-tags diagnostics)) -o ../../../$(1)/sok ./src/cmd/sok
 sok-mygo = CGO_ENABLED=0 go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath -ldflags "-s -w") $(if $(filter debug,$(2)),-tags "diagnostics dev mygo",-tags "$(if $(DIAGNOSTIC_RELEASE),diagnostics )mygo") -o ../../../$(1)/sok ./src/cmd/sok
-sok-tauriv2 = $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && cp target/$(2)/sok $(1)/sok
-sok-gpuikit = $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) --features gpuikit$(if $(filter debug,$(2)),$(comma)$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),$(comma)diagnostics)) && cp target/$(2)/sok $(1)/sok
+sok-tauriv2 = $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && $(call cargo-copy,sok,$(2),$(1)/sok)
+sok-gpuikit = $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) --features gpuikit$(if $(filter debug,$(2)),$(comma)$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),$(comma)diagnostics)) && $(call cargo-copy,sok,$(2),$(1)/sok)
 
 endif
 
@@ -813,7 +819,7 @@ build-tauriv2: check-cargo build-native copy-frontend-tauriv2
 	@$(call bundle-dev,$(TAURI_DEBUG_BUNDLE),tauriv2)
 	@touch apps/tauriv2/src/main.rs
 	@$(CARGO_ENV) $(CARGO) build --locked -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
-	@cp target/debug/sok-tauriv2 $(call staging,$(TAURI_DEBUG_BUNDLE))/Contents/MacOS/sok-tauriv2
+	@$(call cargo-copy,sok-tauriv2,debug,$(call staging,$(TAURI_DEBUG_BUNDLE))/Contents/MacOS/sok-tauriv2)
 	@$(call sok-tauriv2,$(call staging,$(TAURI_DEBUG_BUNDLE)),debug)
 	@$(call bundle-sign,$(TAURI_DEBUG_BUNDLE))
 	@$(call bundle-install,$(TAURI_DEBUG_BUNDLE))
@@ -823,7 +829,7 @@ build-tauriv2-release: check-cargo build-native build
 	@$(call copy-tauriv2,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
 	@touch apps/tauriv2/src/main.rs
 	@$(CARGO_ENV) $(CARGO) build --locked --release -p sok-tauriv2 $(if $(DIAGNOSTIC_RELEASE),--features diagnostics)
-	@cp target/release/sok-tauriv2 $(call staging,$(TAURI_RELEASE_BUNDLE))/Contents/MacOS/sok-tauriv2
+	@$(call cargo-copy,sok-tauriv2,release,$(call staging,$(TAURI_RELEASE_BUNDLE))/Contents/MacOS/sok-tauriv2)
 	@$(call sok-tauriv2,$(call staging,$(TAURI_RELEASE_BUNDLE)),release)
 	@$(call bundle-sign,$(TAURI_RELEASE_BUNDLE))
 	@$(call bundle-install,$(TAURI_RELEASE_BUNDLE))
@@ -858,7 +864,7 @@ build-gpuikit: check-cargo build-native copy-frontend-gpuikit
 	@$(call bundle-info,$(GPUKIT_DEBUG_BUNDLE),gpuikit)
 	@$(call bundle-dev,$(GPUKIT_DEBUG_BUNDLE),gpuikit)
 	@$(CARGO_ENV) $(CARGO) build --locked -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
-	@cp target/debug/sok-gpuikit $(call staging,$(GPUKIT_DEBUG_BUNDLE))/Contents/MacOS/sok-gpuikit
+	@$(call cargo-copy,sok-gpuikit,debug,$(call staging,$(GPUKIT_DEBUG_BUNDLE))/Contents/MacOS/sok-gpuikit)
 	@mkdir -p $(call staging,$(GPUKIT_DEBUG_BUNDLE))/Contents/MacOS
 	@cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_DEBUG_BUNDLE))/Contents/MacOS/frontend
 	@$(call sok-gpuikit,$(call staging,$(GPUKIT_DEBUG_BUNDLE)),debug)
@@ -869,7 +875,7 @@ build-gpuikit-release: check-cargo build-native build
 	@$(call bundle-info,$(GPUKIT_RELEASE_BUNDLE),gpuikit)
 	@$(call copy-gpuikit,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
 	@$(CARGO_ENV) $(CARGO) build --locked --release -p sok-gpuikit $(if $(DIAGNOSTIC_RELEASE),--features gpuikit$(comma)diagnostics,--features gpuikit)
-	@cp target/release/sok-gpuikit $(call staging,$(GPUKIT_RELEASE_BUNDLE))/Contents/MacOS/sok-gpuikit
+	@$(call cargo-copy,sok-gpuikit,release,$(call staging,$(GPUKIT_RELEASE_BUNDLE))/Contents/MacOS/sok-gpuikit)
 	@cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_RELEASE_BUNDLE))/Contents/MacOS/frontend
 	@$(call sok-gpuikit,$(call staging,$(GPUKIT_RELEASE_BUNDLE)),release)
 	@$(call bundle-sign,$(GPUKIT_RELEASE_BUNDLE))
@@ -891,7 +897,7 @@ build-tauriv2: check-cargo build-native copy-frontend-tauriv2
 	@$(call folder-prepare,$(TAURI_DEBUG_BUNDLE),tauriv2)
 	@touch apps/tauriv2/src/main.rs
 	@$(CARGO) build --locked -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
-	@cp target/debug/sok-tauriv2 $(call staging,$(TAURI_DEBUG_BUNDLE))/sok-tauriv2
+	@$(call cargo-copy,sok-tauriv2,debug,$(call staging,$(TAURI_DEBUG_BUNDLE))/sok-tauriv2)
 	@$(call sok-tauriv2,$(call staging,$(TAURI_DEBUG_BUNDLE)),debug)
 	@$(call folder-install,$(TAURI_DEBUG_BUNDLE))
 
@@ -900,7 +906,7 @@ build-tauriv2-release: check-cargo build-native build
 	@$(call copy-tauriv2,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
 	@touch apps/tauriv2/src/main.rs
 	@$(CARGO) build --locked --release -p sok-tauriv2 $(if $(DIAGNOSTIC_RELEASE),--features diagnostics)
-	@cp target/release/sok-tauriv2 $(call staging,$(TAURI_RELEASE_BUNDLE))/sok-tauriv2
+	@$(call cargo-copy,sok-tauriv2,release,$(call staging,$(TAURI_RELEASE_BUNDLE))/sok-tauriv2)
 	@$(call sok-tauriv2,$(call staging,$(TAURI_RELEASE_BUNDLE)),release)
 	@$(call folder-install,$(TAURI_RELEASE_BUNDLE))
 
@@ -936,7 +942,7 @@ build-mygo-release: build-native build
 build-gpuikit: check-cargo build-native copy-frontend-gpuikit
 	@$(call folder-prepare,$(GPUKIT_DEBUG_BUNDLE),gpuikit)
 	@$(CARGO) build --locked -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
-	@cp target/debug/sok-gpuikit $(call staging,$(GPUKIT_DEBUG_BUNDLE))/sok-gpuikit
+	@$(call cargo-copy,sok-gpuikit,debug,$(call staging,$(GPUKIT_DEBUG_BUNDLE))/sok-gpuikit)
 	@cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_DEBUG_BUNDLE))/frontend
 	@$(call sok-gpuikit,$(call staging,$(GPUKIT_DEBUG_BUNDLE)),debug)
 	@$(call folder-install,$(GPUKIT_DEBUG_BUNDLE))
@@ -945,7 +951,7 @@ build-gpuikit-release: check-cargo build-native build
 	@$(call folder-prepare,$(GPUKIT_RELEASE_BUNDLE),gpuikit)
 	@$(call copy-gpuikit,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
 	@$(CARGO) build --locked --release -p sok-gpuikit --features gpuikit$(if $(DIAGNOSTIC_RELEASE),$(comma)diagnostics)
-	@cp target/release/sok-gpuikit $(call staging,$(GPUKIT_RELEASE_BUNDLE))/sok-gpuikit
+	@$(call cargo-copy,sok-gpuikit,release,$(call staging,$(GPUKIT_RELEASE_BUNDLE))/sok-gpuikit)
 	@cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_RELEASE_BUNDLE))/frontend
 	@$(call sok-gpuikit,$(call staging,$(GPUKIT_RELEASE_BUNDLE)),release)
 	@$(call folder-install,$(GPUKIT_RELEASE_BUNDLE))
