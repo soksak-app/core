@@ -67,7 +67,6 @@ char *main_sp_input_source_current(void) { unsupported("main_sp_input_source_cur
 
 // host_api_webview.h
 bool main_sp_webview_collect_garbage(void *view) { unsupported("main_sp_webview_collect_garbage"); }
-void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h, double *out) { unsupported("modalAligned"); }
 void modalViewConfigure(void *handle, const char *title, double radius) { unsupported("modalViewConfigure"); }
 void modalViewFocus(void *handle, int take) { unsupported("modalViewFocus"); }
 void nativeWebviewBackground(void *view, bool enabled) { unsupported("nativeWebviewBackground"); }

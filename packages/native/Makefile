@@ -710,6 +710,7 @@ $(LINUX_HOST_API_NAMES): host_api.json Makefile
 # The Linux tests in the order they run, as NATIVE_TESTS lists the macOS tests.
 NATIVE_LINUX_TESTS = main_thread_test \
   host_callbacks_test \
+  modal_aligned_test \
   ui_queue_test \
   signals_test \
   x11_display_test \

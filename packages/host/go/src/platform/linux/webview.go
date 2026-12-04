@@ -36,10 +36,12 @@ var (
 	mainWebviewSetSurfaceHidden    func(view unsafe.Pointer, hidden bool)
 	mainWebviewSetSurfaceAlpha     func(view unsafe.Pointer, alpha float64)
 	mainWebviewSetSurfaceOverlays  func(view unsafe.Pointer, values *float64, count uint64)
+	modalAligned                   func(window uintptr, x, y, width, height float64, out *float64)
 )
 
 func init() {
 	bind("windowFileDrop", &windowFileDrop)
+	bind("modalAligned", &modalAligned)
 	bind("main_sp_window_focus_workbench", &mainSpWindowFocusWorkbench)
 	bind("main_sp_window_keys_decided", &mainSpWindowKeysDecided)
 	bind("main_sp_window_keys_page_ended", &mainSpWindowKeysPageEnded)
@@ -211,4 +213,12 @@ func (implementation) SetSurfaceOverlays(surface unsafe.Pointer, overlays []plat
 		data = &values[0]
 	}
 	mainWebviewSetSurfaceOverlays(surface, data, uint64(len(overlays)))
+}
+
+// AlignRect fits the region inward to the device pixels of the window: the library writes the rectangle and then the scale
+// factor of the window, and writes the scale 0 for a handle that names no window, which the caller refuses.
+func (implementation) AlignRect(window platform.Window, at platform.Rect) (platform.Rect, float64, error) {
+	var out [5]float64
+	modalAligned(uintptr(window), at.X, at.Y, at.W, at.H, &out[0])
+	return platform.Rect{X: out[0], Y: out[1], W: out[2], H: out[3]}, out[4], nil
 }

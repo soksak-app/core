@@ -5,6 +5,8 @@
 #include "window_facts.h"
 #include "window_keyboard.h"
 
+#include <math.h>
+
 // The native calls of this file run on the thread that runs the default GLib main context (main_thread_linux.h).
 typedef struct {
     uintptr_t window;
@@ -171,4 +173,36 @@ static void setSurfaceOverlaysOnMain(void *context) {
 void main_webviewSetSurfaceOverlays(void *view, const double *values, size_t count) {
     surfaceCall call = {.surface = view, .values = values, .count = count};
     hostRunOnMain(setSurfaceOverlaysOnMain, &call);
+}
+
+// The fit of a rectangle of the content of a window to its device pixels (modalAligned of host_api_webview.h). GTK 3 gives a
+// window an integer scale factor, so a device pixel of the window is 1 / scale of a coordinate of its content, and each edge of the
+// rectangle moves inward to the nearest device pixel. A handle that names no window writes the scale 0, which no window has.
+typedef struct {
+    uintptr_t window;
+    double x, y, width, height;
+    double *out;
+} alignCall;
+
+static void alignOnMain(void *context) {
+    alignCall *call = context;
+    GtkWidget *window = (GtkWidget *)call->window;
+    for (int at = 0; at < 5; at++) call->out[at] = 0;
+    if (!window || !GTK_IS_WINDOW(window)) {
+        sp_log_error("modal aligned", "the handle names no window");
+        return;
+    }
+    double scale = gtk_widget_get_scale_factor(window);
+    double left = ceil(call->x * scale) / scale, top = ceil(call->y * scale) / scale;
+    double right = floor((call->x + call->width) * scale) / scale, bottom = floor((call->y + call->height) * scale) / scale;
+    call->out[0] = left;
+    call->out[1] = top;
+    call->out[2] = right > left ? right - left : 0;
+    call->out[3] = bottom > top ? bottom - top : 0;
+    call->out[4] = scale;
+}
+
+void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h, double *out) {
+    alignCall call = {parentWindow, x, y, w, h, out};
+    hostRunOnMain(alignOnMain, &call);
 }
