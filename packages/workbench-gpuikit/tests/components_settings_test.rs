@@ -1672,3 +1672,136 @@ fn the_browse_head_places_its_lines_and_runs_its_controls() {
         ["category agent", "maker official", "hide true", "more"]
     );
 }
+
+use soksak_workbench_gpuikit::components_settings::{
+    Account, NewAccount, account_list, account_new,
+};
+
+/// AccountList draws each account as the element core.settings-tab.account with the role group: the identifier, the kind in
+/// set-account-kind-w and the login badge on its head, its lines space-2 under one another, and the button of its login state with
+/// the removal; a running login offers its cancel, an unknown state no login button. The form of a new account holds the field, the
+/// kind in set-account-kind-w and the add, which has no press without its handler, and the error line under them
+/// (docs/spec/settings.md#plugin-page).
+#[test]
+fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
+    let look = look();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let rows = log.clone();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let log = &rows;
+        let account = |id: &str, login: Option<bool>| {
+            Account::new(
+                id.to_string(),
+                "claude",
+                login,
+                counter(log, &format!("login {id}")),
+                counter(log, &format!("cancel {id}")),
+                counter(log, &format!("logout {id}")),
+                counter(log, &format!("remove {id}")),
+            )
+        };
+        let accounts = vec![
+            account("work", Some(true))
+                .until("2026-12-31")
+                .source("~/.claude")
+                .usage("5시간 40%"),
+            account("home", Some(false)),
+            account("lab", None).running(),
+            account("spare", None),
+        ];
+        let kind = log.clone();
+        let form = NewAccount {
+            kinds: vec![SelectOption {
+                value: "claude".into(),
+                text: "Claude".into(),
+                hint: None,
+            }],
+            kind: "claude".into(),
+            on_kind: Rc::new(move |value: SharedString, _: &mut Window, _: &mut App| {
+                kind.borrow_mut().push(format!("kind {value}"))
+            }),
+            error: Some("이미 있는 계정".into()),
+            add: None,
+        };
+        div()
+            .flex()
+            .flex_col()
+            .w(px(600.))
+            .child(account_list(binder, &look, accounts))
+            .child(account_new(
+                binder,
+                &look,
+                Control {
+                    binder: binder.clone(),
+                    name: "account id".into(),
+                    width: 200.,
+                    height: 28.,
+                },
+                form,
+            ))
+            .into_any_element()
+    });
+    let accounts: Vec<&Recorded> = tree
+        .iter()
+        .filter(|element| element.name == "core.settings-tab.account")
+        .collect();
+    assert_eq!(accounts.len(), 4);
+    assert!(accounts.iter().all(|account| account.role == Some("group")));
+    let name = text(&texts, "work").bounds();
+    let kind = text(&texts, "claude").bounds();
+    assert_eq!(kind.size.width, px(metric("set-account-kind-w")));
+    assert_eq!(
+        kind.origin.x,
+        name.origin.x + name.size.width + px(metric("space-1"))
+    );
+    let source = bounds(&tree, "core.settings-tab.account-source");
+    assert!(source.origin.y > name.origin.y + name.size.height);
+    let count = |name: &str| tree.iter().filter(|element| element.name == name).count();
+    assert_eq!(count("core.settings-tab.account-state"), 4);
+    assert_eq!(count("core.settings-tab.account-logout"), 1);
+    assert_eq!(count("core.settings-tab.account-login"), 1);
+    assert_eq!(count("core.settings-tab.account-login-cancel"), 1);
+    assert_eq!(count("core.settings-tab.account-remove"), 4);
+    let field = bounds(&tree, "account id");
+    let select = bounds(&tree, "core.settings-tab.account-kind");
+    assert_eq!(select.size.width, px(metric("set-account-kind-w")));
+    assert_eq!(
+        select.origin.y,
+        field.origin.y + field.size.height + px(metric("space-2"))
+    );
+    assert!(
+        element(&tree, "core.settings-tab.account-add")
+            .press
+            .is_none()
+    );
+    assert_eq!(
+        element(&tree, "core.settings-tab.text-error").role,
+        Some("alert")
+    );
+    let mut pressed: Vec<Press> = Vec::new();
+    for name in [
+        "core.settings-tab.account-logout",
+        "core.settings-tab.account-login",
+        "core.settings-tab.account-login-cancel",
+    ] {
+        pressed.push(element(&tree, name).press.clone().expect("a press"));
+    }
+    pressed.extend(
+        presses(&tree, "core.settings-tab.account-remove")
+            .into_iter()
+            .flatten(),
+    );
+    run(&pressed);
+    assert_eq!(
+        *log.borrow(),
+        [
+            "logout work",
+            "login home",
+            "cancel lab",
+            "remove work",
+            "remove home",
+            "remove lab",
+            "remove spare"
+        ]
+    );
+}

@@ -3061,3 +3061,267 @@ pub fn browse_more(binder: &Rc<Binder>, look: &Look, next: usize, more: Press) -
     .small()
     .on_press(more)
 }
+
+/// Account is one row of AccountList: the identifier, the kind value, the login state (`None` while unknown), whether a login runs,
+/// the day until which the login holds, the source of the account, the usage lines, the error of the last status run, which the page
+/// draws through the error display path, and the handlers of its buttons.
+pub struct Account {
+    id: SharedString,
+    kind: SharedString,
+    login: Option<bool>,
+    running: bool,
+    until: Option<SharedString>,
+    source: Option<SharedString>,
+    usage: Vec<SharedString>,
+    error: Option<AnyElement>,
+    on_login: Press,
+    on_cancel: Press,
+    on_logout: Press,
+    on_remove: Press,
+}
+
+impl Account {
+    /// new returns the row of the account id of the kind kind in the login state login, whose buttons run on_login, on_cancel,
+    /// on_logout and on_remove.
+    pub fn new(
+        id: impl Into<SharedString>,
+        kind: impl Into<SharedString>,
+        login: Option<bool>,
+        on_login: Press,
+        on_cancel: Press,
+        on_logout: Press,
+        on_remove: Press,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            kind: kind.into(),
+            login,
+            running: false,
+            until: None,
+            source: None,
+            usage: Vec::new(),
+            error: None,
+            on_login,
+            on_cancel,
+            on_logout,
+            on_remove,
+        }
+    }
+
+    /// running marks the login of the account as running.
+    pub fn running(mut self) -> Self {
+        self.running = true;
+        self
+    }
+
+    /// until shows the line `<day>까지` while the account is logged in.
+    pub fn until(mut self, day: impl Into<SharedString>) -> Self {
+        self.until = Some(day.into());
+        self
+    }
+
+    /// source shows the source line of the account, the element core.settings-tab.account-source.
+    pub fn source(mut self, source: impl Into<SharedString>) -> Self {
+        self.source = Some(source.into());
+        self
+    }
+
+    /// usage adds a usage line.
+    pub fn usage(mut self, line: impl Into<SharedString>) -> Self {
+        self.usage.push(line.into());
+        self
+    }
+
+    /// error shows the error of the last status run, drawn by the error display path, under the head.
+    pub fn error(mut self, error: impl IntoElement) -> Self {
+        self.error = Some(error.into_any_element());
+        self
+    }
+}
+
+/// account_row draws one account, the design's .set-account: the element core.settings-tab.account with the role group, a column of
+/// lines space-2 apart. The head holds, space-1 apart, the identifier at set-text and the kind value in set-account-kind-w at
+/// set-text-help in fg3, and the login badge core.settings-tab.account-state: `로그인 중` (acc) while a login runs, `로그인됨` (ok),
+/// `로그인 안 됨` (neutral) or `-` (neutral) while unknown. The lines under it are `<until>까지` while logged in, the source
+/// core.settings-tab.account-source, the error and the usage lines; the buttons, space-1 apart, are `취소`
+/// (core.settings-tab.account-login-cancel) while a login runs, `로그인` (sm, core.settings-tab.account-login) while logged out or
+/// `로그아웃` (core.settings-tab.account-logout) while logged in, and the small ghost icon button core.settings-tab.account-remove
+/// `<id> 계정 제거` with the icon settings-close ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let id = account.id;
+    let (state, tone) = match (account.running, account.login) {
+        (true, _) => ("로그인 중", controls::Tone::Acc),
+        (false, Some(true)) => ("로그인됨", controls::Tone::Ok),
+        (false, Some(false)) => ("로그인 안 됨", controls::Tone::Neutral),
+        (false, None) => ("-", controls::Tone::Neutral),
+    };
+    let button = |name: &str, label: &str, press: Press| {
+        controls::Button::new(binder, name, label.to_string(), *look)
+            .key(id.clone())
+            .on_press(press)
+    };
+    let session = match (account.running, account.login) {
+        (true, _) => Some(button(
+            "core.settings-tab.account-login-cancel",
+            "취소",
+            account.on_cancel,
+        )),
+        (false, Some(false)) => Some(
+            button(
+                "core.settings-tab.account-login",
+                "로그인",
+                account.on_login,
+            )
+            .small(),
+        ),
+        (false, Some(true)) => Some(button(
+            "core.settings-tab.account-logout",
+            "로그아웃",
+            account.on_logout,
+        )),
+        (false, None) => None,
+    };
+    let until = account
+        .until
+        .filter(|_| account.login == Some(true) && !account.running);
+    let row = div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(d.length("space-2"))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .gap(d.length("space-1"))
+                .child(special_text(div(), id.clone(), d.length("set-text"), p.fg))
+                .child(special_text(
+                    div().w(d.length("set-account-kind-w")),
+                    account.kind,
+                    d.length("set-text-help"),
+                    p.fg3,
+                ))
+                .child(
+                    controls::Badge::new(state, tone, *look)
+                        .named(binder, "core.settings-tab.account-state"),
+                ),
+        )
+        .when_some(until, |row, until| {
+            row.child(controls::Caption::new(format!("{until}까지"), *look))
+        })
+        .when_some(account.source, |row, source| {
+            row.child(Bound::new(
+                binder.clone(),
+                "core.settings-tab.account-source",
+                controls::Caption::new(source, *look),
+            ))
+        })
+        .children(account.error)
+        .children(
+            account
+                .usage
+                .into_iter()
+                .map(|line| controls::Caption::new(line, *look)),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .gap(d.length("space-1"))
+                .children(session)
+                .child(
+                    controls::Button::new(
+                        binder,
+                        "core.settings-tab.account-remove",
+                        format!("{id} 계정 제거"),
+                        *look,
+                    )
+                    .key(id.clone())
+                    .variant(controls::Variant::Ghost)
+                    .small()
+                    .icon("settings-close")
+                    .icon_only()
+                    .on_press(account.on_remove),
+                ),
+        );
+    Bound::new(binder.clone(), "core.settings-tab.account", row).role("group")
+}
+
+/// account_list draws the accounts of AccountList, the design's .set-accounts-list: the row of each account one under another
+/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn account_list(binder: &Rc<Binder>, look: &Look, accounts: Vec<Account>) -> impl IntoElement {
+    div().flex().flex_col().w_full().children(
+        accounts
+            .into_iter()
+            .map(|account| account_row(binder, look, account)),
+    )
+}
+
+/// NewAccount is the form of a new account of AccountList: the kinds of the plugin with the chosen one and its handler, the error of
+/// the typed identifier and the handler of the add, absent while the identifier is empty or refused.
+pub struct NewAccount {
+    pub kinds: Vec<controls::SelectOption>,
+    pub kind: SharedString,
+    pub on_kind: Change<SharedString>,
+    pub error: Option<SharedString>,
+    pub add: Option<Press>,
+}
+
+/// account_new draws the form of a new account, the design's .set-account--new: space-2 apart, the identifier field, which the page
+/// owns with its input state, the Select core.settings-tab.account-kind in set-account-kind-w and the primary button
+/// core.settings-tab.account-add `추가` with the icon settings-plus, disabled without its handler; then the error line of the
+/// identifier ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn account_new(
+    binder: &Rc<Binder>,
+    look: &Look,
+    id: impl IntoElement,
+    form: NewAccount,
+) -> impl IntoElement {
+    let d = chrome();
+    let add = controls::Button::new(binder, "core.settings-tab.account-add", "추가", *look)
+        .variant(controls::Variant::Primary)
+        .icon("settings-plus")
+        .disabled(form.add.is_none());
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .gap(d.length("space-2"))
+                .child(div().flex().flex_col().w_full().child(id))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .w(d.length("set-account-kind-w"))
+                        .child(
+                            controls::Select::new(
+                                binder,
+                                "core.settings-tab.account-kind",
+                                form.kinds,
+                                form.kind,
+                                *look,
+                            )
+                            .label("종류")
+                            .on_choose(form.on_kind),
+                        ),
+                )
+                .child(match form.add {
+                    Some(press) => add.on_press(press),
+                    None => add,
+                }),
+        )
+        .when_some(form.error, |form, message| {
+            form.child(field_error(binder, look, message))
+        })
+}
