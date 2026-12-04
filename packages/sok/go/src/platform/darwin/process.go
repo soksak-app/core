@@ -5,7 +5,6 @@ package darwin
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"math"
 	"os"
 	"os/exec"
@@ -196,11 +195,7 @@ func (darwin) AppendLogFile(path string) (*os.File, error) {
 func (darwin) CreateReplacementFile(path string) (*os.File, error) {
 	file, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if err != nil {
-		var pathErr *fs.PathError
-		if errors.As(err, &pathErr) {
-			err = pathErr.Err
-		}
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, platform.FileError(path, err)
 	}
 	return file, nil
 }

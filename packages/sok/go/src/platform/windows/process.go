@@ -352,11 +352,7 @@ func (windows) CreateReplacementFile(path string) (*os.File, error) {
 			continue
 		}
 		if err != nil {
-			var pathErr *os.PathError
-			if errors.As(err, &pathErr) {
-				err = pathErr.Err
-			}
-			return nil, fmt.Errorf("%s: %w", path, err)
+			return nil, platform.FileError(path, err)
 		}
 		return file, nil
 	}
