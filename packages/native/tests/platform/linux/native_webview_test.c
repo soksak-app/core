@@ -109,6 +109,23 @@ static bool loadedAt(void *view) {
 
 static bool mapped(void *widget) { return gtk_widget_get_mapped(widget); }
 
+// The number that the page of the view writes to its title at each of its animation frames, or -1 before the first.
+static long frameCount(WebKitWebView *view) {
+    const char *title = webkit_web_view_get_title(view);
+    return title && title[0] != '\0' ? strtol(title, NULL, 10) : -1;
+}
+
+typedef struct {
+    WebKitWebView *view;
+    long after;
+} framesWait;
+
+// Whether the page drew 3 animation frames after the count of the wait, a count that only a page that renders reaches.
+static bool framesDrawn(void *context) {
+    framesWait *wait = context;
+    return frameCount(wait->view) >= wait->after + 3;
+}
+
 // The widget whose GdkWindow GDK gives a pointer at (x, y) of the window: the X server moves the pointer there, and GDK finds the
 // window under it through the order and the input regions of its windows.
 static GtkWidget *widgetAt(GtkWindow *window, int x, int y) {
@@ -251,6 +268,23 @@ int main(int argc, char **argv) {
     modalViewConfigure(first, "First", 0);
     mainWindowWaitPixel(window.window, 31, 42, 0xff0000, "the radius 0 draws the square corners of the modal");
     check(true, "the modal with the radius 0 draws its square corners", NULL);
+    // WebKitGTK renders a mapped web view of a window that another window covers, so a modal draws its animation frames while a
+    // window covers its window, as the macOS library makes a modal render while its window is occluded.
+    nativeWebviewEval(first,
+        "(function frame(count) { document.title = String(count); requestAnimationFrame(() => frame(count + 1)); })(0); 0");
+    framesWait started = {first, -1};
+    eventWait("the modal draws animation frames", framesDrawn, &started);
+    GtkWidget *cover = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_set_default_size(GTK_WINDOW(cover), 400, 320);
+    gtk_window_move(GTK_WINDOW(cover), 0, 0);
+    gtk_widget_show(cover);
+    eventWait("the cover window is mapped", mapped, cover);
+    XSync(GDK_WINDOW_XDISPLAY(gtk_widget_get_window(cover)), False);
+    check(mainWindowPixel(window.window, 60, 70) != 0xff0000, "the cover window covers the modal", NULL);
+    framesWait covered = {first, frameCount(first)};
+    eventWait("the covered modal draws animation frames", framesDrawn, &covered);
+    check(true, "the page of a covered modal draws its animation frames", NULL);
+    gtk_widget_destroy(cover);
 
     nativeWebviewBackground(first, true);
     nativeWebviewEval(first, "window.webkit.messageHandlers.soksak.postMessage('background ' + window.__soksakBackground)");
