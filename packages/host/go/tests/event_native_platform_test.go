@@ -15,8 +15,11 @@ import (
 )
 
 // emptyNativeRingChild marks the child process that pulls the native ring: the ring and its loss counts belong to the process,
-// and an earlier test of the same process may leave records in them, so only a process that no earlier test used has an empty
-// ring.
+// and an earlier test of the same process may leave records in them, so the check runs in a process that no earlier test used.
+// The load of the native library may still store records before the first pull: the Linux library registers the hook of its web
+// process extension when the dynamic loader loads it, and the default policy gates the event native.observe.registered of that
+// registration, so the first pull reports the count of the gate as native.log.gated. The child therefore empties the ring and
+// takes its loss first, as the Rust test of the case does, and judges the pull of the empty ring after it.
 const emptyNativeRingChild = "SOKSAK_EMPTY_NATIVE_RING_CHILD"
 
 // contract: log.native.platform-pulls-the-ring
@@ -32,6 +35,20 @@ func TestThePlatformPullsAnEmptyNativeRingAsZeroBytesAndNoLoss(t *testing.T) {
 	system, err := platform.Current()
 	if err != nil {
 		t.Fatal(err)
+	}
+	for {
+		n, err := system.PullNativeEvents(make([]byte, 4096))
+		if err != nil {
+			t.Fatalf("the pull of what the load of the library stored: %v", err)
+		}
+		if n == 0 {
+			break
+		}
+	}
+	for channel := uint8(0); channel < 2; channel++ {
+		if _, _, err := system.TakeNativeEventLoss(channel); err != nil {
+			t.Fatalf("the loss of what the load of the library stored in the channel %d: %v", channel, err)
+		}
 	}
 	n, err := system.PullNativeEvents(make([]byte, 4096))
 	if err != nil || n != 0 {
