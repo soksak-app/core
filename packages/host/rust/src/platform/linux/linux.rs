@@ -33,6 +33,11 @@ mod callback_handlers_test;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
+#[path = "child_process.rs"]
+mod child_process;
+#[cfg(test)]
+#[path = "child_process_test.rs"]
+mod child_process_test;
 #[path = "clipboard.rs"]
 mod clipboard;
 #[path = "connection_activity.rs"]
@@ -94,6 +99,9 @@ mod observation;
 mod page_objects;
 #[path = "private_files.rs"]
 mod private_files;
+#[cfg(test)]
+#[path = "private_files_test.rs"]
+mod private_files_test;
 #[cfg(feature = "diagnostics")]
 #[path = "process_exit.rs"]
 mod process_exit;
@@ -1072,6 +1080,12 @@ impl Platform for Linux {
     fn private_file_options(&self) -> std::fs::OpenOptions {
         private_files::private_file_options()
     }
+    fn file_mode(&self, metadata: &Metadata) -> Result<u32, String> {
+        Ok(private_files::file_mode(metadata))
+    }
+    fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String> {
+        private_files::set_file_mode(path, mode)
+    }
     fn directory_identity(&self, path: &Path, metadata: &Metadata) -> Result<String, String> {
         unsupported::directory_identity(path, metadata)
     }
@@ -1109,6 +1123,17 @@ impl Platform for Linux {
     }
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
         unsupported::new_process_group(command)
+    }
+    fn set_program_name(
+        &self,
+        command: &mut std::process::Command,
+        name: &str,
+    ) -> Result<(), String> {
+        child_process::set_program_name(command, name);
+        Ok(())
+    }
+    fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32> {
+        child_process::exit_signal(status)
     }
     fn end_process_group(&self, pid: u32) -> Result<(), String> {
         unsupported::end_process_group(pid)

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-11-7: Linux에서 Rust host는 파일의 permission bit, program이 시작하는 이름, process를 끝낸 signal을 platform interface로 구현한다.
 - F1798-11-7: Rust host library가 Windows용으로 컴파일된다. 파일의 permission bit, program이 시작하는 이름, process를 끝낸 signal은 platform interface의 method다.
 - F1798-20-15: Linux에서 공유 native library는 plugin surface의 view를 그 channel과 함께 만들고, 첫 document를 유지하며, plugin의 view 사이에 web process 하나를 공유하고, view의 끝과 responsiveness를 보고한다. Rust와 Go host가 이를 bind한다.
 - F1798-71: Tauri와 gpuikit host는 wry fork release `wry-v0.58.2-soksak.2`를 쓰며, Linux에서 외부 X window를 감싼 GtkWindow가 그 window의 focus와 key event를 받는다.

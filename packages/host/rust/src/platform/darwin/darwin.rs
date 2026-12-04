@@ -91,6 +91,9 @@ mod notifications;
 mod page_objects;
 #[path = "private_files.rs"]
 mod private_files;
+#[cfg(test)]
+#[path = "private_files_test.rs"]
+mod private_files_test;
 #[cfg(feature = "diagnostics")]
 #[path = "process_exit.rs"]
 mod process_exit;
