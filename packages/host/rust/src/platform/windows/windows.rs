@@ -852,16 +852,16 @@ impl Platform for Windows {
         termination::on_termination(quit)
     }
     fn on_quit_request(&self, quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
-        unsupported::on_quit_request(quit)
+        termination::on_quit_request(quit)
     }
     fn quit_event_type(&self) -> i32 {
-        unsupported::quit_event_type()
+        termination::quit_event_type()
     }
     fn answer_quit_requests(&self) {
-        unsupported::answer_quit_requests()
+        termination::answer_quit_requests()
     }
     fn cancel_quit_requests(&self) {
-        unsupported::cancel_quit_requests()
+        termination::cancel_quit_requests()
     }
     fn on_memory_pressure(&self, report: crate::memory_pressure::Report) -> Result<(), String> {
         memory_pressure::start(report)

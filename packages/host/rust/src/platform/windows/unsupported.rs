@@ -588,20 +588,6 @@ pub fn change_input_source() -> Result<(), String> {
     missing("keyboard input sources")
 }
 
-pub fn on_quit_request(_quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
-    missing("quit requests")
-}
-
-/// `on_quit_request` delivers no quit request of the system on this platform, so no event is current.
-pub fn quit_event_type() -> i32 {
-    -1
-}
-
-/// No termination request was received, so there is nothing to answer. When on_quit_request fails, the application does
-/// not start.
-pub fn answer_quit_requests() {}
-pub fn cancel_quit_requests() {}
-
 pub fn install_fatal_handlers() -> Result<(), String> {
     Err("install fatal handlers: not implemented on windows".to_string())
 }

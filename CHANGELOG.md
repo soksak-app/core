@@ -497,6 +497,7 @@
 - F1798-90-6-1: The Go and Rust hosts listen on Windows on the named pipe `\\.\pipe\soksak-<application>-<pid>`, which only the current user can open, read the process of a client and read the parent and the start time of a process; the Go host also reads what a pipe holds without waiting.
 - F1798-90-2-25: On Windows the Go and Rust hosts register the main WebView2 of a window, and the Go host returns it and configures its transparent background and the light or dark appearance of the window and its pages.
 - F1798-90-2-24: On Windows the Rust host reads the handle of a window as the HWND that the framework gives and the identity of a web view as its WebView2 controller.
+- F1798-90-2-15: The Go and Rust hosts receive the quit request of a logoff or a shutdown on Windows through a hidden top-level window, hold the session end until the save of the windows ended, and end the process at the end of the session.
 - F1798-90-2-17: The Go and Rust hosts read and watch the light or dark mode of the applications on Windows from the personalization setting of the user, and the Rust host applies it to the main web view.
 - F1798-90-2-16: The Go and Rust hosts report the memory pressure on Windows from the low and the high memory resource notifications of the system, and the injection of the checks delivers a level there.
 - F1798-90-2-14: The Go and Rust hosts read the preferred language on Windows from the first preferred UI language of the user.

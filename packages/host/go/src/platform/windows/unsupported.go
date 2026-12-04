@@ -187,19 +187,6 @@ func (implementation) BlockAsyncSignals() error {
 	return unsupported("the asynchronous signal mask")
 }
 
-func (implementation) OnQuitRequest(func(int, string)) error {
-	return unsupported("quit requests")
-}
-
-// QuitEventType has no current event: OnQuitRequest delivers no quit request of the system on this platform.
-func (implementation) QuitEventType() int { return -1 }
-
-// AnswerQuitRequests has nothing to answer because no termination request was received. When OnQuitRequest fails, the application does not start.
-func (implementation) AnswerQuitRequests() {}
-
-// CancelQuitRequests has nothing to cancel because no termination request was received.
-func (implementation) CancelQuitRequests() {}
-
 // SelectDisplayBackend selects nothing: Windows has one window system, so there is no display backend to select.
 func (implementation) SelectDisplayBackend() error { return nil }
 
