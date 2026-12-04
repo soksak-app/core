@@ -2,6 +2,7 @@
 
 use soksak_host_test_support::child;
 use soksak_host_test_support::folder;
+use soksak_host_test_support::image_frame;
 
 use serde_json::json;
 use soksak_host::application_log::start_standard_error;
@@ -17,15 +18,21 @@ use soksak_host_test_support::records;
 use drawing::{DrawingStep, attached_drawing_image, drawing_values, sent_drawing_changes};
 use soksak_host_test_support::drawing;
 
+/// The message body of an image envelope with the transfer image that the token of the platform names, when it names one, as the
+/// reader of a persistent connection gives it.
+fn frame_body(body: &str) -> MessageBody<'_> {
+    let message = MessageBody::read(body);
+    if let Some(image) = image_frame::transfer_image() {
+        message.give_transfer_image(image);
+    }
+    message
+}
+
 fn configured_envelope(configuration: &Configure, sequence: i32) -> String {
     json!({
         "image": {
             "name": &configuration.name,
-            "token": {
-                "kind": "iosurface-global",
-                "id": 12345u32,
-                "nonce": "AAAAAAAAAAAAAAAAAAAAAA=="
-            },
+            "token": image_frame::token(),
             "width": configuration.width,
             "height": configuration.height,
             "scale": configuration.scale,
@@ -63,15 +70,10 @@ fn reserve_rejects_empty_sidecar() {
 #[test]
 fn unattached_image_is_refused() {
     let images = Images::default();
-    let nonce_b64 = "AAAAAAAAAAAAAAAAAAAAAA=="; // 16 zero bytes
     let body = json!({
         "image": {
             "name": "view",
-            "token": {
-                "kind": "iosurface-global",
-                "id": 12345u32,
-                "nonce": nonce_b64
-            },
+            "token": image_frame::token(),
             "width": 800,
             "height": 600,
             "scale": 2.0,
@@ -84,7 +86,7 @@ fn unattached_image_is_refused() {
     .to_string();
 
     // Since the image is not registered, a notAttached error must be returned.
-    match decide(&MessageBody::read(&body), "sidecar-a", "tab-1", &images) {
+    match decide(&frame_body(&body), "sidecar-a", "tab-1", &images) {
         Decision::Reply { name, json, .. } => {
             assert_eq!(name, "view");
             assert!(
@@ -115,7 +117,7 @@ fn image_from_another_sidecar_is_refused() {
         .unwrap()
         .unwrap();
     let body = configured_envelope(&configured, 1);
-    match decide(&MessageBody::read(&body), "sidecar-b", "tab-1", &images) {
+    match decide(&frame_body(&body), "sidecar-b", "tab-1", &images) {
         Decision::Reply { name, json, .. } => {
             assert_eq!(name, "view");
             assert_eq!(json["image"]["error"], "notAttached");
@@ -125,7 +127,7 @@ fn image_from_another_sidecar_is_refused() {
     // Contrast: the same envelope that the connected sidecar sent is displayed.
     assert!(
         matches!(
-            decide(&MessageBody::read(&body), "sidecar-a", "tab-1", &images),
+            decide(&frame_body(&body), "sidecar-a", "tab-1", &images),
             Decision::Present { .. }
         ),
         "the attaching sidecar's envelope for the configured raster was not presented"
@@ -148,15 +150,10 @@ fn attached_image_is_presented() {
         .unwrap()
         .unwrap();
 
-    let nonce_b64 = "AAAAAAAAAAAAAAAAAAAAAA==";
     let body = json!({
         "image": {
             "name": "view",
-            "token": {
-                "kind": "iosurface-global",
-                "id": 12345u32,
-                "nonce": nonce_b64
-            },
+            "token": image_frame::token(),
             "width": 800,
             "height": 600,
             "scale": 2.0,
@@ -169,7 +166,14 @@ fn attached_image_is_presented() {
     .to_string();
 
     // When the same sidecar sends the same image, Present must be returned.
-    match decide(&MessageBody::read(&body), "sidecar-a", "tab-1", &images) {
+    let transfer_image = image_frame::transfer_image();
+    let token_id = image_frame::token_id(transfer_image.as_ref());
+    let transfer_image_id = transfer_image.as_ref().map(|image| image.token_id());
+    let message = MessageBody::read(&body);
+    if let Some(image) = transfer_image {
+        message.give_transfer_image(image);
+    }
+    match decide(&message, "sidecar-a", "tab-1", &images) {
         Decision::Present {
             id,
             nonce,
@@ -182,9 +186,13 @@ fn attached_image_is_presented() {
             raster,
             sequence,
         } => {
-            assert_eq!(id, 12345u32);
-            assert_eq!(nonce, [0; 16]);
-            assert!(image.is_none(), "an IOSurface token has no transfer image");
+            assert_eq!(id, token_id);
+            assert_eq!(nonce, image_frame::nonce());
+            assert_eq!(
+                image.as_ref().map(|image| image.token_id()),
+                transfer_image_id,
+                "the presentation holds the transfer image of its line"
+            );
             assert_eq!(width, 800);
             assert_eq!(height, 600);
             assert_eq!(scale, 2.0);
@@ -242,7 +250,7 @@ fn only_the_current_generation_raster_and_sequence_can_be_presented() {
     assert_eq!(first_raster.generation, first_generation);
     assert!(matches!(
         decide(
-            &MessageBody::read(&configured_envelope(&first_raster, 1)),
+            &frame_body(&configured_envelope(&first_raster, 1)),
             "sidecar-a",
             &key.0,
             &images
@@ -250,7 +258,7 @@ fn only_the_current_generation_raster_and_sequence_can_be_presented() {
         Decision::Present { .. }
     ));
     match decide(
-        &MessageBody::read(&configured_envelope(&first_raster, 1)),
+        &frame_body(&configured_envelope(&first_raster, 1)),
         "sidecar-a",
         &key.0,
         &images,
@@ -265,7 +273,7 @@ fn only_the_current_generation_raster_and_sequence_can_be_presented() {
         .unwrap();
     assert!(second_raster.raster > first_raster.raster);
     match decide(
-        &MessageBody::read(&configured_envelope(&first_raster, 2)),
+        &frame_body(&configured_envelope(&first_raster, 2)),
         "sidecar-a",
         &key.0,
         &images,
@@ -275,7 +283,7 @@ fn only_the_current_generation_raster_and_sequence_can_be_presented() {
     }
     assert!(matches!(
         decide(
-            &MessageBody::read(&configured_envelope(&second_raster, 1)),
+            &frame_body(&configured_envelope(&second_raster, 1)),
             "sidecar-a",
             &key.0,
             &images
@@ -294,7 +302,7 @@ fn only_the_current_generation_raster_and_sequence_can_be_presented() {
         .unwrap()
         .unwrap();
     match decide(
-        &MessageBody::read(&configured_envelope(&first_raster, 3)),
+        &frame_body(&configured_envelope(&first_raster, 3)),
         "sidecar-a",
         &key.0,
         &images,
@@ -319,7 +327,7 @@ fn beginning_a_new_generation_invalidates_a_queued_old_frame_before_image_close(
     assert_eq!(first_raster.generation, first_generation);
     assert!(matches!(
         decide(
-            &MessageBody::read(&configured_envelope(&first_raster, 1)),
+            &frame_body(&configured_envelope(&first_raster, 1)),
             "sidecar-a",
             &key.0,
             &images
@@ -330,7 +338,7 @@ fn beginning_a_new_generation_invalidates_a_queued_old_frame_before_image_close(
     let next_generation = images.begin_generation(&key.0);
     assert!(next_generation > first_generation);
     match decide(
-        &MessageBody::read(&configured_envelope(&first_raster, 2)),
+        &frame_body(&configured_envelope(&first_raster, 2)),
         "sidecar-a",
         &key.0,
         &images,
@@ -356,7 +364,7 @@ fn presentation_wait_tracks_the_visible_current_raster() {
     let response = Arc::new(Mutex::new(None));
     let received = Arc::clone(&response);
     assert!(handle_envelope(
-        &MessageBody::read(&configured_envelope(&first, 1)),
+        &frame_body(&configured_envelope(&first, 1)),
         "sidecar-a",
         &key.0,
         &images,
@@ -371,7 +379,7 @@ fn presentation_wait_tracks_the_visible_current_raster() {
 
     assert!(matches!(
         decide(
-            &MessageBody::read(&configured_envelope(&first, 2)),
+            &frame_body(&configured_envelope(&first, 2)),
             "sidecar-a",
             &key.0,
             &images,
@@ -532,7 +540,7 @@ fn frame_that_becomes_stale_before_main_thread_presentation_is_rejected() {
     let changed_key = key.clone();
 
     assert!(handle_envelope(
-        &MessageBody::read(&configured_envelope(&first, 1)),
+        &frame_body(&configured_envelope(&first, 1)),
         "sidecar-a",
         &key.0,
         &images,
@@ -569,7 +577,7 @@ fn frame_detached_before_main_thread_presentation_is_reported_as_stale() {
     let received = Arc::clone(&response);
 
     assert!(handle_envelope(
-        &MessageBody::read(&configured_envelope(&configured, 1)),
+        &frame_body(&configured_envelope(&configured, 1)),
         "sidecar-a",
         "tab-1",
         &images,
@@ -609,11 +617,7 @@ fn unsupported_image_is_refused() {
     let body_wrong_format = json!({
         "image": {
             "name": "view",
-            "token": {
-                "kind": "iosurface-global",
-                "id": 12345u32,
-                "nonce": "AAAAAAAAAAAAAAAAAAAAAA=="
-            },
+            "token": image_frame::token(),
             "width": 800,
             "height": 600,
             "scale": 2.0,
@@ -626,7 +630,7 @@ fn unsupported_image_is_refused() {
     .to_string();
 
     match decide(
-        &MessageBody::read(&body_wrong_format),
+        &frame_body(&body_wrong_format),
         "sidecar-a",
         "tab-1",
         &images,
@@ -762,17 +766,12 @@ fn non_image_body_is_not_handled() {
 #[test]
 fn reply_escapes_names() {
     let images = Images::default();
-    let nonce_b64 = "AAAAAAAAAAAAAAAAAAAAAA==";
 
     // Include a quotation mark in the name.
     let body = json!({
         "image": {
             "name": "a\"b",
-            "token": {
-                "kind": "iosurface-global",
-                "id": 12345u32,
-                "nonce": nonce_b64
-            },
+            "token": image_frame::token(),
             "width": 800,
             "height": 600,
             "scale": 2.0,
@@ -785,7 +784,7 @@ fn reply_escapes_names() {
     .to_string();
 
     // The image is not registered, so Reply must be returned.
-    match decide(&MessageBody::read(&body), "sidecar-a", "tab-1", &images) {
+    match decide(&frame_body(&body), "sidecar-a", "tab-1", &images) {
         Decision::Reply { name, json, .. } => {
             assert_eq!(name, "a\"b");
             // Convert the response to a string and check that the JSON is valid.
@@ -851,15 +850,10 @@ fn presentation_failure_is_reported() {
         .unwrap()
         .unwrap();
 
-    let nonce = "AAAAAAAAAAAAAAAAAAAAAA==";
     let body = json!({
         "image": {
             "name": "view",
-            "token": {
-                "kind": "iosurface-global",
-                "id": 12345u32,
-                "nonce": nonce
-            },
+            "token": image_frame::token(),
             "width": 800,
             "height": 600,
             "scale": 2.0,
@@ -876,7 +870,7 @@ fn presentation_failure_is_reported() {
 
     // Call handle_envelope, and onMain returns false (presentation failure).
     let handled = handle_envelope(
-        &MessageBody::read(&body),
+        &frame_body(&body),
         "sidecar-a",
         "tab-1",
         &images,
@@ -921,11 +915,7 @@ fn missing_native_surface_requests_a_fresh_raster_configuration() {
     let body = json!({
         "image": {
             "name": "view",
-            "token": {
-                "kind": "iosurface-global",
-                "id": 12345u32,
-                "nonce": "AAAAAAAAAAAAAAAAAAAAAA=="
-            },
+            "token": image_frame::token(),
             "width": 800,
             "height": 600,
             "scale": 2.0,
@@ -940,7 +930,7 @@ fn missing_native_surface_requests_a_fresh_raster_configuration() {
     let recovered_value = Arc::clone(&recovered);
 
     assert!(handle_envelope_with_recovery(
-        &MessageBody::read(&body),
+        &frame_body(&body),
         "sidecar-a",
         "tab-1",
         &images,
@@ -1057,7 +1047,7 @@ fn shown_surface_presents_from_its_new_raster() {
     assert!(images.set(&key, 100));
     let present = |raster: &Configure, sequence: i32| {
         assert!(handle_envelope(
-            &MessageBody::read(&configured_envelope(raster, sequence)),
+            &frame_body(&configured_envelope(raster, sequence)),
             "sidecar-a",
             &key.0,
             &images,
@@ -1229,7 +1219,7 @@ fn image_frame_refusals_are_recorded() {
         let on_main = |work: Box<dyn Fn() -> Result<(), String> + Send>| work();
         // A sidecar that does not own the region.
         handle_envelope(
-            &MessageBody::read(&configured_envelope(&configured, 1)),
+            &frame_body(&configured_envelope(&configured, 1)),
             "sidecar-b",
             "tab-1",
             &images,
@@ -1241,7 +1231,7 @@ fn image_frame_refusals_are_recorded() {
             serde_json::from_str(&configured_envelope(&configured, 2)).unwrap();
         unsupported["image"]["format"] = json!("rgba8");
         handle_envelope(
-            &MessageBody::read(&unsupported.to_string()),
+            &frame_body(&unsupported.to_string()),
             "sidecar-a",
             "tab-1",
             &images,
@@ -1309,7 +1299,7 @@ fn presented_frame_identity_is_reported() {
     let response = Arc::new(Mutex::new(None));
     let received = Arc::clone(&response);
     assert!(handle_envelope(
-        &MessageBody::read(&configured_envelope(&raster, 2)),
+        &frame_body(&configured_envelope(&raster, 2)),
         "sidecar-a",
         &key.0,
         &images,
@@ -1332,7 +1322,7 @@ fn presented_frame_identity_is_reported() {
     let during = images.clone();
     let during_key = key.clone();
     assert!(handle_envelope(
-        &MessageBody::read(&configured_envelope(&raster, 3)),
+        &frame_body(&configured_envelope(&raster, 3)),
         "sidecar-a",
         &key.0,
         &images,
@@ -1404,7 +1394,7 @@ fn a_frame_of_a_sidecar_that_no_plugin_declares_is_invalidated() {
     let answers = Arc::new(Mutex::new(Vec::new()));
     let seen = Arc::clone(&answers);
     assert!(handle_envelope_with_recovery(
-        &MessageBody::read(&configured_envelope(&configured, 1)),
+        &frame_body(&configured_envelope(&configured, 1)),
         "sidecar-a",
         "tab-1",
         &images,
@@ -1451,15 +1441,13 @@ fn image_frame_nonce_cause_is_recorded() {
             "generation={} raster={}",
             configured.generation, configured.raster
         );
-        for (sequence, nonce, want) in [
-            (3, "!!!", "nonce is not base64: "),
-            (4, "AAAA", "nonce is 3 bytes, want 16"),
-        ] {
+        for (index, cause) in image_frame::token_causes().into_iter().enumerate() {
+            let sequence = 3 + index as i32;
             let mut envelope: serde_json::Value =
                 serde_json::from_str(&configured_envelope(&configured, sequence)).unwrap();
-            envelope["image"]["token"]["nonce"] = json!(nonce);
+            envelope["image"]["token"] = cause.token;
             handle_envelope(
-                &MessageBody::read(&envelope.to_string()),
+                &frame_body(&envelope.to_string()),
                 "sidecar-a",
                 "tab-1",
                 &images,
@@ -1468,9 +1456,7 @@ fn image_frame_nonce_cause_is_recorded() {
             );
             writer.flush().unwrap();
             let log = records::text_of(&records::read_events(&records::event_log_path(config)));
-            let line = format!(
-                "error host image frame: surface=tab-1 name=view sender=sidecar-a {frame} sequence={sequence} {want}"
-            );
+            let line = format!("error host image frame: {}", (cause.line)(&frame, sequence));
             assert!(log.contains(&line), "no {line:?} in {log:?}");
         }
         return;
@@ -1724,7 +1710,7 @@ fn a_transfer_accepted_before_the_region_stopped_drawing_is_answered() {
         .unwrap()
         .expect("configure image");
     let accepted = decide(
-        &MessageBody::read(&configured_envelope(&configuration, 1)),
+        &frame_body(&configured_envelope(&configuration, 1)),
         "sidecar-a",
         &key.0,
         &images,
@@ -1840,11 +1826,7 @@ fn a_frame_of_an_older_native_raster_requests_the_current_raster_configuration()
     let body = json!({
         "image": {
             "name": "view",
-            "token": {
-                "kind": "iosurface-global",
-                "id": 12345u32,
-                "nonce": "AAAAAAAAAAAAAAAAAAAAAA=="
-            },
+            "token": image_frame::token(),
             "width": 800,
             "height": 600,
             "scale": 2.0,
@@ -1861,7 +1843,7 @@ fn a_frame_of_an_older_native_raster_requests_the_current_raster_configuration()
     let answer_value = Arc::clone(&answer);
 
     assert!(handle_envelope_with_recovery(
-        &MessageBody::read(&body),
+        &frame_body(&body),
         "sidecar-a",
         "tab-1",
         &images,

@@ -1246,7 +1246,12 @@ func Decide(body MessageBody, sender, surface string, images *Images) Decision {
 	// Validates the format and the token kind. A platform with image regions accepts only its own kind; a platform without image
 	// regions has no kind, and its frames name a region that does not exist, which the authorization answers notAttached
 	// (docs/spec/sidecars.md#image-envelope).
-	platformKind := imageTokenKind()
+	platformKind, err := imageTokenKind()
+	if err != nil {
+		LogError("image frame", fmt.Sprintf("surface=%s name=%s sender=%s sequence=%d %v", surface, envelope.Name, sender,
+			envelope.Sequence, err))
+		return refuse("unsupported")
+	}
 	if envelope.Format != "bgra8" || (envelope.Token.Kind != "iosurface-global" && envelope.Token.Kind != "memfd") ||
 		(platformKind != "" && envelope.Token.Kind != platformKind) {
 		return refuse("unsupported")
@@ -1304,16 +1309,15 @@ func Decide(body MessageBody, sender, surface string, images *Images) Decision {
 	}
 }
 
-// imageTokenKind answers the token kind of the images that the registered platform presents (docs/spec/sidecars.md#image-envelope).
-// The decision reads the registered platform, because it runs before a run selects the platform of the host in the tests of
-// this package; a process without a registered platform presents no image, so its kind is empty and the failure is logged.
-var imageTokenKind = func() string {
+// imageTokenKind answers the token kind of the images that the registered platform presents, empty for a platform without image
+// regions (docs/spec/sidecars.md#image-envelope). A process without a registered platform knows no kind, which is an error, so
+// the decision refuses the frame instead of accepting a token of any kind.
+var imageTokenKind = func() (string, error) {
 	current, err := platform.Current()
 	if err != nil {
-		LogError("image frame", fmt.Sprintf("token kind: %v", err))
-		return ""
+		return "", fmt.Errorf("the token kind of the platform is unknown: %w", err)
 	}
-	return current.ImageTokenKind()
+	return current.ImageTokenKind(), nil
 }
 
 // iosurfaceNonce decodes the nonce of an IOSurface token: base64 of exactly 16 bytes. The cause states what the nonce holds.

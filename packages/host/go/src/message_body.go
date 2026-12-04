@@ -94,8 +94,9 @@ type transferImageSlot struct {
 	file *os.File
 }
 
-// giveTransferImage gives the body the transfer image that came with the line of its message.
-func (body *MessageBody) giveTransferImage(file *os.File) {
+// GiveTransferImage gives the body the transfer image that came with the line of its message, as the reader of a persistent
+// connection does; the tests of the image envelopes give it the transfer image of their frame.
+func (body *MessageBody) GiveTransferImage(file *os.File) {
 	body.transferImage = &transferImageSlot{file: file}
 }
 

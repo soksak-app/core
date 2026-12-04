@@ -40,6 +40,13 @@ use platform as host_platform;
 #[allow(dead_code)]
 mod test_framework;
 
+// The image frames of the platform kind that the image unit tests present (images_test.rs).
+#[cfg(test)]
+#[path = "../tests/support/platform/image_frame.rs"]
+// The fixture is also a module of the test support crate, whose integration tests use the items that these unit tests do not.
+#[allow(dead_code)]
+mod test_image_frame;
+
 // The recorder of the sidecar unit tests; a test source of this crate names it through this module.
 #[cfg(test)]
 #[path = "../tests/support/sidecar_recorder.rs"]
