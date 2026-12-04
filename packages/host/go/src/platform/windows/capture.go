@@ -10,7 +10,9 @@ package windows
 // frame pool and a capture session. The desktop window manager delivers a frame of a window each time it composes a new picture of
 // the window, and the session keeps the newest one: the window shows that frame from its composition until the next frame, so a
 // still that reads the newest frame holds what the window showed at its request. The windows of a still are drawn into one picture
-// in their order on the screen (capture_frame.go).
+// in their order on the screen (capture_frame.go). Windows.Graphics.Capture takes only the windows that the task switcher lists, so a
+// window that another window owns, such as a dialog over it, is drawn by PrintWindow with PW_RENDERFULLCONTENT (framedWindow,
+// printedPicture).
 //
 // Windows.Graphics.Capture is a Windows Runtime interface. No maintained Go library calls it: golang.org/x/sys/windows and go-ole give
 // COM and IInspectable but no projection of Windows.Graphics.Capture and no Direct3D 11, so the module activates the classes through
@@ -43,6 +45,16 @@ var (
 	procDeleteDC                             = gdi32.NewProc("DeleteDC")
 	procGetICMProfileW                       = gdi32.NewProc("GetICMProfileW")
 	procSetThreadDpiAwarenessContext         = user32.NewProc("SetThreadDpiAwarenessContext")
+	procPrintWindow                          = user32.NewProc("PrintWindow")
+	procCreateCompatibleDC                   = gdi32.NewProc("CreateCompatibleDC")
+	procCreateDIBSection                     = gdi32.NewProc("CreateDIBSection")
+	procSelectObject                         = gdi32.NewProc("SelectObject")
+)
+
+// printWindowRenderFullContent is PW_RENDERFULLCONTENT, and wsExAppWindow is WS_EX_APPWINDOW.
+const (
+	printWindowRenderFullContent = 2
+	wsExAppWindow                = 0x00040000
 )
 
 // dpiAwarenessPerMonitorV2 is DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, the handle -4.
@@ -230,10 +242,12 @@ func (d *captureDevice) read(texture uintptr, width, height int) (stillImage, er
 
 // windowSource is the capture of one window: its capture item, its frame pool and its session, and the newest frame of the window.
 // The pool is free-threaded, so the system delivers the arrival of a frame on a thread of its own; changed announces each change of
-// the frame, of the close of the window and of the failure.
+// the frame, of the close of the window and of the failure. A printed source is a window that Windows.Graphics.Capture does not take
+// (framedWindow), whose picture PrintWindow draws at each read.
 type windowSource struct {
 	window                        uintptr
 	device                        *captureDevice
+	printed                       bool
 	item, pool, session           uintptr
 	arrivedHandler, closedHandler uintptr
 	arrivedToken, closedToken     int64
@@ -248,10 +262,28 @@ type windowSource struct {
 	released bool
 }
 
-// openSource starts the capture of window on device. The first frame arrives after the call returns.
+// framedWindow reports whether Windows.Graphics.Capture takes window: CreateForWindow accepts the windows that the task switcher
+// lists, a window without an owner or with WS_EX_APPWINDOW that is no tool window, and answers E_INVALIDARG for an owned window,
+// such as a dialog over its owner, and for a tool window (measured on Windows 10 build 19045).
+func framedWindow(window uintptr) bool {
+	// default: GetWindowLongPtrW answers the style, 0 for a window that is gone, whose capture then fails at its start.
+	style, _, _ := procGetWindowLongPtrW.Call(window, gwlExStyle)
+	if style&wsExToolWindow != 0 {
+		return false
+	}
+	// default: GetWindow answers 0 for a window without an owner and sets no error that matters here.
+	owner, _, _ := procGetWindow.Call(window, gwOwner)
+	return owner == 0 || style&wsExAppWindow != 0
+}
+
+// openSource starts the capture of window on device. The first frame arrives after the call returns. A window that
+// Windows.Graphics.Capture does not take is printed at each read (printedPicture).
 func openSource(device *captureDevice, window uintptr) (source *windowSource, err error) {
-	s := &windowSource{window: window, device: device}
+	s := &windowSource{window: window, device: device, printed: !framedWindow(window)}
 	s.changed = sync.NewCond(&s.mu)
+	if s.printed {
+		return s, nil
+	}
 	defer func() {
 		if err != nil {
 			err = errors.Join(fmt.Errorf("the capture of window %d did not start: %w", window, err), s.release())
@@ -397,6 +429,9 @@ func (s *windowSource) wake() {
 // picture waits until the window has a frame and copies the newest one. ended answers the end of the wait, an empty text while it
 // waits: a frame, the close of the window, a failure of the frames and that end end it.
 func (s *windowSource) picture(ended func() string) (stillImage, error) {
+	if s.printed {
+		return printedPicture(s.window)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	end := ""
@@ -478,6 +513,82 @@ func frameBounds(window uintptr) (rect, error) {
 		return rect{}, resultError(fmt.Sprintf("DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS) of window %d", window), result)
 	}
 	return bounds, nil
+}
+
+// bitmapInfoHeader is a BITMAPINFOHEADER.
+type bitmapInfoHeader struct {
+	size                    uint32
+	width, height           int32
+	planes, bitCount        uint16
+	compression, imageSize  uint32
+	xPerMeter, yPerMeter    int32
+	colorsUsed, colorsKnown uint32
+}
+
+// printedPicture is the picture of window that PrintWindow draws with PW_RENDERFULLCONTENT, the content that the desktop window
+// manager composes for the window, also its web view and also while other windows cover it: the picture of a window that
+// Windows.Graphics.Capture does not take. PrintWindow draws the rectangle of GetWindowRect, which holds the invisible resize border,
+// so the picture is cut to the frame bounds, the rectangle that the frames of the other windows hold.
+func printedPicture(window uintptr) (picture stillImage, err error) {
+	var outer rect
+	if err := inPixels(func() error {
+		var err error
+		outer, err = windowRect(window)
+		return err
+	}); err != nil {
+		return stillImage{}, err
+	}
+	bounds, err := frameBounds(window)
+	if err != nil {
+		return stillImage{}, err
+	}
+	width, height := int(outer.right-outer.left), int(outer.bottom-outer.top)
+	if width <= 0 || height <= 0 {
+		return stillImage{}, fmt.Errorf("window %d has no pixel (%d × %d)", window, width, height)
+	}
+	context, _, err := procCreateCompatibleDC.Call(0)
+	if context == 0 {
+		return stillImage{}, fmt.Errorf("the print of window %d: CreateCompatibleDC: %w", window, err)
+	}
+	var bitmap uintptr
+	// The device context is deleted before the bitmap that it selects, because a selected bitmap cannot be deleted.
+	defer func() {
+		if deleted, _, deleteErr := procDeleteDC.Call(context); deleted == 0 {
+			err = errors.Join(err, fmt.Errorf("the print of window %d: DeleteDC: %w", window, deleteErr))
+		}
+		if bitmap == 0 {
+			return
+		}
+		if deleted, _, deleteErr := procDeleteObject.Call(bitmap); deleted == 0 {
+			err = errors.Join(err, fmt.Errorf("the print of window %d: DeleteObject: %w", window, deleteErr))
+		}
+	}()
+	// A negative height makes the rows run from the top down, as the rows of the frames do.
+	header := bitmapInfoHeader{size: uint32(unsafe.Sizeof(bitmapInfoHeader{})), width: int32(width), height: -int32(height), planes: 1,
+		bitCount: 32}
+	var bits uintptr
+	bitmap, _, err = procCreateDIBSection.Call(context, uintptr(unsafe.Pointer(&header)), 0, uintptr(unsafe.Pointer(&bits)), 0, 0)
+	if bitmap == 0 {
+		return stillImage{}, fmt.Errorf("the print of window %d: CreateDIBSection: %w", window, err)
+	}
+	if selected, _, err := procSelectObject.Call(context, bitmap); selected == 0 {
+		return stillImage{}, fmt.Errorf("the print of window %d: SelectObject: %w", window, err)
+	}
+	if printed, _, err := procPrintWindow.Call(window, context, printWindowRenderFullContent); printed == 0 {
+		return stillImage{}, fmt.Errorf("the print of window %d: PrintWindow: %w", window, err)
+	}
+	left, top := max(0, int(bounds.left-outer.left)), max(0, int(bounds.top-outer.top))
+	cut := stillImage{width: min(int(bounds.right-bounds.left), width-left), height: min(int(bounds.bottom-bounds.top), height-top)}
+	if cut.width <= 0 || cut.height <= 0 {
+		return stillImage{}, fmt.Errorf("window %d has no pixel inside its frame bounds", window)
+	}
+	cut.pixels = make([]byte, cut.width*cut.height*4)
+	for row := range cut.height {
+		// default: RtlMoveMemory returns nothing and sets no error.
+		procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&cut.pixels[row*cut.width*4])), bits+uintptr(((top+row)*width+left)*4),
+			uintptr(cut.width*4))
+	}
+	return cut, nil
 }
 
 // ownedBy reports whether owner owns window, directly or through the windows that own it.

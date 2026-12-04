@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-90-4-1: Windows 에서 Go host 와 Rust host 의 still 은 대화 상자처럼 다른 창이 소유한 창을 PrintWindow(PW_RENDERFULLCONTENT)로 그린다. Windows.Graphics.Capture 는 작업 전환기가 나열하는 창만 받고 소유된 창은 E_INVALIDARG 로 거절하기 때문이며, 소유자가 없는 창은 그대로 Windows.Graphics.Capture 로 찍는다.
 - F1798-90-8-11: Windows에서 Go와 Rust host가 keyboard를 workbench, 곧 main web view나 창 자신으로 옮기고, modal이 기다리는 동안의 이동은 wait의 끝까지 두며, 주입된 key를 decision이나 modal이 기다리는 동안 기다리게 했다가 순서대로 주고, 창이 닫히면 버린다. 그래서 mygo application이 첫 modal keyboard 호출에서 멈추지 않는다.
 - F1798-90-5-1-2: Windows에서 Go와 Rust host가 `input.text`의 mark, insert, unmark 단계를 DevTools protocol의 `Input.imeSetComposition`과 `Input.insertText`로 page의 focus된 요소에 준다.
 - F1798-90-5-1-1: Windows에서 Go와 Rust host가 foreground 창으로 가는 `input.key`의 키를 물리 키의 scan code나 text의 UTF-16 단위로 `SendInput`을 거쳐 전달하므로 keyboard layout과 입력기가 그것을 바꾼다. 활성 application의 다른 창으로 가는 키는 1006을 반환한다.

@@ -269,3 +269,47 @@ func TestAStillOfAWindowThatIsNotOnTheScreenIsRefused(t *testing.T) {
 		t.Fatalf("the refused still left a file: %v", err)
 	}
 }
+
+// setExtendedStyle sets the extended style of window. Call it on the UI thread.
+func setExtendedStyle(t *testing.T, window, style uintptr) {
+	// SetWindowLongPtrW answers the earlier style, which may be 0, so the test reads the style back.
+	procSetWindowLongPtrW.Call(window, gwlExStyle, style)
+	if set, _, _ := procGetWindowLongPtrW.Call(window, gwlExStyle); set&style != style {
+		t.Errorf("the extended style of window %#x is %#x, want %#x", window, set, style)
+	}
+}
+
+// Windows.Graphics.Capture takes a window without an owner or with WS_EX_APPWINDOW, and the still prints an owned window and a tool
+// window, which CreateForWindow refuses.
+// contract: platform.windows.capture.still-holds-the-composed-window
+func TestTheStillPrintsTheWindowsThatTheCaptureDoesNotTake(t *testing.T) {
+	shown := showColourWindows(t)
+	var framed, owned, appOwned, tool bool
+	var appWindow, toolWindow uintptr
+	onUI(t, func() {
+		appWindow = colourWindow(t, testGreen, wsPopup|wsVisible, shown.window, 0, 0, 40, 40)
+		setExtendedStyle(t, appWindow, wsExAppWindow)
+		toolWindow = colourWindow(t, testBlue, wsPopup|wsVisible, 0, 0, 0, 40, 40)
+		setExtendedStyle(t, toolWindow, wsExToolWindow)
+		framed, owned = framedWindow(shown.window), framedWindow(shown.owned)
+		appOwned, tool = framedWindow(appWindow), framedWindow(toolWindow)
+	})
+	t.Cleanup(func() {
+		onUI(t, func() {
+			destroyTestWindow(t, appWindow)
+			destroyTestWindow(t, toolWindow)
+		})
+	})
+	if !framed || owned || !appOwned || tool {
+		t.Fatalf("framed: window %v, owned %v, owned app window %v, tool window %v; want true, false, true, false", framed, owned,
+			appOwned, tool)
+	}
+	picture, err := printedPicture(shown.owned)
+	if err != nil {
+		t.Fatal(err)
+	}
+	center := (picture.height/2*picture.width + picture.width/2) * 4
+	if got := picture.pixels[center : center+4]; got[0] != 0 || got[1] != 255 || got[2] != 0 || got[3] != 255 {
+		t.Fatalf("the printed owned window holds the BGRA pixel %v at its centre, want green", got)
+	}
+}

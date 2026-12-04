@@ -17,8 +17,8 @@ use ::windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW, IsWindow, MSG,
-    RegisterClassExW, WINDOW_EX_STYLE, WINDOW_STYLE, WNDCLASSEXW, WS_CHILD, WS_OVERLAPPEDWINDOW,
-    WS_POPUP, WS_VISIBLE,
+    RegisterClassExW, SetWindowLongPtrW, WINDOW_EX_STYLE, WINDOW_STYLE, WNDCLASSEXW, WS_CHILD,
+    WS_OVERLAPPEDWINDOW, WS_POPUP, WS_VISIBLE,
 };
 
 use super::super::ui_thread::{post, start_task_window};
@@ -319,4 +319,51 @@ fn a_still_of_a_window_that_is_not_on_the_screen_is_refused() {
         ))
     );
     assert!(!path.exists(), "the refused still left a file");
+}
+
+/// Sets the extended style of window and reads it back. Call it on the UI thread.
+fn set_extended_style(window: Handle, style: u32) {
+    // SetWindowLongPtrW answers the earlier style, which may be 0, so the test reads the style back.
+    unsafe { SetWindowLongPtrW(hwnd(window), GWL_EXSTYLE, style as isize) };
+    let set = unsafe { GetWindowLongPtrW(hwnd(window), GWL_EXSTYLE) } as u32;
+    assert_eq!(
+        set & style,
+        style,
+        "the extended style of window {window:#x}"
+    );
+}
+
+// Windows.Graphics.Capture takes a window without an owner or with WS_EX_APPWINDOW, and the still prints an owned window and a tool
+// window, which CreateForWindow refuses.
+// contract: platform.windows.capture.still-holds-the-composed-window
+#[test]
+fn the_still_prints_the_windows_that_the_capture_does_not_take() {
+    let shown = show_colour_windows();
+    let (window, owned) = (shown.window, shown.owned);
+    let (framed, windows) = on_ui(move || {
+        let app_window = colour_window(
+            TEST_GREEN,
+            WS_POPUP | WS_VISIBLE,
+            Some(window),
+            (0, 0, 40, 40),
+        );
+        set_extended_style(app_window, WS_EX_APPWINDOW.0);
+        let tool_window = colour_window(TEST_BLUE, WS_POPUP | WS_VISIBLE, None, (0, 0, 40, 40));
+        set_extended_style(tool_window, WS_EX_TOOLWINDOW.0);
+        let framed = [window, owned, app_window, tool_window].map(|each| framed_window(hwnd(each)));
+        (framed, [app_window, tool_window])
+    });
+    on_ui(move || windows.into_iter().for_each(destroy));
+    assert_eq!(
+        framed,
+        [true, false, true, false],
+        "framed: window, owned, owned app window, tool window"
+    );
+    let picture = printed_picture(owned).expect("the print of the owned window");
+    let center = (picture.height / 2 * picture.width + picture.width / 2) * 4;
+    assert_eq!(
+        picture.pixels[center..center + 4],
+        [0, 255, 0, 255],
+        "the centre of the owned window"
+    );
 }

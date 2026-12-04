@@ -6,7 +6,9 @@
 //! frame pool and a capture session. The desktop window manager delivers a frame of a window each time it composes a new picture of
 //! the window, and the session keeps the newest one: the window shows that frame from its composition until the next frame, so a still
 //! that reads the newest frame holds what the window showed at its request. The windows of a still are drawn into one picture in their
-//! order on the screen (capture_frame.rs).
+//! order on the screen (capture_frame.rs). Windows.Graphics.Capture takes only the windows that the task switcher lists, so a window
+//! that another window owns, such as a dialog over it, is drawn by PrintWindow with PW_RENDERFULLCONTENT (framed_window,
+//! printed_picture).
 //!
 //! The capture needs Windows 10 version 2004 (build 19041): CreateForWindow came with version 1903, and from version 2004 the session
 //! leaves the pointer out of its frames (IsCursorCaptureEnabled). From Windows 10 build 20348, the version of Windows 11, the session
@@ -34,9 +36,11 @@ use ::windows::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowA
 use ::windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
 use ::windows::Win32::Graphics::Dxgi::IDXGIDevice;
 use ::windows::Win32::Graphics::Gdi::{
-    CreateDCW, DeleteDC, GetMonitorInfoW, HDC, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-    MONITORINFOEXW, MonitorFromWindow,
+    BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDCW, CreateDIBSection, DIB_RGB_COLORS,
+    DeleteDC, DeleteObject, GetMonitorInfoW, HBITMAP, HDC, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+    MONITORINFOEXW, MonitorFromWindow, SelectObject,
 };
+use ::windows::Win32::Storage::Xps::{PRINT_WINDOW_FLAGS, PrintWindow};
 use ::windows::Win32::System::WinRT::Direct3D11::{
     CreateDirect3D11DeviceFromDXGIDevice, IDirect3DDxgiInterfaceAccess,
 };
@@ -45,7 +49,10 @@ use ::windows::Win32::UI::ColorSystem::GetICMProfileW;
 use ::windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext,
 };
-use ::windows::Win32::UI::WindowsAndMessaging::{GW_OWNER, GetWindow, GetWindowThreadProcessId};
+use ::windows::Win32::UI::WindowsAndMessaging::{
+    GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
+    PW_RENDERFULLCONTENT, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+};
 use ::windows::core::{HRESULT, IInspectable, Interface, PCWSTR, PWSTR, w};
 
 use super::capture_frame::{StillImage, StillLayer, compose_still, still_png};
@@ -260,11 +267,12 @@ impl SourceFrames {
 }
 
 /// The capture of one window: its capture item, its frame pool and its session, and the newest frame of the window. The pool is
-/// free-threaded, so the system delivers the arrival of a frame on a thread of its own.
+/// free-threaded, so the system delivers the arrival of a frame on a thread of its own. A source without an item is a window that
+/// Windows.Graphics.Capture does not take (framed_window), whose picture PrintWindow draws at each read.
 pub(super) struct WindowSource {
     pub(super) window: Handle,
     device: Arc<CaptureDevice>,
-    item: GraphicsCaptureItem,
+    item: Option<GraphicsCaptureItem>,
     pool: Option<Direct3D11CaptureFramePool>,
     session: Option<GraphicsCaptureSession>,
     arrived_token: Option<i64>,
@@ -273,13 +281,17 @@ pub(super) struct WindowSource {
 }
 
 impl WindowSource {
-    /// Starts the capture of window on device. The first frame arrives after the call returns.
+    /// Starts the capture of window on device. The first frame arrives after the call returns. A window that
+    /// Windows.Graphics.Capture does not take is printed at each read (printed_picture).
     pub(super) fn open(device: &Arc<CaptureDevice>, window: Handle) -> Result<Self, String> {
         Self::create(device, window)
             .map_err(|e| format!("the capture of window {window} did not start: {e}"))
     }
 
     fn create(device: &Arc<CaptureDevice>, window: Handle) -> Result<Self, String> {
+        if !framed_window(hwnd(window)) {
+            return Ok(Self::with_item(device, window, None, SizeInt32::default()));
+        }
         let interop =
             ::windows::core::factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>()
                 .map_err(|e| error("IGraphicsCaptureItemInterop", e))?;
@@ -288,7 +300,24 @@ impl WindowSource {
         let size = item
             .Size()
             .map_err(|e| error("GraphicsCaptureItem.Size", e))?;
-        let mut source = Self {
+        let mut source = Self::with_item(device, window, Some(item.clone()), size);
+        if let Err(failure) = source.start(&item, size) {
+            return Err(match source.release() {
+                Ok(()) => failure,
+                Err(release) => format!("{failure}; {release}"),
+            });
+        }
+        Ok(source)
+    }
+
+    /// A source of window with item, before its start.
+    fn with_item(
+        device: &Arc<CaptureDevice>,
+        window: Handle,
+        item: Option<GraphicsCaptureItem>,
+        size: SizeInt32,
+    ) -> Self {
+        Self {
             window,
             device: device.clone(),
             item,
@@ -307,17 +336,10 @@ impl WindowSource {
                 changed: Condvar::new(),
                 device: device.device.clone(),
             }),
-        };
-        if let Err(failure) = source.start(size) {
-            return Err(match source.release() {
-                Ok(()) => failure,
-                Err(release) => format!("{failure}; {release}"),
-            });
         }
-        Ok(source)
     }
 
-    fn start(&mut self, size: SizeInt32) -> Result<(), String> {
+    fn start(&mut self, item: &GraphicsCaptureItem, size: SizeInt32) -> Result<(), String> {
         let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
             &self.device.runtime()?,
             DirectXPixelFormat::B8G8R8A8UIntNormalized,
@@ -340,18 +362,17 @@ impl WindowSource {
         );
         let frames = self.frames.clone();
         self.closed_token = Some(
-            self.item
-                .Closed(
-                    &TypedEventHandler::<GraphicsCaptureItem, IInspectable>::new(move |_, _| {
-                        lock(&frames.state).closed = true;
-                        frames.changed.notify_all();
-                        Ok(())
-                    }),
-                )
-                .map_err(|e| error("GraphicsCaptureItem.Closed", e))?,
+            item.Closed(
+                &TypedEventHandler::<GraphicsCaptureItem, IInspectable>::new(move |_, _| {
+                    lock(&frames.state).closed = true;
+                    frames.changed.notify_all();
+                    Ok(())
+                }),
+            )
+            .map_err(|e| error("GraphicsCaptureItem.Closed", e))?,
         );
         let session = pool
-            .CreateCaptureSession(&self.item)
+            .CreateCaptureSession(item)
             .map_err(|e| error("Direct3D11CaptureFramePool.CreateCaptureSession", e))?;
         self.session = Some(session.clone());
         session
@@ -378,6 +399,9 @@ impl WindowSource {
     /// Waits until the window has a frame and copies the newest one. ended answers the end of the wait, None while it waits: a frame,
     /// the close of the window, a failure of the frames and that end end it.
     pub(super) fn picture(&self, ended: &dyn Fn() -> Option<String>) -> Result<StillImage, String> {
+        if self.item.is_none() {
+            return printed_picture(self.window);
+        }
         let mut state = lock(&self.frames.state);
         let mut end = None;
         while state.frame.is_none() && !state.closed && state.failure.is_none() {
@@ -443,8 +467,8 @@ impl WindowSource {
         {
             failures.push(error("Direct3D11CaptureFramePool.RemoveFrameArrived", e));
         }
-        if let Some(token) = self.closed_token.take()
-            && let Err(e) = self.item.RemoveClosed(token)
+        if let (Some(item), Some(token)) = (&self.item, self.closed_token.take())
+            && let Err(e) = item.RemoveClosed(token)
         {
             failures.push(error("GraphicsCaptureItem.RemoveClosed", e));
         }
@@ -485,6 +509,131 @@ pub(super) fn frame_bounds(window: Handle) -> Result<RECT, String> {
         format!("DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS) of window {window}: {e}")
     })?;
     Ok(bounds)
+}
+
+/// Whether Windows.Graphics.Capture takes window: CreateForWindow accepts the windows that the task switcher lists, a window without
+/// an owner or with WS_EX_APPWINDOW that is no tool window, and answers E_INVALIDARG for an owned window, such as a dialog over its
+/// owner, and for a tool window (measured on Windows 10 build 19045).
+fn framed_window(window: HWND) -> bool {
+    // A window that is gone answers the style 0, and its capture then fails at its start.
+    let style = unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) } as u32;
+    if style & WS_EX_TOOLWINDOW.0 != 0 {
+        return false;
+    }
+    // A window without an owner answers an error, which is no owner.
+    let owned = unsafe { GetWindow(window, GW_OWNER) }.is_ok_and(|owner| !owner.is_invalid());
+    !owned || style & WS_EX_APPWINDOW.0 != 0
+}
+
+/// The picture of window that PrintWindow draws with PW_RENDERFULLCONTENT, the content that the desktop window manager composes for
+/// the window, also its web view and also while other windows cover it: the picture of a window that Windows.Graphics.Capture does
+/// not take. PrintWindow draws the rectangle of GetWindowRect, which holds the invisible resize border, so the picture is cut to the
+/// frame bounds, the rectangle that the frames of the other windows hold.
+fn printed_picture(window: Handle) -> Result<StillImage, String> {
+    let native = hwnd(window);
+    let outer = in_pixels(|| {
+        let mut outer = RECT::default();
+        unsafe { GetWindowRect(native, &mut outer) }
+            .map_err(|e| format!("window {window} frame: {e}"))?;
+        Ok(outer)
+    })?;
+    let bounds = frame_bounds(window)?;
+    let width = (outer.right - outer.left).max(0) as usize;
+    let height = (outer.bottom - outer.top).max(0) as usize;
+    if width == 0 || height == 0 {
+        return Err(format!("window {window} has no pixel ({width} × {height})"));
+    }
+    let context = unsafe { CreateCompatibleDC(None) };
+    if context.is_invalid() {
+        return Err(format!(
+            "the print of window {window}: CreateCompatibleDC: {}",
+            ::windows::core::Error::from_thread()
+        ));
+    }
+    let mut bitmap = HBITMAP::default();
+    let printed = print_into(native, context, width, height, &mut bitmap).map(|bits| {
+        let left = (bounds.left - outer.left).max(0) as usize;
+        let top = (bounds.top - outer.top).max(0) as usize;
+        let cut_width =
+            ((bounds.right - bounds.left).max(0) as usize).min(width.saturating_sub(left));
+        let cut_height =
+            ((bounds.bottom - bounds.top).max(0) as usize).min(height.saturating_sub(top));
+        let mut pixels = vec![0u8; cut_width * cut_height * 4];
+        for row in 0..cut_height {
+            let from = ((top + row) * width + left) * 4;
+            pixels[row * cut_width * 4..(row + 1) * cut_width * 4]
+                .copy_from_slice(&bits[from..from + cut_width * 4]);
+        }
+        StillImage {
+            width: cut_width,
+            height: cut_height,
+            pixels,
+        }
+    });
+    // The device context is deleted before the bitmap that it selects, because a selected bitmap cannot be deleted.
+    let mut failures = Vec::new();
+    if !unsafe { DeleteDC(context) }.as_bool() {
+        failures.push("DeleteDC".to_string());
+    }
+    if !bitmap.is_invalid() && !unsafe { DeleteObject(bitmap.into()) }.as_bool() {
+        failures.push("DeleteObject".to_string());
+    }
+    let printed = printed.and_then(|picture| {
+        if picture.width == 0 || picture.height == 0 {
+            Err(format!(
+                "window {window} has no pixel inside its frame bounds"
+            ))
+        } else {
+            Ok(picture)
+        }
+    });
+    match (printed, failures.is_empty()) {
+        (printed, true) => printed,
+        (Ok(_), false) => Err(format!(
+            "the print of window {window}: {} failed",
+            failures.join(", ")
+        )),
+        (Err(failure), false) => Err(format!("{failure}; {} failed", failures.join(", "))),
+    }
+}
+
+/// Prints window into a top-down 32-bit bitmap of width × height that it selects into context, and returns a copy of its bytes;
+/// bitmap receives the bitmap, which the caller deletes after context.
+fn print_into(
+    window: HWND,
+    context: HDC,
+    width: usize,
+    height: usize,
+    bitmap: &mut HBITMAP,
+) -> Result<Vec<u8>, String> {
+    let header = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width as i32,
+            // A negative height makes the rows run from the top down, as the rows of the frames do.
+            biHeight: -(height as i32),
+            biPlanes: 1,
+            biBitCount: 32,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let mut bits = std::ptr::null_mut();
+    *bitmap =
+        unsafe { CreateDIBSection(Some(context), &header, DIB_RGB_COLORS, &mut bits, None, 0) }
+            .map_err(|e| format!("CreateDIBSection: {e}"))?;
+    if unsafe { SelectObject(context, (*bitmap).into()) }.is_invalid() {
+        return Err("SelectObject failed".to_string());
+    }
+    if !unsafe { PrintWindow(window, context, PRINT_WINDOW_FLAGS(PW_RENDERFULLCONTENT)) }.as_bool()
+    {
+        return Err(format!(
+            "PrintWindow: {}",
+            ::windows::core::Error::from_thread()
+        ));
+    }
+    // SAFETY: CreateDIBSection made a section of width × height pixels of 4 bytes, which lives until the bitmap is deleted.
+    Ok(unsafe { std::slice::from_raw_parts(bits.cast::<u8>(), width * height * 4) }.to_vec())
 }
 
 /// Whether owner owns window, directly or through the windows that own it.

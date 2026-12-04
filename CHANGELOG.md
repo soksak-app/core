@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-90-4-1: On Windows the still of the Go and Rust hosts draws a window that another window owns, such as a dialog, through PrintWindow with PW_RENDERFULLCONTENT, because Windows.Graphics.Capture takes only the windows that the task switcher lists and refuses an owned window with E_INVALIDARG; the window without an owner stays captured through Windows.Graphics.Capture.
 - F1798-90-8-11: On Windows the Go and Rust hosts move the keyboard to the workbench, the main web view or the window itself, keep a move while a modal waits for the end of the wait, let the injected keys wait for the decision or a modal and give them in their order, and drop them at the close of the window, so the mygo application no longer stops at its first modal keyboard call.
 - F1798-90-5-1-2: On Windows the Go and Rust hosts give the mark, insert and unmark steps of `input.text` to the focused element of the page through `Input.imeSetComposition` and `Input.insertText` of the DevTools protocol.
 - F1798-90-5-1-1: On Windows the Go and Rust hosts deliver a key of `input.key` to the foreground window through `SendInput`, as the scan code of its physical key or the UTF-16 units of its text, so the keyboard layout and the input method translate it; a key to another window of the active application returns 1006.
