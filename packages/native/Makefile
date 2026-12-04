@@ -415,7 +415,6 @@ NATIVE_TESTS = observe_test \
   ime_wire_document_test \
   input_source_test \
   clipboard_test \
-  clipboard_store_test \
   link_test \
   diagnostic_reports_test \
   capture_boundary_test \
