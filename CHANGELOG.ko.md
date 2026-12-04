@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-45: Program run의 process group은 F1798-123으로 Linux에 있다.
+- F1798-46: Program run test는 run이 시작 전에 실패하면 바로 끝난다.
+- F1798-156: Setup test는 root에서 쓸 수 없는 skill file을 판단한다.
+- F1798-157: User PATH 등록은 다른 user의 home만 거부한다.
 - F1798-140: 두 host는 Linux launcher action을 Dock menu로 설치한다.
 - F1798-145: 두 host의 image test는 platform의 token을 쓴다.
 - F1798-152: Gpuikit host는 Linux file panel을 보인다.

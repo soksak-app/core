@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-45: The process groups of a program run exist on Linux through F1798-123.
+- F1798-46: The program run tests end at once when the run fails before its start.
+- F1798-156: The setup tests judge an unwritable skill file as root.
+- F1798-157: The user PATH registration refuses only a home of another user.
 - F1798-140: Both hosts install the launcher actions of Linux as the Dock menu.
 - F1798-145: The image tests of both hosts use the token of the platform.
 - F1798-152: The gpuikit host shows the Linux file panels.
