@@ -3,6 +3,7 @@
 package linux
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 	"unsafe"
@@ -80,5 +81,84 @@ func TestTheFitOfARegionIsTheRectangleAndTheScaleThatTheLibraryWrites(t *testing
 	}
 	if got != (platform.Rect{X: 10.5, Y: 21, W: 100, H: 50}) || scale != 2 {
 		t.Fatalf("the fit answered %+v with the scale %v", got, scale)
+	}
+}
+
+// A native web view that the library refuses is an error of the host and not a nil handle: the library writes its reason to the
+// application log and returns NULL.
+func TestANativeWebViewThatTheLibraryRefusesIsAnError(t *testing.T) {
+	saved := nativeWebviewCreate
+	t.Cleanup(func() { nativeWebviewCreate = saved })
+	nativeWebviewCreate = func(uintptr, uint64, string, string, float64, float64, float64, float64, bool, bool) unsafe.Pointer {
+		return nil
+	}
+	if view, err := (implementation{}).CreateWebview(1, platform.WebviewOptions{Identifier: 3}); err == nil {
+		t.Fatalf("a refused native web view answered %p without an error", view)
+	}
+}
+
+// The creation gives the library the window and each value of the options in the order of nativeWebviewCreate.
+func TestTheCreationOfANativeWebViewGivesTheLibraryItsValues(t *testing.T) {
+	saved := nativeWebviewCreate
+	t.Cleanup(func() { nativeWebviewCreate = saved })
+	view := unsafe.Pointer(new(byte))
+	var asked []any
+	nativeWebviewCreate = func(window uintptr, identifier uint64, name, script string, x, y, width, height float64, hidden,
+		transparent bool) unsafe.Pointer {
+		asked = []any{window, identifier, name, script, x, y, width, height, hidden, transparent}
+		return view
+	}
+	got, err := (implementation{}).CreateWebview(9, platform.WebviewOptions{Identifier: 4, Name: "modal:test", Script: "start()",
+		X: 1, Y: 2, Width: 30, Height: 40, Hidden: true, Transparent: true})
+	if err != nil || got != view {
+		t.Fatalf("the creation answered %p, %v", got, err)
+	}
+	want := []any{uintptr(9), uint64(4), "modal:test", "start()", 1.0, 2.0, 30.0, 40.0, true, true}
+	if !reflect.DeepEqual(asked, want) {
+		t.Fatalf("the library was asked %v, want %v", asked, want)
+	}
+}
+
+// The commits, the messages and the end of the web process of a native web view reach the receivers of the last creation.
+func TestTheCallbacksOfANativeWebViewReachTheReceiversOfTheLastCreation(t *testing.T) {
+	saved := nativeWebviewCreate
+	t.Cleanup(func() { nativeWebviewCreate = saved })
+	nativeWebviewCreate = func(uintptr, uint64, string, string, float64, float64, float64, float64, bool, bool) unsafe.Pointer {
+		return unsafe.Pointer(new(byte))
+	}
+	events := make(chan string, 3)
+	_, err := (implementation{}).CreateWebview(1, platform.WebviewOptions{Identifier: 7,
+		Committed:  func(identifier uint64, url string) { events <- fmt.Sprintf("commit %d %s", identifier, url) },
+		Receive:    func(identifier uint64, body string) { events <- fmt.Sprintf("message %d %s", identifier, body) },
+		Terminated: func(identifier uint64) { events <- fmt.Sprintf("ended %d", identifier) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	nativeCommitted(7, text("app://host/modal.html"))
+	nativeMessage(7, text("hello"))
+	nativeTerminated(7)
+	got := map[string]bool{}
+	for range 3 {
+		got[<-events] = true
+	}
+	for _, want := range []string{"commit 7 app://host/modal.html", "message 7 hello", "ended 7"} {
+		if !got[want] {
+			t.Fatalf("the receivers got %v, without %q", got, want)
+		}
+	}
+}
+
+// The keyboard move of a modal gives the library 1 to take the keyboard and 0 to return it.
+func TestTheKeyboardMoveOfAModalGivesTheLibraryOneOrZero(t *testing.T) {
+	saved := modalViewFocus
+	t.Cleanup(func() { modalViewFocus = saved })
+	var asked []int32
+	modalViewFocus = func(_ unsafe.Pointer, take int32) { asked = append(asked, take) }
+	view := unsafe.Pointer(new(byte))
+	(implementation{}).FocusModal(view, true)
+	(implementation{}).FocusModal(view, false)
+	if !reflect.DeepEqual(asked, []int32{1, 0}) {
+		t.Fatalf("the library was asked %v, want [1 0]", asked)
 	}
 }

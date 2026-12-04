@@ -25,9 +25,9 @@ type callback struct {
 
 // callbacks are the entries of SP_HOST_CALLBACKS in the order of the header.
 var callbacks = []callback{
-	{"native_committed", func(uint64, *byte) { abortArrival("native_committed") }},
-	{"native_terminated", func(uint64) { abortArrival("native_terminated") }},
-	{"native_message", func(uint64, *byte) { abortArrival("native_message") }},
+	{"native_committed", nativeCommitted},
+	{"native_terminated", nativeTerminated},
+	{"native_message", nativeMessage},
 	{"file_dropped", fileDropped},
 	{"file_drop_released", fileDropReleased},
 	{"image_released", func(uintptr, uint64, uint64, int32) { abortArrival("image_released") }},

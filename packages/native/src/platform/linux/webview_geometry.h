@@ -116,6 +116,28 @@ void webviewSetSurfaceOverlays(void *surface, const double *values, size_t count
 // input region of the library holds every point.
 bool sp_window_input_holds(GdkWindow *window, int x, int y);
 
+// The native web views of the host (nativeWebviewCreate, the modal web views of docs/spec/native-modals.md) are overlay children of
+// the window composition above the container of the surface hosts and the layer of shapes, so the window overlays and the clips
+// of the surface hosts change nothing of them. A view stands below the views that the composition held before it, until
+// sp_composition_view_raise puts it on top of them, and its GdkWindow takes the pointer in its whole frame.
+
+// Puts webview in the composition view at an empty frame. Returns false and sets *failure to a static text when view is no
+// composition.
+bool sp_composition_add_view(GtkWidget *view, WebKitWebView *webview, const char **failure);
+
+// Whether view is a native web view of a composition that is not destroyed.
+bool sp_composition_view_is(void *view);
+
+// The frame of the native web view in the coordinates of its composition, rounded to the logical pixels of GTK.
+void sp_composition_view_frame(void *view, double x, double y, double width, double height);
+
+// Puts the native web view on top of the other native web views of its composition.
+void sp_composition_view_raise(void *view);
+
+// The native web view draws inside the rectangle of its frame with corners of radius, in logical pixels; 0 draws square corners.
+// The radius changes no point where the view takes the pointer, as the corner radius of a layer on macOS does not.
+void sp_composition_view_radius(void *view, double radius);
+
 // Adds the surface hosts of window to hosts, in the order of their container.
 void sp_window_surface_hosts(GtkWindow *window, GPtrArray *hosts);
 

@@ -2,8 +2,8 @@
 
 package linux
 
-// The file drop of the main web view, the keyboard of the workbench and the surface hosts in the window composition of the main
-// web view (host_api_webview.h).
+// The file drop of the main web view, the keyboard of the workbench, the surface hosts in the window composition of the main
+// web view and the native web views of the host, the modal web views (host_api_webview.h).
 
 import (
 	"errors"
@@ -11,6 +11,7 @@ import (
 
 	handles "github.com/soksak-app/core/packages/host/go/src/callback"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/host/go/src/routine"
 )
 
 var (
@@ -37,6 +38,16 @@ var (
 	mainWebviewSetSurfaceAlpha     func(view unsafe.Pointer, alpha float64)
 	mainWebviewSetSurfaceOverlays  func(view unsafe.Pointer, values *float64, count uint64)
 	modalAligned                   func(window uintptr, x, y, width, height float64, out *float64)
+
+	nativeWebviewCreate     func(window uintptr, identifier uint64, name, script string, x, y, width, height float64, hidden, transparent bool) unsafe.Pointer
+	nativeWebviewNavigate   func(view unsafe.Pointer, url string) bool
+	nativeWebviewBounds     func(view unsafe.Pointer, x, y, width, height float64)
+	nativeWebviewHidden     func(view unsafe.Pointer, hidden bool)
+	nativeWebviewBackground func(view unsafe.Pointer, enabled bool)
+	nativeWebviewEval       func(view unsafe.Pointer, script string)
+	nativeWebviewClose      func(view unsafe.Pointer)
+	modalViewConfigure      func(view unsafe.Pointer, title string, radius float64)
+	modalViewFocus          func(view unsafe.Pointer, take int32)
 )
 
 func init() {
@@ -62,6 +73,15 @@ func init() {
 	bind("main_webviewSetSurfaceHidden", &mainWebviewSetSurfaceHidden)
 	bind("main_webviewSetSurfaceAlpha", &mainWebviewSetSurfaceAlpha)
 	bind("main_webviewSetSurfaceOverlays", &mainWebviewSetSurfaceOverlays)
+	bind("nativeWebviewCreate", &nativeWebviewCreate)
+	bind("nativeWebviewNavigate", &nativeWebviewNavigate)
+	bind("nativeWebviewBounds", &nativeWebviewBounds)
+	bind("nativeWebviewHidden", &nativeWebviewHidden)
+	bind("nativeWebviewBackground", &nativeWebviewBackground)
+	bind("nativeWebviewEval", &nativeWebviewEval)
+	bind("nativeWebviewClose", &nativeWebviewClose)
+	bind("modalViewConfigure", &modalViewConfigure)
+	bind("modalViewFocus", &modalViewFocus)
 }
 
 // FileDrop gives the JSON of the files dropped on the main web view to dropped; the library delivers them through the host callback
@@ -221,4 +241,85 @@ func (implementation) AlignRect(window platform.Window, at platform.Rect) (platf
 	var out [5]float64
 	modalAligned(uintptr(window), at.X, at.Y, at.W, at.H, &out[0])
 	return platform.Rect{X: out[0], Y: out[1], W: out[2], H: out[3]}, out[4], nil
+}
+
+// dispatcher passes the commits and the messages of the native web views to the receivers of the last created web view; the host
+// passes the same receivers to every web view.
+var dispatcher platform.Dispatcher
+
+// terminated receives the end of the web process of a native web view; the host passes the same function to every web view, as
+// it does the receivers of the dispatcher.
+var terminated func(identifier uint64)
+
+// nativeCommitted is the callback native_committed: the main frame of the web view identifier committed the document at url.
+func nativeCommitted(identifier uint64, url *byte) {
+	dispatcher.Commit(identifier, goString(url))
+}
+
+// nativeMessage is the callback native_message: the document of the web view identifier sent message.
+func nativeMessage(identifier uint64, message *byte) {
+	dispatcher.Message(identifier, goString(message))
+}
+
+// nativeTerminated is the callback native_terminated: the web process of the web view identifier ended.
+func nativeTerminated(identifier uint64) {
+	if receiver := terminated; receiver != nil {
+		routine.Go("webview-terminated", func() { receiver(identifier) })
+	}
+}
+
+// CreateWebview creates a native web view in the window composition of the main web view of window. The library writes the reason
+// of a refusal to the application log.
+func (implementation) CreateWebview(window platform.Window, options platform.WebviewOptions) (unsafe.Pointer, error) {
+	dispatcher.Handle(options.Receive, options.Committed)
+	terminated = options.Terminated
+	view := nativeWebviewCreate(uintptr(window), options.Identifier, options.Name, options.Script, options.X, options.Y,
+		options.Width, options.Height, options.Hidden, options.Transparent)
+	if view == nil {
+		return nil, errors.New("cannot create a native webview in this window: the application log states the reason")
+	}
+	return view, nil
+}
+
+// NavigateWebview opens url relative to the address of the main page, and returns false for an address that does not resolve.
+func (implementation) NavigateWebview(view unsafe.Pointer, url string) bool {
+	return nativeWebviewNavigate(view, url)
+}
+
+// SetWebviewBounds places view at the frame in the coordinates of the page of the main web view.
+func (implementation) SetWebviewBounds(view unsafe.Pointer, x, y, width, height float64) {
+	nativeWebviewBounds(view, x, y, width, height)
+}
+
+// SetWebviewHidden hides or shows view.
+func (implementation) SetWebviewHidden(view unsafe.Pointer, hidden bool) {
+	nativeWebviewHidden(view, hidden)
+}
+
+// SetWebviewBackground sets window.__soksakBackground of the document of view, and of each later document at its commit.
+func (implementation) SetWebviewBackground(view unsafe.Pointer, enabled bool) {
+	nativeWebviewBackground(view, enabled)
+}
+
+// EvaluateScript runs script in the document of view; the library writes an exception of the script to the application log.
+func (implementation) EvaluateScript(view unsafe.Pointer, script string) {
+	nativeWebviewEval(view, script)
+}
+
+// CloseWebview ends the input registration of view and removes it from its window.
+func (implementation) CloseWebview(view unsafe.Pointer) { nativeWebviewClose(view) }
+
+// ConfigureModal rounds the corners of the modal view with radius and gives it title for accessibility.
+func (implementation) ConfigureModal(view unsafe.Pointer, title string, radius float64) {
+	modalViewConfigure(view, title, radius)
+}
+
+// FocusModal raises the modal view and gives it the keyboard, or, when take is false, returns the keyboard to the last move that
+// the host asked for.
+func (implementation) FocusModal(view unsafe.Pointer, take bool) {
+	value := int32(0)
+	if take {
+		value = 1
+	}
+	modalViewFocus(view, value)
 }

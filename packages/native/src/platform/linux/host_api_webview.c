@@ -6,6 +6,7 @@
 #include "window_keyboard.h"
 
 #include <math.h>
+#include <stdlib.h>
 
 // The native calls of this file run on the thread that runs the default GLib main context (main_thread_linux.h).
 typedef struct {
@@ -173,6 +174,62 @@ static void setSurfaceOverlaysOnMain(void *context) {
 void main_webviewSetSurfaceOverlays(void *view, const double *values, size_t count) {
     surfaceCall call = {.surface = view, .values = values, .count = count};
     hostRunOnMain(setSurfaceOverlaysOnMain, &call);
+}
+
+// A modal is a native web view in the window composition (webview_geometry.h): its corners are rounded in its drawing, and its
+// position among the native web views and the keyboard move inside the window and change no window of the system.
+typedef struct {
+    void *view;
+    const char *title;
+    double radius;
+    int take;
+} modalCall;
+
+static void modalConfigureOnMain(void *context) {
+    modalCall *call = context;
+    if (!sp_composition_view_is(call->view)) {
+        sp_log_error("modal", "the configuration names no native web view");
+        return;
+    }
+    sp_composition_view_radius(call->view, call->radius);
+    if (call->title == NULL) return;
+    if (!g_utf8_validate(call->title, -1, NULL)) {
+        sp_log_error("modal", "the title of the modal is not UTF-8");
+        return;
+    }
+    atk_object_set_name(gtk_widget_get_accessible(call->view), call->title);
+}
+
+static void modalFocusOnMain(void *context) {
+    modalCall *call = context;
+    if (!sp_composition_view_is(call->view)) {
+        sp_log_error("modal", "the keyboard move names no native web view");
+        return;
+    }
+    GtkWidget *window = gtk_widget_get_toplevel(call->view);
+    if (call->take) {
+        sp_composition_view_raise(call->view);
+        char *error = NULL;
+        if (!sp_window_focus_webview(call->view, &error)) {
+            sp_log_error("modal", error);
+            free(error);
+        }
+        return;
+    }
+    // The close of the modal returns the keyboard to the last move that the host asked for
+    // (docs/spec/exposure.md#the-keyboard-follows-the-focus-ring). A modal that waits or holds the keyboard keeps it, which is no
+    // failure.
+    sp_window_keyboard_after_modal(window, call->view);
+}
+
+void modalViewConfigure(void *handle, const char *title, double radius) {
+    modalCall call = {.view = handle, .title = title, .radius = radius};
+    hostRunOnMain(modalConfigureOnMain, &call);
+}
+
+void modalViewFocus(void *handle, int take) {
+    modalCall call = {.view = handle, .take = take};
+    hostRunOnMain(modalFocusOnMain, &call);
 }
 
 // The fit of a rectangle of the content of a window to its device pixels (modalAligned of host_api_webview.h). GTK 3 gives a

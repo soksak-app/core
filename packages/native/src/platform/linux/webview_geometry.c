@@ -287,8 +287,11 @@ static GtkWidget *addLayer(GtkWidget *overlay) {
     return layer;
 }
 
+static gboolean childPosition(GtkOverlay *overlay, GtkWidget *child, GdkRectangle *allocation, gpointer data);
+
 static GtkWidget *makeComposition(void) {
     GtkWidget *overlay = gtk_overlay_new();
+    g_signal_connect(overlay, "get-child-position", G_CALLBACK(childPosition), NULL);
     composition *record = g_new0(composition, 1);
     record->overlays = g_array_new(FALSE, FALSE, sizeof(windowOverlay));
     g_object_set_data_full(G_OBJECT(overlay), compositionKey, record, endComposition);
@@ -758,6 +761,127 @@ GtkWidget *sp_surface_host_of(GtkWidget *widget) {
         if (hosts && g_hash_table_contains(hosts, widget)) return widget;
     }
     return NULL;
+}
+
+// The native web views of the host that exist, so a call with a handle of a closed view is refused instead of reading freed memory.
+static GHashTable *views;
+
+static const char *const viewFrameKey = "soksak-view-frame";
+static const char *const viewRadiusKey = "soksak-view-radius";
+
+// GtkOverlay places an overlay child by its alignment and its natural size; a native web view of the host takes its frame instead.
+// The minimum size is asked first, because GTK allocates no widget whose size it did not ask.
+static gboolean childPosition(GtkOverlay *overlay, GtkWidget *child, GdkRectangle *allocation, gpointer data) {
+    (void)overlay;
+    (void)data;
+    GdkRectangle *frame = g_object_get_data(G_OBJECT(child), viewFrameKey);
+    if (!frame) return FALSE;
+    GtkRequisition minimum;
+    gtk_widget_get_preferred_size(child, &minimum, NULL);
+    *allocation = *frame;
+    return TRUE;
+}
+
+// The GdkWindows that GtkOverlay makes for its overlay children stand in the order of its list of overlay children: GDK puts a
+// window on top of its siblings when it makes the window and when it shows the window, so the order is set again after each.
+static void restackViews(GtkWidget *composition) {
+    // gtk_container_forall of a GtkOverlay lists its main child and then its overlay children in the order of their list.
+    GList *children = gtk_container_get_children(GTK_CONTAINER(composition));
+    for (GList *child = children; child; child = child->next) {
+        if (child->data == gtk_bin_get_child(GTK_BIN(composition))) continue;
+        GdkWindow *window = layerWindow(child->data);
+        if (window && window != gtk_widget_get_window(composition)) gdk_window_raise(window);
+    }
+    g_list_free(children);
+}
+
+static void viewShown(GtkWidget *view, gpointer data) {
+    (void)data;
+    GtkWidget *composition = gtk_widget_get_parent(view);
+    if (compositionOf(composition)) restackViews(composition);
+}
+
+static void viewDestroyed(GtkWidget *view, gpointer data) {
+    (void)data;
+    g_hash_table_remove(views, view);
+}
+
+// A native web view with a corner radius draws inside the rounded rectangle of its allocation. GTK saves the cairo context around
+// the emission of draw, so the clip of this handler, which runs before the handler of the class, ends with the drawing of the view.
+static gboolean viewDraw(GtkWidget *view, cairo_t *cr, gpointer data) {
+    (void)data;
+    double radius = *(double *)g_object_get_data(G_OBJECT(view), viewRadiusKey);
+    double width = gtk_widget_get_allocated_width(view), height = gtk_widget_get_allocated_height(view);
+    radius = fmin(radius, fmin(width, height) / 2);
+    if (radius <= 0) return FALSE;
+    cairo_new_sub_path(cr);
+    cairo_arc(cr, width - radius, radius, radius, -G_PI / 2, 0);
+    cairo_arc(cr, width - radius, height - radius, radius, 0, G_PI / 2);
+    cairo_arc(cr, radius, height - radius, radius, G_PI / 2, G_PI);
+    cairo_arc(cr, radius, radius, radius, G_PI, 3 * G_PI / 2);
+    cairo_close_path(cr);
+    cairo_clip(cr);
+    return FALSE;
+}
+
+bool sp_composition_add_view(GtkWidget *view, WebKitWebView *webview, const char **failure) {
+    if (!compositionOf(view)) {
+        *failure = "the view that holds the native web view is no composition";
+        return false;
+    }
+    if (!views) views = g_hash_table_new(NULL, NULL);
+    GtkWidget *widget = GTK_WIDGET(webview);
+    g_object_set_data_full(G_OBJECT(widget), viewFrameKey, g_new0(GdkRectangle, 1), g_free);
+    g_object_set_data_full(G_OBJECT(widget), viewRadiusKey, g_new0(double, 1), g_free);
+    g_signal_connect_after(widget, "map", G_CALLBACK(viewShown), NULL);
+    g_signal_connect(widget, "destroy", G_CALLBACK(viewDestroyed), NULL);
+    g_signal_connect(widget, "draw", G_CALLBACK(viewDraw), NULL);
+    gtk_overlay_add_overlay(GTK_OVERLAY(view), widget);
+    // The container of the surface hosts and the layer of shapes are the first two overlay children, so a new view stands above
+    // them and below the native web views that the composition holds already.
+    gtk_overlay_reorder_overlay(GTK_OVERLAY(view), widget, 2);
+    restackViews(view);
+    g_hash_table_add(views, widget);
+    return true;
+}
+
+bool sp_composition_view_is(void *view) { return views && g_hash_table_contains(views, view); }
+
+static bool viewOf(void *view, const char *operation) {
+    if (sp_composition_view_is(view)) return true;
+    char text[160];
+    snprintf(text, sizeof text, "%s names no native web view", operation);
+    sp_log_error("native webview", text);
+    return false;
+}
+
+void sp_composition_view_frame(void *view, double x, double y, double width, double height) {
+    if (!viewOf(view, "the frame")) return;
+    if (!(isfinite(x) && isfinite(y) && isfinite(width) && isfinite(height) && width >= 0 && height >= 0)) {
+        sp_log_error("native webview", "the frame of a native web view is no rectangle");
+        return;
+    }
+    long left = lround(x), top = lround(y);
+    GdkRectangle *frame = g_object_get_data(G_OBJECT(view), viewFrameKey);
+    *frame = (GdkRectangle){(int)left, (int)top, (int)(lround(x + width) - left), (int)(lround(y + height) - top)};
+    gtk_widget_queue_resize(view);
+}
+
+void sp_composition_view_raise(void *view) {
+    if (!viewOf(view, "the raise")) return;
+    GtkWidget *composition = gtk_widget_get_parent(view);
+    gtk_overlay_reorder_overlay(GTK_OVERLAY(composition), view, -1);
+    restackViews(composition);
+}
+
+void sp_composition_view_radius(void *view, double radius) {
+    if (!viewOf(view, "the corner radius")) return;
+    if (!(isfinite(radius) && radius >= 0)) {
+        sp_log_error("native webview", "the corner radius of a native web view is not a finite number of at least 0");
+        return;
+    }
+    *(double *)g_object_get_data(G_OBJECT(view), viewRadiusKey) = radius;
+    gtk_widget_queue_draw(view);
 }
 
 // The script of sp_webview_count_objects: the elements of the main document with the elements of every open shadow root in it,

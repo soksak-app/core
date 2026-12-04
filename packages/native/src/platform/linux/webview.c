@@ -1,9 +1,10 @@
-// The main web view of a window, the dialogs of its pages and the observer of the layout transactions (host_api_webview.h,
+// The main web view of a window, the native web views of the host, the dialogs of its pages and the observer of the layout transactions (host_api_webview.h,
 // host_api_window.h, host_api_layout.h). The window handle is the GtkWindow of the framework, and each function runs its body on the thread that
 // runs the default GLib main context through hostRunOnMain (main_thread_linux.h).
 #include "host_api_layout.h"
 #include "host_api_webview.h"
 #include "host_api_window.h"
+#include "application_log.h"
 #include "host_callbacks.h"
 #include "main_thread_linux.h"
 #include "surface_layout_linux.h"
@@ -218,4 +219,326 @@ static void dialogAnswerOnMain(void *context) {
 void nativeDialogAnswer(unsigned long long request, char **paths, size_t count, bool cancel, uintptr_t callback) {
     dialogAnswerCall call = {request, paths, count, cancel, callback};
     hostRunOnMain(dialogAnswerOnMain, &call);
+}
+
+// The native web views of the host (nativeWebviewCreate), the modal web views of docs/spec/native-modals.md, as the macOS
+// webview.m makes them. A view shares the web context and the settings of the main web view of its window, so it loads the
+// scheme of the framework and uses the data of its website data manager, and has a user content manager of its own with the
+// script of the host and the message handler soksak, through which only a document of the origin of the main page calls the host.
+static const char *const nativeKey = "soksak-native-webview";
+static const char nativeHandler[] = "soksak";
+
+typedef struct {
+    unsigned long long identifier;
+    // The address of the main page at the creation, against which a navigation resolves, and its origin.
+    char *base;
+    char *scheme;
+    char *host;
+    bool background;
+    WebKitUserContentManager *manager;
+    gulong messages;
+} nativeWebview;
+
+static void nativeFree(gpointer data) {
+    nativeWebview *native = data;
+    g_free(native->base);
+    g_free(native->scheme);
+    g_free(native->host);
+    g_object_unref(native->manager);
+    g_free(native);
+}
+
+// The record of an open native web view, or NULL with an error record that names the operation.
+static nativeWebview *nativeOf(void *view, const char *operation) {
+    if (sp_composition_view_is(view)) return g_object_get_data(G_OBJECT(view), nativeKey);
+    char *text = g_strdup_printf("%s names no native web view", operation);
+    sp_log_error("native webview", text);
+    g_free(text);
+    return NULL;
+}
+
+// The end of a script of the host in a native web view: a failure is written to the application log with the role of the script.
+// The host takes no result of these scripts, so a result that WebKitGTK cannot return, such as the promise of a postMessage, is
+// no failure (WEBKIT_JAVASCRIPT_ERROR_INVALID_RESULT); an exception of the script is one.
+static void nativeScriptDone(GObject *source, GAsyncResult *result, gpointer data) {
+    GError *error = NULL;
+    JSCValue *value = webkit_web_view_evaluate_javascript_finish(WEBKIT_WEB_VIEW(source), result, &error);
+    if (value) g_object_unref(value);
+    if (!error) return;
+    if (g_error_matches(error, WEBKIT_JAVASCRIPT_ERROR, WEBKIT_JAVASCRIPT_ERROR_INVALID_RESULT)) {
+        g_error_free(error);
+        return;
+    }
+    char *text = g_strdup_printf("%s failed: %s", (const char *)data, error->message);
+    sp_log_error("native webview", text);
+    g_free(text);
+    g_error_free(error);
+}
+
+static void nativeScript(WebKitWebView *view, const char *script, const char *role) {
+    webkit_web_view_evaluate_javascript(view, script, -1, NULL, NULL, NULL, nativeScriptDone, (gpointer)role);
+}
+
+static void applyBackground(WebKitWebView *view, nativeWebview *native) {
+    nativeScript(view, native->background ? "window.__soksakBackground = true" : "window.__soksakBackground = false",
+        "the background flag");
+}
+
+typedef struct {
+    unsigned long long identifier;
+    char *text;
+} nativeDelivery;
+
+static void committedOnWorker(void *context) {
+    nativeDelivery *delivery = context;
+    sp_host_callback_native_committed(delivery->identifier, delivery->text);
+}
+
+static void messageOnWorker(void *context) {
+    nativeDelivery *delivery = context;
+    sp_host_callback_native_message(delivery->identifier, delivery->text);
+}
+
+static void terminatedOnWorker(void *context) {
+    nativeDelivery *delivery = context;
+    sp_host_callback_native_terminated(delivery->identifier);
+}
+
+// The main frame committed a document: the host receives its address, and the document receives the background flag.
+static void nativeLoadChanged(WebKitWebView *view, WebKitLoadEvent event, gpointer data) {
+    nativeWebview *native = data;
+    if (event != WEBKIT_LOAD_COMMITTED || !sp_composition_view_is(view)) return;
+    // The host may close the view while it receives the commit, so the view stays alive through the call.
+    g_object_ref(view);
+    char *url = g_strdup(webkit_web_view_get_uri(view));
+    nativeDelivery delivery = {native->identifier, url};
+    hostRunOnWorker(committedOnWorker, &delivery);
+    g_free(url);
+    if (sp_composition_view_is(view)) applyBackground(view, native);
+    g_object_unref(view);
+}
+
+// Whether the document of view has the origin of the main page. A script message of WebKitGTK names no frame, so the origin is
+// that of the main frame document of the view.
+static bool nativeOrigin(WebKitWebView *view, nativeWebview *native) {
+    const char *address = webkit_web_view_get_uri(view);
+    GUri *uri = address ? g_uri_parse(address, G_URI_FLAGS_NONE, NULL) : NULL;
+    bool same = uri && g_strcmp0(g_uri_get_scheme(uri), native->scheme) == 0 && g_strcmp0(g_uri_get_host(uri), native->host) == 0;
+    if (uri) g_uri_unref(uri);
+    return same;
+}
+
+static void nativeMessaged(WebKitUserContentManager *manager, WebKitJavascriptResult *result, gpointer data) {
+    (void)manager;
+    WebKitWebView *view = data;
+    // silent: the close disconnects this handler before it destroys the view, so a destroyed view receives no message.
+    if (!sp_composition_view_is(view)) return;
+    nativeWebview *native = g_object_get_data(G_OBJECT(view), nativeKey);
+    JSCValue *body = webkit_javascript_result_get_js_value(result);
+    if (!nativeOrigin(view, native)) {
+        sp_log_error("native webview", "a message of a document outside the origin of the main page is refused");
+        return;
+    }
+    if (!jsc_value_is_string(body)) {
+        sp_log_error("native webview", "a message that is not a string is refused");
+        return;
+    }
+    char *text = jsc_value_to_string(body);
+    nativeDelivery delivery = {native->identifier, text};
+    hostRunOnWorker(messageOnWorker, &delivery);
+    g_free(text);
+}
+
+static const char *terminationText(WebKitWebProcessTerminationReason reason) {
+    switch (reason) {
+        case WEBKIT_WEB_PROCESS_CRASHED: return "the web process of a native web view crashed";
+        case WEBKIT_WEB_PROCESS_EXCEEDED_MEMORY_LIMIT: return "the web process of a native web view exceeded the memory limit";
+        case WEBKIT_WEB_PROCESS_TERMINATED_BY_API: return "the web process of a native web view was terminated by the API";
+    }
+    return "the web process of a native web view ended for an unknown reason";
+}
+
+// The web process of the view ended; the host records it as it records the page process of a window.
+static void nativeTerminated(WebKitWebView *view, WebKitWebProcessTerminationReason reason, gpointer data) {
+    nativeWebview *native = data;
+    // silent: the web process of a closed view ends with no receiver of the host.
+    if (!sp_composition_view_is(view)) return;
+    sp_log_error("native webview", terminationText(reason));
+    nativeDelivery delivery = {native->identifier, NULL};
+    hostRunOnWorker(terminatedOnWorker, &delivery);
+}
+
+typedef struct {
+    uintptr_t window;
+    unsigned long long identifier;
+    const char *name, *script, *url;
+    double x, y, width, height;
+    bool hidden, transparent, flag;
+    WebKitWebView *view;
+    bool done;
+} nativeCall;
+
+// Makes the native web view of call, or returns the static reason that it cannot.
+static const char *createNative(nativeCall *call) {
+    GtkWindow *window = GTK_IS_WINDOW((void *)call->window) ? GTK_WINDOW((void *)call->window) : NULL;
+    if (!window) return "the native web view names no window";
+    WebKitWebView *main = sp_window_main_webview(window);
+    if (!main) return "the window has no registered main web view";
+    const char *base = webkit_web_view_get_uri(main);
+    if (!base) return "the main web view has no address";
+    if (!webviewInputRegistered(main)) return "the main web view has no input registration";
+    if (!call->script || !g_utf8_validate(call->script, -1, NULL)) return "the script of the native web view is not UTF-8";
+    if (call->name && !g_utf8_validate(call->name, -1, NULL)) return "the name of the native web view is not UTF-8";
+    GtkWidget *composition = sp_window_composition(window);
+    if (!composition) return "the main web view is in no window composition";
+    GUri *origin = g_uri_parse(base, G_URI_FLAGS_NONE, NULL);
+    if (!origin) return "the address of the main web view is no URI";
+
+    WebKitUserContentManager *manager = webkit_user_content_manager_new();
+    webkit_user_content_manager_register_script_message_handler(manager, nativeHandler);
+    WebKitUserScript *script = webkit_user_script_new(call->script, WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,
+        WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
+    webkit_user_content_manager_add_script(manager, script);
+    webkit_user_script_unref(script);
+    WebKitWebView *view = g_object_ref_sink(g_object_new(WEBKIT_TYPE_WEB_VIEW, "web-context", webkit_web_view_get_context(main),
+        "settings", webkit_web_view_get_settings(main), "user-content-manager", manager, NULL));
+    nativeWebview *native = g_new0(nativeWebview, 1);
+    native->identifier = call->identifier;
+    native->base = g_strdup(base);
+    native->scheme = g_strdup(g_uri_get_scheme(origin));
+    native->host = g_strdup(g_uri_get_host(origin));
+    native->manager = manager;
+    g_uri_unref(origin);
+    g_object_set_data_full(G_OBJECT(view), nativeKey, native, nativeFree);
+    native->messages = g_signal_connect_object(manager, "script-message-received::soksak", G_CALLBACK(nativeMessaged), view, 0);
+    g_signal_connect(view, "load-changed", G_CALLBACK(nativeLoadChanged), native);
+    g_signal_connect(view, "web-process-terminated", G_CALLBACK(nativeTerminated), native);
+    if (call->name && call->name[0] != '\0') gtk_widget_set_name(GTK_WIDGET(view), call->name);
+    if (call->transparent) {
+        const GdkRGBA transparent = {0, 0, 0, 0};
+        webkit_web_view_set_background_color(view, &transparent);
+    }
+    // A press or a release into the page of the view answers after the document received it, as in the main page
+    // (docs/spec/exposure.md#methods).
+    char *refused = webviewInputRegister(view);
+    const char *failure = NULL;
+    if (refused) {
+        g_free(refused);
+        failure = "the native web view takes no input registration";
+    } else if (!sp_composition_add_view(composition, view, &failure)) {
+        webviewInputUnregister(view);
+    }
+    if (failure) {
+        gtk_widget_destroy(GTK_WIDGET(view));
+        g_object_unref(view);
+        return failure;
+    }
+    // The show of a window shows its widgets one by one (main_sp_window_show), and a hidden view stays hidden through it.
+    gtk_widget_set_no_show_all(GTK_WIDGET(view), TRUE);
+    sp_composition_view_frame(view, call->x, call->y, call->width, call->height);
+    gtk_widget_set_visible(GTK_WIDGET(view), !call->hidden);
+    // The composition holds the view until nativeWebviewClose destroys it.
+    g_object_unref(view);
+    call->view = view;
+    return NULL;
+}
+
+static void createOnMain(void *context) {
+    nativeCall *call = context;
+    const char *failure = createNative(call);
+    if (failure) sp_log_error("native webview", failure);
+}
+
+// A navigation resolves its address against the address of the main page at the creation; an address that does not resolve
+// starts no load, and the caller reports the refusal.
+static void navigateOnMain(void *context) {
+    nativeCall *call = context;
+    nativeWebview *native = nativeOf(call->view, "the navigation");
+    if (!native) return;
+    char *target = call->url && g_utf8_validate(call->url, -1, NULL)
+        ? g_uri_resolve_relative(native->base, call->url, G_URI_FLAGS_NONE, NULL) : NULL;
+    if (!target) return;
+    webkit_web_view_load_uri(call->view, target);
+    g_free(target);
+    call->done = true;
+}
+
+static void boundsOnMain(void *context) {
+    nativeCall *call = context;
+    sp_composition_view_frame(call->view, call->x, call->y, call->width, call->height);
+}
+
+static void hiddenOnMain(void *context) {
+    nativeCall *call = context;
+    if (nativeOf(call->view, "the visibility")) gtk_widget_set_visible(GTK_WIDGET(call->view), !call->flag);
+}
+
+static void backgroundOnMain(void *context) {
+    nativeCall *call = context;
+    nativeWebview *native = nativeOf(call->view, "the background");
+    if (!native) return;
+    native->background = call->flag;
+    applyBackground(call->view, native);
+}
+
+static void evalOnMain(void *context) {
+    nativeCall *call = context;
+    if (!nativeOf(call->view, "the script")) return;
+    if (!call->script || !g_utf8_validate(call->script, -1, NULL)) {
+        sp_log_error("native webview", "the script of the host is not UTF-8");
+        return;
+    }
+    nativeScript(call->view, call->script, "a script of the host");
+}
+
+// The close ends the input registration before the view leaves its window, so the objects of the registration end with the close
+// and not when the last reference of the view ends, and the destroy ends each join of the view in this turn.
+static void closeOnMain(void *context) {
+    nativeCall *call = context;
+    nativeWebview *native = nativeOf(call->view, "the close");
+    if (!native) return;
+    webviewInputUnregister(call->view);
+    webkit_web_view_stop_loading(call->view);
+    g_signal_handler_disconnect(native->manager, native->messages);
+    webkit_user_content_manager_unregister_script_message_handler(native->manager, nativeHandler);
+    gtk_widget_destroy(GTK_WIDGET(call->view));
+}
+
+void *nativeWebviewCreate(uintptr_t window, unsigned long long identifier, const char *name, const char *script, double x, double y,
+    double width, double height, bool hidden, bool transparent) {
+    nativeCall call = {.window = window, .identifier = identifier, .name = name, .script = script, .x = x, .y = y, .width = width,
+        .height = height, .hidden = hidden, .transparent = transparent};
+    hostRunOnMain(createOnMain, &call);
+    return call.view;
+}
+
+bool nativeWebviewNavigate(void *view, const char *url) {
+    nativeCall call = {.view = view, .url = url};
+    hostRunOnMain(navigateOnMain, &call);
+    return call.done;
+}
+
+void nativeWebviewBounds(void *view, double x, double y, double width, double height) {
+    nativeCall call = {.view = view, .x = x, .y = y, .width = width, .height = height};
+    hostRunOnMain(boundsOnMain, &call);
+}
+
+void nativeWebviewHidden(void *view, bool hidden) {
+    nativeCall call = {.view = view, .flag = hidden};
+    hostRunOnMain(hiddenOnMain, &call);
+}
+
+void nativeWebviewBackground(void *view, bool enabled) {
+    nativeCall call = {.view = view, .flag = enabled};
+    hostRunOnMain(backgroundOnMain, &call);
+}
+
+void nativeWebviewEval(void *view, const char *script) {
+    nativeCall call = {.view = view, .script = script};
+    hostRunOnMain(evalOnMain, &call);
+}
+
+void nativeWebviewClose(void *view) {
+    nativeCall call = {.view = view};
+    hostRunOnMain(closeOnMain, &call);
 }
