@@ -6,11 +6,14 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use ::windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
+use serde_json::json;
 use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC;
 
 use super::system_keys::{KeyRoute, foreground_key_route, send_keys, system_keys};
 use super::ui_thread::{after_on_ui_thread, error};
 use super::webview::{View, view_of};
+use crate::event_log::Level;
+use crate::event_record::emit_native;
 use crate::platform::devtools_input::{
     Answer, Call, PHASE_PRESS, end_virtual_key, key_call, pointer_delivery, push_input, text_calls,
 };
@@ -134,6 +137,18 @@ pub fn virtual_key_end(reason: &str) -> Result<(), String> {
     end_virtual_key(reason, KEY_WAIT)
 }
 
+/// Records that the system refused the foreground that activate asked for, as the record native.record.info of both hosts. The
+/// refusal is no failure: a run that a person checks asks for the foreground, and the wait of activate answers whether it came.
+fn foreground_asked(set: bool) {
+    if !set {
+        emit_native(
+            Level::Info,
+            "native.record.info",
+            json!({"where": "activation", "text": "the system refused the foreground"}),
+        );
+    }
+}
+
 /// Asks the system for the foreground and gives the web view the focus. Input does not need it: a run that a person checks asks for it. The
 /// system refuses a process that is not in front, and that refusal is the answer after timeout. Call it on the UI thread.
 pub fn activate(
@@ -142,9 +157,7 @@ pub fn activate(
     done: Box<dyn FnOnce(Result<(), String>) + Send>,
 ) -> Result<(), String> {
     let view = view_of(window)?;
-    if !unsafe { SetForegroundWindow(view.window) }.as_bool() {
-        crate::application_log::log_info("activation", "the system refused the foreground");
-    }
+    foreground_asked(unsafe { SetForegroundWindow(view.window) }.as_bool());
     check_activation(view, Instant::now() + timeout, timeout, done);
     Ok(())
 }
@@ -175,3 +188,7 @@ fn check_activation(
         ));
     }
 }
+
+#[cfg(test)]
+#[path = "input_test.rs"]
+mod tests;

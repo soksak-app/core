@@ -141,6 +141,15 @@ func (implementation) VirtualKeyEnd(reason string) error {
 	return endVirtualKey(reason, keyWait)
 }
 
+// foregroundAsked records that the system refused the foreground that ActivateWindow asked for, as the record native.record.info of
+// both hosts. The refusal is no failure: a run that a person checks asks for the foreground, and the wait of ActivateWindow answers
+// whether it came.
+func foregroundAsked(set bool) {
+	if !set {
+		platform.RecordNative("info", "native.record.info", map[string]any{"where": "activation", "text": "the system refused the foreground"})
+	}
+}
+
 // ActivateWindow asks the system for the foreground and gives the web view the focus. Input does not need it: a run that a person checks
 // asks for it. The system refuses a process that is not in front, and that refusal is the answer after timeout. Call it on the UI thread.
 func (implementation) ActivateWindow(window platform.Window, _, _ float64, done func(error)) error {
@@ -148,7 +157,9 @@ func (implementation) ActivateWindow(window platform.Window, _, _ float64, done 
 	if err != nil {
 		return err
 	}
-	procSetForegroundWindow.Call(view.window)
+	// default: SetForegroundWindow answers whether it set the foreground and sets no error, so its answer is the whole condition.
+	set, _, _ := procSetForegroundWindow.Call(view.window)
+	foregroundAsked(set != 0)
 	deadline := time.Now().Add(activateWait)
 	var check func()
 	check = func() {

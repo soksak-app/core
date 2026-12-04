@@ -643,6 +643,7 @@ fn invalid_json_closes_connection() {
 | `platform.windows.input.key-without-name-or-character-is-not-sent` | 키 이름도 한 글자도 아닌 키는 빈 키나 `Enterr`처럼 거절되고 보내지 않는다. | all |
 | `platform.windows.input.key-of-the-foreground-window-goes-through-the-system` | foreground 창으로 가는 키는 `SendInput`의 keyboard input이 된다. text가 비었거나 그 키가 modifier와 함께 치는 text인 이름 붙은 키, 글자, 숫자는 물리 키의 scan code로 가고, modifier는 down 앞에 눌리며 up 뒤에 역순으로 떼어진다. 그 밖의 text와 물리 키가 없는 글자는 `KEYEVENTF_UNICODE`로 UTF-16 단위씩 간다. | all |
 | `platform.windows.input.key-route-follows-the-foreground-window` | 키는 foreground 창에는 system을 거쳐 가고, application의 다른 창이 foreground 창이면 거부되며, application의 어떤 창도 foreground 창이 아니면 DevTools protocol로 간다. | all |
+| `platform.windows.input.refused-foreground-is-recorded` | system이 foreground를 거절한 activation은 `where` `activation`과 text `the system refused the foreground`를 담은 `native.record.info`를 기록하고, foreground를 얻은 activation은 아무것도 기록하지 않는다. | all |
 | `platform.windows.input.text-step-becomes-composition-call` | `input.text`의 단계는 DevTools 호출이 된다. mark는 text와 선택을 담은 `Input.imeSetComposition`, insert는 대체 범위가 있으면 그 범위에 text를 놓는 `Input.imeSetComposition` 뒤의 `Input.insertText`, unmark는 마지막 mark의 marked text를 담은 `Input.insertText`이고 marked text가 없으면 호출이 없다. | all |
 | `platform.windows.input.text-step-outside-its-text-is-not-sent` | 선택이 text 밖에 있는 mark와 범위 길이가 음수인 단계는 거부되어 보내지지 않고, marked text는 그대로다. | all |
 | `platform.windows.input.queue-sends-one-call-at-a-time` | web view의 입력 queue는 DevTools 호출을 한 번에 하나씩 보낸다. 다음 호출은 앞 호출이 끝난 뒤에 시작하고, 각 호출은 끝날 때 답한다. | all |
