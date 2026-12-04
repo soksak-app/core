@@ -13,6 +13,7 @@ import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { evidenceFolder, mutationVerdict, runMutationTest } from "./mutation-runner.mjs";
 import { copyWorkspace } from "./workspace-copy.mjs";
+import { fileURLToPath } from "node:url";
 
 // The mutants are written into a copy. Writing them into the repository leaves
 // whatever else reads it — a build, an editor, another run — reading a defect
@@ -86,7 +87,7 @@ if (listOnly) {
   process.exit(0);
 }
 
-const EVIDENCE = evidenceFolder(new URL("../../../", import.meta.url).pathname, "soksak-mutation-evidence-");
+const EVIDENCE = evidenceFolder(fileURLToPath(new URL("../../../", import.meta.url)).replaceAll("\\", "/"), "soksak-mutation-evidence-");
 console.log(`Evidence: ${EVIDENCE}`);
 const runTests = async (label) => {
   for (const file of TESTS) {

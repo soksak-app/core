@@ -18,14 +18,18 @@ import { join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { parse } from "acorn";
+import { urlPath } from "./url-path.mjs";
 
-const ROOT = new URL("../", import.meta.url).pathname;
+const ROOT = urlPath(new URL("../", import.meta.url));
 const DIRS = [join(ROOT, "e2e"), join(ROOT, "packages", "window-check")];
 const TYPESCRIPT_API_PATH = createRequire(join(ROOT, "packages", "soksak", "package.json"))
   .resolve("typescript/unstable/sync");
 const TYPESCRIPT_API = await import(pathToFileURL(TYPESCRIPT_API_PATH).href);
 const E2E_ROOT = join(ROOT, "e2e");
 const HARNESS_FIXTURES = join(ROOT, "packages", "window-check", "fixtures");
+
+/** The name of the file at path in the repository, with forward slashes on every system, as the exemptions name files. */
+const repositoryName = (path) => relative(ROOT, path).split(sep).join("/");
 
 const RULES = [
   { what: "eval", pattern: /\beval(Async)?\b/ },
@@ -320,7 +324,7 @@ export function auditUnboundNames(paths = [...windowCheckSources()], {
 } = {}) {
   // A window check runs only in a window run, which no CI runner provides, so a lexical name mistake would show only there;
   // catch it without imposing the unrelated type and import diagnostics of a JavaScript project.
-  const sourceNames = new Map(paths.map((path) => [resolve(ROOT, relative(ROOT, path)), relative(ROOT, path)]));
+  const sourceNames = new Map(paths.map((path) => [resolve(ROOT, relative(ROOT, path)), repositoryName(path)]));
   if (sourceNames.size === 0) throw new Error("TypeScript unbound-name check received no window check sources");
   const formatDiagnostic = (diagnostic) => {
     const name = diagnostic.fileName && sourceNames.get(resolve(diagnostic.fileName));
@@ -413,7 +417,7 @@ export function auditUnboundNames(paths = [...windowCheckSources()], {
 
 export function auditE2ESource(text, file) {
   const errors = [];
-  const harnessTest = file.startsWith(join("packages", "window-check", "test") + sep);
+  const harnessTest = file.startsWith("packages/window-check/test/");
   let source = null;
   if (!harnessTest) {
     try {
@@ -462,7 +466,7 @@ export function auditedSources() {
 
 const errors = [];
 for (const path of auditedSources()) {
-  errors.push(...auditE2ESource(readFileSync(path, "utf8"), relative(ROOT, path)));
+  errors.push(...auditE2ESource(readFileSync(path, "utf8"), repositoryName(path)));
 }
 errors.push(...auditUnboundNames());
 

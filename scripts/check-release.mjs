@@ -22,8 +22,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { plistString, RELEASE } from "./check-versions.mjs";
+import { urlPath } from "./url-path.mjs";
 
-const ROOT = new URL("../", import.meta.url).pathname;
+const ROOT = urlPath(new URL("../", import.meta.url));
 
 const APPS = ["wailsv3", "tauriv2", "mygo"];
 

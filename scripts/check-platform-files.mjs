@@ -18,8 +18,9 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { parse } from "acorn";
+import { urlPath } from "./url-path.mjs";
 
-const ROOT = new URL("../", import.meta.url).pathname;
+const ROOT = urlPath(new URL("../", import.meta.url));
 const OS = "(darwin|macos|linux|windows|unix|other|freebsd|ios|android)";
 const SOURCE = /\.(js|mjs|go|rs|c|m|h|sh)$/;
 // An include of an Apple framework or of X11 (<Name/...> with a capital first letter), of the Objective-C runtime, of Mach, of

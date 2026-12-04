@@ -9,8 +9,9 @@ import test from "node:test";
 
 import { APPS, open, requiresAll } from "@soksak/window-check/app.mjs";
 import { fresh } from "./fixture.mjs";
+import { fileURLToPath } from "node:url";
 
-const OUTPUT = new URL("../target/component-sheet-hosts/", import.meta.url).pathname;
+const OUTPUT = fileURLToPath(new URL("../target/component-sheet-hosts/", import.meta.url)).replaceAll("\\", "/");
 const PLUGIN = "componentsheet";
 const WINDOW = { width: 1200, height: 800 };
 const MODES = ["light", "dark"];
