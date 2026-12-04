@@ -206,15 +206,6 @@ pub fn unregister_input(_view: &PlatformWebview) -> Result<(), String> {
 }
 
 #[cfg(feature = "diagnostics")]
-pub fn count_page_objects(
-    _view: super::super::Handle,
-    _document: bool,
-    _done: crate::object_counts::PageCountDone,
-) -> Result<(), String> {
-    missing("page object counts")
-}
-
-#[cfg(feature = "diagnostics")]
 pub fn window_objects_when(
     _expected: Option<super::super::WindowObjects>,
     _done: Box<dyn FnOnce(super::super::WindowObjects, bool) + Send>,

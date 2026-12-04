@@ -75,6 +75,9 @@ mod native;
 mod notifications;
 #[path = "observation.rs"]
 mod observation;
+#[cfg(feature = "diagnostics")]
+#[path = "page_objects.rs"]
+mod page_objects;
 #[path = "private_files.rs"]
 mod private_files;
 #[cfg(feature = "diagnostics")]
@@ -809,7 +812,8 @@ impl Platform for Linux {
         document: bool,
         done: crate::object_counts::PageCountDone,
     ) -> Result<(), String> {
-        unsupported::count_page_objects(view, document, done)
+        page_objects::count(view, document, done);
+        Ok(())
     }
     #[cfg(feature = "diagnostics")]
     fn when_process_exited(

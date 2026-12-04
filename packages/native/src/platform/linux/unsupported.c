@@ -129,9 +129,6 @@ char *main_sp_input_source_current(void) { unsupported("main_sp_input_source_cur
 
 // host_api_layout.h
 
-// host_api_page_objects.h
-void countPageObjects(void *view, bool document, uintptr_t handle) { unsupported("countPageObjects"); }
-
 // host_api_webview.h
 bool main_sp_webview_collect_garbage(void *view) { unsupported("main_sp_webview_collect_garbage"); }
 void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h, double *out) { unsupported("modalAligned"); }

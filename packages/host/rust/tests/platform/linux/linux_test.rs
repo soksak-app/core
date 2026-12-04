@@ -21,6 +21,9 @@ mod input_test;
 #[path = "link_test.rs"]
 mod link_test;
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
+#[path = "page_objects_test.rs"]
+mod page_objects_test;
+#[cfg(all(target_os = "linux", feature = "diagnostics"))]
 #[path = "process_exit_test.rs"]
 mod process_exit_test;
 #[cfg(target_os = "linux")]
@@ -120,10 +123,16 @@ fn capture_tests() -> Vec<MainTest> {
 /// The tests of the diagnostic waits and counts, which exist only in a diagnostic build.
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
 fn diagnostic_tests() -> Vec<MainTest> {
-    vec![(
-        "a_wait_answers_the_end_of_the_process_or_its_own_end",
-        || on_display(process_exit_test::a_wait_answers_the_end_of_the_process_or_its_own_end),
-    )]
+    vec![
+        (
+            "a_wait_answers_the_end_of_the_process_or_its_own_end",
+            || on_display(process_exit_test::a_wait_answers_the_end_of_the_process_or_its_own_end),
+        ),
+        (
+            "the_objects_of_a_page_are_counted_through_the_library",
+            || on_display(page_objects_test::the_objects_of_a_page_are_counted_through_the_library),
+        ),
+    ]
 }
 
 /// The tests of the input delivery and the window activation.

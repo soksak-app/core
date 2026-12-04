@@ -638,3 +638,55 @@ void sp_window_surface_hosts(GtkWindow *window, GPtrArray *found) {
     for (GList *child = children; child; child = child->next) g_ptr_array_add(found, child->data);
     g_list_free(children);
 }
+
+// The script of sp_webview_count_objects: the elements of the main document with the elements of every open shadow root in it,
+// nested ones too, because a surface draws in the open shadow root of its host; and the documents of the page, which are the
+// document and its frames.
+static const char countObjectsScript[] =
+    "[(() => { const count = (root) => { let total = 0; for (const element of root.querySelectorAll('*')) "
+    "total += 1 + (element.shadowRoot ? count(element.shadowRoot) : 0); return total; }; return count(document); })(), "
+    "1 + window.frames.length]";
+
+typedef struct {
+    sp_page_objects_done done;
+    void *context;
+} objectCount;
+
+// Reads the element of index of the array value as a whole number.
+static bool countAt(JSCValue *value, guint index, long *count) {
+    JSCValue *item = jsc_value_object_get_property_at_index(value, index);
+    bool number = jsc_value_is_number(item);
+    if (number) *count = (long)jsc_value_to_double(item);
+    g_object_unref(item);
+    return number;
+}
+
+static void objectsCounted(GObject *source, GAsyncResult *result, gpointer data) {
+    objectCount *call = data;
+    GError *error = NULL;
+    JSCValue *value = webkit_web_view_evaluate_javascript_finish(WEBKIT_WEB_VIEW(source), result, &error);
+    long elements = 0, documents = 0;
+    if (!value) {
+        call->done(call->context, 0, 0, error->message);
+        g_error_free(error);
+    } else if (!jsc_value_is_array(value) || !countAt(value, 0, &elements) || !countAt(value, 1, &documents)) {
+        call->done(call->context, 0, 0, "the page did not return the element and document counts");
+    } else {
+        call->done(call->context, elements, documents, NULL);
+    }
+    if (value) g_object_unref(value);
+    g_free(call);
+}
+
+void sp_webview_count_objects(void *view, bool document, sp_page_objects_done done, void *context) {
+    if (!view || !WEBKIT_IS_WEB_VIEW(view)) {
+        char *failure = g_strdup_printf("the view %p is no web view", view);
+        done(context, 0, 0, failure);
+        g_free(failure);
+        return;
+    }
+    objectCount *call = g_new(objectCount, 1);
+    *call = (objectCount){done, context};
+    webkit_web_view_evaluate_javascript(WEBKIT_WEB_VIEW(view), countObjectsScript, -1, document ? "soksak-document" : NULL, NULL,
+        NULL, objectsCounted, call);
+}

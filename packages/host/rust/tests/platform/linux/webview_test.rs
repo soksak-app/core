@@ -95,7 +95,7 @@ extern "C" fn exited(fd: c_int, _condition: c_uint, running: *mut c_void) -> c_i
 /// Waits until every child process of this process exited: the web and network processes that WebKit started for the web context
 /// of the test end once the context is released. A pidfd becomes readable when its process exits and does not reap it, so GLib,
 /// which started the processes for WebKit, still takes their wait status.
-fn wait_for_child_processes() -> Result<(), String> {
+pub fn wait_for_child_processes() -> Result<(), String> {
     let running = Cell::new(0usize);
     for pid in child_processes()? {
         // SAFETY: pidfd_open takes a pid and flags and returns a new descriptor.

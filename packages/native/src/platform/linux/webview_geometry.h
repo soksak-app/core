@@ -94,3 +94,11 @@ bool sp_window_input_holds(GdkWindow *window, int x, int y);
 
 // Adds the surface hosts of window to hosts, in the order of their container.
 void sp_window_surface_hosts(GtkWindow *window, GPtrArray *hosts);
+
+// For diagnostic builds: the number of elements of the main document of view, with the elements of every open shadow root in it,
+// and the number of its documents (the main document and its frames), evaluated in the page content world or, when document is
+// true, in the content world "soksak-document" of document regions. done is called once on the thread of the default GLib main
+// context with error NULL and the counts, or with a description of the failure and zero counts, also for a view that is no
+// WebKitWebView. The caller keeps context until done is called.
+typedef void (*sp_page_objects_done)(void *context, long elements, long documents, const char *error);
+void sp_webview_count_objects(void *view, bool document, sp_page_objects_done done, void *context);

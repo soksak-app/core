@@ -741,6 +741,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   notifications_test \
   process_exit_test \
   host_api_process_footprint_test \
+  page_objects_test \
   host_api_dock_test \
   document_view_import_map_test \
   core_root_buffer_test \

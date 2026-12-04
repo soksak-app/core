@@ -79,7 +79,6 @@ mod unbound {
     unbound! {
         native_input_source_adopted(usize, *mut c_char);
         window_objects_counted(usize, c_long, c_long, c_long, bool);
-        page_objects_counted(usize, c_long, c_long, *mut c_char);
         input_reference_reply(usize, *mut c_char, *mut c_char);
     }
 }
@@ -136,7 +135,7 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
 callback_table!(DiagnosticCallbacks, DIAGNOSTIC_CALLBACK_NAMES, DIAGNOSTIC_CALLBACKS, {
     native_input_source_adopted: fn(usize, *mut c_char) = unbound::native_input_source_adopted;
     window_objects_counted: fn(usize, c_long, c_long, c_long, bool) = unbound::window_objects_counted;
-    page_objects_counted: fn(usize, c_long, c_long, *mut c_char) = unbound::page_objects_counted;
+    page_objects_counted: fn(usize, c_long, c_long, *mut c_char) = super::page_objects::counted;
     delivered_notifications: fn(usize, *mut c_char) = super::capture::delivered;
     input_reference_reply: fn(usize, *mut c_char, *mut c_char) = unbound::input_reference_reply;
     process_exit_answered: fn(usize, bool) = super::process_exit::answered;

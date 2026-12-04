@@ -18,7 +18,7 @@ func init() {
 var diagnosticCallbacks = []callback{
 	{"native_input_source_adopted", func(uintptr, *byte) { abortArrival("native_input_source_adopted") }},
 	{"window_objects_counted", func(uintptr, int64, int64, int64, bool) { abortArrival("window_objects_counted") }},
-	{"page_objects_counted", func(uintptr, int64, int64, *byte) { abortArrival("page_objects_counted") }},
+	{"page_objects_counted", pageObjectsCounted},
 	{"delivered_notifications", deliveredNotifications},
 	{"input_reference_reply", func(uintptr, *byte, *byte) { abortArrival("input_reference_reply") }},
 	{"process_exit_answered", processExitAnswered},
