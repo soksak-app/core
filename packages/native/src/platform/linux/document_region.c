@@ -251,6 +251,7 @@ static void loadChanged(WebKitWebView *view, WebKitLoadEvent event, gpointer dat
     case WEBKIT_LOAD_COMMITTED:
         g_free(region->committed);
         region->committed = g_strdup(webkit_web_view_get_uri(region->view));
+        sp_document_committed(region);
         break;
     case WEBKIT_LOAD_FINISHED:
         region->requested = false;
@@ -417,6 +418,7 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
         WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_END, sp_document_world, NULL, NULL);
     webkit_user_content_manager_add_script(manager, script);
     webkit_user_script_unref(script);
+    sp_document_scripts_add(region);
 
     g_signal_connect(view, "load-changed", G_CALLBACK(loadChanged), region);
     g_signal_connect(view, "load-failed", G_CALLBACK(loadFailed), region);
@@ -535,6 +537,7 @@ void sp_document_region_free(gpointer data) {
     g_free(region->failure);
     g_free(region->committed);
     g_free(region->link);
+    sp_document_page_free(region);
     g_free(region);
 }
 

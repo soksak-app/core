@@ -99,3 +99,57 @@ typedef void (*sp_document_store_closed)(void *context, const char *error);
 // Ends the web context and the website data manager of directory: closed is called with NULL when the context is released, or
 // with the reason that it is not: a directory without a store, as given, or an open document of the directory.
 void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context);
+
+// A message of a plugin document: the JSON object {"message": <value>} for each message that the document posts to its own
+// window, or {"error": <reason>} when its data is not JSON or a post of the host fails. json is released when the call returns.
+typedef void (*sp_document_message)(void *context, const char *json);
+
+// A message of a document stream (docs/spec/native-surfaces.md#document-streams): the JSON object
+// {"stream": "elements" | "requests", "message": {...}} where message is {type: "snapshot", seq, nodes, total, truncated},
+// {type: "entries", entries} or {type: "reset"}. json is released when the call returns.
+typedef void (*sp_document_stream)(void *context, const char *json);
+
+// A native input event of the document: the JSON object {"type": "click"} for a press of the left button on the region. json is
+// released when the call returns.
+typedef void (*sp_document_event)(void *context, const char *json);
+
+// Sets the receiver of the messages of the plugin documents of the region. NULL reports none. The caller keeps context while the
+// region lives.
+void sp_document_set_message(void *document, sp_document_message message, void *context);
+
+// Posts the JSON text json to the window of the committed plugin document of the region's plugin, which parses it. Returns false
+// and posts nothing when the committed document is not such a document or json is not UTF-8; a text that is not JSON is reported
+// through the message receiver as {error: "post failed: <reason>"}.
+bool sp_document_post(void *document, const char *json);
+
+// Sets the receiver of the messages of the document streams. NULL reports none. The caller keeps context while the region lives.
+void sp_document_set_stream(void *document, sp_document_stream stream, void *context);
+
+// Turns the stream "elements" or "requests" of the document on or off. Turning the element stream on sends a snapshot; turning it
+// off drops an unacknowledged snapshot. Returns false for another stream name or a closed region.
+bool sp_document_stream_on(void *document, const char *stream, bool on);
+
+// Acknowledges the element snapshot seq. The document sends no further snapshot until the snapshot that it sent last is
+// acknowledged, and then one snapshot if the tree changed meanwhile. An acknowledgement of a snapshot sent before a reset releases
+// nothing. Returns false for a seq that the region has not sent.
+bool sp_document_stream_ack(void *document, unsigned long long seq);
+
+// Sets the receiver of the native events of the region. NULL reports none. The caller keeps context while the region lives.
+void sp_document_set_event(void *document, sp_document_event event, void *context);
+
+// The reply of sp_document_query: the JSON object {"media": bool, "capture": bool, "form": bool}, or {"error": <reason>} when the
+// region cannot answer. json is released when the call returns.
+typedef void (*sp_document_query_reply)(void *context, const char *json);
+
+// Reads the state that the memory saver decides with (docs/spec/plugins.md#memory-saver): media is whether the page plays audio
+// (webkit_web_view_is_playing_audio), capture is whether the camera or microphone capture state is active, and form is whether a
+// frame document of the region holds a form flag. reply is called once before the call returns.
+void sp_document_query(void *document, sp_document_query_reply reply, void *context);
+
+// The reply of sp_document_boxes: the JSON object {"total", "truncated", "boxes"} of docs/spec/native-surfaces.md#box-query, or
+// {"error": <text>}. json is released when the call returns. Called once, after sp_document_boxes returns.
+typedef void (*sp_document_boxes_reply)(void *context, const char *json);
+
+// Measures the elements of the main frame document of the region that match selector: properties is a JSON array of CSS property
+// names. A fixed script of the script world of the host runs the measurement, so the page supplies no code. reply is called once.
+void sp_document_boxes(void *document, const char *selector, const char *properties, sp_document_boxes_reply reply, void *context);

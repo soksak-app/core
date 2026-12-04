@@ -1,6 +1,6 @@
-// The parts of a document region on Linux that its files share (document_region.c, document_scheme.c, document_blur.c). The
-// functions of document_view.h are the interface of the regions; this header holds their record and the functions between the
-// files. Every function runs on the thread that runs the default GLib main context.
+// The parts of a document region on Linux that its files share (document_region.c, document_scheme.c, document_blur.c,
+// document_page.c). The functions of document_view.h are the interface of the regions; this header holds their record and the
+// functions between the files. Every function runs on the thread that runs the default GLib main context.
 #pragma once
 
 #include <gtk/gtk.h>
@@ -49,6 +49,25 @@ typedef struct {
     double scrollX, scrollY;
     // The handlers of the size of the plane.
     gulong planeWidth, planeHeight;
+    // The receivers of the messages of a plugin document, of the streams and of the events (document_page.c).
+    sp_document_message message;
+    void *messageContext;
+    sp_document_stream stream;
+    void *streamContext;
+    sp_document_event event;
+    void *eventContext;
+    // Whether the page script of the current document has said that it is ready to apply the streams.
+    bool ready;
+    // Whether each stream is on.
+    bool elementsOn, requestsOn;
+    // The element tree changed since the last snapshot, a snapshot is being taken, the seq of the last snapshot sent, and the
+    // seq of the snapshot that waits for its acknowledgement or 0.
+    bool dirty, taking;
+    // A new document replaced the document of the snapshot that is being taken.
+    bool replaced;
+    unsigned long long lastSeq, unacknowledged;
+    // The identifiers of the frames whose form is edited and not submitted.
+    GHashTable *formFrames;
 } sp_document_region;
 
 // The record of the open region handle, or NULL with an error record that names the operation for a handle of no open region.
@@ -71,6 +90,15 @@ char *sp_document_json_text(JsonBuilder *builder);
 
 // Registers the soksak scheme of the plugin files on the web context of a store (document_scheme.c).
 void sp_document_scheme_register(WebKitWebContext *context);
+
+// Adds the scripts of the host, their message handlers and the press handler to a new region (document_page.c).
+void sp_document_scripts_add(sp_document_region *region);
+
+// Resets the streams and the form flags when the main frame commits a new document (document_page.c).
+void sp_document_committed(sp_document_region *region);
+
+// Releases the parts of the page channel of a region when its record is released (document_page.c).
+void sp_document_page_free(sp_document_region *region);
 
 // Connects the drawing of the blur of a dialog to the web view of a new region, and draws the blur again after a change of the
 // zoom (document_blur.c).

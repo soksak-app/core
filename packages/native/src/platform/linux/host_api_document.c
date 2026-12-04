@@ -164,3 +164,122 @@ void main_sp_document_appearance(void *document, bool dark) {
 static void closeOnMain(void *document) { sp_document_close(document); }
 
 void main_sp_document_close(void *document) { hostRunOnMain(closeOnMain, document); }
+
+// A text of a region for a host callback (uintptr_t context, char *text), which runs on the worker.
+typedef struct {
+    void (*callback)(uintptr_t context, char *text);
+    void *context;
+    const char *text;
+} textCall;
+
+static void textOnWorker(void *context) {
+    textCall *call = context;
+    call->callback((uintptr_t)call->context, (char *)call->text);
+}
+
+static void deliver(void (*callback)(uintptr_t, char *), void *context, const char *text) {
+    textCall call = {callback, context, text};
+    hostRunOnWorker(textOnWorker, &call);
+}
+
+static void documentMessage(void *context, const char *json) { deliver(sp_host_callback_document_message, context, json); }
+static void documentStream(void *context, const char *json) { deliver(sp_host_callback_document_stream, context, json); }
+static void documentEvent(void *context, const char *json) { deliver(sp_host_callback_document_event, context, json); }
+static void documentQueried(void *context, const char *json) { deliver(sp_host_callback_document_queried, context, json); }
+static void documentBoxed(void *context, const char *json) { deliver(sp_host_callback_document_boxed, context, json); }
+
+typedef struct {
+    void *document;
+    uintptr_t context;
+    const char *selector, *properties;
+} receiverCall;
+
+static void setMessageOnMain(void *context) {
+    receiverCall *call = context;
+    sp_document_set_message(call->document, documentMessage, (void *)call->context);
+}
+
+void documentSetMessage(void *document, uintptr_t context) {
+    receiverCall call = {document, context, NULL, NULL};
+    hostRunOnMain(setMessageOnMain, &call);
+}
+
+static void setStreamOnMain(void *context) {
+    receiverCall *call = context;
+    sp_document_set_stream(call->document, documentStream, (void *)call->context);
+}
+
+void documentSetStream(void *document, uintptr_t context) {
+    receiverCall call = {document, context, NULL, NULL};
+    hostRunOnMain(setStreamOnMain, &call);
+}
+
+static void setEventOnMain(void *context) {
+    receiverCall *call = context;
+    sp_document_set_event(call->document, documentEvent, (void *)call->context);
+}
+
+void documentSetEvent(void *document, uintptr_t context) {
+    receiverCall call = {document, context, NULL, NULL};
+    hostRunOnMain(setEventOnMain, &call);
+}
+
+static void queryOnMain(void *context) {
+    receiverCall *call = context;
+    sp_document_query(call->document, documentQueried, (void *)call->context);
+}
+
+void documentQuery(void *document, uintptr_t context) {
+    receiverCall call = {document, context, NULL, NULL};
+    hostRunOnMain(queryOnMain, &call);
+}
+
+// sp_document_boxes copies the selector and the properties into the arguments of its script before it returns.
+static void boxesOnMain(void *context) {
+    receiverCall *call = context;
+    sp_document_boxes(call->document, call->selector, call->properties, documentBoxed, (void *)call->context);
+}
+
+void documentBoxes(void *document, const char *selector, const char *properties, uintptr_t context) {
+    receiverCall call = {document, context, selector, properties};
+    hostRunOnMain(boxesOnMain, &call);
+}
+
+static void postOnMain(void *context) {
+    documentCall *call = context;
+    call->result = sp_document_post(call->document, call->text);
+}
+
+bool main_sp_document_post(void *document, const char *json) {
+    documentCall call = {.document = document, .text = json};
+    hostRunOnMain(postOnMain, &call);
+    return call.result;
+}
+
+static void streamOnOnMain(void *context) {
+    documentCall *call = context;
+    call->result = sp_document_stream_on(call->document, call->text, call->flag);
+}
+
+bool main_sp_document_stream_on(void *document, const char *stream, bool on) {
+    documentCall call = {.document = document, .text = stream, .flag = on};
+    hostRunOnMain(streamOnOnMain, &call);
+    return call.result;
+}
+
+typedef struct {
+    void *document;
+    unsigned long long seq;
+    bool result;
+} ackCall;
+
+static void streamAckOnMain(void *context) {
+    ackCall *call = context;
+    call->result = sp_document_stream_ack(call->document, call->seq);
+}
+
+bool main_sp_document_stream_ack(void *document, unsigned long long seq) {
+    ackCall call = {document, seq, false};
+    hostRunOnMain(streamAckOnMain, &call);
+    return call.result;
+}

@@ -41,22 +41,12 @@ char *documentBinaryPut(void *document, const void *bytes, size_t length, const 
 const char *documentBinaryTake(void *document, const char *id, void **bytes, size_t *length) {
     unsupported("documentBinaryTake");
 }
-void documentBoxes(void *document, const char *selector, const char *properties, uintptr_t context) {
-    unsupported("documentBoxes");
-}
 void documentCapture(void *document, const char *options, const char *path, uintptr_t context) { unsupported("documentCapture"); }
-void documentQuery(void *document, uintptr_t context) { unsupported("documentQuery"); }
-void documentSetEvent(void *document, uintptr_t context) { unsupported("documentSetEvent"); }
-void documentSetMessage(void *document, uintptr_t context) { unsupported("documentSetMessage"); }
-void documentSetStream(void *document, uintptr_t context) { unsupported("documentSetStream"); }
 void documentSetViewEnded(void *document, uintptr_t context) { unsupported("documentSetViewEnded"); }
 void documentSetViewMessage(void *document, uintptr_t context) { unsupported("documentSetViewMessage"); }
 void documentSetViewResponsiveness(void *document, uintptr_t context) { unsupported("documentSetViewResponsiveness"); }
 char *main_sp_document_interaction_state(void *document) { unsupported("main_sp_document_interaction_state"); }
-bool main_sp_document_post(void *document, const char *json) { unsupported("main_sp_document_post"); }
 const char *main_sp_document_restore(void *document, const char *state) { unsupported("main_sp_document_restore"); }
-bool main_sp_document_stream_ack(void *document, unsigned long long seq) { unsupported("main_sp_document_stream_ack"); }
-bool main_sp_document_stream_on(void *document, const char *stream, bool on) { unsupported("main_sp_document_stream_on"); }
 
 // host_api_document_draw_covered.h
 bool main_sp_document_draw_covered(uintptr_t window, bool draw) { unsupported("main_sp_document_draw_covered"); }
