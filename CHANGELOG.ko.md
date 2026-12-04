@@ -7,6 +7,7 @@
 - F1832-1: 버전 0.0.72를 선언한다.
 - F1831: plugin은 plugin.json에 `service` {page}를 선언한다. 이는 plugin을 불러오는 각 창이 `service/<window>/<plugin>`으로 실행하는, 표시가 없는 view이고 layout 안의 자리 없이 plugin의 command와 status에 tab과 section보다 먼저 답한다. `core.service.reload`가 다시 시작하고, `@soksak/plugin-api/testing`의 `serviceStart`가 plugin test에서 mount한다.
 - F1830: section이나 service surface의 process가 `sok role identity`를 실행한다. host와 Go·Rust sok은 role folder를 surface 식별자의 percent-encoding으로 이름 지으므로, `/`가 있는 식별자는 거부되지 않고 folder 하나를 가리킨다.
+- F1834: document region의 cache 검사는 단일 읽기 두 개가 아니라 page 16~20과 56~60의 footprint 다섯 읽기의 median을 비교해서, system이 움직인 한 읽기로 실패하지 않는다.
 - F1826: core 0.0.71을 릴리즈했다. v0.0.71은 application zip 세 개와 package 다섯 개를 나열한다.
 
 ## 2026-12-04

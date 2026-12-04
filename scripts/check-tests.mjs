@@ -20919,6 +20919,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1834",
+    implementation: [
+      { file: "native/darwin/tests/document_caches_test.m", symbol: "static BOOL growthBounded(const long *early, const long *late) {" },
+    ],
+    tests: [
+      { file: "native/darwin/tests/document_caches_test.m", id: "the medians hold a window with one high reading" },
+      { file: "native/darwin/tests/document_caches_test.m", id: "the medians refuse a window that grew in every reading" },
+    ],
+    expected: "The cache check of a document region compares the medians of five footprint readings at pages 16 to 20 and 56 to 60, so one reading that the system moves does not decide it, and a growth in every reading fails it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1825-1",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "function checkTabActions(where, actions, params) {" },
