@@ -88,3 +88,15 @@ pub(super) fn view_of(window: Handle) -> Result<Rc<View>, String> {
         .with(|views| views.borrow().get(&window).cloned())
         .ok_or_else(|| format!("the window {window:#x} has no web view"))
 }
+
+/// The identity of a web view: the address of its ICoreWebView2Controller, which the framework holds until the web view closes.
+pub fn id(view: &PlatformWebview) -> Result<Handle, String> {
+    if view.controller.is_null() {
+        return Err("webview identity: the web view has no controller".into());
+    }
+    Ok(view.controller as Handle)
+}
+
+#[cfg(test)]
+#[path = "webview_test.rs"]
+mod tests;

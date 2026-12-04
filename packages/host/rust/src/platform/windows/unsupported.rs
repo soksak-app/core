@@ -4,7 +4,6 @@
 use std::path::Path;
 
 use crate::framework::PlatformWebview;
-use crate::framework::Window;
 use serde_json::Value;
 
 use super::super::{
@@ -18,9 +17,6 @@ fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on windows"))
 }
 
-pub fn window_handle(_window: &Window) -> Result<Handle, String> {
-    missing("native window handle")
-}
 #[cfg(feature = "diagnostics")]
 pub fn window_color_space(_window: Handle) -> Result<Value, String> {
     missing("window color space")
@@ -379,10 +375,6 @@ pub fn set_document_appearance(_document: Handle, _dark: bool) -> Result<(), Str
 
 pub fn close_document(_document: Handle) -> Result<(), String> {
     missing("document removal")
-}
-
-pub fn view_id(_view: &PlatformWebview) -> Result<Handle, String> {
-    missing("webview identity")
 }
 
 pub fn begin_layout(
