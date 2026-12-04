@@ -137,6 +137,32 @@ func (darwin) LockFile(file *os.File) error {
 	return nil
 }
 
+// IsBundle reports a folder whose name ends in .app and that holds the regular file Contents/Info.plist.
+func (darwin) IsBundle(path string) (bool, error) {
+	if !strings.HasSuffix(path, ".app") {
+		return false, nil
+	}
+	info, err := os.Stat(filepath.Join(path, "Contents", "Info.plist"))
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return info.Mode().IsRegular(), nil
+}
+
+// ExecutableBundle is the bundle `<name>.app` whose Contents/MacOS holds the executable.
+func (darwin) ExecutableBundle(executable string) (string, error) {
+	macos := filepath.Dir(executable)
+	contents := filepath.Dir(macos)
+	bundle := filepath.Dir(contents)
+	if filepath.Base(macos) != "MacOS" || filepath.Base(contents) != "Contents" || !strings.HasSuffix(bundle, ".app") {
+		return "", nil
+	}
+	return bundle, nil
+}
+
 // BundleVersion reads CFBundleShortVersionString of the Info.plist of the bundle.
 func (darwin) BundleVersion(bundle string) (string, error) {
 	output, err := exec.Command("plutil", "-extract", "CFBundleShortVersionString", "raw", "-o", "-", filepath.Join(bundle, "Contents", "Info.plist")).Output()

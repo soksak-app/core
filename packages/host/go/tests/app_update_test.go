@@ -1,8 +1,6 @@
 package host_test
 
 import (
-	"archive/zip"
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
@@ -13,46 +11,35 @@ import (
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
 
-// updateRegistry writes a registry index that lists core 0.0.9 with a release for the key, and a configuration directory
-// that uses it; it returns the directory.
+// updateRegistry writes the release of an application of the platform of core 0.0.9, a registry index that lists it for the
+// key, and a configuration directory that uses it; it returns the directory.
 func updateRegistry(t *testing.T, key string) string {
 	t.Helper()
-	// The executable of the bundle is the sidecar fixture program, read through a link to it.
+	// The executable of the application is the sidecar fixture program, read through a link to it.
 	fixture := t.TempDir()
 	support.Fixture(t, fixture, "soksak", "exit 0\n")
 	program, err := os.ReadFile(filepath.Join(fixture, "soksak"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var buffer bytes.Buffer
-	writer := zip.NewWriter(&buffer)
-	for name, body := range map[string]string{
-		"soksak.app/Contents/Info.plist": `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>0.0.9</string></dict></plist>`,
-		"soksak.app/Contents/MacOS/soksak": string(program),
-	} {
-		file, err := writer.Create(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := file.Write([]byte(body)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := writer.Close(); err != nil {
+	release, err := testplatform.Release(map[string]string{
+		testplatform.DeclarationPath:                  testplatform.VersionDeclaration("0.0.9"),
+		testplatform.ExecutablePath(sok.CoreHosts[0]): string(program),
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
 	releases := t.TempDir()
-	zipPath := filepath.Join(releases, "soksak-0.0.9-"+key+".zip")
-	if err := os.WriteFile(zipPath, buffer.Bytes(), 0o644); err != nil {
+	zipPath := filepath.Join(releases, "soksak-0.0.9-"+key+"."+testplatform.ReleaseExtension)
+	if err := os.WriteFile(zipPath, release, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	sum := sha256.Sum256(buffer.Bytes())
+	sum := sha256.Sum256(release)
 	index := `{"format": 4, "plugins": [], "sidecars": [], "core": {"versions": [{"version": "0.0.9", "releases": {"` + key +
 		`": {"url": "file://` + zipPath + `", "sha256": "` + hex.EncodeToString(sum[:]) + `"}}}]}, "packs": [], "revoked": {"plugins": [], "sidecars": []}}`
 	indexPath := filepath.Join(releases, "index.json")
@@ -66,9 +53,34 @@ func updateRegistry(t *testing.T, key string) string {
 	return config
 }
 
+// updateKey is the release key of the running platform and the first core host.
+func updateKey(t *testing.T) string {
+	t.Helper()
+	platform, err := sok.CurrentPlatform()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return platform + "-" + sok.CoreHosts[0]
+}
+
+// applicationFixture creates the application at path with the declaration of core 0.0.9 and returns the path.
+func applicationFixture(t *testing.T, path string) string {
+	t.Helper()
+	declaration := testplatform.Declaration(path)
+	for _, folder := range []string{filepath.Dir(declaration), testplatform.ExecutableFolder(path)} {
+		if err := os.MkdirAll(folder, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(declaration, []byte(testplatform.VersionDeclaration("0.0.9")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
 // contract: app-update.host.stages-only-the-candidate
 func TestTheHostStagesTheCandidateAndNoOtherVersion(t *testing.T) {
-	key := "darwin-arm64-" + sok.CoreHosts[0]
+	key := updateKey(t)
 	config := updateRegistry(t, key)
 	state, err := host.ReadAppUpdateState(config, "0.0.8", key)
 	if err != nil {
@@ -84,7 +96,7 @@ func TestTheHostStagesTheCandidateAndNoOtherVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := filepath.Join(config, "updates", "0.0.9", "soksak.app"); bundle != want {
+	if want := filepath.Join(config, "updates", "0.0.9", testplatform.Application); bundle != want {
 		t.Fatalf("bundle %s, want %s", bundle, want)
 	}
 	// The running version has no candidate, so nothing is staged for it.
@@ -96,19 +108,10 @@ func TestTheHostStagesTheCandidateAndNoOtherVersion(t *testing.T) {
 // contract: app-update.apply.starts-sok-from-a-copy-and-checks-the-bundle
 func TestTheUpdateStartsSokFromACopyBesideTheUpdatesAndChecksTheStagedBundle(t *testing.T) {
 	config := t.TempDir()
-	running := filepath.Join(t.TempDir(), "soksak.app")
-	if err := os.MkdirAll(filepath.Join(running, "Contents", "MacOS"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	executable := filepath.Join(running, "Contents", "MacOS", "soksak-fixture")
-	support.Fixture(t, filepath.Join(running, "Contents", "MacOS"), "sok", "exit 0\n")
-	staged := filepath.Join(config, "updates", "0.0.9", "soksak.app")
-	if err := os.MkdirAll(filepath.Join(staged, "Contents"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(staged, "Contents", "Info.plist"), []byte("<plist/>"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	running := applicationFixture(t, filepath.Join(t.TempDir(), testplatform.Application))
+	executable := filepath.Join(testplatform.ExecutableFolder(running), "sok-fixture")
+	support.Fixture(t, testplatform.ExecutableFolder(running), "sok", "exit 0\n")
+	staged := applicationFixture(t, filepath.Join(config, "updates", "0.0.9", testplatform.Application))
 	command, err := host.PrepareAppUpdateStart(config, executable, staged, 4321, []string{"--config-dir", config})
 	if err != nil {
 		t.Fatal(err)
@@ -121,12 +124,13 @@ func TestTheUpdateStartsSokFromACopyBesideTheUpdatesAndChecksTheStagedBundle(t *
 	if info, err := os.Stat(copied); err != nil || info.Mode().Perm()&0o111 == 0 {
 		t.Fatalf("the copy of sok is not executable: %v %v", info, err)
 	}
-	// A bundle outside the updates folder, a bundle without Info.plist and an application outside a bundle are refused.
-	other := filepath.Join(t.TempDir(), "soksak.app")
+	// An application outside the updates folder, a staged folder that is no application and an executable outside an application
+	// are refused.
+	other := applicationFixture(t, filepath.Join(t.TempDir(), testplatform.OtherApplication))
 	for name, args := range map[string][3]string{
 		"a bundle outside updates":             {config, executable, other},
 		"a staged folder that is not a bundle": {config, executable, filepath.Join(config, "updates", "0.0.9")},
-		"an application outside a bundle":      {config, filepath.Join(t.TempDir(), "soksak-fixture"), staged},
+		"an application outside a bundle":      {config, filepath.Join(t.TempDir(), "sok-fixture"), staged},
 	} {
 		if _, err := host.PrepareAppUpdateStart(args[0], args[1], args[2], 4321, nil); err == nil {
 			t.Fatalf("%s was accepted", name)
@@ -137,19 +141,10 @@ func TestTheUpdateStartsSokFromACopyBesideTheUpdatesAndChecksTheStagedBundle(t *
 // contract: app-update.apply.records-the-detached-command
 func TestTheDetachedUpdateCommandKeepsItsErrorsAndIsRecordedWhenItStarts(t *testing.T) {
 	config := t.TempDir()
-	running := filepath.Join(t.TempDir(), "soksak.app")
-	if err := os.MkdirAll(filepath.Join(running, "Contents", "MacOS"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	executable := filepath.Join(running, "Contents", "MacOS", "soksak-fixture")
-	support.Fixture(t, filepath.Join(running, "Contents", "MacOS"), "sok", "exit 0\n")
-	staged := filepath.Join(config, "updates", "0.0.9", "soksak.app")
-	if err := os.MkdirAll(filepath.Join(staged, "Contents"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(staged, "Contents", "Info.plist"), []byte("<plist/>"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	running := applicationFixture(t, filepath.Join(t.TempDir(), testplatform.Application))
+	executable := filepath.Join(testplatform.ExecutableFolder(running), "sok-fixture")
+	support.Fixture(t, testplatform.ExecutableFolder(running), "sok", "exit 0\n")
+	staged := applicationFixture(t, filepath.Join(config, "updates", "0.0.9", testplatform.Application))
 	command, err := host.PrepareAppUpdateStart(config, executable, staged, 4321, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -188,16 +183,17 @@ func TestTheDetachedUpdateCommandKeepsItsErrorsAndIsRecordedWhenItStarts(t *test
 
 // contract: app-update.apply.targets-the-original-bundle
 func TestTheUpdateFailsWithoutTheOriginalBundleBeforeItCopiesSok(t *testing.T) {
-	key := "darwin-arm64-" + sok.CoreHosts[0]
+	key := updateKey(t)
 	config := updateRegistry(t, key)
 	if _, err := host.StageAppUpdate(config, "0.0.8", key, "0.0.9"); err != nil {
 		t.Fatalf("stage: %v", err)
 	}
-	// A running bundle whose location the platform cannot read fails before sok is copied.
-	missing := filepath.Join(t.TempDir(), "soksak.app")
-	staged := filepath.Join(config, "updates", "0.0.9", "soksak.app")
-	command, err := host.PrepareAppUpdateStart(config, filepath.Join(missing, "Contents", "MacOS", "soksak"), staged, 4321, nil)
-	want := "application update: " + missing + ": cannot read the original location of the bundle: SecTranslocateIsTranslocatedURL: "
+	// A running application whose location the platform cannot read fails before sok is copied.
+	missing := filepath.Join(t.TempDir(), testplatform.Application)
+	executable := filepath.Join(testplatform.ExecutableFolder(missing), "sok-fixture")
+	staged := filepath.Join(config, "updates", "0.0.9", testplatform.Application)
+	command, err := host.PrepareAppUpdateStart(config, executable, staged, 4321, nil)
+	want := testplatform.UnreadableLocationError(missing, executable)
 	if command != nil || err == nil || !strings.HasPrefix(err.Error(), want) {
 		t.Fatalf("apply = %v, %v, want an error that begins with %q", command, err, want)
 	}

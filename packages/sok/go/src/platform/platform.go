@@ -28,13 +28,20 @@ type Platform interface {
 	// UserConfigFolder is the user configuration folder of the person whose home is home and whose login shell has the variables,
 	// which holds the setup record of the user PATH registration (docs/spec/cli.md#user-path-registration).
 	UserConfigFolder(home string, variables map[string]string) (string, error)
-	// ExtractBundle extracts the zip of an application bundle into the folder.
-	ExtractBundle(zipped, folder string) error
-	// BundleVersion is the version that the application bundle at the path declares.
+	// ExtractBundle extracts the release file of an application into the folder (docs/spec/installation.md#application-forms).
+	ExtractBundle(release, folder string) error
+	// BundleVersion is the version that the application at the path declares.
 	BundleVersion(bundle string) (string, error)
+	// IsBundle reports whether the folder at the path is an application of this platform: a bundle on macOS, an application
+	// folder on Linux. A path that does not exist is no application; another error of reading the path is an error.
+	IsBundle(path string) (bool, error)
+	// ExecutableBundle is the application that holds the executable at the path, or "" when the executable runs outside an
+	// application.
+	ExecutableBundle(executable string) (string, error)
 	// WaitProcessEnd waits until the operating system reports that the process pid ended. It takes no time limit.
 	WaitProcessEnd(pid int) error
-	// CopyBundle copies an application bundle, also across volumes, keeping its modes and signature.
+	// CopyBundle copies an application to a destination that does not exist, also across volumes, keeping its modes and, on
+	// macOS, its signature.
 	CopyBundle(source, destination string) error
 	// OpenApplication starts a new instance of the application bundle with the arguments. It activates the new instance
 	// only when activate is set.

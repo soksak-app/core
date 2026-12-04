@@ -16,6 +16,7 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // ReadAppUpdateState reads the registry index and returns the candidate of an application that runs core version
@@ -89,29 +90,33 @@ func (h *Host) AppUpdateStage(ctx context.Context, requestJSON json.RawMessage) 
 	return AppUpdateStaged{Bundle: bundle}, nil
 }
 
-// isBundleFolder reports whether the folder holds an application bundle, which has an Info.plist.
-func isBundleFolder(path string) bool {
-	info, err := os.Stat(filepath.Join(path, "Contents", "Info.plist"))
-	return err == nil && info.Mode().IsRegular()
-}
-
-// PrepareAppUpdateStart checks the staged bundle and prepares the command that replaces the bundle that the person keeps: the
-// original bundle when macOS runs the application from a copy of App Translocation, and the running bundle otherwise. sok runs
-// from a copy under updates/ of the configuration directory, because the bundle that holds the running sok is replaced.
-// The bundle must be a staged bundle under that folder, and the executable must run from an application bundle; the
-// arguments are those of the application that starts again.
+// PrepareAppUpdateStart checks the staged application and prepares the command that replaces the application that the person
+// keeps: the original bundle when macOS runs the application from a copy of App Translocation, and the running application
+// otherwise (docs/spec/installation.md#application-forms). sok runs from a copy under updates/ of the configuration directory,
+// because the application that holds the running sok is replaced. The bundle must be a staged application under that folder,
+// and the executable must run from an application; the arguments are those of the application that starts again.
 func PrepareAppUpdateStart(configDir, executable, bundle string, pid int, arguments []string) (*exec.Cmd, error) {
 	updates := filepath.Join(configDir, "updates")
 	relative, err := filepath.Rel(updates, bundle)
-	if err != nil || strings.HasPrefix(relative, "..") || !strings.HasSuffix(bundle, ".app") {
+	if err != nil || relative == "." || !filepath.IsLocal(relative) {
 		return nil, fmt.Errorf("application update: %s is not a staged bundle under %s", bundle, updates)
 	}
-	if !isBundleFolder(bundle) {
+	applications, err := sokplatform.Current()
+	if err != nil {
+		return nil, fmt.Errorf("application update: %w", err)
+	}
+	staged, err := applications.IsBundle(bundle)
+	if err != nil {
+		return nil, fmt.Errorf("application update: %w", err)
+	}
+	if !staged {
 		return nil, fmt.Errorf("application update: %s is not an application bundle", bundle)
 	}
-	macOS := filepath.Dir(executable)
-	running := filepath.Dir(filepath.Dir(macOS))
-	if filepath.Base(macOS) != "MacOS" || !strings.HasSuffix(running, ".app") {
+	running, err := applications.ExecutableBundle(executable)
+	if err != nil {
+		return nil, fmt.Errorf("application update: %w", err)
+	}
+	if running == "" {
 		return nil, fmt.Errorf("application update: %s does not run from an application bundle", executable)
 	}
 	current, err := platform.Current()
@@ -122,7 +127,9 @@ func PrepareAppUpdateStart(configDir, executable, bundle string, pid int, argume
 	if err != nil {
 		return nil, fmt.Errorf("application update: %s: cannot read the original location of the bundle: %w", running, err)
 	}
-	data, err := os.ReadFile(filepath.Join(macOS, "sok"))
+	// sok is beside the executable of the application on every platform: in Contents/MacOS of a bundle and in the application
+	// folder of Linux.
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(executable), "sok"))
 	if err != nil {
 		return nil, fmt.Errorf("application update: %w", err)
 	}

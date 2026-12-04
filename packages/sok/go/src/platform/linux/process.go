@@ -39,33 +39,13 @@ func (linux) Key() (string, error) {
 	return "", fmt.Errorf("linux/%s has no platform key", runtime.GOARCH)
 }
 
-// ExtractBundle is an error: an application bundle is a macOS file.
-func (linux) ExtractBundle(string, string) error {
-	return errors.New("application bundles are not implemented on linux")
-}
-
-// BundleVersion is an error: an application bundle is a macOS file.
-func (linux) BundleVersion(string) (string, error) {
-	return "", errors.New("application bundles are not implemented on linux")
-}
-
-// WaitProcessEnd is an error: the application update replaces a macOS bundle.
+// WaitProcessEnd is not implemented on Linux.
 func (linux) WaitProcessEnd(int) error {
 	return errors.New("waiting for a process end is not implemented on linux")
 }
 
 func (linux) ServiceProcessExists(int, time.Time) (bool, error) {
 	return false, errors.New("service process inspection is not implemented on linux")
-}
-
-// CopyBundle is an error: an application bundle is a macOS file.
-func (linux) CopyBundle(string, string) error {
-	return errors.New("application bundles are not implemented on linux")
-}
-
-// OpenApplication is an error: an application bundle is a macOS file.
-func (linux) OpenApplication(string, []string, bool) error {
-	return errors.New("application bundles are not implemented on linux")
 }
 
 // MonotonicNanos reads CLOCK_MONOTONIC.

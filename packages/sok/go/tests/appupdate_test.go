@@ -4,8 +4,6 @@ package tests
 // (docs/spec/installation.md#application-update).
 
 import (
-	"archive/zip"
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -21,9 +19,10 @@ import (
 
 	"github.com/soksak-app/core/packages/sok/go/src"
 	"github.com/soksak-app/core/packages/sok/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 )
 
-// requireBundles skips a test of an operation on application bundles when the platform does not implement it.
+// requireBundles skips a test of an operation on applications when the platform does not implement it.
 func requireBundles(t *testing.T) {
 	t.Helper()
 	current, err := platform.Current()
@@ -31,6 +30,20 @@ func requireBundles(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := current.BundleVersion(t.TempDir()); err != nil && strings.Contains(err.Error(), "not implemented on ") {
+		t.Skip(err.Error())
+	}
+}
+
+// requireWaits skips a test that waits for the end of a real process when the platform implements no applications or no
+// wait. The probe gives pid 0, which no wait blocks on.
+func requireWaits(t *testing.T) {
+	t.Helper()
+	requireBundles(t)
+	current, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := current.WaitProcessEnd(0); err != nil && strings.Contains(err.Error(), "not implemented on ") {
 		t.Skip(err.Error())
 	}
 }
@@ -82,34 +95,26 @@ func TestTheCandidateIsTheNewestListedCoreAfterTheRunningOneWithARelease(t *test
 	}
 }
 
-// bundleZip writes the zip of an application bundle whose Info.plist names the version, and returns its path and sha256.
+// bundleZip writes the release of an application of the platform that declares the version, and returns its path and sha256.
 func bundleZip(t *testing.T, version string) (path, sum string) {
 	t.Helper()
-	var buffer bytes.Buffer
-	writer := zip.NewWriter(&buffer)
-	// The bundle is the tracked fixture folder; its Info.plist names BUNDLE_VERSION, which the zip replaces with the version.
-	for _, name := range []string{"Info.plist", "MacOS/soksak"} {
-		body, err := os.ReadFile(filepath.Join("fixtures", "bundle", "Contents", filepath.FromSlash(name)))
-		if err != nil {
-			t.Fatal(err)
-		}
-		body = bytes.ReplaceAll(body, []byte("BUNDLE_VERSION"), []byte(version))
-		file, err := writer.Create("soksak.app/Contents/" + name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := file.Write(body); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := writer.Close(); err != nil {
+	// The executable of the application is the tracked fixture file, whose presence the tests read.
+	executable, err := os.ReadFile(filepath.Join("fixtures", "bundle", "soksak"))
+	if err != nil {
 		t.Fatal(err)
 	}
-	path = filepath.Join(t.TempDir(), "soksak-"+version+"-darwin-arm64-wailsv3.zip")
-	if err := os.WriteFile(path, buffer.Bytes(), 0o644); err != nil {
+	release, err := testplatform.Release(map[string]string{
+		testplatform.DeclarationPath:           testplatform.VersionDeclaration(version),
+		testplatform.ExecutablePath("wailsv3"): string(executable),
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
-	hash := sha256.Sum256(buffer.Bytes())
+	path = filepath.Join(t.TempDir(), "soksak-"+version+"-wailsv3."+testplatform.ReleaseExtension)
+	if err := os.WriteFile(path, release, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	hash := sha256.Sum256(release)
 	return path, hex.EncodeToString(hash[:])
 }
 
@@ -123,10 +128,10 @@ func TestStagingChecksTheHashExtractsTheBundleAndChecksItsVersion(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := filepath.Join(config, "updates", "0.0.9", "soksak.app"); bundle != want {
+	if want := filepath.Join(config, "updates", "0.0.9", testplatform.Application); bundle != want {
 		t.Fatalf("bundle %s, want %s", bundle, want)
 	}
-	if _, err := os.Stat(filepath.Join(bundle, "Contents", "MacOS", "soksak")); err != nil {
+	if _, err := os.Stat(filepath.Join(testplatform.ExecutableFolder(bundle), "sok-wailsv3")); err != nil {
 		t.Fatal(err)
 	}
 	// A staged folder that exists is replaced, so staging twice leaves one bundle.
@@ -164,17 +169,28 @@ func TestStagingRejectsAWrongHashAndAWrongBundleVersion(t *testing.T) {
 	}
 }
 
-// bundleFixture writes a folder that looks like an application bundle and whose Info.plist holds text.
+// bundleFixture writes a folder that is an application of the platform and whose declaration file holds text. The name has no
+// extension; the application form of the platform adds the one it needs.
 func bundleFixture(t *testing.T, parent, name, text string) string {
 	t.Helper()
-	bundle := filepath.Join(parent, name)
-	if err := os.MkdirAll(filepath.Join(bundle, "Contents"), 0o755); err != nil {
+	bundle := filepath.Join(parent, testplatform.ApplicationName(name))
+	declaration := testplatform.Declaration(bundle)
+	if err := os.MkdirAll(filepath.Dir(declaration), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(bundle, "Contents", "Info.plist"), []byte(text), 0o644); err != nil {
+	if err := os.WriteFile(declaration, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return bundle
+}
+
+// declarationText reads the declaration file of an application.
+func declarationText(bundle string) string {
+	data, err := os.ReadFile(testplatform.Declaration(bundle))
+	if err != nil {
+		return "unreadable: " + err.Error()
+	}
+	return string(data)
 }
 
 // endingProcess starts a process that ends when its standard input closes, and returns its pid and a function that
@@ -209,16 +225,15 @@ func endingProcess(t *testing.T) (int, func()) {
 
 // contract: app-update.replace.replaces-the-bundle-after-the-process-ended
 func TestTheBundleIsReplacedAfterTheProcessEndedAndTheApplicationStarts(t *testing.T) {
-	requireBundles(t)
+	requireWaits(t)
 	parent := t.TempDir()
-	target := bundleFixture(t, parent, "soksak.app", "old")
-	staged := bundleFixture(t, filepath.Join(parent, "updates", "0.0.9"), "soksak.app", "new")
+	target := bundleFixture(t, parent, "soksak", "old")
+	staged := bundleFixture(t, filepath.Join(parent, "updates", "0.0.9"), "soksak", "new")
 	pid, end := endingProcess(t)
 	var started []string
 	open := func(bundle string, arguments []string) error {
-		data, err := os.ReadFile(filepath.Join(bundle, "Contents", "Info.plist"))
-		if err != nil || string(data) != "new" {
-			t.Errorf("the started bundle holds %q (%v)", data, err)
+		if text := declarationText(bundle); text != "new" {
+			t.Errorf("the started bundle holds %q", text)
 		}
 		started = append(started, bundle+" "+strings.Join(arguments, " "))
 		return nil
@@ -245,14 +260,15 @@ func TestTheBundleIsReplacedAfterTheProcessEndedAndTheApplicationStarts(t *testi
 func TestTheEarlierBundleStartsAgainWhenTheNewOneFailsToStart(t *testing.T) {
 	requireBundles(t)
 	parent := t.TempDir()
-	target := bundleFixture(t, parent, "soksak.app", "old")
-	staged := bundleFixture(t, parent, "staged.app", "new")
-	pid, end := endingProcess(t)
-	end()
+	target := bundleFixture(t, parent, "soksak", "old")
+	staged := bundleFixture(t, parent, "staged", "new")
+	// The wait is not the subject of this test, so the platform wait returns at once and the sequence of moves runs on every
+	// platform that implements the applications.
+	waitedPlatform(t)
+	pid := 1234
 	var texts []string
 	open := func(bundle string, arguments []string) error {
-		data, _ := os.ReadFile(filepath.Join(bundle, "Contents", "Info.plist"))
-		texts = append(texts, string(data))
+		texts = append(texts, declarationText(bundle))
 		if len(texts) == 1 {
 			return errors.New("the application cannot start")
 		}
@@ -265,9 +281,8 @@ func TestTheEarlierBundleStartsAgainWhenTheNewOneFailsToStart(t *testing.T) {
 	if !slices.Equal(texts, []string{"new", "old"}) {
 		t.Fatalf("the started bundles held %v, want the new one and then the earlier one", texts)
 	}
-	data, _ := os.ReadFile(filepath.Join(target, "Contents", "Info.plist"))
-	if string(data) != "old" {
-		t.Fatalf("the target holds %q", data)
+	if text := declarationText(target); text != "old" {
+		t.Fatalf("the target holds %q", text)
 	}
 }
 
@@ -275,7 +290,7 @@ func TestTheEarlierBundleStartsAgainWhenTheNewOneFailsToStart(t *testing.T) {
 func TestTheReplacementRefusesWhatIsNotABundle(t *testing.T) {
 	requireBundles(t)
 	parent := t.TempDir()
-	staged := bundleFixture(t, parent, "staged.app", "new")
+	staged := bundleFixture(t, parent, "staged", "new")
 	pid, end := endingProcess(t)
 	defer end()
 	open := func(string, []string) error { t.Fatal("the application started"); return nil }
@@ -283,10 +298,10 @@ func TestTheReplacementRefusesWhatIsNotABundle(t *testing.T) {
 	if err := os.MkdirAll(notBundle, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	target := bundleFixture(t, parent, "a.app", "old")
+	target := bundleFixture(t, parent, "a", "old")
 	for name, options := range map[string]sok.ReplaceOptions{
 		"a target that is not a bundle": {PID: pid, Bundle: staged, Target: notBundle},
-		"a missing bundle":              {PID: pid, Bundle: filepath.Join(parent, "none.app"), Target: target},
+		"a missing bundle":              {PID: pid, Bundle: filepath.Join(parent, testplatform.ApplicationName("none")), Target: target},
 		"the same bundle":               {PID: pid, Bundle: staged, Target: staged},
 	} {
 		// The refusal comes before the wait for the running process, so it answers while that process runs.
@@ -294,9 +309,8 @@ func TestTheReplacementRefusesWhatIsNotABundle(t *testing.T) {
 			t.Fatalf("%s was accepted", name)
 		}
 	}
-	data, _ := os.ReadFile(filepath.Join(target, "Contents", "Info.plist"))
-	if string(data) != "old" {
-		t.Fatalf("the target holds %q", data)
+	if text := declarationText(target); text != "old" {
+		t.Fatalf("the target holds %q", text)
 	}
 }
 
@@ -305,10 +319,10 @@ func TestTheReplacementRefusesWhatIsNotABundle(t *testing.T) {
 // began ends it the same way.
 // contract: app-update.replace.refuses-before-it-changes-anything
 func TestTheReplacementWaitsForTheExitWithoutALimit(t *testing.T) {
-	requireBundles(t)
+	requireWaits(t)
 	parent := t.TempDir()
-	target := bundleFixture(t, parent, "soksak.app", "old")
-	staged := bundleFixture(t, filepath.Join(parent, "updates", "0.0.9"), "soksak.app", "new")
+	target := bundleFixture(t, parent, "soksak", "old")
+	staged := bundleFixture(t, filepath.Join(parent, "updates", "0.0.9"), "soksak", "new")
 	pid, end := endingProcess(t)
 	starts := 0
 	open := func(string, []string) error {
@@ -330,8 +344,8 @@ func TestTheReplacementWaitsForTheExitWithoutALimit(t *testing.T) {
 
 // contract: app-relaunch.starts-the-same-bundle-in-the-background-after-the-process-ended
 func TestTheRelaunchStartsTheSameBundleInTheBackgroundAfterTheProcessEnded(t *testing.T) {
-	requireBundles(t)
-	target := bundleFixture(t, t.TempDir(), "soksak.app", "same")
+	requireWaits(t)
+	target := bundleFixture(t, t.TempDir(), "soksak", "same")
 	pid, end := endingProcess(t)
 	var started []string
 	open := func(bundle string, arguments []string, activate bool) error {
@@ -349,15 +363,14 @@ func TestTheRelaunchStartsTheSameBundleInTheBackgroundAfterTheProcessEnded(t *te
 	if want := []string{target + " --config-dir /config activate=false"}; !slices.Equal(started, want) {
 		t.Fatalf("started %v, want %v", started, want)
 	}
-	data, _ := os.ReadFile(filepath.Join(target, "Contents", "Info.plist"))
-	if string(data) != "same" {
-		t.Fatalf("the target holds %q", data)
+	if text := declarationText(target); text != "same" {
+		t.Fatalf("the target holds %q", text)
 	}
 }
 
 // contract: app-relaunch.refuses-a-folder-that-is-not-a-bundle-and-waits-for-the-exit
 func TestTheRelaunchRefusesAFolderThatIsNotABundleAndWaitsForTheExit(t *testing.T) {
-	requireBundles(t)
+	requireWaits(t)
 	parent := t.TempDir()
 	pid, end := endingProcess(t)
 	plain := filepath.Join(parent, "plain")
@@ -369,7 +382,7 @@ func TestTheRelaunchRefusesAFolderThatIsNotABundleAndWaitsForTheExit(t *testing.
 	if err == nil || err.Error() != "application relaunch: the target "+plain+" is not an application bundle" {
 		t.Fatalf("the error is %v", err)
 	}
-	target := bundleFixture(t, parent, "soksak.app", "same")
+	target := bundleFixture(t, parent, "soksak", "same")
 	// The test ends the process it controls; the relaunch then starts the bundle after the exit.
 	starts := 0
 	open := func(string, []string, bool) error {
@@ -416,8 +429,8 @@ func TestTheUpdateAndTheRelaunchWaitForTheEndOfTheWaitOfThePlatform(t *testing.T
 	for _, operation := range []string{"update", "relaunch"} {
 		t.Run(operation, func(t *testing.T) {
 			parent := t.TempDir()
-			target := bundleFixture(t, parent, "soksak.app", "old")
-			staged := bundleFixture(t, filepath.Join(parent, "updates", "0.0.9"), "soksak.app", "new")
+			target := bundleFixture(t, parent, "soksak", "old")
+			staged := bundleFixture(t, filepath.Join(parent, "updates", "0.0.9"), "soksak", "new")
 			entered, returned := waitedPlatform(t)
 			check := func() {
 				if !entered.Load() || !returned.Load() {

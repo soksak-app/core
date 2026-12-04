@@ -67,9 +67,9 @@ func ReadAppUpdateState(configDir, running, key string) (*AppUpdateState, error)
 	return &AppUpdateState{Version: running, Available: CoreUpdateCandidate(index, running, key)}, nil
 }
 
-// StageAppUpdate downloads the release of the candidate, checks its sha256, extracts the zip into
-// `<configDir>/updates/<version>/` after removing that folder, checks that the folder holds one application bundle
-// whose CFBundleShortVersionString is the version, and returns the path of the bundle. A failure removes the folder.
+// StageAppUpdate downloads the release of the candidate, checks its sha256, extracts it into `<configDir>/updates/<version>/`
+// after removing that folder, checks that the folder holds one application of the platform whose version is the version, and
+// returns the path of the application (docs/spec/installation.md#application-forms). A failure removes the folder.
 func StageAppUpdate(configDir string, update *AppUpdate) (string, error) {
 	where := "application update " + update.Version
 	data, err := readRelease(where, update.Release)
@@ -93,19 +93,30 @@ func StageAppUpdate(configDir string, update *AppUpdate) (string, error) {
 	if err != nil {
 		return fail(err)
 	}
-	zipped := filepath.Join(folder, "release.zip")
-	if err := os.WriteFile(zipped, data, 0o644); err != nil {
+	release := filepath.Join(folder, "release")
+	if err := os.WriteFile(release, data, 0o644); err != nil {
 		return fail(err)
 	}
-	if err := current.ExtractBundle(zipped, folder); err != nil {
+	if err := current.ExtractBundle(release, folder); err != nil {
 		return fail(err)
 	}
-	if err := os.Remove(zipped); err != nil {
+	if err := os.Remove(release); err != nil {
 		return fail(err)
 	}
-	bundles, err := filepath.Glob(filepath.Join(folder, "*.app"))
+	entries, err := os.ReadDir(folder)
 	if err != nil {
 		return fail(err)
+	}
+	var bundles []string
+	for _, entry := range entries {
+		path := filepath.Join(folder, entry.Name())
+		bundle, err := current.IsBundle(path)
+		if err != nil {
+			return fail(err)
+		}
+		if bundle {
+			bundles = append(bundles, path)
+		}
 	}
 	if len(bundles) != 1 {
 		return fail(fmt.Errorf("the release holds %d application bundles, not one", len(bundles)))
@@ -130,28 +141,26 @@ type ReplaceOptions struct {
 	Arguments []string
 }
 
-// isBundle reports whether the folder holds an application bundle, which has an Info.plist.
-func isBundle(path string) bool {
-	info, err := os.Stat(filepath.Join(path, "Contents", "Info.plist"))
-	return err == nil && info.Mode().IsRegular()
-}
-
 // ReplaceApp replaces the bundle Target with Bundle after the process PID has ended and starts the application through
 // open (docs/spec/installation.md#application-update). It copies the new bundle beside the target first, so a failure
 // before the move leaves the target as it was, and it restores the earlier bundle and starts it when the new one cannot
 // start.
 func ReplaceApp(options ReplaceOptions, open func(bundle string, arguments []string) error) error {
+	current, err := platform.Current()
+	if err != nil {
+		return err
+	}
 	for _, check := range []struct{ name, path string }{{"bundle", options.Bundle}, {"target", options.Target}} {
-		if !isBundle(check.path) {
+		bundle, err := current.IsBundle(check.path)
+		if err != nil {
+			return fmt.Errorf("application update: %w", err)
+		}
+		if !bundle {
 			return fmt.Errorf("application update: the %s %s is not an application bundle", check.name, check.path)
 		}
 	}
 	if filepath.Clean(options.Bundle) == filepath.Clean(options.Target) {
 		return fmt.Errorf("application update: the bundle and the target are the same folder %s", options.Target)
-	}
-	current, err := platform.Current()
-	if err != nil {
-		return err
 	}
 	// The wait has no limit: the operating system reports the exit of the process.
 	if err := current.WaitProcessEnd(options.PID); err != nil {
@@ -196,12 +205,16 @@ type RelaunchOptions struct {
 // (docs/spec/endpoint.md#diagnostic-builds). It starts the application without activating it, so the new process does
 // not take the focus from the application that the person uses.
 func RelaunchApp(options RelaunchOptions, open func(bundle string, arguments []string, activate bool) error) error {
-	if !isBundle(options.Target) {
-		return fmt.Errorf("application relaunch: the target %s is not an application bundle", options.Target)
-	}
 	current, err := platform.Current()
 	if err != nil {
 		return err
+	}
+	bundle, err := current.IsBundle(options.Target)
+	if err != nil {
+		return fmt.Errorf("application relaunch: %w", err)
+	}
+	if !bundle {
+		return fmt.Errorf("application relaunch: the target %s is not an application bundle", options.Target)
 	}
 	// The wait has no limit: the operating system reports the exit of the process.
 	if err := current.WaitProcessEnd(options.PID); err != nil {

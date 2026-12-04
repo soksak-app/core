@@ -20,12 +20,6 @@ func (implementation) DockItems() (string, error) {
 	return "", unsupported("Dock menu")
 }
 
-// BundleOriginalPath fails: Linux has no application bundle and no contract of the application update, whose replacement of the
-// bundle reads this path.
-func (implementation) BundleOriginalPath(string) (string, error) {
-	return "", unsupported("bundle original path")
-}
-
 func (implementation) DockSelect(string) error {
 	return unsupported("Dock menu")
 }
