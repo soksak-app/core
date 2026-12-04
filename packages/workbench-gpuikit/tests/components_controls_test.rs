@@ -5,8 +5,9 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
-    AnyElement, App, Context, IntoElement, ParentElement, Pixels, Render, Styled, TestAppContext,
-    VisualTestContext, Window, div, px,
+    AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render,
+    SharedString, Styled, TestAppContext, VisualTestContext, Window, base::input::InputState, div,
+    px,
 };
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
@@ -14,8 +15,8 @@ use soksak_workbench_gpuikit::{
     components::{Look, declared},
     components_binder::Root,
     components_controls::{
-        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, MenuItem, Segmented, Toggle,
-        Tone, Variant, button_look,
+        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, MenuItem, Number, Search,
+        Segmented, Select, SelectOption, Slider, Text, Toggle, Tone, Variant, button_look,
     },
 };
 
@@ -416,4 +417,398 @@ fn a_menu_item_reports_the_role_menuitem_and_runs_its_press(app: &mut TestAppCon
     );
     press(cx, &items[0]);
     assert_eq!(*seen.borrow(), ["nav"]);
+}
+
+/// FieldPage draws the field controls that its draw function gives over the input states that the page owns.
+struct FieldPage {
+    binder: Rc<Binder>,
+    inputs: Vec<Entity<InputState>>,
+    draw: Box<dyn Fn(&Rc<Binder>, &[Entity<InputState>]) -> Vec<AnyElement>>,
+}
+
+impl Render for FieldPage {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone()).child(
+            div()
+                .w(px(320.))
+                .flex()
+                .flex_col()
+                .items_start()
+                .children((self.draw)(&self.binder, &self.inputs)),
+        )
+    }
+}
+
+/// draw_fields opens a window with count input states that draws the controls of draw, draws a frame and returns the binder, the
+/// input states and the window.
+fn draw_fields(
+    app: &mut TestAppContext,
+    count: usize,
+    draw: impl Fn(&Rc<Binder>, &[Entity<InputState>]) -> Vec<AnyElement> + 'static,
+) -> (Rc<Binder>, Vec<Entity<InputState>>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let (page, cx) = app.add_window_view({
+        let binder = binder.clone();
+        move |window, cx| FieldPage {
+            binder,
+            inputs: (0..count)
+                .map(|_| cx.new(|cx| InputState::new(window, cx)))
+                .collect(),
+            draw: Box::new(draw),
+        }
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let inputs = cx.update(|_, cx| page.read(cx).inputs.clone());
+    (binder, inputs, cx)
+}
+
+/// redraw runs the pending work of the window and draws the next frame.
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+}
+
+/// enter runs the value handler of element with text, as an element request does.
+fn enter(cx: &mut VisualTestContext, element: &Element, text: &str) {
+    let value = element
+        .value
+        .clone()
+        .expect("the element has a value handler");
+    cx.update(|window, cx| value(text, window, cx));
+}
+
+/// texts returns a change handler that records each text and the record.
+fn texts() -> (
+    Rc<RefCell<Vec<String>>>,
+    Rc<dyn Fn(SharedString, &mut Window, &mut App)>,
+) {
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let change = {
+        let seen = seen.clone();
+        Rc::new(move |text: SharedString, _: &mut Window, _: &mut App| {
+            seen.borrow_mut().push(text.to_string())
+        })
+    };
+    (seen, change)
+}
+
+fn text_of(cx: &mut VisualTestContext, input: &Entity<InputState>) -> String {
+    cx.update(|_, cx| input.read(cx).value().to_string())
+}
+
+#[gpui_kit::test]
+fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestAppContext) {
+    let (submitted, submit) = texts();
+    let (queried, query) = texts();
+    let (binder, inputs, cx) = draw_fields(app, 3, move |binder, inputs| {
+        vec![
+            Text::new(binder, "core.settings-tab.text", &inputs[0], look())
+                .key("name")
+                .on_submit(submit.clone())
+                .into_any_element(),
+            Text::new(binder, "core.settings-tab.text", &inputs[1], look())
+                .key("off")
+                .disabled(true)
+                .on_submit(submit.clone())
+                .into_any_element(),
+            Search::new(binder, "core.settings-tab.find", &inputs[2], look())
+                .hint("⌘F")
+                .on_query(query.clone())
+                .into_any_element(),
+        ]
+    });
+    let fields = named(&binder, "core.settings-tab.text");
+    assert_eq!(fields.len(), 2);
+    assert!(fields.iter().all(|field| field.role == Some("textbox")));
+    assert_eq!(size_of(&fields[0]).1, px(sheet("Text", "height")));
+    assert!(fields[1].value.is_none(), "a disabled field takes no value");
+    let searches = named(&binder, "core.settings-tab.find");
+    assert_eq!(searches[0].role, Some("textbox"));
+    assert_eq!(size_of(&searches[0]).1, px(sheet("Search", "height")));
+
+    // Typed text goes out on Enter, once; Enter on the same text sends nothing.
+    cx.update(|window, cx| inputs[0].update(cx, |input, cx| input.focus(window, cx)));
+    cx.simulate_input("agent");
+    cx.simulate_keystrokes("enter");
+    cx.simulate_keystrokes("enter");
+    assert_eq!(*submitted.borrow(), ["agent"]);
+    // An element request sets the text and sends it.
+    enter(cx, &fields[0], "git");
+    assert_eq!(text_of(cx, &inputs[0]), "git");
+    assert_eq!(*submitted.borrow(), ["agent", "git"]);
+
+    // Each typed change of a search runs the query, and Escape empties it.
+    cx.update(|window, cx| inputs[2].update(cx, |input, cx| input.focus(window, cx)));
+    cx.simulate_input("ab");
+    redraw(cx);
+    cx.simulate_keystrokes("escape");
+    assert_eq!(*queried.borrow(), ["a", "ab", ""]);
+    let d = declared();
+    assert_eq!(d.number("set-input-pad"), sheet("Text", "padding-x"));
+    assert_eq!(d.number("set-text-sm"), sheet("Text", "font-size.mono"));
+    assert_eq!(d.number("set-search-icon-x"), sheet("Search", "icon-left"));
+    assert_eq!(
+        d.number("set-search-pad-start"),
+        sheet("Search", "padding-left")
+    );
+    assert_eq!(
+        d.number("set-search-pad-end"),
+        sheet("Search", "padding-right")
+    );
+}
+
+#[gpui_kit::test]
+fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) {
+    let (changed, change) = texts();
+    let (binder, inputs, cx) = draw_fields(app, 2, move |binder, inputs| {
+        vec![
+            Number::new(
+                binder,
+                "core.settings-tab.stepper",
+                "core.settings-tab.step",
+                &inputs[0],
+                (5, 0, 6),
+                look(),
+            )
+            .key("gap")
+            .unit("px")
+            .on_change(change.clone())
+            .into_any_element(),
+            Number::new(
+                binder,
+                "core.settings-tab.stepper",
+                "core.settings-tab.step",
+                &inputs[1],
+                (1, 0, 6),
+                look(),
+            )
+            .key("off")
+            .disabled(true)
+            .on_change(change.clone())
+            .into_any_element(),
+        ]
+    });
+    let boxes = named(&binder, "core.settings-tab.stepper");
+    assert_eq!(boxes.len(), 2);
+    assert!(
+        boxes
+            .iter()
+            .all(|stepper| stepper.role == Some("spinbutton"))
+    );
+    assert_eq!(size_of(&boxes[0]).1, px(sheet("Number", "height")));
+    assert_eq!(text_of(cx, &inputs[0]), "5");
+    let steps = named(&binder, "core.settings-tab.step");
+    assert_eq!(steps.len(), 4);
+    assert!(steps.iter().all(|step| step.role == Some("button")));
+    let inner = px(sheet("Number", "height") - 2. * sheet("Number", "border-width"));
+    assert_eq!(
+        size_of(&steps[0]),
+        (px(sheet("Number", "step-width")), inner)
+    );
+    let stepper = boxes[0].bounds.unwrap();
+    assert_eq!(
+        steps[0].bounds.unwrap().origin.x - stepper.origin.x,
+        px(sheet("Number", "border-width"))
+    );
+    press(cx, &steps[0]);
+    press(cx, &steps[1]);
+    assert_eq!(*changed.borrow(), ["4", "6"]);
+    assert!(
+        steps[2].press.is_none() && steps[3].press.is_none(),
+        "the steps of a disabled stepper take no press"
+    );
+    assert!(boxes[1].value.is_none());
+    enter(cx, &boxes[0], "40");
+    assert_eq!(
+        *changed.borrow(),
+        ["4", "6", "40"],
+        "the store judges the range of an entry"
+    );
+    let d = declared();
+    assert_eq!(d.number("set-num"), sheet("Number", "num-width"));
+    assert_eq!(d.number("set-step-text"), sheet("Number", "step-font-size"));
+    assert_eq!(
+        d.number("set-unit-in-pad-start"),
+        sheet("Number", "unit-padding-left")
+    );
+    assert_eq!(d.number("space-2"), sheet("Number", "unit-padding-right"));
+    assert_eq!(
+        d.number("set-step-disabled-opacity"),
+        sheet("Number", "step-disabled-opacity")
+    );
+}
+
+#[gpui_kit::test]
+fn a_number_at_its_bound_has_no_step_past_it(app: &mut TestAppContext) {
+    let (changed, change) = texts();
+    let (binder, _, cx) = draw_fields(app, 1, move |binder, inputs| {
+        vec![
+            Number::new(
+                binder,
+                "core.settings-tab.stepper",
+                "core.settings-tab.step",
+                &inputs[0],
+                (6, 0, 6),
+                look(),
+            )
+            .step(2)
+            .on_change(change.clone())
+            .into_any_element(),
+        ]
+    });
+    let steps = named(&binder, "core.settings-tab.step");
+    assert!(
+        steps[1].press.is_none(),
+        "the step past the maximum takes no press"
+    );
+    press(cx, &steps[0]);
+    assert_eq!(*changed.borrow(), ["4"]);
+}
+
+#[gpui_kit::test]
+fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContext) {
+    let (changed, change) = texts();
+    let (binder, inputs, cx) = draw_fields(app, 2, move |binder, inputs| {
+        vec![
+            Slider::new(
+                binder,
+                "core.settings-tab.set",
+                "core.settings-tab.number-value",
+                &inputs[0],
+                (120, 80, 400, 1),
+                "pt",
+                look(),
+            )
+            .key("sidebarMinWidth")
+            .on_change(change.clone())
+            .into_any_element(),
+            Slider::new(
+                binder,
+                "core.settings-tab.set",
+                "core.settings-tab.number-value",
+                &inputs[1],
+                (4, 0, 32, 1),
+                "px",
+                look(),
+            )
+            .key("gap")
+            .disabled(true)
+            .on_change(change.clone())
+            .into_any_element(),
+        ]
+    });
+    let ranges = named(&binder, "core.settings-tab.set");
+    assert_eq!(ranges.len(), 2);
+    assert!(ranges.iter().all(|range| range.role == Some("slider")));
+    let range = ranges[0].bounds.unwrap();
+    assert_eq!(range.size.height, px(sheet("Slider", "track-height")));
+    let values = named(&binder, "core.settings-tab.number-value");
+    assert!(values.iter().all(|value| value.role == Some("textbox")));
+    let value = values[0].bounds.unwrap();
+    assert_eq!(
+        (value.size.width, value.size.height),
+        (
+            px(sheet("Slider", "value-box-width")),
+            px(sheet("Slider", "value-box-height"))
+        )
+    );
+    assert_eq!(value.origin.x - range.right(), px(sheet("Slider", "gap")));
+    assert_eq!(
+        value.right() - range.origin.x,
+        px(320.),
+        "the slider fills its row"
+    );
+    assert_eq!(text_of(cx, &inputs[0]), "120");
+    enter(cx, &ranges[0], "200");
+    enter(cx, &values[0], "300");
+    assert_eq!(*changed.borrow(), ["200", "300"]);
+    assert!(ranges[1].value.is_none() && values[1].value.is_none());
+    let d = declared();
+    assert_eq!(d.number("set-range-r"), sheet("Slider", "track-radius"));
+    assert_eq!(
+        d.number("set-range-min-w"),
+        sheet("Slider", "track-min-width")
+    );
+    assert_eq!(d.number("set-range-thumb"), sheet("Slider", "thumb-size"));
+    assert_eq!(
+        d.number("set-range-thumb-ring"),
+        sheet("Slider", "thumb-border")
+    );
+    assert_eq!(
+        d.number("set-num-box-pad-start"),
+        sheet("Slider", "value-box-padding-left")
+    );
+    assert_eq!(
+        d.number("set-num-box-pad-end"),
+        sheet("Slider", "value-box-padding-right")
+    );
+    assert_eq!(d.number("set-unit-x"), sheet("Slider", "unit-inset-right"));
+    assert_eq!(
+        d.number("set-disabled-opacity"),
+        sheet("Slider", "disabled-opacity")
+    );
+}
+
+#[gpui_kit::test]
+fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
+    let (chosen, choose) = texts();
+    let (binder, _, cx) = draw_fields(app, 0, move |binder, _| {
+        let options = ["auto", "always", "never"]
+            .into_iter()
+            .map(|value| SelectOption {
+                value: value.into(),
+                text: value.to_uppercase().into(),
+                hint: (value == "auto").then(|| "기본".into()),
+            })
+            .collect();
+        vec![
+            Select::new(
+                binder,
+                "core.settings-tab.choice",
+                options,
+                "always",
+                look(),
+            )
+            .key("update")
+            .label("업데이트")
+            .on_choose(choose.clone())
+            .into_any_element(),
+        ]
+    });
+    let boxes = named(&binder, "core.settings-tab.choice");
+    assert_eq!(boxes.len(), 1, "a closed select shows no option");
+    assert_eq!(boxes[0].role, Some("combobox"));
+    assert_eq!(size_of(&boxes[0]).1, px(sheet("Select", "height")));
+    press(cx, &boxes[0]);
+    redraw(cx);
+    assert!(chosen.borrow().is_empty(), "opening runs nothing");
+    let open = named(&binder, "core.settings-tab.choice");
+    assert_eq!(open.len(), 4);
+    let options = &open[1..];
+    assert!(options.iter().all(|option| option.role == Some("option")));
+    let trigger = open[0].bounds.unwrap();
+    let first = options[0].bounds.unwrap();
+    assert_eq!(first.size.height, declared().length("field-h"));
+    assert!(
+        first.origin.y >= trigger.bottom() + declared().length("set-pop-gap"),
+        "the list opens under the box"
+    );
+    press(cx, &options[2]);
+    redraw(cx);
+    assert_eq!(*chosen.borrow(), ["never"]);
+    assert_eq!(
+        named(&binder, "core.settings-tab.choice").len(),
+        1,
+        "a choice closes the list"
+    );
+    enter(cx, &boxes[0], "auto");
+    assert_eq!(*chosen.borrow(), ["never", "auto"]);
+    let d = declared();
+    assert_eq!(d.number("set-input-pad"), sheet("Select", "padding-left"));
+    assert_eq!(d.number("space-2"), sheet("Select", "padding-right"));
+    assert_eq!(d.number("space-2"), sheet("Select", "gap"));
 }
