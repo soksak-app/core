@@ -18,6 +18,9 @@ const (
 	// ICoreWebView2Controller2.
 	controller2PutDefaultBackgroundColor = 27
 
+	// ICoreWebView2Controller4.
+	controller4PutAllowExternalDrop = 37
+
 	// ICoreWebView2_13.
 	webview13GetProfile = 105
 
@@ -30,6 +33,7 @@ const (
 
 	// ICoreWebView2Controller.
 	controllerGetIsVisible = 3
+	controllerGetBounds    = 5
 	controllerMoveFocus    = 12
 
 	// ICoreWebView2.
@@ -61,7 +65,11 @@ func writeAddress(address, value uintptr) {
 	procRtlMoveMemory.Call(address, uintptr(unsafe.Pointer(&value)), unsafe.Sizeof(value))
 }
 
-// comCall calls slot of the vtable of object.
+// comCall calls slot of the vtable of object. An argument that converts a pointer to a uintptr in the call moves its object to the heap,
+// as for a call of a procedure of the system, because a callback of COM into Go may grow and move the stack of the caller during the
+// call, and an address of the old stack is no longer the object.
+//
+//go:uintptrescapes
 func comCall(object uintptr, slot int, args ...uintptr) uintptr {
 	vtable := readAddress(object)
 	method := readAddress(vtable + uintptr(slot)*unsafe.Sizeof(uintptr(0)))

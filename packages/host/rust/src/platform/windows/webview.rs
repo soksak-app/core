@@ -164,6 +164,18 @@ fn live_views(views: &mut HashMap<Handle, Rc<View>>) -> &mut HashMap<Handle, Rc<
     views
 }
 
+/// The registered main web view whose ICoreWebView2Controller is main, the identity of a web view.
+pub(super) fn main_view(main: Handle) -> Result<Rc<View>, String> {
+    VIEWS
+        .with(|views| {
+            live_views(&mut views.borrow_mut())
+                .values()
+                .find(|view| view.controller.as_raw() as Handle == main)
+                .cloned()
+        })
+        .ok_or_else(|| format!("the web view {main:#x} is no registered main web view"))
+}
+
 pub(super) fn view_of(window: Handle) -> Result<Rc<View>, String> {
     VIEWS
         .with(|views| views.borrow().get(&window).cloned())

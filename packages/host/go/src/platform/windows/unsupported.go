@@ -113,9 +113,6 @@ func (implementation) SecretGet(string, string) ([]byte, bool, error) {
 func (implementation) SecretDelete(string, string) error {
 	return unsupported("secret store")
 }
-func (implementation) FileDrop(unsafe.Pointer, func(string)) error {
-	return unsupported("file drop")
-}
 func (implementation) CollectGarbage(unsafe.Pointer) error {
 	return unsupported("JavaScript garbage collection")
 }

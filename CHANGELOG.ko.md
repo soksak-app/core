@@ -328,6 +328,7 @@
 ## 2026-12-04
 - F1798-90-3-2-1: Windows에서 Wails adapter가 Wails fork release `v3.1.0-soksak.2`로 각 창의 WebView2를 platform에 넘기고 창을 host로 보인다.
 - F1798-90-2-22: Windows에서 Go와 Rust host의 stall watch는 heartbeat를 UI thread에 message로 보내고, process의 base priority와 processor 시간을 읽으며, dbghelp가 걷는 process snapshot 열 개로 모든 thread의 stack을 sample한다.
+- F1798-90-2-27: Windows에서 Go와 Rust host는 WebView2의 drop 대신 자체 drop target으로, main web view의 창에 놓인 파일을 page의 점에서 파일 URL로 page에 전달한다.
 - F1798-90-2-20: Windows는 thread에 비동기 signal을 전달하지 않으므로, Go host의 비동기 signal에 대한 main thread guard는 Windows에서 mask 없이 main thread에서 성공하고 다른 thread에서 실패한다.
 - F1798-90-2-33: Windows에서 Rust sok의 쓰기 명령이 새 platform 연산 `try_lock_file`로 host가 잠그는 한 byte에 `LockFileEx`로 process lock을 잡으므로, 다른 open이 잡힌 lock의 owner를 읽고 두 번째 명령은 owner를 밝히는 문구로 거부된다.
 - F1798-90-2-8: Windows에서 Go와 Rust host는 application과 그 창의 활동(활성화, key 창, 최소화, display와 keyboard layout의 변경)을 다른 system의 native activity observer와 같은 event와 등록 기록으로 기록한다.

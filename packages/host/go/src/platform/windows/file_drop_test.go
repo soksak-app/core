@@ -1,0 +1,236 @@
+//go:build windows
+
+package windows
+
+import (
+	"encoding/json"
+	"math"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"unsafe"
+
+	sys "golang.org/x/sys/windows"
+)
+
+var (
+	procOleInitialize      = ole32.NewProc("OleInitialize")
+	procSHCreateDataObject = shell32.NewProc("SHCreateDataObject")
+	procClientToScreen     = user32.NewProc("ClientToScreen")
+	procGlobalAlloc        = kernel32.NewProc("GlobalAlloc")
+	procGlobalLock         = kernel32.NewProc("GlobalLock")
+	procGlobalUnlock       = kernel32.NewProc("GlobalUnlock")
+)
+
+// The vtable slots of IDropTarget and of IDataObject that the tests call.
+const (
+	dropTargetDragEnter = 3
+	dropTargetDragOver  = 4
+	dropTargetDrop      = 6
+	dataObjectSetData   = 7
+	ghnd                = 0x0042
+)
+
+var iidDataObject = sys.GUID{Data1: 0x0000010e, Data2: 0x0000, Data3: 0x0000, Data4: [8]byte{0xc0, 0, 0, 0, 0, 0, 0, 0x46}}
+
+// startOLE starts OLE on the thread of the test, which testWindow locked, as the framework starts it on its UI thread.
+func startOLE(t *testing.T) {
+	t.Helper()
+	if result, _, _ := procOleInitialize.Call(0); failedResult(result) {
+		t.Fatal(resultError("OleInitialize", result))
+	}
+}
+
+// emptyData returns a data object of the shell that offers nothing, with one reference that the test releases.
+func emptyData(t *testing.T) uintptr {
+	t.Helper()
+	var data uintptr
+	if result, _, _ := procSHCreateDataObject.Call(0, 0, 0, 0, uintptr(unsafe.Pointer(&iidDataObject)), uintptr(unsafe.Pointer(&data))); failedResult(result) {
+		t.Fatal(resultError("SHCreateDataObject", result))
+	}
+	t.Cleanup(func() { comCall(data, slotRelease) })
+	return data
+}
+
+// filesData returns a data object of the shell that offers paths as CF_HDROP, as the shell offers the files that a person drags.
+func filesData(t *testing.T, paths ...string) uintptr {
+	t.Helper()
+	data := emptyData(t)
+	var names []uint16
+	for _, path := range paths {
+		wide, err := sys.UTF16FromString(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		names = append(names, wide...)
+	}
+	names = append(names, 0)
+	// DROPFILES: pFiles, pt, fNC and fWide.
+	const header = 20
+	size := header + len(names)*2
+	memory, _, err := procGlobalAlloc.Call(ghnd, uintptr(size))
+	if memory == 0 {
+		t.Fatalf("the test drop was not allocated: %v", err)
+	}
+	base, _, err := procGlobalLock.Call(memory)
+	if base == 0 {
+		t.Fatalf("the test drop was not locked: %v", err)
+	}
+	fields := []uint32{header, 0, 0, 0, 1}
+	procRtlMoveMemory.Call(base, uintptr(unsafe.Pointer(&fields[0])), header)
+	procRtlMoveMemory.Call(base+header, uintptr(unsafe.Pointer(&names[0])), uintptr(len(names)*2))
+	// default: GlobalUnlock answers 0 when the lock count reaches zero, which is the end of the only lock.
+	procGlobalUnlock.Call(memory)
+	format := formatEtc{format: cfHdrop, aspect: dvaspectContent, index: -1, tymed: tymedHGlobal}
+	medium := stgMedium{tymed: tymedHGlobal, handle: memory}
+	if result := comCall(data, dataObjectSetData, uintptr(unsafe.Pointer(&format)), uintptr(unsafe.Pointer(&medium)), 1); failedResult(result) {
+		t.Fatal(resultError("SetData", result))
+	}
+	return data
+}
+
+// dropScreenPoint is the screen point of the client point (x, y) of window as the one register in which the system passes a POINTL.
+func dropScreenPoint(t *testing.T, window uintptr, x, y int32) uintptr {
+	t.Helper()
+	point := [2]int32{x, y}
+	if converted, _, err := procClientToScreen.Call(window, uintptr(unsafe.Pointer(&point))); converted == 0 {
+		t.Fatalf("the test point was not converted: %v", err)
+	}
+	return uintptr(uint32(point[0])) | uintptr(uint64(uint32(point[1]))<<32)
+}
+
+// pagePixels is the length in the pixels of the page of length client pixels of window.
+func pagePixels(window uintptr, length int) int {
+	dpi, _, _ := procGetDpiForWindow.Call(window)
+	return int(math.Round(float64(length) / (float64(dpi) / 96)))
+}
+
+// testTarget returns a drop target of window whose web view lies at (10, 20) of the client area, with the drops that it delivered.
+func testTarget(t *testing.T, window uintptr) (*dropTarget, *[]string) {
+	t.Helper()
+	received := &[]string{}
+	drop := &fileDrop{receive: func(text string) { *received = append(*received, text) }}
+	target := newDropTarget(window, func() (rect, error) { return rect{10, 20, 310, 220}, nil }, drop)
+	t.Cleanup(target.release)
+	return target, received
+}
+
+// contract: platform.windows.file-drop.drop-delivers-file-urls
+func TestADropOfFilesDeliversTheirURLsAtThePagePoint(t *testing.T) {
+	window := testWindow(t)
+	startOLE(t)
+	root := t.TempDir()
+	file := filepath.Join(root, "a file.txt")
+	folder := filepath.Join(root, "folder")
+	if err := os.WriteFile(file, []byte("dropped"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	target, received := testTarget(t, window)
+	data := filesData(t, file, folder)
+	point := dropScreenPoint(t, window, 110, 220)
+	effect := new(uint32)
+	comCall(target.address(), dropTargetDragEnter, data, 0, point, uintptr(unsafe.Pointer(effect)))
+	if *effect != dropEffectCopy {
+		t.Fatalf("the drag answered %d, want a copy", *effect)
+	}
+	comCall(target.address(), dropTargetDrop, data, 0, point, uintptr(unsafe.Pointer(effect)))
+	if *effect != dropEffectCopy {
+		t.Fatalf("the drop answered %d, want a copy", *effect)
+	}
+	if len(*received) != 1 {
+		t.Fatalf("received %d drops, want 1", len(*received))
+	}
+	var got struct {
+		URLs []string `json:"urls"`
+		X    int      `json:"x"`
+		Y    int      `json:"y"`
+	}
+	if err := json.Unmarshal([]byte((*received)[0]), &got); err != nil {
+		t.Fatal(err)
+	}
+	wantFile := "file:///" + strings.ReplaceAll(filepath.ToSlash(file), " ", "%20")
+	wantFolder := "file:///" + filepath.ToSlash(folder) + "/"
+	if !slices.Equal(got.URLs, []string{wantFile, wantFolder}) {
+		t.Fatalf("urls %q, want %q", got.URLs, []string{wantFile, wantFolder})
+	}
+	if got.X != pagePixels(window, 100) || got.Y != pagePixels(window, 200) {
+		t.Fatalf("point (%d, %d), want (%d, %d)", got.X, got.Y, pagePixels(window, 100), pagePixels(window, 200))
+	}
+}
+
+// contract: platform.windows.file-drop.drag-without-files-is-refused
+func TestADragWithoutFilesIsRefused(t *testing.T) {
+	window := testWindow(t)
+	startOLE(t)
+	target, received := testTarget(t, window)
+	data := emptyData(t)
+	point := dropScreenPoint(t, window, 5, 5)
+	effect := new(uint32)
+	*effect = dropEffectCopy
+	comCall(target.address(), dropTargetDragEnter, data, 0, point, uintptr(unsafe.Pointer(effect)))
+	if *effect != dropEffectNone {
+		t.Fatalf("the drag answered %d, want none", *effect)
+	}
+	*effect = dropEffectCopy
+	comCall(target.address(), dropTargetDragOver, 0, point, uintptr(unsafe.Pointer(effect)))
+	if *effect != dropEffectNone {
+		t.Fatalf("the move answered %d, want none", *effect)
+	}
+	comCall(target.address(), dropTargetDrop, data, 0, point, uintptr(unsafe.Pointer(effect)))
+	if *effect != dropEffectNone || len(*received) != 0 {
+		t.Fatalf("the drop answered %d and delivered %q, want none", *effect, *received)
+	}
+}
+
+// contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
+func TestTheFileDropTakesTheDropsOfTheWindowAndItsDescendants(t *testing.T) {
+	window := testWindow(t)
+	startOLE(t)
+	class, _ := sys.UTF16PtrFromString("STATIC")
+	child, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(class)), 0, wsChild, 0, 0, 10, 10, window, 0, 0, 0)
+	if child == 0 {
+		t.Fatalf("the test child window was not created: %v", err)
+	}
+	bounds := func() (rect, error) { return rect{}, nil }
+	if err := startFileDrop(window, bounds, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	fileDrops.Lock()
+	registered := slices.Clone(fileDrops.of[window].registered)
+	fileDrops.Unlock()
+	if len(registered) == 0 || registered[0] != window || !slices.Contains(registered, child) {
+		t.Fatalf("registered %#x, want the window %#x first and its child %#x", registered, window, child)
+	}
+	// A second file drop of the window replaces the first one.
+	if err := startFileDrop(window, bounds, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	fileDrops.Lock()
+	again := len(fileDrops.of[window].registered)
+	fileDrops.Unlock()
+	if again != len(registered) {
+		t.Fatalf("the second drop registered %d windows, want %d", again, len(registered))
+	}
+	// The destruction of the window ends its file drop.
+	destroyTestWindow(t, window)
+	fileDrops.Lock()
+	_, left := fileDrops.of[window]
+	fileDrops.Unlock()
+	if left {
+		t.Fatal("the file drop outlived its window")
+	}
+}
+
+// contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
+func TestAWebViewThatIsNoMainWebViewTakesNoFileDrop(t *testing.T) {
+	var controller byte
+	err := (implementation{}).FileDrop(unsafe.Pointer(&controller), func(string) {})
+	if err == nil || !strings.Contains(err.Error(), "is no registered main web view") {
+		t.Fatalf("error %v, want a refusal of a web view that is no main web view", err)
+	}
+}

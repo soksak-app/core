@@ -48,6 +48,8 @@ mod document;
 mod endpoint;
 #[path = "events.rs"]
 mod events;
+#[path = "file_drop.rs"]
+mod file_drop;
 #[path = "file_watch.rs"]
 mod file_watch;
 #[path = "foreground_wait_windows.rs"]
@@ -338,7 +340,7 @@ impl Platform for Windows {
         unsupported::set_window_overlays(window, overlays)
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
-        unsupported::file_drop(main, receive)
+        file_drop::file_drop(main, receive)
     }
     fn set_surface_overlays(&self, surface: Handle, overlays: &[DOMOverlay]) -> Result<(), String> {
         unsupported::set_surface_overlays(surface, overlays)
