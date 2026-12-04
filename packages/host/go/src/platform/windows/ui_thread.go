@@ -117,6 +117,13 @@ var startUIThread = sync.OnceValue(func() error {
 	return nil
 })
 
+// onUIThread tells whether the caller runs on the UI thread.
+func onUIThread() bool {
+	uiThread.mu.Lock()
+	defer uiThread.mu.Unlock()
+	return uiThread.window != 0 && uiThread.thread == sys.GetCurrentThreadId()
+}
+
 // post runs task as a later step of the UI thread. It runs in the message loop, so it works from any thread.
 func post(task func()) error {
 	return uiTasks.add(task)

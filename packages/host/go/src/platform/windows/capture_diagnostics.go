@@ -4,6 +4,7 @@ package windows
 
 import (
 	"encoding/json"
+	"fmt"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -21,29 +22,52 @@ func (implementation) CaptureStill(windowNumber int, path string) error {
 	return captureStill(uintptr(windowNumber), path)
 }
 
-func (implementation) CaptureOpen(int, bool) error { return unsupported("window recording") }
-
-func (implementation) CaptureStart(string, float64, float64, int, uint64) error {
-	return unsupported("window recording")
+// CaptureOpen prepares the window with the handle windowNumber as the recording target; with display, it records the windows of this
+// process on the monitor that holds the window (capture_recording.go).
+func (implementation) CaptureOpen(windowNumber int, display bool) error {
+	if err := captureOpen(windowNumber, display); err != nil {
+		return fmt.Errorf("capture open failed: %w", err)
+	}
+	return nil
 }
 
-func (implementation) CaptureStop(float64, uint64) (int, error) {
-	return 0, unsupported("window recording")
+// CaptureStart starts the recording of the prepared window in directory and returns once still 0 is written.
+func (implementation) CaptureStart(directory string, gap, seconds float64, frames int, token uint64) error {
+	if err := captureStart(directory, gap, seconds, frames, token); err != nil {
+		return fmt.Errorf("capture start failed: %w", err)
+	}
+	return nil
 }
 
-// CaptureEndWait has no wait to end: this platform records no window, and its still capture takes no token.
-func (implementation) CaptureEndWait(uint64, string) {}
+// CaptureStop stops the recording and returns the number of written frames. The error of the recording fails the stop, which has
+// ended the recording all the same.
+func (implementation) CaptureStop(after float64, token uint64) (int, error) {
+	written, err := captureStop(after, token)
+	if err != nil {
+		return 0, fmt.Errorf("capture stop failed: %w", err)
+	}
+	return written, nil
+}
 
+// CaptureEndWait ends the wait of the capture call of token with reason, from any thread.
+func (implementation) CaptureEndWait(token uint64, reason string) { captureEndWait(token, reason) }
+
+// CaptureHoldNewWindow holds the next show of a window that is not shown, for the recording of a new window from its first still.
 func (implementation) CaptureHoldNewWindow() error {
-	return unsupported("the recording of a new window")
+	if err := captureHoldNewWindow(); err != nil {
+		return fmt.Errorf("capture hold of a new window failed: %w", err)
+	}
+	return nil
 }
 
-func (implementation) CaptureWaitNewWindow(uint64) (int, error) {
-	return 0, unsupported("the recording of a new window")
+// CaptureWaitNewWindow waits until a show was held and returns the handle of the held window. The end of the wait of token
+// (CaptureEndWait) ends the hold and fails the wait with `no new window was shown before <reason>`.
+func (implementation) CaptureWaitNewWindow(token uint64) (int, error) {
+	return captureWaitNewWindow(token)
 }
 
-// CaptureReleaseNewWindow has no hold to end: CaptureHoldNewWindow sets none on this platform.
-func (implementation) CaptureReleaseNewWindow() {}
+// CaptureReleaseNewWindow ends the hold of a new window at once, from any thread: a held window goes on the screen.
+func (implementation) CaptureReleaseNewWindow() { captureReleaseNewWindow() }
 
 // InputReference answers the reference of an input as not implemented, through done as the other platforms answer it.
 func (implementation) InputReference(_ platform.Window, _ string, _ *string, done func(json.RawMessage, error)) {
@@ -74,13 +98,31 @@ func (implementation) CountPageObjects(_ unsafe.Pointer, _ bool, done func(eleme
 	done(0, 0, unsupported("page object counts"))
 }
 
-func (implementation) CaptureMissed() int { return 0 }
+// CaptureMissed is the number of planned stills of the recording stopped last without a written frame.
+func (implementation) CaptureMissed() int {
+	recorder.mu.Lock()
+	defer recorder.mu.Unlock()
+	return recorder.missed
+}
 
-func (implementation) CaptureLate() int { return 0 }
+// CaptureLate is the number of stills of the recording stopped last requested more than one gap after their planned time.
+func (implementation) CaptureLate() int {
+	recorder.mu.Lock()
+	defer recorder.mu.Unlock()
+	return recorder.late
+}
 
-func (implementation) CaptureLongestGap() float64 { return 0 }
+// CaptureLongestGap is the longest interval (ms) between the request times of two consecutive written frames of the recording
+// stopped last.
+func (implementation) CaptureLongestGap() float64 {
+	recorder.mu.Lock()
+	defer recorder.mu.Unlock()
+	return recorder.longest
+}
 
-func (implementation) CaptureClock() float64 { return 0 }
+// CaptureClock is the current time (ms) on the clock of the request and completion times of the stills, the clock of
+// MonotonicNanos.
+func (implementation) CaptureClock() float64 { return float64(captureNow()) / 1e6 }
 
 func (implementation) LayoutTraceStart() {}
 

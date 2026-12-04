@@ -190,6 +190,9 @@ webview2-com = "0.39"
 notify = "9.0"
 # A still of a window is a PNG that names the colour space of its display by an ICC profile, which png writes (capture_frame.rs).
 png = "0.18"
+# The frames of a recording are LZ4 blocks, the format that the native library of macOS and Linux writes with LZ4_compress_default
+# (capture_frame.rs).
+lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
 windows = { version = "0.62", features = [
   "Data_Xml_Dom",
   "Foundation",

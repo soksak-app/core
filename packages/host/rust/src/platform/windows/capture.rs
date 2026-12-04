@@ -212,9 +212,24 @@ struct SourceFrames {
     state: Mutex<SourceState>,
     changed: Condvar,
     device: ID3D11Device,
+    /// The function that when_closed gave, which the close of the window calls once.
+    on_closed: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl SourceFrames {
+    /// Records that the window of the item closed and calls the function that when_closed gave.
+    fn window_closed(&self) {
+        {
+            let mut state = lock(&self.state);
+            state.closed = true;
+            self.changed.notify_all();
+        }
+        let closed = lock(&self.on_closed).take();
+        if let Some(closed) = closed {
+            closed();
+        }
+    }
+
     /// Takes the frames that the pool holds and keeps the newest; the earlier ones go back to the pool. A content size that is not
     /// the size of the pool allocates the frames after it at that size, so they hold the whole window.
     fn arrived(&self, pool: &Direct3D11CaptureFramePool) {
@@ -335,6 +350,7 @@ impl WindowSource {
                 }),
                 changed: Condvar::new(),
                 device: device.device.clone(),
+                on_closed: Mutex::new(None),
             }),
         }
     }
@@ -364,8 +380,7 @@ impl WindowSource {
         self.closed_token = Some(
             item.Closed(
                 &TypedEventHandler::<GraphicsCaptureItem, IInspectable>::new(move |_, _| {
-                    lock(&frames.state).closed = true;
-                    frames.changed.notify_all();
+                    frames.window_closed();
                     Ok(())
                 }),
             )
@@ -388,6 +403,17 @@ impl WindowSource {
         session
             .StartCapture()
             .map_err(|e| error("GraphicsCaptureSession.StartCapture", e))
+    }
+
+    /// Calls closed once the window closes, at once when it closed already.
+    pub(super) fn when_closed(&self, closed: Box<dyn FnOnce() + Send>) {
+        let mut on_closed = lock(&self.frames.on_closed);
+        if lock(&self.frames.state).closed {
+            drop(on_closed);
+            closed();
+            return;
+        }
+        *on_closed = Some(closed);
     }
 
     /// Makes a wait for a frame read its end again.
@@ -773,7 +799,7 @@ fn numbers_of(window: Handle) -> Result<Vec<isize>, String> {
 /// Takes the newest frame of each source with the place of its window on the screen. ended ends the waits for a first frame, as
 /// picture reads it.
 pub(super) fn take_layers(
-    sources: &[WindowSource],
+    sources: &[&WindowSource],
     ended: &dyn Fn() -> Option<String>,
 ) -> Result<Vec<StillLayer>, String> {
     sources
@@ -898,7 +924,8 @@ fn take_still(
     for each in windows {
         sources.push(WindowSource::open(device, *each)?);
     }
-    let layers = take_layers(sources, &|| None)?;
+    let refs: Vec<&WindowSource> = sources.iter().collect();
+    let layers = take_layers(&refs, &|| None)?;
     let profile = display_profile(window)?;
     let data = still_png(&compose_still(area, &layers), &profile)?;
     std::fs::write(path, data).map_err(|e| format!("{path}: {e}"))
@@ -906,4 +933,4 @@ fn take_still(
 
 #[cfg(test)]
 #[path = "capture_test.rs"]
-mod tests;
+pub(super) mod tests;

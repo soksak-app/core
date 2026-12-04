@@ -38,6 +38,9 @@ mod capture;
 #[cfg(feature = "diagnostics")]
 #[path = "capture_frame.rs"]
 mod capture_frame;
+#[cfg(feature = "diagnostics")]
+#[path = "capture_recording.rs"]
+mod capture_recording;
 #[path = "child_process.rs"]
 mod child_process;
 #[path = "connection_activity.rs"]
@@ -751,49 +754,54 @@ impl Platform for Windows {
 
     #[cfg(feature = "diagnostics")]
     fn capture_open(&self, window_number: isize, display: bool) -> Result<(), String> {
-        unsupported::capture_open(window_number, display)
+        capture_recording::open(window_number, display)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_start(
         &self,
         directory: &str,
-        _gap: f64,
-        _seconds: f64,
-        _frames: i32,
-        _token: u64,
+        gap: f64,
+        seconds: f64,
+        frames: i32,
+        token: u64,
     ) -> Result<(), String> {
-        unsupported::capture_start(directory)
+        capture_recording::start(directory, gap, seconds, frames, token)
     }
     #[cfg(feature = "diagnostics")]
-    fn capture_stop(&self, after: f64, _token: u64) -> Result<i32, String> {
-        unsupported::capture_stop(after)
+    fn capture_stop(&self, after: f64, token: u64) -> Result<i32, String> {
+        capture_recording::stop(after, token)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_hold_new_window(&self) -> Result<(), String> {
-        unsupported::capture_hold_new_window()
+        capture_recording::hold_new_window()
     }
     #[cfg(feature = "diagnostics")]
-    fn capture_wait_new_window(&self, _token: u64) -> Result<isize, String> {
-        unsupported::capture_wait_new_window()
+    fn capture_wait_new_window(&self, token: u64) -> Result<isize, String> {
+        capture_recording::wait_new_window(token)
     }
     #[cfg(feature = "diagnostics")]
-    // This platform records no window, and its still capture takes no token, so no capture wait waits for an end.
-    fn capture_end_wait(&self, _token: u64, _reason: &str) {}
+    fn capture_release_new_window(&self) {
+        capture_recording::release_new_window();
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_end_wait(&self, token: u64, reason: &str) {
+        capture_recording::end_wait(token, reason);
+    }
     #[cfg(feature = "diagnostics")]
     fn capture_missed(&self) -> Result<i32, String> {
-        unsupported::capture_missed()
+        Ok(capture_recording::missed())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_late(&self) -> Result<i32, String> {
-        unsupported::capture_late()
+        Ok(capture_recording::late())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_longest_gap(&self) -> Result<f64, String> {
-        unsupported::capture_longest_gap()
+        Ok(capture_recording::longest_gap())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_clock(&self) -> Result<f64, String> {
-        unsupported::capture_clock()
+        capture_recording::clock()
     }
     #[cfg(feature = "diagnostics")]
     // `window_number` is the handle that `window_numbers` gives; the wait for the frames ends by the frames or by the close of a window.

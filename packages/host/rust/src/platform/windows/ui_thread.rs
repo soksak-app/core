@@ -201,6 +201,14 @@ pub(super) fn start_task_window() -> Result<(), String> {
         .map_err(|_| "the UI task window started twice".to_string())
 }
 
+/// Whether the caller runs on the UI thread.
+#[cfg(feature = "diagnostics")]
+pub(super) fn on_ui_thread() -> bool {
+    STARTED
+        .get()
+        .is_some_and(|thread| *thread == unsafe { GetCurrentThreadId() })
+}
+
 /// Starts the task window when the main thread of the process queues the first task. The framework runs its message loop on
 /// the main thread, and the host queues tasks there during its setup before it creates the first web view, so the task window
 /// of the main thread is the window that the loop runs. A first task from another thread finds no task window and is refused.

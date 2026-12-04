@@ -106,3 +106,199 @@ fn the_profile_file_is_named_by_its_digest() {
     );
     assert_ne!(profile_name(b"another profile"), name);
 }
+
+/// A frame file as the reader of recordings reads it (packages/window-check): its size, its row stride, its eight header values and
+/// its pixels.
+pub(crate) struct DecodedFrame {
+    pub(crate) width: usize,
+    pub(crate) height: usize,
+    pub(crate) stride: usize,
+    pub(crate) values: [f64; 8],
+    pub(crate) pixels: Vec<u8>,
+}
+
+/// Reads a frame file as the reader of recordings does: an 88-byte header with the marker LZ4S at byte 76, exactly the declared
+/// count of compressed bytes after it, one LZ4 block that restores stride × height bytes, and the CRC-32 of those bytes.
+pub(crate) fn read_frame(data: &[u8]) -> Result<DecodedFrame, String> {
+    if data.len() < FRAME_ENCODED_HEADER_BYTES {
+        return Err(format!(
+            "the frame has {} bytes, fewer than its header",
+            data.len()
+        ));
+    }
+    if &data[76..80] != b"LZ4S" {
+        return Err(format!("the frame has the marker {:?}", &data[76..80]));
+    }
+    let word = |at: usize| u32::from_le_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]]);
+    let (width, height, stride) = (word(0) as usize, word(4) as usize, word(8) as usize);
+    let mut values = [0.0; 8];
+    for (index, value) in values.iter_mut().enumerate() {
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&data[12 + index * 8..20 + index * 8]);
+        *value = f64::from_le_bytes(bytes);
+    }
+    let (count, checksum) = (word(80) as usize, word(84));
+    if data.len() != FRAME_ENCODED_HEADER_BYTES + count {
+        return Err(format!(
+            "the frame has {} bytes after its header, not the declared {count}",
+            data.len() - FRAME_ENCODED_HEADER_BYTES
+        ));
+    }
+    let mut pixels = vec![0; stride * height];
+    let restored = lz4_flex::block::decompress_into(&data[88..], &mut pixels)
+        .map_err(|e| format!("the block was not restored: {e}"))?;
+    if restored != pixels.len() {
+        return Err(format!(
+            "the block restored {restored} of {} bytes",
+            pixels.len()
+        ));
+    }
+    if crc32fast::hash(&pixels) != checksum {
+        return Err(format!(
+            "the pixels do not match the checksum {checksum:#x}"
+        ));
+    }
+    Ok(DecodedFrame {
+        width,
+        height,
+        stride,
+        values,
+        pixels,
+    })
+}
+
+// The plan of a recording takes the gap and one length with the messages of the native start.
+// contract: platform.windows.capture.recording-plans-its-stills
+#[test]
+fn the_recording_plan_takes_the_gap_and_one_length() {
+    for (gap, seconds, frames, want) in [
+        (20.0, 0.0, 5, Ok(5)),
+        (10.0, 1.0, 0, Ok(100)),
+        (3.0, 0.01, 0, Ok(4)),
+        (
+            0.5,
+            0.0,
+            5,
+            Err("gap must be a number of milliseconds from 1 to 1000"),
+        ),
+        (
+            f64::NAN,
+            0.0,
+            5,
+            Err("gap must be a number of milliseconds from 1 to 1000"),
+        ),
+        (10.0, 1.0, 5, Err("give seconds or frames, not both")),
+        (10.0, 0.0, 0, Err("a recording needs seconds or frames")),
+        (
+            10.0,
+            601.0,
+            0,
+            Err("seconds must be above 0 and at most 600"),
+        ),
+        (
+            10.0,
+            0.0,
+            4097,
+            Err("frames must be an integer from 1 to 4096"),
+        ),
+        (
+            1.0,
+            5.0,
+            0,
+            Err("the recording plans 5000 stills, more than 4096"),
+        ),
+    ] {
+        assert_eq!(
+            still_plan(gap, seconds, frames),
+            want.map_err(str::to_string),
+            "plan {gap} {seconds} {frames}"
+        );
+    }
+}
+
+// A frame file holds the header of the native frames and an LZ4 block that the reader of recordings restores to the pixels.
+// contract: platform.windows.capture.recording-frame-is-the-native-format
+#[test]
+fn a_frame_file_is_read_as_the_native_frames() {
+    let mut still = filled_image(3, 2, [1, 2, 3, 255]);
+    still.pixels[4..8].copy_from_slice(&[9, 8, 7, 128]);
+    let data = encode_frame(&still, 1.5, 2_000_000, 3_500_000).expect("the frame is encoded");
+    let frame = read_frame(&data).expect("the frame is read");
+    assert_eq!((frame.width, frame.height, frame.stride), (3, 2, 12));
+    assert_eq!(frame.values, [0.0, 0.0, 2.0, 2.0 / 1.5, 1.0, 1.5, 2.0, 3.5]);
+    assert_eq!(frame.pixels, still.pixels);
+    let mut broken = data.clone();
+    broken[84] = broken[84].wrapping_add(1);
+    assert!(
+        read_frame(&broken).is_err(),
+        "a frame with a wrong checksum was read"
+    );
+}
+
+// stills.jsonl has one row per planned still with the times as decimal strings of nanoseconds, and the counts follow the rows.
+// contract: platform.windows.capture.recording-records-its-stills
+#[test]
+fn the_still_rows_and_the_counts_of_a_recording() {
+    let profile = Some("color-0123456789abcdef.icc".to_string());
+    let rows = [
+        StillRow {
+            outcome: Outcome::Written,
+            requested: 1_000_000,
+            completed: 1_500_000,
+            profile: profile.clone(),
+            windows: Some(vec![7, 9]),
+            stages: [1_600_000, 1_700_000, 1_800_000, 1_900_000, 2_000_000],
+            ..StillRow::default()
+        },
+        StillRow {
+            outcome: Outcome::Failed,
+            requested: 32_000_000,
+            failure: Some("window 7 is not on screen".to_string()),
+            windows: Some(Vec::new()),
+            ..StillRow::default()
+        },
+        StillRow {
+            outcome: Outcome::Written,
+            requested: 41_000_000,
+            completed: 41_200_000,
+            profile,
+            windows: Some(vec![7]),
+            ..StillRow::default()
+        },
+        StillRow::default(),
+    ];
+    let data = stills_jsonl(&rows, 1_000_000, 10.0).expect("the rows are encoded");
+    let lines: Vec<Value> = String::from_utf8(data)
+        .expect("text")
+        .lines()
+        .map(|line| serde_json::from_str(line).expect("a row"))
+        .collect();
+    assert_eq!(lines.len(), 4);
+    for (name, want) in [
+        ("index", json!(0)),
+        ("planned", json!("1000000")),
+        ("requested", json!("1000000")),
+        ("completed", json!("1500000")),
+        ("outcome", json!("written")),
+        ("error", Value::Null),
+        ("frame", json!("frame-0000.bgra")),
+        ("windows", json!([7, 9])),
+        ("colorSpace", Value::Null),
+        ("colorProfile", json!("color-0123456789abcdef.icc")),
+        ("requestedGap", json!(10.0)),
+        ("machTimebaseNumerator", json!(1)),
+        ("machTimebaseDenominator", json!(1)),
+        ("writerCompleteTime", json!("2000000")),
+    ] {
+        assert_eq!(lines[0][name], want, "row 0 {name}");
+    }
+    assert_eq!(lines[1]["error"], json!("window 7 is not on screen"));
+    assert_eq!(lines[1]["frame"], Value::Null);
+    assert_eq!(lines[1]["completed"], Value::Null);
+    assert_eq!(lines[3]["requested"], Value::Null);
+    assert_eq!(lines[3]["windows"], Value::Null);
+    assert_eq!(lines[3]["outcome"], json!("not-requested"));
+    assert_eq!(lines[3]["planned"], json!("31000000"));
+    // Still 1 is requested 21 ms after its plan of 11 ms, more than one gap of 10 ms; stills 1 and 3 have no frame.
+    assert_eq!(recording_counts(&rows, 1_000_000, 10.0), (2, 2, 40.0));
+}

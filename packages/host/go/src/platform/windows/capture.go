@@ -258,6 +258,7 @@ type windowSource struct {
 	frame    uintptr
 	size     sizeInt32
 	closed   bool
+	onClosed func()
 	failure  error
 	released bool
 }
@@ -411,11 +412,28 @@ func (s *windowSource) dropFrame() error {
 	return closeObject(frame, "Direct3D11CaptureFrame")
 }
 
-// windowClosed records that the window of the item closed.
+// windowClosed records that the window of the item closed and calls the function that whenClosed gave.
 func (s *windowSource) windowClosed() {
 	s.mu.Lock()
 	s.closed = true
+	closed := s.onClosed
+	s.onClosed = nil
 	s.changed.Broadcast()
+	s.mu.Unlock()
+	if closed != nil {
+		closed()
+	}
+}
+
+// whenClosed calls closed once the window closes, at once when it closed already.
+func (s *windowSource) whenClosed(closed func()) {
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		closed()
+		return
+	}
+	s.onClosed = closed
 	s.mu.Unlock()
 }
 

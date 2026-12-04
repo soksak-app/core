@@ -656,6 +656,12 @@ fn invalid_json_closes_connection() {
 | `platform.windows.capture.still-of-a-window-off-the-screen-is-refused` | 화면에 없는 창의 still은 `still capture failed: window <n> is not on screen`으로 거절하고 file을 쓰지 않는다. | all |
 | `platform.windows.capture.still-composes-windows-front-to-back` | still의 창들은 뒤에서 앞으로 premultiplied alpha의 over 연산으로 still의 사각형에 그려지고, 어느 창도 덮지 않는 pixel은 투명하다. | all |
 | `platform.windows.capture.still-png-names-its-profile` | still의 PNG는 색을 straight alpha로 담고 header 뒤의 iCCP chunk에 든 ICC profile로 색 공간을 밝힌다. profile이 없는 still은 PNG가 없고, profile file 이름은 `color-<SHA-256의 앞 16자리 16진수>.icc`다. | all |
+| `platform.windows.capture.recording-plans-its-stills` | Windows의 녹화는 gap과 seconds·frames 중 하나로 still을 계획하고, 다른 계획은 native start의 메시지로 거절한다. | all |
+| `platform.windows.capture.recording-frame-is-the-native-format` | Windows 녹화의 frame file은 marker LZ4S, LZ4 block의 byte 수, pixel의 CRC-32를 담은 native frame의 88-byte header를 가지며, 녹화 reader가 pixel을 되살린다. | all |
+| `platform.windows.capture.recording-records-its-stills` | Windows 녹화의 stills.jsonl은 계획된 still마다 한 row를 두고 시각을 nanosecond 10진 문자열과 timebase 1/1로 적으며, missed·late still과 가장 긴 간격은 그 row를 따른다. | all |
+| `platform.windows.capture.recording-writes-its-frames` | Windows에서 창의 녹화는 계획된 still마다 요청 시각이 늘어나는 frame을 하나씩 쓰고, 각 frame은 창의 pixel을 담으며, stills.jsonl이 각 frame과 colour profile을 이름으로 들고, 시각은 기록의 monotonic clock 위에 있다. | all |
+| `platform.windows.capture.recording-counts-missed-and-late-stills` | Windows에서 뒤 still의 계획 시각 전에 온 stop은 그 still을 요청하지 않고 missed로 세며 late로는 세지 않는다. | all |
+| `platform.windows.capture.recording-holds-a-new-window` | Windows에서 새 창의 hold는 보이지 않는 창의 다음 show를 화면 밖에 두고, 대기는 그 창을 답하며, 그 녹화의 start는 창을 보이고 still 0을 찍고, 대기의 끝은 hold를 끝낸다. | all |
 | `platform.windows.mouse.mask-follows-raw-input-buttons` | button mask는 raw mouse 입력의 각 버튼 flag를 따른다. down은 그 버튼의 bit를 켜고 up은 끄며, 한 입력에 같은 버튼의 down과 up이 함께 있으면 bit는 꺼진 채이고, move나 wheel 입력은 버튼을 이름으로 들지 않고 mask를 유지한다. | all |
 | `platform.windows.mouse.held-buttons-name-their-bits` | 시스템이 눌렸다고 보고한 버튼은 mask에서 그 버튼의 bit를 켠다. | all |
 | `platform.windows.mouse.button-watch-reports-mask-from-its-start` | button watch는 시작할 때 눌린 mask를 보고하고, 그 뒤 각 버튼 입력 뒤의 mask를 보고한다. move나 wheel 입력은 아무것도 보고하지 않는다. | all |

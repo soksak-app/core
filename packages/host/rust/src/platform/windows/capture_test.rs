@@ -27,12 +27,12 @@ use super::super::ui_thread::{post, start_task_window};
 const WAIT: Duration = Duration::from_secs(5);
 
 /// The colours of the windows of the capture tests, as COLORREF (0x00BBGGRR) for their brushes.
-const TEST_RED: u32 = 0x0000_00FF;
+pub(crate) const TEST_RED: u32 = 0x0000_00FF;
 const TEST_BLUE: u32 = 0x00FF_0000;
 const TEST_GREEN: u32 = 0x0000_FF00;
 
 /// Runs the UI thread of the tasks on a thread of its own with a message loop, as the framework runs it.
-fn start_test_ui_thread() {
+pub(crate) fn start_test_ui_thread() {
     static STARTED: OnceLock<Result<(), String>> = OnceLock::new();
     let started = STARTED.get_or_init(|| {
         let (sender, receiver) = mpsc::channel();
@@ -59,7 +59,7 @@ fn start_test_ui_thread() {
 }
 
 /// Runs task on the UI thread and returns its result.
-fn on_ui<T: Send + 'static>(task: impl FnOnce() -> T + Send + 'static) -> T {
+pub(crate) fn on_ui<T: Send + 'static>(task: impl FnOnce() -> T + Send + 'static) -> T {
     let (sender, receiver) = mpsc::channel();
     post(Box::new(move || {
         sender.send(task()).expect("the test waits for the task");
@@ -108,7 +108,7 @@ fn colour_class(colour: u32) -> Vec<u16> {
 /// Creates a window of the UI thread filled with colour, with the style and the place (x, y, width, height) given in pixels of the
 /// screen, or in pixels of the client area of parent for a child window. The thread is aware of the DPI of each monitor while it
 /// creates the window, so the window counts in pixels of the screen, as the frames do. Call it on the UI thread.
-fn colour_window(
+pub(crate) fn colour_window(
     colour: u32,
     style: WINDOW_STYLE,
     parent: Option<Handle>,
@@ -139,7 +139,7 @@ fn colour_window(
 }
 
 /// The point (x, y) of the client area of window in pixels of the screen. Call it on the UI thread.
-fn client_point(window: Handle, x: i32, y: i32) -> POINT {
+pub(crate) fn client_point(window: Handle, x: i32, y: i32) -> POINT {
     in_pixels(|| {
         let mut point = POINT { x, y };
         if unsafe { ClientToScreen(hwnd(window), &mut point) }.as_bool() {
@@ -152,7 +152,7 @@ fn client_point(window: Handle, x: i32, y: i32) -> POINT {
 }
 
 /// Destroys a test window that still exists. Call it on the UI thread.
-fn destroy(window: Handle) {
+pub(crate) fn destroy(window: Handle) {
     if unsafe { IsWindow(Some(hwnd(window))) }.as_bool() {
         unsafe { DestroyWindow(hwnd(window)) }.expect("the test window is destroyed");
     }
@@ -160,9 +160,9 @@ fn destroy(window: Handle) {
 
 /// A red top-level window with a blue child window over its client area, and a green window that it owns over its client area, all
 /// on the screen and drawn. Its drop destroys them.
-struct ColourWindows {
-    window: Handle,
-    owned: Handle,
+pub(crate) struct ColourWindows {
+    pub(crate) window: Handle,
+    pub(crate) owned: Handle,
 }
 
 impl Drop for ColourWindows {
@@ -176,7 +176,7 @@ impl Drop for ColourWindows {
 }
 
 /// Creates the windows of ColourWindows on the UI thread, draws them and waits until the desktop window manager composed them.
-fn show_colour_windows() -> ColourWindows {
+pub(crate) fn show_colour_windows() -> ColourWindows {
     start_test_ui_thread();
     let (window, owned) = on_ui(|| {
         let window = colour_window(

@@ -332,51 +332,6 @@ pub fn unregister_input(_view: &PlatformWebview) -> Result<(), String> {
 }
 
 #[cfg(feature = "diagnostics")]
-pub fn capture_open(_window_number: isize, _display: bool) -> Result<(), String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_start(_directory: &str) -> Result<(), String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_stop(_after: f64) -> Result<i32, String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_hold_new_window() -> Result<(), String> {
-    missing("the recording of a new window")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_wait_new_window() -> Result<isize, String> {
-    missing("the recording of a new window")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_missed() -> Result<i32, String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_late() -> Result<i32, String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_longest_gap() -> Result<f64, String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_clock() -> Result<f64, String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
 #[cfg(feature = "diagnostics")]
 pub fn count_page_objects(
     _view: super::super::Handle,
