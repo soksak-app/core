@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"sync"
+	"syscall"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -248,4 +249,105 @@ func (v *nativeWebview) callDevTools(call devToolsCall, complete func(error)) er
 		return resultError(call.method, result)
 	}
 	return nil
+}
+
+// The native view of a window is a child window of the class nativeViewClass, which the framework puts in the window under its
+// content (docs/spec/native-surfaces.md#surface-host-container). It answers a hit test with HTTRANSPARENT, so the system gives the
+// pointer to the window under it in the same thread, the content of the framework, wherever no window inside the native view takes
+// it.
+const nativeViewClass = "soksak-native-view"
+
+const (
+	wmNcHitTest    = 0x0084
+	htTransparent  = ^uintptr(0) // HTTRANSPARENT, -1
+	wsChild        = 0x40000000
+	wsClipChildren = 0x02000000
+	wsClipSiblings = 0x04000000
+)
+
+// nativeViews holds the native view of each window that asked for one.
+var nativeViews = struct {
+	sync.Mutex
+	of map[uintptr]uintptr
+}{of: map[uintptr]uintptr{}}
+
+// registerNativeViewClass registers the class of the native views once.
+var registerNativeViewClass = sync.OnceValue(func() error {
+	name, err := sys.UTF16PtrFromString(nativeViewClass)
+	if err != nil {
+		return err
+	}
+	instance, _, err := procGetModuleHandleW.Call(0)
+	if instance == 0 {
+		return fmt.Errorf("module: %w", err)
+	}
+	class := windowClass{instance: instance, proc: syscall.NewCallback(nativeViewProc), className: name}
+	class.size = uint32(unsafe.Sizeof(class))
+	if atom, _, err := procRegisterClassExW.Call(uintptr(unsafe.Pointer(&class))); atom == 0 {
+		return fmt.Errorf("class %s: %w", nativeViewClass, err)
+	}
+	return nil
+})
+
+func nativeViewProc(window, message, wParam, lParam uintptr) uintptr {
+	if message == wmNcHitTest {
+		return htTransparent
+	}
+	// default: DefWindowProcW sets no error that GetLastError reads, so its value is the whole answer and the error of Call holds nothing.
+	result, _, _ := procDefWindowProcW.Call(window, message, wParam, lParam)
+	return result
+}
+
+// NativeView returns the native view of window, a hidden child window of it that the framework moves into its content and shows.
+// Each call for one window returns the same view while the view is a window inside window, also after the framework moved it into
+// a child window of window. A view that cannot be made is written to standard error with its cause and answered as nil, which the
+// framework refuses. Call it on the UI thread, whose message loop runs the window.
+func (implementation) NativeView(window platform.Window) unsafe.Pointer {
+	view, err := nativeViewOf(uintptr(window))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "native view: window %#x: %v\n", uintptr(window), err)
+		return nil
+	}
+	// A window handle is an integer that the system gives, not an address, and the interface carries it as a pointer. It passes
+	// through memory, because no conversion of an integer to a pointer is valid, and no handle is an address of the Go heap.
+	return *(*unsafe.Pointer)(unsafe.Pointer(&view))
+}
+
+func nativeViewOf(window uintptr) (uintptr, error) {
+	// default: IsWindow sets no error that GetLastError reads, so its value is the whole answer.
+	if valid, _, _ := procIsWindow.Call(window); valid == 0 {
+		return 0, errors.New("the handle names no window")
+	}
+	nativeViews.Lock()
+	defer nativeViews.Unlock()
+	if view := nativeViews.of[window]; view != 0 {
+		// A view that was destroyed with its window, or a handle that the system gave again to a window inside another window, is
+		// not the view of window.
+		// default: IsWindow and GetAncestor set no error that GetLastError reads, so their values are the whole answer.
+		if valid, _, _ := procIsWindow.Call(view); valid != 0 {
+			// default: GetAncestor of a window answers its root, and its error holds nothing.
+			if root, _, _ := procGetAncestor.Call(view, gaRoot); root == window {
+				return view, nil
+			}
+		}
+		delete(nativeViews.of, window)
+	}
+	if err := registerNativeViewClass(); err != nil {
+		return 0, err
+	}
+	name, err := sys.UTF16PtrFromString(nativeViewClass)
+	if err != nil {
+		return 0, err
+	}
+	instance, _, err := procGetModuleHandleW.Call(0)
+	if instance == 0 {
+		return 0, fmt.Errorf("module: %w", err)
+	}
+	view, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(name)), 0, wsChild|wsClipChildren|wsClipSiblings, 0, 0, 0, 0,
+		window, 0, instance, 0)
+	if view == 0 {
+		return 0, fmt.Errorf("creation: %w", err)
+	}
+	nativeViews.of[window] = view
+	return view, nil
 }

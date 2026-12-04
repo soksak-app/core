@@ -69,3 +69,77 @@ func TestAWebViewIsNoMainWebViewBeforeItsRegistration(t *testing.T) {
 		t.Fatalf("error %v, want the missing main web view", err)
 	}
 }
+
+var (
+	procSendMessageW = user32.NewProc("SendMessageW")
+	procSetParent    = user32.NewProc("SetParent")
+	procGetParent    = user32.NewProc("GetParent")
+)
+
+// topLevelWindow is a hidden top-level window of the test (testWindow).
+func topLevelWindow(t *testing.T) platform.Window { return platform.Window(testWindow(t)) }
+
+func handleOf(view unsafe.Pointer) uintptr { return *(*uintptr)(unsafe.Pointer(&view)) }
+
+// contract: platform.windows.native-view.hidden-child-of-its-window
+func TestTheNativeViewIsAHiddenChildOfItsWindow(t *testing.T) {
+	window := topLevelWindow(t)
+	view := handleOf(implementation{}.NativeView(window))
+	if view == 0 {
+		t.Fatal("the window has no native view")
+	}
+	if parent, _, _ := procGetParent.Call(view); parent != uintptr(window) {
+		t.Fatalf("the native view %#x has the parent %#x, want the window %#x", view, parent, window)
+	}
+	if visible, _, _ := procIsWindowVisible.Call(view); visible != 0 {
+		t.Fatal("the native view shows before the framework placed it")
+	}
+}
+
+// contract: platform.windows.native-view.one-view-for-each-window
+func TestTheNativeViewOfAWindowIsOneView(t *testing.T) {
+	window := topLevelWindow(t)
+	first := handleOf(implementation{}.NativeView(window))
+	if again := handleOf(implementation{}.NativeView(window)); again != first {
+		t.Fatalf("the second native view is %#x, want %#x", again, first)
+	}
+	// The framework moves the view into a child window of the window, its content, which a child window of another window that
+	// moves into the window stands for.
+	content := handleOf(implementation{}.NativeView(topLevelWindow(t)))
+	procSetParent.Call(content, uintptr(window))
+	procSetParent.Call(first, content)
+	if moved := handleOf(implementation{}.NativeView(window)); moved != first {
+		t.Fatalf("the native view after the move is %#x, want %#x", moved, first)
+	}
+}
+
+// contract: platform.windows.native-view.one-view-for-each-window
+func TestADestroyedNativeViewIsMadeAgain(t *testing.T) {
+	window := topLevelWindow(t)
+	first := handleOf(implementation{}.NativeView(window))
+	procDestroyWindow.Call(first)
+	again := handleOf(implementation{}.NativeView(window))
+	if again == 0 {
+		t.Fatal("the window has no native view after its view was destroyed")
+	}
+	if valid, _, _ := procIsWindow.Call(again); valid == 0 {
+		t.Fatalf("the native view %#x is a destroyed window", again)
+	}
+}
+
+// contract: platform.windows.native-view.takes-no-pointer
+func TestTheNativeViewLeavesThePointerToTheWindowUnderIt(t *testing.T) {
+	view := handleOf(implementation{}.NativeView(topLevelWindow(t)))
+	if hit, _, _ := procSendMessageW.Call(view, wmNcHitTest, 0, 0); hit != htTransparent {
+		t.Fatalf("the hit test of the native view answered %#x, want HTTRANSPARENT", hit)
+	}
+}
+
+// contract: platform.windows.native-view.hidden-child-of-its-window
+func TestTheNativeViewOfNoWindowIsNil(t *testing.T) {
+	window := topLevelWindow(t)
+	procDestroyWindow.Call(uintptr(window))
+	if view := (implementation{}).NativeView(window); view != nil {
+		t.Fatalf("a destroyed window has the native view %p", view)
+	}
+}

@@ -34,6 +34,7 @@
 - F1798-90-2-17: The Go and Rust hosts read and watch the light or dark mode of the applications on Windows from the personalization setting of the user, and the Rust host applies it to the main web view.
 - F1798-90-2-16: The Go and Rust hosts report the memory pressure on Windows from the low and the high memory resource notifications of the system, and the injection of the checks delivers a level there.
 - F1798-90-2-14: The Go and Rust hosts read the preferred language on Windows from the first preferred UI language of the user.
+- F1798-90-3-3-1: On Windows the Go host gives the native view of a window, a hidden child window that takes no pointer, and registers the layout observer, which no transaction calls there.
 - F1798-90-2-31: On Windows the first UI task that the main thread queues starts the task window of the Rust host, so the tasks that the start of the endpoint queues before the first web view run.
 - F1798-90-3-1: The Tauri application launches on Windows without activating itself, as on Linux; an activation that ignores the other applications is refused with an error that names Windows.
 - F1798-90-1-3: On Windows the GPUI adapter creates its web views as WebView2 children of the GPUI window, which lie over the drawing of GPUI: each web view takes the schemes of the host, a child web view takes the environment of the main web view, the native handles are the core, the controller and the container window of the controller, and a web view that follows the window size is placed over the client area after each resize.
