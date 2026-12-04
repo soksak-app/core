@@ -5,6 +5,10 @@
 pub mod framework {
     pub use soksak_host::framework::*;
 }
+/// The platform interface of the host, under the path that the host names it in its own unit tests (framework.rs).
+pub mod host_platform {
+    pub use soksak_host::platform::*;
+}
 pub mod menu {
     pub use soksak_host::menu::*;
 }

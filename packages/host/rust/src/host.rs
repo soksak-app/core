@@ -30,6 +30,10 @@ mod test_folder;
 #[allow(dead_code)]
 mod test_system;
 
+// The platform interface under the path that the fixtures shared with the test support crate name it (framework.rs).
+#[cfg(test)]
+use platform as host_platform;
+
 #[cfg(test)]
 #[path = "../tests/support/framework.rs"]
 // The fixture is also a module of the test support crate, whose integration tests use the items that these unit tests do not.

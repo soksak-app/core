@@ -329,17 +329,15 @@ impl Frontend for FixtureFrontend {
     }
 
     // A window with a main webview of the platform is a real native window, which the show of a new window puts on the screen
-    // through the platform show of the application (sp_window_show).
+    // through the show of the platform interface of the host.
     fn show(&self) -> Result<()> {
         if self.main.is_none() {
             return Err(absent());
         }
         let window = self.native.clone().map_err(Error::from)?;
-        unsafe extern "C" {
-            fn sp_window_show(window: *mut std::ffi::c_void);
-        }
-        unsafe { sp_window_show(window as *mut std::ffi::c_void) };
-        Ok(())
+        crate::host_platform::current()
+            .and_then(|platform| platform.show_window(window as crate::host_platform::Handle))
+            .map_err(Error::from)
     }
 
     fn focus(&self) -> Result<()> {
