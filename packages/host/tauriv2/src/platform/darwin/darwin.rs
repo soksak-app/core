@@ -2,7 +2,9 @@
 
 use std::ffi::c_void;
 
+use soksak_host::application_log::log_error;
 use soksak_host::framework::{self as port, PlatformWebview};
+use tauri_plugin_deep_link::DeepLinkExt;
 
 use super::{PageProcessEnd, Platform};
 
@@ -82,5 +84,34 @@ impl Platform for Darwin {
         ignore_other_apps: bool,
     ) -> Result<tauri::Builder<tauri::Wry>, String> {
         Ok(builder.activate_ignoring_other_apps(ignore_other_apps))
+    }
+
+    /// The official plugin `tauri-plugin-deep-link` reads the `soksak` scheme from the bundle `Info.plist` and receives the
+    /// links of the URL handler of macOS.
+    fn add_deep_link_plugin(
+        &self,
+        builder: tauri::Builder<tauri::Wry>,
+    ) -> tauri::Builder<tauri::Wry> {
+        builder.plugin(tauri_plugin_deep_link::init())
+    }
+
+    /// The plugin passes each later link through `on_open_url` and the link that started the application through
+    /// `get_current`.
+    fn receive_deep_links(&self, app: &tauri::AppHandle, host: &port::AppHandle) {
+        let opened = host.clone();
+        app.deep_link().on_open_url(move |event| {
+            for url in event.urls() {
+                soksak_host::deep_link::open(&opened, url.to_string());
+            }
+        });
+        match app.deep_link().get_current() {
+            Ok(Some(urls)) => {
+                for url in urls {
+                    soksak_host::deep_link::open(host, url.to_string());
+                }
+            }
+            Ok(None) => {}
+            Err(error) => log_error("deep link", format!("launch URL: {error}")),
+        }
     }
 }

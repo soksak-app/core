@@ -124,6 +124,20 @@ impl Platform for Linux {
         }
         Ok(builder)
     }
+
+    /// Returns the builder unchanged: on Linux `tauri-plugin-deep-link` reads a link only from an argument of the process, which
+    /// the application arguments refuse, and a later link only through the single instance plugin, so the adapter does not
+    /// register it (docs/spec/hosts.md#linux-deep-links).
+    fn add_deep_link_plugin(
+        &self,
+        builder: tauri::Builder<tauri::Wry>,
+    ) -> tauri::Builder<tauri::Wry> {
+        builder
+    }
+
+    /// Does nothing: the shared native library receives the links and passes them to the function that the installation of the
+    /// Dock menu takes (docs/spec/hosts.md#linux-deep-links).
+    fn receive_deep_links(&self, _app: &tauri::AppHandle, _host: &port::AppHandle) {}
 }
 
 /// The plugin that watches the end of the page process of every web view through the observation of the host library

@@ -12,11 +12,9 @@ use std::borrow::Cow;
 use std::cell::RefCell;
 use std::sync::{Arc, OnceLock};
 
-use soksak_host::application_log::log_error;
 use soksak_host::framework::AppHandle;
 use soksak_host::{ExitRequestApi, RunEvent};
 use tauri::utils::assets::{AssetKey, AssetsIter, CspHash};
-use tauri_plugin_deep_link::DeepLinkExt;
 
 pub use framework::Framework;
 pub use frontend::{Frontend, window_event};
@@ -236,10 +234,9 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
             )
         })
         .build();
-    let builder = builder
-        .plugin(display)
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_deep_link::init())
+    let builder = builder.plugin(display).plugin(tauri_plugin_dialog::init());
+    let builder = platform::current()
+        .add_deep_link_plugin(builder)
         .manage(app.clone())
         .plugin(endpoint)
         // The main page is fetched with a scheme that knows the webview that requested the start document. WebKit asks
@@ -290,23 +287,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
                         frontend: bundled,
                         installed_directory,
                         deep_links: Box::new(move |host| {
-                            let opened = host.clone();
-                            deep.deep_link().on_open_url(move |event| {
-                                for url in event.urls() {
-                                    soksak_host::deep_link::open(&opened, url.to_string());
-                                }
-                            });
-                            match deep.deep_link().get_current() {
-                                Ok(Some(urls)) => {
-                                    for url in urls {
-                                        soksak_host::deep_link::open(host, url.to_string());
-                                    }
-                                }
-                                Ok(None) => {}
-                                Err(error) => {
-                                    log_error("deep link", format!("launch URL: {error}"))
-                                }
-                            }
+                            platform::current().receive_deep_links(&deep, host)
                         }),
                     },
                 ),

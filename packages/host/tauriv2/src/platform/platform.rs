@@ -44,6 +44,15 @@ pub(crate) trait Platform: Send + Sync {
         builder: tauri::Builder<tauri::Wry>,
         ignore_other_apps: bool,
     ) -> Result<tauri::Builder<tauri::Wry>, String>;
+    /// Registers the plugin of the framework that receives the deep links, on a system whose framework delivers them
+    /// (docs/spec/native-host.md#deep-links).
+    fn add_deep_link_plugin(
+        &self,
+        builder: tauri::Builder<tauri::Wry>,
+    ) -> tauri::Builder<tauri::Wry>;
+    /// Passes each deep link that the framework receives, and the link that started the application, to the deep link queue of
+    /// host, in the order of arrival.
+    fn receive_deep_links(&self, app: &tauri::AppHandle, host: &port::AppHandle);
 }
 
 #[cfg(target_os = "macos")]
