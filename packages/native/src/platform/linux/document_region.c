@@ -623,6 +623,15 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
         ? g_object_new(WEBKIT_TYPE_WEB_VIEW, "related-view", related, "user-content-manager", manager, NULL)
         : g_object_new(WEBKIT_TYPE_WEB_VIEW, "web-context", web, "user-content-manager", manager, NULL);
     g_object_unref(manager);
+    // The page of a document does not give its web view the keyboard of the window, as on macOS: a press of a person and a move of
+    // the library do (docs/spec/native-surfaces.md#document-regions).
+    char *pageFocus = NULL;
+    if (!sp_webview_ignore_page_focus(view, &pageFocus)) {
+        char *cause = g_strdup_printf("the page focus of the document stays allowed: %s", pageFocus);
+        free(pageFocus);
+        g_object_unref(g_object_ref_sink(view));
+        return creationFails(cause);
+    }
     sp_document_region *region = g_new0(sp_document_region, 1);
     region->view = view;
     region->manager = manager;
