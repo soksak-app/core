@@ -32,6 +32,9 @@ mod process_footprint_test;
 #[cfg(target_os = "linux")]
 #[path = "webview_test.rs"]
 mod webview_test;
+#[cfg(all(target_os = "linux", feature = "diagnostics"))]
+#[path = "window_objects_test.rs"]
+mod window_objects_test;
 #[cfg(target_os = "linux")]
 #[path = "window_test.rs"]
 mod window_test;
@@ -132,6 +135,9 @@ fn diagnostic_tests() -> Vec<MainTest> {
             "the_objects_of_a_page_are_counted_through_the_library",
             || on_display(page_objects_test::the_objects_of_a_page_are_counted_through_the_library),
         ),
+        ("a_count_wait_answers_the_count_or_its_own_end", || {
+            on_display(window_objects_test::a_count_wait_answers_the_count_or_its_own_end)
+        }),
     ]
 }
 

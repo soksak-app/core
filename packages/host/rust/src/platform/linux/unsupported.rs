@@ -206,14 +206,6 @@ pub fn unregister_input(_view: &PlatformWebview) -> Result<(), String> {
 }
 
 #[cfg(feature = "diagnostics")]
-pub fn window_objects_when(
-    _expected: Option<super::super::WindowObjects>,
-    _done: Box<dyn FnOnce(super::super::WindowObjects, bool) + Send>,
-) -> Result<super::super::WaitEnd, String> {
-    missing("window object counts")
-}
-
-#[cfg(feature = "diagnostics")]
 pub fn layout_trace_start() -> Result<(), String> {
     missing("surface layout trace")
 }

@@ -32,7 +32,9 @@ typedef void (*sp_window_objects_done)(void *context, const sp_window_objects *c
 // the next iteration, and AppKit retains a window that was on screen until its close animation ends. So
 // while a request waits, each change of the count queues one event, and the count is compared after each
 // such event is handled: a release that releases more objects drains again, and a count that no longer
-// changes queues nothing. Call it on the main thread; done is called once on the main thread.
+// changes queues nothing. On Linux, the records of window_objects_linux.h end when GTK finalizes their widget or the web view
+// unregisters, and the count is compared in an idle source of the default main context after the registration and after each
+// change. Call it on the main thread; done is called once on the main thread.
 void sp_window_objects_when(const sp_window_objects *expected, sp_window_objects_done done, void *context);
 
 // Ends the wait that sp_window_objects_when registered with context and has not answered: done is called with the

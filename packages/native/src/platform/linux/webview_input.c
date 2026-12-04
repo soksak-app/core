@@ -3,6 +3,8 @@
 
 #include <string.h>
 
+#include "window_objects_linux.h"
+
 #define RECEIPT_HANDLER "soksakInputReceipt"
 #define STATE_KEY "sp-webview-input"
 #define MANAGER_KEY "sp-webview-input-view"
@@ -63,6 +65,7 @@ static void stopRegistration(viewInput *state) {
     state->script = NULL;
     state->manager = NULL;
     state->messageHandler = 0;
+    sp_window_object_change(SP_WINDOW_OBJECT_INPUT_REGISTRATION, -1);
 }
 
 static void freeState(gpointer data) {
@@ -171,6 +174,7 @@ char *webviewInputRegister(WebKitWebView *view) {
     // The user content manager gives a script to the documents that load after it was added; the document of now gets it here.
     // The web process runs the script before any later message of the view, so a press sent after this call finds it.
     webkit_web_view_evaluate_javascript(view, receiptScript, -1, SP_WEBVIEW_INPUT_WORLD, NULL, NULL, NULL, NULL);
+    sp_window_object_change(SP_WINDOW_OBJECT_INPUT_REGISTRATION, 1);
     return NULL;
 }
 

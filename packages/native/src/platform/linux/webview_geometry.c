@@ -8,6 +8,7 @@
 #include "event_ring.h"
 #include "window_facts.h"
 #include "window_keyboard.h"
+#include "window_objects_linux.h"
 
 // X11 gives a window a width and a height of 16 bits, so this rectangle holds every point of a window; a region that leaves
 // rectangles out of a window starts from it.
@@ -269,6 +270,7 @@ static void endComposition(gpointer data) {
     composition *record = data;
     g_array_unref(record->overlays);
     g_free(record);
+    sp_window_object_change(SP_WINDOW_OBJECT_COMPOSITION, -1);
 }
 
 // An overlay child that fills the composition and passes the pointer to the window below where no window of its descendants takes it.
@@ -285,6 +287,7 @@ static GtkWidget *makeComposition(void) {
     composition *record = g_new0(composition, 1);
     record->overlays = g_array_new(FALSE, FALSE, sizeof(windowOverlay));
     g_object_set_data_full(G_OBJECT(overlay), compositionKey, record, endComposition);
+    sp_window_object_change(SP_WINDOW_OBJECT_COMPOSITION, 1);
     record->container = addLayer(overlay);
     g_signal_connect_after(record->container, "realize", G_CALLBACK(containerRealized), record);
     g_signal_connect_after(record->container, "size-allocate", G_CALLBACK(layerAllocated), overlay);
@@ -425,6 +428,7 @@ static void endHost(gpointer data) {
     g_array_unref(host->overlays);
     g_queue_clear_full(&host->keptKeys, (GDestroyNotify)gdk_event_free);
     g_free(host);
+    sp_window_object_change(SP_WINDOW_OBJECT_SURFACE_HOST, -1);
 }
 
 // A key press that reaches the host, which holds the keyboard for its region: the host keeps it, or drops it over the limit.
@@ -469,6 +473,7 @@ GtkWidget *sp_surface_create(GtkWidget *view) {
     GtkWidget *widget = windowedFixed();
     host->plane = windowedFixed();
     g_object_set_data_full(G_OBJECT(widget), hostKey, host, endHost);
+    sp_window_object_change(SP_WINDOW_OBJECT_SURFACE_HOST, 1);
     g_signal_connect_after(widget, "realize", G_CALLBACK(hostRealized), host);
     g_signal_connect_after(widget, "map", G_CALLBACK(hostMapped), NULL);
     g_signal_connect_after(host->plane, "realize", G_CALLBACK(planeRealized), host);

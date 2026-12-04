@@ -110,6 +110,9 @@ mod unsupported;
 mod webview;
 #[path = "window.rs"]
 mod window;
+#[cfg(feature = "diagnostics")]
+#[path = "window_objects.rs"]
+mod window_objects;
 #[cfg(test)]
 #[path = "window_test.rs"]
 mod window_test;
@@ -802,7 +805,7 @@ impl Platform for Linux {
         expected: Option<super::WindowObjects>,
         done: Box<dyn FnOnce(super::WindowObjects, bool) + Send>,
     ) -> Result<super::WaitEnd, String> {
-        unsupported::window_objects_when(expected, done)
+        Ok(window_objects::when(expected, done))
     }
 
     #[cfg(feature = "diagnostics")]

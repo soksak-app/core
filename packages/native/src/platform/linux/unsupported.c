@@ -151,7 +151,3 @@ void nativeDialogAnswer(unsigned long long request, char **paths, size_t count, 
     unsupported("nativeDialogAnswer");
 }
 void *nativeWindowHoldDialogs(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowHoldDialogs"); }
-
-// host_api_window_objects.h
-void countWhen(const sp_window_objects *expected, uintptr_t handle) { unsupported("countWhen"); }
-void endCountWait(uintptr_t handle) { unsupported("endCountWait"); }
