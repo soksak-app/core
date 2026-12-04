@@ -428,14 +428,7 @@ impl Platform for Linux {
     }
 
     fn set_menu(&self, app: &AppHandle, menus: Vec<Menu>) -> Result<(), String> {
-        let app = app.clone();
-        menu::set_menu(menus, move |id| {
-            if id == "quit" {
-                app.quit();
-            } else {
-                soksak_host::menu_event(&app, id);
-            }
-        })
+        menu::set_menu(menus, crate::platform::menu_bar::host_items(app))
     }
 
     /// Registers the application identifier of the build on the session bus, whose `Open` calls carry the deep links. When

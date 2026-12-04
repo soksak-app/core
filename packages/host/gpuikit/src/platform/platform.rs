@@ -98,6 +98,11 @@ pub mod darwin;
 #[cfg(not(feature = "test-seam"))]
 mod darwin;
 
+// The muda menu that the Linux and the Windows implementations show as the menu bar of their windows.
+#[cfg(any(target_os = "linux", windows))]
+#[path = "menu_bar.rs"]
+mod menu_bar;
+
 #[cfg(target_os = "linux")]
 #[path = "linux/linux.rs"]
 #[cfg(feature = "test-seam")]

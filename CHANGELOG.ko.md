@@ -9,6 +9,7 @@
 - F1798-90-2-48: Go와 Rust host의 Windows UI queue에서 어떤 Windows 기다림도 쓰지 않던 지연 추가를 지웠으므로, Rust host가 Windows에서 경고를 오류로 하는 clippy를 통과한다.
 - F1798-90-2-47: Windows에서 Go와 Rust sok이 PATH의 각 폴더에서 PATHEXT의 각 확장자로 command를 찾으므로 `sok.exe`, `claude.cmd`, `codex.exe`를 찾는다.
 - F1798-90-2-46: Windows에서 Go와 Rust sok이 program 파일을 program 확장자 없이 부르므로, user PATH 등록이 `sok.exe`를 sok으로 알아본다.
+- F1798-90-1-5: Windows에서 GPUI adapter는 Tauri adapter처럼 muda로 각 창의 menu bar에 application menu를 설치하고, host의 item을 선택될 때와 창이 그 key를 받을 때 실행한다. Linux와 Windows 구현은 menu를 함께 쓰는 한 module에서 만든다.
 - F1798-90-2-45: Windows에서 Rust host가 선언된 program을 `CreateProcessW`로 시작하므로 Go host처럼 command line이 선언된 이름으로 시작하며, job 안에서 standard handle만 가진다.
 - F1798-90-2-39: Windows에서 Rust host가 GPUI adapter에 있던 장치로 나중 시작의 deep link를 받고, Tauri와 GPUI adapter는 구성 디렉터리를 열기 전에 그것을 부른다.
 - F1798-90-2-21-2: Go host와 Go sok의 `ExecutableFile`은 호출자가 돌려주는 오류를 답한다. Windows에서는 Rust host처럼 PATHEXT를 손실 없이 읽고 Unicode text가 아닌 값을 거부한다.

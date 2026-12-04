@@ -4,16 +4,9 @@
 use std::ffi::c_void;
 use std::path::PathBuf;
 
-use soksak_host::framework::AppHandle;
-use soksak_host::menu::Menu;
-
 /// Returns an error that names operation.
 fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on windows"))
-}
-
-pub fn set_menu(_app: &AppHandle, _menus: Vec<Menu>) -> Result<(), String> {
-    missing("application menu")
 }
 
 pub fn choose_folder(_window: *mut c_void, _title: &str) -> Result<Option<PathBuf>, String> {

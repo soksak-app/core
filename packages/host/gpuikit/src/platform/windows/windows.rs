@@ -25,6 +25,8 @@ use wry::{Rect, WebView, WebViewBuilderExtWindows as _, WebViewExtWindows as _};
 
 use super::{Platform, WindowListener};
 
+#[path = "menu.rs"]
+pub mod menu;
 #[path = "unsupported.rs"]
 mod unsupported;
 #[path = "window.rs"]
@@ -265,11 +267,14 @@ pub fn main_registration(view: &WebView) -> Result<(usize, usize), String> {
     Ok((window.0 as usize, main))
 }
 
-/// Registers view as the main web view of its window in the host library.
+/// Registers view as the main web view of its window in the host library, and shows the application menu in that window.
 fn register_main(view: &WebView) -> Result<(), String> {
-    main_registration(view)
-        .and_then(|(window, main)| soksak_host::platform::current()?.set_main_webview(window, main))
-        .map_err(|error| format!("main webview: {error}"))
+    let (window, main) =
+        main_registration(view).map_err(|error| format!("main webview: {error}"))?;
+    soksak_host::platform::current()
+        .and_then(|platform| platform.set_main_webview(window, main))
+        .map_err(|error| format!("main webview: {error}"))?;
+    menu::add_window(window as *mut c_void)
 }
 
 impl Platform for Windows {
@@ -421,7 +426,7 @@ impl Platform for Windows {
     }
 
     fn set_menu(&self, app: &AppHandle, menus: Vec<Menu>) -> Result<(), String> {
-        unsupported::set_menu(app, menus)
+        menu::set_menu(menus, super::menu_bar::host_items(app))
     }
 
     /// Receives the deep links of later starts through the host library, which registers the scheme of the current user and

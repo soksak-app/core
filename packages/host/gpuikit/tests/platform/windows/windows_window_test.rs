@@ -402,9 +402,139 @@ fn the_main_web_view_registers_with_the_gpui_window() -> Result<(), String> {
     })
 }
 
+// The application menu of the adapter is the menu bar of the GPUI window; an item of the host runs its call when it is chosen,
+// which sends the WM_COMMAND of the item to the window, and when the loop takes the key message of the item from the queue of
+// the window.
+// contract: gpuikit.platform.windows-menu-bar-runs-the-host-items
+#[cfg(windows)]
+fn the_menu_bar_of_the_window_runs_the_items_of_the_host() -> Result<(), String> {
+    use ::windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use ::windows::Win32::UI::Input::KeyboardAndMouse::{
+        GetKeyboardState, SetKeyboardState, VK_CONTROL, VK_OEM_COMMA,
+    };
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GetMenu, GetMenuItemCount, GetMenuItemID, GetSubMenu, MSG, PM_REMOVE, PeekMessageW,
+        PostMessageW, SendMessageW, WM_COMMAND, WM_KEYDOWN, WM_NULL,
+    };
+    use soksak_host::menu::{Menu, MenuItem};
+    use soksak_host_gpuikit::platform::windows::{self, menu};
+    use std::sync::{Arc, Mutex, PoisonError};
+
+    with_window(|gpui_window, _| {
+        let handle = windows::parent_window(gpui_window)?.window();
+        let window = HWND(handle);
+        menu::add_window(handle)?;
+        let chosen = Arc::new(Mutex::new(Vec::<String>::new()));
+        let sink = Arc::clone(&chosen);
+        menu::set_menu(
+            vec![Menu {
+                id: "file",
+                title: Some("File".to_string()),
+                items: vec![MenuItem::Command {
+                    id: "core.settings.open",
+                    title: "Settings".to_string(),
+                    key: Some("cmd+,"),
+                }],
+            }],
+            // default: a poisoned lock still holds the list, which the test reads after the calls.
+            move |id| {
+                sink.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(id.to_string())
+            },
+        )?;
+        // SAFETY: the handle names the window of the test, a window of this thread, and the menus belong to it.
+        let item = unsafe {
+            let bar = GetMenu(window);
+            if bar.is_invalid() {
+                return Err("the window has no menu bar after set_menu".to_string());
+            }
+            let menus = GetMenuItemCount(Some(bar));
+            if menus != 1 {
+                return Err(format!(
+                    "the menu bar holds {menus} menus, not the File menu"
+                ));
+            }
+            let file = GetSubMenu(bar, 0);
+            if file.is_invalid() {
+                return Err("the first menu of the bar opens no submenu".to_string());
+            }
+            GetMenuItemID(file, 0)
+        };
+        if item == u32::MAX {
+            return Err("the File menu holds no command item".to_string());
+        }
+        // SAFETY: the window is a window of this thread, which handles the message before SendMessageW returns.
+        unsafe {
+            SendMessageW(
+                window,
+                WM_COMMAND,
+                Some(WPARAM(item as usize)),
+                Some(LPARAM(0)),
+            )
+        };
+        let mut keys = [0u8; 256];
+        // SAFETY: the arrays hold the 256 key states of the thread.
+        unsafe { GetKeyboardState(&mut keys) }.map_err(|error| format!("key state: {error}"))?;
+        let previous = keys;
+        keys[usize::from(VK_CONTROL.0)] = 0x80;
+        // SAFETY: as above; the previous state is set again after the key message.
+        unsafe { SetKeyboardState(&keys) }.map_err(|error| format!("key state: {error}"))?;
+        let mut message = MSG::default();
+        // SAFETY: the window is a window of this thread, and message is valid for one write. The hook of the menu runs when
+        // PeekMessageW takes the message from the queue, as when the loop of GPUI takes it.
+        let taken = unsafe {
+            PostMessageW(
+                Some(window),
+                WM_KEYDOWN,
+                WPARAM(usize::from(VK_OEM_COMMA.0)),
+                LPARAM(1),
+            )
+        }
+        .map(|()| {
+            // SAFETY: as above.
+            unsafe {
+                PeekMessageW(
+                    &mut message,
+                    Some(window),
+                    WM_KEYDOWN,
+                    WM_KEYDOWN,
+                    PM_REMOVE,
+                )
+            }
+            .as_bool()
+        });
+        // SAFETY: the array holds the 256 key states of the thread.
+        unsafe { SetKeyboardState(&previous) }.map_err(|error| format!("key state: {error}"))?;
+        if !taken.map_err(|error| format!("post the key message: {error}"))? {
+            return Err("the key message is not in the queue of the window".to_string());
+        }
+        if message.message != WM_NULL {
+            return Err(format!(
+                "the loop took the key message {:#x}, not the WM_NULL of a translated key",
+                message.message
+            ));
+        }
+        let chosen = chosen
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if chosen != ["core.settings.open", "core.settings.open"] {
+            return Err(format!(
+                "the menu ran {chosen:?}, expected the settings item twice"
+            ));
+        }
+        Ok(())
+    })
+}
+
 fn main() {
     #[cfg(windows)]
     main_thread::run(&[
+        (
+            "the_menu_bar_of_the_window_runs_the_items_of_the_host",
+            the_menu_bar_of_the_window_runs_the_items_of_the_host,
+        ),
         (
             "the_main_web_view_registers_with_the_gpui_window",
             the_main_web_view_registers_with_the_gpui_window,
