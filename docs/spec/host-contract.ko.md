@@ -1437,6 +1437,7 @@ fn invalid_json_closes_connection() {
 | `debug.record.names-the-versions` | 상태 파일의 member `versions`는 member `core`, `os`, `installed`만 가지고, `os`는 operating system version이나 오류 글을 담은 `{error}`를 담는다. | all |
 | `debug.record.keeps-the-newest-20-state-files` | 상태 파일을 쓴 뒤 host는 시각으로 가장 새 20개를 넘는 `logs/state-<time>.json` 파일을 지우고 `logs/`의 다른 파일은 둔다. | all |
 | `cli.identity.build-identifier` | `dev` 플래그 build는 `app.soksak.<wails, mygo 또는 tauri>.dev`를 쓰고, 진단 build를 포함한 다른 build는 `app.soksak.<wails, mygo 또는 tauri>`를 쓴다. | all |
+| `cli.path-search.program-file-names` | setup 환경의 PATH에서 command를 찾으면, 파일 이름의 순서대로 그 command의 실행 파일을 가진 첫 폴더를 찾는다. Unix에서는 이름이고, Windows에서는 PATHEXT의 각 확장자를 붙인 이름, 또는 이름이 program 확장자를 가지면 그 이름이다. 그런 파일이 없는 PATH에서는 아무것도 찾지 않는다. | all |
 | `cli.command.host-command-without-page` | `host.` command는 `owner`가 `host`인 `exposure.list`로 검사되므로, workbench가 노출 목록에 답하지 않는 동안에도 `command.run`으로 실행된다. | all |
 | `cli.command.flags-from-schema` | 선언된 command는 창, surface, 그리고 선언된 schema로 flag에서 바꾼 매개변수와 함께 `command.run`으로 실행된다. 텍스트, 숫자, 정수, boolean, enum 값, nullable type의 `null`, JSON 객체와 배열, `--`로 시작하며 `=` 뒤에 준 값이며, `--params`는 객체 전체를 준다. | all |
 | `cli.command.schema-subset-matcher` | CLI schema matcher가 공유 schema subset case와 같은 값을 수락하거나 거절한다. | all |

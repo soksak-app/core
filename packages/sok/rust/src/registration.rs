@@ -27,16 +27,18 @@ pub(crate) fn find_on_path(
         if folder.as_os_str().is_empty() {
             continue;
         }
-        let candidate = folder.join(name);
-        let Ok(metadata) = std::fs::metadata(&candidate) else {
-            continue;
-        };
-        if !platform.executable(&candidate, &metadata) {
-            continue;
+        for file in platform.program_file_names(name) {
+            let candidate = folder.join(file);
+            let Ok(metadata) = std::fs::metadata(&candidate) else {
+                continue;
+            };
+            if !platform.executable(&candidate, &metadata) {
+                continue;
+            }
+            let resolved = std::fs::canonicalize(&candidate)
+                .map_err(|error| file_error(candidate.display(), &error))?;
+            return Ok(Some(resolved));
         }
-        let resolved = std::fs::canonicalize(&candidate)
-            .map_err(|error| file_error(candidate.display(), &error))?;
-        return Ok(Some(resolved));
     }
     Ok(None)
 }

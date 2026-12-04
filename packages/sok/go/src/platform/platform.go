@@ -35,6 +35,10 @@ type Platform interface {
 	// IsBundle reports whether the folder at the path is an application of this platform: a bundle on macOS, an application
 	// folder on Linux. A path that does not exist is no application; another error of reading the path is an error.
 	IsBundle(path string) (bool, error)
+	// ProgramFileNames are the file names under which a folder of PATH holds the program name, in the order of the search: the
+	// name on Unix; on Windows the name itself when it has a program extension of PATHEXT, and otherwise the name with each
+	// extension of PATHEXT in order, as the command processor searches.
+	ProgramFileNames(name string) []string
 	// ProgramName is the name of the program file at path: its base name, on Windows without a program extension of PATHEXT, so
 	// sok.exe is named sok there.
 	ProgramName(path string) string

@@ -236,3 +236,17 @@ fn the_program_name_drops_a_program_extension() {
         );
     }
 }
+
+// contract: platform.windows.file-mode.program-extensions
+#[test]
+fn the_program_file_names_follow_pathext() {
+    let platform = platform::current().expect("select platform");
+    // The program extensions of every Windows system begin with .COM and .EXE, also when PATHEXT is not set.
+    let names = platform.program_file_names("sok");
+    assert_eq!(
+        names.get(..2),
+        Some(&["sok.com".to_string(), "sok.exe".to_string()][..]),
+        "{names:?}"
+    );
+    assert_eq!(platform.program_file_names("sok.exe"), ["sok.exe"]);
+}

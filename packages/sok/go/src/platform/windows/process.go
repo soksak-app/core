@@ -410,3 +410,22 @@ func (windows) ProgramName(path string) string {
 	}
 	return base
 }
+
+// ProgramFileNames is the name itself when it has a program extension of PATHEXT, and otherwise the name with each extension of
+// PATHEXT in its order, which the command processor tries in each folder of PATH.
+func (windows) ProgramFileNames(name string) []string {
+	extensions := os.Getenv("PATHEXT")
+	if programExtension(name, extensions) {
+		return []string{name}
+	}
+	if extensions == "" {
+		extensions = defaultProgramExtensions
+	}
+	var names []string
+	for _, extension := range strings.Split(extensions, ";") {
+		if extension != "" {
+			names = append(names, name+strings.ToLower(extension))
+		}
+	}
+	return names
+}

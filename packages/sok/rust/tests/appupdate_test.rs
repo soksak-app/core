@@ -555,6 +555,9 @@ impl Platform for WaitedPlatform {
     fn config_dir(&self) -> Result<PathBuf, String> {
         self.system.config_dir()
     }
+    fn program_file_names(&self, name: &str) -> Vec<String> {
+        self.system.program_file_names(name)
+    }
     fn program_name(&self, path: &std::path::Path) -> Option<String> {
         self.system.program_name(path)
     }

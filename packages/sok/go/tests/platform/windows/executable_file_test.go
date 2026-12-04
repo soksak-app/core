@@ -5,6 +5,7 @@ package windows
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -54,6 +55,21 @@ func TestTheProgramNameDropsAProgramExtension(t *testing.T) {
 	for path, want := range map[string]string{`C:\bin\sok.exe`: "sok", `C:\bin\sok.EXE`: "sok", `C:\bin\sok`: "sok", `C:\bin\sok.txt`: "sok.txt"} {
 		if got := system.ProgramName(path); got != want {
 			t.Fatalf("%s: %q, want %q", path, got, want)
+		}
+	}
+}
+
+// contract: platform.windows.file-mode.program-extensions
+func TestTheProgramFileNamesFollowPathext(t *testing.T) {
+	system := selectedPlatform(t)
+	t.Setenv("PATHEXT", ".COM;.EXE;.CMD")
+	for name, want := range map[string][]string{
+		"sok":     {"sok.com", "sok.exe", "sok.cmd"},
+		"sok.exe": {"sok.exe"},
+		"sok.txt": {"sok.txt.com", "sok.txt.exe", "sok.txt.cmd"},
+	} {
+		if got := system.ProgramFileNames(name); !slices.Equal(got, want) {
+			t.Fatalf("%s: %q, want %q", name, got, want)
 		}
 	}
 }

@@ -276,3 +276,8 @@ func (darwin) ExecutableFile(_ string, info os.FileInfo) bool {
 func (darwin) ProgramName(path string) string {
 	return filepath.Base(path)
 }
+
+// ProgramFileNames is the name alone: a program file of Unix has no extension of its kind.
+func (darwin) ProgramFileNames(name string) []string {
+	return []string{name}
+}

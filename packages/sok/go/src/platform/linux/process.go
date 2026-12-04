@@ -145,3 +145,8 @@ func (linux) ExecutableFile(_ string, info os.FileInfo) bool {
 func (linux) ProgramName(path string) string {
 	return filepath.Base(path)
 }
+
+// ProgramFileNames is the name alone: a program file of Unix has no extension of its kind.
+func (linux) ProgramFileNames(name string) []string {
+	return []string{name}
+}

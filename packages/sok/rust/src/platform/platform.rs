@@ -35,6 +35,10 @@ pub trait Platform {
     -> Result<(), String>;
     /// The user configuration folder, at the same location as os.UserConfigDir of Go.
     fn config_dir(&self) -> Result<PathBuf, String>;
+    /// The file names under which a folder of PATH holds the program name, in the order of the search: the name on Unix; on
+    /// Windows the name itself when it has a program extension of PATHEXT, and otherwise the name with each extension of
+    /// PATHEXT in order, as the command processor searches.
+    fn program_file_names(&self, name: &str) -> Vec<String>;
     /// The name of the program file at path: its file name, on Windows without a program extension of PATHEXT, so sok.exe is
     /// named sok there; None for a path without a file name of UTF-8.
     fn program_name(&self, path: &std::path::Path) -> Option<String>;

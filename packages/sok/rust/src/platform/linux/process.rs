@@ -33,6 +33,11 @@ impl Platform for Linux {
         Linux::config_dir()
     }
 
+    /// The name alone: a program file of Unix has no extension of its kind.
+    fn program_file_names(&self, name: &str) -> Vec<String> {
+        vec![name.to_string()]
+    }
+
     /// The file name of the path: a program file of Unix has no extension of its kind.
     fn program_name(&self, path: &std::path::Path) -> Option<String> {
         path.file_name()?.to_str().map(str::to_string)
