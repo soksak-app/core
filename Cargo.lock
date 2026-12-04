@@ -8132,6 +8132,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "soksak-rust-syntax"
+version = "0.0.67"
+dependencies = [
+ "proc-macro2",
+ "serde_json",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "soksak-sok"
 version = "0.0.67"
 dependencies = [
