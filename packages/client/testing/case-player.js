@@ -5,7 +5,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { encodeFrame, FrameReader } from "../frame.js";
@@ -42,7 +42,7 @@ function checkCase(kase, file) {
     throw new Error(`${file}: ${reason}`);
   };
   if (!kase || typeof kase !== "object" || Array.isArray(kase)) fail("the case is not an object");
-  if (kase.name !== file.slice(file.lastIndexOf("/") + 1, -".json".length)) fail("name does not match the file name");
+  if (kase.name !== basename(file, ".json")) fail("name does not match the file name");
   if (typeof kase.description !== "string" || kase.description === "") fail("description must be a non-empty string");
   if (typeof kase.replay !== "boolean") fail("replay must be true or false");
   if (kase.replay === false && (typeof kase.reason !== "string" || kase.reason === "")) fail("a case with replay false must give its reason");
