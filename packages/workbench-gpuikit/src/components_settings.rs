@@ -977,6 +977,7 @@ pub fn key_line(pane: &SettingsPane, keys: Vec<KeyPair>) -> impl IntoElement {
                         .rounded(pane.kbd_r)
                         .border(pane.border)
                         .border_color(pane.edge)
+                        .stack_font(&mono_font())
                         .text_size(pane.text_kbd)
                         .text_color(pane.fg2)
                         .child(pair.key.clone())
@@ -1178,7 +1179,7 @@ pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoEle
 // `workbench.json` and its colors from the look, and records each named element through the binder element Bound.
 
 use crate::{
-    components::{FontStack, Icon, Look, StackFont, mix, transparent},
+    components::{Icon, Look, StackFont, mix, mono_font, transparent},
     components_controls as controls,
     declarations::declarations as chrome,
 };
@@ -1189,12 +1190,6 @@ use gpui_kit::{
 
 /// Change is the handler of a part that changes a value: it runs with the new value.
 type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
-
-/// mono_font returns the UI mono font of the declaration (ui-mono-font), in which the settings draw the values of code: a path, a
-/// number of a row, the meta line of a plugin and the identifier and the kind of an account, as the web tab does.
-fn mono_font() -> FontStack {
-    FontStack::declared(chrome().token("ui-mono-font"))
-}
 
 /// special_text draws in base one line of text at the size size in the color color that ends with an ellipsis when its box is too
 /// narrow.
@@ -2925,6 +2920,7 @@ fn browse_category(
         .child(div().child(category.text.clone()).test_text(category.text))
         .child(
             div()
+                .stack_font(&mono_font())
                 .text_size(d.length("set-cat-count-size"))
                 .text_color(if on { p.fg2 } else { p.fg3 })
                 .child(category.count.to_string()),

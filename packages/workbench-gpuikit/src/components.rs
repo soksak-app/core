@@ -276,6 +276,12 @@ impl FontStack {
     }
 }
 
+/// mono_font returns the UI mono font of the declaration (`ui-mono-font`), in which the controls and the settings draw the values of
+/// code, as the settings of the page workbench draw them in `--ui-mono-font`.
+pub fn mono_font() -> FontStack {
+    FontStack::declared(declarations().token("ui-mono-font"))
+}
+
 /// unresolved returns the error of the stack stack that names the generic family generic, which GPUI does not resolve.
 fn unresolved(stack: &str, generic: &str) -> String {
     format!(

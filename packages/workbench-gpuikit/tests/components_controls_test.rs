@@ -2,6 +2,9 @@
 //! role, the bounds of the measures of the design sheet and the handler that its press runs ([controls](../../../docs/spec/settings.md#controls),
 //! `docs/spec/cases/form-components-sheet.json`).
 
+#[path = "support/fonts.rs"]
+mod fonts;
+
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
@@ -13,7 +16,7 @@ use gpui_kit::{
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
-    components::{Look, Palette},
+    components::{Look, Palette, mono_font, read_font_families},
     components_binder::Root,
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, Number, Search, Segmented,
@@ -82,7 +85,10 @@ fn draw(
     app: &mut TestAppContext,
     draw: impl Fn(&Rc<Binder>) -> Vec<AnyElement> + 'static,
 ) -> (Rc<Binder>, &mut VisualTestContext) {
-    app.update(gpui_kit::init);
+    app.update(|cx| {
+        gpui_kit::init(cx);
+        read_font_families(cx);
+    });
     let binder = Rc::new(Binder::default());
     let (_, cx) = app.add_window_view({
         let binder = binder.clone();
@@ -477,7 +483,10 @@ fn draw_fields(
     count: usize,
     draw: impl Fn(&Rc<Binder>, &[Entity<InputState>]) -> Vec<AnyElement> + 'static,
 ) -> (Rc<Binder>, Vec<Entity<InputState>>, &mut VisualTestContext) {
-    app.update(gpui_kit::init);
+    app.update(|cx| {
+        gpui_kit::init(cx);
+        read_font_families(cx);
+    });
     let binder = Rc::new(Binder::default());
     let (page, cx) = app.add_window_view({
         let binder = binder.clone();
@@ -842,4 +851,81 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     assert_eq!(d.number("set-input-pad"), sheet("Select", "padding-left"));
     assert_eq!(d.number("space-2"), sheet("Select", "padding-right"));
     assert_eq!(d.number("space-2"), sheet("Select", "gap"));
+}
+
+/// The controls draw the values of code in the UI mono font of the declaration (ui-mono-font), where the settings of the page
+/// workbench set it: the text of a mono Text field (`.set-input--mono`), the value of a Number (`.set-num`) and the value box of a
+/// Slider (`.set-num-box`), the key hint of a Search (`.set-kbd`) and the hint of a Select option (`.set-opt__hint`), each in the
+/// family and the fallbacks that the stack takes over the families of the text system. The text of a plain field and of an option
+/// stays in the font of the window.
+#[test]
+fn the_values_of_code_take_the_ui_mono_font() {
+    let (mut app, fonts) = fonts::app(&["D2Coding", "JetBrains Mono", "Menlo"]);
+    let (binder, _, cx) = draw_fields(&mut app, 5, |binder, inputs| {
+        let option = |value: &str, hint: Option<&str>| SelectOption {
+            value: value.to_string().into(),
+            text: value.to_uppercase().into(),
+            hint: hint.map(|hint| hint.to_string().into()),
+        };
+        vec![
+            Text::new(binder, "core.settings-tab.text", &inputs[0], look())
+                .key("path")
+                .mono()
+                .into_any_element(),
+            Text::new(binder, "core.settings-tab.text", &inputs[1], look())
+                .key("name")
+                .into_any_element(),
+            Search::new(binder, "core.settings-tab.find", &inputs[2], look())
+                .hint("F3")
+                .into_any_element(),
+            Number::new(
+                binder,
+                "core.settings-tab.stepper",
+                "core.settings-tab.step",
+                &inputs[3],
+                (5, 0, 6),
+                look(),
+            )
+            .key("gap")
+            .into_any_element(),
+            Slider::new(
+                binder,
+                "core.settings-tab.set",
+                "core.settings-tab.number-value",
+                &inputs[4],
+                (120, 80, 400, 1),
+                "pt",
+                look(),
+            )
+            .key("width")
+            .into_any_element(),
+            Select::new(
+                binder,
+                "core.settings-tab.choice",
+                vec![option("auto", Some("default")), option("never", None)],
+                "never",
+                look(),
+            )
+            .key("update")
+            .into_any_element(),
+        ]
+    });
+    let fields = named(&binder, "core.settings-tab.text");
+    enter(cx, &fields[0], "~/code");
+    enter(cx, &fields[1], "plain");
+    press(cx, &named(&binder, "core.settings-tab.choice")[0]);
+    redraw(cx);
+    let mono = fonts.chosen(&mono_font());
+    let mut findings = Vec::new();
+    for text in ["~/code", "F3", "5", "120", "default"] {
+        if fonts.line(text) != mono {
+            findings.push(format!("{text:?}: {:?}", fonts.line(text)));
+        }
+    }
+    for text in ["plain", "AUTO"] {
+        if fonts.line(text) == mono {
+            findings.push(format!("{text:?}: the mono font"));
+        }
+    }
+    assert!(findings.is_empty(), "{}", findings.join("\n"));
 }

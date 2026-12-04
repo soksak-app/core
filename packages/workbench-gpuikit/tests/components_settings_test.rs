@@ -2181,7 +2181,10 @@ fn every_measure_of_the_design_sheet_is_read_from_the_gpuikit_sheet_or_named_wit
 #[path = "support/fonts.rs"]
 mod fonts;
 
-use soksak_workbench_gpuikit::{components::FontStack, components_settings::plugin_row};
+use soksak_workbench_gpuikit::{
+    components::{FontStack, mono_font},
+    components_settings::plugin_row,
+};
 
 /// The settings draw the values of code in the UI mono font of the declaration (ui-mono-font), as the web tab does: the meta line
 /// of a plugin, the number of a row of an Order and of a side list, the path of the folder caption and of a Status row, and the
@@ -2250,6 +2253,77 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
     }
     for text in ["Left", "Right", "Skill", "Git"] {
         if family(text) == mono {
+            findings.push(format!("{text:?}: the mono font"));
+        }
+    }
+    assert!(findings.is_empty(), "{}", findings.join("\n"));
+}
+
+/// The count of a category chip (`.set-cat__n`) and the key of a key line (`.set-keys kbd`) take the UI mono font of the declaration,
+/// in the family and the fallbacks that the stack takes over the families of the text system; the text of a chip and the label of a
+/// key stay in the font of the tab.
+#[test]
+fn the_category_counts_and_the_line_keys_take_the_ui_mono_font() {
+    let (mut app, fonts) = fonts::app(&["D2Coding", "JetBrains Mono", "Menlo"]);
+    let binder = Rc::new(Binder::default());
+    let look = look();
+    let pane = pane();
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(move |binder| {
+            let none = || Rc::new(|_: SharedString, _: &mut Window, _: &mut App| {});
+            let category = |value: &str, text: &str, count: usize| BrowseCategory {
+                value: value.to_string().into(),
+                text: text.to_string().into(),
+                count,
+            };
+            let head = BrowseHead {
+                sort: "installs".into(),
+                on_sort: none(),
+                categories: vec![category("all", "All", 7), category("tool", "Tools", 4)],
+                category: "all".into(),
+                on_category: none(),
+                maker: "all".into(),
+                on_maker: none(),
+                hide: false,
+                on_hide: Rc::new(|_: bool, _: &mut Window, _: &mut App| {}),
+                total: 7,
+                matched: None,
+            };
+            let keys = vec![KeyPair {
+                key: "Ctrl+1".into(),
+                label: "left".into(),
+            }];
+            div()
+                .flex()
+                .flex_col()
+                .w(px(800.))
+                .child(browse_head(
+                    binder,
+                    &look,
+                    Control {
+                        binder: binder.clone(),
+                        name: "search".into(),
+                        width: 10.,
+                        height: 28.,
+                    },
+                    head,
+                ))
+                .child(key_line(&pane, keys))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let mono = fonts.chosen(&mono_font());
+    let mut findings = Vec::new();
+    for text in ["7", "4", "Ctrl+1"] {
+        if fonts.line(text) != mono {
+            findings.push(format!("{text:?}: {:?}", fonts.line(text)));
+        }
+    }
+    for text in ["All", "Tools", " left"] {
+        if fonts.line(text) == mono {
             findings.push(format!("{text:?}: the mono font"));
         }
     }

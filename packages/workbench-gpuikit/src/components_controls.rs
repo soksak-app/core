@@ -31,7 +31,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Value},
-    components::{Icon, Look, mix, transparent},
+    components::{Icon, Look, StackFont, mix, mono_font, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -1035,7 +1035,11 @@ impl RenderOnce for Text {
         let focused = self.state.focus_handle(cx).is_focused(window);
         let frame = field_frame(&self.look, focused, self.invalid, disabled)
             .px(d.length("set-input-pad"))
-            .when(self.mono, |frame| frame.text_size(d.length("set-text-sm")))
+            .when(self.mono, |frame| {
+                frame
+                    .text_size(d.length("set-text-sm"))
+                    .stack_font(&mono_font())
+            })
             .child(Input::new(&self.state));
         let bound = Bound::new(self.binder, self.name, frame).role("textbox");
         if disabled {
@@ -1148,6 +1152,7 @@ impl RenderOnce for Search {
                         .border_color(p.edge)
                         .rounded(d.length("set-r-in"))
                         .text_color(p.muted)
+                        .stack_font(&mono_font())
                         .text_size(d.length("set-text-kbd"))
                         .line_height(d.length("set-kbd-line"))
                         .child(hint),
@@ -1346,6 +1351,7 @@ impl RenderOnce for Number {
                             .px(d.length("set-num-pad"))
                             .border_l(p.bw)
                             .border_color(p.rule)
+                            .stack_font(&mono_font())
                             .text_size(d.length("set-text-sm"))
                             .child(Input::new(&self.state)),
                     )
@@ -1634,6 +1640,7 @@ impl RenderOnce for Slider {
                 field_frame(&self.look, focused, false, disabled)
                     .pl(d.length("set-num-box-pad-start"))
                     .pr(d.length("set-num-box-pad-end"))
+                    .stack_font(&mono_font())
                     .text_size(d.length("set-text-sm"))
                     .child(Input::new(&self.input)),
             )
@@ -1976,6 +1983,7 @@ impl RenderOnce for Select {
                                     .ml_auto()
                                     .pl(d.length("set-opt-hint-gap"))
                                     .text_color(p.muted)
+                                    .stack_font(&mono_font())
                                     .text_size(d.length("set-text-xs"))
                                     .child(hint),
                             )
