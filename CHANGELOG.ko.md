@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-168: Go process lock 실패는 모든 system에서 path와 reason을 밝힌다.
+- F1798-196: Linux sok start는 이름으로 activation variable을 찾는다.
 - F1798-165: Linux host는 web view의 JavaScript garbage를 수집한다.
 - F1798-166: Linux document region은 viewport marker와 covered drawing을 그린다.
 - F1798-192: Linux library는 주입된 key의 key record를 쓴다.
