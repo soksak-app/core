@@ -16,9 +16,9 @@ func (implementation) WindowNumbers(window platform.Window) ([]int, error) {
 }
 
 // CaptureStill writes the still of the window with the handle windowNumber and of the windows that it owns to path as a PNG
-// (capture.go). Its wait for the frames ends by the frames or by the close of a window.
-func (implementation) CaptureStill(windowNumber int, path string) error {
-	return captureStill(uintptr(windowNumber), path)
+// (capture.go). Its wait for the frames ends by the frames, by the close of a window or by the end of token.
+func (implementation) CaptureStill(windowNumber int, path string, token uint64) error {
+	return captureStill(uintptr(windowNumber), path, token)
 }
 
 // CaptureOpen prepares the window with the handle windowNumber as the recording target; with display, it records the windows of this

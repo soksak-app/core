@@ -91,10 +91,12 @@ var recorder struct {
 	display  bool
 	sessions uint64
 	// errors is the error of the recordings since the start of the last one.
-	errors             []string
-	missed, late       int
-	longest            float64
-	ends               map[uint64]string
+	errors       []string
+	missed, late int
+	longest      float64
+	ends         map[uint64]string
+	// stills holds the tokens of the stills that wait for their frames, whose ends the return of a later call keeps (capture.go).
+	stills             map[uint64]bool
 	pending            int
 	holdSet, heldShown bool
 	held               uintptr
@@ -103,6 +105,7 @@ var recorder struct {
 func init() {
 	recorder.changed = sync.NewCond(&recorder.mu)
 	recorder.ends = map[uint64]string{}
+	recorder.stills = map[uint64]bool{}
 }
 
 // captureNow is the time of the capture clock in nanoseconds, the clock of MonotonicNanos.
@@ -130,13 +133,36 @@ func setCaptureError(message string) {
 func recordingError() string { return strings.Join(recorder.errors, "; ") }
 
 // forgetEnds forgets the ends of token and of every earlier token when the call of token returns: the host gives every call a new,
-// larger token, so an end that comes after its call returned changes no later call. Call it with recorder.mu held.
+// larger token, so an end that comes after its call returned changes no later call. A still that waits keeps its end, because a still
+// runs beside a recording and forgets its own end when it returns (forgetStillEnd). Call it with recorder.mu held.
 func forgetEnds(token uint64) {
 	for each := range recorder.ends {
-		if each <= token {
+		if each <= token && !recorder.stills[each] {
 			delete(recorder.ends, each)
 		}
 	}
+}
+
+// keepStillEnd keeps the end of the still of token until the still returns (forgetStillEnd).
+func keepStillEnd(token uint64) {
+	recorder.mu.Lock()
+	recorder.stills[token] = true
+	recorder.mu.Unlock()
+}
+
+// forgetStillEnd forgets the end of the still of token when the still returns.
+func forgetStillEnd(token uint64) {
+	recorder.mu.Lock()
+	delete(recorder.stills, token)
+	delete(recorder.ends, token)
+	recorder.mu.Unlock()
+}
+
+// endOf is the end of the wait of token, empty while none came.
+func endOf(token uint64) string {
+	recorder.mu.Lock()
+	defer recorder.mu.Unlock()
+	return recorder.ends[token]
 }
 
 // endedWait is the error of a wait that the end of its token ended, `<missing> before <end>`, which it records.
@@ -725,6 +751,7 @@ func captureEndWait(token uint64, reason string) {
 	recorder.mu.Lock()
 	r := recorder.current
 	recorder.mu.Unlock()
+	wakeStills()
 	if r != nil {
 		r.wakeSources()
 	}

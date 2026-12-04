@@ -298,7 +298,7 @@ pub(crate) fn call(
             });
             Ok(reply)
         }
-        "diagnostics.capture.still" => capture_still(window),
+        "diagnostics.capture.still" => capture_still(window, &connection),
         "diagnostics.notifications" => delivered_notifications(window),
         "diagnostics.page.collect" => page_collect(window),
         "diagnostics.host.events" => host_events(window, &params),
@@ -946,8 +946,13 @@ fn process_exit_answer(pid: i32, exited: bool, end: Option<&str>) -> Result<Valu
 
 /// Takes one still image of the window without giving it focus, writes it to `<config-dir>/captures/still-*/window.png`
 /// and returns the path. It is observation material that a person checks visually during development, and the requester
-/// deletes the directory after checking.
-fn capture_still(window: &Window) -> Result<Value, Failure> {
+/// deletes the directory after checking. Its wait ends as the waits of the other capture operations do: the close of
+/// connection, the close of window and the end of its page end it, and it fails with `still capture did not answer before
+/// <end>`.
+fn capture_still(
+    window: &Window,
+    connection: &crate::endpoint::ConnectionEnd,
+) -> Result<Value, Failure> {
     let platform = platform::current().map_err(internal)?;
     // A still shows the window as the workbench presented the state of the call, so it waits for that presentation; a workbench in
     // native UI draws a change in its next frame, and the window server holds the frame before it until then.
@@ -993,8 +998,9 @@ fn capture_still(window: &Window) -> Result<Value, Failure> {
     platform.private_directory(&directory).map_err(internal)?;
     let path = directory.join("window.png");
     // The child windows of an open modal or settings tab stand over the window, so the image holds them too.
-    platform
-        .capture_still(numbers[0], &path.to_string_lossy())
+    let capture = recorder(window, connection)?;
+    capture
+        .await_capture(|token| platform.capture_still(numbers[0], &path.to_string_lossy(), token))
         .map_err(internal)?;
     Ok(json!({"path": path.to_string_lossy()}))
 }
@@ -1003,7 +1009,8 @@ fn capture_still(window: &Window) -> Result<Value, Failure> {
 pub(crate) fn capture_windows(app: &crate::framework::AppHandle) -> Result<Vec<String>, String> {
     let mut paths = Vec::new();
     for (label, window) in app.windows() {
-        let value = capture_still(&window)
+        // The debug view has no endpoint connection, so the close of the window and the end of its page end the wait.
+        let value = capture_still(&window, &crate::endpoint::ConnectionEnd::open())
             .map_err(|failure| format!("window {label}: {}", failure.message))?;
         let path = value["path"].as_str().ok_or_else(|| {
             format!("window {label}: the still capture answered {value} without a path")

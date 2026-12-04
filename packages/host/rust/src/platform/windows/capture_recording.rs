@@ -18,7 +18,7 @@
 //! requests still 0.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ffi::c_void;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -117,6 +117,8 @@ struct Recorder {
     late: i32,
     longest: f64,
     ends: BTreeMap<u64, String>,
+    /// The tokens of the stills that wait for their frames, whose ends the return of a later call keeps (capture.rs).
+    stills: BTreeSet<u64>,
     pending: usize,
     hold_set: bool,
     held_shown: bool,
@@ -132,6 +134,7 @@ static RECORDER: Mutex<Recorder> = Mutex::new(Recorder {
     late: 0,
     longest: 0.0,
     ends: BTreeMap::new(),
+    stills: BTreeSet::new(),
     pending: 0,
     hold_set: false,
     held_shown: false,
@@ -173,9 +176,23 @@ fn set_capture_error(message: &str) {
 }
 
 /// Forgets the ends of token and of every earlier token when the call of token returns: the host gives every call a new, larger
-/// token, so an end that comes after its call returned changes no later call.
+/// token, so an end that comes after its call returned changes no later call. A still that waits keeps its end, because a still runs
+/// beside a recording and forgets its own end when it returns (forget_still_end).
 fn forget_ends(recorder: &mut Recorder, token: u64) {
-    recorder.ends.retain(|each, _| *each > token);
+    let Recorder { ends, stills, .. } = recorder;
+    ends.retain(|each, _| *each > token || stills.contains(each));
+}
+
+/// Keeps the end of the still of token until the still returns (forget_still_end).
+pub(super) fn keep_still_end(token: u64) {
+    recorder().stills.insert(token);
+}
+
+/// Forgets the end of the still of token when the still returns.
+pub(super) fn forget_still_end(token: u64) {
+    let mut recorder = recorder();
+    recorder.stills.remove(&token);
+    recorder.ends.remove(&token);
 }
 
 /// The error of a wait that the end of its token ended, `<missing> before <end>`, which it records.
@@ -186,7 +203,7 @@ fn ended_wait(missing: &str, end: &str) -> String {
 }
 
 /// The end of the wait of token, if one came.
-fn end_of(token: u64) -> Option<String> {
+pub(super) fn end_of(token: u64) -> Option<String> {
     recorder().ends.get(&token).cloned()
 }
 
@@ -894,6 +911,7 @@ pub fn end_wait(token: u64, reason: &str) {
         CHANGED.notify_all();
         recorder.current.clone()
     };
+    super::capture::wake_stills();
     if let Some(r) = current {
         {
             let _state = lock(&r.state);

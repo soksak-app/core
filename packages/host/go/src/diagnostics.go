@@ -1406,7 +1406,9 @@ func captureStill(h *Host, s *Surfaces, c *endpointConn) (string, error) {
 	}
 	path := filepath.Join(directory, "window.png")
 	// The child windows of an open modal or settings tab stand over the window, so the picture holds them too.
-	if err := capture.CaptureStill(numbers[0], path); err != nil {
+	// The wait of the still ends as the waits of the other capture operations do (awaitCapture), and the still then fails with
+	// `still capture did not answer before <end>`.
+	if err := awaitCapture(capture, func(token uint64) error { return capture.CaptureStill(numbers[0], path, token) }); err != nil {
 		return "", err
 	}
 	return path, nil

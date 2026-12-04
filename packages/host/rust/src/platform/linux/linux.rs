@@ -891,7 +891,9 @@ impl Platform for Linux {
         Ok(capture::RECORDING.clock())
     }
     #[cfg(feature = "diagnostics")]
-    fn capture_still(&self, window_number: isize, path: &str) -> Result<(), String> {
+    // The native still takes no token: it waits for its steps on the main thread, and for a window that it redirects for the first
+    // time it waits for the paint of the window, which the unmap of the window ends and no end of token ends.
+    fn capture_still(&self, window_number: isize, path: &str, _token: u64) -> Result<(), String> {
         capture::still(window_number, path)
     }
     #[cfg(feature = "diagnostics")]

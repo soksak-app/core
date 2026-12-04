@@ -6171,6 +6171,48 @@
       },
       "description": "The trace of one still recording. Debug records describe the start, the written still 0 (first-still) and the stop; an error-level still-failed record is emitted for each still that failed, with its error as reason. The end record closes the recording at error level when the recording has an error, which is its reason. A still record carries the index of the still and its planned, requested and completed raw Mach ticks, null where the still has none; records without a still carry null there. gap is the interval in ms between planned requests, null for a recording that plans a still at each frame of the window, plannedStills the planned count, written the written frames and settled the stills with an outcome at the time of the record. The stop record's reason holds the host's after value in ms, null for a stop that requests no later still. Time fields are raw Mach ticks with the recorded timebase."
     },
+    "native.capture.still": {
+      "layer": "native",
+      "class": "lifecycle",
+      "level": [
+        "debug",
+        "warn"
+      ],
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "step": {
+            "enum": [
+              "windows",
+              "device",
+              "source",
+              "frame",
+              "print",
+              "profile",
+              "write",
+              "end"
+            ],
+            "type": "string"
+          },
+          "window": {
+            "type": "number"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "step",
+          "window",
+          "error"
+        ]
+      },
+      "description": "One step of a still of the Windows platform (diagnostics.capture.still), stored when the step begins, so the log names the step at which a still that does not answer waits: windows chooses the windows of the still, device creates its Direct3D device, source starts the capture of one window, frame waits for the first frame of one window, print draws one window that Windows.Graphics.Capture does not take, profile reads the colour profile of the display and write writes the PNG. end is stored when the still answers, at warn level with the error of a still that failed and at debug level otherwise, with null error. window is the handle of the window of the step, the window of the still for windows, device, profile, write and end."
+    },
     "native.input.key_down": {
       "layer": "native",
       "class": "input",

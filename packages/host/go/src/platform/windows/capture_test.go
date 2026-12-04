@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"unsafe"
 
@@ -27,6 +28,14 @@ var (
 	procRedrawWindow     = user32.NewProc("RedrawWindow")
 	procDwmFlush         = dwmapi.NewProc("DwmFlush")
 )
+
+// testStillTokens gives the stills of the tests their tokens, above the tokens of the recording tests, so no end of a test ends a
+// wait of another.
+var testStillTokens = func() *atomic.Uint64 {
+	var tokens atomic.Uint64
+	tokens.Store(1 << 41)
+	return &tokens
+}()
 
 // redrawEverything is RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW: the window and its child windows are drawn before
 // RedrawWindow returns.
@@ -196,7 +205,7 @@ func iccProfileOf(t *testing.T, data []byte) []byte {
 func TestAStillHoldsTheWindowItsChildWindowAndItsOwnedWindow(t *testing.T) {
 	shown := showColourWindows(t)
 	path := filepath.Join(t.TempDir(), "window.png")
-	if err := (implementation{}).CaptureStill(int(shown.window), path); err != nil {
+	if err := (implementation{}).CaptureStill(int(shown.window), path, testStillTokens.Add(1)); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(path)
@@ -260,7 +269,7 @@ func TestAStillOfAWindowThatIsNotOnTheScreenIsRefused(t *testing.T) {
 	onUI(t, func() { window = colourWindow(t, testRed, wsOverlappedWindow, 0, 120, 120, 200, 150) })
 	t.Cleanup(func() { onUI(t, func() { destroyTestWindow(t, window) }) })
 	path := filepath.Join(t.TempDir(), "window.png")
-	err := (implementation{}).CaptureStill(int(window), path)
+	err := (implementation{}).CaptureStill(int(window), path, testStillTokens.Add(1))
 	want := fmt.Sprintf("still capture failed: window %d is not on screen", window)
 	if err == nil || err.Error() != want {
 		t.Fatalf("error %v, want %q", err, want)
@@ -311,5 +320,52 @@ func TestTheStillPrintsTheWindowsThatTheCaptureDoesNotTake(t *testing.T) {
 	center := (picture.height/2*picture.width + picture.width/2) * 4
 	if got := picture.pixels[center : center+4]; got[0] != 0 || got[1] != 255 || got[2] != 0 || got[3] != 255 {
 		t.Fatalf("the printed owned window holds the BGRA pixel %v at its centre, want green", got)
+	}
+}
+
+// The desktop window manager composes no frame of a minimized window, so the still of a window that left the screen after the still
+// chose it waits for a first frame that does not come; the end of the request of the still ends that wait, and the still answers
+// the end and the reason.
+// contract: platform.windows.capture.still-ends-with-its-request
+func TestAStillOfAWindowThatLeftTheScreenAnswersTheEndOfItsRequest(t *testing.T) {
+	if err := startTestUIThread(); err != nil {
+		t.Fatal(err)
+	}
+	var window uintptr
+	var area rect
+	var minimized bool
+	onUI(t, func() {
+		window = colourWindow(t, testRed, wsOverlappedWindow|wsVisible, 0, 120, 120, 200, 150)
+		if window == 0 {
+			return
+		}
+		var err error
+		if area, err = frameBounds(window); err != nil {
+			t.Error(err)
+			return
+		}
+		// silent: ShowWindow answers whether the window was visible before, which the test does not judge.
+		_, _, _ = procShowWindow.Call(window, swMinimize)
+		iconic, _, _ := procIsIconic.Call(window)
+		minimized = iconic != 0
+	})
+	t.Cleanup(func() { onUI(t, func() { destroyTestWindow(t, window) }) })
+	if !minimized {
+		t.Fatalf("the window %#x is not minimized", window)
+	}
+	path := filepath.Join(t.TempDir(), "window.png")
+	token := testStillTokens.Add(1)
+	answer := make(chan error, 1)
+	go func() {
+		answer <- answerStill(window, token, func(token uint64) error { return stillOf(window, []uintptr{window}, area, path, token) })
+	}()
+	captureEndWait(token, "the end of the test request")
+	err := <-answer
+	want := fmt.Sprintf("still capture did not answer before the end of the test request: window %d left the screen before its first frame", window)
+	if err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("the ended still left a file: %v", err)
 	}
 }

@@ -55,9 +55,14 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 };
 use ::windows::core::{HRESULT, IInspectable, Interface, PCWSTR, PWSTR, w};
 
+use serde_json::json;
+
 use super::capture_frame::{StillImage, StillLayer, compose_still, still_png};
+use super::capture_recording::{end_of, forget_still_end, keep_still_end};
 use super::ui_thread::error;
 use super::window::{exists, on_screen, top_level_windows};
+use crate::event_log::Level;
+use crate::event_record::emit_native;
 use crate::framework::Window;
 use crate::platform::Handle;
 
@@ -414,6 +419,17 @@ impl WindowSource {
             return;
         }
         *on_closed = Some(closed);
+    }
+
+    /// Whether PrintWindow draws the picture of the window at each read, because Windows.Graphics.Capture does not take the window.
+    pub(super) fn printed(&self) -> bool {
+        self.item.is_none()
+    }
+
+    /// Whether the window has shown no frame, without the close of the window or a failure of its frames.
+    fn without_first_frame(&self) -> bool {
+        let state = lock(&self.frames.state);
+        state.frame.is_none() && !state.closed && state.failure.is_none()
     }
 
     /// Makes a wait for a frame read its end again.
@@ -888,28 +904,121 @@ fn profile_of(context: HDC, device: &str) -> Result<Vec<u8>, String> {
     }
 }
 
-/// Writes the still of window and of the windows that it owns to path as a PNG named by the ICC profile of its display. The wait for
-/// the first frame of each window ends by that frame or by the close of the window: the desktop window manager composes every window
-/// that is on the screen, so the frame of each one arrives.
-pub fn capture_still(window_number: isize, path: &str) -> Result<(), String> {
-    still(window_number as Handle, path).map_err(|e| format!("still capture failed: {e}"))
+/// The frames of the sources of the stills that wait for their first frames, which the end of the wait of a still wakes.
+static STILL_FRAMES: Mutex<Vec<Arc<SourceFrames>>> = Mutex::new(Vec::new());
+
+/// Makes the stills that wait for a frame read the ends of their waits again (capture_recording::end_wait).
+pub(super) fn wake_stills() {
+    for frames in lock(&STILL_FRAMES).iter() {
+        let _state = lock(&frames.state);
+        frames.changed.notify_all();
+    }
 }
 
-fn still(window: Handle, path: &str) -> Result<(), String> {
-    let (windows, area) = still_windows(window, false)?;
-    let device = Arc::new(CaptureDevice::new()?);
+/// The frames of the sources of one still in STILL_FRAMES, which its drop removes.
+struct WaitingStill(Vec<Arc<SourceFrames>>);
+
+impl WaitingStill {
+    fn new(sources: &[WindowSource]) -> Self {
+        let frames: Vec<Arc<SourceFrames>> =
+            sources.iter().map(|each| each.frames.clone()).collect();
+        lock(&STILL_FRAMES).extend(frames.iter().cloned());
+        Self(frames)
+    }
+}
+
+impl Drop for WaitingStill {
+    fn drop(&mut self) {
+        lock(&STILL_FRAMES).retain(|each| !self.0.iter().any(|own| Arc::ptr_eq(own, each)));
+    }
+}
+
+/// The failure of a still: the end of the wait of its request with the reason that the windows gave no frame, or the failure of a
+/// step.
+enum StillFailure {
+    Ended(String),
+    Failed(String),
+}
+
+/// Records the step of a still that begins, the event native.capture.still, so the log names the step at which a still that does not
+/// answer waits; the step end carries the error of a still that failed.
+fn still_step(step: &str, window: Handle, failure: Option<&str>) {
+    let level = if failure.is_some() {
+        Level::Warn
+    } else {
+        Level::Debug
+    };
+    emit_native(
+        level,
+        "native.capture.still",
+        json!({"step": step, "window": window, "error": failure}),
+    );
+}
+
+/// Writes the still of window and of the windows that it owns to path as a PNG named by the ICC profile of its display. The wait for
+/// the first frame of each window ends by that frame, by the close of the window or by the end of token, the end of the request of
+/// the still (diagnostics.capture.still): the desktop window manager delivers no frame of a window that it does not compose, such as
+/// a minimized window, so no frame ends that wait.
+pub fn capture_still(window_number: isize, path: &str, token: u64) -> Result<(), String> {
+    let window = window_number as Handle;
+    answer_still(window, token, |token| still(window, path, token))
+}
+
+/// Runs the still of window with the end of token and answers its result: `still capture did not answer before <end>: <reason>` for a
+/// still that the end of its request ended, and `still capture failed: <failure>` for a failed step.
+fn answer_still(
+    window: Handle,
+    token: u64,
+    run: impl FnOnce(u64) -> Result<(), StillFailure>,
+) -> Result<(), String> {
+    keep_still_end(token);
+    let result = run(token);
+    forget_still_end(token);
+    let answer = match result {
+        Ok(()) => Ok(()),
+        Err(StillFailure::Ended(reason)) => {
+            Err(format!("still capture did not answer before {reason}"))
+        }
+        Err(StillFailure::Failed(failure)) => Err(format!("still capture failed: {failure}")),
+    };
+    still_step("end", window, answer.as_ref().err().map(String::as_str));
+    answer
+}
+
+fn still(window: Handle, path: &str, token: u64) -> Result<(), StillFailure> {
+    still_step("windows", window, None);
+    let (windows, area) = still_windows(window, false).map_err(StillFailure::Failed)?;
+    still_of(window, &windows, &area, path, token)
+}
+
+/// Writes the still of windows, the windows that still_windows chose for window, in area to path; the end of token ends the waits for
+/// their first frames.
+fn still_of(
+    window: Handle,
+    windows: &[Handle],
+    area: &RECT,
+    path: &str,
+    token: u64,
+) -> Result<(), StillFailure> {
+    still_step("device", window, None);
+    let device = Arc::new(CaptureDevice::new().map_err(StillFailure::Failed)?);
     let mut sources = Vec::with_capacity(windows.len());
-    let taken = take_still(window, &area, &windows, &device, &mut sources, path);
+    let taken = take_still(window, area, windows, &device, &mut sources, path, token);
     let released: Vec<String> = sources
         .iter_mut()
         .filter_map(|source| source.release().err())
         .collect();
-    match (taken, released.is_empty()) {
-        (Ok(()), true) => Ok(()),
-        (Ok(()), false) => Err(released.join("; ")),
-        (Err(failure), true) => Err(failure),
-        (Err(failure), false) => Err(format!("{failure}; {}", released.join("; "))),
+    if released.is_empty() {
+        return taken;
     }
+    let released = released.join("; ");
+    Err(match taken {
+        Ok(()) => StillFailure::Failed(released),
+        Err(StillFailure::Failed(failure)) => {
+            StillFailure::Failed(format!("{failure}; {released}"))
+        }
+        Err(StillFailure::Ended(reason)) => StillFailure::Ended(format!("{reason}; {released}")),
+    })
 }
 
 /// Opens a source of each window into sources, which the caller releases, and writes the still of their frames to path.
@@ -920,15 +1029,51 @@ fn take_still(
     device: &Arc<CaptureDevice>,
     sources: &mut Vec<WindowSource>,
     path: &str,
-) -> Result<(), String> {
+    token: u64,
+) -> Result<(), StillFailure> {
     for each in windows {
-        sources.push(WindowSource::open(device, *each)?);
+        still_step("source", *each, None);
+        sources.push(WindowSource::open(device, *each).map_err(StillFailure::Failed)?);
     }
-    let refs: Vec<&WindowSource> = sources.iter().collect();
-    let layers = take_layers(&refs, &|| None)?;
-    let profile = display_profile(window)?;
-    let data = still_png(&compose_still(area, &layers), &profile)?;
-    std::fs::write(path, data).map_err(|e| format!("{path}: {e}"))
+    let _waiting = WaitingStill::new(sources);
+    let ended = || end_of(token);
+    let mut layers = Vec::with_capacity(sources.len());
+    for source in sources.iter() {
+        let step = if source.printed() { "print" } else { "frame" };
+        still_step(step, source.window, None);
+        let image = match source.picture(&ended) {
+            Ok(image) => image,
+            Err(failure) => {
+                return Err(match end_of(token) {
+                    Some(end) if source.without_first_frame() => {
+                        StillFailure::Ended(format!("{end}: {}", without_frame(source.window)))
+                    }
+                    _ => StillFailure::Failed(failure),
+                });
+            }
+        };
+        let bounds = frame_bounds(source.window).map_err(StillFailure::Failed)?;
+        layers.push(StillLayer {
+            x: bounds.left,
+            y: bounds.top,
+            image,
+        });
+    }
+    still_step("profile", window, None);
+    let profile = display_profile(window).map_err(StillFailure::Failed)?;
+    still_step("write", window, None);
+    let data = still_png(&compose_still(area, &layers), &profile).map_err(StillFailure::Failed)?;
+    std::fs::write(path, data).map_err(|e| StillFailure::Failed(format!("{path}: {e}")))
+}
+
+/// Why window showed no frame when the end of the request of its still came: it left the screen, it stayed on the screen without a
+/// frame, or it is gone.
+fn without_frame(window: Handle) -> String {
+    match on_screen(hwnd(window)) {
+        Ok(false) => format!("window {window} left the screen before its first frame"),
+        Ok(true) => format!("window {window} showed no frame while it was on the screen"),
+        Err(failure) => format!("window {window} showed no frame: {failure}"),
+    }
 }
 
 #[cfg(test)]

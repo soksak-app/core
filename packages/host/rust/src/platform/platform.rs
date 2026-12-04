@@ -1296,8 +1296,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn capture_clock(&self) -> Result<f64, String>;
     #[cfg(feature = "diagnostics")]
     /// Takes one still image of the window with the window number and its child windows, the same image as a still of a
-    /// recording, without giving it focus, and writes it as PNG to path. It is observation material.
-    fn capture_still(&self, window_number: isize, path: &str) -> Result<(), String>;
+    /// recording, without giving it focus, and writes it as PNG to path. It is observation material. capture_end_wait of
+    /// token ends a wait of the still, which then fails with `still capture did not answer before <end>`.
+    fn capture_still(&self, window_number: isize, path: &str, token: u64) -> Result<(), String>;
     #[cfg(feature = "diagnostics")]
     /// Gives done the notifications of this application that the notification center still shows as JSON [{identifier,
     /// title, body}]. Call it on the main thread, and done is called on the main thread too.

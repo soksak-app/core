@@ -3,6 +3,7 @@ use super::*;
 use std::collections::HashSet;
 use std::io::Cursor;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -16,12 +17,16 @@ use ::windows::Win32::Graphics::Gdi::{
 use ::windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW, IsWindow, MSG,
-    RegisterClassExW, SetWindowLongPtrW, WINDOW_EX_STYLE, WINDOW_STYLE, WNDCLASSEXW, WS_CHILD,
-    WS_OVERLAPPEDWINDOW, WS_POPUP, WS_VISIBLE,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW, IsIconic,
+    IsWindow, MSG, RegisterClassExW, SW_MINIMIZE, SetWindowLongPtrW, ShowWindow, WINDOW_EX_STYLE,
+    WINDOW_STYLE, WNDCLASSEXW, WS_CHILD, WS_OVERLAPPEDWINDOW, WS_POPUP, WS_VISIBLE,
 };
 
+use super::super::capture_recording::end_wait;
 use super::super::ui_thread::{post, start_task_window};
+
+/// The tokens of the stills of the tests, above the tokens of the recording tests, so no end of a test ends a wait of another.
+static TEST_TOKENS: AtomicU64 = AtomicU64::new(1 << 41);
 
 /// The longest wait for a task of the UI thread.
 const WAIT: Duration = Duration::from_secs(5);
@@ -256,7 +261,12 @@ fn a_still_holds_the_window_its_child_window_and_its_owned_window() {
     let shown = show_colour_windows();
     let folder = tempfile::tempdir().expect("a test folder");
     let path = folder.path().join("window.png");
-    capture_still(shown.window as isize, &path.to_string_lossy()).expect("the still");
+    capture_still(
+        shown.window as isize,
+        &path.to_string_lossy(),
+        TEST_TOKENS.fetch_add(1, Ordering::Relaxed),
+    )
+    .expect("the still");
     let data = std::fs::read(&path).expect("the still file");
     let (samples, width, height, named) = decode(&data);
     let (window, owned) = (shown.window, shown.owned);
@@ -311,7 +321,11 @@ fn a_still_of_a_window_that_is_not_on_the_screen_is_refused() {
     let window = on_ui(|| colour_window(TEST_RED, WS_OVERLAPPEDWINDOW, None, (120, 120, 200, 150)));
     let folder = tempfile::tempdir().expect("a test folder");
     let path = folder.path().join("window.png");
-    let refused = capture_still(window as isize, &path.to_string_lossy());
+    let refused = capture_still(
+        window as isize,
+        &path.to_string_lossy(),
+        TEST_TOKENS.fetch_add(1, Ordering::Relaxed),
+    );
     on_ui(move || destroy(window));
     assert_eq!(
         refused,
@@ -367,4 +381,47 @@ fn the_still_prints_the_windows_that_the_capture_does_not_take() {
         [0, 255, 0, 255],
         "the centre of the owned window"
     );
+}
+
+// The desktop window manager composes no frame of a minimized window, so the still of a window that left the screen after the still
+// chose it waits for a first frame that does not come; the end of the request of the still ends that wait, and the still answers
+// the end and the reason.
+// contract: platform.windows.capture.still-ends-with-its-request
+#[test]
+fn a_still_of_a_window_that_left_the_screen_answers_the_end_of_its_request() {
+    start_test_ui_thread();
+    let window = on_ui(|| {
+        colour_window(
+            TEST_RED,
+            WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+            None,
+            (120, 120, 200, 150),
+        )
+    });
+    let area = on_ui(move || frame_bounds(window)).expect("the window bounds");
+    let minimized = on_ui(move || {
+        // ShowWindow answers whether the window was visible before, which the test does not judge.
+        let _was_visible = unsafe { ShowWindow(hwnd(window), SW_MINIMIZE) };
+        unsafe { IsIconic(hwnd(window)) }.as_bool()
+    });
+    assert!(minimized, "the window {window:#x} is minimized");
+    let folder = tempfile::tempdir().expect("a test folder");
+    let path = folder.path().join("window.png");
+    let target = path.to_string_lossy().into_owned();
+    let token = TEST_TOKENS.fetch_add(1, Ordering::Relaxed);
+    let still = std::thread::spawn(move || {
+        answer_still(window, token, |token| {
+            still_of(window, &[window], &area, &target, token)
+        })
+    });
+    end_wait(token, "the end of the test request");
+    let answer = still.join().expect("the still answers");
+    on_ui(move || destroy(window));
+    assert_eq!(
+        answer,
+        Err(format!(
+            "still capture did not answer before the end of the test request: window {window} left the screen before its first frame"
+        ))
+    );
+    assert!(!path.exists(), "the ended still left a file");
 }

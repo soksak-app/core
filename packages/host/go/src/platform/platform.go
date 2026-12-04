@@ -334,7 +334,8 @@ type Capturer interface {
 	SettleState() string
 	// CaptureStill takes one picture of the window with the window server number windowNumber and its child windows, the same
 	// image as a still of a recording, without giving it focus, and writes it to path as PNG. It is observation material.
-	CaptureStill(windowNumber int, path string) error
+	// CaptureEndWait of token ends a wait of the still, which then fails with `still capture did not answer before <end>`.
+	CaptureStill(windowNumber int, path string, token uint64) error
 	// CaptureEndWait ends the wait of the operation of token with reason, from any thread; the waiting operation does not hold
 	// the UI thread. An end that comes before the operation waits ends it when it waits; an end for an operation that returned
 	// changes nothing.

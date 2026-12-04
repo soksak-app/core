@@ -205,7 +205,9 @@ func layoutRecords(values []float64, count int) ([]platform.LayoutRecord, error)
 	return records, nil
 }
 
-func (implementation) CaptureStill(windowNumber int, path string) error {
+// CaptureStill takes the still through the native library. The native still reads the image that the window server holds and waits
+// for no frame, so it reads no end of token.
+func (implementation) CaptureStill(windowNumber int, path string, _ uint64) error {
 	if strings.IndexByte(path, 0) >= 0 {
 		return errors.New("still capture failed: the path holds a NUL character")
 	}

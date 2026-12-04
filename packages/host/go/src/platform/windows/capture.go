@@ -34,6 +34,7 @@ import (
 	"syscall"
 	"unsafe"
 
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 	sys "golang.org/x/sys/windows"
 )
 
@@ -437,6 +438,13 @@ func (s *windowSource) whenClosed(closed func()) {
 	s.mu.Unlock()
 }
 
+// withoutFirstFrame reports whether the window has shown no frame, without the close of the window or a failure of its frames.
+func (s *windowSource) withoutFirstFrame() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.frame == 0 && !s.closed && s.failure == nil
+}
+
 // wake makes a wait for a frame read its end again.
 func (s *windowSource) wake() {
 	s.mu.Lock()
@@ -824,49 +832,172 @@ func profileOf(context uintptr, device string) ([]byte, error) {
 	}
 }
 
+// stillWaits holds the sources of the stills that wait for their first frames, which the end of the wait of a still wakes.
+var stillWaits struct {
+	mu      sync.Mutex
+	sources map[*windowSource]bool
+}
+
+// wakeStills makes the stills that wait for a frame read the ends of their waits again (captureEndWait).
+func wakeStills() {
+	stillWaits.mu.Lock()
+	defer stillWaits.mu.Unlock()
+	for source := range stillWaits.sources {
+		source.wake()
+	}
+}
+
+// waitForStill adds the sources of a still to stillWaits and answers the function that removes them.
+func waitForStill(sources []*windowSource) func() {
+	stillWaits.mu.Lock()
+	defer stillWaits.mu.Unlock()
+	if stillWaits.sources == nil {
+		stillWaits.sources = map[*windowSource]bool{}
+	}
+	for _, source := range sources {
+		stillWaits.sources[source] = true
+	}
+	return func() {
+		stillWaits.mu.Lock()
+		defer stillWaits.mu.Unlock()
+		for _, source := range sources {
+			delete(stillWaits.sources, source)
+		}
+	}
+}
+
+// stillEnded is the end of the wait of the request of a still, with the reason that the windows gave no frame.
+type stillEnded struct{ reason string }
+
+func (e stillEnded) Error() string { return e.reason }
+
+// stillStep records the step of a still that begins, the event native.capture.still, so the log names the step at which a still
+// that does not answer waits; the step end carries the error of a still that failed.
+func stillStep(step string, window uintptr, failure error) {
+	level := "debug"
+	var text any
+	if failure != nil {
+		level, text = "warn", failure.Error()
+	}
+	platform.RecordNative(level, "native.capture.still", map[string]any{"step": step, "window": uint64(window), "error": text})
+}
+
 // captureStill writes the still of window and of the windows that it owns to path as a PNG named by the ICC profile of its display.
-// The wait for the first frame of each window ends by that frame or by the close of the window: the desktop window manager composes
-// every window that is on the screen, so the frame of each one arrives.
-func captureStill(window uintptr, path string) (err error) {
-	const operation = "still capture failed"
+// The wait for the first frame of each window ends by that frame, by the close of the window or by the end of token, the end of the
+// request of the still (diagnostics.capture.still): the desktop window manager delivers no frame of a window that it does not
+// compose, such as a minimized window, so no frame ends that wait.
+func captureStill(window uintptr, path string, token uint64) error {
+	return answerStill(window, token, func(token uint64) error { return still(window, path, token) })
+}
+
+// answerStill runs the still of window with the end of token and answers its result: `still capture did not answer before <end>:
+// <reason>` for a still that the end of its request ended, and `still capture failed: <failure>` for a failed step.
+func answerStill(window uintptr, token uint64, run func(token uint64) error) error {
+	keepStillEnd(token)
+	err := run(token)
+	forgetStillEnd(token)
+	var ended stillEnded
+	switch {
+	case err == nil:
+	case errors.As(err, &ended):
+		err = errors.New("still capture did not answer before " + err.Error())
+	default:
+		err = fmt.Errorf("still capture failed: %w", err)
+	}
+	stillStep("end", window, err)
+	return err
+}
+
+func still(window uintptr, path string, token uint64) error {
+	stillStep("windows", window, nil)
 	windows, area, err := stillWindows(window, false)
 	if err != nil {
-		return fmt.Errorf("%s: %w", operation, err)
+		return err
 	}
+	return stillOf(window, windows, area, path, token)
+}
+
+// stillOf writes the still of windows, the windows that stillWindows chose for window, in area to path; the end of token ends the
+// waits for their first frames.
+func stillOf(window uintptr, windows []uintptr, area rect, path string, token uint64) (err error) {
+	stillStep("device", window, nil)
 	device, err := newCaptureDevice()
 	if err != nil {
-		return fmt.Errorf("%s: %w", operation, err)
+		return err
 	}
 	defer device.release()
 	sources := make([]*windowSource, 0, len(windows))
 	defer func() {
+		var released []error
 		for _, source := range sources {
 			if failure := source.release(); failure != nil {
-				err = errors.Join(err, fmt.Errorf("%s: %w", operation, failure))
+				released = append(released, failure)
 			}
 		}
+		if len(released) == 0 {
+			return
+		}
+		joined := errors.Join(released...)
+		var ended stillEnded
+		if errors.As(err, &ended) {
+			err = stillEnded{reason: ended.reason + "; " + joined.Error()}
+			return
+		}
+		err = errors.Join(err, joined)
 	}()
 	for _, each := range windows {
+		stillStep("source", each, nil)
 		source, err := openSource(device, each)
 		if err != nil {
-			return fmt.Errorf("%s: %w", operation, err)
+			return err
 		}
 		sources = append(sources, source)
 	}
-	layers, err := takeLayers(sources, func() string { return "" })
-	if err != nil {
-		return fmt.Errorf("%s: %w", operation, err)
+	defer waitForStill(sources)()
+	ended := func() string { return endOf(token) }
+	layers := make([]stillLayer, 0, len(sources))
+	for _, source := range sources {
+		step := "frame"
+		if source.printed {
+			step = "print"
+		}
+		stillStep(step, source.window, nil)
+		picture, err := source.picture(ended)
+		if err != nil {
+			if end := endOf(token); end != "" && source.withoutFirstFrame() {
+				return stillEnded{reason: end + ": " + withoutFrame(source.window)}
+			}
+			return err
+		}
+		bounds, err := frameBounds(source.window)
+		if err != nil {
+			return err
+		}
+		layers = append(layers, stillLayer{x: int(bounds.left), y: int(bounds.top), image: picture})
 	}
+	stillStep("profile", window, nil)
 	profile, err := displayProfile(window)
 	if err != nil {
-		return fmt.Errorf("%s: %w", operation, err)
+		return err
 	}
+	stillStep("write", window, nil)
 	data, err := stillPNG(composeStill(area, layers), profile)
 	if err != nil {
-		return fmt.Errorf("%s: %w", operation, err)
+		return err
 	}
-	if err := os.WriteFile(path, data, 0o600); err != nil {
-		return fmt.Errorf("%s: %w", operation, err)
+	return os.WriteFile(path, data, 0o600)
+}
+
+// withoutFrame is why window showed no frame when the end of the request of its still came: it left the screen, it stayed on the
+// screen without a frame, or it is gone.
+func withoutFrame(window uintptr) string {
+	shown, err := onScreen(window)
+	switch {
+	case err != nil:
+		return fmt.Sprintf("window %d showed no frame: %v", window, err)
+	case !shown:
+		return fmt.Sprintf("window %d left the screen before its first frame", window)
+	default:
+		return fmt.Sprintf("window %d showed no frame while it was on the screen", window)
 	}
-	return nil
 }

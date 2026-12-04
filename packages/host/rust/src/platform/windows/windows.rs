@@ -823,9 +823,10 @@ impl Platform for Windows {
         capture_recording::clock()
     }
     #[cfg(feature = "diagnostics")]
-    // `window_number` is the handle that `window_numbers` gives; the wait for the frames ends by the frames or by the close of a window.
-    fn capture_still(&self, window_number: isize, path: &str) -> Result<(), String> {
-        capture::capture_still(window_number, path)
+    // `window_number` is the handle that `window_numbers` gives; the wait for the frames ends by the frames, by the close of a window or
+    // by the end of token.
+    fn capture_still(&self, window_number: isize, path: &str, token: u64) -> Result<(), String> {
+        capture::capture_still(window_number, path, token)
     }
     #[cfg(feature = "diagnostics")]
     fn delivered_notifications(&self, done: Box<dyn FnOnce(String) + Send>) -> Result<(), String> {

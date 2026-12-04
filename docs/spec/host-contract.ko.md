@@ -661,6 +661,7 @@ fn invalid_json_closes_connection() {
 | `platform.windows.input.call-answer-becomes-pointer-result` | pointer 호출의 답이 그 결과가 된다. 끝난 호출은 delivered, 시간이 다 된 호출은 unreceived, 실패한 호출은 rejected다. | all |
 | `platform.windows.capture.still-holds-the-composed-window` | 창의 still은 desktop window manager가 합성한 창, client 영역 위의 child window, 창이 소유해 그 위에 놓인 창의 pixel을 제자리에 담은 PNG이고, 그 iCCP chunk는 display의 ICC profile을 담는다. window number는 창과 창이 소유해 화면에 있는 창들이며 창이 먼저다. | all |
 | `platform.windows.capture.still-of-a-window-off-the-screen-is-refused` | 화면에 없는 창의 still은 `still capture failed: window <n> is not on screen`으로 거절하고 file을 쓰지 않는다. | all |
+| `platform.windows.capture.still-ends-with-its-request` | still이 각 창의 첫 frame을 기다리는 대기는 그 frame, 창의 close, still 요청의 끝으로 끝난다. still이 창을 고른 뒤 화면을 떠난 창(최소화된 창 등)은 frame을 보이지 않으며, 요청의 끝은 `still capture did not answer before <end>: window <n> left the screen before its first frame`으로 답하고 file을 쓰지 않는다. | all |
 | `platform.windows.capture.still-composes-windows-front-to-back` | still의 창들은 뒤에서 앞으로 premultiplied alpha의 over 연산으로 still의 사각형에 그려지고, 어느 창도 덮지 않는 pixel은 투명하다. | all |
 | `platform.windows.capture.still-png-names-its-profile` | still의 PNG는 색을 straight alpha로 담고 header 뒤의 iCCP chunk에 든 ICC profile로 색 공간을 밝힌다. profile이 없는 still은 PNG가 없고, profile file 이름은 `color-<SHA-256의 앞 16자리 16진수>.icc`다. | all |
 | `platform.windows.capture.recording-plans-its-stills` | Windows의 녹화는 gap과 seconds·frames 중 하나로 still을 계획하고, 다른 계획은 native start의 메시지로 거절한다. | all |

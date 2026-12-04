@@ -145,8 +145,10 @@ func answerResult(operation string, answer captureAnswer) error {
 }
 
 // CaptureStill takes one picture of the window with the X window number windowNumber and its transient windows and writes it to
-// path as PNG. A still is taken off the main thread, because it waits for steps on the main thread.
-func (implementation) CaptureStill(windowNumber int, path string) error {
+// path as PNG. A still is taken off the main thread, because it waits for steps on the main thread. The native still takes no token:
+// for a window that it redirects for the first time it waits for the paint of the window, which the unmap of the window ends and no
+// end of token ends.
+func (implementation) CaptureStill(windowNumber int, path string, _ uint64) error {
 	const operation = "still capture failed"
 	if isMainThread() {
 		return errors.New("still capture failed: a still is taken off the main thread, because it waits for steps on the main thread")

@@ -874,7 +874,8 @@ impl Platform for Darwin {
         Ok(capture::clock())
     }
     #[cfg(feature = "diagnostics")]
-    fn capture_still(&self, window_number: isize, path: &str) -> Result<(), String> {
+    // The native still reads the image that the window server holds and waits for no frame, so it reads no end of token.
+    fn capture_still(&self, window_number: isize, path: &str, _token: u64) -> Result<(), String> {
         capture::still(window_number, path)
     }
     #[cfg(feature = "diagnostics")]
