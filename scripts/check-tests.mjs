@@ -18145,10 +18145,9 @@ const FEATURE_LINKS = [
     implementation: [{ file: "packages/process-identity/tests/package.test.mjs", symbol: "function runNativeTarget" }],
     tests: [
       { file: "scripts/test/node-tests.test.mjs", id: "the native process identity package exposes its owning tests through Node discovery" },
-      { file: "packages/process-identity/tests/package.test.mjs", id: "the native process identity test target passes" },
-      { file: "packages/process-identity/tests/package.test.mjs", id: "the native package relocation test target passes" },
+      { file: "packages/process-identity/tests/package.test.mjs", id: "the native test target of the system that runs it passes" },
     ],
-    expected: "The workspace discovers a Node test entrypoint that delegates each native process identity test to its existing owner target and preserves each target's result.",
+    expected: "The workspace discovers a Node test entrypoint that delegates the native process identity tests to the test target of the Makefile, which names the tests of the system that runs it, and preserves the result of that target.",
     levels: ["unit", "native"],
   },
   {

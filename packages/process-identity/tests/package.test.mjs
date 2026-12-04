@@ -22,11 +22,10 @@ function runNativeTarget(target) {
   });
 }
 
-test("the native process identity test target passes", { timeout: 120_000 }, () =>
-  runNativeTarget("test-process-identity"));
-
-test("the native package relocation test target passes", { timeout: 120_000 }, () =>
-  runNativeTarget("test-package-relocation"));
+// The test target of the Makefile names the tests of the system that runs it: the process identity test on each system, and the
+// packed-package relocation test on macOS only, because the package declares os darwin and its release file holds the macOS build.
+test("the native test target of the system that runs it passes", { timeout: 240_000 }, () =>
+  runNativeTarget("test"));
 
 // pnpm runs the prepare of every workspace project on every system, so the prepare itself honors the os field of package.json.
 test("the prepare of the package builds nothing on a system other than Darwin and states the declared os", { timeout: 10_000 }, () => {
