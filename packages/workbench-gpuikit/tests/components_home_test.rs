@@ -7,87 +7,23 @@ mod frame;
 use std::{cell::Cell, rc::Rc};
 
 use frame::{draw, find, rect};
-use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
+use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, point, px, size};
 use soksak_workbench_gpuikit::{
     binder::Press,
+    components::{Look, Palette},
     components_home::{
         HomeLook, HomeProject, HomeRowPress, HomeRowState, home_frame, home_list, home_no_results,
         home_path, home_row, is_git_address, mark_color, mark_hue,
     },
+    declarations::declarations,
 };
 
-/// look is a fixture of the home look with the measures of the chrome metrics of the declarations at the base text size.
+/// look is the look of the theme midnight in the dark scheme at the base text size.
 fn look() -> HomeLook {
-    let grey = hsla(0., 0., 0.5, 1.);
-    HomeLook {
-        width: 660.,
-        pad_top: 48.,
-        pad_x: 24.,
-        pad_bottom: 28.,
-        gap: 12.,
-        brand_gap: 10.,
-        brand_below: 6.,
-        text: 12.5,
-        line_height: 1.45,
-        search_h: 46.,
-        search_icon_x: 14.,
-        search_icon_y: 14.,
-        search_icon: 16.,
-        search_key_top: 14.,
-        search_key_end: 12.,
-        kbd_text: 11.,
-        acts_gap: 6.,
-        acts_h: 32.,
-        list_r: 10.,
-        group_pad_top: 8.,
-        group_pad_x: 12.,
-        group_pad_bottom: 4.,
-        group_weight: 650.,
-        text_xs: 11.,
-        text_help: 11.5,
-        row_min_h: 48.,
-        row_pad_y: 7.,
-        row_pad_end: 8.,
-        row_pad_start: 12.,
-        row_gap: 12.,
-        name_text: 13.,
-        name_gap: 6.,
-        ra_gap: 2.,
-        act_w: 24.,
-        act_h: 24.,
-        act_icon: 16.,
-        confirm_mix: 0.08,
-        control_text: 12.5,
-        radius: 4.,
-        border_width: 1.,
-        mark: 28.,
-        mark_r: 6.,
-        mark_saturation: 0.42,
-        mark_lightness: 0.42,
-        mark_fg: grey,
-        mark_text: 12.,
-        empty_pad_y: 18.,
-        empty_pad_x: 14.,
-        empty_gap: 10.,
-        foot_gap: 14.,
-        foot_pad_y: 2.,
-        foot_pad_x: 4.,
-        kbd_r: 4.,
-        kbd_pad_x: 4.,
-        kbd_gap: 4.,
-        mono: "Menlo".into(),
-        bg1: grey,
-        card: grey,
-        rule: grey,
-        edge: grey,
-        fg: grey,
-        fg2: grey,
-        fg3: grey,
-        muted: grey,
-        acc_soft: grey,
-        bg4: grey,
-        no: grey,
-    }
+    HomeLook::declared(&Look {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: declarations().number("text-base"),
+    })
 }
 
 /// counted returns a press handler that adds step to count at each run.
@@ -170,7 +106,8 @@ fn a_row_records_its_name_pin_and_remove_buttons_with_their_presses() {
     }
     // A row button is the action size and stands at the end of its row, inside the end padding of the row and the list line.
     let remove = rect(&find(&binder, "core.home.remove-ask", 0));
-    assert_eq!(remove.size, size(px(24.), px(24.)));
+    let row_look = crate::look();
+    assert_eq!(remove.size, size(px(row_look.act_w), px(row_look.act_h)));
     assert_eq!(remove.origin.x + remove.size.width, px(600. - 1. - 8.));
     let pin = rect(&find(&binder, "core.home.pin", 0));
     assert_eq!(pin.origin.x + pin.size.width + px(2.), remove.origin.x);

@@ -7,7 +7,7 @@ use gpui_kit::{
     prelude::FluentBuilder, px, relative,
 };
 
-use crate::components::{Look, declared};
+use crate::{components::Look, declarations::declarations};
 
 /// ProjectTabs is the place of the project tabs around the work: the width of the column at the left and at the right, and the height
 /// of the row at the bottom, each 0 where no project tabs stand.
@@ -89,7 +89,7 @@ pub fn placeholder(
     line: impl Into<SharedString>,
     button: Option<AnyElement>,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     div()
         .size_full()
         .flex()

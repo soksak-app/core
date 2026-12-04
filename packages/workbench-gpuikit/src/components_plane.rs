@@ -13,8 +13,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{Look, declared, mix, transparent},
+    components::{Look, mix, transparent},
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// plane_element draws the element of the plane at inset in the stage, width by height, named `core.plane` with the role `group`.
@@ -38,7 +39,7 @@ pub fn rule(look: &Look, rect: Bounds<Pixels>, crossing: bool) -> impl IntoEleme
     let color = if crossing {
         mix(
             look.palette.rule,
-            declared().share("sp-line-crossing-mix"),
+            declarations().share("sp-line-crossing-mix"),
             transparent(),
         )
     } else {
@@ -56,7 +57,7 @@ pub fn rule(look: &Look, rect: Bounds<Pixels>, crossing: bool) -> impl IntoEleme
 /// focus_mark draws the focus mark around rect in the stage, in the focus color: two arms at each of the four corners, each
 /// `focus-mark-len` long and `focus-mark-t` thick along the edges of rect.
 pub fn focus_mark(look: &Look, rect: Bounds<Pixels>) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let (length, thick) = (
         declared.length("focus-mark-len"),
         declared.length("focus-mark-t"),
@@ -111,7 +112,7 @@ pub fn divider(
     press: Press,
     on_down: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let (thickness, length) = (
         declared.length("sp-grip-thickness"),
         declared.length("sp-grip-length"),

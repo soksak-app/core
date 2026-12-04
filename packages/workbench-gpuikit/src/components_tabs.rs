@@ -10,9 +10,10 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, declared, hovered, mix, transparent},
+    components::{FrameLook, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// The mark of the close control of a tab.
@@ -36,7 +37,7 @@ pub fn tab_colors(
     tint: Option<Rgba>,
     hover: bool,
 ) -> (Rgba, Rgba) {
-    let d = declared();
+    let d = declarations();
     let p = look.palette;
     match (on, tint, kind) {
         (true, Some(tint), _) => (p.fg, mix(tint, d.share("project-tab-mix"), transparent())),
@@ -177,7 +178,7 @@ impl RenderOnce for BarTab {
                 .text_size(size)
                 .text_color(color)
                 .when(!close_hover, |mark| {
-                    mark.opacity(declared().number("bar-tab-x-opacity"))
+                    mark.opacity(declarations().number("bar-tab-x-opacity"))
                 })
                 .on_hover(on_close_hover)
                 .on_click(move |_, window, cx| {
@@ -199,7 +200,7 @@ impl RenderOnce for BarTab {
             .h(high)
             .pl(pad)
             .pr(pad)
-            .rounded(declared().length("bar-tab-radius") * look.frame)
+            .rounded(declarations().length("bar-tab-radius") * look.frame)
             .bg(fill)
             .on_hover(on_hover)
             .on_click(move |event, window, cx| {
@@ -284,7 +285,11 @@ impl RenderOnce for DropZone {
             .w(self.size.0)
             .h(self.size.1)
             .rounded(self.radius)
-            .bg(mix(p.focus, declared().share("drop-mix"), transparent()))
+            .bg(mix(
+                p.focus,
+                declarations().share("drop-mix"),
+                transparent(),
+            ))
             .border(self.border)
             .border_color(p.focus);
         Bound::new(self.binder, self.name, zone).role("group")

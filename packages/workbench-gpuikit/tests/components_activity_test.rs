@@ -8,8 +8,8 @@ mod window;
 
 use gpui_kit::{IntoElement, TestAppContext, px};
 use soksak_workbench_gpuikit::{
-    components::declared,
     components_activity::{ActivityIcon, activity_color, activity_mark},
+    declarations::declarations,
 };
 use window::{draw, frame_look, named};
 
@@ -32,7 +32,7 @@ fn an_undeclared_activity_stops_with_its_name() {
 fn the_mark_is_a_share_of_the_text_size() {
     // activity-icon-em 1.2em and activity-gap-em 0.5em of workbench.json.
     assert_eq!(activity_mark(px(10.)), (px(12.), px(5.)));
-    assert_eq!(declared().token("activity-icon-em"), "1.2em");
+    assert_eq!(declarations().token("activity-icon-em"), "1.2em");
 }
 
 #[gpui_kit::test]

@@ -1,8 +1,8 @@
 //! The components of the project home of the gpuikit workbench: the launcher column, its start line, the frame of its search field,
 //! its action row, the project list with its group titles, rows and confirm rows, the lines that stand in for rows and the key hint
 //! line ([project home](../../../docs/spec/projects.md#project-home), the design `.ln` of
-//! `docs/design/settings-projects-plugins.html`). Each component takes its measures and colors from a [`HomeLook`], which the shell
-//! fills from the chrome metrics and the theme of the declarations, and records each element of a declared element name through
+//! `docs/design/settings-projects-plugins.html`). Each component takes its measures and colors from a [`HomeLook`], which reads the
+//! chrome metrics of the declarations and the theme of the window, and records each element of a declared element name through
 //! [`Named`].
 
 use std::rc::Rc;
@@ -14,7 +14,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
+    components::Look,
     components_sidebar::{Named, faded},
+    declarations::declarations,
 };
 
 /// HomeLook holds the chrome metrics of the declarations that the components of the project home read (`home-*`, `mark*`, `space-*`,
@@ -103,6 +105,87 @@ pub struct HomeLook {
     pub acc_soft: Hsla,
     pub bg4: Hsla,
     pub no: Hsla,
+}
+
+impl HomeLook {
+    /// declared reads the look from the declarations at the text size of look, with the colors of its theme: a text size grows with the
+    /// size setting, as the text of the design grows with the page.
+    pub fn declared(look: &Look) -> Self {
+        let declared = declarations();
+        let length = |name: &str| f32::from(declared.length(name));
+        let scale = look.size / declared.number("text-base");
+        let text = |name: &str| length(name) * scale;
+        let palette = &look.palette;
+        Self {
+            width: length("home-w"),
+            pad_top: length("home-pad-top"),
+            pad_x: length("home-pad-x"),
+            pad_bottom: length("home-pad-bottom"),
+            gap: length("space-3"),
+            brand_gap: length("home-brand-gap"),
+            brand_below: length("home-brand-below"),
+            text: text("set-text"),
+            line_height: declared.number("line-height"),
+            search_h: length("home-search-h"),
+            search_icon_x: length("home-search-icon-x"),
+            search_icon_y: length("home-search-icon-y"),
+            search_icon: length("space-4"),
+            search_key_top: length("home-search-key-top"),
+            search_key_end: length("home-search-key-end"),
+            kbd_text: text("set-text-kbd"),
+            acts_gap: length("home-acts-gap"),
+            acts_h: length("home-acts-h"),
+            list_r: length("home-list-r"),
+            group_pad_top: length("home-group-pad-top"),
+            group_pad_x: length("home-group-pad-x"),
+            group_pad_bottom: length("home-group-pad-bottom"),
+            group_weight: declared.number("home-group-weight"),
+            text_xs: text("set-text-xs"),
+            text_help: text("set-text-help"),
+            row_min_h: length("home-row-min-h"),
+            row_pad_y: length("home-row-pad-y"),
+            row_pad_end: length("space-2"),
+            row_pad_start: length("space-3"),
+            row_gap: length("space-3"),
+            name_text: text("home-name-text"),
+            name_gap: length("home-name-gap"),
+            ra_gap: length("home-ra-gap"),
+            act_w: length("act-w"),
+            act_h: length("button-sm-h"),
+            act_icon: length("act-icon"),
+            confirm_mix: declared.share("home-confirm-mix"),
+            control_text: f32::from(look.text("text-control-at-base")),
+            radius: (f32::from(palette.r) * declared.number("r-xs-ratio")).round(),
+            border_width: f32::from(palette.bw),
+            mark: length("mark"),
+            mark_r: length("mark-r"),
+            mark_saturation: declared.share("mark-saturation"),
+            mark_lightness: declared.share("mark-lightness"),
+            mark_fg: gpui_kit::rgba(declared.rgba("mark-fg")).into(),
+            mark_text: text("set-text-sm"),
+            empty_pad_y: length("home-empty-pad-y"),
+            empty_pad_x: length("home-empty-pad-x"),
+            empty_gap: length("home-empty-gap"),
+            foot_gap: length("home-foot-gap"),
+            foot_pad_y: length("home-foot-pad-y"),
+            foot_pad_x: length("home-foot-pad-x"),
+            kbd_r: length("home-kbd-r"),
+            kbd_pad_x: length("home-kbd-pad-x"),
+            kbd_gap: length("home-kbd-gap"),
+            mono: declared.font_stack("mono-system").to_string().into(),
+            bg1: palette.bg1.into(),
+            card: palette.card.into(),
+            rule: palette.rule.into(),
+            edge: palette.edge.into(),
+            fg: palette.fg.into(),
+            fg2: palette.fg2.into(),
+            fg3: palette.fg3.into(),
+            muted: palette.muted.into(),
+            acc_soft: palette.acc_soft.into(),
+            bg4: palette.bg4.into(),
+            no: palette.no.into(),
+        }
+    }
 }
 
 /// home_frame draws the launcher of the project home at width by height: the scroll area on the home background, and in it the

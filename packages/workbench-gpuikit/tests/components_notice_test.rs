@@ -7,17 +7,18 @@ use std::{cell::RefCell, rc::Rc};
 use gpui_kit::{App, Context, IntoElement, ParentElement, Render, TestAppContext, Window, div, px};
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
-    components::{Look, declared},
+    components::{Look, Palette},
     components_binder::Root,
     components_notice::{
         HeadButton, Section, notice_bar, notice_card_line, notice_column, notice_entry,
         notice_head_button, notice_heading, notice_panel, notice_scroll, notice_title_text,
     },
+    declarations::declarations,
 };
 
 fn look() -> Look {
     Look {
-        palette: declared().palette("midnight", "dark").unwrap(),
+        palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
     }
 }
@@ -107,7 +108,7 @@ fn the_center_keeps_its_width_and_its_controls_record_their_roles_and_press() {
             .find(|element| element.name == name)
             .unwrap_or_else(|| panic!("the tree holds no {name}"))
     };
-    let declared = declared();
+    let declared = declarations();
     let panel = find("core.notices.panel");
     assert_eq!(panel.role, Some("group"));
     let bounds = panel.bounds.expect("the panel has no bounds");

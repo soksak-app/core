@@ -13,32 +13,14 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{Look, declared, mix, transparent},
+    components::{Look, mix, transparent},
     components_binder::Bound,
+    declarations::declarations,
 };
 
-/// edges returns the chrome token name, the padding shorthand of CSS with one to four lengths in px, as its four edges.
+/// edges returns the declared box name, the padding shorthand of CSS, as its four edges.
 fn edges(name: &str) -> Edges<Pixels> {
-    let text = declared().token(name);
-    let lengths: Vec<Pixels> = text
-        .split_whitespace()
-        .map(|length| {
-            length
-                .strip_suffix("px")
-                .and_then(|number| number.parse::<f32>().ok())
-                .map(px)
-                .unwrap_or_else(|| {
-                    panic!("workbench.json: chrome token {name} is {text:?}, not lengths in px")
-                })
-        })
-        .collect();
-    let (top, right, bottom, left) = match lengths[..] {
-        [all] => (all, all, all, all),
-        [y, x] => (y, x, y, x),
-        [top, x, bottom] => (top, x, bottom, x),
-        [top, right, bottom, left] => (top, right, bottom, left),
-        _ => panic!("workbench.json: chrome token {name} is {text:?}, not one to four lengths"),
-    };
+    let [top, right, bottom, left] = declarations().lengths(name);
     Edges {
         top,
         right,
@@ -56,24 +38,13 @@ fn padded<E: Styled>(element: E, edges: Edges<Pixels>) -> E {
         .pl(edges.left)
 }
 
-/// shadow returns the shadow of the chrome tokens `<prefix>-x`, `<prefix>-y`, `<prefix>-blur` and `<prefix>-alpha`, black at that
-/// alpha; a shadow without an x token has the offset 0 across.
-fn shadow(prefix: &str, x: bool) -> Vec<BoxShadow> {
-    let declared = declared();
-    let offset_x = if x {
-        declared.length(&format!("{prefix}-x"))
-    } else {
-        px(0.)
-    };
+/// shadow returns the declared shadow prefix in black at its alpha, with its offset across when across is true.
+fn shadow(prefix: &str, across: bool) -> Vec<BoxShadow> {
+    let shadow = declarations().shadow(prefix, across);
     vec![BoxShadow {
-        color: mix(
-            rgba(0x000000ff),
-            declared.number(&format!("{prefix}-alpha")),
-            transparent(),
-        )
-        .into(),
-        offset: point(offset_x, declared.length(&format!("{prefix}-y"))),
-        blur_radius: declared.length(&format!("{prefix}-blur")),
+        color: mix(rgba(0x000000ff), shadow.alpha, transparent()).into(),
+        offset: point(shadow.x, shadow.y),
+        blur_radius: shadow.blur,
         spread_radius: px(0.),
         inset: false,
     }]
@@ -98,7 +69,7 @@ pub fn notice_panel(
     body: Pixels,
     content: impl IntoElement,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let panel = div()
         .w(declared.length("notice-center-w"))
         .flex()
@@ -168,7 +139,7 @@ pub fn notice_bar(section: Section, content: impl IntoElement) -> impl IntoEleme
             .flex()
             .flex_row()
             .items_center()
-            .gap(declared().length("toast-gap")),
+            .gap(declarations().length("toast-gap")),
         pad,
     )
     .child(content)
@@ -180,7 +151,7 @@ pub fn notice_column(content: impl IntoElement) -> impl IntoElement {
         .w_full()
         .flex()
         .flex_col()
-        .gap(declared().length("toast-gap"))
+        .gap(declarations().length("toast-gap"))
         .child(content)
 }
 
@@ -193,7 +164,7 @@ pub fn notice_spacer() -> impl IntoElement {
 pub fn notice_heading(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
     div()
         .whitespace_nowrap()
-        .text_size(declared().length("notice-title-size"))
+        .text_size(declarations().length("notice-title-size"))
         .text_color(look.palette.fg)
         .child(text.into())
 }
@@ -234,7 +205,7 @@ pub fn notice_head_button(
     head: HeadButton,
     press: Press,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let press = (!head.disabled).then_some(press);
     let button = Button::new(SharedString::from(format!("{}:head", head.name)))
         .accessibility_label(head.label)
@@ -271,7 +242,7 @@ pub fn notice_head_button(
 /// notice_empty draws the empty state of the list: the bell above the text of the filter in the muted color, centered with the
 /// padding `notice-empty-pad` and the gap `toast-gap`.
 pub fn notice_empty(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     padded(
         div()
             .w_full()
@@ -302,7 +273,7 @@ pub fn notice_entry(
     press: Press,
     content: impl IntoElement,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let size = declared.length("notice-entry-dot-size");
     let click = press.clone();
     let id: SharedString = id.into();
@@ -338,7 +309,7 @@ pub fn notice_entry(
 /// notice_progress draws the bar of a progress entry, `notice-prog-h` high with the radius `notice-prog-radius`: the track in the
 /// edge color with the done part of fraction, between 0 and 1, in the focus color.
 pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let (height, radius) = (
         declared.length("notice-prog-h"),
         declared.length("notice-prog-radius"),
@@ -370,7 +341,7 @@ pub fn notice_card_line(
     title: impl Into<SharedString>,
     content: impl IntoElement,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let gap = declared.length("notice-line-gap");
     let share = declared.share("notice-tone-mix");
     let line = div()

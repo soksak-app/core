@@ -10,17 +10,18 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
-    components::{Look, declared},
+    components::{Look, Palette},
     components_binder::Root,
     components_cards::{
         Frame, GroupColors, card_frame, card_header, card_status_row, group_frame, group_header,
         status_note,
     },
+    declarations::declarations,
 };
 
 fn look() -> Look {
     Look {
-        palette: declared().palette("midnight", "dark").unwrap(),
+        palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
     }
 }
@@ -86,7 +87,7 @@ impl Render for Card {
                     colors,
                     px(WIDTH),
                     px(HEAD),
-                    declared().length("card-head-pad"),
+                    declarations().length("card-head-pad"),
                     div(),
                 ))
                 .child(group_frame(

@@ -4,9 +4,9 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Hsla, IntoElement, ParentElement, SharedString, Styled, div, px};
+use gpui_kit::{IntoElement, ParentElement, SharedString, Styled, div, px};
 
-use crate::{binder::Binder, components_sidebar::Named};
+use crate::{binder::Binder, components_settings::SettingsPane, components_sidebar::Named};
 
 /// SetupPart is a setup part as the host call `setupState()` reports it: its kind (`path`, `skill`, `mcp` or `hook`), its file, its
 /// state (`ok`, `missing` or `error`), the reason of a missing part, the saved preference of the path part and the error text of a
@@ -169,28 +169,13 @@ pub fn setup_status(parts: &[SetupPart]) -> Result<SetupStatus, String> {
     })
 }
 
-/// SetupLook holds the measures of the settings pane that a setup row reads (`form-components-sheet.json`), in points at the text size
-/// of the window, and the color of its file.
-#[derive(Clone)]
-pub struct SetupLook {
-    /// row_min_h is the minimum height of a row, row_gap the gap of its areas, control_w the width of its control area and caption_gap
-    /// the gap between the state and the file.
-    pub row_min_h: f32,
-    pub row_gap: f32,
-    pub control_w: f32,
-    pub caption_gap: f32,
-    /// file_text is the size of the file and muted its color.
-    pub file_text: f32,
-    pub muted: Hsla,
-}
-
 /// setup_row draws the row of a part (element `core.settings-tab.setup`): the label area, then the control area, which starts at the
 /// same x as the controls of every row and holds the state badge over the file and the action button. The label area, the badge
 /// and the button are the components of the settings pane that the caller gives.
 pub fn setup_row(
     binder: &Rc<Binder>,
     file: impl Into<SharedString>,
-    look: &SetupLook,
+    pane: &SettingsPane,
     label: impl IntoElement,
     badge: Option<impl IntoElement>,
     action: Option<impl IntoElement>,
@@ -202,17 +187,17 @@ pub fn setup_row(
             .flex()
             .flex_row()
             .w_full()
-            .min_h(px(look.row_min_h))
-            .gap(px(look.row_gap))
+            .min_h(pane.row_min_h())
+            .gap(pane.row_gap)
             .items_center()
             .child(label)
             .child(
                 div()
                     .flex()
                     .flex_row()
-                    .w(px(look.control_w))
+                    .w(pane.control_w)
                     .flex_shrink_0()
-                    .gap(px(look.row_gap))
+                    .gap(pane.row_gap)
                     .items_center()
                     .child(
                         div()
@@ -220,12 +205,12 @@ pub fn setup_row(
                             .flex_col()
                             .flex_grow_1()
                             .flex_basis(px(0.))
-                            .gap(px(look.caption_gap))
+                            .gap(pane.caption_gap)
                             .children(badge)
                             .child(
                                 div()
-                                    .text_size(px(look.file_text))
-                                    .text_color(look.muted)
+                                    .text_size(pane.text_small)
+                                    .text_color(pane.muted)
                                     .child(file.into()),
                             ),
                     )

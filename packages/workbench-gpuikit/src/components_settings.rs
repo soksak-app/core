@@ -5,6 +5,11 @@
 
 use std::{cell::RefCell, rc::Rc};
 
+use crate::{
+    binder::{Binder, Press},
+    components::Palette,
+    declarations::declarations,
+};
 use gpui_kit::{
     AnyElement, App, Bounds, Element, ElementId, FontWeight, GlobalElementId, Hsla,
     InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Point,
@@ -12,11 +17,8 @@ use gpui_kit::{
     base::{Button, Scrollbar, TestTextExt},
     div,
     prelude::FluentBuilder,
-    px, relative, rgba, svg,
+    px, relative, svg,
 };
-use serde_json::Value;
-
-use crate::binder::{Binder, Press};
 
 /// SettingsPane holds the measures, the text sizes and the colors of the settings tab, each read from the declaration of the workbench
 /// by its token: the chrome metrics, the colors of the theme in the color scheme, and the line width of the theme shape. A text size grows
@@ -36,6 +38,8 @@ pub struct SettingsPane {
     pub row_gap: Pixels,
     /// The gap between the name and the description of a row (space-1).
     pub name_gap: Pixels,
+    /// The gap between a state and the caption under it, such as the file of a setup part (set-caption-gap).
+    pub caption_gap: Pixels,
     /// The corner of the box of a section (set-box-r).
     pub box_r: Pixels,
     /// The space under a section (set-grp-gap).
@@ -124,206 +128,85 @@ pub struct SettingsPane {
 impl SettingsPane {
     /// declared reads the pane from the declaration of the workbench for the theme named theme in the color scheme mode (`dark` or
     /// `light`) at the size setting size. A token that the declaration does not hold, or holds in another form, fails with its name.
-    pub fn declared(workbench: &Value, theme: &str, mode: &str, size: f32) -> Result<Self, String> {
-        let declared = Declared::new(workbench, theme, mode)?;
-        let scale = size / declared.number("text-base", "")?;
-        let metric = |name: &str| declared.number(name, "px").map(px);
-        let text = |name: &str| declared.number(name, "px").map(|value| px(value * scale));
+    pub fn declared(theme: &str, mode: &str, size: f32) -> Result<Self, String> {
+        let declared = declarations();
+        let palette = Palette::declared(theme, mode)?;
+        let scale = size / declared.number("text-base");
+        let text = |name: &str| declared.length(name) * scale;
         Ok(Self {
-            control_w: metric("set-control-w")?,
-            row_h: metric("set-row-h")?,
-            row_pad_y: metric("set-row-pad-y")?,
-            row_pad_x: metric("set-row-pad-x")?,
-            row_column_gap: metric("set-row-gap")?,
-            row_gap: metric("space-2")?,
-            name_gap: metric("space-1")?,
-            box_r: metric("set-box-r")?,
-            section_gap: metric("set-grp-gap")?,
-            section_desc_w: metric("set-grp-d-w")?,
-            section_title_gap: metric("set-grp-t-gap")?,
-            section_desc_gap: metric("set-grp-d-gap")?,
-            section_indent: metric("set-grp-indent")?,
-            border: px(declared.shape("bw")?),
-            line_height: declared.number("line-height", "")?,
-            text: text("set-text")?,
-            text_sm: text("set-text-sm")?,
-            text_help: text("set-text-help")?,
-            pane_bottom: metric("set-pane-pad-b")?,
-            foot_h: metric("set-foot-h")?,
-            foot_pad_x: metric("space-4")?,
-            toast_h: metric("set-toast-h")?,
-            toast_pad_l: metric("set-toast-pad-l")?,
-            toast_pad_r: metric("space-1")?,
-            keys_gap_x: metric("set-keys-gap-x")?,
-            keys_gap_y: metric("set-keys-gap-y")?,
-            kbd_r: metric("set-r-in")?,
-            text_kbd: text("set-text-kbd")?,
-            line2: declared.color("line2")?,
-            bg4: declared.color("bg4")?,
-            pane_top: metric("space-4")?,
-            pane_x: metric("set-pad-x")?,
-            head_pad_b: metric("set-head-pad-b")?,
-            head_desc_gap: metric("set-head-desc-gap")?,
-            head_side_gap: metric("space-4")?,
-            back_pad_y: metric("set-back-pad-y")?,
-            back_gap: metric("set-back-gap")?,
-            back_space: metric("set-back-space")?,
-            head_title: text("set-head-title")?,
-            text_xs: text("set-text-xs")?,
-            menu_w: metric("set-menu-w")?,
-            menu_gap: metric("set-menu-gap")?,
-            menu_pad_y: metric("set-menu-pad-y")?,
-            menu_pad_x: metric("set-menu-pad-x")?,
-            menu_item_h: metric("set-menu-item-h")?,
-            menu_item_pad_start: metric("set-menu-item-pad-start")?,
-            menu_icon: metric("set-menu-icon")?,
-            menu_item_r: metric("set-r")?,
-            dot: metric("set-dot")?,
-            space1: metric("space-1")?,
-            space2: metric("space-2")?,
-            space3: metric("space-3")?,
-            inset_mix: declared.share("inset-mix")?,
-            chip_on_mix: declared.share("chip-on-mix")?,
-            text_small: px(declared.number("text-small-at-base", "")? * scale),
-            text_caption: px(declared.number("text-caption-at-base", "")? * scale),
-            fg: declared.color("fg")?,
-            fg2: declared.color("fg2")?,
-            rail: declared.color("rail")?,
-            ok: declared.color("ok")?,
-            rule: declared.color("rule")?,
-            fg3: declared.color("fg3")?,
-            muted: declared.color("muted")?,
-            edge: declared.color("edge")?,
-            card: declared.color("card")?,
+            control_w: declared.length("set-control-w"),
+            row_h: declared.length("set-row-h"),
+            row_pad_y: declared.length("set-row-pad-y"),
+            row_pad_x: declared.length("set-row-pad-x"),
+            row_column_gap: declared.length("set-row-gap"),
+            row_gap: declared.length("space-2"),
+            name_gap: declared.length("space-1"),
+            caption_gap: declared.length("set-caption-gap"),
+            box_r: declared.length("set-box-r"),
+            section_gap: declared.length("set-grp-gap"),
+            section_desc_w: declared.length("set-grp-d-w"),
+            section_title_gap: declared.length("set-grp-t-gap"),
+            section_desc_gap: declared.length("set-grp-d-gap"),
+            section_indent: declared.length("set-grp-indent"),
+            border: px(f32::from(palette.bw)),
+            line_height: declared.number("line-height"),
+            text: text("set-text"),
+            text_sm: text("set-text-sm"),
+            text_help: text("set-text-help"),
+            pane_bottom: declared.length("set-pane-pad-b"),
+            foot_h: declared.length("set-foot-h"),
+            foot_pad_x: declared.length("space-4"),
+            toast_h: declared.length("set-toast-h"),
+            toast_pad_l: declared.length("set-toast-pad-l"),
+            toast_pad_r: declared.length("space-1"),
+            keys_gap_x: declared.length("set-keys-gap-x"),
+            keys_gap_y: declared.length("set-keys-gap-y"),
+            kbd_r: declared.length("set-r-in"),
+            text_kbd: text("set-text-kbd"),
+            line2: palette.line2.into(),
+            bg4: palette.bg4.into(),
+            pane_top: declared.length("space-4"),
+            pane_x: declared.length("set-pad-x"),
+            head_pad_b: declared.length("set-head-pad-b"),
+            head_desc_gap: declared.length("set-head-desc-gap"),
+            head_side_gap: declared.length("space-4"),
+            back_pad_y: declared.length("set-back-pad-y"),
+            back_gap: declared.length("set-back-gap"),
+            back_space: declared.length("set-back-space"),
+            head_title: text("set-head-title"),
+            text_xs: text("set-text-xs"),
+            menu_w: declared.length("set-menu-w"),
+            menu_gap: declared.length("set-menu-gap"),
+            menu_pad_y: declared.length("set-menu-pad-y"),
+            menu_pad_x: declared.length("set-menu-pad-x"),
+            menu_item_h: declared.length("set-menu-item-h"),
+            menu_item_pad_start: declared.length("set-menu-item-pad-start"),
+            menu_icon: declared.length("set-menu-icon"),
+            menu_item_r: declared.length("set-r"),
+            dot: declared.length("set-dot"),
+            space1: declared.length("space-1"),
+            space2: declared.length("space-2"),
+            space3: declared.length("space-3"),
+            inset_mix: declared.share("inset-mix"),
+            chip_on_mix: declared.share("chip-on-mix"),
+            text_small: px(declared.number("text-small-at-base") * scale),
+            text_caption: px(declared.number("text-caption-at-base") * scale),
+            fg: palette.fg.into(),
+            fg2: palette.fg2.into(),
+            rail: palette.rail.into(),
+            ok: palette.ok.into(),
+            rule: palette.rule.into(),
+            fg3: palette.fg3.into(),
+            muted: palette.muted.into(),
+            edge: palette.edge.into(),
+            card: palette.card.into(),
         })
     }
 
     /// row_min_h is the least height of the content of a row, the row height without its padding.
-    fn row_min_h(&self) -> Pixels {
+    pub fn row_min_h(&self) -> Pixels {
         self.row_h - self.row_pad_y * 2.
     }
-}
-
-/// Declared reads the values of the declaration of the workbench that the components take: the chrome metrics, the colors of one theme
-/// in one color scheme and the shape of that theme.
-pub(crate) struct Declared<'a> {
-    chrome: &'a serde_json::Map<String, Value>,
-    theme: &'a serde_json::Map<String, Value>,
-    colors: &'a serde_json::Map<String, Value>,
-    name: &'a str,
-    mode: &'a str,
-}
-
-impl<'a> Declared<'a> {
-    /// new returns the reader of the declaration workbench for the theme named theme in the color scheme mode.
-    pub(crate) fn new(workbench: &'a Value, name: &'a str, mode: &'a str) -> Result<Self, String> {
-        let chrome = workbench
-            .get("chrome")
-            .and_then(Value::as_object)
-            .ok_or("workbench.json declares no chrome object")?;
-        let theme = workbench
-            .get("themes")
-            .and_then(Value::as_array)
-            .ok_or("workbench.json declares no themes list")?
-            .iter()
-            .filter_map(Value::as_object)
-            .find(|theme| theme.get("name").and_then(Value::as_str) == Some(name))
-            .ok_or_else(|| format!("workbench.json declares no theme {name}"))?;
-        if mode != "dark" && mode != "light" {
-            return Err(format!(
-                "the color scheme {mode:?} is neither dark nor light"
-            ));
-        }
-        let colors = theme
-            .get(mode)
-            .and_then(Value::as_object)
-            .ok_or_else(|| format!("workbench.json theme {name} declares no {mode} colors"))?;
-        Ok(Self {
-            chrome,
-            theme,
-            colors,
-            name,
-            mode,
-        })
-    }
-
-    /// number is the chrome metric name, a number that ends with unit; an empty unit takes a number without a unit.
-    pub(crate) fn number(&self, name: &str, unit: &str) -> Result<f32, String> {
-        let value = self
-            .chrome
-            .get(name)
-            .and_then(Value::as_str)
-            .ok_or_else(|| format!("workbench.json declares no chrome metric {name}"))?;
-        number(value, unit).ok_or_else(|| {
-            format!("workbench.json chrome metric {name} is {value:?}, not a number of the unit {unit:?}")
-        })
-    }
-
-    /// share is the chrome metric name, a percentage, as a share of 1.
-    pub(crate) fn share(&self, name: &str) -> Result<f32, String> {
-        self.number(name, "%").map(|value| value / 100.)
-    }
-
-    /// shape is the length name of the shape of the theme in points.
-    pub(crate) fn shape(&self, name: &str) -> Result<f32, String> {
-        let value = self
-            .theme
-            .get("shape")
-            .and_then(|shape| shape.get(name))
-            .and_then(Value::as_str)
-            .ok_or_else(|| {
-                format!(
-                    "workbench.json theme {} declares no shape {name}",
-                    self.name
-                )
-            })?;
-        number(value, "px").ok_or_else(|| {
-            format!(
-                "workbench.json theme {} shape {name} is {value:?}, not a length in px",
-                self.name
-            )
-        })
-    }
-
-    /// color is the color token of the theme in its color scheme, written `#rrggbb` or `#rrggbbaa`.
-    pub(crate) fn color(&self, token: &str) -> Result<Hsla, String> {
-        let text = self
-            .colors
-            .get(token)
-            .and_then(Value::as_str)
-            .ok_or_else(|| {
-                format!(
-                    "workbench.json theme {} has no color {token} in {} mode",
-                    self.name, self.mode
-                )
-            })?;
-        let digits = text
-            .strip_prefix('#')
-            .filter(|digits| digits.len() == 6 || digits.len() == 8);
-        let value = digits
-            .and_then(|digits| u32::from_str_radix(digits, 16).ok())
-            .ok_or_else(|| {
-                format!(
-                    "workbench.json theme {} color {token} is {text:?}, not #rrggbb or #rrggbbaa",
-                    self.name
-                )
-            })?;
-        let value = if text.len() == 7 {
-            (value << 8) | 0xff
-        } else {
-            value
-        };
-        Ok(rgba(value).into())
-    }
-}
-
-/// number reads a declared value that ends with unit, or a plain number when unit is empty.
-fn number(value: &str, unit: &str) -> Option<f32> {
-    value
-        .strip_suffix(unit)?
-        .parse::<f32>()
-        .ok()
-        .filter(|number| number.is_finite())
 }
 
 /// faded is color at share of its opacity, as color-mix in srgb with transparent.
@@ -1265,40 +1148,38 @@ impl PreviewLook {
     /// declared reads the look of the preview from the declaration of the workbench for the applied theme in the color scheme mode, at
     /// the applied radius, gap and size settings. A token that the declaration does not hold fails with its name.
     pub fn declared(
-        workbench: &Value,
         theme: &str,
         mode: &str,
         radius: f32,
         gap: f32,
         size: f32,
     ) -> Result<Self, String> {
-        let declared = Declared::new(workbench, theme, mode)?;
-        let metric = |name: &str| declared.number(name, "px").map(px);
-        let border = declared.shape("bw")?;
+        let declared = declarations();
+        let palette = Palette::declared(theme, mode)?;
+        let border = f32::from(palette.bw);
         Ok(Self {
-            height: metric("set-preview-height")?,
-            radius: metric("set-preview-radius")?,
-            head_h: metric("head-h")?,
-            head_pad: metric("card-head-pad")?,
-            head_gap: metric("card-head-gap")?,
-            dot: metric("card-head-dot")?,
-            pad_y: metric("set-preview-pad-y")?,
-            pad_x: metric("space-3")?,
-            line_height: declared.number("set-preview-line-height", "")?,
-            head_size: px(size * declared.number("card-tab-at-base", "")?
-                / declared.number("text-base", "")?),
+            height: declared.length("set-preview-height"),
+            radius: declared.length("set-preview-radius"),
+            head_h: declared.length("head-h"),
+            head_pad: declared.length("card-head-pad"),
+            head_gap: declared.length("card-head-gap"),
+            dot: declared.length("card-head-dot"),
+            pad_y: declared.length("set-preview-pad-y"),
+            pad_x: declared.length("space-3"),
+            line_height: declared.number("set-preview-line-height"),
+            head_size: px(size * declared.number("card-tab-at-base") / declared.number("text-base")),
             body_size: px(size),
             card_radius: px(radius),
             half_gap: px(if gap == 0. { border / 2. } else { gap / 2. }),
             border: px(border),
-            background: declared.color("bg0")?,
-            edge: declared.color("line")?,
-            card: declared.color("bg1")?,
-            card_edge: declared.color("line2")?,
-            rule: declared.color("line")?,
-            rail: declared.color("rail")?,
-            text: declared.color("fg2")?,
-            bold: declared.color("fg")?,
+            background: palette.bg0.into(),
+            edge: palette.line.into(),
+            card: palette.bg1.into(),
+            card_edge: palette.line2.into(),
+            rule: palette.line.into(),
+            rail: palette.rail.into(),
+            text: palette.fg2.into(),
+            bold: palette.fg.into(),
         })
     }
 }

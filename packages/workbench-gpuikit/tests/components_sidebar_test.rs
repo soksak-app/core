@@ -11,6 +11,7 @@ use frame::{draw, find, rect};
 use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
 use soksak_workbench_gpuikit::{
     binder::Press,
+    components::{FrameLook, Palette},
     components_sidebar::{
         SetInsets, SidebarLook, SidebarNotice, head_badge, head_fold, head_fold_absent,
         head_number, head_spacer, head_title, hidden_section_header, hidden_set, hidden_status,
@@ -18,76 +19,16 @@ use soksak_workbench_gpuikit::{
         set_tab_strip, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
         sidebar_notice_line, sidebar_status_row, status_text,
     },
+    declarations::declarations,
 };
 
-/// look is a fixture of the sidebar look with the measures of the chrome metrics of the declarations at the base text size.
+/// look is the look of the theme midnight in the dark scheme at the base text size and the frame factor 1.
 fn look() -> SidebarLook {
-    let grey = hsla(0., 0., 0.5, 1.);
-    SidebarLook {
-        head_h: 28.,
-        sidebar_head_gap: 6.,
-        card_head_pad: 10.,
-        order_min: 16.,
-        order_pad: 3.,
-        order_radius: 4.,
-        order_text: 10.5,
-        order_weight: 600.,
-        order_font: "Menlo".into(),
-        order_bg: grey,
-        head_text: 11.,
-        head_desc: 11.5,
-        head_weight: 600.,
-        head_font: "Menlo".into(),
-        head_name_color: grey,
-        head_desc_color: grey,
-        section_cap_text: 10.5,
-        section_cap_top: 6.,
-        section_cap_bottom: 2.,
-        section_cap_line: 1.5,
-        section_cap_weight: 600.,
-        section_cap_font: "Menlo".into(),
-        section_cap_color: grey,
-        section_head_gap: 6.,
-        section_head_pad: 10.,
-        tab_text: 10.5,
-        tab_font: "Menlo".into(),
-        tab_pad_y: 1.,
-        tab_pad_x: 6.,
-        tab_radius: 4.,
-        tab_bg: grey,
-        tab_gap: 4.,
-        tabs_mb: 6.,
-        tab_miss_opacity: 0.5,
-        tab_ring_w: 1.,
-        tab_ring_mix: 0.5,
-        chip_on_mix: 0.2,
-        section_head_hover_mix: 0.06,
-        section_head_line: 1.45,
-        section_head_weight: 600.,
-        section_tab_text: grey,
-        foot_h: 22.,
-        status_gap: 6.,
-        status_pad: 10.,
-        border_width: 1.,
-        status_text: 11.,
-        fold_button: 18.,
-        fold_icon: 12.,
-        fold_radius: 4.,
-        fold_hover_mix: 0.1,
-        edge_gap: 6.,
-        edge_radius: 4.,
-        edge_icon: 14.,
-        edge_text: 11.,
-        card: grey,
-        text: grey,
-        text_muted: grey,
-        edge: grey,
-        line2: grey,
-        focus: grey,
-        acc_soft: grey,
-        fg3: grey,
-        warn: grey,
-    }
+    SidebarLook::declared(&FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: declarations().number("text-base"),
+        frame: 1.,
+    })
 }
 
 /// counted returns a press handler that counts its runs in count.

@@ -12,12 +12,13 @@ use gpui_kit::{
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
-    components::{Look, declared},
+    components::{Look, Palette},
     components_binder::Root,
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, MenuItem, Number, Search,
         Segmented, Select, SelectOption, Slider, Text, Toggle, Tone, Variant, button_look,
     },
+    declarations::declarations,
 };
 
 /// The measure name of the component component of the design sheet.
@@ -46,7 +47,7 @@ fn sheet(component: &str, name: &str) -> f32 {
 
 fn look() -> Look {
     Look {
-        palette: declared().palette("midnight", "dark").unwrap(),
+        palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
     }
 }
@@ -195,7 +196,7 @@ fn the_look_of_a_button_has_the_measures_of_the_sheet() {
             sheet("Button", "font-size.sm")
         )
     );
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-r"), sheet("Button", "radius"));
     assert_eq!(
         d.number("set-disabled-opacity"),
@@ -253,7 +254,7 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
         toggles[2].press.is_none(),
         "a disabled switch takes no press"
     );
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-knob"), sheet("Toggle", "knob-size"));
     assert_eq!(d.number("set-knob-inset"), sheet("Toggle", "knob-inset"));
     assert_eq!(
@@ -324,7 +325,7 @@ fn a_segmented_is_a_radio_group_whose_segments_run_their_value(app: &mut TestApp
     );
     press(cx, &segments[1]);
     assert_eq!(*seen.borrow(), ["light"]);
-    let d = declared();
+    let d = declarations();
     assert_eq!(
         d.number("set-seg-b-pad"),
         sheet("Segmented", "option-padding-x")
@@ -382,7 +383,7 @@ fn a_badge_and_a_chip_have_the_heights_of_the_sheet(app: &mut TestAppContext) {
     );
     press(cx, &removes[0]);
     assert_eq!(*seen.borrow(), ["remove"]);
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-badge-pad"), sheet("Badge", "padding-x"));
     assert_eq!(d.number("set-text-xs"), sheet("Badge", "font-size"));
     assert_eq!(d.number("set-chip-badge-h"), sheet("Chip", "badge-height"));
@@ -419,7 +420,7 @@ fn a_menu_item_reports_the_role_menuitem_and_runs_its_press(app: &mut TestAppCon
     assert_eq!(items[0].role, Some("menuitem"));
     assert_eq!(
         size_of(&items[0]),
-        (px(204.), declared().length("set-menu-item-h"))
+        (px(204.), declarations().length("set-menu-item-h"))
     );
     press(cx, &items[0]);
     assert_eq!(*seen.borrow(), ["nav"]);
@@ -553,7 +554,7 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     redraw(cx);
     cx.simulate_keystrokes("escape");
     assert_eq!(*queried.borrow(), ["a", "ab", ""]);
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-input-pad"), sheet("Text", "padding-x"));
     assert_eq!(d.number("set-text-sm"), sheet("Text", "font-size.mono"));
     assert_eq!(d.number("set-search-icon-x"), sheet("Search", "icon-left"));
@@ -634,7 +635,7 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
         ["4", "6", "40"],
         "the store judges the range of an entry"
     );
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-num"), sheet("Number", "num-width"));
     assert_eq!(d.number("set-step-text"), sheet("Number", "step-font-size"));
     assert_eq!(
@@ -733,7 +734,7 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
     enter(cx, &values[0], "300");
     assert_eq!(*changed.borrow(), ["200", "300"]);
     assert!(ranges[1].value.is_none() && values[1].value.is_none());
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-range-r"), sheet("Slider", "track-radius"));
     assert_eq!(
         d.number("set-range-min-w"),
@@ -798,9 +799,9 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     assert!(options.iter().all(|option| option.role == Some("option")));
     let trigger = open[0].bounds.unwrap();
     let first = options[0].bounds.unwrap();
-    assert_eq!(first.size.height, declared().length("field-h"));
+    assert_eq!(first.size.height, declarations().length("field-h"));
     assert!(
-        first.origin.y >= trigger.bottom() + declared().length("set-pop-gap"),
+        first.origin.y >= trigger.bottom() + declarations().length("set-pop-gap"),
         "the list opens under the box"
     );
     press(cx, &options[2]);
@@ -813,7 +814,7 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     );
     enter(cx, &boxes[0], "auto");
     assert_eq!(*chosen.borrow(), ["never", "auto"]);
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-input-pad"), sheet("Select", "padding-left"));
     assert_eq!(d.number("space-2"), sheet("Select", "padding-right"));
     assert_eq!(d.number("space-2"), sheet("Select", "gap"));

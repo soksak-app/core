@@ -1,8 +1,8 @@
 //! The components of the sidebars of the gpuikit workbench: the frame of a sidebar, its head, its sections, the tab strip of a tabs
 //! set, its status line and the edge buttons of the hidden sides ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set),
 //! [sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)). Each component draws one visible object and
-//! takes its measures and colors from a [`SidebarLook`], which the shell fills from the chrome metrics and the theme of the
-//! declarations. Each element of a declared element name records itself in the element tree through [`Named`].
+//! takes its measures and colors from a [`SidebarLook`], which reads the chrome metrics of the declarations and the theme of the
+//! window. Each element of a declared element name records itself in the element tree through [`Named`].
 
 use std::rc::Rc;
 
@@ -14,7 +14,11 @@ use gpui_kit::{
     div, point, px,
 };
 
-use crate::binder::{Binder, Press, Value};
+use crate::{
+    binder::{Binder, Press, Value},
+    components::FrameLook,
+    declarations::declarations,
+};
 
 /// Named records the element that it wraps in the element tree of the frame under its declared element name, with the role that
 /// its component reports and the handlers that its component gave it, in the prepaint where GPUI gives the element its bounds
@@ -233,7 +237,7 @@ pub struct SidebarLook {
     pub fold_icon: f32,
     pub fold_radius: f32,
     pub fold_hover_mix: f32,
-    /// edge_gap is the gap and the padding of the button at the edge of a hidden side (`chrome-gap`), edge_radius its radius and
+    /// edge_gap is the gap and the padding of the button at the edge of a hidden side (`space-2`), edge_radius its radius and
     /// edge_icon the size of its icon.
     pub edge_gap: f32,
     pub edge_radius: f32,
@@ -250,6 +254,87 @@ pub struct SidebarLook {
     pub acc_soft: Hsla,
     pub fg3: Hsla,
     pub warn: Hsla,
+}
+
+impl SidebarLook {
+    /// declared reads the look from the declarations at the text size and the frame factor of look, with the colors of its theme. The
+    /// texts of a sidebar grow with the size setting, and the edge button of a hidden side grows with the frame chrome.
+    pub fn declared(look: &FrameLook) -> Self {
+        let declared = declarations();
+        let length = |name: &str| f32::from(declared.length(name));
+        let text =
+            |at_base: &str| look.size * declared.number(at_base) / declared.number("text-base");
+        let mono = SharedString::from(declared.font_stack("mono-system").to_string());
+        let font =
+            |name: &str| SharedString::from(declared.font_stack(declared.token(name)).to_string());
+        let palette = &look.palette;
+        let radius_small = f32::from(look.radius_small());
+        Self {
+            head_h: length("head-h"),
+            sidebar_head_gap: length("sidebar-head-gap"),
+            card_head_pad: length("card-head-pad"),
+            order_min: length("order-badge-min"),
+            order_pad: length("order-badge-pad"),
+            order_radius: length("order-badge-radius"),
+            order_text: text("order-badge-at-base"),
+            order_weight: declared.number("order-badge-weight"),
+            order_font: font("order-badge-font"),
+            order_bg: palette.acc_soft.into(),
+            head_text: text("sidebar-head-at-base"),
+            head_desc: text("sidebar-head-desc-at-base"),
+            head_weight: declared.number("sidebar-head-weight"),
+            head_font: font("sidebar-head-font"),
+            head_name_color: palette.fg2.into(),
+            head_desc_color: palette.fg3.into(),
+            section_cap_text: text("sidebar-section-at-base"),
+            section_cap_top: length("sidebar-section-mt"),
+            section_cap_bottom: length("sidebar-section-mb"),
+            section_cap_line: declared.number("sidebar-section-line"),
+            section_cap_weight: declared.number("sidebar-section-weight"),
+            section_cap_font: font("sidebar-section-font"),
+            section_cap_color: palette.fg3.into(),
+            section_head_gap: length("section-head-gap"),
+            section_head_pad: length("section-head-pad"),
+            tab_text: length("sidebar-tab-text"),
+            tab_font: mono,
+            tab_pad_y: length("sidebar-tab-pad-y"),
+            tab_pad_x: length("sidebar-tab-pad-x"),
+            tab_radius: length("sidebar-tab-r"),
+            tab_bg: palette.bg4.into(),
+            tab_gap: length("space-1"),
+            tabs_mb: length("sidebar-tabs-mb"),
+            tab_miss_opacity: declared.number("sidebar-tab-miss-opacity"),
+            tab_ring_w: length("set-tab-ring-w"),
+            tab_ring_mix: declared.share("set-tab-ring-mix"),
+            chip_on_mix: declared.share("chip-on-mix"),
+            section_head_hover_mix: declared.share("section-head-hover-mix"),
+            section_head_line: declared.number("line-height"),
+            section_head_weight: declared.number("section-head-weight"),
+            section_tab_text: palette.fg2.into(),
+            foot_h: length("foot-h"),
+            status_gap: length("sidebar-status-gap"),
+            status_pad: length("space-2"),
+            border_width: f32::from(palette.bw),
+            status_text: text("text-caption-at-base"),
+            fold_button: length("fold-button"),
+            fold_icon: length("card-icon"),
+            fold_radius: radius_small,
+            fold_hover_mix: declared.share("inset-mix"),
+            edge_gap: f32::from(look.length("space-2")),
+            edge_radius: radius_small,
+            edge_icon: length("card-icon"),
+            edge_text: f32::from(look.text("text-caption-at-base")),
+            card: palette.card.into(),
+            text: palette.fg.into(),
+            text_muted: palette.muted.into(),
+            edge: palette.edge.into(),
+            line2: palette.line2.into(),
+            focus: palette.focus.into(),
+            acc_soft: palette.acc_soft.into(),
+            fg3: palette.fg3.into(),
+            warn: palette.warn.into(),
+        }
+    }
 }
 
 /// card_surface draws the surface of the card id in its rectangle with the card background, the card line and the card radius, and

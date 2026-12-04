@@ -7,36 +7,23 @@ mod frame;
 use std::{cell::Cell, rc::Rc};
 
 use frame::{draw, find, rect};
-use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
+use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, point, px, size};
 use soksak_workbench_gpuikit::{
     binder::Press,
+    components::{FrameLook, Palette},
     components_projects::{
         Place, ProjectTab, ProjectsLook, column_tab, project_column, project_row,
     },
+    declarations::declarations,
 };
 
-/// look is a fixture of the project tab look with the measures of the chrome metrics of the declarations at the base text size.
+/// look is the look of the theme midnight in the dark scheme at the base text size and the frame factor 1.
 fn look() -> ProjectsLook {
-    let grey = hsla(0., 0., 0.5, 1.);
-    ProjectsLook {
-        column_pad: 5.,
-        column_gap: 4.,
-        tabs_gap: 4.,
-        tab_h: 36.,
-        tab_pad: 4.,
-        tab_x_inset: 2.,
-        bar_x_pad: 3.,
-        add_h: 24.,
-        add_text: 14.,
-        radius: 4.,
-        text: 12.,
-        border_width: 1.,
-        chip_hover_mix: 0.1,
-        card: grey,
-        edge: grey,
-        fg: grey,
-        muted: grey,
-    }
+    ProjectsLook::declared(&FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: declarations().number("text-base"),
+        frame: 1.,
+    })
 }
 
 /// counted returns a press handler that adds step to count at each run.

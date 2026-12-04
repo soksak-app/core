@@ -3,9 +3,12 @@
 
 use gpui_kit::{AssetSource, Rgba, px};
 use serde_json::Value;
-use soksak_workbench_gpuikit::components::{
-    Declared, DeclaredIcons, FrameLook, Look, accent_foreground, declared, hex, icon_on_box,
-    icon_svg, logo_shape, logo_svg, mix, transparent,
+use soksak_workbench_gpuikit::{
+    components::{
+        DeclaredIcons, FrameLook, Look, Palette, accent_foreground, hex, icon_on_box, icon_svg,
+        logo_shape, logo_svg, mix, transparent,
+    },
+    declarations::declarations,
 };
 
 fn case_file(name: &str) -> Value {
@@ -18,7 +21,7 @@ fn case_file(name: &str) -> Value {
 }
 
 fn workbench() -> Value {
-    let path = format!("{}/../workbench/workbench.json", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/src/workbench.json", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap()
 }
 
@@ -58,9 +61,7 @@ fn every_theme_gives_a_palette_in_both_modes() {
     for theme in root["themes"].as_array().unwrap() {
         let name = theme["name"].as_str().unwrap();
         for mode in &modes {
-            let palette = declared()
-                .palette(name, mode)
-                .unwrap_or_else(|error| panic!("{error}"));
+            let palette = Palette::declared(name, mode).unwrap_or_else(|error| panic!("{error}"));
             assert_eq!(
                 rgba_hex(palette.rail),
                 theme[mode]["rail"].as_str().unwrap()[..7]
@@ -82,28 +83,12 @@ fn every_theme_gives_a_palette_in_both_modes() {
 #[test]
 fn an_unknown_theme_or_mode_is_refused_with_its_name() {
     assert_eq!(
-        declared().palette("none", "dark").unwrap_err(),
+        Palette::declared("none", "dark").unwrap_err(),
         "workbench.json declares no theme none"
     );
     assert_eq!(
-        declared().palette("midnight", "dim").unwrap_err(),
-        "workbench.json: theme midnight declares no mode dim"
-    );
-}
-
-#[test]
-fn a_declaration_without_a_part_is_refused_with_the_part() {
-    assert_eq!(
-        Declared::parse(r#"{"chrome": {}, "themes": []}"#)
-            .err()
-            .unwrap(),
-        "workbench.json declares no icons"
-    );
-    assert_eq!(
-        Declared::parse(r#"{"chrome": [], "themes": [], "icons": {}}"#)
-            .err()
-            .unwrap(),
-        "workbench.json: chrome is [], not an object"
+        Palette::declared("midnight", "dim").unwrap_err(),
+        "the color scheme \"dim\" is neither dark nor light"
     );
 }
 
@@ -123,7 +108,7 @@ fn a_color_that_is_not_hexadecimal_is_refused() {
 
 #[test]
 fn the_tokens_read_lengths_numbers_and_shares() {
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.length("field-h"), px(28.));
     assert_eq!(d.number("set-disabled-opacity"), 0.45);
     assert_eq!(d.number("set-btn-weight"), 500.);
@@ -133,7 +118,7 @@ fn the_tokens_read_lengths_numbers_and_shares() {
 #[test]
 #[should_panic(expected = "workbench.json declares no chrome token none")]
 fn an_undeclared_token_stops_with_its_name() {
-    declared().token("none");
+    declarations().token("none");
 }
 
 #[test]
@@ -141,7 +126,7 @@ fn an_undeclared_token_stops_with_its_name() {
     expected = "workbench.json: chrome token set-disabled-opacity is \".45\", not a length in px"
 )]
 fn a_number_is_no_length() {
-    declared().length("set-disabled-opacity");
+    declarations().length("set-disabled-opacity");
 }
 
 #[test]
@@ -158,7 +143,7 @@ fn a_mix_with_transparent_keeps_the_color_at_its_share_of_opacity() {
 
 #[test]
 fn a_frame_text_size_scales_its_number_at_the_base_size() {
-    let palette = declared().palette("midnight", "dark").unwrap();
+    let palette = Palette::declared("midnight", "dark").unwrap();
     let look = Look { palette, size: 13. };
     assert_eq!(look.text("text-caption-at-base"), px(10.));
     let look = Look { palette, size: 26. };
@@ -173,7 +158,7 @@ fn the_icon_source_serves_each_declared_icon() {
         std::str::from_utf8(&search).unwrap(),
         icon_svg("search", "1.6")
     );
-    assert!(icon_svg("search", "1.6").contains(declared().icon("search")));
+    assert!(icon_svg("search", "1.6").contains(declarations().icon("search")));
     assert!(icons.load("other/search.svg").unwrap().is_none());
     assert_eq!(
         icons.load("icons/none.svg").unwrap_err().to_string(),
@@ -189,7 +174,7 @@ fn the_icon_source_serves_each_declared_icon() {
 
 #[test]
 fn the_frame_look_grows_its_lengths_and_texts_with_the_frame_factor() {
-    let palette = declared().palette("midnight", "dark").unwrap();
+    let palette = Palette::declared("midnight", "dark").unwrap();
     let look = FrameLook {
         palette,
         size: 13.,

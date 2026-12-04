@@ -11,12 +11,13 @@ use std::{cell::RefCell, rc::Rc};
 use gpui_kit::{IntoElement, TestAppContext, px};
 use soksak_workbench_gpuikit::{
     binder::Press,
-    components::{declared, logo_shape},
+    components::logo_shape,
     components_chrome::{
         Act, BarAdd, Bell, Brand, ChromeBar, SettingsChip, TextAct, ToolSeparator, act_color,
         chrome_height,
     },
     components_tabs::{BarTab, TabKind},
+    declarations::declarations,
 };
 use window::{draw, frame_look, named, press};
 
@@ -105,7 +106,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
     let brand = named(&binder, "core.chrome.projects")[0].bounds.unwrap();
     assert_eq!(
         brand.origin.x - bar.origin.x,
-        declared().length("space-3") + px(70.),
+        declarations().length("space-3") + px(70.),
         "the brand stands after the controls of the window"
     );
     let high = look.text("brand-logo-at-base");
@@ -120,7 +121,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
     let bell = named(&binder, "core.chrome.notices")[0].bounds.unwrap();
     assert_eq!(
         bar.right() - bell.right(),
-        declared().length("title-bar-pad-r"),
+        declarations().length("title-bar-pad-r"),
         "the bell is the last element of the bar"
     );
     let chip = named(&binder, "core.settings-tab.chip")[0].bounds.unwrap();

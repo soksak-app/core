@@ -11,9 +11,7 @@ use gpui_kit::{
 };
 
 use crate::{
-    binder::Binder,
-    components::{Look, declared},
-    components_binder::Bound,
+    binder::Binder, components::Look, components_binder::Bound, declarations::declarations,
 };
 
 /// Frame is the frame of a card as the settings of the window give it: the width of its border and its corner radius, both 0 at the
@@ -59,7 +57,7 @@ pub fn card_header(
     height: Pixels,
     content: impl IntoElement,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let dot = declared.length("card-head-dot");
     Bound::new(
         binder.clone(),
@@ -108,7 +106,7 @@ pub fn card_status_row(
             .flex()
             .flex_row()
             .items_center()
-            .px(declared().length("space-2"))
+            .px(declarations().length("space-2"))
             .overflow_hidden()
             .border_t(look.palette.bw)
             .border_color(line)
@@ -177,7 +175,7 @@ pub fn group_header(
             .flex_row()
             .items_center()
             .px(pad)
-            .gap(declared().length("card-head-gap"))
+            .gap(declarations().length("card-head-gap"))
             .overflow_hidden()
             .bg(colors.head)
             .border_b(look.palette.bw)

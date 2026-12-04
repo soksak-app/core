@@ -11,12 +11,14 @@ use gpui_kit::{
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded},
+    components::Palette,
     components_binder::Root,
     components_settings::{
         BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard, PreviewLook,
         PreviewTone, SettingsPane, foot, key_line, look_preview, main_column, menu, page_head,
         pane as settings_pane, section, settings_row, settings_tab, toast, wide_row,
     },
+    declarations::declarations,
 };
 
 /// The width and the height of the window of the sheet condition (docs/spec/cases/form-components-sheet.json).
@@ -31,32 +33,15 @@ fn read(path: &str) -> Value {
     serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"))
 }
 
-/// pane is the settings pane of the first theme of the declaration in the dark scheme at the base text size.
+/// pane is the settings pane of the theme midnight in the dark scheme at the base text size.
 fn pane() -> SettingsPane {
-    let workbench = read("packages/workbench/workbench.json");
-    let theme = workbench["themes"][0]["name"]
-        .as_str()
-        .expect("a first theme")
-        .to_string();
-    let base = workbench["chrome"]["text-base"]
-        .as_str()
-        .expect("text-base")
-        .parse()
-        .expect("a number");
-    SettingsPane::declared(&workbench, &theme, "dark", base)
+    SettingsPane::declared("midnight", "dark", declarations().number("text-base"))
         .expect("the declaration holds the pane")
 }
 
 /// metric is the chrome metric name of the declaration in points.
 fn metric(name: &str) -> f32 {
-    let workbench = read("packages/workbench/workbench.json");
-    let value = workbench["chrome"][name]
-        .as_str()
-        .unwrap_or_else(|| panic!("no chrome metric {name}"));
-    value
-        .trim_end_matches("px")
-        .parse()
-        .unwrap_or_else(|_| panic!("{name} is {value}"))
+    declarations().length(name).into()
 }
 
 /// Control is the fixture of a control: an element of the name name and of the size of a control, which records its bounds in the
@@ -321,12 +306,10 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
             .into_any_element()
     });
     let (first, second) = (bounds(&tree, "first"), bounds(&tree, "second"));
-    let border = read("packages/workbench/workbench.json")["themes"][0]["shape"]["bw"]
-        .as_str()
-        .expect("bw")
-        .trim_end_matches("px")
-        .parse::<f32>()
-        .expect("a number");
+    let border: f32 = Palette::declared("midnight", "dark")
+        .expect("the theme midnight")
+        .bw
+        .into();
     assert_eq!(
         second.origin.y - first.origin.y,
         px(metric("set-row-h") + border)
@@ -343,31 +326,15 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
     );
 }
 
-/// A token that the declaration does not hold fails the pane with its name, so no measure falls back to a value of the component.
+/// A color scheme that is neither dark nor light fails the pane with its name.
 #[test]
-fn a_missing_token_fails_the_pane_with_its_name() {
-    let mut workbench = read("packages/workbench/workbench.json");
-    workbench["chrome"]
-        .as_object_mut()
-        .expect("chrome")
-        .remove("set-control-w");
-    let theme = workbench["themes"][0]["name"]
-        .as_str()
-        .expect("a theme")
-        .to_string();
+fn a_color_scheme_that_is_not_declared_fails_the_pane_with_its_name() {
     assert_eq!(
-        SettingsPane::declared(&workbench, &theme, "dark", 13.),
-        Err("workbench.json declares no chrome metric set-control-w".to_string())
-    );
-    assert_eq!(
-        SettingsPane::declared(&workbench, &theme, "dusk", 13.),
+        SettingsPane::declared("midnight", "dusk", 13.),
         Err("the color scheme \"dusk\" is neither dark nor light".to_string())
     );
 }
 
-/// The menu draws its search field on top and each group with its label and its items: each item is the element of its name with the
-/// role menuitem, set-menu-item-h high across the menu inside its padding, and its press runs the handler of its item; the item of an
-/// enabled plugin ends with the dot core.settings-tab.dot of set-dot (docs/spec/settings.md#menu).
 #[test]
 fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
     let pane = pane();
@@ -714,12 +681,7 @@ fn the_key_line_wraps_its_pairs() {
 /// (docs/spec/settings.md#look).
 #[test]
 fn the_look_preview_draws_its_two_cards_in_its_box_at_the_applied_gap() {
-    let workbench = read("packages/workbench/workbench.json");
-    let theme = workbench["themes"][0]["name"]
-        .as_str()
-        .expect("a theme")
-        .to_string();
-    let look = PreviewLook::declared(&workbench, &theme, "light", 8., 0., 13.)
+    let look = PreviewLook::declared("midnight", "light", 8., 0., 13.)
         .expect("the declaration holds the look");
     let border = look.border;
     let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {

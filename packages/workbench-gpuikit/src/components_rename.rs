@@ -13,8 +13,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, declared, mix},
+    components::{FrameLook, mix},
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// Change is the handler that a typed text runs with the text.
@@ -85,7 +86,7 @@ impl RenameField {
 
 impl RenderOnce for RenameField {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let id = ElementId::Name(format!("{}/rename", self.name).into());
         let state = self.state.clone();

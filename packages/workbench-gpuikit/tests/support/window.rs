@@ -8,7 +8,7 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
-    components::{FrameLook, declared},
+    components::{FrameLook, Palette},
     components_binder::Root,
 };
 
@@ -92,7 +92,7 @@ pub fn press(cx: &mut VisualTestContext, element: &Element) {
 /// frame.
 pub fn frame_look(frame: f32) -> FrameLook {
     FrameLook {
-        palette: declared().palette("midnight", "dark").unwrap(),
+        palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
         frame,
     }

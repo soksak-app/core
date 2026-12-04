@@ -30,8 +30,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Value},
-    components::{Icon, Look, declared, mix, transparent},
+    components::{Icon, Look, mix, transparent},
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// Change is the handler of a control that changes a value: it runs with the new value.
@@ -68,7 +69,7 @@ pub struct ButtonLook {
 
 /// button_look returns the look of a Button of the variant variant, small when small is true.
 pub fn button_look(look: &Look, variant: Variant, small: bool) -> ButtonLook {
-    let d = declared();
+    let d = declarations();
     let p = &look.palette;
     let (height, padding_x, text) = if small {
         ("button-sm-h", "set-btn-sm-pad", "set-text-sm")
@@ -198,7 +199,7 @@ impl RenderOnce for Button {
         if self.icon_only && self.icon.is_none() {
             panic!("the icon-only button {} names no icon", self.label);
         }
-        let d = declared();
+        let d = declarations();
         let look = button_look(&self.look, self.variant, self.small);
         let press = self.press.filter(|_| !self.disabled);
         let icon_size = d.length("set-menu-icon");
@@ -309,7 +310,7 @@ impl Toggle {
 
 impl RenderOnce for Toggle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let (width, height, knob, inset) = (
             d.number("set-toggle-w"),
@@ -446,7 +447,7 @@ impl RenderOnce for Segmented {
                 self.now, self.key
             );
         }
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let pad = d.length("set-seg-pad");
         let icon_size = d.length("set-menu-icon");
@@ -592,7 +593,7 @@ impl Badge {
 
 impl RenderOnce for Badge {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let color = self.tone.color(&self.look);
         let (height, pad, text) = if self.in_chip {
             (
@@ -656,7 +657,7 @@ impl RenderOnce for Caption {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = self.look.palette;
         let (size, color) = if self.help {
-            (declared().length("set-text-help"), p.fg3)
+            (declarations().length("set-text-help"), p.fg3)
         } else {
             (self.look.text("text-caption-at-base"), p.muted)
         };
@@ -731,7 +732,7 @@ impl Chip {
 
 impl RenderOnce for Chip {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let missing = self.missing.is_some();
         let end = if self.remove.is_some() {
@@ -854,7 +855,7 @@ impl MenuItem {
 
 impl RenderOnce for MenuItem {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let ink = if self.on { p.fg } else { p.muted };
         let press = self.press.clone();
@@ -900,7 +901,7 @@ impl RenderOnce for MenuItem {
 /// rail and the ring chip-on while the field has the focus and the no color while its value is refused, and the input opacity while
 /// it is disabled.
 fn field_frame(look: &Look, focused: bool, invalid: bool, disabled: bool) -> Div {
-    let d = declared();
+    let d = declarations();
     let p = look.palette;
     let (edge, ring) = match (invalid, focused) {
         (true, true) => (
@@ -1125,7 +1126,7 @@ impl Text {
 
 impl RenderOnce for Text {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let submit = self.submit.filter(|_| !self.disabled);
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).submit.borrow_mut() = submit.clone();
@@ -1203,7 +1204,7 @@ impl Search {
 
 impl RenderOnce for Search {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).change.borrow_mut() = self.query.clone();
@@ -1339,7 +1340,7 @@ impl Number {
 
 impl RenderOnce for Number {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let change = self.change.filter(|_| !self.disabled);
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
@@ -1560,7 +1561,7 @@ impl Slider {
 
 impl RenderOnce for Slider {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let (value, disabled) = (self.value, self.disabled);
         let change = self.change.filter(|_| !disabled);
@@ -1840,7 +1841,7 @@ impl Select {
 
 impl RenderOnce for Select {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let disabled = self.disabled;
         let now = self

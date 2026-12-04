@@ -11,9 +11,10 @@ use std::{cell::RefCell, rc::Rc};
 use gpui_kit::{IntoElement, TestAppContext, px};
 use soksak_workbench_gpuikit::{
     binder::Press,
-    components::{declared, mix, transparent},
+    components::{mix, transparent},
     components_activity::activity_mark,
     components_tabs::{BarTab, DropZone, TabClose, TabKind, tab_colors},
+    declarations::declarations,
 };
 use window::{draw, frame_look, named, press};
 
@@ -21,7 +22,7 @@ use window::{draw, frame_look, named, press};
 fn a_tab_takes_its_colors_from_its_state() {
     let look = frame_look(1.);
     let p = look.palette;
-    let d = declared();
+    let d = declarations();
     assert_eq!(
         tab_colors(&look, TabKind::Space, true, None, false),
         (p.fg, p.acc_soft)

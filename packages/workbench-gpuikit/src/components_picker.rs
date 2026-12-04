@@ -18,18 +18,19 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{Look, declared, mix, transparent},
+    components::{Look, mix, transparent},
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// metric returns the picker chrome token `picker-<name>`, a length in points.
 fn metric(name: &str) -> Pixels {
-    declared().length(&format!("picker-{name}"))
+    declarations().length(&format!("picker-{name}"))
 }
 
 /// rounded returns the radius setting radius by the chrome ratio ratio, rounded to a point (`--r-sm` and `--r-xs`).
 fn rounded(radius: Pixels, ratio: &str) -> Pixels {
-    px((f32::from(radius) * declared().number(ratio)).round())
+    px((f32::from(radius) * declarations().number(ratio)).round())
 }
 
 /// PickerPlace is where the layer stands: below its anchor, the bounds of the element that opened it in the last frame, with its
@@ -69,7 +70,7 @@ pub fn picker_layer(
     close: Press,
     content: impl IntoElement,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let positioner = match place {
         PickerPlace::Below { anchor, start } => Positioner::side(anchor)
             .placement(Placement::Bottom)
@@ -213,7 +214,7 @@ pub fn picker_item(
     item: PickerItem,
     press: Press,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let (icon, icon_h, pad) = (metric("icon"), metric("icon-h"), metric("pad"));
     let fg = look.palette.fg;
     let hover = mix(fg, declared.share("chip-hover-mix"), transparent());

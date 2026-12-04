@@ -10,9 +10,10 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::Binder,
-    components::{Look, declared},
+    components::{Look, Palette},
     components_binder::{Bound, Root},
     components_work::{ProjectTabs, WorkParts, placeholder, work_area},
+    declarations::declarations,
 };
 
 /// probe is an element that fills its room and records the name `name`.
@@ -22,7 +23,7 @@ fn probe(binder: &Rc<Binder>, name: &'static str) -> impl IntoElement {
 
 fn look() -> Look {
     Look {
-        palette: declared().palette("midnight", "dark").unwrap(),
+        palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
     }
 }
@@ -127,8 +128,8 @@ fn the_placeholder_centers_its_button_under_its_line() {
     assert_eq!(bounds.origin.x, px(170.), "the button is not centered");
     // The line and the gap stand above the button, and the column of the two is centered in the height.
     let size = look().size;
-    let line = size * declared().number("line-height");
-    let gap = f32::from(declared().length("placeholder-gap")) + size;
+    let line = size * declarations().number("line-height");
+    let gap = f32::from(declarations().length("placeholder-gap")) + size;
     let top = (300. - (line + gap + 20.)) / 2. + line + gap;
     assert!(
         (f32::from(bounds.origin.y) - top).abs() < 1.,

@@ -22,6 +22,7 @@ pub mod components_sidebar;
 pub mod components_spaces;
 pub mod components_tabs;
 pub mod components_work;
+pub mod declarations;
 pub mod layout;
 pub mod registry;
 pub mod shell;

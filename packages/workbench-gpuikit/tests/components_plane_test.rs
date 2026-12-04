@@ -10,14 +10,15 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
-    components::{Look, declared},
+    components::{Look, Palette},
     components_binder::Root,
     components_plane::{Axis, Boundary, divider, focus_mark, plane_element, rule},
+    declarations::declarations,
 };
 
 fn look() -> Look {
     Look {
-        palette: declared().palette("midnight", "dark").unwrap(),
+        palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
     }
 }
@@ -37,7 +38,7 @@ impl Render for Plane {
         let binder = &self.binder;
         let look = look();
         let pressed = self.pressed.clone();
-        let divide: f32 = declared().length("divider").into();
+        let divide: f32 = declarations().length("divider").into();
         Root::new(binder.clone())
             .child(plane_element(binder, px(6.), px(400.), px(300.)))
             .child(rule(&look, rect(206., 6., 1., 300.), false))
@@ -88,7 +89,7 @@ fn the_plane_and_its_grab_areas_record_their_names_roles_and_rectangles() {
     assert_eq!(plane.len(), 1);
     assert_eq!(plane[0].role, Some("group"));
     assert_eq!(plane[0].bounds, Some(rect(6., 6., 400., 300.)));
-    let divide: f32 = declared().length("divider").into();
+    let divide: f32 = declarations().length("divider").into();
     let dividers = named(&tree, "core.divider");
     assert_eq!(
         dividers

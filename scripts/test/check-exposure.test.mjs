@@ -10,23 +10,26 @@ test('exposure audit checks published shared and orientation-specific section im
  assert.match(output,/Exposure checks passed: core/);
 });
 
-test('each language host library and the mygo workbench hold their copies of the declarations',{timeout:1000},()=>{
+test('each language host library and the mygo and gpuikit workbenches hold their copies of the declarations',{timeout:1000},()=>{
  assert.deepEqual(DECLARATION_COPIES,[
   {source:'packages/workbench/workbench.json',copy:'packages/host/go/src/workbench.json'},
   {source:'packages/workbench/workbench.json',copy:'packages/host/rust/src/workbench.json'},
   {source:'packages/workbench/exposure.json',copy:'packages/workbench-mygo/src/exposure.json'},
   {source:'packages/workbench/shortcuts.json',copy:'packages/workbench-mygo/src/shortcuts.json'},
   {source:'packages/workbench/workbench.json',copy:'packages/workbench-mygo/src/workbench.json'},
+  {source:'packages/workbench/exposure.json',copy:'packages/workbench-gpuikit/src/exposure.json'},
+  {source:'packages/workbench/shortcuts.json',copy:'packages/workbench-gpuikit/src/shortcuts.json'},
+  {source:'packages/workbench/workbench.json',copy:'packages/workbench-gpuikit/src/workbench.json'},
   {source:'packages/plugin-api/contract/contributions.json',copy:'packages/workbench-mygo/tests/testdata/contributions.json'},
   {source:'packages/workbench/test/settings-search-cases.json',copy:'packages/workbench-mygo/tests/testdata/settings-search-cases.json'},
   {source:'packages/workbench/test/fixtures/plugin-host-answer.json',copy:'packages/workbench-mygo/tests/testdata/plugin-host-answer.json'},
  ]);
 });
 
-for(const name of ['exposure.json','shortcuts.json','workbench.json']){
- test(`a copy of ${name} in the mygo workbench that differs from its source fails`,{timeout:1000},()=>{
-  const copy=DECLARATION_COPIES.find((entry)=>entry.copy===`packages/workbench-mygo/src/${name}`);
-  assert.ok(copy,`${name} has no copy in the mygo workbench`);
+for(const [workbench,name] of ['mygo','gpuikit'].flatMap((workbench)=>['exposure.json','shortcuts.json','workbench.json'].map((name)=>[workbench,name]))){
+ test(`a copy of ${name} in the ${workbench} workbench that differs from its source fails`,{timeout:1000},()=>{
+  const copy=DECLARATION_COPIES.find((entry)=>entry.copy===`packages/workbench-${workbench}/src/${name}`);
+  assert.ok(copy,`${name} has no copy in the ${workbench} workbench`);
   const files={[copy.source]:'{"a":1}',[copy.copy]:'{"a":2}'};
   assert.deepEqual(auditDeclarationCopies([copy],(path)=>files[path]),[
    `${copy.copy} differs from ${copy.source}; run node scripts/check-exposure.mjs --write`,

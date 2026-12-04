@@ -1,14 +1,13 @@
 //! The debug view components in a window of the GPUI test platform: each draws its object with the measures of the declaration of the
 //! workbench ([debug view](../../../docs/spec/debug.md)).
 
-use std::{cell::RefCell, path::PathBuf, rc::Rc};
+use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
     AnyElement, App, Bounds, Context, Element, ElementId, GlobalElementId, InspectorElementId,
     IntoElement, LayoutId, ParentElement, Pixels, Render, ScrollHandle, Style, Styled,
     TestAppContext, VisualTestContext, Window, base::test_support, div, px, size,
 };
-use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded, Press},
     components_binder::Root,
@@ -17,55 +16,26 @@ use soksak_workbench_gpuikit::{
         debug_file_row, debug_file_text, debug_head, debug_pane, debug_save_row,
         debug_timeline_row, debug_view,
     },
+    declarations::declarations,
 };
 
 /// The width and the height of the window of the tests.
 const WINDOW: (f32, f32) = (1200., 800.);
 
-/// read is the JSON of the repository file path.
-fn read(path: &str) -> Value {
-    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .join(path);
-    let text = std::fs::read_to_string(&file).unwrap_or_else(|error| panic!("{path}: {error}"));
-    serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"))
-}
-
-/// theme is the name of the first theme of the declaration.
-fn theme(workbench: &Value) -> String {
-    workbench["themes"][0]["name"]
-        .as_str()
-        .expect("a first theme")
-        .to_string()
-}
-
-/// style is the style of the first theme of the declaration in the dark scheme at the base text size.
+/// style is the style of the theme midnight in the dark scheme at the base text size.
 fn style() -> DebugStyle {
-    let workbench = read("packages/workbench/workbench.json");
-    DebugStyle::declared(
-        &workbench,
-        &theme(&workbench),
-        "dark",
-        number("text-base", ""),
-    )
-    .expect("the declaration holds the style")
+    DebugStyle::declared("midnight", "dark", number("text-base", ""))
+        .expect("the declaration holds the style")
 }
 
 /// number is the chrome metric name of the declaration, a number that ends with unit.
 fn number(name: &str, unit: &str) -> f32 {
-    let workbench = read("packages/workbench/workbench.json");
-    let value = workbench["chrome"][name]
-        .as_str()
-        .unwrap_or_else(|| panic!("no chrome metric {name}"));
-    value
-        .trim_end_matches(unit)
-        .parse()
-        .unwrap_or_else(|_| panic!("{name} is {value}"))
+    declarations().unit(name, unit)
 }
 
 /// metric is the chrome metric name of the declaration in points.
 fn metric(name: &str) -> Pixels {
-    px(number(name, "px"))
+    declarations().length(name)
 }
 
 /// Control is the fixture of an element of another component: an element of the name name and of a fixed size, which records its
@@ -226,24 +196,6 @@ fn press(cx: &mut VisualTestContext, drawn: &Drawn, name: &str) {
     cx.update(|window, cx| press(window, cx));
 }
 
-/// A token that the declaration does not hold fails the style with its name.
-#[test]
-fn a_missing_token_fails_the_style_with_its_name() {
-    let mut workbench = read("packages/workbench/workbench.json");
-    let name = theme(&workbench);
-    workbench["chrome"]
-        .as_object_mut()
-        .expect("a chrome object")
-        .remove("dbg-row-h");
-    assert_eq!(
-        DebugStyle::declared(&workbench, &name, "dark", 13.),
-        Err("workbench.json declares no chrome metric dbg-row-h".to_string())
-    );
-}
-
-/// The view draws the scrim core.debug.scrim over the window and the card core.debug.card with the role dialog, set-card-top below the
-/// top in the middle of the window, dbg-card-w wide and at most set-card-max-h of the window high; the head is set-card-head-h high
-/// with its title and its close control at its end, and Escape runs the close handler (docs/spec/debug.md#opening).
 #[test]
 fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it() {
     let closed = Rc::new(RefCell::new(0));

@@ -10,17 +10,18 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
-    components::{Look, declared},
+    components::{Look, Palette},
     components_binder::Root,
     components_picker::{
         PickerItem, PickerPlace, picker_group, picker_head, picker_item, picker_layer, picker_list,
         picker_size,
     },
+    declarations::declarations,
 };
 
 fn look() -> Look {
     Look {
-        palette: declared().palette("midnight", "dark").unwrap(),
+        palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
     }
 }
@@ -105,10 +106,10 @@ fn the_layer_stands_below_its_anchor_and_its_items_record_and_run_their_press() 
         .expect("the group icon has no bounds");
     let border: f32 = look().palette.bw.into();
     let (outer, pad): (f32, f32) = (
-        declared().length("picker-outer-pad").into(),
-        declared().length("picker-pad").into(),
+        declarations().length("picker-outer-pad").into(),
+        declarations().length("picker-pad").into(),
     );
-    let gap: f32 = declared().length("picker-anchor-gap").into();
+    let gap: f32 = declarations().length("picker-anchor-gap").into();
     assert_eq!(group.origin.x, px(40. + border + outer + pad));
     assert!(
         group.origin.y > px(50. + gap + border + outer),

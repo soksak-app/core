@@ -10,8 +10,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, declared},
+    components::FrameLook,
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// StatusBar is the status bar of a window: a row of the width width and the height height in bg2 whose top line has the width
@@ -54,7 +55,7 @@ impl ParentElement for StatusBar {
 
 impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let bar = div()
             .flex()
@@ -74,7 +75,7 @@ impl RenderOnce for StatusBar {
 
 /// status_line returns the line of a status bar text: the line box of statusbar-text at the line height.
 fn status_line(look: &FrameLook) -> Pixels {
-    look.line(declared().length("statusbar-text"))
+    look.line(declarations().length("statusbar-text"))
 }
 
 /// StatusText is one text item of a status bar in one line of the size statusbar-text and the color color. A named item is the
@@ -109,7 +110,7 @@ impl RenderOnce for StatusText {
         let text = div()
             .flex_none()
             .whitespace_nowrap()
-            .text_size(declared().length("statusbar-text"))
+            .text_size(declarations().length("statusbar-text"))
             .line_height(status_line(&self.look))
             .text_color(self.color)
             .child(self.text);
@@ -165,7 +166,7 @@ impl RenderOnce for StatusButton {
             ))
             .flex_none()
             .whitespace_nowrap()
-            .text_size(declared().length("statusbar-text"))
+            .text_size(declarations().length("statusbar-text"))
             .line_height(status_line(&self.look))
             .text_color(self.color)
             .hover(move |style| style.text_color(fg).underline())

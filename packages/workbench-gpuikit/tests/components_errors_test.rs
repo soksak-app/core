@@ -10,17 +10,18 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
-    components::{Look, declared},
+    components::{Look, Palette},
     components_binder::{Bound, Root},
     components_errors::{
         Align, toast_body, toast_box, toast_close, toast_more, toast_popup, toast_stack,
         toast_title,
     },
+    declarations::declarations,
 };
 
 fn look() -> Look {
     Look {
-        palette: declared().palette("midnight", "dark").unwrap(),
+        palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
     }
 }
@@ -43,7 +44,7 @@ impl Render for Toasts {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let binder = &self.binder;
         let look = look();
-        let width = declared().length("toast-width");
+        let width = declarations().length("toast-width");
         Root::new(binder.clone())
             .child(toast_popup(
                 Bounds::new(point(px(20.), px(100.)), size(width, px(300.))),
@@ -94,7 +95,7 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
     let body = find("body").bounds.expect("the body has no bounds");
     let close = find("core.notices.close");
     let close_bounds = close.bounds.expect("the close control has no bounds");
-    let declared = declared();
+    let declared = declarations();
     let (pad_x, pad_top, pad_right, gap): (f32, f32, f32, f32) = (
         declared.length("toast-pad-x").into(),
         declared.length("toast-pad-top").into(),

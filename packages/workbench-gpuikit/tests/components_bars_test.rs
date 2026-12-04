@@ -11,8 +11,8 @@ use std::{cell::RefCell, rc::Rc};
 use gpui_kit::{IntoElement, ParentElement, TestAppContext, px};
 use soksak_workbench_gpuikit::{
     binder::Press,
-    components::declared,
     components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
+    declarations::declarations,
 };
 use window::{draw, frame_look, named, press};
 
@@ -24,7 +24,7 @@ fn a_status_bar_holds_its_items_from_both_ends(app: &mut TestAppContext) {
         Rc::new(move |_, _| *seen.borrow_mut() += 1)
     };
     let look = frame_look(1.);
-    let height = declared().length("statusbar-h");
+    let height = declarations().length("statusbar-h");
     let (binder, _, cx) = draw(app, (0, 600.), move |binder, _| {
         let p = look.palette;
         vec![
@@ -46,18 +46,18 @@ fn a_status_bar_holds_its_items_from_both_ends(app: &mut TestAppContext) {
     let branch = named(&binder, "core.statusbar.project")[0].bounds.unwrap();
     assert_eq!(
         branch.origin.x - bar.origin.x,
-        declared().length("statusbar-pad"),
+        declarations().length("statusbar-pad"),
         "the first item stands at the padding of the bar"
     );
     assert_eq!(
         branch.size.height,
-        look.line(declared().length("statusbar-text"))
+        look.line(declarations().length("statusbar-text"))
     );
     let notices = named(&binder, "core.statusbar.theme");
     assert_eq!(notices[0].role, Some("button"));
     assert_eq!(
         bar.right() - notices[0].bounds.unwrap().right(),
-        declared().length("statusbar-pad"),
+        declarations().length("statusbar-pad"),
         "the spacer moves the button to the end of the bar"
     );
     press(cx, &notices[0]);

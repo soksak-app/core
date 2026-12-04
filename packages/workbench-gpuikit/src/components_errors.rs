@@ -13,8 +13,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, declared, mix, transparent},
+    components::{Icon, Look, mix, transparent},
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// toast_box draws the box of a toast of width, the `.c-toast` of the design: a row with the padding `toast-pad-top`,
@@ -27,7 +28,7 @@ pub fn toast_box(
     width: Pixels,
     parts: Vec<AnyElement>,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     div()
         .w(width)
         .flex_shrink_0()
@@ -55,7 +56,7 @@ pub fn toast_body(content: impl IntoElement) -> impl IntoElement {
         .min_w_0()
         .flex()
         .flex_col()
-        .gap(declared().length("toast-gap"))
+        .gap(declarations().length("toast-gap"))
         .child(content)
 }
 
@@ -74,7 +75,7 @@ pub fn toast_action_row(content: impl IntoElement) -> impl IntoElement {
     div()
         .flex()
         .flex_row()
-        .gap(declared().length("toast-gap"))
+        .gap(declarations().length("toast-gap"))
         .child(content)
 }
 
@@ -89,7 +90,7 @@ pub fn toast_close(
     label: impl Into<SharedString>,
     press: Press,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let click = press.clone();
     let hover = mix(look.palette.fg, declared.share("inset-mix"), transparent());
     let id: SharedString = id.into();
@@ -141,7 +142,7 @@ pub fn toast_stack(align: Align, toasts: impl IntoElement) -> impl IntoElement {
         .size_full()
         .flex()
         .flex_col()
-        .gap(declared().length("toast-gap"));
+        .gap(declarations().length("toast-gap"));
     match align {
         Align::End => stack.items_end(),
         Align::Center => stack.items_center(),
@@ -158,7 +159,7 @@ pub fn toast_scroll(toasts: impl IntoElement) -> impl IntoElement {
         .flex()
         .flex_col()
         .items_end()
-        .gap(declared().length("toast-gap"))
+        .gap(declarations().length("toast-gap"))
         .child(toasts)
 }
 

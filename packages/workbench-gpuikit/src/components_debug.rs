@@ -13,11 +13,12 @@ use gpui_kit::{
     prelude::FluentBuilder,
     px, relative,
 };
-use serde_json::Value;
 
 use crate::{
     binder::{Binder, Press},
-    components_settings::{Declared, Named},
+    components::Palette,
+    components_settings::Named,
+    declarations::declarations,
 };
 
 /// DebugStyle holds the measures, the text sizes and the colors of the debug view, each read from the declaration of the workbench by
@@ -86,61 +87,57 @@ pub struct DebugStyle {
 impl DebugStyle {
     /// declared reads the style of the view from the declaration of the workbench for the theme named theme in the color scheme mode
     /// at the size setting size. A token that the declaration does not hold fails with its name.
-    pub fn declared(workbench: &Value, theme: &str, mode: &str, size: f32) -> Result<Self, String> {
-        let declared = Declared::new(workbench, theme, mode)?;
-        let metric = |name: &str| declared.number(name, "px").map(px);
-        let base = declared.number("text-base", "")?;
-        let text = |name: &str| -> Result<Pixels, String> {
-            Ok(px(size * declared.number(name, "")? / base))
-        };
-        let radius = declared.shape("r")?;
-        let corner = |name: &str| -> Result<Pixels, String> {
-            Ok(px((radius * declared.number(name, "")?).round()))
-        };
+    pub fn declared(theme: &str, mode: &str, size: f32) -> Result<Self, String> {
+        let declared = declarations();
+        let palette = Palette::declared(theme, mode)?;
+        let base = declared.number("text-base");
+        let text = |name: &str| px(size * declared.number(name) / base);
+        let radius = f32::from(palette.r);
+        let corner = |name: &str| px((radius * declared.number(name)).round());
         Ok(Self {
             scrim: Hsla {
                 h: 0.,
                 s: 0.,
                 l: 0.,
-                a: declared.number("scrim-alpha", "")?,
+                a: declared.number("scrim-alpha"),
             },
-            card: declared.color("card")?,
-            background: declared.color("bg")?,
-            edge: declared.color("edge")?,
-            rail: declared.color("rail")?,
-            fg: declared.color("fg")?,
-            muted: declared.color("muted")?,
-            border: px(declared.shape("bw")?),
-            radius: corner("r-sm-ratio")?,
-            button_radius: corner("r-xs-ratio")?,
-            top: metric("set-card-top")?,
-            card_w: metric("dbg-card-w")?,
-            card_max_h: declared.number("set-card-max-h", "vh")? / 100.,
-            head_h: metric("set-card-head-h")?,
-            head_gap: metric("set-card-head-gap")?,
-            head_pad_start: metric("set-card-head-pad-start")?,
-            head_pad_end: metric("set-card-head-pad-end")?,
-            shadow_y: metric("set-card-shadow-y")?,
-            shadow_blur: metric("set-card-shadow-blur")?,
-            shadow_alpha: declared.number("set-card-shadow-alpha", "")?,
-            pane_pad_x: metric("dbg-pane-pad-x")?,
-            pane_top: metric("dbg-pane-pad-top")?,
-            pane_bottom: metric("dbg-pane-pad-bottom")?,
-            row_gap: metric("dbg-row-gap")?,
-            row_h: metric("dbg-row-h")?,
-            act_w: metric("dbg-act-w")?,
-            bar_gap: metric("dbg-bar-gap")?,
-            caption_gap: metric("set-caption-gap")?,
-            actions_gap: metric("set-actions-gap")?,
-            actions_margin: metric("set-actions-margin")?,
-            field_pad_y: metric("field-pad-y")?,
-            space1: metric("space-1")?,
-            space2: metric("space-2")?,
-            space3: metric("space-3")?,
-            line_height: declared.number("line-height", "")?,
-            disabled_opacity: declared.number("button-disabled-opacity", "")?,
-            text_control: text("text-control-at-base")?,
-            text_small: text("text-small-at-base")?,
+            card: palette.card.into(),
+            background: palette.bg.into(),
+            edge: palette.edge.into(),
+            rail: palette.rail.into(),
+            fg: palette.fg.into(),
+            muted: palette.muted.into(),
+            border: px(f32::from(palette.bw)),
+            radius: corner("r-sm-ratio"),
+            button_radius: corner("r-xs-ratio"),
+            top: declared.length("set-card-top"),
+            card_w: declared.length("dbg-card-w"),
+            card_max_h: declared.unit("set-card-max-h", "vh") / 100.,
+            head_h: declared.length("set-card-head-h"),
+            head_gap: declared.length("set-card-head-gap"),
+            head_pad_start: declared.length("set-card-head-pad-start"),
+            head_pad_end: declared.length("set-card-head-pad-end"),
+            shadow_y: declared.length("set-card-shadow-y"),
+            shadow_blur: declared.length("set-card-shadow-blur"),
+            shadow_alpha: declared.number("set-card-shadow-alpha"),
+            pane_pad_x: declared.length("dbg-pane-pad-x"),
+            pane_top: declared.length("dbg-pane-pad-top"),
+            pane_bottom: declared.length("dbg-pane-pad-bottom"),
+            row_gap: declared.length("dbg-row-gap"),
+            row_h: declared.length("dbg-row-h"),
+            act_w: declared.length("dbg-act-w"),
+            bar_gap: declared.length("dbg-bar-gap"),
+            caption_gap: declared.length("set-caption-gap"),
+            actions_gap: declared.length("set-actions-gap"),
+            actions_margin: declared.length("set-actions-margin"),
+            field_pad_y: declared.length("field-pad-y"),
+            space1: declared.length("space-1"),
+            space2: declared.length("space-2"),
+            space3: declared.length("space-3"),
+            line_height: declared.number("line-height"),
+            disabled_opacity: declared.number("button-disabled-opacity"),
+            text_control: text("text-control-at-base"),
+            text_small: text("text-small-at-base"),
         })
     }
 }

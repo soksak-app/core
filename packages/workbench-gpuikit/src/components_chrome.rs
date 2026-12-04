@@ -12,9 +12,10 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, Icon, Logo, declared, hovered, mix, transparent},
+    components::{FrameLook, Icon, Logo, hovered, mix, transparent},
     components_binder::Bound,
     components_tabs::TabKind,
+    declarations::declarations,
 };
 
 /// act_color returns the color of the icon or the text of a switch of the title bar: fg2 at rest and fg while the pointer stands on
@@ -30,7 +31,7 @@ pub fn act_color(look: &FrameLook, hover: bool) -> Rgba {
 /// chrome_height returns the height of the first row: round(max(chrome-h, chrome-row-h × frame factor))
 /// ([rendering](../../../docs/spec/text-size.md#rendering)).
 pub fn chrome_height(look: &FrameLook) -> Pixels {
-    let d = declared();
+    let d = declarations();
     px(f32::from(d.length("chrome-h"))
         .max(f32::from(look.length("chrome-row-h")))
         .round())
@@ -123,7 +124,7 @@ impl RenderOnce for Act {
             .when(hover, |act| {
                 act.bg(mix(
                     look.palette.fg,
-                    declared().share("inset-mix"),
+                    declarations().share("inset-mix"),
                     transparent(),
                 ))
             })
@@ -192,7 +193,7 @@ impl RenderOnce for TextAct {
             .when(hover, |act| {
                 act.bg(mix(
                     look.palette.fg,
-                    declared().share("inset-mix"),
+                    declarations().share("inset-mix"),
                     transparent(),
                 ))
             })
@@ -438,7 +439,11 @@ impl RenderOnce for BarAdd {
             .text_size(look.length("bar-tab-add-text"))
             .text_color(p.muted)
             .hover(move |style| {
-                style.bg(mix(p.fg, declared().share("chip-hover-mix"), transparent()))
+                style.bg(mix(
+                    p.fg,
+                    declarations().share("chip-hover-mix"),
+                    transparent(),
+                ))
             })
             .on_click(pressed(self.press.clone()))
             .child("+");
@@ -577,7 +582,7 @@ impl ChromeBar {
 
 impl RenderOnce for ChromeBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let look = self.look;
         let p = look.palette;
         let bar = div()

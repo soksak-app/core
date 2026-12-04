@@ -8,8 +8,9 @@ use gpui_kit::{App, IntoElement, Pixels, RenderOnce, Rgba, SharedString, Window}
 
 use crate::{
     binder::Binder,
-    components::{Icon, Palette, declared},
+    components::{Icon, Palette},
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// activity_color returns the color of the icon of the activity activity: the focus color for attention, the fail color for failed,
@@ -27,7 +28,7 @@ pub fn activity_color(palette: &Palette, activity: &str) -> Rgba {
 /// activity_mark returns the side of the icon of an activity beside a name of the text size text and the gap between the icon and
 /// the name: the chrome shares activity-icon-em and activity-gap-em of the text size.
 pub fn activity_mark(text: Pixels) -> (Pixels, Pixels) {
-    let declared = declared();
+    let declared = declarations();
     let em = |name: &str| {
         let token = declared.token(name);
         token

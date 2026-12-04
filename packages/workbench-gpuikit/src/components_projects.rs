@@ -1,8 +1,8 @@
 //! The project tab components of the gpuikit workbench: the column of the project tabs beside the work area, a tab of that column
 //! with its close control, the add button of the column, and the row of the project tabs under the work area
 //! ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set), [values](../../../docs/spec/settings.md#values),
-//! `projectTabs`). Each component takes its measures and colors from a [`ProjectsLook`], which the shell fills from the chrome
-//! metrics and the theme of the declarations, and records each element of a declared element name through
+//! `projectTabs`). Each component takes its measures and colors from a [`ProjectsLook`], which reads the chrome metrics of the
+//! declarations and the theme of the window, and records each element of a declared element name through
 //! [`Named`](crate::components_sidebar::Named).
 
 use std::rc::Rc;
@@ -14,7 +14,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
+    components::FrameLook,
     components_sidebar::{Named, faded},
+    declarations::declarations,
 };
 
 /// ProjectsLook holds the chrome metrics of the declarations that the project tab components read, in points at the text size of
@@ -46,6 +48,34 @@ pub struct ProjectsLook {
     pub edge: Hsla,
     pub fg: Hsla,
     pub muted: Hsla,
+}
+
+impl ProjectsLook {
+    /// declared reads the look from the declarations at the text size and the frame factor of look, with the colors of its theme.
+    pub fn declared(look: &FrameLook) -> Self {
+        let declared = declarations();
+        let length = |name: &str| f32::from(look.length(name));
+        let palette = &look.palette;
+        Self {
+            column_pad: length("project-column-pad"),
+            column_gap: length("project-column-gap"),
+            tabs_gap: length("tabs-gap"),
+            tab_h: length("project-tab-h"),
+            tab_pad: length("project-tab-pad"),
+            tab_x_inset: length("project-tab-x-inset"),
+            bar_x_pad: length("bar-tab-x-pad"),
+            add_h: length("project-tab-add-h"),
+            add_text: length("bar-tab-add-text"),
+            radius: f32::from(look.radius_small()),
+            text: f32::from(look.text("text-control-at-base")),
+            border_width: f32::from(palette.bw),
+            chip_hover_mix: declared.share("chip-hover-mix"),
+            card: palette.card.into(),
+            edge: palette.edge.into(),
+            fg: palette.fg.into(),
+            muted: palette.muted.into(),
+        }
+    }
 }
 
 /// Place is the side of the work area where the column of the project tabs stands.
