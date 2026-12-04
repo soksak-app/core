@@ -1044,11 +1044,11 @@ fn view_stop_event_is_sent_once_at_the_fourth_failure() {
 #[test]
 fn view_stop_reason_of_a_dialog_names_the_dialog() {
     assert_eq!(
-        view_stop_reason("dialog/probe/edit"),
+        view_stop_reason("dialog/main/probe/edit"),
         "the view failed 4 times within 300 seconds and is created again when its dialog is opened again"
     );
     assert_eq!(
-        view_stopped_event("dialog/probe/edit", "probe")["reason"],
+        view_stopped_event("dialog/main/probe/edit", "probe")["reason"],
         "the view failed 4 times within 300 seconds and is created again when its dialog is opened again",
         "the stop event of a dialog carries the dialog reason"
     );

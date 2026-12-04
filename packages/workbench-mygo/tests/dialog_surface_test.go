@@ -11,7 +11,9 @@ import (
 // surface over its content and holds one dialog at a time, the open call replies with the result of the close of the dialog view, and
 // every other end of the call removes the dialog.
 
-const dialogSurfaceID = "dialog/textprobe/edit"
+// dialogSurfaceID is the dialog edit of textprobe in the window of the fixture: two windows may show the same dialog at once, and
+// the host keys a surface across the windows, so the id names the window.
+const dialogSurfaceID = "dialog/" + windowName + "/textprobe/edit"
 
 // dialogShell is a shell whose plugin textprobe declares the dialog edit, with the surface of the first textprobe tab.
 func dialogShell(t *testing.T) (*shellFixture, *surfaceHost, string) {

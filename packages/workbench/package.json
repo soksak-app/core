@@ -27,6 +27,7 @@
     "card-insets.js",
     "sidebar-grip.js",
     "window-sidebars.js",
+    "window-name.js",
     "section-surfaces.js",
     "sidebar-sections.js",
     "source-origins.js",

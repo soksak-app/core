@@ -7,6 +7,7 @@ import { registry as exposure } from "./exposure.js";
 import { declareProjectData } from "./plugin-data.js";
 import { registerDialog, registerPlugin, registerSection, registerService } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
+import { nameOfWindow } from "./window-name.js";
 import { setPluginSettings, setSidebarDefaults } from "./settings.js";
 import {
   checkReferences, manifestSidecars, mergeExposes, modulePath, validateDiagnostics, normalizeSidebarDefaults, validateEnvironment,
@@ -59,14 +60,15 @@ function sectionSurfaceOf(pluginId, section, declarations, diagnostics, sidecars
 
 /**
  * Converts a dialog declaration into a function that returns the target of its dialog surface for the surface of the view that opens
- * it and the params of the open call (docs/spec/plugins.md#dialogs). A window holds one dialog, so the id names the plugin and the
- * dialog; its "/" keeps it out of the tab surfaces, and no space has the id dialog.
+ * it and the params of the open call (docs/spec/plugins.md#dialogs). A window holds one dialog, and two windows may show the same
+ * dialog at once while the host keys a surface across the windows, so the id names the window, the plugin and the dialog; its "/"
+ * keeps it out of the tab surfaces, and no space has the id dialog.
  * It carries the programs of the plugin, as a section surface does.
  */
 function dialogSurfaceOf(pluginId, name, { page, regions }, declarations, diagnostics, sidecars, programs) {
   // default: regions is optional in a dialog; a dialog without it declares no region, as a view composition without regions.
   const composition = regions === undefined ? { kind: "view", page } : { kind: "view", page, regions };
-  return (opener, params) => ({ composition, surfaceId: `dialog/${pluginId}/${name}`, pluginId, declarations, sidecars,
+  return (opener, params) => ({ composition, surfaceId: `dialog/${nameOfWindow()}/${pluginId}/${name}`, pluginId, declarations, sidecars,
     diagnostics, programs, unload: false, params, section: null, dialog: { name, opener },
     contributions: (point) => contributionsOf(pluginId, point) });
 }

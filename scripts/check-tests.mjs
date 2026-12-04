@@ -20919,6 +20919,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1837",
+    implementation: [
+      { file: "packages/workbench/environment.js", symbol: "function dialogSurfaceOf(pluginId, name, { page, regions }, declarations, diagnostics, sidecars, programs) {" },
+      { file: "packages/workbench/window-name.js", symbol: "export function nameOfWindow() {" },
+      { file: "packages/workbench-mygo/src/dialog_surface.go", symbol: "func (s *Shell) openDialog(call viewCallEvent, view *viewState, unit *installedUnit, answer viewAnswer) error {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/dialog-registration.test.mjs", id: "the surface of a dialog names the window, the page, the plugin declarations and the start value dialog" },
+      { file: "packages/workbench-mygo/tests/dialog_surface_test.go", id: "TestADialogOpensOverTheWindowAndRepliesWithTheResultOfItsClose" },
+    ],
+    expected: "The dialog surface names the window, so two windows that show the same dialog hold two surfaces, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
     id: "F1835",
     implementation: [
       { file: "packages/host/go/src/workspace.go", symbol: "var sectionSurfaceID = regexp.MustCompile(" },

@@ -604,7 +604,7 @@ func TestTheHostStoreCallsTheWorkspaceKindsInOrder(t *testing.T) {
 // A dialog surface ends with its close and no layout reopens it, so the session of its regions is neither read nor written; the host
 // refuses a session file of a dialog id (docs/spec/projects.md#persistence).
 func TestTheRegionsOfADialogSurfaceKeepNoTabSession(t *testing.T) {
-	for _, dialog := range []string{"dialog/card/edit"} {
+	for _, dialog := range []string{"dialog/main/card/edit"} {
 		t.Run(dialog, func(t *testing.T) { regionsKeepNoTabSession(t, dialog) })
 	}
 }

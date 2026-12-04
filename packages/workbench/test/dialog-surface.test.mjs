@@ -21,7 +21,7 @@ const dialogs = await import("../dialogs.js");
 const { closeDialog, dialogState, openDialog } = dialogs;
 const at = (id) => document.getElementById(id);
 
-const surfaceOf = (name) => (opener, params) => ({ surfaceId: `dialog/probe/${name}`, pluginId: "probe", params, section: null, dialog: { name, opener } });
+const surfaceOf = (name) => (opener, params) => ({ surfaceId: `dialog/main/probe/${name}`, pluginId: "probe", params, section: null, dialog: { name, opener } });
 registerDialog({ plugin: "probe", name: "edit", page: "ui/edit.html", surface: surfaceOf("edit") });
 registerDialog({ plugin: "probe", name: "confirm", page: "ui/confirm.html", surface: surfaceOf("confirm") });
 
@@ -30,8 +30,8 @@ const opening = (name, { signal = new AbortController().signal, modal = null, op
 
 test("an open dialog resolves with the result of the close of the dialog view, and the window then shows none", async () => {
   const open = opening("edit");
-  assert.deepEqual(dialogState(), { surface: "dialog/probe/edit", plugin: "probe", name: "edit", opener: "tab-a" });
-  closeDialog("dialog/probe/edit", { saved: true });
+  assert.deepEqual(dialogState(), { surface: "dialog/main/probe/edit", plugin: "probe", name: "edit", opener: "tab-a" });
+  closeDialog("dialog/main/probe/edit", { saved: true });
   assert.deepEqual(await open, { saved: true });
   assert.equal(dialogState(), null);
 });
@@ -41,16 +41,16 @@ test("a dialog that the plugin does not declare, a second dialog and a dialog be
   assert.throws(() => opening("edit", { modal: "settings" }), /^Error: view call runtime\.dialog\.open: the window shows the modal settings$/);
   const open = opening("edit");
   assert.throws(() => opening("confirm"), /^Error: view call runtime\.dialog\.open: the window shows the dialog edit of probe$/);
-  closeDialog("dialog/probe/edit", null);
+  closeDialog("dialog/main/probe/edit", null);
   await open;
 });
 
 test("a close from a view that is not the open dialog is refused and leaves the dialog open", async () => {
-  assert.throws(() => closeDialog("dialog/probe/edit", null), /^Error: view call runtime\.dialog\.close is served only to a dialog$/);
+  assert.throws(() => closeDialog("dialog/main/probe/edit", null), /^Error: view call runtime\.dialog\.close is served only to a dialog$/);
   const open = opening("edit");
   assert.throws(() => closeDialog("tab-a", null), /^Error: view call runtime\.dialog\.close is served only to a dialog$/);
   assert.equal(dialogState()?.name, "edit");
-  closeDialog("dialog/probe/edit", 1);
+  closeDialog("dialog/main/probe/edit", 1);
   assert.equal(await open, 1);
 });
 
@@ -66,8 +66,8 @@ test("core.modal reports the open dialog with its plugin and a native modal with
   const seen = [];
   const stop = onModalState(() => seen.push(modalState()?.mode ?? null));
   const open = opening("edit");
-  assert.deepEqual(modalState(), { id: "dialog/probe/edit", mode: "dialog", document: null, plugin: "probe" });
-  closeDialog("dialog/probe/edit", null);
+  assert.deepEqual(modalState(), { id: "dialog/main/probe/edit", mode: "dialog", document: null, plugin: "probe" });
+  closeDialog("dialog/main/probe/edit", null);
   await open;
   assert.equal(modalState(), null);
   stop();
@@ -79,26 +79,26 @@ test("core.modal reports the open dialog with its plugin and a native modal with
 test("the open dialog surface names its plugin, and no surface does once the dialog ends", async () => {
   assert.equal(typeof dialogs.dialogSurfacePlugin, "function", "dialogs.js exports dialogSurfacePlugin");
   const open = opening("edit");
-  assert.deepEqual([dialogs.dialogSurfacePlugin("dialog/probe/edit"), dialogs.dialogSurfacePlugin("dialog/probe/confirm"), dialogs.dialogSurfacePlugin("tab-a")],
+  assert.deepEqual([dialogs.dialogSurfacePlugin("dialog/main/probe/edit"), dialogs.dialogSurfacePlugin("dialog/main/probe/confirm"), dialogs.dialogSurfacePlugin("tab-a")],
     ["probe", null, null]);
-  closeDialog("dialog/probe/edit", null);
+  closeDialog("dialog/main/probe/edit", null);
   await open;
-  assert.equal(dialogs.dialogSurfacePlugin("dialog/probe/edit"), null);
+  assert.equal(dialogs.dialogSurfacePlugin("dialog/main/probe/edit"), null);
 });
 
 test("a native modal is refused while a dialog is open", async () => {
   const open = opening("edit");
   assert.throws(() => overlay.show(at("settings"), { x: 0, y: 0, w: 800, h: 600 }, () => {}), /^Error: the window shows the dialog edit of probe$/);
-  assert.equal(modalState().id, "dialog/probe/edit", "the refused modal did not open");
-  closeDialog("dialog/probe/edit", null);
+  assert.equal(modalState().id, "dialog/main/probe/edit", "the refused modal did not open");
+  closeDialog("dialog/main/probe/edit", null);
   await open;
 });
 
 test("an open dialog stands over every element of the main page and over the document of every other surface, but not its own", async () => {
   const open = opening("edit");
-  assert.deepEqual([behindDialog(at("out")), behindDialog(at("close")), behindDialog(null, "tab-a"), behindDialog(null, "dialog/probe/edit")],
+  assert.deepEqual([behindDialog(at("out")), behindDialog(at("close")), behindDialog(null, "tab-a"), behindDialog(null, "dialog/main/probe/edit")],
     [true, true, true, false]);
-  closeDialog("dialog/probe/edit", null);
+  closeDialog("dialog/main/probe/edit", null);
   await open;
   assert.deepEqual([behindDialog(at("out")), behindDialog(null, "tab-a")], [false, false]);
 });
@@ -110,10 +110,10 @@ test("the plane draws the seat of the open dialog below the title bar and remove
   drawDialogSeat(plane, 38);
   const seat = plane.querySelector(":scope > .dialog-seat");
   assert.deepEqual([seat?.dataset.nativeSurfaceId, seat?.dataset.nativeSeat, seat?.dataset.nativePlugin, seat?.style.top],
-    ["dialog/probe/edit", "dialog", "probe", "38px"]);
+    ["dialog/main/probe/edit", "dialog", "probe", "38px"]);
   drawDialogSeat(plane, 40);
   assert.deepEqual([plane.querySelectorAll(":scope > .dialog-seat").length, seat.style.top], [1, "40px"], "a later draw keeps one seat");
-  closeDialog("dialog/probe/edit", null);
+  closeDialog("dialog/main/probe/edit", null);
   await open;
   drawDialogSeat(plane, 40);
   assert.equal(plane.querySelector(":scope > .dialog-seat"), null);

@@ -33,6 +33,8 @@ const { installEnvironment } = await import("../environment.js");
 const registry = await import("../registry.js");
 const { viewStartValues } = await import("../surface-modules.js");
 const { isDialogSurface, isSectionSurface } = await import("../exposure.js");
+const { nameWindow } = await import("../window-name.js");
+nameWindow("main");
 
 installEnvironment(structuredClone(environmentDocument), structuredClone(installed));
 
@@ -43,9 +45,10 @@ test("the environment registers the dialogs of a plugin with a surface and of a 
   assert.equal(registry.dialog("other", "edit"), null, "a plugin that is not registered has no dialog");
 });
 
-test("the surface of a dialog names the page, the plugin declarations and the start value dialog", () => {
+test("the surface of a dialog names the window, the page, the plugin declarations and the start value dialog", () => {
   const surface = registry.dialog("side", "confirm").surface("spc-aaaaaa/left/side.list", { row: 3 });
-  assert.equal(surface.surfaceId, "dialog/side/confirm");
+  // Two windows may show the same dialog at once, and the host keys a surface across the windows, so the id names the window.
+  assert.equal(surface.surfaceId, "dialog/main/side/confirm");
   assert.equal(surface.pluginId, "side");
   assert.deepEqual(surface.composition, { kind: "view", page: "ui/confirm.html" });
   assert.deepEqual(surface.params, { row: 3 });
@@ -65,8 +68,8 @@ test("a dialog surface starts with its params, an origin without a directory, no
 });
 
 test("the id of a dialog surface names a dialog, and a section id and a tab id do not", () => {
-  assert.equal(isDialogSurface("dialog/card/edit"), true);
-  assert.equal(isSectionSurface("dialog/card/edit"), false);
+  assert.equal(isDialogSurface("dialog/main/card/edit"), true);
+  assert.equal(isSectionSurface("dialog/main/card/edit"), false);
   assert.equal(isDialogSurface("spc-aaaaaa/left/side.list"), false);
   assert.equal(isSectionSurface("spc-aaaaaa/left/side.list"), true);
   assert.equal(isDialogSurface("tab-aaaaaa"), false);

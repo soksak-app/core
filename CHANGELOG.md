@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1837: The dialog surface is `dialog/<window>/<plugin>/<name>` in both workbenches, so two windows that show the same dialog hold two surfaces instead of one id that the host refuses for the second window.
 - F1836: A plugin whose only view is its service keeps a `diagnostics.json`; the validator refuses the declaration of a plugin without a view with `diagnostics require a surface, sections or a service`.
 - F1835: The Go and Rust hosts accept the section surface id of a window sidebar on the top or the bottom, such as `spc-aaaaaa/top/probe.tree`, for the session history of its document regions.
 - F1832-1: Declare version 0.0.72.

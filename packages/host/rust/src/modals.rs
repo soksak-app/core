@@ -18,7 +18,7 @@ use crate::windows::{
     NativeFailure, emit_window, open_owner, root_view, window_data, with_native_owner,
 };
 
-/// Tells whether surface is the id of a dialog surface, `dialog/<plugin>/<name>` (docs/spec/plugins.md#dialogs): the host marks its
+/// Tells whether surface is the id of a dialog surface, `dialog/<window>/<plugin>/<name>` (docs/spec/plugins.md#dialogs): the host marks its
 /// surface host, so the native container keeps it above every other surface host, and derives the dialog of the window from its
 /// placement.
 pub fn is_dialog_surface(surface: &str) -> bool {
@@ -1044,7 +1044,7 @@ mod tests {
             overlay
                 .placed_dialog(&[
                     placement("tab-1", true),
-                    placement("dialog/probe/edit", true)
+                    placement("dialog/main/probe/edit", true)
                 ])
                 .changed,
             "the first placement of the dialog changes the state"
@@ -1055,18 +1055,18 @@ mod tests {
             "a region of another surface is blurred"
         );
         assert!(
-            !overlay.background_of("dialog/probe/edit"),
+            !overlay.background_of("dialog/main/probe/edit"),
             "a region of the dialog is not blurred"
         );
         assert!(
             !overlay
-                .placed_dialog(&[placement("dialog/probe/edit", true)])
+                .placed_dialog(&[placement("dialog/main/probe/edit", true)])
                 .changed,
             "a placement of the same dialog changes nothing"
         );
         assert!(
             overlay
-                .placed_dialog(&[placement("dialog/probe/edit", false)])
+                .placed_dialog(&[placement("dialog/main/probe/edit", false)])
                 .changed,
             "a hidden dialog surface ends the dialog"
         );
@@ -1085,7 +1085,7 @@ mod tests {
         let overlay = Overlay::default();
         let shown = [
             placement("tab-1", true),
-            placement("dialog/probe/edit", true),
+            placement("dialog/main/probe/edit", true),
         ];
         assert_eq!(
             overlay.placed_dialog(&shown).keys,
@@ -1102,11 +1102,11 @@ mod tests {
             "the keyboard of another surface keeps it"
         );
         assert!(
-            overlay.dialog_keys_focused("dialog/probe/edit"),
+            overlay.dialog_keys_focused("dialog/main/probe/edit"),
             "the keyboard of the dialog ends it"
         );
         assert!(
-            !overlay.dialog_keys_focused("dialog/probe/edit"),
+            !overlay.dialog_keys_focused("dialog/main/probe/edit"),
             "an ended wait ends once"
         );
         assert_eq!(

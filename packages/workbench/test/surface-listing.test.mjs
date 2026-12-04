@@ -39,7 +39,7 @@ test("a section surface is listed with kind section and its sidebar, and a tab s
 });
 
 test("a dialog surface is listed with kind dialog, sidebar null and its dialog {name, opener}", () => {
-  assert.deepEqual(surfaceKindOf({ surfaceId: "dialog/probe/edit", section: null, dialog: { name: "edit", opener: "tab-a" } }),
+  assert.deepEqual(surfaceKindOf({ surfaceId: "dialog/main/probe/edit", section: null, dialog: { name: "edit", opener: "tab-a" } }),
     { kind: "dialog", sidebar: null, dialog: { name: "edit", opener: "tab-a" } });
 });
 

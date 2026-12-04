@@ -35,7 +35,7 @@ const ownerOf = (name) => name.slice(0, name.indexOf("."));
 const surfaceName = (name) => ownerOf(name) !== "core" || surfaceDocumentEntry(name);
 
 /**
- * Whether a surface id names a dialog surface, `dialog/<plugin id>/<dialog name>` (docs/spec/plugins.md#dialogs). No space has the id
+ * Whether a surface id names a dialog surface, `dialog/<window>/<plugin id>/<dialog name>` (docs/spec/plugins.md#dialogs). No space has the id
  * dialog, so a section id never has this form.
  */
 export function isDialogSurface(surface) {

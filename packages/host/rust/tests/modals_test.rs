@@ -45,7 +45,7 @@ fn a_reply_of_a_modal_that_is_not_open_is_dropped_with_the_fields_of_its_record(
 #[test]
 fn the_host_marks_the_surface_host_of_each_dialog_surface() {
     for (surface, want) in [
-        ("dialog/probe/edit", true),
+        ("dialog/main/probe/edit", true),
         ("tab-a", false),
         ("dialogs/probe/edit", false),
         ("space-b/left/probe.section", false),

@@ -39,6 +39,7 @@ import { bind, delegate, mark, run, runOn } from "./commands.js";
 import { fillPicker, pickerAnswer, pickerColumns, pickerGroups, pickerItems } from "./picker-layer.js";
 import { emptySlot, mountSurface, mountedSurface, placePluginPlaceholder, surfaceForTab } from "./surface-modules.js";
 import { onDialogChange } from "./dialogs.js";
+import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
 import { emitEvent } from "./page-log.js";
 import * as parts from "./components-card.js";
@@ -146,14 +147,8 @@ const treeOptions = () => ({ gap: grid.gap, minWidth: grid.minWidth, minHeight: 
 
 
 // The name of the window of this page, which its start document carries and the errors of the layout operations name
-// (docs/spec/native-host.md#page-start). It is null until the start names it.
-let windowName = null;
-
-/** Takes the name of the window of this page from its start document. A name that is not a nonempty string is refused. */
-export function nameWindow(name) {
-  if (typeof name !== "string" || name === "") throw new TypeError(`start document window must be the name of the window, not ${JSON.stringify(name)}`);
-  windowName = name;
-}
+// (docs/spec/native-host.md#page-start).
+export { nameOfWindow, nameWindow };
 
 /* The one move of the focus ring: the keyboard follows it (keyboard.js). */
 function focusOn(id) {
@@ -2712,11 +2707,6 @@ export async function closeTabById(tabId) {
    core.layout.open, core.layout.select and core.layout.close (docs/spec/cli.md#acting-on-a-layout). Each decides and changes the layout
    in the turn that runs it, so two applications sent at once run one after the other and the second finds what the first made. */
 
-/** The name of the window of this page, which the layout operations and the services name (docs/spec/plugins.md#services). */
-export function nameOfWindow() {
-  if (windowName === null) throw new Error("the window of this page has no name; the start document did not name it");
-  return windowName;
-}
 
 /** The content cards of the plane: the cards that are not place cards of window sidebars. */
 const contentCards = () => grid.cards.filter((card) => !isPlace(card.id));
