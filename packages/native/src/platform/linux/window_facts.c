@@ -548,6 +548,19 @@ bool sp_application_active(void) { return sp_input_virtual_real_active(); }
 
 static bool widgetOrigin(GtkWidget *widget, GtkWidget *window, int *x, int *y);
 
+bool sp_screen_origin(GdkDisplay *display, int *x, int *y, char **failure) {
+    GdkMonitor *primary = gdk_display_get_primary_monitor(display);
+    if (primary == NULL) {
+        *failure = failureText("the display has no primary monitor, whose top left is the origin of the screen coordinates");
+        return false;
+    }
+    GdkRectangle geometry;
+    gdk_monitor_get_geometry(primary, &geometry);
+    *x = geometry.x;
+    *y = geometry.y;
+    return true;
+}
+
 // Adds the window coordinates of widget: relative to the top left of the top-level window, which is the X window of window, or
 // the top-level window that holds the foreign X window of window at (left, top) of it. widgetOrigin, not
 // gtk_widget_translate_coordinates, gives the place of widget in window, because GDK makes the GdkWindow of a widget in a foreign
@@ -649,6 +662,9 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
                    error)) {
         return NULL;
     }
+    // The frame and the pointer are screen coordinates, the coordinates of the root window minus the origin.
+    int originX = 0, originY = 0;
+    if (!sp_screen_origin(display, &originX, &originY, error)) return NULL;
     JsonBuilder *builder = json_builder_new();
     json_builder_begin_object(builder);
 
@@ -668,9 +684,9 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     addMember(builder, "frame");
     json_builder_begin_object(builder);
     addMember(builder, "x");
-    json_builder_add_int_value(builder, frame.x);
+    json_builder_add_int_value(builder, frame.x - originX);
     addMember(builder, "y");
-    json_builder_add_int_value(builder, frame.y);
+    json_builder_add_int_value(builder, frame.y - originY);
     addMember(builder, "width");
     json_builder_add_int_value(builder, frame.width);
     addMember(builder, "height");
@@ -687,9 +703,9 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     addMember(builder, "pointer");
     json_builder_begin_object(builder);
     addMember(builder, "x");
-    json_builder_add_int_value(builder, pointerX);
+    json_builder_add_int_value(builder, pointerX - originX);
     addMember(builder, "y");
-    json_builder_add_int_value(builder, pointerY);
+    json_builder_add_int_value(builder, pointerY - originY);
     json_builder_end_object(builder);
 
     addMember(builder, "content");
@@ -957,14 +973,25 @@ char *sp_screens(void) {
         sp_log_error("display list", "no X11 display is open");
         return NULL;
     }
+    int originX = 0, originY = 0;
+    char *failure = NULL;
+    if (!sp_screen_origin(display, &originX, &originY, &failure)) {
+        reportFailure("display list", failure);
+        return NULL;
+    }
     JsonBuilder *builder = json_builder_new();
     json_builder_begin_array(builder);
-    // The monitors in the order of gdk_display_get_monitor, the order whose index the window facts give as display.
+    // The monitors in the order of gdk_display_get_monitor, the order whose index the window facts give as display, in screen
+    // coordinates.
     for (int index = 0; index < gdk_display_get_n_monitors(display); index++) {
         GdkMonitor *monitor = gdk_display_get_monitor(display, index);
         GdkRectangle geometry, workarea;
         gdk_monitor_get_geometry(monitor, &geometry);
         gdk_monitor_get_workarea(monitor, &workarea);
+        geometry.x -= originX;
+        geometry.y -= originY;
+        workarea.x -= originX;
+        workarea.y -= originY;
         json_builder_begin_object(builder);
         addMember(builder, "x");
         json_builder_add_int_value(builder, geometry.x);

@@ -1,8 +1,11 @@
 // The display list, the refresh rate of the monitor that holds a window and the content size of a window (window_facts.h,
 // docs/spec/hosts.md#linux-state). The rate is read at each call from the monitor that holds the window at that time: the check
 // gives the CRTC of Xvfb a mode of 75 Hz and then one of 60 Hz through RandR, and moves the window off every monitor. Xvfb gives
-// its own mode no dot clock, so a window on its monitor has no rate. The check restores the mode of Xvfb and removes its modes, so
-// the next check of the display finds the monitor of Xvfb.
+// its own mode no dot clock, so a window on its monitor has no rate. Screen coordinates have their origin at the top left of the
+// primary display: the check gives the CRTC a mode of a quarter of the screen at (640, 400) of the root window and reads the
+// display list, the frame and the pointer of the facts and the move of a window and of a foreign top-level window in screen
+// coordinates. The check restores the mode of Xvfb and removes its modes, so the next check of the display finds the monitor of
+// Xvfb.
 #include "host_api_window.h"
 #include "support/event_wait.h"
 #include "support/foreign_window.h"
@@ -71,6 +74,50 @@ static RRMode setRate(randr *state, const char *name, unsigned long hertz) {
         exit(1);
     }
     return mode;
+}
+
+// Gives the CRTC a mode of width × height at (x, y) of the root window, and returns the mode.
+static RRMode placeMode(randr *state, const char *name, unsigned int width, unsigned int height, int x, int y) {
+    enum { PLACED_H_TOTAL = 800, PLACED_V_TOTAL = 420 };
+    XRRModeInfo info = {.width = width, .height = height, .dotClock = (unsigned long)PLACED_H_TOTAL * PLACED_V_TOTAL * 60,
+        .hTotal = PLACED_H_TOTAL, .vTotal = PLACED_V_TOTAL, .name = (char *)name, .nameLength = strlen(name)};
+    RRMode mode = XRRCreateMode(state->display, state->root, &info);
+    XRRAddOutputMode(state->display, state->output, mode);
+    XRRScreenResources *resources = XRRGetScreenResources(state->display, state->root);
+    Status status = XRRSetCrtcConfig(state->display, resources, state->crtc, CurrentTime, x, y, mode, RR_Rotate_0,
+        &state->output, 1);
+    XRRFreeScreenResources(resources);
+    XSync(state->display, False);
+    if (status != RRSetConfigSuccess) {
+        fprintf(stderr, "FAIL: the X server places no mode of %u × %u at %d,%d: status %d\n", width, height, x, y, status);
+        exit(1);
+    }
+    return mode;
+}
+
+typedef struct {
+    int x, y, width, height;
+} monitorWait;
+static bool monitorIs(void *context) {
+    monitorWait *wait = context;
+    GdkDisplay *display = gdk_display_get_default();
+    if (gdk_display_get_n_monitors(display) != 1) return false;
+    GdkRectangle geometry;
+    gdk_monitor_get_geometry(gdk_display_get_monitor(display, 0), &geometry);
+    return geometry.x == wait->x && geometry.y == wait->y && geometry.width == wait->width && geometry.height == wait->height;
+}
+
+// The JSON value of text, which the check frees with the returned parser; ends the check when text is no JSON of the type.
+static JsonParser *parsed(char *text, JsonNodeType type, const char *what) {
+    JsonParser *parser = json_parser_new();
+    if (text == NULL || !json_parser_load_from_data(parser, text, -1, NULL) ||
+        json_node_get_node_type(json_parser_get_root(parser)) != type) {
+        fprintf(stderr, "FAIL: %s is no JSON of the expected type: %s\n", what, text ? text : "(null)");
+        exit(1);
+    }
+    printf("%s: %s\n", what, text);
+    free(text);
+    return parser;
 }
 
 static void setMode(randr *state, RRMode mode) {
@@ -205,9 +252,44 @@ int main(int argc, char **argv) {
     check(main_sp_window_refresh_rate((uintptr_t)contained.window) == 0,
           "a window in a foreign top-level window that no monitor holds has no refresh rate");
 
+    // The primary display, the one monitor, at (640, 400) of the root window.
+    RRMode quarter = placeMode(&state, "soksak-quarter", 640, 400, 640, 400);
+    monitorWait placed = {640, 400, 640, 400};
+    eventWait("GDK reads the monitor at 640,400 of the root window", monitorIs, &placed);
+    parser = parsed(main_sp_screens(), JSON_NODE_ARRAY, "screens at 640,400");
+    list = json_node_get_array(json_parser_get_root(parser));
+    screen = json_array_get_length(list) == 1 ? json_array_get_object_element(list, 0) : NULL;
+    visible = screen != NULL ? json_object_get_object_member(screen, "visible") : NULL;
+    check(screen != NULL && memberIs(screen, "x", 0) && memberIs(screen, "y", 0) && memberIs(screen, "width", 640) &&
+              memberIs(screen, "height", 400) && visible != NULL && memberIs(visible, "x", 0) && memberIs(visible, "y", 0),
+          "the primary display lies at the origin of the screen coordinates");
+    g_object_unref(parser);
+    gtk_window_move(paged.window, 700, 450);
+    positionWait inside = {paged.window, 700, 450};
+    eventWait("the window lies at 700,450 of the root window", positionIs, &inside);
+    XWarpPointer(state.display, None, state.root, 0, 0, 0, 0, 900, 600);
+    XSync(state.display, False);
+    parser = parsed(sp_window_facts(paged.window, gtk_bin_get_child(GTK_BIN(paged.window))), JSON_NODE_OBJECT, "facts at 640,400");
+    JsonObject *facts = json_node_get_object(json_parser_get_root(parser));
+    JsonObject *frame = json_object_get_object_member(facts, "frame");
+    JsonObject *pointer = json_object_get_object_member(facts, "pointer");
+    check(memberIs(frame, "x", 60) && memberIs(frame, "y", 50), "the frame of the facts is in screen coordinates");
+    check(memberIs(pointer, "x", 260) && memberIs(pointer, "y", 200), "the pointer of the facts is in screen coordinates");
+    g_object_unref(parser);
+    check(main_sp_window_move((uintptr_t)paged.window, 10, 20), "a window moves to a point in screen coordinates");
+    positionWait moved = {paged.window, 650, 420};
+    eventWait("the moved window lies at 650,420 of the root window", positionIs, &moved);
+    check(true, "the move places the window at the point of the screen coordinates");
+    check(main_sp_window_move((uintptr_t)contained.window, 30, 40), "a foreign top-level window moves to a point in screen coordinates");
+    XWindowAttributes attributes;
+    XSync(framework, False);
+    check(XGetWindowAttributes(framework, top, &attributes) && attributes.x == 670 && attributes.y == 440,
+          "the move places the foreign top-level window at the point of the screen coordinates");
+
     setMode(&state, state.original);
     removeMode(&state, fast);
     removeMode(&state, slow);
+    removeMode(&state, quarter);
     XCloseDisplay(state.display);
     foreignContainerEnd(contained.window);
     mainWindowEnd();

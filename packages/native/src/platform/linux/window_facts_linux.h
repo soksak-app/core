@@ -28,3 +28,10 @@ bool sp_window_register_main(GtkWindow *window, WebKitWebView *main, const char 
 // Xlib connection of GDK after its pending requests, so the error of a read returns here instead of reaching the error handler of
 // GDK. Call it on the thread that runs the default GLib main context.
 bool sp_window_foreign_top(GtkWindow *window, uint32_t *top, char **failure);
+
+// The origin of the screen coordinates in the coordinates of the root window of display, in the pixels of GDK: the top left of
+// the primary monitor of GDK, which is the RandR monitor that the X server marks primary, or the first monitor when the X server
+// marks none (docs/spec/exposure.md, docs/spec/hosts.md#linux-state). A point of the screen coordinates is the point of the root
+// window minus the origin. Returns false and sets *failure (freed with free) when the display has no monitor. Call it on the
+// thread that runs the default GLib main context.
+bool sp_screen_origin(GdkDisplay *display, int *x, int *y, char **failure);

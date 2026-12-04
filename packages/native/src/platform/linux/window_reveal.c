@@ -320,6 +320,15 @@ bool sp_window_move(void *handle, double x, double y) {
     GtkWindow *window = handle;
     GdkDisplay *display = gtk_widget_get_display(GTK_WIDGET(window));
     int scale = screenScale(gtk_widget_get_screen(GTK_WIDGET(window)));
+    // The position is in screen coordinates, so the window moves to that point plus the origin in the root window.
+    int originX = 0, originY = 0;
+    char *originFailure = NULL;
+    if (!sp_screen_origin(display, &originX, &originY, &originFailure)) {
+        reportFailure("window move", originFailure);
+        return false;
+    }
+    x += originX;
+    y += originY;
     if (!isfinite(x) || !isfinite(y) || !xCoordinate(round(x) * scale) || !xCoordinate(round(y) * scale)) {
         reportFailure("window move", failureText("the position %g,%g lies outside the coordinates of the X server", x, y));
         return false;

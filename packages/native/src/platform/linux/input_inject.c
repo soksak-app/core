@@ -14,6 +14,7 @@
 #include <gdk/gdkx.h>
 #include <gtk/gtk.h>
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <webkit2/webkit2.h>
@@ -24,6 +25,7 @@
 #include "surface_layout_linux.h"
 #include "webview_geometry.h"
 #include "webview_input.h"
+#include "window_facts_linux.h"
 #include "window_keyboard.h"
 
 static bool onMainThread(void) { return gettid() == getpid(); }
@@ -573,6 +575,15 @@ static void interruptGestures(GdkEvent *event) {
     const char *what = event->type == GDK_MOTION_NOTIFY ? "move" : event->type == GDK_SCROLL ? "scroll" : "press";
     double rootX = 0, rootY = 0;
     gdk_event_get_root_coords(event, &rootX, &rootY);
+    // The message names the point in screen coordinates, the point of the root window minus the origin.
+    int originX = 0, originY = 0;
+    char *failure = NULL;
+    char *place = sp_screen_origin(gdk_event_get_window(event) != NULL ? gdk_window_get_display(gdk_event_get_window(event))
+                                                                       : gdk_display_get_default(),
+                      &originX, &originY, &failure)
+        ? g_strdup_printf("the screen point (%g, %g)", rootX - originX, rootY - originY)
+        : g_strdup_printf("a screen point that has no origin (%s)", failure);
+    free(failure);
     GHashTableIter iterator;
     gpointer key, value;
     g_hash_table_iter_init(&iterator, pointers);
@@ -586,8 +597,8 @@ static void interruptGestures(GdkEvent *event) {
             pointIn(press->target, top, press->windowX, press->windowY, &localX, &localY);
             unsigned long buttons = pointerButtons(pointer);
             GdkWindow *target = g_object_ref(press->target);
-            char *message = g_strdup_printf("a %s of a person at the screen point (%g, %g) ended the gesture of the pointer %s; "
-                "the gesture was released at the window point (%g, %g)", what, rootX, rootY, pointer->name, press->windowX,
+            char *message = g_strdup_printf("a %s of a person at %s ended the gesture of the pointer %s; "
+                "the gesture was released at the window point (%g, %g)", what, place, pointer->name, press->windowX,
                 press->windowY);
             GtkWindow *window = g_object_ref(press->window);
             endPress(press);
@@ -600,6 +611,7 @@ static void interruptGestures(GdkEvent *event) {
             g_object_unref(window);
         }
     }
+    g_free(place);
 }
 
 static gboolean personInput(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data) {
