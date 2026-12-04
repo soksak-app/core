@@ -112,40 +112,40 @@ measure-host-calls:
 # and for 3 seconds without a change of frames of host.window, and for the counts of the gate to be written before the first CPU reading; STEP=pointer measures a pointer move across the window with the moves of
 # input.pointer, which take no permission and leave the cursor, in a window that is already the key window and not occluded. B3_OUT writes the B3 record of the
 # measurement, its measurements and its conditions, to that file as JSON; one record holds the keys of one trace state, so with STEP=pointer
-# TRACE=0|1 writes the keys of the first move without pointerMoveP90Ms and TRACE=frame-records writes pointerMoveP90Ms alone. SOK defaults to the sok binary of target/debug.
-measure-app-usage:
+# TRACE=0|1 writes the keys of the first move without pointerMoveP90Ms and TRACE=frame-records writes pointerMoveP90Ms alone. SOK defaults to the sok of the debug build in the target folder that cargo metadata reports.
+measure-app-usage: check-cargo
 	@case "$(CONFIG_DIR)" in '') echo "measure-app-usage requires CONFIG_DIR=DIR TRACE=0|1|frame-records [STATE=S0|S0b|S1|S9|S11|S12|S14|S15] [TAB=ID PAGE=ID] [IDLE=1] [STEP=pointer] [B3_OUT=FILE] [INTERVAL=10] [SOK=PATH]" >&2; exit 2;; esac
 	@case "$(IDLE)" in ''|1) ;; *) echo "measure-app-usage takes IDLE=1, not IDLE=$(IDLE)" >&2; exit 2;; esac
-	@node scripts/measure-app-usage.mjs --sok $(or $(SOK),target/debug/sok) --config-dir "$(CONFIG_DIR)" --trace "$(TRACE)" --interval $(or $(INTERVAL),10) $(if $(STATE),--state "$(STATE)") $(if $(TAB),--tab-plugin "$(TAB)") $(if $(PAGE),--page-plugin "$(PAGE)") $(if $(IDLE),--idle) $(if $(STEP),--step "$(STEP)") $(if $(B3_OUT),--b3-out "$(abspath $(B3_OUT))")
+	@$(measured-sok); node scripts/measure-app-usage.mjs --sok "$$sok" --config-dir "$(CONFIG_DIR)" --trace "$(TRACE)" --interval $(or $(INTERVAL),10) $(if $(STATE),--state "$(STATE)") $(if $(TAB),--tab-plugin "$(TAB)") $(if $(PAGE),--page-plugin "$(PAGE)") $(if $(IDLE),--idle) $(if $(STEP),--step "$(STEP)") $(if $(B3_OUT),--b3-out "$(abspath $(B3_OUT))")
 
 # Reports the CPU time of each process of the running application of CONFIG_DIR for each frame that the image region of a terminal tab
 # presents while its program rewrites ROWS rows at RATE frames per second (scripts/measure-terminal-redraw.mjs, docs/operations/examples.md):
 # after the trace state of TRACE=0|1, it opens one tab of PLUGIN, whose PLUGIN.input and PLUGIN.screen it uses, in a new project window of
 # 760 by 614 points and divides the CPU time by the change of presentedFrames of the region of that tab. B3_OUT writes the B3 record of the
-# measurement to that file as JSON. SOK defaults to the sok binary of target/debug. PLUGIN has no default: the caller names a plugin of the
+# measurement to that file as JSON. SOK defaults to the sok of the debug build in the target folder that cargo metadata reports. PLUGIN has no default: the caller names a plugin of the
 # installed environment, and the target gates nothing.
-measure-terminal-redraw:
+measure-terminal-redraw: check-cargo
 	@case "$(CONFIG_DIR)" in '') echo "measure-terminal-redraw requires CONFIG_DIR=DIR PLUGIN=ID ROWS=N TRACE=0|1 [B3_OUT=FILE] [RATE=20] [INTERVAL=10] [SOK=PATH]" >&2; exit 2;; esac
 	@case "$(PLUGIN)" in '') echo "measure-terminal-redraw requires PLUGIN=ID, a plugin of the installed environment with PLUGIN.input and PLUGIN.screen" >&2; exit 2;; esac
-	@node scripts/measure-terminal-redraw.mjs --sok $(or $(SOK),target/debug/sok) --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" --rows "$(ROWS)" --trace "$(TRACE)" --rate $(or $(RATE),20) --interval $(or $(INTERVAL),10) $(if $(B3_OUT),--b3-out "$(abspath $(B3_OUT))")
+	@$(measured-sok); node scripts/measure-terminal-redraw.mjs --sok "$$sok" --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" --rows "$(ROWS)" --trace "$(TRACE)" --rate $(or $(RATE),20) --interval $(or $(INTERVAL),10) $(if $(B3_OUT),--b3-out "$(abspath $(B3_OUT))")
 
 # Reports the CPU time and the footprint of each process of the running application of CONFIG_DIR while one tab of PLUGIN holds each amount
 # of LINES text lines (scripts/measure-terminal-text.mjs, docs/operations/examples.md#terminal-text-measurement): idle over FRAMES display
-# periods of the window and over KEYS typed keys. SOK defaults to the sok binary of target/debug. PLUGIN has no default: the caller names a
+# periods of the window and over KEYS typed keys. SOK defaults to the sok of the debug build in the target folder that cargo metadata reports. PLUGIN has no default: the caller names a
 # plugin of the installed environment, and the target gates nothing.
-measure-terminal-text:
+measure-terminal-text: check-cargo
 	@case "$(CONFIG_DIR)" in '') echo "measure-terminal-text requires CONFIG_DIR=DIR PLUGIN=ID [LINES=1000,10000,100000] [FRAMES=600] [KEYS=40] [SOK=PATH]" >&2; exit 2;; esac
 	@case "$(PLUGIN)" in '') echo "measure-terminal-text requires PLUGIN=ID, a plugin of the installed environment with PLUGIN.input and PLUGIN.screen" >&2; exit 2;; esac
-	@node scripts/measure-terminal-text.mjs --sok $(or $(SOK),target/debug/sok) --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" $(if $(LINES),--lines "$(LINES)") $(if $(FRAMES),--frames "$(FRAMES)") $(if $(KEYS),--keys "$(KEYS)")
+	@$(measured-sok); node scripts/measure-terminal-text.mjs --sok "$$sok" --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" $(if $(LINES),--lines "$(LINES)") $(if $(FRAMES),--frames "$(FRAMES)") $(if $(KEYS),--keys "$(KEYS)")
 
 # Reports the CPU time and the footprint of each process of the running application of CONFIG_DIR while the input of a program in one
 # tab of PLUGIN grows (scripts/measure-terminal-input.mjs, docs/operations/examples.md#terminal-input-measurement): the line of the shell
 # and the input box of scripts/fixtures/input-box.mjs at each length of LENGTHS, idle over FRAMES display periods and over KEYS typed
-# keys, and a bracketed paste of each length of PASTES. SOK defaults to the sok binary of target/debug. PLUGIN has no default.
-measure-terminal-input:
+# keys, and a bracketed paste of each length of PASTES. SOK defaults to the sok of the debug build in the target folder that cargo metadata reports. PLUGIN has no default.
+measure-terminal-input: check-cargo
 	@case "$(CONFIG_DIR)" in '') echo "measure-terminal-input requires CONFIG_DIR=DIR PLUGIN=ID [LENGTHS=0,1000,10000,50000] [PASTES=10000,50000] [FRAMES=600] [KEYS=40] [SOK=PATH]" >&2; exit 2;; esac
 	@case "$(PLUGIN)" in '') echo "measure-terminal-input requires PLUGIN=ID, a plugin of the installed environment with PLUGIN.input and PLUGIN.screen" >&2; exit 2;; esac
-	@node scripts/measure-terminal-input.mjs --sok $(or $(SOK),target/debug/sok) --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" $(if $(LENGTHS),--lengths "$(LENGTHS)") $(if $(PASTES),--pastes "$(PASTES)") $(if $(FRAMES),--frames "$(FRAMES)") $(if $(KEYS),--keys "$(KEYS)")
+	@$(measured-sok); node scripts/measure-terminal-input.mjs --sok "$$sok" --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" $(if $(LENGTHS),--lengths "$(LENGTHS)") $(if $(PASTES),--pastes "$(PASTES)") $(if $(FRAMES),--frames "$(FRAMES)") $(if $(KEYS),--keys "$(KEYS)")
 
 # Reports, for each frame of a recorded divider drag between two tabs of PLUGIN in a new project window of the running application of
 # CONFIG_DIR, whether each terminal still shows its prompt or its text (scripts/measure-terminal-resize.mjs,
@@ -172,11 +172,11 @@ measure-trace-share:
 
 # Sets the trace state TRACE and prints the live malloc nodes and bytes of the host process of the running application of CONFIG_DIR, the process
 # whose command line has --config-dir CONFIG_DIR, at start and after each minute (scripts/measure-host-allocations.mjs,
-# docs/operations/examples.md), and the footprint of the host at each step and after it settles. SOK defaults to the sok binary of target/debug.
+# docs/operations/examples.md), and the footprint of the host at each step and after it settles. SOK defaults to the sok of the debug build in the target folder that cargo metadata reports.
 # B3_OUT=FILE, with at least 60 minutes, writes the B3 output of S4 to FILE.
-measure-host-allocations:
+measure-host-allocations: check-cargo
 	@case "$(CONFIG_DIR)" in '') echo "measure-host-allocations requires CONFIG_DIR=DIR TRACE=0|1 [MINUTES=10] [SOK=PATH] [B3_OUT=FILE]" >&2; exit 2;; esac
-	@node scripts/measure-host-allocations.mjs --sok $(or $(SOK),target/debug/sok) --config-dir "$(CONFIG_DIR)" --trace "$(TRACE)" --minutes $(or $(MINUTES),10) $(if $(B3_OUT),--b3-out "$(B3_OUT)")
+	@$(measured-sok); node scripts/measure-host-allocations.mjs --sok "$$sok" --config-dir "$(CONFIG_DIR)" --trace "$(TRACE)" --minutes $(or $(MINUTES),10) $(if $(B3_OUT),--b3-out "$(B3_OUT)")
 
 # Checks that no Go or Rust source or test starts ps, kill, pgrep or lsof as a subprocess.
 check-process-tools:
@@ -231,12 +231,14 @@ check-browser-example: copy-frontend-browser
 # network; the browser example is an example application, not a check of core, and it builds no plugin.
 BROWSER_CONFIG = target/browser-config
 
-copy-frontend-browser: build-sok
+copy-frontend-browser: check-cargo build-sok
 	@rm -rf $(BROWSER_CONFIG)
-	@registry=$$(node -e "const env = require('$(CURDIR)/apps/browser/environment.json'); if (!env.registry || !env.install) throw new Error('apps/browser/environment.json names no registry or no install pack'); console.log(env.registry)") || exit 1; \
-	  target/debug/sok registry use "$$registry" --config-dir $(BROWSER_CONFIG) || exit 1
-	@ids=$$(node -e "const env = require('$(CURDIR)/apps/browser/environment.json'); fetch(env.registry).then((r) => { if (!r.ok) throw new Error(env.registry + ': ' + r.status); return r.json(); }).then((index) => { const pack = index.packs.find((p) => p.name === env.install); if (!pack) throw new Error(env.registry + ' lists no pack ' + env.install + ', which apps/browser/environment.json names in install'); console.log(pack.plugins.join(' ')); })") || exit 1; \
-	  for id in $$ids; do target/debug/sok plugin install $$id --config-dir $(BROWSER_CONFIG) || exit 1; done
+	@target=$(cargo-target) || exit 1; \
+	  registry=$$(node -e "const env = require('$(CURDIR)/apps/browser/environment.json'); if (!env.registry || !env.install) throw new Error('apps/browser/environment.json names no registry or no install pack'); console.log(env.registry)") || exit 1; \
+	  "$$target/debug/sok" registry use "$$registry" --config-dir $(BROWSER_CONFIG) || exit 1
+	@target=$(cargo-target) || exit 1; \
+	  ids=$$(node -e "const env = require('$(CURDIR)/apps/browser/environment.json'); fetch(env.registry).then((r) => { if (!r.ok) throw new Error(env.registry + ': ' + r.status); return r.json(); }).then((index) => { const pack = index.packs.find((p) => p.name === env.install); if (!pack) throw new Error(env.registry + ' lists no pack ' + env.install + ', which apps/browser/environment.json names in install'); console.log(pack.plugins.join(' ')); })") || exit 1; \
+	  for id in $$ids; do "$$target/debug/sok" plugin install $$id --config-dir $(BROWSER_CONFIG) || exit 1; done
 	@pnpm -F @soksak/browser exec sok-copy-frontend build --installed $(CURDIR)/$(BROWSER_CONFIG)
 
 run-browser: copy-frontend-browser
@@ -577,11 +579,19 @@ export CARGO := $(shell PATH="$(PATH)" command -v cargo)
 check-cargo:
 	@test -n "$(CARGO)" || { echo "make: cargo is on neither PATH nor $(CARGO_HOME)/bin; rustup installs it there" >&2; exit 1; }
 
-# Copies the executable $(1) that cargo built with the profile $(2) to the path $(3). cargo writes into the target folder that cargo
-# metadata reports: CARGO_TARGET_DIR, the build.target-dir of the cargo configuration, or target/ of the workspace; so the copy takes
-# the executable from that folder and follows a target folder outside the checkout. A cargo metadata that fails or reports no target
+# The command substitution of the target folder that cargo metadata reports: CARGO_TARGET_DIR, the build.target-dir of the cargo
+# configuration, or target/ of the workspace. cargo writes its executables into that folder, so a recipe that copies or runs one takes
+# it from there and follows a target folder outside the checkout. An assignment of it fails when cargo metadata fails or reports no
+# target folder.
+cargo-target = $$($(CARGO) metadata --format-version 1 --no-deps --locked | node -e 'const folder = JSON.parse(require("fs").readFileSync(0, "utf8")).target_directory; if (typeof folder !== "string" || folder === "") throw new Error("cargo metadata reports no target_directory"); console.log(folder)')
+
+# Copies the executable $(1) that cargo built with the profile $(2) to the path $(3). A cargo metadata that fails or reports no target
 # folder stops the recipe before the copy.
-cargo-copy = target=$$($(CARGO) metadata --format-version 1 --no-deps --locked | node -e 'const folder = JSON.parse(require("fs").readFileSync(0, "utf8")).target_directory; if (typeof folder !== "string" || folder === "") throw new Error("cargo metadata reports no target_directory"); console.log(folder)') && cp "$$target/$(2)/$(1)" $(3)
+cargo-copy = target=$(cargo-target) && cp "$$target/$(2)/$(1)" $(3)
+
+# Sets the shell variable sok to the sok of a measurement: SOK, or the sok of the debug build in the target folder of cargo. A cargo
+# metadata that fails or reports no target folder ends the recipe.
+measured-sok = sok='$(SOK)'; test -n "$$sok" || sok=$(cargo-target)/debug/sok || exit 1
 
 # The minimum macOS version of the native apps, 14.4; the newest API that the native code calls, the display link of a window
 # or a view (displayLinkWithTarget:selector:), needs macOS 14.0. This is the one declaration of the version: packages/native reads it,
@@ -747,13 +757,13 @@ build-sok: check-cargo
 # built first with its own build script, because its release holds the executable that its sidecar.json declares.
 # build-fixture-registry-from-sok builds the fixture sidecars and the registry with the sok that FIXTURE_SOK names and builds no sok.
 FIXTURE_REGISTRY = target/fixture-registry
-FIXTURE_SOK = target/debug/sok
 FIXTURE_SIDECARS = $(patsubst %/sidecar.json,%,$(wildcard e2e/fixtures/sidecars/*/sidecar.json))
 
-build-fixture-registry: build-sok
-	@$(MAKE) --no-print-directory build-fixture-registry-from-sok FIXTURE_SOK=target/debug/sok FIXTURE_REGISTRY=$(FIXTURE_REGISTRY)
+build-fixture-registry: check-cargo build-sok
+	@target=$(cargo-target) && $(MAKE) --no-print-directory build-fixture-registry-from-sok FIXTURE_SOK="$$target/debug/sok" FIXTURE_REGISTRY=$(FIXTURE_REGISTRY)
 
 build-fixture-registry-from-sok:
+	@case "$(FIXTURE_SOK)" in '') echo "build-fixture-registry-from-sok requires FIXTURE_SOK=PATH" >&2; exit 2;; esac
 	@for dir in $(FIXTURE_SIDECARS); do $(CARGO_ENV) pnpm --dir "$$dir" run build || exit 1; done
 	@node scripts/fixture-registry.mjs --sok "$(FIXTURE_SOK)" --out "$(FIXTURE_REGISTRY)"
 
