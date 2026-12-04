@@ -31,13 +31,19 @@ fn recorded(records: &Map<String, Value>, side: &str) -> Option<f64> {
     records.get(side)?.get(member_of(side))?.as_f64()
 }
 
-/// The span of each window sidebar of the grid, in the lines of the grid, by side.
-fn spans(grid: &Grid) -> Vec<(String, [usize; 4])> {
-    let mut spans: Vec<(String, [usize; 4])> = grid
+/// The span of each window sidebar of the grid, in the lines of the grid, and whether it is fixed, by side.
+fn spans(grid: &Grid) -> Vec<(String, [usize; 4], bool)> {
+    let mut spans: Vec<(String, [usize; 4], bool)> = grid
         .cards()
         .iter()
         .filter(|card| SIDES.contains(&card.id.as_str()))
-        .map(|card| (card.id.clone(), [card.c0, card.c1, card.r0, card.r1]))
+        .map(|card| {
+            (
+                card.id.clone(),
+                [card.c0, card.c1, card.r0, card.r1],
+                card.fixed,
+            )
+        })
         .collect();
     spans.sort();
     spans
@@ -60,10 +66,11 @@ fn plane_token(grid: &Grid) -> String {
 /// `shown` hold a sidebar, inserted in the reverse of the order at the border line of the side, fixed, at its size in
 /// `records` or else at `initial`. A plane that does not hold a size takes the largest whole px size below it and from
 /// `least` up that an insertion at the border line holds, found in steps of 1 px. When the sides or the places of the
-/// sidebars differ from what the order gives, every window sidebar is withdrawn and the sidebars are arranged again.
-/// A `least` that is no positive number is refused. `records` keeps the size of every sidebar that stood or stands.
-/// Returns whether the plane changed; a side that no size holds is skipped and named in the refusal, after the other
-/// sides stand, and an arrangement of the same sides on the plane state that such a refusal left changes nothing.
+/// sidebars differ from what the order gives, or a sidebar is not fixed, every window sidebar is withdrawn and the
+/// sidebars are arranged again. A `least` that is no positive number is refused. `records` keeps the size of every
+/// sidebar that stood or stands; a sidebar card without a px size or a record takes `initial`. Returns whether the
+/// plane changed; a side that no size holds is skipped and named in the refusal, after the other sides stand, and an
+/// arrangement of the same sides on the plane state that such a refusal left changes nothing.
 pub fn arrange_window_sidebars(
     grid: &mut Grid,
     order: &[String],
@@ -88,14 +95,16 @@ pub fn arrange_window_sidebars(
         if !SIDES.contains(&card.id.as_str()) {
             continue;
         }
-        let size = card.size(axis_of(&card.id)).or_else(|| {
-            grid.rect(&card.id).map(|rect| match axis_of(&card.id) {
-                Axis::X => rect.w,
-                Axis::Y => rect.h,
-            })
-        });
-        if let Some(size) = size {
-            records.insert(card.id.clone(), json!({ member_of(&card.id): size }));
+        // A card without a px size has no size of its own: a sidebar without a saved size starts at the initial size,
+        // not at the size that the fractions of the plane draw it at.
+        match card.size(axis_of(&card.id)) {
+            Some(size) => {
+                records.insert(card.id.clone(), json!({ member_of(&card.id): size }));
+            }
+            None if !records.contains_key(&card.id) => {
+                records.insert(card.id.clone(), json!({ member_of(&card.id): initial }));
+            }
+            None => {}
         }
     }
     let wanted: Vec<String> = order

@@ -22,7 +22,7 @@ The workbench arranges the sidebars in the reverse of the order: each sidebar is
 
 Save sizes in `windowSidebars`, keyed by side: `left` and `right` hold `{width}`, `top` and `bottom` hold `{height}`. A size is finite and positive. A record of a side with the member of the other axis or with another member, and a record of an unknown side, is refused with an error that names the side; the reader of the stored layout names its file. Do not store a plugin owner: the override context comes from the currently focused card and active tab. Reject persistent owner fields, plugin-specific sidebar IDs, old rail cards, rail widths and positioning data explicitly. Removing and arranging a sidebar again retains its side size. Do not convert old saved layouts into valid-looking new layouts.
 
-A sidebar without a saved size starts at the size of the setting `sidebarWidth` on its axis. The sidebars of a new space take the `width` (left and right) or `height` (top and bottom) of their cards in `environment.json` `workspace.grid`.
+A sidebar without a saved size starts at the size of the setting `sidebarWidth` on its axis. A window sidebar card of the plane without a px size and without a saved size, such as a card of a side in a stored tree, also takes `sidebarWidth`, not the size at which the fractions of the plane draw it: that size belongs to the plane and changes with it, so the sidebar has no size of its own to keep. The sidebars of a new space take the `width` (left and right) or `height` (top and bottom) of their cards in `environment.json` `workspace.grid`.
 
 ## Window plane
 
