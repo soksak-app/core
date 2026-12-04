@@ -1300,6 +1300,20 @@ fn held_refusal(directory: &Path, contents: &[u8]) -> String {
     )
 }
 
+/// Reads the lock file at path, which another process holds, or None when the file is gone: its owner removes it before it
+/// unlocks. A failed read names the file and the reason, in the words of the Go host.
+fn held_lock_contents(path: &Path) -> Result<Option<Vec<u8>>, String> {
+    match std::fs::read(path) {
+        Ok(contents) => Ok(Some(contents)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(format!(
+            "{}: {}",
+            path.display(),
+            crate::setup::os_reason(&error)
+        )),
+    }
+}
+
 /// The refusal of a lock call that failed on the lock file at path, in the words of the Go host.
 fn lock_failure(path: &Path, error: &std::io::Error) -> String {
     format!("{}: {}", path.display(), crate::setup::os_reason(error))
@@ -1338,10 +1352,8 @@ impl ProcessLock {
                 Ok(()) => {}
                 Err(TryLockError::WouldBlock) => {
                     // The owner removes the file before it unlocks, so a file that is gone now was released.
-                    let contents = match std::fs::read(&path) {
-                        Ok(contents) => contents,
-                        Err(error) if error.kind() == ErrorKind::NotFound => continue,
-                        Err(error) => return Err(format!("{}: {error}", path.display())),
+                    let Some(contents) = held_lock_contents(&path)? else {
+                        continue;
                     };
                     return Err(held_refusal(directory, &contents));
                 }
