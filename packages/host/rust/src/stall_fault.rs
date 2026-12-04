@@ -20,3 +20,7 @@ pub(super) fn sample_fault() -> Result<(), String> {
         .map(|_| ())
         .map_err(|error| format!("{FAULT_STALL_SAMPLE}: {error}"))
 }
+
+#[cfg(test)]
+#[path = "stall_fault_test.rs"]
+mod stall_fault_test;
