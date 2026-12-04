@@ -45,9 +45,10 @@ fn spans(grid: &Grid) -> Vec<(String, [usize; 4])> {
 
 /// Arranges the window sidebars of `grid` by `order`: the sides in `sides` (those with a choice) whose switch is in
 /// `shown` hold a sidebar, inserted in the reverse of the order at the border line of the side, fixed, at its size in
-/// `records` or else at `initial`. A plane that does not hold a size takes the largest whole px size from `least` that
-/// an insertion at the border line holds. When the sides or the places of the sidebars differ from what the order
-/// gives, every window sidebar is withdrawn and the sidebars are arranged again. `records` keeps the size of every
+/// `records` or else at `initial`. A plane that does not hold a size takes the largest whole px size below it and from
+/// `least` up that an insertion at the border line holds, found in steps of 1 px. When the sides or the places of the
+/// sidebars differ from what the order gives, every window sidebar is withdrawn and the sidebars are arranged again.
+/// A `least` that is no positive number is refused. `records` keeps the size of every
 /// sidebar that stood or stands. Returns whether the plane changed; a side that no size holds is skipped and named in
 /// the refusal, after the other sides stand.
 pub fn arrange_window_sidebars(
@@ -61,6 +62,9 @@ pub fn arrange_window_sidebars(
 ) -> Result<bool, String> {
     if !initial.is_finite() || initial <= 0.0 {
         return Err("invalid initial window sidebar width".into());
+    }
+    if !least.is_finite() || least <= 0.0 {
+        return Err("invalid minimum window sidebar width".into());
     }
     if let Some(side) = order.iter().find(|side| !SIDES.contains(&side.as_str())) {
         return Err(format!(

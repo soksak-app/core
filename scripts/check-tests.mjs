@@ -1158,12 +1158,12 @@ const FEATURE_LINKS = [
   {
     id: "F1415-4",
     implementation: [
-      { file: "packages/workbench-mygo/src/layout/sidebars.go", symbol: "size = fittingSize(g, axis, line, minWidth, size)" },
+      { file: "packages/workbench-mygo/src/layout/sidebars.go", symbol: "fitting, err := fittingSize(g, axis, line, minWidth, size)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/layout/minimum_test.go", id: "TestAFittingSidebarBelowTheMinimumIsRefused" },
     ],
-    expected: "A window sidebar stands at a size from sidebarMinWidth up to the largest size that the insertion holds, and a plane that holds no size from the minimum refuses the sidebar.",
+    expected: "A window sidebar stands at the largest whole px size from sidebarMinWidth up that the insertion holds, and a plane that holds no size from the minimum refuses the sidebar.",
     levels: ["unit"],
   },
   {

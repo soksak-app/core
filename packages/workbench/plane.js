@@ -1355,7 +1355,7 @@ function settle() {
   // the shown plane (onChange with the reason resize).
   unsized = !(grid.width > 0 && grid.height > 0);
   arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).map(item => item.id),
-    windowSidebars, value("sidebarWidth"), side => value(side));
+    windowSidebars, value("sidebarWidth"), value("sidebarMinWidth"), side => value(side));
   // The window sidebars change the tree through the layout library, so the heads follow its boxes again.
   tree.reframe();
   // A focused card that left the plane clears the ring: the workbench chooses no other card for it

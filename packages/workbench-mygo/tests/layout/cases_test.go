@@ -494,6 +494,7 @@ func TestWindowSidebarCases(t *testing.T) {
 	var file struct {
 		Description string         `json:"description"`
 		Options     layout.Options `json:"options"`
+		Minimum     float64        `json:"minimum"`
 		Cases       []struct {
 			Name    string                          `json:"name"`
 			State   layout.State                    `json:"state"`
@@ -502,6 +503,7 @@ func TestWindowSidebarCases(t *testing.T) {
 			Shown   []string                        `json:"shown"`
 			Records map[string]layout.WindowSidebar `json:"records"`
 			Initial float64                         `json:"initial"`
+			Minimum *float64                        `json:"minimum"`
 			Returns *bool                           `json:"returns"`
 			Cards   []struct {
 				ID    string `json:"id"`
@@ -525,7 +527,11 @@ func TestWindowSidebarCases(t *testing.T) {
 			if err := grid.Replace(kase.State); err != nil {
 				t.Fatal(err)
 			}
-			changed, err := layout.ArrangeWindowSidebars(grid, kase.Order, kase.Sides, kase.Records, kase.Initial, 120, func(side string) bool {
+			minimum := file.Minimum
+			if kase.Minimum != nil {
+				minimum = *kase.Minimum
+			}
+			changed, err := layout.ArrangeWindowSidebars(grid, kase.Order, kase.Sides, kase.Records, kase.Initial, minimum, func(side string) bool {
 				for _, shown := range kase.Shown {
 					if shown == side {
 						return true
@@ -537,12 +543,13 @@ func TestWindowSidebarCases(t *testing.T) {
 				if err == nil || err.Error() != *kase.Throws {
 					t.Fatalf("arrange: throws %v, not %q", err, *kase.Throws)
 				}
-				return
-			}
-			if err != nil {
+				// A refusal that leaves other sides standing gives the plane and the records after it.
+				if kase.Cards == nil {
+					return
+				}
+			} else if err != nil {
 				t.Fatalf("arrange: %v", err)
-			}
-			if kase.Returns == nil || changed != *kase.Returns {
+			} else if kase.Returns == nil || changed != *kase.Returns {
 				t.Fatalf("arrange: returns %v", changed)
 			}
 			got := []spans{}

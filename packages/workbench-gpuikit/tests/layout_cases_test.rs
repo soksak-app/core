@@ -150,11 +150,11 @@ const FILES: &[(&str, &[List], &[&str], Runner)] = &[
         &[List {
             name: "cases",
             fields: &[
-                "state", "order", "sides", "shown", "records", "initial", "returns", "cards",
-                "keeps", "throws",
+                "state", "order", "sides", "shown", "records", "initial", "minimum", "returns",
+                "cards", "keeps", "throws",
             ],
         }],
-        &["options"],
+        &["options", "minimum"],
         run_window_sidebars,
     ),
     (
@@ -758,10 +758,6 @@ fn run_grid(_: &CaseFile, case: &Case) -> Result<(), String> {
     Ok(())
 }
 
-/// The smallest size of a window sidebar that the cases arrange with: the default of `sidebarMinWidth`
-/// (docs/spec/settings.md#layout-values).
-const SIDEBAR_MIN_WIDTH: f64 = 120.0;
-
 fn names(value: Option<&Value>) -> Vec<String> {
     value
         .and_then(Value::as_array)
@@ -794,13 +790,18 @@ fn run_window_sidebars(file: &CaseFile, case: &Case) -> Result<(), String> {
         &names(fields.get("shown")),
         &mut records,
         initial,
-        SIDEBAR_MIN_WIDTH,
+        fields
+            .get("minimum")
+            .or_else(|| file.shared.get("minimum"))
+            .and_then(Value::as_f64)
+            .ok_or("the case has no number minimum")?,
     );
     let changed = result.map(|changed| Some(json!(changed)));
-    if fields.contains_key("throws") {
-        return expect("the arrangement", fields, changed);
-    }
     expect("the arrangement", fields, changed)?;
+    // A refusal that leaves the other sides standing gives the plane and the records after it.
+    if fields.contains_key("throws") && !fields.contains_key("cards") {
+        return Ok(());
+    }
     let mut cards: Vec<Value> = grid
         .cards()
         .iter()

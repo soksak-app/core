@@ -126,21 +126,24 @@ function planeToken(grid) {
 }
 
 /**
- * The largest size that an insertion at the boundary holds with every card above the layout's minimum, found by asking the
- * insertion itself: a refused insertion restores the plane, and an accepted one is undone by putting the recorded state back.
- * Returns 0 when no size holds.
+ * The largest whole px size below wanted and from minimum up that an insertion at the boundary holds with every card above the
+ * layout's minimum (docs/spec/external-sidebars.md#fixed-placement-and-persistence), found in steps of 1 px by asking the insertion
+ * itself: a refused insertion restores the plane, and an accepted one is undone by putting the recorded state back. A larger size
+ * leaves less room, so the search halves the range of whole sizes. Returns 0 when no size from minimum holds.
  */
-function fittingSize(grid, axis, line, wanted) {
+function fittingSize(grid, axis, line, minimum, wanted) {
   const restore = grid.toJSON();
-  let low = 0, high = wanted;
-  while (high - low > 1) {
-    const mid = (low + high) / 2;
-    if (grid.insertAt(axis, line, { size: mid }) !== null) {
-      low = mid;
-      grid.replace(restore);
-    } else {
-      high = mid;
-    }
+  const holds = (size) => {
+    if (grid.insertAt(axis, line, { size }) === null) return false;
+    grid.replace(restore);
+    return true;
+  };
+  let low = Math.ceil(minimum), high = Math.ceil(wanted) - 1;
+  if (low > high || !holds(low)) return 0;
+  while (low < high) {
+    const mid = Math.floor((low + high + 1) / 2);
+    if (holds(mid)) low = mid;
+    else high = mid - 1;
   }
   return low;
 }
@@ -215,16 +218,19 @@ function removeWindowSidebars(grid, leaves) {
  * sides are the sides that have a choice, and shown(side) is the switch of a side. When the window sidebars of the plane already stand
  * where the order places them, nothing moves, so a change of focus or of the override does not move a sidebar. Otherwise every window
  * sidebar is closed, its node leaving the tree, and the arranged sides are inserted in the reverse of the order at the
- * border line of their side with their saved size and set fixed, so the first side reaches across the plane; the plane may not hold a
- * saved size with every card above the layout's minimum, so a sidebar stands at the largest size that an insertion holds, a side whose
- * sidebar no size holds is skipped with an error that names it, and a dock that the same plane state already refused is not attempted
- * again. A sidebar whose only filler is a fixed card while its slots hold another card cannot leave yet (R7 of
+ * border line of their side with their saved size, or initialWidth without one, and set fixed, so the first side reaches across the
+ * plane; the plane may not hold a saved size with every card above the layout's minimum, so a sidebar stands at the largest whole px
+ * size that an insertion holds from minWidth up, and its record follows that size; a side whose sidebar no such size holds is skipped
+ * and keeps no new record, the refusal names the skipped sides in the order, and a dock that the same plane state already refused is
+ * not attempted again. A sidebar whose only filler is a fixed card while its slots hold another card cannot leave yet (R7 of
  * packages/soksak/docs/layout.md); it leaves after the others.
  * Returns whether the plane changed.
  */
-export function arrangeWindowSidebars(grid, order, sides, records, initialWidth, shown) {
+export function arrangeWindowSidebars(grid, order, sides, records, initialWidth, minWidth, shown) {
+  if (!Number.isFinite(initialWidth) || initialWidth <= 0) throw new Error("invalid initial window sidebar width");
+  if (!Number.isFinite(minWidth) || minWidth <= 0) throw new Error("invalid minimum window sidebar width");
   const arranged = arrangedSides(order, sides, shown);
-  reconcileWindowSidebars(records, [...arranged, ...grid.cards.filter(card => windowSidebar(card.id)).map(card => card.id)].map(id => ({ id })), initialWidth);
+  reconcileWindowSidebars(records, grid.cards.filter(card => windowSidebar(card.id)).map(card => ({ id: card.id })), initialWidth);
   // A plane without a size, such as one adopted while the settings tab or the project home is in front, holds no insertion and no
   // width to keep: the sidebars of sides that the arrangement leaves out leave it, and the arranged sides wait for the next
   // arrangement after the plane has a size.
@@ -240,20 +246,21 @@ export function arrangeWindowSidebars(grid, order, sides, records, initialWidth,
     const axis = windowAxis(side);
     const line = side === "left" || side === "top" ? 0 : grid.lines(axis).length - 1;
     if (!grid.canInsertAt(axis, line)) throw new Error(`cannot place window sidebar ${side}`);
-    const saved = records[side][sizeKey(side)];
-    // default: the plane holds the saved size, and a sidebar without room stands at the largest size that an insertion holds.
+    // default: a sidebar without a saved size starts with the initial size on its axis.
+    const saved = records[side]?.[sizeKey(side)] ?? initialWidth;
     let size = saved;
     if (grid.insertAt(axis, line, { id: side, data: null, size }) === null) {
-      size = fittingSize(grid, axis, line, saved);
+      size = fittingSize(grid, axis, line, minWidth, saved);
       if (size <= 0 || grid.insertAt(axis, line, { id: side, data: null, size }) === null) {
         // The plane holds no size for this sidebar, so the others still stand and the refusal names it.
-        unplaceable.push(side);
+        unplaceable.unshift(side);
         continue;
       }
     }
     grid.setFixed(side, true);
+    records[side] = { [sizeKey(side)]: size };
   }
   dockedPlanes.set(grid, { token: planeToken(grid), refused: unplaceable.length ? arranged : undefined });
-  if (unplaceable.length) throw new Error(`cannot place window sidebars ${unplaceable.join(", ")}`);
+  if (unplaceable.length) throw new Error(`the plane holds no window sidebar of ${unplaceable.join(", ")} at ${minWidth} px or more`);
   return true;
 }
