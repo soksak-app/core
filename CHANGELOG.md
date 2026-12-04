@@ -4,6 +4,13 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-1-18: The gpuikit settings record the text of captions, choices and chips, keep one `MenuItem` type and draw code lines in the mono token.
+- F1798-241: The layout library refuses an invalid option with an explicit error in JS, Go and Rust.
+- F1798-242: The window sidebar fallback takes the largest whole px size from the minimum in JS, Go and Rust.
+- F1798-257: The Go `sok` tests of unreadable and unwritable files pass as root.
+- F1798-261: The Rust `sok` writes shell profiles through the replacement file.
+- F1798-262: The Rust `sok` output test names no operating system, and the platform check reports `std::env::consts::OS`.
+- F1798-32: sidecar-vt 0.0.52 and sidecar-files 0.0.15 release `linux-x64` files; the registry entries wait for publication.
 - F1798-1-5: The gpuikit workbench draws the special components of settings and the progress bar of debug.
 - F1798-251: The Linux responder case moves the keyboard to the region with the library move.
 - F1798-260: The Node tests pass on Linux.

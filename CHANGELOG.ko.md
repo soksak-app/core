@@ -4,6 +4,13 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-1-18: gpuikit settings가 caption, choice, chip의 text를 기록하고 `MenuItem` type을 하나로 두며 code 줄을 mono token으로 그린다.
+- F1798-241: layout library가 JS, Go, Rust에서 잘못된 option을 명시적 오류로 거부한다.
+- F1798-242: window sidebar fallback이 JS, Go, Rust에서 minimum부터 가장 큰 정수 px size를 고른다.
+- F1798-257: 읽거나 쓸 수 없는 file의 Go `sok` test가 root에서 통과한다.
+- F1798-261: Rust `sok`이 replacement file로 shell profile을 쓴다.
+- F1798-262: Rust `sok` output test가 운영체제를 이름하지 않고, platform check가 `std::env::consts::OS`를 보고한다.
+- F1798-32: sidecar-vt 0.0.52와 sidecar-files 0.0.15가 `linux-x64` file을 release한다. registry entry는 publish를 기다린다.
 - F1798-1-5: gpuikit workbench는 settings의 special component와 debug의 progress bar를 그린다.
 - F1798-251: Linux responder case는 library move로 keyboard를 region에 옮긴다.
 - F1798-260: Node test가 Linux에서 통과한다.
