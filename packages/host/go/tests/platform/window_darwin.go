@@ -33,6 +33,11 @@ func TitledWindowWithMainPage(t testing.TB, onMain func(func()), width, height f
 	return darwin.TitledWindowWithMainPage(t, onMain, width, height, fixture)
 }
 
+// TitlebarInPage reports whether the title bar and the window buttons of a window lie in its page (docs/spec/hosts.md). They do on
+// macOS: the title bar height of a titled window is the height that was set, and its window controls are the region of the standard
+// window buttons.
+func TitlebarInPage(testing.TB) bool { return true }
+
 func ReleaseHeldPresentations(t testing.TB) {
 	t.Helper()
 	darwin.ReleaseHeldPresentations(t)

@@ -174,8 +174,13 @@ func TestAWindowWithoutAMainPageCallsNoMainWebViewOperation(t *testing.T) {
 	var row float64
 	var err error
 	runOnMainThread(func() { row, err = system.TitlebarHeight(native) })
-	if err != nil || row != initialTitlebarHeight {
-		t.Fatalf("the title bar of the prepared window is %v, %v, want %v", row, err, initialTitlebarHeight)
+	// The platform holds the title bar that the preparation set only when the title bar lies in the page.
+	want := 0.0
+	if testplatform.TitlebarInPage(t) {
+		want = initialTitlebarHeight
+	}
+	if err != nil || row != want {
+		t.Fatalf("the title bar of the prepared window is %v, %v, want %v", row, err, want)
 	}
 	if s.responderObservation == nil || s.cursorObservation == nil || s.sheetObservation == nil {
 		t.Fatal("the window preparation started no observation of the responder, the cursor or the sheet")

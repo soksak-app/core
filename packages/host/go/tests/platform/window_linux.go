@@ -113,6 +113,11 @@ func nativeTestError(message *byte) error {
 	return fmt.Errorf("native test interface: %s", string(unsafe.Slice(message, length)))
 }
 
+// TitlebarInPage reports whether the title bar and the window buttons of a window lie in its page (docs/spec/hosts.md). They do not
+// on Linux: the window manager draws them in its frame outside the client window, so the title bar height of a window is 0 after
+// any height was set, and its window controls are an empty region.
+func TitlebarInPage(testing.TB) bool { return false }
+
 func Window(t testing.TB, onMain func(func()), width, height float64) platform.Window {
 	t.Helper()
 	requireNativeTest(t)

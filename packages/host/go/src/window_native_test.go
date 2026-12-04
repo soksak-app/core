@@ -92,6 +92,13 @@ func TestTheNativeTitledTestWindowHasTheTitleBarControlsOfTheRealPlatform(t *tes
 	if setErr != nil || rowErr != nil || controlsErr != nil {
 		t.Fatalf("title bar set: %v; title bar read: %v; window controls: %v", setErr, rowErr, controlsErr)
 	}
+	if !testplatform.TitlebarInPage(t) {
+		// The title bar and the window buttons lie outside the page, so the row stays 0 and the controls occupy no region.
+		if row != 0 || controls != (platform.Rect{}) {
+			t.Fatalf("the window has the title bar %v and the window controls %+v after the title bar was set to 72, want 0 and no region", row, controls)
+		}
+		return
+	}
 	if row != 72 {
 		t.Fatalf("the title bar of the window is %v after it was set to 72", row)
 	}

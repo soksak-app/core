@@ -60,6 +60,12 @@ func PresentLeaseFrame(t testing.TB, _ func(func()), _ unsafe.Pointer, _, _ uint
 	t.Fatal(windowsNotImplemented())
 }
 
+func TitlebarInPage(t testing.TB) bool {
+	t.Helper()
+	t.Fatal(windowsNotImplemented())
+	return false
+}
+
 func EndDocumentStore(string) error { return windowsNotImplemented() }
 
 // EndNativeTest has nothing to end: no function of the facade starts a window or a process on this system.
