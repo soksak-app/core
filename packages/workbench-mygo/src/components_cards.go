@@ -3,6 +3,8 @@
 package workbench
 
 import (
+	"math"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -226,6 +228,36 @@ func (s *Shell) surfaceStatusRow(c *ui.Context, children func()) {
 // spinnerBox draws the square box of the state of a native surface, size on each side, which draws its mark with draw.
 func spinnerBox(c *ui.Context, size float32, draw func(*ui.Painter, ui.Rect)) {
 	ui.Box(c).Size(size, size).Shrink(0).Draw(draw)
+}
+
+// surfaceSpinner draws the mark of the state of a native surface: a dot while the surface failed, else the ring with its top quarter clear
+// (border-top-color: transparent), which turns once in spinner-turn and asks for the next frame of the display through frame.
+func (s *Shell) surfaceSpinner(c *ui.Context, failed bool, color ui.Color, frame func()) {
+	m := s.metrics
+	size, border, turn := m.spinner, m.spinnerBorder, m.spinnerTurn
+	spinnerBox(c, size, func(p *ui.Painter, r ui.Rect) {
+		cx, cy, radius := r.X+r.W/2, r.Y+r.H/2, r.W/2
+		if failed {
+			var dot ui.Path
+			p.FillPath(dot.Circle(cx, cy, radius), color)
+			return
+		}
+		at := float64(p.Now().UnixNano()%int64(turn)) / float64(turn) * 2 * math.Pi
+		frame()
+		p.AnimationFrame()
+		var ring ui.Path
+		const steps = 24
+		for i := 0; i <= steps; i++ {
+			angle := at + math.Pi/4 + float64(i)/steps*1.5*math.Pi - math.Pi/2
+			x, y := cx+float32(math.Cos(angle))*(radius-border/2), cy+float32(math.Sin(angle))*(radius-border/2)
+			if i == 0 {
+				ring.MoveTo(x, y)
+			} else {
+				ring.LineTo(x, y)
+			}
+		}
+		p.StrokePath(&ring, border, color)
+	})
 }
 
 // statusLabel draws the text of the state of a native surface in color, cut with an ellipsis, labelled and titled with its whole text.

@@ -80,16 +80,6 @@ type dividerGrip struct {
 	color ui.Color
 }
 
-// paintGrips paints the grips of the dividers. The grips lie over the rail, whose outline runs along the boundaries.
-func paintGrips(p *ui.Painter, stage ui.Rect, inset float32, grips []dividerGrip) {
-	for _, grip := range grips {
-		rect := grip.rect
-		rect.X += stage.X + inset
-		rect.Y += stage.Y + inset
-		p.Fill(rect, grip.color, min(rect.W, rect.H)/2)
-	}
-}
-
 // ruleEdge is how near the edge of the plane a rule stands to be at that edge.
 const ruleEdge = 0.5
 
@@ -117,24 +107,6 @@ func ruleRect(rule planeRule, width, height float64, stage ui.Rect, inset, paddi
 		}
 	}
 	return ui.Rect{X: stage.X + inset + float32(x), Y: stage.Y + inset + float32(y), W: float32(w), H: float32(h)}
-}
-
-// drawRules paints the boundary lines. The solid stretches lie under the cards. The rest of a line, where a card crosses it, follows the
-// fullRule setting: it lies under the cards, over them and their surfaces, or is not drawn. over tells which of the two layers this is.
-func (s *Shell) drawRules(p *ui.Painter, stage ui.Rect, inset float32, rules []planeRule, over bool) {
-	place, _ := s.settings.Value("fullRule").(string) // silent: the settings store checks the type of the value.
-	for _, rule := range rules {
-		color := s.palette.Rule
-		if rule.Virtual {
-			if place == "none" || (place == "over") != over {
-				continue
-			}
-			color = faded(color, s.metrics.lineCrossingMix)
-		} else if over {
-			continue
-		}
-		p.Fill(ruleRect(rule, s.plane.Width(), s.plane.Height(), stage, inset, s.palette.StagePad()), color, 0)
-	}
 }
 
 // dividerInput handles the pointer on divider. The position of an event is relative to the element, which stands at divider until

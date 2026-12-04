@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1811-2: `make check-components` reports a Painter outside a mygo component file, and components draw the rail with the focus mark, the boundary lines, the divider grips, the surface spinner, the sidebar grip dots and the focus ring of a plain control.
 - F1811-1: The identifier field of a new account is the field of the Text component, and the home search field takes its look from app.css alone, as the native workbench draws it.
 - F1810: Core 0.0.67 is released.
 - F1810-1: Declare version 0.0.67.

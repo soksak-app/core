@@ -20798,6 +20798,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1811-2",
+    implementation: [{ file: "scripts/check-components.mjs", symbol: "const MYGO_PAINTER = /\\*ui\\.Painter\\b/;" }],
+    tests: [{ file: "scripts/test/check-components.test.mjs", id: "a mygo function or callback that takes a Painter paints in a draw source and is a finding, and in a component file is not" }],
+    expected: "A Painter outside a mygo component file is a finding, and the rail, the focus mark, the rules, the grips, the spinner, the grip dots and the focus ring are drawn by components.",
+    levels: ["unit"],
+  },
+  {
     id: "F1811-1",
     implementation: [{ file: "packages/workbench/settings-components.js", symbol: "export function textInput({ key, now = \"\", secret = false" }],
     tests: [

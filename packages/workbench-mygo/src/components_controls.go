@@ -19,3 +19,8 @@ func (p PlainControls) field(c *ui.Context, field ui.Element) ui.Element {
 			}
 		})
 }
+
+// ring draws the ring of the browser around box, whose corners have radius.
+func (p PlainControls) ring(painter *ui.Painter, box ui.Rect, radius float32, color ui.Color) {
+	painter.Stroke(ui.Rect{X: box.X - p.RingW, Y: box.Y - p.RingW, W: box.W + 2*p.RingW, H: box.H + 2*p.RingW}, color, radius+p.RingW, p.RingW)
+}

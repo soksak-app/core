@@ -95,6 +95,16 @@ test("a mygo ScrollHorizontal or NativeView in a draw source is a finding, and a
   ]);
 });
 
+test("a mygo function or callback that takes a Painter paints in a draw source and is a finding, and in a component file is not", () => {
+  const text = ["func (s *Shell) drawRail(p *ui.Painter, stage ui.Rect) {", "\tp.Fill(stage, s.palette.Rail, 0)", "}",
+    "func (s *Shell) page(c *ui.Context) {", "\tbox.Draw(func(p *ui.Painter, r ui.Rect) { p.Fill(r, s.palette.Rail, 0) })", "}"].join("\n");
+  assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/shell_statuses.go", text).map(({ line, what }) => [line, what.split(" ")[0]]), [
+    [1, "*ui.Painter"],
+    [5, "*ui.Painter"],
+  ]);
+  assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/components_plane.go", text), []);
+});
+
 test("the web modules read every workbench module except the component modules, and the mygo sources except the test and component files", () => {
   assert.deepEqual(webModules(["settings-ui.js", "components.js", "components-cards.js", "components-home.js", "components.css", "settings-controls.js", "settings-components.js", "card.js", "notes.css"]), ["settings-ui.js", "card.js"]);
 });
