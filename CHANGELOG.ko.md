@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-20-17: Linux에서 공유 native library는 window의 dialog를 보류하고 답하며, application menu를 읽고 실행하고 main window를 판단하며, recording을 위해 새 window의 show를 보류한다. Rust host는 이를 bind하고 Go host는 dialog와 menu를 bind한다.
+- F1798-66: Linux run의 display session은 run이 SIGKILL로 끝날 때도 그 Xvfb server, session bus, Secret Service를 끝낸다.
+- F1798-69: Linux에서 map되지 않은 window의 trace된 commit은 `surface_layout.trace_unmapped`로 센다.
 - F1798-63: Linux에서 주입된 pointer input은 외부 top-level window 안의 web view에서도 hit test와 같은 window 변환으로 top-level window의 window 좌표를 받는다.
 - F1798-65: Linux의 창 사실은 열린 document region의 web view를 `document` true로 표시하고 `documentWebviews`에 센다.
 - F1798-67: Linux에서 layout trace paint record는 그 window의 frame clock이 paint 전에 끝날 때도 해제되고, 그런 끝마다 `surface_layout.trace_clock_end`로 센다.

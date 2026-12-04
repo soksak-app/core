@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-20-17: On Linux the shared native library holds and answers the dialogs of a window, reads and performs the application menu and judges the main window, and holds the show of a new window for its recording; the Rust host binds them and the Go host binds the dialogs and the menu.
+- F1798-66: The display session of a Linux run ends its Xvfb server, its session bus and its Secret Service also when the run ends by SIGKILL.
+- F1798-69: On Linux a traced commit of a window that is not mapped is counted as `surface_layout.trace_unmapped`.
 - F1798-63: On Linux injected pointer input takes window coordinates of the top-level window, also for a web view in a foreign top-level window, through the same window translation as the hit test.
 - F1798-65: On Linux the window facts mark the web view of an open document region with `document` true and count it in `documentWebviews`.
 - F1798-67: On Linux a layout trace paint record is freed also when the frame clock of its window ends before its paint, and each such end is counted as `surface_layout.trace_clock_end`.
