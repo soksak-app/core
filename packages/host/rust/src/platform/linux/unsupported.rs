@@ -93,7 +93,6 @@ pub fn register_input(_view: &PlatformWebview) -> Result<bool, String> {
     missing("input registration")
 }
 
-
 /// Linux has no application bundle and no contract of the application update, whose replacement of the bundle reads this path.
 pub fn bundle_original_path(_path: &std::path::Path) -> Result<std::path::PathBuf, String> {
     missing("bundle original path")
