@@ -627,6 +627,9 @@ GtkWidget *sp_region_create(void *surface, const char *name, sp_region_event eve
     g_signal_connect(widget, "unrealize", G_CALLBACK(regionUnrealized), region);
     g_signal_connect_after(widget, "map", G_CALLBACK(regionMapped), region);
     g_signal_connect(widget, "destroy", G_CALLBACK(regionDestroyed), region);
+    // sp_surface_add_region put the widget into a plane that GTK may have realized already, which realizes the widget at once,
+    // before the realize handler was connected.
+    if (gtk_widget_get_realized(widget)) regionRealized(widget, region);
     if (!regions) regions = g_hash_table_new(NULL, NULL);
     g_hash_table_add(regions, widget);
     return widget;
