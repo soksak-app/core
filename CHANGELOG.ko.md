@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-48: gap 없는 window recording은 window frame마다 still을 찍는다.
+- F1798-174: Linux 화면 밖 window의 color space는 가장 가까운 monitor의 것이다.
 - F1798-195: surface를 빼는 Go sync는 surface 전에 region을 닫는다.
 - F1798-170: process identity package test는 system의 native test를 돌린다.
 - F1798-171: fixture sidecar는 cargo target folder에서 실행 파일을 가져온다.

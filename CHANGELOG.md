@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-48: A window recording without a gap takes a still at each window frame.
+- F1798-174: The colour space of an off-screen window on Linux is that of the nearest monitor.
 - F1798-195: A Go sync that removes a surface closes its regions before the surface.
 - F1798-170: The process identity package test runs the native tests of the system.
 - F1798-171: The fixture sidecars take their executables from the cargo target folder.
