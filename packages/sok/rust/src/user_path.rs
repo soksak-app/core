@@ -1,17 +1,17 @@
-//! Reconciles the user-owned PATH registration of the login shell (docs/spec/cli.md#user-path-registration).
+//! Reconciles the user PATH registration of the login shell, shared by the macOS and Linux hosts
+//! (docs/spec/cli.md#user-path-registration). The platform gives the folder of the setup record and the file operations that
+//! the standard library offers only per operating system.
 
 use std::collections::BTreeSet;
-use std::fs::{self, OpenOptions, Permissions};
+use std::fs::{self, Permissions};
 use std::io::{ErrorKind, Write};
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use tempfile::{NamedTempFile, TempDir};
 
-use super::Darwin;
 use crate::files::file_error;
-use crate::platform::Platform;
+use crate::platform;
 use crate::registration::{find_on_path, registered_sok};
 use crate::setup::{Environment, Part, Reason, State, require_writable_volume};
 
@@ -72,7 +72,7 @@ impl Registration {
         let mut bytes =
             serde_json::to_vec(self).map_err(|error| format!("{}: {error}", file.display()))?;
         bytes.push(b'\n');
-        write_file(file, &bytes, Permissions::from_mode(0o600))
+        write_file(file, &bytes, None)
     }
 }
 
@@ -89,10 +89,11 @@ impl Paths {
         if !home.is_absolute() {
             return Err(format!("HOME is not an absolute path: {}", home.display()));
         }
+        let config = platform::current()?.user_config_folder(&home, &environment.variables)?;
         Ok(Self {
             public: home.join(".local/bin/sok"),
             private: home.join(".local/share/soksak/sok"),
-            settings: home.join("Library/Application Support/app.soksak/agent-setup.json"),
+            settings: config.join("app.soksak/agent-setup.json"),
             home,
         })
     }
@@ -111,11 +112,7 @@ fn parent(path: &Path) -> Result<&Path, String> {
 }
 
 fn directory(path: &Path) -> Result<(), String> {
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(path)
-        .map_err(|error| file_error(path.display(), &error))
+    platform::current()?.create_private_folders(path)
 }
 
 struct File {
@@ -138,19 +135,21 @@ fn regular(path: &Path) -> Result<Option<File>, String> {
     }
 }
 
-fn write_file(path: &Path, data: &[u8], mode: Permissions) -> Result<(), String> {
+/// Replaces the file at path atomically. A file without a mode keeps the private mode (0600 on Unix) with which the temporary file is
+/// created.
+fn write_file(path: &Path, data: &[u8], mode: Option<Permissions>) -> Result<(), String> {
+    let system = platform::current()?;
     let error = |error: &std::io::Error| file_error(path.display(), error);
     let mut file = NamedTempFile::new_in(parent(path)?).map_err(|failure| error(&failure))?;
-    let result = file
-        .as_file()
-        .set_permissions(mode)
+    let result = mode
+        .map_or(Ok(()), |mode| file.as_file().set_permissions(mode))
         .and_then(|()| file.write_all(data))
         .and_then(|()| file.as_file().sync_all());
     if let Err(failure) = result {
         return Err(cleanup(error(&failure), file));
     }
     match file.persist(path) {
-        Ok(file) => Darwin.close_file(file, path),
+        Ok(file) => system.close_file(file, path),
         Err(failure) => Err(cleanup(error(&failure.error), failure.file)),
     }
 }
@@ -182,7 +181,7 @@ fn link(path: &Path) -> Result<Link, String> {
 fn is_sok(path: &Path) -> Result<bool, String> {
     Ok(path.is_absolute()
         && path.file_name().is_some_and(|name| name == "sok")
-        && Darwin.registrable_sok(path)?)
+        && platform::current()?.registrable_sok(path)?)
 }
 
 fn remove(path: &Path) -> Result<(), String> {
@@ -246,13 +245,13 @@ fn owned_block(path: &Path, text: &[u8]) -> Result<Option<std::ops::Range<usize>
 fn insert_block(path: &Path) -> Result<bool, String> {
     let existing = regular(path)?;
     let mut bytes = Vec::new();
-    let mut mode = Permissions::from_mode(0o600);
+    let mut mode = None;
     if let Some(file) = existing {
         if owned_block(path, &file.bytes)?.is_some() {
             return Ok(false);
         }
         bytes = file.bytes;
-        mode = file.mode;
+        mode = Some(file.mode);
         bytes.push(b'\n');
     } else {
         directory(parent(path)?)?;
@@ -282,7 +281,7 @@ fn remove_block(path: &Path) -> Result<bool, String> {
             block.start += 1;
         }
         drop(file.bytes.drain(block));
-        write_file(path, &file.bytes, file.mode)?;
+        write_file(path, &file.bytes, Some(file.mode))?;
     }
     Ok(true)
 }
@@ -319,6 +318,8 @@ fn profiles(environment: &Environment, home: &Path, shell: &str) -> Result<Vec<P
             }
             Ok(vec![login, home.join(".bashrc")])
         }
+        // A login shell of these POSIX shells reads only ~/.profile of the home.
+        Some("sh" | "dash" | "ksh" | "mksh") => Ok(vec![home.join(".profile")]),
         Some("fish") => {
             let directory = environment
                 .variables
@@ -335,7 +336,7 @@ fn profiles(environment: &Environment, home: &Path, shell: &str) -> Result<Vec<P
     }
 }
 
-pub(super) fn state(environment: &Environment) -> Result<Part, String> {
+pub(crate) fn state(environment: &Environment) -> Result<Part, String> {
     let paths = Paths::new(environment)?;
     let (record, _) = Registration::read(&paths.settings)?;
     let mut part = Part {
@@ -465,6 +466,7 @@ fn enable(
     if path_command(environment)?.is_some() {
         return Ok(false);
     }
+    let system = platform::current()?;
 
     let public_missing = match link(&paths.public)? {
         Link::Missing => true,
@@ -475,7 +477,7 @@ fn enable(
     let target_is_ready = match &private {
         Link::Missing => false,
         Link::Target(target) if is_sok(target)? => match fs::metadata(target) {
-            Ok(info) if info.is_file() && Darwin.executable(&info) => {
+            Ok(info) if info.is_file() && system.executable(&info) => {
                 let resolved = fs::canonicalize(target)
                     .map_err(|error| file_error(target.display(), &error))?;
                 if !is_sok(&resolved)? {
@@ -507,7 +509,7 @@ fn enable(
         let target = registered_sok(&target)?;
         let info = fs::metadata(&target).map_err(|error| file_error(target.display(), &error))?;
         if !info.is_file()
-            || !Darwin.executable(&info)
+            || !system.executable(&info)
             || target.file_name().is_none_or(|name| name != "sok")
         {
             return Err(format!("{}: expected an executable sok", target.display()));
@@ -515,15 +517,17 @@ fn enable(
         require_writable_volume(&target)?;
         directory(parent(&paths.private)?)?;
         match private {
-            Link::Missing => symlink(&target, &paths.private)
+            Link::Missing => system
+                .create_symlink(&target, &paths.private)
                 .map_err(|error| file_error(paths.private.display(), &error))?,
             // The private link is owned and serialized by the registration lock.
             _ => {
                 let stage = TempDir::new_in(parent(&paths.private)?)
                     .map_err(|error| file_error(paths.private.display(), &error))?;
                 let staged = stage.path().join("sok");
-                let replaced =
-                    symlink(&target, &staged).and_then(|()| fs::rename(&staged, &paths.private));
+                let replaced = system
+                    .create_symlink(&target, &staged)
+                    .and_then(|()| fs::rename(&staged, &paths.private));
                 let closed = stage.close();
                 match (replaced, closed) {
                     (Ok(()), Ok(())) => {}
@@ -571,21 +575,22 @@ fn enable(
     }
     if public_missing {
         directory(parent(&paths.public)?)?;
-        symlink(&paths.private, &paths.public)
+        system
+            .create_symlink(&paths.private, &paths.public)
             .map_err(|error| file_error(paths.public.display(), &error))?;
         changed = true;
     }
     Ok(changed)
 }
 
-pub(super) fn configure(
+pub(crate) fn configure(
     environment: &Environment,
     shell: &str,
     executable: &Path,
     enabled: Option<bool>,
 ) -> Result<bool, String> {
-    // SAFETY: geteuid reads the effective uid and takes no arguments or memory.
-    if unsafe { libc::geteuid() } == 0 {
+    let system = platform::current()?;
+    if system.runs_as_root()? {
         return Err("user PATH registration cannot be changed as root".to_string());
     }
     let paths = Paths::new(environment)?;
@@ -596,15 +601,7 @@ pub(super) fn configure(
     let folder = parent(&paths.settings)?;
     directory(folder)?;
     let lock_path = folder.join("agent-setup.lock");
-    let lock = OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .mode(0o600)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-        .open(&lock_path)
-        .map_err(|error| file_error(lock_path.display(), &error))?;
+    let lock = system.open_agent_setup_lock_file(&lock_path)?;
     let result = (|| {
         let info = lock
             .metadata()
@@ -612,7 +609,7 @@ pub(super) fn configure(
         if !info.is_file() {
             return Err(conflict(&lock_path));
         }
-        Darwin.lock_file(&lock)?;
+        system.lock_file(&lock)?;
         let (mut record, present) = Registration::read(&paths.settings)?;
         let mut changed = false;
         if let Some(enabled) = enabled
@@ -629,7 +626,7 @@ pub(super) fn configure(
         }
         Ok(changed)
     })();
-    match (result, Darwin.close_file(lock, &lock_path)) {
+    match (result, system.close_file(lock, &lock_path)) {
         (result, Ok(())) => result,
         (Ok(_), Err(error)) => Err(error),
         (Err(error), Err(close)) => Err(format!("{error}; close {close}")),

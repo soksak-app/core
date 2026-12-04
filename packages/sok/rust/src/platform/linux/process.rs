@@ -153,26 +153,61 @@ impl Platform for Linux {
         Ok(now.tv_sec as u64 * 1_000_000_000 + now.tv_nsec as u64)
     }
 
-    /// Linux has no user PATH registration.
+    /// The login shells of Linux read the startup files that the user PATH registration edits.
     fn user_path(&self) -> Result<(), String> {
-        Err("the user PATH registration is not implemented on linux".into())
+        Ok(())
     }
 
-    fn user_path_state(
+    /// The folder of the user configuration of the XDG Base Directory Specification: `XDG_CONFIG_HOME` of the login shell when
+    /// it is an absolute path, else `~/.config`.
+    fn user_config_folder(
         &self,
-        _environment: &crate::setup::Environment,
-    ) -> Result<crate::setup::Part, String> {
-        Err("user PATH registration is not implemented on linux".into())
+        home: &std::path::Path,
+        variables: &std::collections::BTreeMap<String, String>,
+    ) -> Result<PathBuf, String> {
+        Ok(variables
+            .get("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|folder| folder.is_absolute())
+            // default: the specification ignores an XDG_CONFIG_HOME that is missing, empty or relative.
+            .unwrap_or_else(|| home.join(".config")))
     }
 
-    fn configure_user_path(
+    /// Opens the lock with `O_NOFOLLOW`, so a symbolic link at the path is refused, and `O_NONBLOCK`, so a FIFO at the path does
+    /// not stop the open.
+    fn open_agent_setup_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
+        use std::os::unix::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(path)
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    }
+
+    fn create_private_folders(&self, path: &std::path::Path) -> Result<(), String> {
+        use std::os::unix::fs::DirBuilderExt;
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(path)
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    }
+
+    fn create_symlink(
         &self,
-        _environment: &crate::setup::Environment,
-        _shell: &str,
-        _executable: &std::path::Path,
-        _enabled: Option<bool>,
-    ) -> Result<bool, String> {
-        Err("user PATH registration is not implemented on linux".into())
+        target: &std::path::Path,
+        link: &std::path::Path,
+    ) -> std::io::Result<()> {
+        std::os::unix::fs::symlink(target, link)
+    }
+
+    fn runs_as_root(&self) -> Result<bool, String> {
+        // SAFETY: geteuid reads the effective uid and takes no arguments or memory.
+        Ok(unsafe { libc::geteuid() } == 0)
     }
 
     fn extract_bundle(

@@ -1,6 +1,7 @@
 package sok
 
-// Reconciles the user PATH registration shared by the macOS hosts (docs/spec/cli.md#user-path-registration).
+// Reconciles the user PATH registration of the login shell, shared by the macOS and Linux hosts
+// (docs/spec/cli.md#user-path-registration). The platform gives the folder of the setup record.
 
 import (
 	"bytes"
@@ -42,12 +43,16 @@ type userPathFiles struct {
 	target string
 }
 
-func pathsForUser(home string) userPathFiles {
+func pathsForUser(system platform.Platform, environment AgentEnvironment, home string) (userPathFiles, error) {
+	config, err := system.UserConfigFolder(home, environment.Variables)
+	if err != nil {
+		return userPathFiles{}, err
+	}
 	return userPathFiles{
-		record: filepath.Join(home, "Library", "Application Support", "app.soksak", "agent-setup.json"),
+		record: filepath.Join(config, "app.soksak", "agent-setup.json"),
 		public: filepath.Join(home, ".local", "bin", "sok"),
 		target: filepath.Join(home, ".local", "share", "soksak", "sok"),
-	}
+	}, nil
 }
 
 func userPathHome(environment AgentEnvironment) (string, error) {
@@ -157,16 +162,19 @@ func UserPathState(environment AgentEnvironment) (SetupPart, error) {
 	if err != nil {
 		return SetupPart{}, err
 	}
-	files := pathsForUser(home)
+	system, err := platform.Current()
+	if err != nil {
+		return SetupPart{}, err
+	}
+	files, err := pathsForUser(system, environment, home)
+	if err != nil {
+		return SetupPart{}, err
+	}
 	record, _, err := readUserPathRecord(files.record)
 	if err != nil {
 		return SetupPart{}, err
 	}
 	part := SetupPart{Part: "path", File: files.public, State: "ok", Enabled: record.Path.Enabled}
-	system, err := platform.Current()
-	if err != nil {
-		return SetupPart{}, err
-	}
 	if !*record.Path.Enabled {
 		owned, err := userPathRemains(system, files, record.Path.Profiles)
 		if err != nil {
@@ -256,6 +264,9 @@ func userPathProfiles(environment AgentEnvironment, home, shell string) ([]strin
 			}
 		}
 		return []string{login, filepath.Join(home, ".bashrc")}, nil
+	case "sh", "dash", "ksh", "mksh":
+		// A login shell of these POSIX shells reads only ~/.profile of the home.
+		return []string{filepath.Join(home, ".profile")}, nil
 	case "fish":
 		directory := environment.Variables["XDG_CONFIG_HOME"]
 		if !filepath.IsAbs(directory) {
@@ -366,7 +377,10 @@ func ConfigureUserPath(environment AgentEnvironment, shell, executable string, e
 	if err != nil {
 		return false, err
 	}
-	files := pathsForUser(home)
+	files, err := pathsForUser(system, environment, home)
+	if err != nil {
+		return false, err
+	}
 	_, present, err := readUserPathRecord(files.record)
 	if err != nil {
 		return false, err

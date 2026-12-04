@@ -25,6 +25,9 @@ type Platform interface {
 	// UserPath is nil when this operating system has the user PATH registration, and otherwise the reason that it has none
 	// (docs/spec/cli.md#user-path-registration).
 	UserPath() error
+	// UserConfigFolder is the user configuration folder of the person whose home is home and whose login shell has the variables,
+	// which holds the setup record of the user PATH registration (docs/spec/cli.md#user-path-registration).
+	UserConfigFolder(home string, variables map[string]string) (string, error)
 	// ExtractBundle extracts the zip of an application bundle into the folder.
 	ExtractBundle(zipped, folder string) error
 	// BundleVersion is the version that the application bundle at the path declares.

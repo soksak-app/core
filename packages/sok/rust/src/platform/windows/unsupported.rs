@@ -76,24 +76,44 @@ impl Platform for Windows {
     }
 
     fn user_path(&self) -> Result<(), String> {
-        Err("the user PATH registration is not implemented on windows".into())
-    }
-
-    fn user_path_state(
-        &self,
-        _environment: &crate::setup::Environment,
-    ) -> Result<crate::setup::Part, String> {
         Err("user PATH registration is not implemented on windows".into())
     }
 
-    fn configure_user_path(
+    fn user_config_folder(
         &self,
-        _environment: &crate::setup::Environment,
-        _shell: &str,
-        _executable: &std::path::Path,
-        _enabled: Option<bool>,
-    ) -> Result<bool, String> {
+        _home: &std::path::Path,
+        _variables: &std::collections::BTreeMap<String, String>,
+    ) -> Result<PathBuf, String> {
         Err("user PATH registration is not implemented on windows".into())
+    }
+
+    fn open_agent_setup_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
+        Err(format!(
+            "user setup lock file {} is not implemented on windows",
+            path.display()
+        ))
+    }
+
+    fn create_private_folders(&self, path: &std::path::Path) -> Result<(), String> {
+        Err(format!(
+            "private folder {} is not implemented on windows",
+            path.display()
+        ))
+    }
+
+    fn create_symlink(
+        &self,
+        _target: &std::path::Path,
+        _link: &std::path::Path,
+    ) -> std::io::Result<()> {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "symbolic links are not implemented on windows",
+        ))
+    }
+
+    fn runs_as_root(&self) -> Result<bool, String> {
+        Err("the administrator check is not implemented on windows".into())
     }
 
     fn extract_bundle(

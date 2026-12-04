@@ -92,5 +92,9 @@ func (windows) ReplaceProcess(string, []string, []string) error {
 }
 
 func (windows) UserPath() error {
-	return errors.New("the user PATH registration is not implemented on windows")
+	return errors.New("user PATH registration is not implemented on windows")
+}
+
+func (windows) UserConfigFolder(string, map[string]string) (string, error) {
+	return "", errors.New("user PATH registration is not implemented on windows")
 }

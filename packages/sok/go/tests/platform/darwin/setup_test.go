@@ -1,8 +1,9 @@
 //go:build darwin
 
 // Package darwin checks the setup operations of sok that macOS decides (docs/spec/cli.md#mcp-registration,
-// docs/spec/cli.md#setup-parts): the registered sok must be the sok of an application bundle, a sok on a read-only volume is
-// refused, and an install needs no administrator rights.
+// docs/spec/cli.md#setup-parts): the registered sok must be the sok of an application bundle, the setup record of the user PATH
+// registration is in the user configuration folder of macOS, a sok on a read-only volume is refused, and an install needs no
+// administrator rights.
 package darwin
 
 import (
@@ -134,6 +135,28 @@ func parts(t *testing.T, stdout string) []part {
 		t.Fatalf("setup printed %q: %v", stdout, err)
 	}
 	return out.Parts
+}
+
+// contract: cli.setup.user-path-registration
+func TestTheSetupRecordIsInTheApplicationSupportFolder(t *testing.T) {
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	executable := copyExecutable(t, repositoryFile(t, "docs/spec/cases/setup/fixture.sh"),
+		filepath.Join(home, "Applications", "Test.app", "Contents", "MacOS", "sok"))
+	paths := "/usr/bin:/bin"
+	xdg := filepath.Join(home, "xdg")
+	environment := sok.AgentEnvironment{Home: &home, Path: &paths, Variables: map[string]string{"XDG_CONFIG_HOME": xdg}}
+	if changed, err := sok.ConfigureUserPath(environment, "/bin/zsh", executable, nil); err != nil || !changed {
+		t.Fatalf("registration: changed=%v, %v", changed, err)
+	}
+	if _, err := os.Stat(filepath.Join(home, "Library", "Application Support", "app.soksak", "agent-setup.json")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(xdg); !os.IsNotExist(err) {
+		t.Fatalf("the registration used XDG_CONFIG_HOME: %v", err)
+	}
 }
 
 // contract: cli.mcp.install-requires-a-bundle-sok

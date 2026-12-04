@@ -160,21 +160,50 @@ impl Platform for Darwin {
         Ok(())
     }
 
-    fn user_path_state(
+    /// The folder of the user configuration of macOS, `~/Library/Application Support`.
+    fn user_config_folder(
         &self,
-        environment: &crate::setup::Environment,
-    ) -> Result<crate::setup::Part, String> {
-        super::user_path::state(environment)
+        home: &std::path::Path,
+        _variables: &std::collections::BTreeMap<String, String>,
+    ) -> Result<PathBuf, String> {
+        Ok(home.join("Library/Application Support"))
     }
 
-    fn configure_user_path(
+    /// Opens the lock with `O_NOFOLLOW`, so a symbolic link at the path is refused, and `O_NONBLOCK`, so a FIFO at the path does
+    /// not stop the open.
+    fn open_agent_setup_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
+        use std::os::unix::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(path)
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    }
+
+    fn create_private_folders(&self, path: &std::path::Path) -> Result<(), String> {
+        use std::os::unix::fs::DirBuilderExt;
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(path)
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    }
+
+    fn create_symlink(
         &self,
-        environment: &crate::setup::Environment,
-        shell: &str,
-        executable: &std::path::Path,
-        enabled: Option<bool>,
-    ) -> Result<bool, String> {
-        super::user_path::configure(environment, shell, executable, enabled)
+        target: &std::path::Path,
+        link: &std::path::Path,
+    ) -> std::io::Result<()> {
+        std::os::unix::fs::symlink(target, link)
+    }
+
+    fn runs_as_root(&self) -> Result<bool, String> {
+        // SAFETY: geteuid reads the effective uid and takes no arguments or memory.
+        Ok(unsafe { libc::geteuid() } == 0)
     }
 
     /// Extracts the zip with ditto, which keeps the modes and the signature of the bundle.

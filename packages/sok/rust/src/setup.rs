@@ -241,7 +241,7 @@ impl Part {
 
 /// Reads the user's PATH preference and the command that the login shell can resolve.
 pub fn user_path_state(environment: &Environment) -> Result<Part, String> {
-    platform::current()?.user_path_state(environment)
+    crate::user_path::state(environment)
 }
 
 /// Reconciles user PATH registration and reports whether it changed.
@@ -251,7 +251,7 @@ pub fn configure_user_path(
     executable: &Path,
     enabled: Option<bool>,
 ) -> Result<bool, String> {
-    platform::current()?.configure_user_path(environment, shell, executable, enabled)
+    crate::user_path::configure(environment, shell, executable, enabled)
 }
 
 /// What the setup operations read and change: the environment, the sok whose setup they describe, and the identifier of its

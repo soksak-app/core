@@ -42,19 +42,25 @@ pub trait Platform {
     /// Ok when this operating system has the user PATH registration, and otherwise the reason that it has none
     /// (docs/spec/cli.md#user-path-registration).
     fn user_path(&self) -> Result<(), String>;
-    /// Reads the desired state of PATH registration and the first command that the login shell can resolve.
-    fn user_path_state(
+    /// The user configuration folder of the person whose home is `home` and whose login shell has the variables, which holds the
+    /// setup record of the user PATH registration (docs/spec/cli.md#user-path-registration).
+    fn user_config_folder(
         &self,
-        environment: &crate::setup::Environment,
-    ) -> Result<crate::setup::Part, String>;
-    /// Changes PATH registration in the user's login shell to match its desired state.
-    fn configure_user_path(
+        home: &std::path::Path,
+        variables: &std::collections::BTreeMap<String, String>,
+    ) -> Result<PathBuf, String>;
+    /// Opens or creates the user setup lock with private access (mode 0600 on Unix) and refuses a symbolic link.
+    fn open_agent_setup_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String>;
+    /// Creates the missing folders of the path with private access (mode 0700 on Unix) and leaves the existing folders unchanged.
+    fn create_private_folders(&self, path: &std::path::Path) -> Result<(), String>;
+    /// Creates a symbolic link at `link` that names `target`.
+    fn create_symlink(
         &self,
-        environment: &crate::setup::Environment,
-        shell: &str,
-        executable: &std::path::Path,
-        enabled: Option<bool>,
-    ) -> Result<bool, String>;
+        target: &std::path::Path,
+        link: &std::path::Path,
+    ) -> std::io::Result<()>;
+    /// Whether this process runs with the effective user of the administrator (uid 0 on Unix).
+    fn runs_as_root(&self) -> Result<bool, String>;
     /// Sets the mode of an unpacked file to 0755 for an executable and to 0644 otherwise.
     fn set_executable(&self, path: &std::path::Path, executable: bool) -> Result<(), String>;
     /// Closes the file at path and returns the result. The drop of the standard library discards the result of closing.

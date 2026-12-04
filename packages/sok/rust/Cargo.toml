@@ -48,6 +48,10 @@ name = "setup_darwin"
 path = "tests/platform/darwin/setup_test.rs"
 
 [[test]]
+name = "setup_linux"
+path = "tests/platform/linux/setup_test.rs"
+
+[[test]]
 name = "service_process_darwin"
 path = "tests/platform/darwin/service_process_test.rs"
 

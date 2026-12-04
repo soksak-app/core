@@ -4670,13 +4670,13 @@ const FEATURE_LINKS = [
     id: "F1030-1",
     implementation: [
       { file: "packages/sok/go/src/user_path.go", symbol: "func ConfigureUserPath(" },
-      { file: "packages/sok/rust/src/platform/darwin/user_path.rs", symbol: "fn configure(" },
+      { file: "packages/sok/rust/src/user_path.rs", symbol: "fn configure(" },
       { file: "packages/workbench/setup-exposure.js", symbol: 'registry.command("core.setup.change"' },
       { file: "packages/workbench-mygo/src/setup_parts.go", symbol: 'later(s, "core.setup.change"' },
     ],
     tests: [
       { file: "packages/sok/go/tests/user_path_test.go", id: "TestUserPathRegistrationInstallsOnceAndStaysDisabled" },
-      { file: "packages/sok/rust/tests/platform/darwin/setup_test.rs", id: "user_path_is_installed_once_and_stays_disabled_after_removal" },
+      { file: "packages/sok/rust/tests/user_path_test.rs", id: "user_path_is_installed_once_and_stays_disabled_after_removal" },
       { file: "packages/host/go/tests/setup_test.go", id: "TestSetupRegistersUserPathOnStart" },
       { file: "packages/host/rust/tests/setup_test.rs", id: "setup_registers_user_path_on_start" },
       { file: "packages/workbench/test/settings-setup.test.mjs", id: "changing the desired PATH setup" },
@@ -4687,9 +4687,26 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1030-1.1",
-    implementation: [{ file: "packages/sok/rust/src/platform/darwin/user_path.rs", symbol: "remove_block(file)?;" }],
-    tests: [{ file: "packages/sok/rust/tests/platform/darwin/setup_test.rs", id: "user_path_is_installed_once_and_stays_disabled_after_removal" }],
+    implementation: [{ file: "packages/sok/rust/src/user_path.rs", symbol: "remove_block(file)?;" }],
+    tests: [{ file: "packages/sok/rust/tests/user_path_test.rs", id: "user_path_is_installed_once_and_stays_disabled_after_removal" }],
     expected: "Rust PATH reconciliation reports a change after writing the list of managed shell files.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1798-133",
+    implementation: [
+      { file: "packages/sok/go/src/platform/linux/process.go", symbol: "func (linux) UserConfigFolder(" },
+      { file: "packages/sok/rust/src/platform/linux/process.rs", symbol: "fn user_config_folder(" },
+      { file: "packages/sok/go/src/user_path.go", symbol: 'case "sh", "dash", "ksh", "mksh":' },
+      { file: "packages/sok/rust/src/user_path.rs", symbol: 'Some("sh" | "dash" | "ksh" | "mksh")' },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/platform/linux/setup_test.go", id: "TestTheSetupRecordIsInTheXdgConfigurationFolder" },
+      { file: "packages/sok/rust/tests/platform/linux/setup_test.rs", id: "the_setup_record_is_in_the_xdg_configuration_folder" },
+      { file: "packages/sok/go/tests/user_path_test.go", id: "TestUserPathEditsTheStartupFilesOfTheLoginShell" },
+      { file: "packages/sok/rust/tests/user_path_test.rs", id: "user_path_edits_the_startup_files_of_the_login_shell" },
+    ],
+    expected: "On Linux the user PATH registration keeps its setup record in the XDG configuration folder of the login shell, and the registration edits the startup files that each login shell reads.",
     levels: ["unit"],
   },
   {

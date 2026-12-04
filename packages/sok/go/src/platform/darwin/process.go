@@ -201,6 +201,11 @@ func (darwin) ReplaceProcess(path string, args, env []string) error {
 // UserPath is nil: the login shells of macOS read the startup files that the user PATH registration edits.
 func (darwin) UserPath() error { return nil }
 
+// UserConfigFolder is the folder of the user configuration of macOS, ~/Library/Application Support.
+func (darwin) UserConfigFolder(home string, _ map[string]string) (string, error) {
+	return filepath.Join(home, "Library", "Application Support"), nil
+}
+
 // ServiceProcessExists checks whether pid is the live process that published the persistent service endpoint whose modification
 // time is published (docs/spec/persistent-services.md#endpoint-publisher). It reads the process from the process table of the
 // kern.proc.pid sysctl. A pid that the table does not list has ended; a zombie has ended too, as a spawn that was not waited for

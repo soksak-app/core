@@ -49,6 +49,7 @@ pub mod routine;
 pub mod service_hold;
 pub mod setup;
 pub mod skill;
+mod user_path;
 pub mod version;
 pub use agent_window::CONFIG_DIR_VARIABLE;
 pub use logged::{Command, logged, run_logged, start_tool_event_log};

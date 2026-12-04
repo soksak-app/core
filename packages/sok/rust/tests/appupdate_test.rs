@@ -531,21 +531,28 @@ impl Platform for WaitedPlatform {
     fn user_path(&self) -> Result<(), String> {
         self.system.user_path()
     }
-    fn user_path_state(
+    fn user_config_folder(
         &self,
-        environment: &soksak_sok::setup::Environment,
-    ) -> Result<soksak_sok::setup::Part, String> {
-        self.system.user_path_state(environment)
+        home: &std::path::Path,
+        variables: &std::collections::BTreeMap<String, String>,
+    ) -> Result<PathBuf, String> {
+        self.system.user_config_folder(home, variables)
     }
-    fn configure_user_path(
+    fn open_agent_setup_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
+        self.system.open_agent_setup_lock_file(path)
+    }
+    fn create_private_folders(&self, path: &std::path::Path) -> Result<(), String> {
+        self.system.create_private_folders(path)
+    }
+    fn create_symlink(
         &self,
-        environment: &soksak_sok::setup::Environment,
-        shell: &str,
-        executable: &std::path::Path,
-        enabled: Option<bool>,
-    ) -> Result<bool, String> {
-        self.system
-            .configure_user_path(environment, shell, executable, enabled)
+        target: &std::path::Path,
+        link: &std::path::Path,
+    ) -> std::io::Result<()> {
+        self.system.create_symlink(target, link)
+    }
+    fn runs_as_root(&self) -> Result<bool, String> {
+        self.system.runs_as_root()
     }
     fn set_executable(&self, path: &std::path::Path, executable: bool) -> Result<(), String> {
         self.system.set_executable(path, executable)

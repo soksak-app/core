@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
 	"syscall"
 	"time"
@@ -142,7 +143,15 @@ func (linux) ReplaceProcess(path string, args, env []string) error {
 	return unix.Exec(path, args, env)
 }
 
-// UserPath is the reason that Linux has no user PATH registration.
-func (linux) UserPath() error {
-	return errors.New("the user PATH registration is not implemented on linux")
+// UserPath is nil: the login shells of Linux read the startup files that the user PATH registration edits.
+func (linux) UserPath() error { return nil }
+
+// UserConfigFolder is the folder of the user configuration of the XDG Base Directory Specification: XDG_CONFIG_HOME of the login
+// shell when it is an absolute path, else ~/.config.
+func (linux) UserConfigFolder(home string, variables map[string]string) (string, error) {
+	if folder := variables["XDG_CONFIG_HOME"]; filepath.IsAbs(folder) {
+		return folder, nil
+	}
+	// default: the specification ignores an XDG_CONFIG_HOME that is missing, empty or relative.
+	return filepath.Join(home, ".config"), nil
 }

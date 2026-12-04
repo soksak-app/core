@@ -308,7 +308,7 @@ MCP 등록은 `claude` 명령의 user scope에 있는 항목 `soksak`이고, `cl
 | `mcp` | `claude` 명령이 `PATH`에 있을 때 | `claude` 명령의 설정 파일 | 등록이 최신이다 | `<sok> mcp install` |
 | `hook` | 존재하는 user agent 폴더마다: Claude 폴더의 `settings.json`, Codex 폴더의 `hooks.json` | 현재 soksak의 `SessionStart` hook 집합과 다른 soksak hook이 없음 | `<sok> setup install hook` |
 
-`sok setup check`는 `{"parts": [{part, file, state, step, reason?, error?}]}`를 이 member 순서로, part는 표의 순서로, skill 파일은 agent folder의 순서로 출력한다. `state`는 `ok`, `missing`, `error`다. 빠진 part는 `reason`을 가진다. 없는 파일이나 등록은 `absent`, 등록되는 것이 아닌 `sok`을 가리키는 등록처럼 설치가 쓰는 것과 다른 것은 `differs`다. 상태를 읽을 수 없는 part는 실패의 글인 `error`를 가진다. 해당하지 않는 part는 나열하지 않는다. Linux에는 `path` part가 없다. 이 명령은 아무것도 바꾸지 않으며, 나열된 모든 part가 `ok`이면 0으로, 아니면 표준 출력의 JSON 뒤에 표준 오류에 `sok: setup parts are not current: <part> <file>, ...`를 쓰고 1로 끝난다.
+`sok setup check`는 `{"parts": [{part, file, state, step, reason?, error?}]}`를 이 member 순서로, part는 표의 순서로, skill 파일은 agent folder의 순서로 출력한다. `state`는 `ok`, `missing`, `error`다. 빠진 part는 `reason`을 가진다. 없는 파일이나 등록은 `absent`, 등록되는 것이 아닌 `sok`을 가리키는 등록처럼 설치가 쓰는 것과 다른 것은 `differs`다. 상태를 읽을 수 없는 part는 실패의 글인 `error`를 가진다. 해당하지 않는 part는 나열하지 않는다. Windows에는 `path` part가 없다. 이 명령은 아무것도 바꾸지 않으며, 나열된 모든 part가 `ok`이면 0으로, 아니면 표준 출력의 JSON 뒤에 표준 오류에 `sok: setup parts are not current: <part> <file>, ...`를 쓰고 1로 끝난다.
 
 `sok setup install`은 지정한 종류의, 이름이 없으면 모든 종류의 `ok`가 아닌 나열된 part를 각자의 명령의 규칙으로 설치하고, `ok`인 part는 그대로 둔다. 모든 part는 사람의 것이므로 어떤 part도 관리자 권한을 요구하지 않고, 이 명령은 다른 사용자로 실행되지 않는다. 설치 뒤의 part를 `sok setup check`처럼 출력하며, 각 part는 자기가 바꾸었으면 true인 `changed`를 가진다. 나열된 모든 part가 `ok`이면 0으로, 아니면 `sok: setup parts are not current: <part> <file>, ...`와 설치에 실패한 part마다 그 오류를 쓰고 1로 끝난다. 되풀이해도 아무것도 바꾸지 않는다.
 
@@ -316,11 +316,20 @@ MCP 등록은 `claude` 명령의 user scope에 있는 항목 `soksak`이고, `cl
 
 #### 사용자 PATH 등록
 
-macOS host는 login shell을 읽은 뒤 `setup-changed`를 보내기 전에 사용자의 PATH 등록을 맞춘다. 등록에는 사용자 권한을 쓴다. Shell의 PATH에 작동하는 soksak 실행 파일이 있으면 사용하며, 다른 설치된 host의 실행 파일도 같은 규칙을 따른다. 충돌하는 명령이나 파일을 보고하고 그 항목은 바꾸지 않는다.
+macOS host와 Linux host는 login shell을 읽은 뒤 `setup-changed`를 보내기 전에 사용자의 PATH 등록을 맞춘다. 등록에는 사용자 권한을 쓴다. Shell의 PATH에 작동하는 soksak 실행 파일이 있으면 사용하며, 다른 설치된 host의 실행 파일도 같은 규칙을 따른다. 충돌하는 명령이나 파일을 보고하고 그 항목은 바꾸지 않는다.
 
-사용자 수준 setup record는 그 shell의 home에 있는 `~/Library/Application Support/app.soksak/agent-setup.json`이다. 현재 형식은 `{"format":1,"path":{"enabled":true,"profiles":[]}}`이다. `profiles` 배열은 soksak이 쓴 블록을 가진 shell 시작 파일의 절대 경로를 나열한다. 파일이 없으면 활성 상태이고 소유한 파일이 없다. 설정을 적용하기 전에 preference 변경을 저장하고 같은 사용자의 애플리케이션 사이에서 작업을 직렬화한다. Record는 mode 0600으로 원자적으로 쓴다.
+사용자 수준 setup record는 그 shell의 사용자 설정 폴더에 있는 `app.soksak/agent-setup.json`이다. 사용자 설정 폴더는 platform이 shell의 `HOME`과 변수로 정한다. macOS에서는 `~/Library/Application Support`이고, Linux에서는 `XDG_CONFIG_HOME`이 절대 경로이면 그 폴더, 아니면 `~/.config`이다. 이것은 Linux에서 `sok`의 설정 폴더도 찾는 XDG Base Directory Specification의 규칙이다. 현재 형식은 `{"format":1,"path":{"enabled":true,"profiles":[]}}`이다. `profiles` 배열은 soksak이 쓴 블록을 가진 shell 시작 파일의 절대 경로를 나열한다. 파일이 없으면 활성 상태이고 소유한 파일이 없다. 설정을 적용하기 전에 preference 변경을 저장하고 같은 사용자의 애플리케이션 사이에서 작업을 직렬화한다. Record는 mode 0600으로 원자적으로 쓴다.
 
-켜져 있고 작동하는 `sok`이 없으면 `~/.local/bin/sok`을 `~/.local/share/soksak/sok`으로 연결하고 그 링크를 지속되는 bundle의 실행 파일로 연결한다. 실제 shell에 필요할 때만 PATH 끝에 사용자 bin 폴더를 더한다. zsh와 Bash에서는 시작 파일에서 표시한 블록, fish에서는 soksak 설정 조각을 편집한다. 파일의 나머지와 권한을 보존한다. 등록이 바뀌면 새 shell에서 의도한 실행 파일을 찾아야 준비 상태로 보고한다. 끄면 소유한 링크와 블록을 제거하며 다른 등록을 보존하고 재시작 뒤에도 꺼진 상태를 유지한다. 등록 위치의 일반 파일이나 다른 링크는 충돌이다.
+켜져 있고 작동하는 `sok`이 없으면 `~/.local/bin/sok`을 `~/.local/share/soksak/sok`으로 연결하고 그 링크를 지속되는 bundle의 실행 파일로 연결한다. 실제 shell에 필요할 때만 PATH 끝에 사용자 bin 폴더를 더한다. Login shell이 읽는 시작 파일에서 표시한 블록을, fish에서는 soksak 설정 조각을 편집하고, 다른 shell은 `the login shell <shell> does not support soksak PATH registration`으로 거부한다. 파일의 나머지와 권한을 보존하며, 새로 만드는 시작 파일은 mode 0600이다.
+
+| Shell | 시작 파일 |
+| --- | --- |
+| zsh | `ZDOTDIR`의 `.zshrc`, 없으면 home의 것 |
+| Bash | `.bash_profile`, `.bash_login`, `.profile` 중 처음 있는 것, 없으면 `.bash_profile`, 그리고 `.bashrc` |
+| sh, dash, ksh, mksh | `.profile` |
+| fish | `XDG_CONFIG_HOME`이 절대 경로이면 그 폴더의, 아니면 `~/.config`의 `fish/conf.d/soksak-path.fish` |
+
+각 shell은 macOS와 Linux에서 같은 파일을 읽으므로 규칙은 두 platform에서 같다. Bash의 login shell은 첫 login 파일만 읽고, login shell이 아닌 interactive shell은 `.bashrc`를 읽는데 Linux의 terminal emulator가 이 shell을 시작한다. 등록은 둘 다 편집하므로 사람의 어느 shell도 `sok`을 찾는다. sh, dash, ksh, mksh의 login shell은 `.profile`을 읽으며, 이것은 대부분의 Linux distribution에서 graphical login session이 읽는 파일이기도 하다. 블록은 POSIX shell 코드이므로 `.profile`을 읽는 모든 shell이 실행한다. 등록이 바뀌면 새 shell에서 의도한 실행 파일을 찾아야 준비 상태로 보고한다. 끄면 소유한 링크와 블록을 제거하며 다른 등록을 보존하고 재시작 뒤에도 꺼진 상태를 유지한다. 등록 위치의 일반 파일이나 다른 링크는 충돌이다.
 
 #### Login shell과 setup call
 
