@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-41: raster probe sidecar가 Linux에서 build되고 돈다.
+- F1798-225: macOS의 Rust host는 native library로 shape를 만든다.
 - F1798-23: push range test는 전역 git 설정을 읽지 않는다.
 - F1798-222: process lock의 open 실패는 file과 이유를 쓴다.
 - F1798-224: 모든 Makefile target은 cargo target folder의 sok를 실행한다.
