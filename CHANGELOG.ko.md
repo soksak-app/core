@@ -12,6 +12,7 @@
 - F1798-90-5-1-2: Windows에서 Go와 Rust host가 `input.text`의 mark, insert, unmark 단계를 DevTools protocol의 `Input.imeSetComposition`과 `Input.insertText`로 page의 focus된 요소에 준다.
 - F1798-90-5-1-1: Windows에서 Go와 Rust host가 foreground 창으로 가는 `input.key`의 키를 물리 키의 scan code나 text의 UTF-16 단위로 `SendInput`을 거쳐 전달하므로 keyboard layout과 입력기가 그것을 바꾼다. 활성 application의 다른 창으로 가는 키는 1006을 반환한다.
 - F1798-90-4-2: Windows 에서 Go host 와 Rust host 는 창을 gap 마다 계획한 still 의 연속으로 녹화한다. 각 still 은 Windows.Graphics.Capture 가 창과 창이 소유한 창들에 대해 전달한 가장 새 frame 이고, macOS·Linux native 녹화와 같은 frame file, `stills.jsonl`, `display-link.json` 에 pierrec/lz4 v4.1.22 와 lz4_flex 0.11.7 의 LZ4 block 으로 쓴다. missed·late still, 가장 긴 간격, capture clock 을 답하고, show 의 hold 로 새 창을 첫 still 부터 녹화한다.
+- F1798-90-13-1: 명세가 system이 application menu bar를 보이지 않는 창, 즉 Windows의 page title bar 창이 application menu를 보이는 방식을 정한다. `windowControls`의 platform 사실 `pageMenu`, 첫 행의 component MenuTitle, 하위 메뉴를 system popup menu로 보이는 host command `host.menu.open`, 그 공유 case이다.
 - F1798-90-2-47-1: Go와 Rust sok의 program 이름과 PATH 찾기가 언어마다 하나인 읽기로 PATHEXT를 읽고 Unicode text가 아닌 값의 오류를 돌려주며, 두 host의 file mode는 sok platform의 program 판단을 쓴다.
 - F1798-90-5-2: Windows에서 Go와 Rust host가 `diagnostics.input.person`의 press, move, scroll을 그 점의 화면 pixel에서 `SendInput`으로, 사람의 mouse처럼 pointer 아래 창에 전달한다.
 - F1798-90-1-6: Windows에서 GPUI adapter의 폴더 패널과 저장 패널은 창이 소유한 system file dialog이며, GPUI가 message loop를 계속 도는 동안 자기 thread에서 보인다. 고른 경로, 취소에는 없음, dialog의 각 실패를 돌려준다.

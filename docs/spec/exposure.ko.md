@@ -282,6 +282,7 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 | status | `host.dialog` | `{pending: [{id, kind, suggestedName, directory, multiple, directories, url}]}`: client 가 이 status 를 watch 하는 동안 창이 요청한 [dialog](#dialog) |
 | status | `host.sidecars` | `{closing: [{sidecar, surface}], outdated: [{sidecar, running, installed, sessions, surfaces}]}`: 호스트가 `closed`를 보냈고 사이드카가 아직 답하지 않은 표면([사이드카](sidecars.ko.md#메시지))과, 서비스가 설치된 것과 다른 version으로 도는 persistent 사이드카([persistent services](persistent-services.ko.md#updates)) |
 | command | `host.menu.select` | 애플리케이션 메뉴 항목 `{menu, title}`을 실행한다. 제목이 `menu`인 하위 메뉴에서 제목이 `title`인 항목이다 |
+| command | `host.menu.open` | 애플리케이션 메뉴에서 제목이 `menu`인 하위 메뉴를 창 main page 좌표의 점 `{x, y}`에 system의 popup menu로 보이고, popup이 닫히면 답한다. 항목을 고르면 그 항목이 `host.menu.select`처럼 실행된 뒤 그 제목으로 `{item}`을, 고르지 않고 닫히면 `{item: null}`을 답한다 |
 | status | `host.menu` | 애플리케이션 메뉴. 구분선을 뺀 하위 메뉴마다 `[{title, items: [{title, key}]}]`이며, `key`는 수정 키 `ctrl`, `opt`, `shift`, `cmd`를 이 순서로 `+`로 이은 뒤 키를 붙인 단축키이거나 빈 문자열이다 |
 | command | `host.window.close` | 창의 일반 닫기 동작으로 창을 닫는다 |
 | command | `host.window.move` | 창 프레임 원점을 화면 좌표 `{x, y}`로 옮긴다 |
@@ -494,3 +495,5 @@ host가 선언하지 않은 host 명령 이름의 `command.run`은 1001과 텍�
 `host.menu.select`는 요청의 창에서 항목을 실행한다. 창은 플랫폼 포트와 native interface를 거쳐 선택까지 전달되며, 호스트는 다른 창을 고르지 않는다. target이 있는 항목은 그 target에 action을 보낸다. target이 없는 항목은 요청한 창의 first responder부터 그 responder chain을 따라, 그다음 애플리케이션과 그 delegate에 action을 보내며, key window의 responder chain을 거치지 않는다. 선택은 애플리케이션이 활성일 때와 아닐 때 똑같이 동작하고, 창을 활성화하거나 순서를 바꾸지 않는다.
 
 선택은 경우마다 다른 이유로 실패한다: 창이 없음, 메뉴나 항목 제목이 없거나 UTF-8이 아님, 메뉴가 없음, 항목이 없음, 항목에 action이 없음, action을 처리할 responder가 없음. Go와 Rust host의 오류는 요청한 창, 메뉴, 제목을 이유에 더한다.
+
+`host.menu.open`은 platform port를 거쳐 요청의 창에 popup을 보인다. Windows에서는 창을 owner로 한 하위 메뉴의 `TrackPopupMenu`, macOS에서는 창 content view 안의 하위 메뉴 `-[NSMenu popUpMenuPositioningItem:atLocation:inView:]`, Linux에서는 main web view 창의 그 점에 하위 메뉴의 `gtk_menu_popup_at_rect`이다. popup은 system의 메뉴처럼 보이는 동안 keyboard를 가지며, 항목 선택, Escape, popup 밖의 press에 닫힌다. 고른 항목은 `host.menu.select`의 규칙으로 요청의 창에서 실행되고, 답은 항목 뒤에 온다. 창이 없을 때, 메뉴 제목이 없거나 UTF-8이 아닐 때, 메뉴가 없을 때는 `host.menu.select`의 이유로, main page 밖의 점에는 `the point is outside the window`로, system이 보이지 않은 popup에는 system의 이유로 실패하며 아무것도 보이지 않는다. Go와 Rust host의 오류는 이유에 요청된 창과 메뉴를 덧붙인다.
