@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-211: process identity 명세는 version의 출처를 가리킨다.
+- F1798-212: native modal 명세는 Wails의 Linux web view를 쓴다.
+- F1798-215: Go host는 Linux arm64용으로 빌드된다.
 - F1798-48: gap 없는 window recording은 window frame마다 still을 찍는다.
 - F1798-174: Linux 화면 밖 window의 color space는 가장 가까운 monitor의 것이다.
 - F1798-195: surface를 빼는 Go sync는 surface 전에 region을 닫는다.

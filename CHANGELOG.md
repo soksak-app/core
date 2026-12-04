@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-211: The process identity specification names the source of its version.
+- F1798-212: The native modal specification states the Linux web views of Wails.
+- F1798-215: The Go host builds for Linux arm64.
 - F1798-48: A window recording without a gap takes a still at each window frame.
 - F1798-174: The colour space of an off-screen window on Linux is that of the nearest monitor.
 - F1798-195: A Go sync that removes a surface closes its regions before the surface.
