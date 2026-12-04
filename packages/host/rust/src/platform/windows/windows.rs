@@ -69,6 +69,8 @@ mod memory_pressure;
 mod mouse_watch_windows;
 #[path = "notifications.rs"]
 mod notifications;
+#[path = "observation.rs"]
+mod observation;
 #[path = "observe.rs"]
 mod observe;
 #[path = "private_files.rs"]
@@ -171,25 +173,25 @@ impl Platform for Windows {
         webview::set_main_appearance(view, dark)
     }
     fn observe_occlusion(&self, window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
-        unsupported::observe_occlusion(window, changed)
+        window::observe_occlusion(window, changed)
     }
     fn observe_responder(&self, window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
-        unsupported::observe_responder(window, changed)
+        observation::observe(observation::Kind::Responder, window, changed)
     }
     fn end_responder_observation(&self, observation: Handle) {
-        unsupported::end_responder_observation(observation)
+        observation::end(observation)
     }
     fn observe_cursor(&self, window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
-        unsupported::observe_cursor(window, changed)
+        observation::observe(observation::Kind::Cursor, window, changed)
     }
     fn end_cursor_observation(&self, observation: Handle) {
-        unsupported::end_cursor_observation(observation)
+        observation::end(observation)
     }
     fn observe_sheet(&self, window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
-        unsupported::observe_sheet(window, changed)
+        observation::observe(observation::Kind::Sheet, window, changed)
     }
     fn end_sheet_observation(&self, observation: Handle) {
-        unsupported::end_sheet_observation(observation)
+        observation::end(observation)
     }
     fn hold_dialogs(
         &self,

@@ -26,28 +26,6 @@ pub fn fullscreen(
     missing("full screen")
 }
 
-pub fn observe_occlusion(_window: Handle, _changed: Box<dyn Fn(bool)>) -> Result<(), String> {
-    missing("window occlusion")
-}
-
-pub fn observe_responder(_window: Handle, _changed: Box<dyn Fn()>) -> Result<Handle, String> {
-    missing("first responder observation")
-}
-
-pub fn end_responder_observation(_observation: Handle) {}
-
-pub fn observe_cursor(_window: Handle, _changed: Box<dyn Fn()>) -> Result<Handle, String> {
-    missing("cursor observation")
-}
-
-pub fn end_cursor_observation(_observation: Handle) {}
-
-pub fn observe_sheet(_window: Handle, _changed: Box<dyn Fn()>) -> Result<Handle, String> {
-    missing("sheet observation")
-}
-
-pub fn end_sheet_observation(_observation: Handle) {}
-
 pub fn hold_dialogs(
     _window: Handle,
     _requested: Box<dyn Fn(u64, String)>,

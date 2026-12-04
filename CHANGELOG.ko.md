@@ -5,6 +5,7 @@
 
 ## 2026-12-04
 - F1798-90-2-21: Windows에서 Go host와 Go·Rust sok의 program은 PATHEXT 확장자를 가진 일반 파일이고, Rust host는 파일의 permission bit를 access list에서 읽고 쓰며, program 시작은 program 경로를 첫 argument로 둔다.
+- F1798-90-2-29: Windows에서 Go와 Rust host는 모든 process의 WinEvent로 창 안의 focus를 관찰하고, Rust host는 show, hide, 최소화, cloak마다 창이 화면 위에 있는지 관찰한다. Windows에는 cursor와 sheet가 없으므로 그 observation은 바뀌지 않는다.
 - F1798-90-2-19: Windows에서 Go와 Rust host가 Dock menu를 application의 jump list로 설치하며, 그 task `새 창`은 program을 deep link `soksak://core/window.new`로 시작하고, item을 process 안에서 나열하고 실행한다.
 - F1798-90-2-38: Windows에서 Rust host는 WebView2 controller의 parent window의 top-level window를 그 web view의 창으로 삼으므로, wry가 container child window 안에 만드는 main web view를 받고, GPUI adapter는 main web view를 GPUI 창으로 등록한다.
 - F1798-90-2-18: Windows에서 Go와 Rust host가 application identifier를 process의 AppUserModelID로 두고 toast용으로 등록하며, 각 system notification을 application의 toast로 보이고, 이를 바꾸고, 지우고, notification center의 history에서 읽고, 활성화 때 전달한다.

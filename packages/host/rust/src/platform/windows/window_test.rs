@@ -379,3 +379,67 @@ fn a_window_off_the_screen_has_no_order() {
         Some("window state: there is no read of the window facts to finish".to_string())
     );
 }
+
+/// Runs the messages of the test thread until ended holds or the test waited five seconds, and tells whether ended holds.
+fn run_messages_until(ended: impl Fn() -> bool) -> bool {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
+        TranslateMessage,
+    };
+    let wait = std::time::Duration::from_secs(5);
+    let start = std::time::Instant::now();
+    while !ended() && start.elapsed() < wait {
+        // The wait returns at the next message of the thread or after the rest of the time, so the loop takes no turn without one.
+        let rest = wait.saturating_sub(start.elapsed()).as_millis() as u32;
+        unsafe { MsgWaitForMultipleObjects(None, false, rest, QS_ALLINPUT) };
+        let mut message = MSG::default();
+        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
+            let _translated = unsafe { TranslateMessage(&message) };
+            unsafe { DispatchMessageW(&message) };
+        }
+    }
+    ended()
+}
+
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+#[test]
+fn the_occlusion_observation_follows_the_show_and_the_cloak_of_the_window() {
+    let window = TestWindow::new();
+    let states = Rc::new(RefCell::new(Vec::new()));
+    let noting = states.clone();
+    observe_occlusion(
+        window.handle(),
+        Box::new(move |shown| noting.borrow_mut().push(shown)),
+    )
+    .expect("no occlusion observation");
+    show_transparent(&window);
+    assert!(
+        run_messages_until(|| *states.borrow() == [true]),
+        "states {:?}",
+        states.borrow()
+    );
+    set_cloaked(window.handle(), true).expect("the test window was not cloaked");
+    assert!(
+        run_messages_until(|| *states.borrow() == [true, false]),
+        "states {:?}",
+        states.borrow()
+    );
+    let key = window.handle();
+    drop(window);
+    assert!(
+        run_messages_until(|| OCCLUSIONS.with(|occlusions| !occlusions.borrow().contains_key(&key))),
+        "the observation outlived its window"
+    );
+}
+
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+#[test]
+fn a_gone_window_has_no_occlusion_observation() {
+    let window = TestWindow::new();
+    let gone = window.handle();
+    drop(window);
+    assert_eq!(
+        observe_occlusion(gone, Box::new(|_| {})),
+        Err(format!("window occlusion: the window {gone:#x} is gone"))
+    );
+}

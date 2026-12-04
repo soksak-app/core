@@ -32,24 +32,6 @@ func (implementation) Fullscreen(platform.Window, bool, func(platform.Fullscreen
 	return unsupported("full screen")
 }
 
-func (implementation) ObserveResponder(platform.Window, func()) (unsafe.Pointer, error) {
-	return nil, unsupported("first responder observation")
-}
-
-func (implementation) EndResponderObservation(unsafe.Pointer) {}
-
-func (implementation) ObserveCursor(platform.Window, func()) (unsafe.Pointer, error) {
-	return nil, unsupported("cursor observation")
-}
-
-func (implementation) EndCursorObservation(unsafe.Pointer) {}
-
-func (implementation) ObserveSheet(platform.Window, func()) (unsafe.Pointer, error) {
-	return nil, unsupported("sheet observation")
-}
-
-func (implementation) EndSheetObservation(unsafe.Pointer) {}
-
 func (implementation) HoldDialogs(platform.Window, func(uint64, string)) (unsafe.Pointer, error) {
 	return nil, unsupported("dialog hold")
 }

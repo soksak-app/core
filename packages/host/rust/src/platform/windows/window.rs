@@ -1,6 +1,9 @@
 //! The windows of the Windows platform.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ffi::c_void;
+use std::rc::Rc;
 
 use ::windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
 use ::windows::Win32::Graphics::Dwm::{
@@ -13,13 +16,16 @@ use ::windows::Win32::Graphics::Gdi::{
     MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MONITORINFOEXW, MonitorFromPoint, MonitorFromWindow,
 };
 use ::windows::Win32::System::Threading::GetCurrentProcessId;
+use ::windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
 use ::windows::Win32::UI::Input::KeyboardAndMouse::GetFocus;
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GA_ROOT, GUITHREADINFO, GW_OWNER, GWL_EXSTYLE, GetAncestor, GetClassNameW,
-    GetClientRect, GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetWindow,
-    GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow,
-    IsWindowVisible, IsZoomed, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos,
+    CHILDID_SELF, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
+    EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, EnumWindows,
+    GA_ROOT, GUITHREADINFO, GW_OWNER, GWL_EXSTYLE, GetAncestor, GetClassNameW, GetClientRect,
+    GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetWindow, GetWindowLongPtrW,
+    GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, IsZoomed,
+    OBJID_WINDOW, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos, WINEVENT_OUTOFCONTEXT,
     WS_EX_TOPMOST,
 };
 use ::windows::core::{BOOL, Interface, PCWSTR};
@@ -597,6 +603,122 @@ pub fn window_facts_finish(mut read: WindowFactsRead) -> Result<Value, String> {
     facts["order"] =
         window_order(HWND(read.order as *mut c_void)).map_err(|e| format!("window state: {e}"))?;
     Ok(facts)
+}
+
+/// The occlusion observation of one window: its change, the state that it reported last, and its WinEvent hooks.
+struct Occlusion {
+    changed: Rc<dyn Fn(bool)>,
+    on_screen: bool,
+    hooks: Vec<HWINEVENTHOOK>,
+}
+
+thread_local! {
+    /// The occlusion observations of the windows of the UI thread, by window.
+    static OCCLUSIONS: RefCell<HashMap<Handle, Occlusion>> = RefCell::default();
+}
+
+/// The events of this process that change whether a window is on the screen, as ranges of WinEvents: the destruction, the show and the
+/// hide of a window, the start and the end of its minimize, and its cloak and the end of its cloak.
+const OCCLUSION_EVENTS: [(u32, u32); 3] = [
+    (EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE),
+    (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND),
+    (EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED),
+];
+
+/// Calls changed on the UI thread with whether the window is on the screen (on_screen) each time that state changes. Out-of-context
+/// WinEvent hooks of this process, which the message loop of the UI thread delivers, judge the state again at each show, hide,
+/// minimize and cloak of the window; the observation ends with the destruction of the window, and a later observation of the window
+/// replaces it. Windows reports no cover of a window by other windows, so a cover changes nothing. Call it on the UI thread.
+pub fn observe_occlusion(window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
+    let native = HWND(window as *mut c_void);
+    let on_screen = on_screen(native).map_err(|e| format!("window occlusion: {e}"))?;
+    let mut hooks = Vec::new();
+    for (first, last) in OCCLUSION_EVENTS {
+        let hook = unsafe {
+            SetWinEventHook(
+                first,
+                last,
+                None,
+                Some(occlusion_event),
+                GetCurrentProcessId(),
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            )
+        };
+        if hook.is_invalid() {
+            let failure = ::windows::core::Error::from_thread();
+            unhook(&hooks);
+            return Err(format!(
+                "window occlusion: SetWinEventHook({first:#x}..{last:#x}): {failure}"
+            ));
+        }
+        hooks.push(hook);
+    }
+    let replaced = OCCLUSIONS.with(|occlusions| {
+        occlusions.borrow_mut().insert(
+            window,
+            Occlusion {
+                changed: Rc::from(changed),
+                on_screen,
+                hooks,
+            },
+        )
+    });
+    if let Some(replaced) = replaced {
+        unhook(&replaced.hooks);
+    }
+    Ok(())
+}
+
+/// Removes WinEvent hooks of an occlusion observation.
+fn unhook(hooks: &[HWINEVENTHOOK]) {
+    for hook in hooks {
+        // The unhook of a hook that the observation installed fails only for a hook that is gone, which calls nothing more.
+        let _unhooked = unsafe { UnhookWinEvent(*hook) };
+    }
+}
+
+/// Judges the window of an event of an occlusion observation again and calls its change when its state changed; the destruction of the
+/// window ends its observation.
+pub(super) fn occlusion_changed(event: u32, window: HWND) {
+    let key = window.0 as Handle;
+    if event == EVENT_OBJECT_DESTROY {
+        if let Some(ended) = OCCLUSIONS.with(|occlusions| occlusions.borrow_mut().remove(&key)) {
+            unhook(&ended.hooks);
+        }
+        return;
+    }
+    let shown = match on_screen(window) {
+        Ok(shown) => shown,
+        Err(failure) => return crate::application_log::log_error("window occlusion", failure),
+    };
+    let changed = OCCLUSIONS.with(|occlusions| {
+        let mut occlusions = occlusions.borrow_mut();
+        let observed = occlusions.get_mut(&key)?;
+        (observed.on_screen != shown).then(|| {
+            observed.on_screen = shown;
+            observed.changed.clone()
+        })
+    });
+    // The change runs after the registry is released, because it may observe the window again.
+    if let Some(changed) = changed {
+        changed(shown);
+    }
+}
+
+unsafe extern "system" fn occlusion_event(
+    _hook: HWINEVENTHOOK,
+    event: u32,
+    window: HWND,
+    object: i32,
+    child: i32,
+    _thread: u32,
+    _time: u32,
+) {
+    // An event of a part of a window, such as its caret or its scroll bar, changes nothing of the window.
+    if object == OBJID_WINDOW.0 && child == CHILDID_SELF as i32 && !window.is_invalid() {
+        occlusion_changed(event, window);
+    }
 }
 
 #[cfg(test)]
