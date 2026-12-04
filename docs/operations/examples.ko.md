@@ -42,10 +42,12 @@ Rust build는 `target/`을 빠르게 늘린다. Cargo는 `CARGO_INCREMENTAL=0`�
 
 Linux test target(`make -C packages/native test`, `repeat`, `repeat-suite`, `make test-rust-linux`, `make test-go-linux`, `make test-gpuikit-linux`)은 display run `scripts/platform/linux/display-run.mjs`를 통해 test를 실행하고, display run은 그 실행의 display session을 시작한다([X11 display](../spec/hosts.md#x11-display)). test와 session은 저장소의 어떤 package manager도 설치하지 않는 system command를 시작하고 session bus service를 activate하며, `scripts/platform/linux/system-packages.json`은 그 각각을 Debian·Ubuntu package와 함께 한 번 선언한다.
 
-- command. display run은 `PATH`로 찾는다: `Xvfb`(`xvfb`), `dbus-daemon`(`dbus-daemon`), `gdbus`(`libglib2.0-bin`), `getent`(`libc-bin`), `gnome-keyring-daemon`(`gnome-keyring`), 그리고 `clipboard_store_test`의 clipboard manager인 `xfsettingsd`(`xfce4-settings`).
+- command. display run은 `PATH`로 찾는다: `Xvfb`(`xvfb`), `dbus-daemon`(`dbus-daemon`), `gdbus`(`libglib2.0-bin`), `getent`(`libc-bin`), `gnome-keyring-daemon`(`gnome-keyring`), session의 process가 실행과 함께 끝나도록 그것들을 시작하는 `setpriv`(`util-linux`), 그리고 `clipboard_store_test`의 clipboard manager인 `xfsettingsd`(`xfce4-settings`).
 - session bus service. display run은 자기 환경에서 `<standard_session_servicedirs/>`가 가리키는 폴더, 곧 `$XDG_RUNTIME_DIR`, `$XDG_DATA_HOME`, `$XDG_DATA_DIRS`의 각 폴더와 `/usr/share` 각각의 `dbus-1/services`에 있는 service file의 `Name=`으로 찾는다. native library가 시작할 때 portal을 호출하므로 bus가 activate하는 `org.freedesktop.portal.Desktop`(`xdg-desktop-portal`)과 `org.freedesktop.impl.portal.desktop.gtk`(`xdg-desktop-portal-gtk`)이다.
 
 display run은 display를 시작하기 전에 선언을 판정하고, 처음 없는 command의 시작 오류 대신 없는 command나 service마다 `display-run: the command Xvfb is on no folder of PATH: install the Debian package xvfb`와 같은 한 줄로 실패한다. 이 검사는 `PATH`를 직접 읽고 `which`를 시작하지 않는다. gpuikit target은 `mesa-vulkan-drivers`의 lavapipe Vulkan driver도 필요하며, 그 파일은 target이 직접 검사한다.
+
+`scripts/test/platform/linux/system/`의 Linux system owner는 이 package로 자기 display run을 시작한다. 예를 들어 SIGKILL이 실행을 끝낼 때 그 실행의 display, bus와 그 service, Secret Service가 끝나는지 검사한다. `make -C packages/native test`는 display run보다 먼저, 그 밖에서 `node --test`로 이들을 실행한다. 그 selection의 host에는 display package가 없으므로 `pnpm test`의 selection은 이 folder를 포함하지 않는다.
 
 Linux build는 `packages/native/Makefile`의 `LINUX_PACKAGES`에 있는 pkg-config module과, wry의 Rust crate가 읽는 WebKitGTK 4.1·libsoup 3 module을 대상으로 컴파일한다. 그 Debian development package는 `.github/workflows/ci.yml`의 job `linux-node`에서 step `Install the system libraries of the Linux build`가 설치하는 package이며, `scripts/test/workflows.test.mjs`가 그 step을 그 package에 묶는다. 없는 module은 그 module을 밝히는 pkg-config의 메시지로 build를 끝낸다.
 

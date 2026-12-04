@@ -32,7 +32,7 @@ const declaration = {
 
 test('the tracked declaration names a Debian package for each command and session bus service', () => {
   const read = readDeclaration(DECLARATION);
-  for (const command of ['Xvfb', 'dbus-daemon', 'gdbus', 'gnome-keyring-daemon', 'xfsettingsd']) assert.ok(read.commands.has(command), command);
+  for (const command of ['Xvfb', 'dbus-daemon', 'gdbus', 'gnome-keyring-daemon', 'setpriv', 'xfsettingsd']) assert.ok(read.commands.has(command), command);
   for (const service of ['org.freedesktop.portal.Desktop', 'org.freedesktop.impl.portal.desktop.gtk']) assert.ok(read.sessionServices.has(service), service);
 });
 

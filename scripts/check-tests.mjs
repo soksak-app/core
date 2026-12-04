@@ -99,7 +99,7 @@ lane("Linux display run", "js-ts", ["scripts/platform/linux/display-run.mjs"], [
 lane("Linux system packages", "js-ts", ["scripts/platform/linux/system-packages.mjs"], ["scripts/test/platform/linux/system-packages.test.mjs"]),
 // The display session: its files are judged by a script test, and its Secret Service by a native test that runs on the session bus
 // of the display run.
-lane("Linux display session", "js-ts", ["scripts/platform/linux/session.mjs"], ["scripts/test/platform/linux/end-to-end.test.mjs", "packages/native/tests/platform/linux/display_session_secret_test.c"], { testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
+lane("Linux display session", "js-ts", ["scripts/platform/linux/session.mjs"], ["scripts/test/platform/linux/end-to-end.test.mjs", "scripts/test/platform/linux/system/display-session.test.mjs", "packages/native/tests/platform/linux/display_session_secret_test.c"], { testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
 lane("candidate identity", "js-ts", ["scripts/candidate-identity.mjs"], ["scripts/test/candidate-identity.test.mjs"]),
 lane("candidate acceptance gate", "js-ts", ["scripts/candidate-acceptance.mjs"], ["scripts/test/candidate-acceptance.test.mjs"]),
 lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scripts/test/pack-release-packages.test.mjs"]),

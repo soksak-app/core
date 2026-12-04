@@ -1,11 +1,12 @@
 // The display and the session bus of an end-to-end run on Linux (docs/operations/examples.md#end-to-end-run). The run starts an Xvfb
 // display, a dbus-daemon and a Secret Service of its own as its children, so the applications of the run open no window on the
 // display of the person, reach no session bus of the person and read or change no secret of the person, and the run ends each of
-// them and reads their exit statuses.
+// them and reads their exit statuses. Each of them also ends when the run ends without its handlers, such as by SIGKILL
+// (boundToRun).
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdirSync, openSync, closeSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, openSync, closeSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
 import { describeEnd } from '../process.mjs';
@@ -32,6 +33,55 @@ export const PORTALS_CONF = '[preferred]\ndefault=gtk\n';
 export function busConfiguration(socketFolder) {
   return `<busconfig><type>session</type><listen>unix:tmpdir=${socketFolder}</listen><standard_session_servicedirs/>`
     + '<policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>\n';
+}
+
+/**
+ * The program and the arguments that start `file` with `args` so that the kernel sends it SIGTERM when the run exits, also when
+ * SIGKILL ends the run, which no handler of the run can answer. setpriv of util-linux sets the parent death signal of its process
+ * (PR_SET_PDEATHSIG, prctl(2)) and executes sh in that process; sh executes `file` only when its parent is still the run, because
+ * a parent that exited before setpriv set the signal sends none, and the process then ends instead of outliving the run. The
+ * kernel sends the signal when the thread that started the process exits; the run starts the process from its main thread, which
+ * exits only with the run. The signal stays set across the executions of setpriv, sh and `file` while none of them gains
+ * privileges (checkUnprivileged).
+ */
+export function boundToRun(file, args, runPid = process.pid) {
+  return ['setpriv', ['--pdeathsig', 'TERM', '--', 'sh', '-c', '[ "$PPID" -eq "$0" ] || exit 1; exec "$@"', String(runPid), file, ...args]];
+}
+
+/**
+ * The identities and the capabilities of a process from the text `status` of its /proc/<pid>/status (proc(5)), which `file` names
+ * in an error.
+ */
+function privileges(status, file) {
+  const field = (name) => {
+    const found = new RegExp(`^${name}:\\s+(.+)$`, 'm').exec(status);
+    if (found === null) throw new Error(`${file} has no ${name} line`);
+    return found[1].split(/\s+/);
+  };
+  const [realUser, effectiveUser] = field('Uid');
+  const [realGroup, effectiveGroup] = field('Gid');
+  return { setId: realUser !== effectiveUser || realGroup !== effectiveGroup,
+    permitted: BigInt(`0x${field('CapPrm')[0]}`), effective: BigInt(`0x${field('CapEff')[0]}`) };
+}
+
+/**
+ * Whether the process of the status text `started` holds an effective identity other than its real one or a capability that the
+ * run of the status text `run` does not hold, which the execution of a set-user-ID or set-group-ID file or of a file with
+ * capabilities gives. The kernel clears the parent death signal at such an execution (prctl(2)).
+ */
+export function privilegesGained(run, started, file) {
+  const own = privileges(run, '/proc/self/status');
+  const its = privileges(started, file);
+  return its.setId || (its.permitted & ~own.permitted) !== 0n || (its.effective & ~own.effective) !== 0n;
+}
+
+/** Fails when the process `pid`, which `what` names, gained privileges at its start, so it would outlive a run that SIGKILL ends. */
+function checkUnprivileged(pid, what) {
+  const file = `/proc/${pid}/status`;
+  if (privilegesGained(readFileSync('/proc/self/status', 'utf8'), readFileSync(file, 'utf8'), file)) {
+    throw new Error(`${what} runs with privileges that the run does not hold, from a set-user-ID or set-group-ID bit or the file `
+      + 'capabilities of its executable, so the kernel cleared its parent death signal and it would outlive a run that SIGKILL ends');
+  }
 }
 
 /**
@@ -65,7 +115,7 @@ async function startSecretService(env, keyring, log) {
   const output = openSync(log, 'a');
   let daemon;
   try {
-    daemon = spawn('gnome-keyring-daemon', ['--foreground', '--components=secrets', '--unlock'],
+    daemon = spawn(...boundToRun('gnome-keyring-daemon', ['--foreground', '--components=secrets', '--unlock']),
       { env: { ...process.env, ...env, XDG_DATA_HOME: data, XDG_RUNTIME_DIR: runtime }, detached: true, stdio: ['pipe', output, output] });
   } finally {
     closeSync(output);
@@ -92,6 +142,7 @@ async function startSecretService(env, keyring, log) {
       throw new Error(`gnome-keyring-daemon does not own org.freedesktop.secrets: gdbus wait ended with ${describeEnd({ code, signal })}`
         + `${reason.trim() === '' ? '' : `: ${reason.trim()}`}; ${daemonEnd}`);
     }
+    checkUnprivileged(daemon.pid, 'gnome-keyring-daemon');
     return daemon;
   } catch (error) {
     try { await endChild(daemon, 'gnome-keyring-daemon'); } catch (endError) { throw new Error(`${error.message}; ${endError.message}`); }
@@ -126,11 +177,14 @@ function firstLine(child, what) {
   });
 }
 
-/** Starts `file` as the leader of a process group of its own, with its standard error in the file `log`. */
+/**
+ * Starts `file` as the leader of a process group of its own that ends with the run (boundToRun), with its standard error in the
+ * file `log`.
+ */
 function startDetached(file, args, env, log) {
   const output = openSync(log, 'a');
   try {
-    return spawn(file, args, { env, detached: true, stdio: ['ignore', 'pipe', output] });
+    return spawn(...boundToRun(file, args), { env, detached: true, stdio: ['ignore', 'pipe', output] });
   } finally {
     closeSync(output);
   }
@@ -170,7 +224,8 @@ async function untilGroupEnds(group, limitMs) {
  * applications and the window checks of the run get, and `end`, which ends the Secret Service and removes its collection, ends the
  * bus, waits until every service that the bus started has exited and then ends the display. dbus-daemon leads a process group of its own, and the services that it activates
  * stay in that group after they leave it as their parent, so the group names them. A service that remains after the limit is ended
- * with SIGTERM, and the end fails and names it.
+ * with SIGTERM, and the end fails and names it. Xvfb, dbus-daemon and gnome-keyring-daemon start through boundToRun, so they end
+ * also when the run ends without calling `end`, and the run calls this function from its main thread.
  */
 export async function openDisplaySession(folder) {
   const xdg = join(folder, 'xdg');
@@ -185,9 +240,11 @@ export async function openDisplaySession(folder) {
   let secrets;
   try {
     const env = { DISPLAY: `:${await firstLine(display, 'Xvfb')}`, XAUTHORITY: authority };
+    checkUnprivileged(display.pid, 'Xvfb');
     bus = startDetached('dbus-daemon', [`--config-file=${busFile}`, '--nofork', '--print-address=1'], { ...process.env, ...env, XDG_CONFIG_HOME: xdg },
       join(folder, 'bus.log'));
     env.DBUS_SESSION_BUS_ADDRESS = await firstLine(bus, 'dbus-daemon');
+    checkUnprivileged(bus.pid, 'dbus-daemon');
     secrets = await startSecretService(env, join(folder, 'keyring'), join(folder, 'keyring.log'));
     return { env, end: () => endDisplaySession(display, bus, secrets, join(folder, 'keyring')) };
   } catch (error) {

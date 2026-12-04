@@ -6,6 +6,7 @@
     "gdbus": "libglib2.0-bin",
     "getent": "libc-bin",
     "gnome-keyring-daemon": "gnome-keyring",
+    "setpriv": "util-linux",
     "xfsettingsd": "xfce4-settings"
   },
   "sessionServices": {

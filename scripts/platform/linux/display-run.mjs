@@ -1,9 +1,10 @@
 // Runs a command of a Linux test target in a display session of its own (session.mjs): an Xvfb display and a session bus that the
 // run starts, and ends after the command ended, also when the run receives SIGINT, SIGTERM or SIGHUP. xvfb-run is not used: it ends
 // its server only in its EXIT trap, which sh does not run when a signal ends it, so its Xvfb server stays as a child of the init
-// process. SIGKILL of the run cannot be handled, and the display then stays until its processes are ended. Before it starts the
-// display, the run judges the system packages of the Linux test targets (system-packages.mjs) and fails with each missing command and
-// session bus service and its Debian package.
+// process. No handler of the run answers SIGKILL; the kernel then sends SIGTERM to the display, the bus and the Secret Service, whose
+// parent death signal the session sets (boundToRun of session.mjs), and the services of the bus exit after the bus. Before it starts
+// the display, the run judges the system packages of the Linux test targets (system-packages.mjs) and fails with each missing command
+// and session bus service and its Debian package.
 //
 // Usage: node scripts/platform/linux/display-run.mjs <command> [<argument>...]
 import { spawn } from 'node:child_process';

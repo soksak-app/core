@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { verifyApplicationArtifact } from '../../../platform/linux/artifacts.mjs';
 import { listProcesses, waitForLockRelease } from '../../../platform/linux/end-to-end.mjs';
-import { busConfiguration, PORTALS_CONF, xauthority } from '../../../platform/linux/session.mjs';
+import { boundToRun, busConfiguration, PORTALS_CONF, privilegesGained, xauthority } from '../../../platform/linux/session.mjs';
 
 test('listProcesses lists this process with its parent, executable and arguments', { timeout: 10000 }, async () => {
   const own = (await listProcesses()).find((record) => record.pid === process.pid);
@@ -61,4 +61,27 @@ test('the display session selects the gtk portal backend, listens on a socket of
   const cookie = Buffer.from('00112233445566778899aabbccddeeff', 'hex');
   assert.equal(xauthority(cookie).toString('hex'),
     `ffff000000000012${Buffer.from('MIT-MAGIC-COOKIE-1').toString('hex')}0010${cookie.toString('hex')}`);
+});
+
+test('the display session starts each process through setpriv with SIGTERM as its parent death signal and a check of its parent', { timeout: 10000 }, () => {
+  assert.deepEqual(boundToRun('Xvfb', ['-displayfd', '1'], 4321),
+    ['setpriv', ['--pdeathsig', 'TERM', '--', 'sh', '-c', '[ "$PPID" -eq "$0" ] || exit 1; exec "$@"', '4321', 'Xvfb', '-displayfd', '1']]);
+});
+
+/** The lines of /proc/<pid>/status that privilegesGained reads, with the real and effective user and group and the capabilities. */
+function status({ user = '1000\t1000', group = '1000\t1000', permitted = '0000000000000000', effective = permitted } = {}) {
+  return `Name:\tprocess\nUid:\t${user}\t1000\t1000\nGid:\t${group}\t1000\t1000\nCapInh:\t0000000000000000\n`
+    + `CapPrm:\t${permitted}\nCapEff:\t${effective}\nCapBnd:\t000001ffffffffff\n`;
+}
+
+test('a process of the display session that gained an identity or a capability at its start is told from one that did not', { timeout: 10000 }, () => {
+  const file = '/proc/7/status';
+  assert.equal(privilegesGained(status(), status(), file), false);
+  assert.equal(privilegesGained(status({ permitted: '000001ffffffffff' }), status({ permitted: '000001ffffffffff' }), file), false);
+  // A file with the capability CAP_IPC_LOCK (bit 14), as some distributions install gnome-keyring-daemon, gives it to a user without it.
+  assert.equal(privilegesGained(status(), status({ permitted: '0000000000004000' }), file), true);
+  assert.equal(privilegesGained(status(), status({ effective: '0000000000004000' }), file), true);
+  assert.equal(privilegesGained(status(), status({ user: '1000\t0' }), file), true);
+  assert.equal(privilegesGained(status(), status({ group: '1000\t0' }), file), true);
+  assert.throws(() => privilegesGained(status(), 'Name:\tprocess\n', file), { message: '/proc/7/status has no Uid line' });
 });

@@ -806,8 +806,12 @@ build-test: $(LINUX_BUILD)/$(TEST)
 # ends both when the runner ends, also after SIGINT, SIGTERM or SIGHUP of the run, and fails when a process of the session remains.
 DISPLAY_RUN := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../scripts/platform/linux/display-run.mjs)
 linux_display = node $(DISPLAY_RUN) sh -c '$(1)'
+# The Linux system owners of the display session start display runs of their own and end them with SIGKILL, so they run before the
+# display run of the tests and outside it.
+LINUX_SYSTEM_OWNERS := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../scripts/test/platform/linux/system)
 
 test: $(addprefix $(LINUX_BUILD)/,$(NATIVE_LINUX_TESTS))
+	@node --test $(LINUX_SYSTEM_OWNERS)/*.test.mjs
 	@$(call linux_display,node $(NATIVE_TEST_RUNNER) $(abspath $(LINUX_BUILD)) $(NATIVE_LINUX_TESTS))
 
 NATIVE_TEST_FOLDER = $(LINUX_BUILD)
