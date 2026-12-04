@@ -1,6 +1,6 @@
 [package]
 name = "soksak-host-test-support"
-version = "0.0.67"
+version = "0.0.68"
 edition = "2024"
 description = "Test support of the soksak Rust host: the fixtures that the host tests and the application tests share"
 publish = false

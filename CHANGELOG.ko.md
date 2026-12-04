@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1815-1: 버전 0.0.68을 선언한다.
 - F1784: core의 workflow는 `action.yml`이 `node24`를 선언하는 checkout, setup-node, setup-go, pnpm/action-setup, upload-artifact, download-artifact, action-gh-release release를 고정한다. pnpm이 그 뒤에 설치되므로 setup-node는 package manager cache를 끈다.
 - F1814: 두 host의 quit 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤에 끝난다.
 - F1782: 두 host의 종료 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤 반환하므로, 그런 시작의 프로세스가 멈춤보다 오래 남지 않는다.
