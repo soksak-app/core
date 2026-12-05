@@ -9,7 +9,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, point, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
@@ -378,4 +378,47 @@ fn a_tab_that_leaves_the_window_ends_its_activity(app: &mut TestAppContext) {
         window.published().last(),
         Some(&json!({"id": "p", "spaces": {}}))
     );
+}
+
+/// A group card with a running tab shows the icon of its activity in its header, immediately before its name, once the record of
+/// the host holds the activity that the window derived and published; the icon goes when the record withdraws it
+/// ([drawing](../../../docs/spec/activity.md#drawing)).
+#[gpui_kit::test]
+fn a_group_with_a_running_tab_shows_the_icon_in_its_header(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.status("t1", "termprobe.activity", json!("running"));
+    let published = window.published();
+    assert_eq!(published, [json!({"id": "p", "spaces": running_spaces()})]);
+    window.record(json!({"revision": 1, "projects": {
+        "p": {"activity": "running", "spaces": published[0]["spaces"]},
+    }}));
+    let drawn = |name: &str| {
+        let drawn: Vec<_> = window
+            .binder
+            .tree()
+            .into_iter()
+            .filter(|element| element.name == name)
+            .filter_map(|element| element.bounds)
+            .collect();
+        assert_eq!(drawn.len(), 1, "the window draws one {name}");
+        drawn[0]
+    };
+    let (header, icon, name) = (
+        drawn("core.group.header"),
+        drawn("core.activity.group"),
+        drawn("core.group.name"),
+    );
+    assert!(
+        header.contains(&icon.origin)
+            && header.contains(&(icon.bottom_right() - point(px(1.), px(1.)))),
+        "the icon {icon:?} stands in the header {header:?}"
+    );
+    let gap = name.left() - icon.right();
+    assert!(
+        gap >= px(0.) && gap <= icon.size.width,
+        "the icon {icon:?} stands immediately before the name {name:?}"
+    );
+    window.status("t1", "termprobe.activity", Value::Null);
+    window.record(json!({"revision": 2, "projects": {}}));
+    assert_eq!(window.icons("core.activity.group"), 0);
 }
