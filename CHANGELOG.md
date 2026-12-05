@@ -7,6 +7,7 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-302-11: The gpuikit workbench shell answers the status and element requests of its window through the host calls `exposureReply` and `exposureChanged`.
 - F1798-259-3: The main thread cases apply on Linux again, since a review showed that the suspend signal of JavaScriptCore writes its frame on a goroutine stack while Go code runs on the main thread.
 - F1798-302-3, F1798-302-7: The gpuikit declarations are copies of the page declarations, and gpuikit runs `core.tab.overlay` on the tabs of the shown project.
 - F1798-303: gpuikit selects and opens a row of the home by `core.home.select`, and the three workbenches show the last line of a running clone in the home.
