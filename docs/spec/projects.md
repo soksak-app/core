@@ -43,7 +43,7 @@ The project home declares these commands and elements: `core.home.show`, `core.h
 
 `projectsFolder` is the common setting of the base folder of new projects. Its default is `~/Projects`, and it has no project override ([settings](settings.md#values)). The settings tab draws it on the 작업 공간 page ([controls](settings.md#controls)). The host expands a leading `~/` and requires an absolute path after the expansion; any other value is refused by the setting. New projects and Git imports both start in this folder.
 
-`core.home.add` creates the folder at the full path that the save dialog returns and opens it as a project. A refusal of that path by the host is shown through the error display.
+`core.home.add` creates the folder at the full path that the save dialog returns and opens it as a project. The host opens the save dialog in `projectsFolder`, the stored common setting or its default, with a leading `~/` expanded, and creates that folder first when it does not exist, because the new project goes into it. A refusal of that path by the host is shown through the error display.
 
 The Git import (`core.home.clone {address}`) shows no form. It asks for the destination through the system folder dialog, and the target is `<destination>/<name>`. The name is the last path element of the address, without a trailing `/` and without a `.git` suffix. A query is a git address when, without its surrounding spaces, it starts with `https://`, `http://`, `ssh://` or `git@`, or ends with `.git`. A refused address adds nothing and leaves no target folder, and one of these messages is shown through the error display:
 

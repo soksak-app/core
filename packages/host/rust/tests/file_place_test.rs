@@ -93,12 +93,25 @@ fn a_folder_save_name_that_is_not_a_path_element_is_refused() {
     assert_eq!(check_folder_save_name("new-project"), Ok(()));
 }
 
+/// Writes the common setting projectsFolder of the configuration directory config and returns its value, a folder that does not
+/// exist yet.
+fn projects_folder_setting(config: &Path) -> PathBuf {
+    let projects = config.join("projects");
+    let settings =
+        serde_json::json!({"format": 1, "projectsFolder": projects.display().to_string()});
+    std::fs::write(config.join("settings.json"), settings.to_string()).unwrap();
+    projects
+}
+
 // contract: native-host.folder-save.answers-the-chosen-absolute-path
 #[test]
 fn a_folder_save_answers_the_path_the_panel_chose_or_none() {
     let (app, framework) = test_framework::application_with_queue();
-    // The application adds the dialog state at its start, and the save panel reads it.
+    // The application adds the dialog state and the workspace at its start, and the save panel reads them.
     app.manage(soksak_host::dialog::Dialogs::new(|_, _| {}));
+    let config = folder::Folder::new();
+    let projects = projects_folder_setting(config.path());
+    app.manage(soksak_host::workspace::Workspace::new(config.path().into()));
     let window = app.window_of(Arc::new(test_framework::FixtureFrontend::named("main")));
     let request = || FolderSaveRequest {
         suggested_name: "new-project".to_string(),
@@ -117,7 +130,34 @@ fn a_folder_save_answers_the_path_the_panel_chose_or_none() {
     );
     assert_eq!(
         framework.saves(),
-        ["new-project", "new-project"],
+        vec![format!("new-project in {}", projects.display()); 2],
         "one save panel named new-project for each call"
+    );
+}
+
+// The save panel of a folder save opens in the projects folder of the common settings, which the host creates when it does not
+// exist.
+// contract: native-host.folder-save.opens-in-the-projects-folder
+#[test]
+fn a_folder_save_opens_the_save_panel_in_the_projects_folder() {
+    let (app, framework) = test_framework::application_with_queue();
+    app.manage(soksak_host::dialog::Dialogs::new(|_, _| {}));
+    let config = folder::Folder::new();
+    let projects = projects_folder_setting(config.path());
+    app.manage(soksak_host::workspace::Workspace::new(config.path().into()));
+    let window = app.window_of(Arc::new(test_framework::FixtureFrontend::named("main")));
+    framework.answer_save(None);
+    let request = FolderSaveRequest {
+        suggested_name: "new-project".to_string(),
+    };
+    assert_eq!(folder_save(&window, request), Ok(None), "a cancelled panel");
+    assert_eq!(
+        framework.saves(),
+        [format!("new-project in {}", projects.display())],
+        "one save panel in the projects folder"
+    );
+    assert!(
+        projects.is_dir(),
+        "the projects folder {projects:?} is created"
     );
 }

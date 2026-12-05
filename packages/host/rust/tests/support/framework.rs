@@ -27,7 +27,8 @@ pub struct Fixture {
     main: Mutex<Option<(std::thread::ThreadId, Sender<Task>)>>,
     callback_guard: Mutex<Option<Arc<Mutex<()>>>>,
     windows: Mutex<Vec<Arc<dyn Frontend>>>,
-    // save_answer is the path that the save panel answers; saves records the suggested name of each panel that was shown.
+    // save_answer is the path that the save panel answers; saves records the suggested name and the folder of each panel that
+    // was shown, as `<name> in <folder>`, the folder empty when the panel names none.
     save_answer: Mutex<Option<PathBuf>>,
     saves: Mutex<Vec<String>>,
 }
@@ -45,7 +46,7 @@ impl Fixture {
             .unwrap_or_else(PoisonError::into_inner) = chosen;
     }
 
-    /// The suggested names of the save panels shown so far, in order.
+    /// The suggested names and folders of the save panels shown so far, in order, each as `<name> in <folder>`.
     pub fn saves(&self) -> Vec<String> {
         self.saves
             .lock()
@@ -139,12 +140,15 @@ impl Framework for Fixture {
         &self,
         _window: &Window,
         name: &str,
-        _directory: Option<&Path>,
+        directory: Option<&Path>,
     ) -> Result<Option<PathBuf>> {
+        let folder = directory
+            .map(|folder| folder.display().to_string())
+            .unwrap_or_default();
         self.saves
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .push(name.to_string());
+            .push(format!("{name} in {folder}"));
         Ok(self
             .save_answer
             .lock()

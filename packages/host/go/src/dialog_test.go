@@ -52,7 +52,7 @@ func dialogHost(t *testing.T) (*Host, *Surfaces, context.Context, *panelFramewor
 	framework = panels
 	t.Cleanup(func() { framework = saved })
 	changes := make(chan map[string]any, 16)
-	h := &Host{windows: map[uint]*Surfaces{}}
+	h := &Host{windows: map[uint]*Surfaces{}, workspace: NewWorkspace(t.TempDir())}
 	h.dialogs = NewDialogs(func(window string, value map[string]any) {
 		if window != "w1" {
 			t.Errorf("host.dialog of %s changed, want w1", window)
@@ -382,19 +382,60 @@ func TestARequestOfAPageIsHeldAndItsAnswerApplied(t *testing.T) {
 	<-held
 }
 
+// projectsFolderSetting writes the common setting projectsFolder of the configuration directory of h and returns its value, a
+// folder that does not exist yet.
+func projectsFolderSetting(t *testing.T, h *Host) string {
+	t.Helper()
+	folder := filepath.Join(t.TempDir(), "projects")
+	text, err := json.Marshal(map[string]any{"format": settingsFormat, "projectsFolder": folder})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(h.workspace.directory, "settings.json"), text, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return folder
+}
+
 // contract: native-host.folder-save.answers-the-chosen-absolute-path
 func TestFolderSaveAnswersTheChosenPathOrNull(t *testing.T) {
 	h, _, ctx, panels, _ := dialogHost(t)
+	folder := projectsFolderSetting(t, h)
 	got, err := h.FolderSave(ctx, json.RawMessage(`{"suggestedName":"new-project"}`))
 	if err != nil || got == nil || *got != "/person/new-project" {
 		t.Fatalf("FolderSave answered %v, %v; want the chosen path /person/new-project", got, err)
 	}
-	if shown := panels.shown(); len(shown) != 1 || shown[0] != "save new-project in " {
+	if shown := panels.shown(); len(shown) != 1 || shown[0] != "save new-project in "+folder {
 		t.Fatalf("FolderSave showed the panels %v; want one save panel named new-project", shown)
 	}
 	panels.cancel = true
 	got, err = h.FolderSave(ctx, json.RawMessage(`{"suggestedName":"new-project"}`))
 	if err != nil || got != nil {
 		t.Fatalf("a cancelled FolderSave answered %v, %v; want null", got, err)
+	}
+}
+
+// The save panel of a folder save opens in the projects folder of the common settings, which the host creates when it does
+// not exist, and in the declared default ~/Projects of the home folder while the setting is absent.
+// contract: native-host.folder-save.opens-in-the-projects-folder
+func TestFolderSaveOpensTheSavePanelInTheProjectsFolder(t *testing.T) {
+	h, _, ctx, panels, _ := dialogHost(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if _, err := h.FolderSave(ctx, json.RawMessage(`{"suggestedName":"new-project"}`)); err != nil {
+		t.Fatal(err)
+	}
+	folder := projectsFolderSetting(t, h)
+	if _, err := h.FolderSave(ctx, json.RawMessage(`{"suggestedName":"new-project"}`)); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"save new-project in " + filepath.Join(home, "Projects"), "save new-project in " + folder}
+	if shown := panels.shown(); !reflect.DeepEqual(shown, want) {
+		t.Fatalf("FolderSave showed the panels %v; want %v", shown, want)
+	}
+	for _, created := range []string{filepath.Join(home, "Projects"), folder} {
+		if info, err := os.Stat(created); err != nil || !info.IsDir() {
+			t.Fatalf("the projects folder %s is not a folder: %v", created, err)
+		}
 	}
 }

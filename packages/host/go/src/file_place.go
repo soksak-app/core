@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -93,8 +94,42 @@ func FolderSaveName(name string) error {
 	return nil
 }
 
-// FolderSave is the page's folderSave call (docs/spec/native-host.md): it shows the save panel of the window with the suggested
-// name and answers the absolute path that the person chose, or nil when the person cancelled. It creates nothing.
+// projectsFolder returns the base folder of new projects (docs/spec/projects.md#project-folder): the common setting projectsFolder
+// of the configuration directory, or its declared default when the setting is absent, with a leading ~/ expanded to the home
+// folder. It creates the folder when it does not exist, because the new project that the save panel names goes into it.
+func (h *Host) projectsFolder() (string, error) {
+	common, err := commonSettings(filepath.Join(h.workspace.directory, "settings.json"))
+	if err != nil {
+		return "", err
+	}
+	var declaration struct {
+		Settings struct {
+			Defaults Record `json:"defaults"`
+		} `json:"settings"`
+	}
+	if err := json.Unmarshal(workbenchDeclaration, &declaration); err != nil {
+		return "", fmt.Errorf("workbench.json: %w", err)
+	}
+	folder, err := storedSetting(common, declaration.Settings.Defaults, "projectsFolder")
+	if err != nil {
+		return "", err
+	}
+	if rest, ok := strings.CutPrefix(folder, "~/"); ok {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", fmt.Errorf("projects folder %s: the home folder is unknown: %w", folder, err)
+		}
+		folder = filepath.Join(home, rest)
+	}
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		return "", fmt.Errorf("projects folder: %w", err)
+	}
+	return folder, nil
+}
+
+// FolderSave is the page's folderSave call (docs/spec/native-host.md): it shows the save panel of the window in the projects folder
+// with the suggested name and answers the absolute path that the person chose, or nil when the person cancelled. It creates no
+// folder other than the projects folder.
 func (h *Host) FolderSave(ctx context.Context, requestJSON json.RawMessage) (*string, error) {
 	request, err := argument[FolderSaveRequest]("request", requestJSON)
 	if err != nil {
@@ -107,7 +142,11 @@ func (h *Host) FolderSave(ctx context.Context, requestJSON json.RawMessage) (*st
 	if err != nil {
 		return nil, err
 	}
-	chosen, err := h.savePath(ctx, s, request.SuggestedName, "")
+	folder, err := h.projectsFolder()
+	if err != nil {
+		return nil, fmt.Errorf("folder save: %w", err)
+	}
+	chosen, err := h.savePath(ctx, s, request.SuggestedName, folder)
 	if err != nil {
 		return nil, fmt.Errorf("folder save: save panel: %w", err)
 	}
