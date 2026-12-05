@@ -1157,12 +1157,15 @@ static void finishActivation(activation *wait, sp_activate_result result) {
     releaseActivation(wait);
 }
 
-// Whether the window of wait is the key window: any window while GTK makes it active, and a composition window while the input
-// focus also lies in its GPUI window, on the focus proxy or on the composition window, where the library keeps it active
-// (composition_window.h).
+// Whether the window of wait is the key window: any window while GTK makes it active, and a composition window while its GPUI
+// window also has the focus, which no keyboard grab of another window holds (sp_composition_window_key); the library keeps the
+// composition window active then (composition_window.h), and as the virtual key window it is active without that focus. GDK reads
+// the focus changes one at a time, so a focus change in that a window manager already undid shows as that focus while GDK has
+// not read the change out; the focus of the X server, which the library reads, also lies in the GPUI window then.
 static bool activationKey(activation *wait) {
     if (!gtk_window_is_active(wait->window)) return false;
     if (!wait->top) return true;
+    if (!sp_composition_window_key(wait->window)) return false;
     bool focused = false;
     char *failure = NULL;
     if (!sp_window_top_focused(wait->window, &focused, &failure)) {
@@ -1262,12 +1265,15 @@ static void activeChanged(GObject *object, GParamSpec *spec, activation *wait) {
 static bool timeEarlier(Time a, Time b) { return (int32_t)(uint32_t)(a - b) < 0; }
 
 // A focus change of the GPUI window of a composition window, whose focus the activation asked for or whose loss ends it. GDK
-// selects GDK_FOCUS_CHANGE_MASK of a foreign window as XI_FocusIn and XI_FocusOut of XInput 2; the input focus decides, because
-// the window receives focus events also for the moves between the window, the focus proxy and the composition window. While the
-// activation waits for the focus, a focus change out of the GPUI window no earlier than the request ends it as lost when the
-// window is not the key window: a window manager that refuses the change returns the focus, as KWin does at a FocusIn that its
-// focus stealing prevention does not allow, possibly before GDK reads the focus changes, so no later change makes the window key.
-// A change out that precedes the request belongs to a focus that left before the activation.
+// selects GDK_FOCUS_CHANGE_MASK of a foreign window as XI_FocusIn and XI_FocusOut of XInput 2, and the library counts the focus of
+// the GPUI window from these changes as GDK counts the focus of a toplevel (sp_composition_window_key). While the activation waits
+// for the focus, a change out of the GPUI window no earlier than the request that takes the focus from the window ends it as lost:
+// a window manager that refuses the change returns the focus, as KWin does at a FocusIn that its focus stealing prevention does
+// not allow, possibly before GDK reads the focus changes. The change itself decides, whatever the order in which GDK runs this
+// filter and that of the library: a change out with the detail Inferior moves the focus inside the window, as GPUI does when it
+// moves the focus to its target, one with the mode Grab or PassiveGrab starts a keyboard grab, after whose end the focus returns,
+// and one with the mode WhileGrabbed changes no focus that GDK counts. A change out that precedes the request belongs to a focus
+// that left before the activation.
 static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
     (void)event;
     activation *wait = data;
@@ -1276,7 +1282,9 @@ static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpoin
     int type = x->xcookie.evtype;
     if (type != XI_FocusIn && type != XI_FocusOut) return GDK_FILTER_CONTINUE;
     const XIFocusOutEvent *focus = x->xcookie.data;
-    if (type == XI_FocusOut && wait->focusAsked && !timeEarlier(focus->time, wait->askedTime) && !activationKey(wait)) {
+    bool leaves = type == XI_FocusOut && focus->detail != XINotifyInferior && focus->mode != XINotifyGrab &&
+                  focus->mode != XINotifyPassiveGrab && focus->mode != XINotifyWhileGrabbed;
+    if (leaves && wait->focusAsked && !timeEarlier(focus->time, wait->askedTime)) {
         finishActivation(wait, SP_ACTIVATE_LOST);
         return GDK_FILTER_CONTINUE;
     }

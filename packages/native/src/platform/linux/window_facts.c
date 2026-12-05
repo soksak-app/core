@@ -6,6 +6,7 @@
 #include "window_order.h"
 #include "activity_observers.h"
 #include "application_log.h"
+#include "composition_window.h"
 #include "document_region_linux.h"
 #include "input_reference.h"
 #include "input_virtual.h"
@@ -490,7 +491,9 @@ static bool foreignMaximized(xcb_connection_t *connection, uint32_t top, bool *m
 
 // Sets *focused to whether the input focus of the X server lies in the top-level window of a container window
 // (sp_window_foreign_top), as in the window of GPUI, which no GtkWindow of the application is, so GTK makes no toplevel active
-// then. Returns false and sets *failure (freed with free) when the X server answers a read with an error.
+// then. A composition window counts while its GPUI window has the focus as GDK counts it (sp_composition_window_key), so a
+// keyboard grab of another window makes no composition window count. Returns false and sets *failure (freed with free) when the X
+// server answers a read with an error.
 static bool foreignTopFocused(bool *focused, char **failure) {
     *focused = false;
     *failure = NULL;
@@ -500,6 +503,10 @@ static bool foreignTopFocused(bool *focused, char **failure) {
     for (GList *item = toplevels; item != NULL && !*focused && *failure == NULL; item = item->next) {
         GdkWindow *native = gtk_widget_get_window(item->data);
         if (native == NULL || !GDK_IS_X11_WINDOW(native)) continue;
+        if (sp_composition_window_is(item->data)) {
+            *focused = sp_composition_window_key(item->data);
+            continue;
+        }
         uint32_t top = 0;
         if (!sp_window_foreign_top(item->data, &top, failure)) break;
         if (top == 0) continue;
@@ -829,7 +836,10 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     // The window state of a container window is the state of its top-level window: the maximized state of
     // the client window and the input focus of the X server in it, besides the active state that GTK gives the container itself.
     bool zoomed = gtk_window_is_maximized(GTK_WINDOW(window)), key = gtk_window_is_active(GTK_WINDOW(window)), active = false;
-    if (foreignTop != 0) {
+    if (sp_composition_window_is(GTK_WINDOW(window))) {
+        if (!foreignMaximized(gdkConnection(native), foreignTop, &zoomed, error)) return NULL;
+        key = key || sp_composition_window_key(GTK_WINDOW(window));
+    } else if (foreignTop != 0) {
         uint32_t focus = XCB_NONE;
         bool focused = false;
         if (!foreignMaximized(gdkConnection(native), foreignTop, &zoomed, error) ||

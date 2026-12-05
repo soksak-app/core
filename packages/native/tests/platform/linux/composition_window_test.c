@@ -582,6 +582,44 @@ int main(int argc, char **argv) {
     sp_window_focus_workbench(window);
     waitFocus(proxy, "the workbench takes the keyboard again after the keyboard grabs");
     settle();
+
+    // An activation during a keyboard grab of another client with the focus on the proxy: the application is not active, so the
+    // activation moves no focus of the X server and makes the composition window the virtual key window, as for any other window,
+    // and the end of the grab gives the GPUI window the focus, which ends the virtual key window.
+    check(XGrabKeyboard(manager, other, False, GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess,
+          "another client grabs the keyboard before an activation of the composition window");
+    XSync(manager, False);
+    settle();
+    check(!main_sp_application_active(), "the application is not active while a keyboard grab of another client lasts");
+    activated = -1;
+    sp_input_activate(window, activationDone, NULL);
+    settle();
+    check(activated == SP_ACTIVATE_DONE && sp_input_virtual_is(window) && focusOf() == proxy,
+          "the activation of a composition window during a keyboard grab of another client makes it the virtual key window");
+    XUngrabKeyboard(manager, CurrentTime);
+    XSync(manager, False);
+    settle();
+    check(gtk_window_is_active(window) && !sp_input_virtual_any(),
+          "the end of the keyboard grab ends the virtual key window and the composition window is active");
+
+    // The focus enters the GPUI window during a keyboard grab of another client: the composition window stays inactive until the
+    // grab ends, as GDK counts no focus change while a grab lasts.
+    activate(other);
+    waitFocus(other, "another client takes the focus before a keyboard grab");
+    settle();
+    check(XGrabKeyboard(manager, other, False, GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess,
+          "another client grabs the keyboard while it holds the focus");
+    XSync(manager, False);
+    settle();
+    XSetInputFocus(manager, top, RevertToParent, CurrentTime);
+    XSync(manager, False);
+    settle();
+    check(focusOf() == proxy && !gtk_window_is_active(window),
+          "the composition window is inactive when the focus enters the GPUI window during a keyboard grab of another client");
+    XUngrabKeyboard(manager, CurrentTime);
+    XSync(manager, False);
+    settle();
+    check(gtk_window_is_active(window), "the composition window is active after the keyboard grab that the focus entered");
     activeChanges = 0;
 
     // GDK has read no press and no key, which went to GPUI, so its user time is 0, which stands for no time: the show asks with the

@@ -27,11 +27,12 @@
 // alone when the window under the pointer lies outside it, so the keys of the workbench go to GPUI and the keys of a view to GTK
 // wherever the pointer lies.
 //
-// The composition window is active while the focus lies in its GPUI window, on the proxy as well, as the window of a view on macOS
+// The composition window is active while its GPUI window has the focus, on the proxy as well, as the window of a view on macOS
 // stays the key window while GPUI is the first responder: WebKitGTK takes the active state of its web views from the focus changes
-// of their toplevel, and the library gives the composition window a focus change made in the process (input_virtual.h) when the
-// focus enters the GPUI window outside the composition window and when it leaves the GPUI window from outside the composition
-// window, and stops the focus change out that GDK gives it when the focus moves from it to the proxy or to the GPUI window.
+// of their toplevel. The library counts the focus of the GPUI window from its focus changes as GDK counts the focus of a toplevel,
+// so a keyboard grab of another window takes it; it gives the composition window a focus change made in the process
+// (input_virtual.h) when the GPUI window gets or loses the focus, and stops the focus change out that GDK gives the composition
+// window while the GPUI window has the focus.
 //
 // No window manager manages the composition window, so the window operations that concern its top-level window, the window
 // number, the frame, the stacking, the show and the activation, take the GPUI window as that window (sp_window_foreign_top of
@@ -54,3 +55,9 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
 
 // Whether window is a composition window that sp_composition_window_create made.
 bool sp_composition_window_is(GtkWindow *window);
+
+// Whether window is a composition window whose GPUI window has the focus: the focus of the X server lies in the GPUI window and no
+// keyboard grab of another window holds it, as GDK counts the focus of a toplevel from the focus changes that it read. The
+// application is really active, the window is the key window and the activation of the window ends on this state
+// (window_facts.c, input_inject.c). Main thread.
+bool sp_composition_window_key(GtkWindow *window);

@@ -25,7 +25,7 @@
 
 // The record of one composition window: the GtkWindow, the X window of GPUI, the X window of the GtkWindow, the focus proxy of
 // GPUI, the target of the keyboard that the property of the GPUI window names, whether the window maps without a focus widget,
-// which the show of GTK would give it, and whether a keyboard grab of another window holds the keyboard of the GPUI window.
+// which the show of GTK would give it, and whether the GPUI window has the focus as GDK counts the focus of a toplevel (gpuiChanged).
 typedef struct {
     GtkWindow *window;
     Window gpui;
@@ -33,7 +33,7 @@ typedef struct {
     Window proxy;
     Window target;
     bool mapsUnfocused;
-    bool grabbed;
+    bool hasFocus;
 } compositionWindow;
 
 static const char *const recordKey = "sp-composition-window";
@@ -93,7 +93,7 @@ static void followSize(const compositionWindow *record, int width, int height) {
     gtk_window_resize(record->window, MAX(width / scale, 1), MAX(height / scale, 1));
 }
 
-// Whether the input focus of the X server lies in the GPUI window of record: on that window, on the proxy or on the composition
+// Whether the input focus of the X server lies in the GPUI window of window: on that window, on the proxy or on the composition
 // window. Sets *focused; returns false and writes the failure to the application log when the X server answers a read with an error.
 static bool gpuiFocused(GtkWindow *window, bool *focused) {
     char *failure = NULL;
@@ -103,19 +103,14 @@ static bool gpuiFocused(GtkWindow *window, bool *focused) {
     return false;
 }
 
-// The composition window is active while the focus of the X server lies in its GPUI window, as the window of a view on macOS stays
-// the key window while GPUI is the first responder: WebKitGTK takes the active state of its web views from the focus changes of
-// their toplevel (ToplevelWindow.cpp), and GDK gives the composition window a focus change only for the focus on the composition
-// window itself. The library gives it the focus change in, made in the process, when the focus enters the GPUI window outside the
-// composition window, and the focus change out when the focus leaves the GPUI window while the composition window holds no focus
-// of the X server; a virtual key window of the application ends when the focus enters the GPUI window. A keyboard grab of another
-// window takes the keyboard while the focus stays in the GPUI window, and GDK makes a toplevel inactive while such a grab holds
-// its focus (_gdk_device_manager_core_handle_focus of gdkdevicemanager-core-x11.c), so the composition window is inactive while
-// the grab lasts.
+// The composition window is active while its GPUI window has the focus (hasFocus), as the window of a view on macOS stays the key
+// window while GPUI is the first responder: WebKitGTK takes the active state of its web views from the focus changes of their
+// toplevel (ToplevelWindow.cpp), and GDK gives the composition window a focus change only for the focus on the composition window
+// itself. The library gives it the focus change in, made in the process, when the GPUI window gets the focus, and the focus change
+// out when the GPUI window loses it, unless the composition window is the virtual key window; a virtual key window of the
+// application ends when the GPUI window gets the focus.
 static void followFocus(compositionWindow *record) {
-    bool focused = false;
-    if (!gpuiFocused(record->window, &focused)) return;
-    focused = focused && !record->grabbed;
+    bool focused = record->hasFocus;
     // The end of a virtual key window gives another window a focus change out, whose handlers run in this call and can destroy
     // the composition window, which frees record; the reference keeps the window, and its record is read again.
     GtkWindow *window = g_object_ref(record->window);
@@ -129,18 +124,22 @@ static void followFocus(compositionWindow *record) {
     g_object_unref(window);
 }
 
-// GDK gives the composition window a focus change out when the focus of the X server moves from it to the proxy or to the GPUI
-// window, where the window stays active (followFocus). The handler, which runs before the handler of GtkWindow and those of
-// WebKitGTK, stops that change, so the web views keep their active state without a change out and in. A focus change made in the
-// process passes. At a keyboard grab of another window the change out of the composition window arrives before that of the GPUI
-// window, which gives the composition window the change out that the handler stopped (followFocus).
+// GDK gives the composition window a focus change out when the focus moves from it to the proxy or to the GPUI window, where the
+// window stays active (followFocus), and when the focus or a keyboard grab of another window takes it out of the GPUI window. The
+// handler, which runs before the handler of GtkWindow and those of WebKitGTK, stops each such change while the GPUI window has the
+// focus, so the web views keep their active state without a change out and in. The X server sends the change of a window before
+// those of its ancestors, so at a focus or a grab that leaves the GPUI window the change of the GPUI window follows and gives the
+// composition window the change out that the handler stopped (followFocus). A focus change made in the process passes.
 static gboolean focusOutKept(GtkWidget *widget, GdkEventFocus *event, gpointer data) {
     (void)event;
     (void)data;
     const compositionWindow *record = g_object_get_data(G_OBJECT(widget), recordKey);
-    bool focused = false;
-    if (sp_input_virtual_delivering() || !record || record->grabbed || !gpuiFocused(GTK_WINDOW(widget), &focused)) return FALSE;
-    return focused;
+    return !sp_input_virtual_delivering() && record && record->hasFocus;
+}
+
+bool sp_composition_window_key(GtkWindow *window) {
+    const compositionWindow *record = window ? g_object_get_data(G_OBJECT(window), recordKey) : NULL;
+    return record && record->hasFocus;
 }
 
 static GdkFilterReturn gpuiChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
@@ -150,18 +149,20 @@ static GdkFilterReturn gpuiChanged(GdkXEvent *xevent, GdkEvent *event, gpointer 
     // GDK selects GDK_FOCUS_CHANGE_MASK of a foreign window as XI_FocusIn and XI_FocusOut of XInput 2. The GPUI window receives a
     // focus event when the focus enters or leaves it and when it moves between the window and the proxy or the composition window,
     // and none when it moves between the proxy and the composition window, whose GDK focus change focusOutKept reads.
-    // A focus change out with the mode of a grab starts a keyboard grab of another window, and a later change that a grab does not
-    // cause ends it; GDK ignores the changes while a grab lasts for the focus of a toplevel, and so does the library.
+    // The GPUI window has the focus as GDK counts the focus of a toplevel (_gdk_device_manager_core_handle_focus of
+    // gdkdevicemanager-core-x11.c in GTK 3.24.41): a change with the detail Ancestor, Virtual, Nonlinear or NonlinearVirtual gives
+    // the focus at a change in and takes it at a change out, whatever its mode, except the mode WhileGrabbed of a change during a
+    // grab; a change with the detail Inferior moves the focus inside the window. So a keyboard grab of another window takes the
+    // focus at its change out with the mode Grab and gives it back at the change in with the mode Ungrab, and a change of the focus
+    // during the grab changes nothing.
     if (x->type == GenericEvent && x->xcookie.data &&
         (x->xcookie.evtype == XI_FocusIn || x->xcookie.evtype == XI_FocusOut)) {
         const XIFocusInEvent *focus = x->xcookie.data;
         compositionWindow *record = recordOf(focus->event);
         if (!record) return GDK_FILTER_CONTINUE;
-        if (x->xcookie.evtype == XI_FocusOut && (focus->mode == XINotifyGrab || focus->mode == XINotifyPassiveGrab)) {
-            record->grabbed = true;
-        } else if (focus->mode != XINotifyWhileGrabbed) {
-            record->grabbed = false;
-        }
+        bool counted = focus->detail == XINotifyAncestor || focus->detail == XINotifyVirtual ||
+                       focus->detail == XINotifyNonlinear || focus->detail == XINotifyNonlinearVirtual;
+        if (counted && focus->mode != XINotifyWhileGrabbed) record->hasFocus = x->xcookie.evtype == XI_FocusIn;
         followFocus(record);
         return GDK_FILTER_CONTINUE;
     }
@@ -310,6 +311,10 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
     if (!byWindow) byWindow = g_hash_table_new(NULL, NULL);
     g_hash_table_insert(byWindow, GSIZE_TO_POINTER(gpui), record);
     g_object_set_data(G_OBJECT(window), recordKey, record);
+    // The GPUI window can hold the focus before the library reads a focus change of it, so the focus of the X server gives the
+    // first state; a keyboard grab of another window that already lasts shows in no such read.
+    bool focused = false;
+    if (gpuiFocused(window, &focused)) record->hasFocus = focused;
     g_signal_connect(window, "destroy", G_CALLBACK(windowDestroyed), NULL);
     // The handlers of map and show run after the class handlers of GtkWindow, which emit both signals before the show gives a
     // widget the focus.
