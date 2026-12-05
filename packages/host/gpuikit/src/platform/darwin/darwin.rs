@@ -627,20 +627,19 @@ impl Platform for Darwin {
         }))
     }
 
-    fn choose_folder(
-        &self,
-        window: *mut c_void,
-        title: &str,
-    ) -> Result<Option<std::path::PathBuf>, String> {
-        choose_folder(window, title)
+    /// The panel runs modal through runModal, which answers before the call returns.
+    fn choose_folder(&self, window: *mut c_void, title: &str, answer: super::PanelAnswer) {
+        answer(choose_folder(window, title));
     }
 
+    /// The panel runs modal through runModal, which answers before the call returns.
     fn save_file(
         &self,
         window: *mut c_void,
         name: &str,
         directory: Option<std::path::PathBuf>,
-    ) -> Result<Option<std::path::PathBuf>, String> {
-        save_file(window, name, directory)
+        answer: super::PanelAnswer,
+    ) {
+        answer(save_file(window, name, directory));
     }
 }

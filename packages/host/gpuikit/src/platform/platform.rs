@@ -16,6 +16,10 @@ use wry::WebView;
 /// A listener of the window events of one window.
 pub(crate) type WindowListener = Box<dyn Fn(&WindowEvent) + Send + Sync>;
 
+/// The receiver of the answer of a panel: the chosen path, `None` when the person cancelled, or the error of the panel. It runs
+/// once on the main thread.
+pub type PanelAnswer = Box<dyn FnOnce(Result<Option<PathBuf>, String>)>;
+
 /// The operations of one operating system. A window is the native window that `native_window` read from a GPUI window, and a
 /// web view is a wry web view that `main_webview` or `add_child` created; each operation runs on the main thread.
 pub(crate) trait Platform: Send + Sync {
@@ -93,15 +97,16 @@ pub(crate) trait Platform: Send + Sync {
         new_window: Box<dyn Fn()>,
         open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String>;
-    /// Shows the folder panel attached to the window and returns the chosen path.
-    fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String>;
-    /// Shows the save panel attached to the window and returns the chosen path.
+    /// Shows the folder panel attached to the window and gives answer the chosen path when the panel closes.
+    fn choose_folder(&self, window: *mut c_void, title: &str, answer: PanelAnswer);
+    /// Shows the save panel attached to the window and gives answer the chosen path when the panel closes.
     fn save_file(
         &self,
         window: *mut c_void,
         name: &str,
         directory: Option<PathBuf>,
-    ) -> Result<Option<PathBuf>, String>;
+        answer: PanelAnswer,
+    );
 }
 
 #[cfg(target_os = "macos")]

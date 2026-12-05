@@ -159,18 +159,21 @@ pub fn start_main_context(cx: &mut gpui::App) -> Result<(), String> {
 
 // The panels.
 
-/// Shows the folder panel with title for window and returns the chosen folder, or `None` when the person cancels.
-pub fn choose_folder(window: &ParentWindow, title: &str) -> Result<Option<PathBuf>, String> {
-    panels::choose_folder(window.0, title)
+/// Shows the folder panel with title for window and returns at once; the panel gives answer the chosen folder, or `None` when
+/// the person cancels.
+pub fn choose_folder(window: &ParentWindow, title: &str, answer: super::PanelAnswer) {
+    panels::choose_folder(window.0, title, answer);
 }
 
-/// Shows the save panel for window with name in directory and returns the chosen path, or `None` when the person cancels.
+/// Shows the save panel for window with name in directory and returns at once; the panel gives answer the chosen path, or
+/// `None` when the person cancels.
 pub fn save_file(
     window: &ParentWindow,
     name: &str,
     directory: Option<PathBuf>,
-) -> Result<Option<PathBuf>, String> {
-    panels::save_file(window.0, name, directory)
+    answer: super::PanelAnswer,
+) {
+    panels::save_file(window.0, name, directory, answer);
 }
 
 // The web views.
@@ -586,8 +589,8 @@ impl Platform for Linux {
         )
     }
 
-    fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String> {
-        choose_folder(&ParentWindow(xid(window)), title)
+    fn choose_folder(&self, window: *mut c_void, title: &str, answer: super::PanelAnswer) {
+        choose_folder(&ParentWindow(xid(window)), title, answer);
     }
 
     fn save_file(
@@ -595,7 +598,8 @@ impl Platform for Linux {
         window: *mut c_void,
         name: &str,
         directory: Option<PathBuf>,
-    ) -> Result<Option<PathBuf>, String> {
-        save_file(&ParentWindow(xid(window)), name, directory)
+        answer: super::PanelAnswer,
+    ) {
+        save_file(&ParentWindow(xid(window)), name, directory, answer);
     }
 }

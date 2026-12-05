@@ -267,6 +267,50 @@ fn with_window(
         .unwrap_or_else(|| Err("the application ended before it started".to_string()))
 }
 
+/// Runs the task that work makes for the parent window of a GPUI window in the event loop of a GPUI application whose GLib main
+/// context runs, and returns its answer. The application ends when the task ends.
+#[cfg(target_os = "linux")]
+fn with_window_task<F>(
+    work: impl FnOnce(soksak_host_gpuikit::platform::linux::ParentWindow) -> F + 'static,
+) -> Result<(), String>
+where
+    F: std::future::Future<Output = Result<(), String>> + 'static,
+{
+    use soksak_host_gpuikit::platform::linux;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+    let application = linux::application()?;
+    let shared = Rc::clone(&answer);
+    application.run(move |cx: &mut gpui::App| {
+        let parent = (|| {
+            linux::start_main_context(cx)?;
+            let window = cx
+                .open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+                .map_err(|error| format!("open window: {error}"))?;
+            window
+                .update(cx, |_, window, _| linux::parent_window(window))
+                .map_err(|error| format!("window update: {error}"))?
+        })();
+        // The event loop of GPUI starts after this callback, so the task and the quit run in a task of that loop.
+        cx.spawn(async move |cx| {
+            let answered = match parent {
+                Ok(parent) => work(parent).await,
+                Err(error) => Err(error),
+            };
+            *shared.borrow_mut() = Some(answered);
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
+    });
+    // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
+    answer
+        .borrow_mut()
+        .take()
+        .unwrap_or_else(|| Err("the application ended before it started".to_string()))
+}
+
 /// Runs work with a child web view of a GPUI window on the main thread of a GPUI application and returns its answer.
 #[cfg(target_os = "linux")]
 fn with_child_web_view(
@@ -309,17 +353,7 @@ fn answer_panel(
     let sink = Rc::clone(&report);
     gtk::glib::idle_add_local_once(move || {
         let answered = (|| {
-            let dialogs: Vec<gtk::FileChooserDialog> = gtk::Window::list_toplevels()
-                .into_iter()
-                .filter_map(|window| window.downcast::<gtk::FileChooserDialog>().ok())
-                .filter(|dialog| dialog.is_visible())
-                .collect();
-            let [dialog] = dialogs.as_slice() else {
-                return Err(format!(
-                    "{} file chooser dialogs show, expected one",
-                    dialogs.len()
-                ));
-            };
+            let dialog = &shown_dialog()?;
             sink.borrow_mut().title = dialog.title().map(|title| title.to_string());
             sink.borrow_mut().transient_for = Some(transient_for(dialog)?);
             let respond = {
@@ -357,7 +391,7 @@ fn answer_panel(
         })();
         if let Err(error) = answered {
             sink.borrow_mut().error = Some(error);
-            // The panel ends with a cancel when the test cannot answer it, so the modal loop returns.
+            // The panel ends with a cancel when the test cannot answer it, so the panel answers.
             for window in gtk::Window::list_toplevels() {
                 if let Ok(dialog) = window.downcast::<gtk::FileChooserDialog>() {
                     dialog.response(gtk::ResponseType::Cancel);
@@ -366,6 +400,44 @@ fn answer_panel(
         }
     });
     report
+}
+
+/// The one file chooser dialog that shows.
+#[cfg(target_os = "linux")]
+fn shown_dialog() -> Result<gtk::FileChooserDialog, String> {
+    use gtk::prelude::*;
+
+    let dialogs: Vec<gtk::FileChooserDialog> = gtk::Window::list_toplevels()
+        .into_iter()
+        .filter_map(|window| window.downcast::<gtk::FileChooserDialog>().ok())
+        .filter(|dialog| dialog.is_visible())
+        .collect();
+    match <[gtk::FileChooserDialog; 1]>::try_from(dialogs) {
+        Ok([dialog]) => Ok(dialog),
+        Err(dialogs) => Err(format!(
+            "{} file chooser dialogs show, expected one",
+            dialogs.len()
+        )),
+    }
+}
+
+/// The answer of a panel as a future that a task of GPUI awaits, and the receiver that the panel gives it to.
+#[cfg(target_os = "linux")]
+fn panel_answer() -> (
+    soksak_host_gpuikit::platform::PanelAnswer,
+    impl std::future::Future<Output = Result<Option<std::path::PathBuf>, String>>,
+) {
+    let (sender, receiver) = futures::channel::oneshot::channel();
+    let answer: soksak_host_gpuikit::platform::PanelAnswer = Box::new(move |chosen| {
+        // default: the task of the test awaits the answer until it ends.
+        let _ = sender.send(chosen);
+    });
+    let answered = async move {
+        receiver
+            .await
+            .map_err(|_| "the panel ended without an answer".to_string())?
+    };
+    (answer, answered)
 }
 
 /// The window that the X window of dialog names as WM_TRANSIENT_FOR, read from the X server.
@@ -402,20 +474,23 @@ fn transient_for(dialog: &gtk::FileChooserDialog) -> Result<u32, String> {
 
 /// Shows a panel through show twice, answered with the chosen place and with a cancel, and checks the dialog of each: its title
 /// is title when one is given, it is transient for the GPUI window of parent, and the panel answers expected and then `None`.
+/// The panel answers through its response, which the task of the check awaits while the event loop of GPUI runs.
 #[cfg(target_os = "linux")]
-fn check_panel(
+async fn check_panel(
     parent: &soksak_host_gpuikit::platform::linux::ParentWindow,
     folder: &std::path::Path,
     title: Option<&str>,
     expected: &std::path::Path,
-    show: impl Fn() -> Result<Option<std::path::PathBuf>, String>,
+    show: impl Fn(soksak_host_gpuikit::platform::PanelAnswer),
 ) -> Result<(), String> {
     for (response, answer) in [
         (gtk::ResponseType::Accept, Some(expected)),
         (gtk::ResponseType::Cancel, None),
     ] {
         let report = answer_panel(folder.to_path_buf(), response);
-        let chosen = show()?;
+        let (give, answered) = panel_answer();
+        show(give);
+        let chosen = answered.await?;
         let report = report.borrow();
         if let Some(error) = &report.error {
             return Err(error.clone());
@@ -449,15 +524,16 @@ fn check_panel(
 fn the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel() -> Result<(), String> {
     use soksak_host_gpuikit::platform::linux;
 
-    with_window(|parent| {
+    with_window_task(|parent| async move {
         let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
         let folder = held
             .path()
             .canonicalize()
             .map_err(|error| error.to_string())?;
-        check_panel(parent, &folder, Some("Open Project"), &folder, || {
-            linux::choose_folder(parent, "Open Project")
+        check_panel(&parent, &folder, Some("Open Project"), &folder, |answer| {
+            linux::choose_folder(&parent, "Open Project", answer);
         })
+        .await
     })
 }
 
@@ -466,15 +542,51 @@ fn the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel() -> Result<
 fn the_save_panel_answers_the_chosen_path_and_none_for_a_cancel() -> Result<(), String> {
     use soksak_host_gpuikit::platform::linux;
 
-    with_window(|parent| {
+    with_window_task(|parent| async move {
         let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
         let folder = held
             .path()
             .canonicalize()
             .map_err(|error| error.to_string())?;
-        check_panel(parent, &folder, None, &folder.join("new-project"), || {
-            linux::save_file(parent, "new-project", Some(folder.clone()))
-        })
+        check_panel(
+            &parent,
+            &folder,
+            None,
+            &folder.join("new-project"),
+            |answer| {
+                linux::save_file(&parent, "new-project", Some(folder.clone()), answer);
+            },
+        )
+        .await
+    })
+}
+
+// The library asks for a folder or a save path on the thread of a page call or an endpoint request, and the main thread runs the
+// event loop of GPUI meanwhile. A request that another thread sends to a task of GPUI while the dialog of the panel shows is
+// answered then, and the task cancels the dialog as a person does.
+// contract: gpuikit.platform.linux-panel-keeps-the-event-loop-running
+#[cfg(target_os = "linux")]
+fn a_task_of_gpui_runs_while_a_panel_shows() -> Result<(), String> {
+    use gtk::prelude::*;
+    use soksak_host_gpuikit::platform::linux;
+
+    let _watch = end_after_limit("a_task_of_gpui_runs_while_a_panel_shows");
+    with_window_task(|parent| async move {
+        let (give, answered) = panel_answer();
+        linux::choose_folder(&parent, "Open Project", give);
+        let (request, requests) = futures::channel::oneshot::channel::<()>();
+        std::thread::spawn(move || {
+            // default: the task of the test awaits the request until it ends.
+            let _ = request.send(());
+        });
+        requests
+            .await
+            .map_err(|_| "the thread of the request ended without sending it".to_string())?;
+        shown_dialog()?.response(gtk::ResponseType::Cancel);
+        match answered.await? {
+            None => Ok(()),
+            Some(chosen) => Err(format!("the cancelled panel answered {chosen:?}")),
+        }
     })
 }
 
@@ -1041,6 +1153,10 @@ fn main() {
         (
             "a_step_of_the_main_thread_opens_a_window_at_once",
             a_step_of_the_main_thread_opens_a_window_at_once,
+        ),
+        (
+            "a_task_of_gpui_runs_while_a_panel_shows",
+            a_task_of_gpui_runs_while_a_panel_shows,
         ),
         (
             "a_child_web_view_of_the_gpui_window_loads_its_page_and_answers",

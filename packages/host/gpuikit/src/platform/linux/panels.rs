@@ -13,6 +13,8 @@ use std::path::PathBuf;
 use gtk::glib::translate::{FromGlibPtrFull as _, ToGlibPtr as _};
 use gtk::prelude::*;
 
+use super::super::PanelAnswer;
+
 /// The parent of a panel: a GtkWindow realized on the foreign GdkWindow of the X window of a GPUI window.
 struct Parent {
     window: gtk::Window,
@@ -65,14 +67,38 @@ impl Drop for Parent {
     }
 }
 
-/// Runs chooser modal for the GPUI window xid and returns the chosen file, or `None` when the person cancels.
-fn run(xid: u32, chooser: &gtk::FileChooserNative) -> Result<Option<PathBuf>, String> {
-    let parent = Parent::new(xid)?;
+/// Shows chooser modal for the GPUI window xid and returns at once; the response of the chooser gives answer the chosen file,
+/// or `None` when the person cancels. The blocking `gtk_native_dialog_run` runs a nested GLib loop until the response, which runs
+/// no source of the event loop of GPUI, so the windows would stop drawing and the tasks of GPUI would wait until the panel closed.
+fn show(xid: u32, chooser: gtk::FileChooserNative, answer: PanelAnswer) {
+    let parent = match Parent::new(xid) {
+        Ok(parent) => parent,
+        Err(error) => return answer(Err(error)),
+    };
     chooser.set_transient_for(Some(&parent.window));
     chooser.set_modal(true);
-    let response = chooser.run();
-    chooser.set_transient_for(None::<&gtk::Window>);
-    drop(parent);
+    // GTK holds no reference of a native dialog while it shows, so the handler holds the chooser and its parent until the
+    // response, and releases them there.
+    let pending = std::cell::RefCell::new(Some((parent, chooser.clone(), answer)));
+    chooser.connect_response(move |chooser, response| {
+        // A native dialog gives one response for each show, and this chooser shows once.
+        let Some((parent, _chooser, answer)) = pending.borrow_mut().take() else {
+            return;
+        };
+        chooser.set_transient_for(None::<&gtk::Window>);
+        drop(parent);
+        answer(chosen(chooser, response));
+    });
+    chooser.show();
+    // The dialog attached its sources to the main context outside a dispatch, so the next iteration queries them.
+    super::main_context::wake();
+}
+
+/// The file that chooser chose with response, or `None` for a response other than the acceptance.
+fn chosen(
+    chooser: &gtk::FileChooserNative,
+    response: gtk::ResponseType,
+) -> Result<Option<PathBuf>, String> {
     if response != gtk::ResponseType::Accept {
         return Ok(None);
     }
@@ -82,8 +108,8 @@ fn run(xid: u32, chooser: &gtk::FileChooserNative) -> Result<Option<PathBuf>, St
         .ok_or_else(|| format!("the chosen location {} has no file path", file.uri()))
 }
 
-/// Shows the folder panel with title for the GPUI window xid and returns the chosen folder.
-pub(super) fn choose_folder(xid: u32, title: &str) -> Result<Option<PathBuf>, String> {
+/// Shows the folder panel with title for the GPUI window xid; the panel gives answer the chosen folder.
+pub(super) fn choose_folder(xid: u32, title: &str, answer: PanelAnswer) {
     let chooser = gtk::FileChooserNative::new(
         Some(title),
         None::<&gtk::Window>,
@@ -92,16 +118,12 @@ pub(super) fn choose_folder(xid: u32, title: &str) -> Result<Option<PathBuf>, St
         None,
     );
     chooser.set_create_folders(true);
-    run(xid, &chooser)
+    show(xid, chooser, answer);
 }
 
-/// Shows the save panel with name in directory for the GPUI window xid and returns the chosen path. The panel asks before it
-/// chooses an existing file, as the save panel of macOS does.
-pub(super) fn save_file(
-    xid: u32,
-    name: &str,
-    directory: Option<PathBuf>,
-) -> Result<Option<PathBuf>, String> {
+/// Shows the save panel with name in directory for the GPUI window xid; the panel gives answer the chosen path. The panel asks
+/// before it chooses an existing file, as the save panel of macOS does.
+pub(super) fn save_file(xid: u32, name: &str, directory: Option<PathBuf>, answer: PanelAnswer) {
     let chooser = gtk::FileChooserNative::new(
         None,
         None::<&gtk::Window>,
@@ -115,10 +137,10 @@ pub(super) fn save_file(
     if let Some(directory) = directory
         && !chooser.set_current_folder(&directory)
     {
-        return Err(format!(
+        return answer(Err(format!(
             "the save panel does not open the folder {}",
             directory.display()
-        ));
+        )));
     }
-    run(xid, &chooser)
+    show(xid, chooser, answer);
 }

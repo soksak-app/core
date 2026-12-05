@@ -88,11 +88,9 @@ impl port::Framework for Framework {
             .ok_or_else(|| port::Error::from(format!("window {} is not open", window.label())))?
             .window_handle() as usize;
         let title = title.to_string();
-        service::on_main(move || {
-            crate::platform::current().choose_folder(parent as *mut c_void, &title)
+        panel(move |answer| {
+            crate::platform::current().choose_folder(parent as *mut c_void, &title, answer);
         })
-        .map_err(port::Error::from)?
-        .map_err(port::Error::from)
     }
 
     fn save_file(
@@ -106,11 +104,9 @@ impl port::Framework for Framework {
             .window_handle() as usize;
         let name = name.to_string();
         let directory = directory.map(std::path::Path::to_path_buf);
-        service::on_main(move || {
-            crate::platform::current().save_file(parent as *mut c_void, &name, directory)
+        panel(move |answer| {
+            crate::platform::current().save_file(parent as *mut c_void, &name, directory, answer);
         })
-        .map_err(port::Error::from)?
-        .map_err(port::Error::from)
     }
 
     fn set_menu(&self, menus: Vec<soksak_host::menu::Menu>) -> port::Result<()> {
@@ -158,6 +154,31 @@ impl port::Framework for Framework {
         }
         None
     }
+}
+
+/// Shows a panel through show on the main thread and waits on the calling thread for its answer. The panel answers when the
+/// person closes it, and the main thread runs the event loop of GPUI meanwhile, so the main thread itself cannot wait for the
+/// answer.
+fn panel(
+    show: impl FnOnce(crate::platform::PanelAnswer) + Send + 'static,
+) -> port::Result<Option<PathBuf>> {
+    if service::is_main_thread() {
+        return Err(port::Error::from(
+            "a panel answers after the main thread returned to its event loop, so the main thread cannot wait for it",
+        ));
+    }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    service::post_step(Box::new(move || {
+        show(Box::new(move |chosen| {
+            // default: the calling thread waits for the answer, so its receiver ended only when that thread ended.
+            let _ = sender.send(chosen);
+        }));
+    }))
+    .map_err(port::Error::from)?;
+    receiver
+        .recv()
+        .map_err(|_| port::Error::from("the panel ended without an answer"))?
+        .map_err(port::Error::from)
 }
 
 /// Creates the main window of the application on the main thread of the launch, before the setup of the library
