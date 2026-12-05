@@ -32,6 +32,20 @@
 
 각 언어의 각 platform backend 는 contract case 가 고른다. fsnotify 나 현재의 `notify` 같은 library, core 가 쓰는 fork, core 의 code 등 각 후보는 실제 file 조작으로 같은 case 를 돌리고, case 마다 결과를 기록한다. library 는 통과하는 부분에 쓰고, core 의 code 는 어떤 후보도 통과하지 못한 case 만 맡으며, 각각 library 가 실패한 case 이름으로 밝힌다. fork 는 case 가 보여 준 upstream 결함이 있을 때만 남는다. 어떤 code 도 한 backend 의 의미를 가정하지 않는다. case 는 계약이 약속하는 event 를 적고, 각 backend 는 그것을 지키거나 선택되지 않는다. 어떤 backend 도 polling 하지 않고, 어떤 backend 도 C 를 쓰지 않는다.
 
+| 언어 | macOS |
+| --- | --- |
+| Go | fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.1 의 fsnotify, kqueue |
+| Rust | core 의 kqueue code(`src/platform/darwin/kqueue.rs`) |
+
+Linux backend 는 Linux 후보 실행이 정하며, 아직 어떤 case 도 고르지 않았다. 후보: fsnotify upstream 과 fork(Go), `notify` 9.0.0 INotifyWatcher 와 core 의 inotify code(Rust), files sidecar 의 inotify watcher.
+
+macOS 에서 case 는 다음과 같이 골랐다.
+
+- FSEvents 는 backend 가 아니다. `notify` 9.0.0 과 8.2.1 의 FsEventWatcher 는 writer 가 열어 둔 file 에 두 번째로 덧붙인 내용에 event 를 주지 않고(`append-to-an-open-file-in-a-subfolder`, `append-to-an-open-file-of-a-watched-file`), 다른 경로의 watch 가 stream 을 다시 시작하는 동안 한 watch 의 event 를 잃는다(`a-new-watch-keeps-the-events-of-a-watch-that-exists`). kernel 의 kqueue 는 잡은 file 의 쓰기를 모두 알리므로, 두 언어 모두 kqueue 로 감시한다.
+- Go: fsnotify 는 홀로 감시하는 folder, 열린 file 에 덧붙이기, atomic replace 의 case 를 통과한다. fsnotify 1.10.1 은 folder 가 알린 직후 지워진 file 의 이름을 잃어서, 나중에 같은 이름으로 만든 file 이 event 를 주지 않는다(`a-file-created-and-removed-at-once-many-times` 와 `delete-and-create-again-in-a-watched-folder` 가 library 를 거쳐서도, 홀로도 매번 실패했다). fork 는 등록을 직렬화하고 등록 때 link count 가 0 인 file 을 놓아서 그 case 를 통과한다. fork 는 fsnotify release 가 그 변경을 담을 때까지 남는다.
+- Rust: 어떤 Rust library 도 kqueue case 를 통과하지 못한다. `notify` 9.0.0 과 8.2.1 의 KqueueWatcher 는 홀로 감시하는 folder 의 file 쓰기에 event 를 주지 않고(`write-to-a-file-of-a-folder-that-is-watched-alone`) 곧바로 만들고 지운 file 의 이름을 잃으며(`a-file-created-and-removed-at-once-many-times`), Rust host 의 file 하나 kqueue watcher 는 folder 를 감시하지 않는다. crate 는 자체 kqueue code 를 가진다. 이 code 는 fsnotify 처럼 잡은 folder 를 그 file 과 함께 등록하고, 등록마다 자기 token 을 싣는다.
+- 두 library 는 계약의 나머지를 system watch 위에서 맡는다. 어떤 후보도 그것을 갖지 않기 때문이다. recursive watch 의 folder recursion, 가장 가까운 존재하는 folder 를 통한 없는 경로의 감시, folder 를 통한 file 의 감시, 같은 경로와 recursion 의 같은 watch, system watch 의 reference count, 절대 경로가 아니거나 정리되지 않은 경로의 거부, 그리고 descriptor limit 올리기다. kqueue backend 는 감시하는 folder 와 file 마다 descriptor 를 잡고, `notify` 의 KqueueWatcher 는 application 의 limit 에서 `a-recursive-watch-of-a-large-tree` 를 실패한다.
+
 ## Cases
 
 case 는 `docs/spec/cases/file-watch/cases.json` 에 있다. Go package 는 `packages/watch/go/tests` 에서, Rust crate 는 `packages/watch/rust/tests` 에서, 같은 규칙을 가진 언어별 runner(`runner_test.go`, `runner_test.rs`)로 platform 의 실제 backend 에 대해 case 를 돌린다. 후보 backend 는 같은 backend interface 를 통해 같은 runner 로 판정한다. 그 interface 는 `watch(paths, recursive)`, `unwatch(watch)`, `close()`, 그리고 각 event 의 watch 를 받는 함수다.

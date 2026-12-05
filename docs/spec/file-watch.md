@@ -32,6 +32,20 @@ This contract defines the file watch library of core: one Go package (`packages/
 
 The contract cases choose the backend of each language on each platform. Each candidate, a library such as fsnotify or the current `notify`, a fork that core uses, or code of core, runs the same cases with real file operations, and the result of each case is recorded. A library is used for what it passes, and code of core covers only the cases that no candidate passes, each named by the case that the libraries failed. A fork stays only with the defect of its upstream that a case shows. No code assumes the semantics of one backend: a case states the event that the contract promises, and each backend meets it or is not chosen. No backend polls, and no backend uses C.
 
+| Language | macOS |
+| --- | --- |
+| Go | fsnotify of the fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.1, kqueue |
+| Rust | kqueue code of core (`src/platform/darwin/kqueue.rs`) |
+
+The candidate runs on Linux choose the Linux backends; no case has chosen them yet. Candidates: fsnotify upstream and the fork (Go), the INotifyWatcher of `notify` 9.0.0 and inotify code of core (Rust), and the inotify watcher of the files sidecar.
+
+The cases chose them as follows on macOS:
+
+- FSEvents is no backend: the FsEventWatcher of `notify` 9.0.0 and 8.2.1 delivers no event for the second append to a file that its writer keeps open (`append-to-an-open-file-in-a-subfolder`, `append-to-an-open-file-of-a-watched-file`), and loses the events of a watch while the watch of another path restarts its stream (`a-new-watch-keeps-the-events-of-a-watch-that-exists`). The kqueue of the kernel reports each write of a held file, so both languages watch through kqueue.
+- Go: fsnotify passes the cases of a folder watched alone, an append to an open file and an atomic replace. fsnotify 1.10.1 loses the name of a file that is removed right after its folder reported it, so a file of that name created later gives no event (`a-file-created-and-removed-at-once-many-times` and `delete-and-create-again-in-a-watched-folder` failed in every run, through the library and alone); the fork serializes the registration and releases a file whose link count is zero at its registration, and passes them. The fork stays until an fsnotify release carries the change.
+- Rust: no Rust library passes the kqueue cases. The KqueueWatcher of `notify` 9.0.0 and 8.2.1 delivers no event for a write to a file of a folder watched alone (`write-to-a-file-of-a-folder-that-is-watched-alone`) and loses the name of a file created and removed at once (`a-file-created-and-removed-at-once-many-times`), and the kqueue watcher of one file of the Rust host watches no folder. The crate holds kqueue code of its own, which registers a held folder with its files as fsnotify does and carries a token of its own in each registration.
+- Both libraries hold the rest of the contract above the system watch, because no candidate has it: the recursion over the folders of a recursive watch, the watch of a missing path through its nearest existing folder, the watch of a file through its folder, the same watch for the same paths and recursion, the reference count of a system watch, the refusal of a path that is not absolute and clean, and the raise of the descriptor limit: a kqueue backend holds a descriptor for each watched folder and file, and the KqueueWatcher of `notify` fails `a-recursive-watch-of-a-large-tree` at the limit of an application.
+
 ## Cases
 
 The cases are in `docs/spec/cases/file-watch/cases.json`. The Go package runs them in `packages/watch/go/tests` and the Rust crate in `packages/watch/rust/tests`, through a runner of each language with the same rules (`runner_test.go`, `runner_test.rs`), against the real backend of the platform. A candidate backend is judged by the same runner through the same backend interface: `watch(paths, recursive)`, `unwatch(watch)`, `close()`, and a function that receives the watch of each event.
