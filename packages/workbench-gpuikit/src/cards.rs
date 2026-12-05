@@ -9,8 +9,8 @@ use serde_json::{Value, json};
 use crate::{
     binder::Binder,
     components_cards::{
-        CardHead, CardTab, Frame, HeadPresses, HeadTool, card_body, card_frame, card_place,
-        card_status_row, stage, status_note,
+        CardHead, CardTab, Frame, HeadPresses, HeadTool, OverlayToggle, card_body, card_frame,
+        card_place, card_status_row, stage, status_note,
     },
     components_chrome::BarAdd,
     components_plane::{plane_element, rule},
@@ -454,6 +454,35 @@ fn card(
         .on_press(draw.press("core.tab.select", json!({"tab": key})))
         .on_close(draw.press("core.tab.close", json!({"id": key})))
     });
+    // The head draws the toggles of the overlays of the shown tab of a loaded plugin
+    // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    let overlays = active
+        .as_ref()
+        .filter(|tab| {
+            draw.model
+                .plugins
+                .iter()
+                .any(|plugin| tab["plugin"] == plugin.id.as_str())
+        })
+        .map(|tab| {
+            draw.model
+                .tab_overlay_states(tab)
+                .into_iter()
+                .map(|overlay| {
+                    let params = json!({"tab": active_id, "overlay": overlay.overlay, "shown": !overlay.shown});
+                    OverlayToggle::new(
+                        draw.binder,
+                        format!("{active_id}/{}", overlay.overlay),
+                        overlay.label,
+                        overlay.shown,
+                        draw.look,
+                        draw.press("core.tab.overlay", params),
+                    )
+                })
+                .collect()
+        })
+        // default: a card without a shown tab of a loaded plugin draws no toggle.
+        .unwrap_or_default();
     let status = status_text(data);
     card_place(
         draw.binder,
@@ -479,6 +508,7 @@ fn card(
                     },
                 )
                 .tabs(tabs)
+                .overlays(overlays)
                 .tools(tools)
                 .into_any_element(),
                 card_body().into_any_element(),

@@ -11,8 +11,8 @@ mod window;
 use std::{cell::Cell, collections::BTreeSet, rc::Rc};
 
 use gpui_kit::{
-    Bounds, Context, IntoElement, ParentElement, Pixels, Render, Styled, TestAppContext,
-    VisualTestContext, Window, div, point, px, size,
+    Bounds, Context, IntoElement, ParentElement, Pixels, Render, Role, Styled, TestAppContext,
+    VisualTestContext, Window, base::test_support, div, point, px, size,
 };
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
@@ -20,8 +20,8 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::Root,
     components_cards::{
-        CardHead, CardTab, Frame, GroupColors, HeadPresses, HeadTool, card_body, card_frame,
-        card_place, card_status_row, group_frame, group_header, stage, status_note,
+        CardHead, CardTab, Frame, GroupColors, HeadPresses, HeadTool, OverlayToggle, card_body,
+        card_frame, card_place, card_status_row, group_frame, group_header, stage, status_note,
     },
     declarations::declarations,
     layout::head::{HeadWidths, fold},
@@ -640,4 +640,239 @@ fn the_buttons_of_a_card_head_run_their_presses_and_a_refused_tool_runs_none(
         "a tool folded into ⋯ still takes a press"
     );
     assert_eq!(pressed.get(), 4001);
+}
+
+/// The overlays of the shown tab of the card a: the label of each toggle and whether its overlay is shown.
+const OVERLAYS: [(&str, bool); 2] = [("GUI", true), ("Log", false)];
+
+/// overlay_head draws the head of head with the toggles of OVERLAYS for the tab t1, each of which adds 10000 << its index to pressed.
+fn overlay_head(
+    app: &mut TestAppContext,
+    width: Rc<Cell<f32>>,
+    pressed: Rc<Cell<u32>>,
+) -> (Rc<Binder>, &mut VisualTestContext) {
+    let (binder, _, cx) = draw_page(app, (0, 900.), move |binder, _| {
+        let look = look();
+        let tabs = TABS.map(|name| {
+            CardTab::new(binder, name, name, look)
+                .on(name == TABS[0])
+                .on_press(counted(&pressed, 100))
+                .on_close(counted(&pressed, 200))
+        });
+        let toggles = OVERLAYS
+            .iter()
+            .enumerate()
+            .map(|(index, &(label, shown))| {
+                OverlayToggle::new(
+                    binder,
+                    format!("t1/{label}"),
+                    label,
+                    shown,
+                    look,
+                    counted(&pressed, 10000 << index),
+                )
+            })
+            .collect();
+        vec![
+            CardHead::new(
+                binder,
+                "a",
+                look,
+                look.palette.edge,
+                (px(width.get()), px(HEAD)),
+                presses(&pressed),
+            )
+            .tabs(tabs)
+            .overlays(toggles)
+            .tools(tools(&pressed))
+            .into_any_element(),
+        ]
+    });
+    (binder, cx)
+}
+
+/// The head draws a toggle for each overlay of its shown tab after the tab strip and before the tools, the gap `card-acts-gap` apart
+/// at the height of a card button: a button that runs `core.tab.overlay`, whose accessible name is its label and which is pressed
+/// while its overlay is shown ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+#[gpui_kit::test]
+fn a_card_head_draws_the_toggles_of_its_overlays_after_its_tabs_and_before_its_tools(
+    app: &mut TestAppContext,
+) {
+    let pressed = Rc::new(Cell::new(0));
+    let (binder, cx) = overlay_head(app, Rc::new(Cell::new(600.)), pressed.clone());
+    let toggles = named(&binder, "core.tab.overlay");
+    assert_eq!(toggles.len(), OVERLAYS.len());
+    let tab = span(&named(&binder, "core.card.tab")[0]);
+    let add = span(&named(&binder, "core.card.add")[0]);
+    let (first, second) = (span(&toggles[0]), span(&toggles[1]));
+    assert!(
+        first.0 >= tab.1,
+        "the first toggle {first:?} stands after the active tab {tab:?}"
+    );
+    assert_eq!(
+        second.0 - first.1,
+        length("card-acts-gap"),
+        "the toggles stand card-acts-gap apart"
+    );
+    assert!(
+        second.1 <= add.0,
+        "the toggles {second:?} stand before the tools {add:?}"
+    );
+    for toggle in &toggles {
+        assert_eq!(toggle.role, Some("button"));
+        assert_eq!(toggle.command.as_deref(), Some("core.tab.overlay"));
+        let bounds = toggle.bounds.expect("a drawn toggle");
+        assert_eq!(
+            f64::from(f32::from(bounds.size.height)),
+            length("card-button")
+        );
+    }
+    let buttons = cx.update(|window, _| {
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(Role::Button))
+            .map(|snapshot| (snapshot.label().map(str::to_string), snapshot.checked()))
+            .collect::<Vec<_>>()
+    });
+    for (label, shown) in OVERLAYS {
+        assert!(
+            buttons.contains(&(Some(label.to_string()), Some(shown))),
+            "no toggle {label:?} pressed {shown} in {buttons:?}"
+        );
+    }
+    assert_eq!(acts(&binder)["overlays"], json!("bar"));
+    for index in 0..OVERLAYS.len() {
+        let acted = cx.update(|window, cx| {
+            soksak_workbench_gpuikit::registry::answer(
+                &binder,
+                "element.act",
+                &json!({"name": "core.tab.overlay", "index": index, "action": "click"}),
+                window,
+                cx,
+            )
+        });
+        assert!(acted.is_ok(), "{acted:?}");
+    }
+    assert_eq!(pressed.get(), 30000, "each toggle ran its press");
+}
+
+/// The fold counts the toggles with the lead of the head and folds them into ⋯ before the active tab drops, and a folded toggle stays
+/// out of the layout with its press ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+#[gpui_kit::test]
+fn a_card_head_folds_its_toggles_into_the_menu_before_its_active_tab(app: &mut TestAppContext) {
+    let width = Rc::new(Cell::new(900.));
+    let pressed = Rc::new(Cell::new(0));
+    let (binder, cx) = overlay_head(app, width.clone(), pressed.clone());
+    let tab_widths: Vec<f64> = named(&binder, "core.card.tab")
+        .iter()
+        .map(|tab| span(tab).1 - span(tab).0)
+        .collect();
+    let toggles = named(&binder, "core.tab.overlay");
+    let overlays_width = span(&toggles[1]).1 - span(&toggles[0]).0;
+    let frame = length("card-acts-pad") + f64::from(f32::from(look().palette.bw));
+    let tools_width = span(&named(&binder, "core.card.close")[0]).1
+        - span(&named(&binder, "core.card.add")[0]).0
+        + 2. * frame;
+    let measured = |width: f64| HeadWidths {
+        width,
+        padding_left: length("card-head-pad"),
+        padding_right: length("card-head-pad"),
+        lead: length("card-head-dot") + length("card-head-gap") + length("card-button"),
+        overlays_width,
+        gap: length("card-head-gap"),
+        tools_width,
+        more_width: length("card-button"),
+        kept_width: length("card-button") + length("card-head-gap"),
+        tab_gap: length("card-tabs-gap"),
+        peek: length("tab-peek-w"),
+        min_tab: length("tab-min-w"),
+        grab: length("tab-grab-w"),
+        tab_widths: tab_widths.clone(),
+    };
+    let mut folds = BTreeSet::new();
+    for head_width in (60..=900).rev() {
+        width.set(head_width as f32);
+        redraw(cx);
+        let (fit, tools, overlays) = fold(&measured(f64::from(head_width)));
+        let reported = acts(&binder);
+        assert_eq!(
+            (&reported["fit"], &reported["tools"], &reported["overlays"]),
+            (
+                &json!(fit.name()),
+                &json!(tools.name()),
+                &json!(overlays.name())
+            ),
+            "the stage of a head {head_width} wide"
+        );
+        let toggles = named(&binder, "core.tab.overlay");
+        let bar = overlays.name() == "bar";
+        assert!(
+            toggles.iter().all(|toggle| toggle.bounds.is_some() == bar),
+            "the toggles of a head {head_width} wide stand in it only in the stage bar"
+        );
+        if bar {
+            let end = f64::from(head_width) - length("card-head-pad");
+            assert!(
+                span(&toggles[1]).1 <= end,
+                "the toggles stand inside the head {head_width} wide"
+            );
+        }
+        // Down to the minimum width of a card less its two borders the active tab keeps its grab width beside the toggles
+        // ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+        if f64::from(head_width) >= 127. - 2. * f64::from(f32::from(look().palette.bw)) {
+            let tab = span(&named(&binder, "core.card.tab")[0]);
+            assert!(
+                tab.1 - tab.0 >= length("tab-grab-w") - 0.5,
+                "the active tab {tab:?} of a head {head_width} wide keeps its grab width"
+            );
+            if bar {
+                assert!(
+                    span(&toggles[0]).0 >= tab.1 - 0.5,
+                    "the toggles of a head {head_width} wide stand after the active tab {tab:?}"
+                );
+            }
+        }
+        folds.insert(overlays.name());
+    }
+    assert_eq!(
+        folds,
+        BTreeSet::from(["bar", "menu"]),
+        "the widths fold the toggles"
+    );
+    let acted = cx.update(|window, cx| {
+        soksak_workbench_gpuikit::registry::answer(
+            &binder,
+            "element.act",
+            &json!({"name": "core.tab.overlay", "index": 1, "action": "click"}),
+            window,
+            cx,
+        )
+    });
+    assert!(acted.is_ok(), "a folded toggle still takes a press");
+    assert_eq!(pressed.get(), 20000);
+}
+
+/// Each toggle of a card head is a stop of the Tab key, as the button of the page workbench is.
+#[gpui_kit::test]
+fn the_toggles_of_a_card_head_are_stops_of_the_tab_key(app: &mut TestAppContext) {
+    let (_, cx) = overlay_head(app, Rc::new(Cell::new(600.)), Rc::new(Cell::new(0)));
+    let mut reached = BTreeSet::new();
+    for _ in 0..40 {
+        cx.update(|window, cx| window.focus_next(cx));
+        redraw(cx);
+        let focused = cx.update(|window, _| {
+            test_support::snapshots(window)
+                .into_iter()
+                .filter(|snapshot| snapshot.role() == Some(Role::Button))
+                .find(|snapshot| snapshot.focused() == Some(true))
+                .and_then(|snapshot| snapshot.label().map(str::to_string))
+        });
+        reached.extend(focused);
+    }
+    for (label, _) in OVERLAYS {
+        assert!(
+            reached.contains(label),
+            "the Tab key stops at the toggle {label}: it stops at {reached:?}"
+        );
+    }
 }

@@ -4,12 +4,12 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
+use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     program_state::{ProgramState, State},
-    registry::Changed,
+    registry::{self, Changed},
     shell::{Model, Project, Shell},
 };
 
@@ -502,5 +502,105 @@ fn core_grid_reports_the_program_state_and_the_overlays_of_each_tab() {
     assert_eq!(
         e1["overlays"],
         json!([{"overlay": "guiprobe.note", "label": "Note", "shown": false}])
+    );
+}
+
+/// toggles returns the accessible name and the pressed state of each drawn toggle of a tab overlay of the last frame, in their order,
+/// with the left and the right edge of each.
+fn toggles(binder: &Binder, cx: &mut VisualTestContext) -> Vec<(String, bool, f32, f32)> {
+    let snapshots = cx.update(|window, _| test_support::snapshots(window));
+    binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == "core.tab.overlay")
+        .filter_map(|element| {
+            let bounds = element.bounds?;
+            let snapshot = snapshots
+                .iter()
+                .find(|snapshot| {
+                    snapshot.role() == Some(Role::Button) && snapshot.bounds() == bounds
+                })
+                .unwrap_or_else(|| panic!("no button at the toggle {bounds:?}"));
+            Some((
+                snapshot.label().unwrap_or_default().to_string(),
+                snapshot.checked() == Some(true),
+                f32::from(bounds.origin.x),
+                f32::from(bounds.origin.x + bounds.size.width),
+            ))
+        })
+        .collect()
+}
+
+/// The head of each card draws a toggle for each overlay of its shown tab in their order, after its tabs and before its tools, also
+/// for an overlay that matched before the program state ended; a press of a toggle runs `core.tab.overlay` with `{tab, overlay,
+/// shown}`, which shows the overlay, and the toggle is pressed then ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+// contract: tab-overlay.matches-category-and-app, tab-overlay.stays-after-the-program-ends
+#[test]
+fn the_head_of_a_card_draws_a_toggle_for_each_overlay_of_its_shown_tab() {
+    let mut model = model();
+    model.take_program("t1", Some(program(Some("claude"))));
+    model.take_program("t1", None);
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model);
+    let drawn = toggles(&binder, cx);
+    let names: Vec<(&str, bool)> = drawn
+        .iter()
+        .map(|(label, shown, ..)| (label.as_str(), *shown))
+        .collect();
+    assert_eq!(
+        names,
+        [("GUI", false), ("Log", false), ("Note", false)],
+        "the toggles of t1, the shown tab of a, and of e1, the shown tab of b"
+    );
+    let edge = |name: &str, index: usize| {
+        let bounds = binder
+            .tree()
+            .into_iter()
+            .filter(|element| element.name == name)
+            .nth(index)
+            .and_then(|element| element.bounds)
+            .unwrap_or_else(|| panic!("the drawn element {name} {index}"));
+        (
+            f32::from(bounds.origin.x),
+            f32::from(bounds.origin.x + bounds.size.width),
+        )
+    };
+    let tab = edge("core.card.tab", 0);
+    let add = edge("core.card.add", 0);
+    assert!(
+        drawn[0].2 >= tab.1 && drawn[1].3 <= add.0,
+        "the toggles {drawn:?} stand after the active tab {tab:?} and before the tools {add:?} of a"
+    );
+    let acted = cx.update(|window, cx| {
+        registry::answer(
+            &binder,
+            "element.act",
+            &json!({"name": "core.tab.overlay", "index": 0, "action": "click"}),
+            window,
+            cx,
+        )
+    });
+    assert!(acted.is_ok(), "{acted:?}");
+    redraw(cx);
+    let stored = cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .opened()
+            .map(|project| project.record.clone())
+    });
+    let stored = stored.expect("the shown project");
+    assert_eq!(
+        stored["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"]["tabs"][0]["overlay"],
+        "guiprobe.gui",
+        "the press showed the overlay gui over t1"
+    );
+    assert!(
+        toggles(&binder, cx)[0].1,
+        "the toggle of a shown overlay is pressed"
+    );
+    assert_eq!(
+        grid_tab(&grid(&shell, cx), "t1")["overlays"][0]["shown"],
+        true
     );
 }

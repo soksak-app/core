@@ -18,7 +18,7 @@ use crate::{
     components::{Icon, Look, hovered, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
-    layout::head::{HeadWidths, TabsFit, ToolsFit, fold},
+    layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
 };
 
 /// Frame is the frame of a card as the settings of the window give it: the width of its border and its corner radius, both 0 at the
@@ -229,12 +229,14 @@ pub struct HeadPresses {
 /// CardHead is the head of a content card, the `.card-h` of the design: a band of width and height named `core.card.header` with the
 /// role `group`, with the side padding `card-head-pad`, the gap `card-head-gap` and the line of the theme border width in line under
 /// it (edge, and rule at the seam). It draws the accent dot of `card-head-dot` in the rail color, ≡ (`core.card.tab-list`), the tabs
-/// of the card and its tools, and folds them through the head fold by the widths that it draws: the widths of its tabs as they lay
-/// out, and the tool row, the kept tools and ⋯ of `card-button` ([card tabs](../../../docs/spec/example-model.md#card-tabs)). In the
-/// stage `bar` the tools stand in their row, the two group split tools in one frame ([headers](../../../docs/spec/groups.md#headers));
-/// in the stage `menu` ⋯ (`core.card.tools`) stands after the kept tools, and in the stage `all` alone. The space apps button, which
-/// a fullscreen card shows in place of ≡, and each tab and tool that the stage does not show are recorded out of the layout. The head
-/// reports for its card its stage and the state of each tool, the `acts` of `core.grid`.
+/// of the card, the toggles of the overlays of its shown tab and its tools, and folds them through the head fold by the widths that
+/// it draws: the widths of its tabs and of its toggles as they lay out, and the tool row, the kept tools and ⋯ of `card-button`
+/// ([card tabs](../../../docs/spec/example-model.md#card-tabs)). In the stage `bar` the tools stand in their row, the two group split
+/// tools in one frame ([headers](../../../docs/spec/groups.md#headers)); in the stage `menu` ⋯ (`core.card.tools`) stands after the
+/// kept tools, and in the stage `all` alone. The toggles stand between the tabs and the tools while the overlays stage is `bar`
+/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)). The space apps button, which a fullscreen card shows in place of ≡,
+/// and each tab, toggle and tool that the stage does not show are recorded out of the layout. The head reports for its card its
+/// stage and the state of each tool, the `acts` of `core.grid`.
 #[derive(IntoElement)]
 pub struct CardHead {
     binder: Rc<Binder>,
@@ -244,6 +246,7 @@ pub struct CardHead {
     size: (Pixels, Pixels),
     presses: HeadPresses,
     tabs: Vec<CardTab>,
+    overlays: Vec<OverlayToggle>,
     tools: Vec<HeadTool>,
 }
 
@@ -266,8 +269,16 @@ impl CardHead {
             size,
             presses,
             tabs: Vec::new(),
+            overlays: Vec::new(),
             tools: Vec::new(),
         }
+    }
+
+    /// overlays sets the toggles of the overlays of the shown tab of the card in their order
+    /// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    pub fn overlays(mut self, overlays: Vec<OverlayToggle>) -> Self {
+        self.overlays = overlays;
+        self
     }
 
     /// tabs sets the tabs of the card in their order; the tab marked on is the active tab.
@@ -290,8 +301,9 @@ impl CardHead {
             .position(|pair| pair[0].status == "group-x" && pair[1].status == "group-y")
     }
 
-    /// widths returns the widths of the head that the fold reads: the tabs as they lay out in window, the tool row with its border,
-    /// its padding, its gaps and the frame of the group split tools, and the kept tools, each with the head gap before ⋯.
+    /// widths returns the widths of the head that the fold reads: the tabs as they lay out in window, the toggles of the overlays as
+    /// they lay out with `card-acts-gap` between them, the tool row with its border, its padding, its gaps and the frame of the group
+    /// split tools, and the kept tools, each with the head gap before ⋯.
     fn widths(&self, window: &Window) -> HeadWidths {
         let bw = f64::from(f32::from(self.look.palette.bw));
         let button = points("card-button");
@@ -316,8 +328,7 @@ impl CardHead {
             padding_left: points("card-head-pad"),
             padding_right: points("card-head-pad"),
             lead: points("card-head-dot") + gap + button,
-            // The head draws the toggles of the tab overlays with F1798-302-6; until then it has none.
-            overlays_width: 0.,
+            overlays_width: overlays_width(&self.overlays, window),
             gap,
             tools_width,
             more_width: button,
@@ -352,6 +363,11 @@ impl RenderOnce for CardHead {
         acts.insert("fit".into(), json!(fit.name()));
         acts.insert("tools".into(), json!(tools_fit.name()));
         acts.insert("overlays".into(), json!(overlays.name()));
+        let toggles: Vec<_> = self
+            .overlays
+            .into_iter()
+            .map(|toggle| toggle.in_head(overlays == OverlaysFit::Bar))
+            .collect();
         let tabs = self.tabs.into_iter().map(|mut tab| {
             tab.shown = match fit {
                 TabsFit::Strip => true,
@@ -429,6 +445,10 @@ impl RenderOnce for CardHead {
                 self.presses.tab_list,
             ))
             .child(card_tabs(tabs))
+            .map(|row| match overlays {
+                OverlaysFit::Bar if !toggles.is_empty() => row.child(toggle_row(toggles)),
+                _ => row.children(toggles),
+            })
             .children(tools)
             .child(
                 button(
@@ -453,6 +473,141 @@ const TAB_LIST: &str = "탭 목록";
 
 /// The title of ⋯ of a card head, which is also the title of its menu.
 const CARD_TOOLS: &str = "카드 도구";
+
+/// toggle_row draws the row of the toggles of the tab overlays of a card head, the `.chrome__overlays` of the page workbench: the
+/// toggles `card-acts-gap` apart, which keeps its width ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+fn toggle_row(toggles: Vec<OverlayToggle>) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_none()
+        .flex_row()
+        .items_center()
+        .gap(declarations().length("card-acts-gap"))
+        .children(toggles)
+}
+
+/// overlays_width returns the width in points that the toggles of overlays lay out in window with `card-acts-gap` between them, 0
+/// without one.
+fn overlays_width(overlays: &[OverlayToggle], window: &Window) -> f64 {
+    if overlays.is_empty() {
+        return 0.;
+    }
+    let gaps = (overlays.len() - 1) as f64 * points("card-acts-gap");
+    gaps + overlays
+        .iter()
+        .map(|toggle| toggle.width(window))
+        .sum::<f64>()
+}
+
+/// OverlayToggle is the toggle of a tab overlay of the shown tab of a card head, the `.chrome__overlay` of the page workbench: the
+/// workbench button, the border of the theme width in edge, rail under the pointer, the fill bg and the radius r-xs, at the height
+/// `card-button`, with its label in fg at the small text size inside the padding `space-2` on each side. While its overlay is shown
+/// it is pressed and takes the fill rail mixed with bg at `chip-on-mix` and the border rail. It runs `core.tab.overlay` with its
+/// press, its label is its accessible name, and it is a stop of the Tab key. A toggle that the head folds into ⋯ is recorded out of
+/// the layout with its press ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+#[derive(IntoElement)]
+pub struct OverlayToggle {
+    binder: Rc<Binder>,
+    key: SharedString,
+    label: SharedString,
+    shown: bool,
+    look: Look,
+    press: Press,
+    in_head: bool,
+}
+
+impl OverlayToggle {
+    /// new returns the toggle key, `<tab id>/<overlay>`, of the overlay with the label label, pressed while shown is true, which
+    /// runs press.
+    pub fn new(
+        binder: &Rc<Binder>,
+        key: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        shown: bool,
+        look: Look,
+        press: Press,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            key: key.into(),
+            label: label.into(),
+            shown,
+            look,
+            press,
+            in_head: true,
+        }
+    }
+
+    /// in_head keeps the toggle in the layout of the head when in_head is true and out of it otherwise.
+    fn in_head(mut self, in_head: bool) -> Self {
+        self.in_head = in_head;
+        self
+    }
+
+    /// width returns the width in points that the toggle lays out in window: its label at the small text size, the padding
+    /// `space-2` and the border on each side. The label takes the font of the text style of window, which the head reads where it
+    /// draws the toggle.
+    fn width(&self, window: &Window) -> f64 {
+        let size = self.look.text("text-small-at-base");
+        let run = window.text_style().to_run(self.label.len());
+        let line = window
+            .text_system()
+            .layout_line(&self.label, size, &[run], None);
+        // A text element lays out at the whole points above the width of its line.
+        f64::from(f32::from(line.width.ceil()))
+            + 2. * points("space-2")
+            + 2. * f64::from(f32::from(self.look.palette.bw))
+    }
+}
+
+impl RenderOnce for OverlayToggle {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let bound = if self.in_head {
+            let d = declarations();
+            let p = self.look.palette;
+            let size = self.look.text("text-small-at-base");
+            let (fill, border) = if self.shown {
+                (mix(p.rail, d.share("chip-on-mix"), p.bg), p.rail)
+            } else {
+                (p.bg, p.edge)
+            };
+            let press = self.press.clone();
+            let button = ButtonBase::new(ElementId::Name(
+                format!("core.tab.overlay/{}", self.key).into(),
+            ))
+            .accessibility_label(self.label.clone())
+            .aria_toggled(if self.shown {
+                Toggled::True
+            } else {
+                Toggled::False
+            })
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .h(d.length("card-button"))
+            .px(d.length("space-2"))
+            .border(p.bw)
+            .border_color(border)
+            .hover(move |style| style.border_color(p.rail))
+            .rounded(radius_xs(&self.look))
+            .bg(fill)
+            .text_size(size)
+            .line_height(px(f32::from(size) * d.number("line-height-tight")))
+            .text_color(p.fg)
+            .whitespace_nowrap()
+            .on_click(move |_, window, cx| press(window, cx))
+            .child(self.label);
+            Bound::new(self.binder, "core.tab.overlay", button)
+        } else {
+            Bound::absent(self.binder, "core.tab.overlay")
+        };
+        bound
+            .role("button")
+            .command("core.tab.overlay")
+            .on_press(self.press)
+    }
+}
 
 /// tool_row draws the row of the tools of a card head, the `.chrome__acts` of the page workbench: the tools `card-acts-gap` apart
 /// inside the padding `card-acts-pad` and the border of the theme width in edge, with the radius r-xs.
