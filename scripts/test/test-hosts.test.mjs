@@ -743,22 +743,96 @@ test('the Rust runs name their hosts: the library and sok runs serve tauriv2 and
   }
 });
 
-test('the static check lists the declared contract cases of every host without building a Rust target', { timeout: 60000 }, async () => {
+const STATIC_SPEC = `
+## Contract cases
+
+| Case | Behavior | Scope |
+| --- | --- | --- |
+| \`area.shared\` | Every host does this. | all |
+| \`area.wails\` | Only Wails does this. | wailsv3 only: the framework owns it |
+| \`area.mygo\` | Only mygo does this. | mygo only: the framework owns it |
+| \`area.tauri\` | Only Tauri does this. | tauriv2 only: the framework owns it |
+| \`area.gpuikit\` | Only gpuikit does this. | gpuikit only: the framework owns it |
+`;
+
+/**
+ * Writes a repository of the static check into `root`: a Go module whose library, adapter and sok folders each hold one test, and the
+ * four Rust crates of the hosts, each with one test in its tests folder. `sources` replaces the source of a test by its path.
+ */
+function writeStaticRepository(root, sources = {}) {
+  const goTest = (name, id) => `package tests\n\nimport "testing"\n\n// contract: ${id}\nfunc ${name}(t *testing.T) {}\n`;
+  const rustTest = (name, id) => `// contract: ${id}\n#[test]\nfn ${name}() {}\n`;
+  const files = {
+    'go.mod': 'module fixture.local/static\n\ngo 1.23.0\n',
+    'packages/host/go/tests/library_test.go': goTest('TestLibrary', 'area.shared'),
+    'packages/host/wailsv3/tests/wails_test.go': goTest('TestWails', 'area.wails'),
+    'packages/host/mygo/tests/mygo_test.go': goTest('TestMygo', 'area.mygo'),
+    'packages/sok/go/tests/sok_test.go': goTest('TestSok', 'area.shared'),
+    'packages/host/rust/Cargo.toml': '[package]\nname = "soksak-host"\n',
+    'packages/host/rust/src/lib.rs': '',
+    'packages/host/rust/tests/library_test.rs': rustTest('library', 'area.shared'),
+    'packages/host/tauriv2/Cargo.toml': '[package]\nname = "soksak-host-tauriv2"\n',
+    'packages/host/tauriv2/src/lib.rs': '',
+    'packages/host/tauriv2/tests/tauri_test.rs': rustTest('tauri', 'area.tauri'),
+    'packages/host/gpuikit/Cargo.toml': '[package]\nname = "soksak-host-gpuikit"\n',
+    'packages/host/gpuikit/src/lib.rs': '',
+    'packages/host/gpuikit/tests/gpuikit_test.rs': rustTest('gpuikit', 'area.gpuikit'),
+    'packages/sok/rust/Cargo.toml': '[package]\nname = "soksak-sok"\n',
+    'packages/sok/rust/src/lib.rs': '',
+    'packages/sok/rust/tests/sok_test.rs': rustTest('sok', 'area.shared'),
+    ...sources,
+  };
+  for (const [path, contents] of Object.entries(files)) {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), contents);
+  }
+}
+
+/** Runs the static check on the repository `root` with a CARGO that is no executable file, so a start of cargo fails the check. */
+function runStaticCheck(root) {
   const saved = process.env.CARGO;
-  // A CARGO that is no executable file makes every start of cargo fail, so the check passes only when it starts no cargo.
-  process.env.CARGO = fileURLToPath(new URL('./no-cargo-for-static-check', import.meta.url));
+  process.env.CARGO = join(root, 'no-cargo-for-static-check');
   let output = '';
+  let errors = '';
   try {
-    const cases = parseContractCases(readFileSync(fileURLToPath(new URL('../../docs/spec/host-contract.md', import.meta.url)), 'utf8'));
-    await staticCheck(cases, (line) => { output += `${line}\n`; });
+    const status = staticCheck(parseContractCases(STATIC_SPEC), (line) => { output += line; }, { root, writeError: (text) => { errors += text; } });
+    return { status, output, errors };
   } finally {
     if (saved === undefined) delete process.env.CARGO;
     else process.env.CARGO = saved;
   }
-  for (const host of ['wailsv3', 'tauriv2', 'mygo', 'gpuikit']) {
-    assert.match(output, new RegExp(`${host}: \\d+ of \\d+ contract cases declared`));
-  }
-  assert.doesNotMatch(output, /DISK after/);
+}
+
+test('the static check lists the declared contract cases of every host without building a Rust target', { timeout: 60000 }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'host-contract-static-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeStaticRepository(root);
+  assert.deepEqual(runStaticCheck(root), {
+    status: 0,
+    output: ['wailsv3: 2 of 2 contract cases declared; 3 tests', 'tauriv2: 2 of 2 contract cases declared; 3 tests',
+      'mygo: 2 of 2 contract cases declared; 3 tests', 'gpuikit: 2 of 2 contract cases declared; 3 tests',
+      'Host contract declarations passed: 5 contract cases', ''].join('\n'),
+    errors: '',
+  });
+});
+
+test('the static check fails with each test that declares no contract case and each case of a host that no test declares', { timeout: 60000 }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'host-contract-static-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeStaticRepository(root, {
+    'packages/host/wailsv3/tests/wails_test.go': 'package tests\n\nimport "testing"\n\nfunc TestWails(t *testing.T) {}\n',
+    'packages/sok/rust/tests/sok_test.rs': '// contract: area.shared\n#[test]\nfn sok() {}\n\n#[test]\nfn undeclared() {}\n',
+  });
+  assert.deepEqual(runStaticCheck(root), {
+    status: 1,
+    output: ['wailsv3: 1 of 2 contract cases declared; 3 tests', 'tauriv2: 2 of 2 contract cases declared; 4 tests',
+      'mygo: 2 of 2 contract cases declared; 3 tests', 'gpuikit: 2 of 2 contract cases declared; 4 tests', ''].join('\n'),
+    errors: ['Host contract declarations failed: 4 issue(s)',
+      '- wailsv3: packages/host/wailsv3/tests/wails_test.go:5 TestWails declares no contract case',
+      '- tauriv2: packages/sok/rust/tests/sok_test.rs:6 undeclared declares no contract case',
+      '- gpuikit: packages/sok/rust/tests/sok_test.rs:6 undeclared declares no contract case',
+      '- wailsv3 declares no test for contract case area.wails', ''].join('\n'),
+  });
 });
 
 test('a failed build of a contract run rejects only after every other build of the run ended', async () => {

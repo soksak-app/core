@@ -345,10 +345,11 @@ export function auditHostContract(cases, hosts, { selectedHosts = HOSTS, platfor
   return { errors, covered };
 }
 
-function sources(directory, extension) {
+/** The files with `extension` in `directory` and its folders, as paths from `root`. */
+function sources(directory, extension, root) {
   const result = [];
   const walk = (path) => {
-    for (const entry of readdirSync(join(ROOT, path), { withFileTypes: true })) {
+    for (const entry of readdirSync(join(root, path), { withFileTypes: true })) {
       const child = `${path}/${entry.name}`;
       if (entry.isDirectory()) walk(child);
       else if (entry.name.endsWith(extension)) result.push(child);
@@ -442,13 +443,13 @@ export function goTestSourceFilesForRun({ cwd, patterns, tags, env = process.env
   return [...files].sort();
 }
 
-/** The union of Go contract declarations selected by every runtime configuration. */
-function goTestSourceInventory(runs) {
+/** The union of Go contract declarations selected by every runtime configuration, as paths from `root`. */
+function goTestSourceInventory(runs, root) {
   const files = new Set();
   const errors = [];
   for (const run of runs) {
     try {
-      for (const file of goTestSourceFilesForRun({ cwd: ROOT, ...run })) files.add(file);
+      for (const file of goTestSourceFilesForRun({ cwd: root, ...run })) files.add(file);
     } catch (error) {
       errors.push(error.message);
     }
@@ -457,8 +458,8 @@ function goTestSourceInventory(runs) {
 }
 
 const HOST_SOURCES = {
-  wailsv3: { language: 'go', files: () => goTestSourceInventory(GO_RUNS.wailsv3()) },
-  mygo: { language: 'go', files: () => goTestSourceInventory(GO_RUNS.mygo()) },
+  wailsv3: { language: 'go', files: (root) => goTestSourceInventory(GO_RUNS.wailsv3(), root) },
+  mygo: { language: 'go', files: (root) => goTestSourceInventory(GO_RUNS.mygo(), root) },
 };
 
 /** The limit of one contract test. A test that needs more is reported by the run and gets its own limit with its reason. */
@@ -511,12 +512,9 @@ function runHosts(id) {
   return run.hosts;
 }
 
-/** The source files in the Rust host and CLI crates, including files excluded by this target's cfg. */
-function rustSourceFiles() {
-  return [...sources('packages/host/rust/tests', '.rs'), ...sources('packages/host/rust/src', '.rs'),
-    ...sources('packages/host/tauriv2/tests', '.rs'), ...sources('packages/host/tauriv2/src', '.rs'),
-    ...sources('packages/host/gpuikit/tests', '.rs'), ...sources('packages/host/gpuikit/src', '.rs'),
-    ...sources('packages/sok/rust/tests', '.rs'), ...sources('packages/sok/rust/src', '.rs')];
+/** The source files in the Rust host and CLI crates under `root`, including files excluded by this target's cfg. */
+function rustSourceFiles(root) {
+  return RUST_CRATES.flatMap((crate) => [...sources(`${crate}/tests`, '.rs', root), ...sources(`${crate}/src`, '.rs', root)]);
 }
 
 /**
@@ -573,12 +571,12 @@ export function selectRustDeclarations(items, sourceFiles) {
   return { tests: [...selected.values()], errors };
 }
 
-function rustSourceDeclarations() {
-  const harnessLess = harnessLessTestFiles();
-  return rustSourceFiles().map((file) => ({
+function rustSourceDeclarations(root = ROOT) {
+  const harnessLess = harnessLessTestFiles(root);
+  return rustSourceFiles(root).map((file) => ({
     file,
-    owner: crateOwnerOf(file),
-    source: readFileSync(join(ROOT, file), 'utf8'),
+    owner: crateOwnerOf(file, root),
+    source: readFileSync(join(root, file), 'utf8'),
     harnessLess: harnessLess.has(file),
   }));
 }
@@ -664,35 +662,38 @@ function libraryModuleFile(root, libFile, name) {
 }
 
 /** The declarations of the test sources of one host, read without running test bodies. */
-function parseHostSources(name, rustItems = []) {
+function parseHostSources(name, rustItems = [], root = ROOT) {
   if (RUST_HOSTS.includes(name)) {
-    const selected = selectRustDeclarations(rustItems, rustSourceDeclarations());
+    const selected = selectRustDeclarations(rustItems, rustSourceDeclarations(root));
     return { language: 'rust', tests: selected.tests, errors: selected.errors };
   }
   const { language, files: sourceInventory } = HOST_SOURCES[name];
   const tests = [];
-  const inventory = sourceInventory();
+  const inventory = sourceInventory(root);
   const files = Array.isArray(inventory) ? inventory : inventory.files;
   const errors = Array.isArray(inventory) ? [] : [...inventory.errors];
   for (const file of files) {
-    const parsed = parseDeclarations(readFileSync(join(ROOT, file), 'utf8'), language, file, language === 'rust' ? crateOwnerOf(file) : ownerOfFile(file));
+    const parsed = parseDeclarations(readFileSync(join(root, file), 'utf8'), language, file, language === 'rust' ? crateOwnerOf(file, root) : ownerOfFile(file));
     tests.push(...parsed.tests);
     errors.push(...parsed.errors);
   }
   return { language, tests, errors };
 }
 
-/** The static check builds and lists selected Rust tests but does not execute test bodies. */
-function checkDeclarations(cases, hosts, write) {
+/**
+ * Audits the declarations of `hosts` against `cases`, writes the count of each host with `write` and the failures with `writeError`,
+ * and returns 0 when no failure was found, else 1. The window check files of the cases are read under `root`.
+ */
+function checkDeclarations(cases, hosts, write, { root, writeError }) {
   const { errors, declared } = auditDeclarations(cases, hosts);
   errors.push(...uncoveredCases(cases, declared));
-  errors.push(...e2eDeclarationErrors(cases, (path) => existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), 'utf8') : null));
+  errors.push(...e2eDeclarationErrors(cases, (path) => existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : null));
   for (const host of hosts) {
     const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name) && contract.platforms.includes(CURRENT_PLATFORM)).length;
     write(`${host.name}: ${declared.get(host.name).size} of ${required} contract cases declared; ${host.tests.length} tests\n`);
   }
   if (errors.length > 0) {
-    process.stderr.write(`Host contract declarations failed: ${errors.length} issue(s)\n${errors.map((error) => `- ${error}`).join('\n')}\n`);
+    writeError(`Host contract declarations failed: ${errors.length} issue(s)\n${errors.map((error) => `- ${error}`).join('\n')}\n`);
     return 1;
   }
   write(`Host contract declarations passed: ${cases.size} contract cases\n`);
@@ -703,28 +704,29 @@ function checkDeclarations(cases, hosts, write) {
  * The static check lists the contract cases that the test sources declare. It builds nothing and runs nothing: no cargo and no test
  * binary starts, and the Go sources are listed by `go list`, which compiles nothing. A Rust test is declared by its source, so a test
  * behind a cfg of another target is listed too; the dynamic check builds each target and judges whether each declared test ran.
+ * `root` is the repository whose sources it reads, and `writeError` receives the failures. Returns 0 when it found no failure, else 1.
  */
-export function staticCheck(cases, write) {
-  const rust = staticRustDeclarations();
+export function staticCheck(cases, write, { root = ROOT, writeError = (text) => process.stderr.write(text) } = {}) {
+  const rust = staticRustDeclarations(root);
   const hosts = HOSTS.map((name) => (RUST_HOSTS.includes(name)
     ? { name, language: 'rust', tests: rust.tests.filter((test) => test.hosts.includes(name)), errors: rust.errors.filter((error) => error.hosts.includes(name)).map((error) => error.text), items: [] }
-    : { name, ...parseHostSources(name), items: [] }));
-  return checkDeclarations(cases, hosts, write);
+    : { name, ...parseHostSources(name, [], root), items: [] }));
+  return checkDeclarations(cases, hosts, write, { root, writeError });
 }
 
-/** The Rust test declarations of the sources, each with the hosts that the runs of its crate's package serve. */
-function staticRustDeclarations() {
+/** The Rust test declarations of the sources under `root`, each with the hosts that the runs of its crate's package serve. */
+function staticRustDeclarations(root) {
   const hostsOfOwner = new Map();
   const hostsOf = (owner) => {
     if (!hostsOfOwner.has(owner)) {
-      const { name } = parseToml(readFileSync(join(ROOT, owner, 'Cargo.toml'), 'utf8')).package;
+      const { name } = parseToml(readFileSync(join(root, owner, 'Cargo.toml'), 'utf8')).package;
       hostsOfOwner.set(owner, [...new Set(RUST_RUNS.filter((run) => run.packageName === name).flatMap((run) => run.hosts))]);
     }
     return hostsOfOwner.get(owner);
   };
   const tests = [];
   const errors = [];
-  for (const { file, owner, source, harnessLess } of rustSourceDeclarations()) {
+  for (const { file, owner, source, harnessLess } of rustSourceDeclarations(root)) {
     const hosts = hostsOf(owner);
     const parsed = parseDeclarations(source, 'rust', file, owner, { harnessLess });
     tests.push(...parsed.tests.map((test) => ({ ...test, hosts })));
