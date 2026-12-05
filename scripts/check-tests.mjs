@@ -20944,6 +20944,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1847",
+    implementation: [{ file: "native/darwin/src/observe.m", symbol: "id sp_observe_extension_matching(const char *source, sp_observe_mode mode, NSDictionary *attributes, void (^handler)(void)) {" }],
+    tests: [{ file: "native/darwin/tests/activity_observers_test.m", id: "the system calls both watchers of the installation within 10 s of their start" }],
+    expected: "An extension watcher counts its delivery after its handler stored its record, so a check that waits for the count reads the records.",
+    levels: ["unit"],
+  },
+  {
     id: "F1844",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "function checkTabOverlays(where, overlays, sidecars) {" },

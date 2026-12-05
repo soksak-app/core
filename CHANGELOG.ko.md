@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1847: extension watcher는 handler가 실행된 뒤에 전달을 세고, activity observers test는 설치의 두 전달을 기다린다.
 - F1846: stall watch test는 sampled work 동안 읽은 sample만 판단하고, heartbeat turn을 worker가 run loop의 wait 동안 signal하는 run loop source로 실행한다.
 - F1845-1: 버전 0.0.74를 선언한다.
 - F1844-3: mygo workbench가 메인 페이지처럼 탭 오버레이를 제공한다. 보이는 탭의 카드 머리 토글, `core.tab.overlay`, `core.grid`의 `overlays`, `core.surfaces`의 표면 종류 `overlay`, 오버레이에서 거부되는 view call이 같다.

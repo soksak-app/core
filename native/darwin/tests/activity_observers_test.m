@@ -41,8 +41,9 @@ int main(void) { @autoreleasepool {
     NSDictionary *unregistered = activationObservation(window);
     check([unregistered[@"registered"] isEqual:@NO] && [unregistered[@"count"] isEqual:@"0"],
         @"before activity installation, zero count is explicitly unregistered");
-    // The system calls each watcher of the extensions once at its start, on a queue of its own and in the order of the watchers, so
-    // a watcher of the check that starts after the installation is called after the watchers of the installation.
+    // The system calls each watcher of the extensions once at its start, each on a queue of its own and in no order between the
+    // watchers: the watcher of the check can be called before the watchers of the installation ended. The check waits for the count
+    // of the installation, which counts a delivery after its handler stored its record.
     dispatch_semaphore_t matched = dispatch_semaphore_create(0);
     NSArray<NSDictionary *> *installed = capturedEvents(^{
         sp_observe_activity();
@@ -53,6 +54,9 @@ int main(void) { @autoreleasepool {
         check(request != nil, @"the watcher of the check starts");
         check(dispatch_semaphore_wait(matched, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC)) == 0,
             @"the system calls the watcher of the check within 10 s of its start");
+        uint64_t deadline = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) + 10 * NSEC_PER_SEC;
+        while (sp_observe_count("activity.services") < 2 && clock_gettime_nsec_np(CLOCK_UPTIME_RAW) < deadline) usleep(1000);
+        check(sp_observe_count("activity.services") >= 2, @"the system calls both watchers of the installation within 10 s of their start");
     });
     NSMutableSet<NSString *> *points = [NSMutableSet set];
     for (NSDictionary *event in installed) {
