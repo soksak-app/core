@@ -484,8 +484,10 @@ const goRuns = (host, adapter, tag) => (options = {}) => {
   ];
 };
 
+// On Linux the Wails framework adapter builds with the tag gtk3, because it installs the main-thread functions of the cgo GTK 3
+// backend of the Wails fork (docs/spec/hosts.md#linux-state).
 export const GO_RUNS = {
-  wailsv3: goRuns('wailsv3', './packages/host/wailsv3/...', []),
+  wailsv3: goRuns('wailsv3', './packages/host/wailsv3/...', CURRENT_PLATFORM === 'linux' ? ['gtk3'] : []),
   mygo: goRuns('mygo', './packages/host/mygo/...', ['mygo']),
 };
 

@@ -34,8 +34,8 @@ var occlusions = struct {
 // no occlusion on Linux: it sends its common event WindowShow when a page of the window finished loading and never sends
 // WindowHide. The observation starts when the native window exists, as the observation of the end of the page process does
 // (WatchPageProcessEnd), and it ends with the window. Each change runs each listener on a goroutine of its own, as Wails runs the
-// listeners of its window events, because the library reports the change on the main thread and the host waits for steps of the
-// main thread.
+// listeners of its window events, because the library reports the change on the worker while the main thread waits for the
+// report, and the host waits for steps of the main thread.
 func (layer) WatchOcclusion(window *application.WebviewWindow, visible bool, changed func()) {
 	occlusions.Lock()
 	listeners, watched := occlusions.of[window]

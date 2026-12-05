@@ -215,6 +215,12 @@ test('a host mygo runs the Go language host library, its framework adapter and t
   assert.ok(!GO_RUNS.wailsv3({ ldflags: '-flags' }).some((run) => run.tags?.includes('mygo')), 'the host wailsv3 runs without the tag mygo');
 });
 
+test('a host wailsv3 runs each tag set with the tag gtk3 on Linux and without it on another system', { timeout: 1000 }, () => {
+  const gtk3 = GO_RUNS.wailsv3({ ldflags: '-flags' }).map((run) => (run.tags ?? '').split(' ').includes('gtk3'));
+  assert.ok(gtk3.length > 0);
+  assert.ok(gtk3.every((tagged) => tagged === (process.platform === 'linux')), `the runs of wailsv3 carry gtk3: ${gtk3}`);
+});
+
 test('Go host run profiles preserve shared coverage with CGO0 for every mygo run and separate generic from cgo link flags', () => {
   const flags = { ldflags: '-s -w', cgoLdflags: '-extldflags=-mmacosx-version-min=14.4' };
   const mygo = GO_RUNS.mygo(flags), wails = GO_RUNS.wailsv3(flags);
