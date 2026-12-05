@@ -4,9 +4,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { auditLinuxBindings } from "../../../../check-host-files.mjs";
 
-// The fixtures use the paths of the Linux layers of packages/native and of the Go language host library, which the audit selects.
+// The fixtures use the paths of the Linux layers of packages/native, of the Go and Rust language host libraries and of the GPUI
+// framework adapter, which the audit selects.
 const NATIVE = "packages/native/src/platform/linux";
 const GO = "packages/host/go/src/platform/linux";
+const RUST = "packages/host/rust/src/platform/linux";
+const GPUIKIT = "packages/host/gpuikit/src/platform/linux";
 const header = [
   "#pragma once",
   "#include <stdbool.h>",
@@ -21,9 +24,14 @@ const header = [
   "int sp_fixture_count(const int64_t *values, int count);",
 ].join("\n");
 
+// The host API declaration of the fixtures declares the functions linux of the fixture header.
+const hostApi = (linux) => JSON.stringify({ core: [], diagnostics: [], records: [], constants: [], linux });
+const DECLARED = ["sp_fixture_open", "sp_fixture_drain", "sp_fixture_take_loss", "sp_fixture_view", "sp_fixture_count"];
+
 /** The files of a Linux layer with the fixture header and the Go file `source` of package linux. */
 function layer(source) {
   return {
+    "packages/native/host_api.json": hostApi(DECLARED),
     "packages/native/include/host_api.h": "#pragma once",
     "packages/native/include/host_callbacks.h": "#pragma once",
     [`${NATIVE}/fixture.h`]: header,
@@ -118,4 +126,56 @@ test("binding audit of the Linux layer compares each parameter of a binding whos
     `${GO}/fixture.go:16: the parameter 4 of sp_fixture_open is char ** in C and *byte in Go`,
     `${GO}/fixture.go:17: sp_fixture_take_loss returns sp_fixture_loss in C and struct{_ structs.HostLayout; events uint64; bytes int32} in Go, whose field bytes is int32 where the field bytes of C is uint64_t`,
   ]);
+});
+
+// The Rust files of the fixtures bind functions of the fixture header in extern blocks: the Rust language host library at the top
+// of a file, with a link_name and one only in test builds, and the GPUI framework adapter in a function. A test file of the Rust
+// layer binds a test function of the library.
+const rustFiles = {
+  [`${RUST}/fixture.rs`]: [
+    'unsafe extern "C" {',
+    "    fn sp_fixture_drain(buffer: *mut u8, capacity: usize) -> usize;",
+    '    #[link_name = "sp_fixture_count"]',
+    "    fn count(values: *const i64, count: i32) -> i32;",
+    "    #[cfg(test)]",
+    "    fn sp_fixture_test_only();",
+    "    fn free(pointer: *mut std::ffi::c_void);",
+    "}",
+  ].join("\n"),
+  [`${RUST}/fixture_test.rs`]: 'unsafe extern "C" {\n    fn sp_fixture_test_only();\n}',
+  [`${GPUIKIT}/fixture.rs`]: [
+    "fn open() {",
+    '    unsafe extern "C" {',
+    "        fn sp_fixture_open(name: *const u8, window: usize, scale: f64, error: *mut *mut u8) -> bool;",
+    "    }",
+    "}",
+  ].join("\n"),
+};
+const goView = ["var fixtureView func(window uintptr) unsafe.Pointer", "", 'func init() { bind("sp_fixture_view", &fixtureView) }'].join("\n");
+const withTestOnly = (files) => ({ ...files, [`${NATIVE}/fixture.h`]: `${header}\nvoid sp_fixture_test_only(void);` });
+
+test("binding audit of the Linux layer accepts bindings of the hosts that the host API declares", { timeout: 120000 }, async () => {
+  const files = withTestOnly({ ...layer(goView), ...rustFiles });
+  assert.deepEqual(await auditLinuxBindings(files, { platform: "linux" }), []);
+});
+
+test("binding audit of the Linux layer rejects bindings of functions of the library that the host API does not declare", { timeout: 120000 }, async () => {
+  const files = withTestOnly({ ...layer(goView), ...rustFiles, "packages/native/host_api.json": hostApi(["sp_fixture_drain"]) });
+  const undeclared = (path, line, name) => `${path}:${line}: ${name} is a function of the Linux library that the host binds and the host API declaration does not declare; declare it in packages/native/host_api.json`;
+  assert.deepEqual(await auditLinuxBindings(files, { platform: "linux" }), [
+    undeclared(`${GO}/fixture.go`, 12, "sp_fixture_view"),
+    undeclared(`${GPUIKIT}/fixture.rs`, 3, "sp_fixture_open"),
+    undeclared(`${RUST}/fixture.rs`, 4, "sp_fixture_count"),
+  ]);
+});
+
+test("binding audit of the Linux layer rejects a host API declaration of another form", { timeout: 60000 }, async () => {
+  const files = { ...layer(goView), "packages/native/host_api.json": JSON.stringify({ core: [], diagnostics: [], records: [], constants: [] }) };
+  await assert.rejects(auditLinuxBindings(files, { platform: "linux" }), {
+    message: "packages/native/host_api.json: the host API declaration holds the lists core, diagnostics, records, constants, where it holds exactly core, diagnostics, records, constants, linux",
+  });
+  files["packages/native/host_api.json"] = hostApi(["sp_fixture_view", "sp_fixture_view"]);
+  await assert.rejects(auditLinuxBindings(files, { platform: "linux" }), {
+    message: "packages/native/host_api.json: sp_fixture_view is twice in the list linux",
+  });
 });

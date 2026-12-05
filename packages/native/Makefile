@@ -721,7 +721,7 @@ $(LINUX_PKGCONFIG): pkgconfig-current | $(BUILD)
 
 $(LINUX_HOST_API_NAMES): host_api.json Makefile
 	@mkdir -p $(@D)
-	@node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const n of [...m.core,...m.diagnostics])console.log(n)' host_api.json > $@
+	@node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const n of [...m.core,...m.diagnostics,...m.linux])console.log(n)' host_api.json > $@
 
 # The Linux tests in the order they run, as NATIVE_TESTS lists the macOS tests.
 NATIVE_LINUX_TESTS = main_thread_test \

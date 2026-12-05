@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { currentSystem, nativeSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
+import { readRust } from "./check-components.mjs";
 import { tableCells } from "./markdown-table.mjs";
 import { urlPath } from "./url-path.mjs";
 
@@ -543,6 +544,38 @@ const LINUX_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/linux\/[^/]+\.c
 const LINUX_HOST_API_UNITS = /^packages\/native\/src\/platform\/linux\/(?:host_api_[^/]+|webview)\.c$/;
 const LINUX_HEADERS = /^packages\/native\/(include|src\/platform\/linux)\/.+\.h$/;
 const HOST_API = "packages/native/host_api.json";
+// The lists of the host API declaration: the functions that every host binds (core) and those of diagnostic builds (diagnostics),
+// which the darwin binding generators bind from include/host_api.h (scripts/check-host-api.mjs); the records and the constants of
+// those functions; and the functions that only the Linux hosts bind (linux), which headers of include/ or of the Linux layer
+// declare and no darwin generator binds.
+const HOST_API_LISTS = ["core", "diagnostics", "records", "constants", "linux"];
+
+/**
+ * Returns the functions of the host API declaration, the text of path: core, diagnostics and linux. The declaration is an object
+ * with exactly the lists of HOST_API_LISTS, each a list of names, and a name is in it once; any other form is an error that names
+ * the file and what it holds.
+ */
+export function hostApiFunctions(text, path = HOST_API) {
+  const declaration = JSON.parse(text);
+  if (declaration === null || typeof declaration !== "object" || Array.isArray(declaration)) throw new Error(`${path}: the host API declaration is no object`);
+  const keys = Object.keys(declaration);
+  const missing = HOST_API_LISTS.filter((key) => !keys.includes(key));
+  const unknown = keys.filter((key) => !HOST_API_LISTS.includes(key));
+  if (missing.length || unknown.length) {
+    throw new Error(`${path}: the host API declaration holds the lists ${keys.join(", ") || "none"}, where it holds exactly ${HOST_API_LISTS.join(", ")}`);
+  }
+  const seen = new Map();
+  for (const key of HOST_API_LISTS) {
+    const list = declaration[key];
+    if (!Array.isArray(list) || list.some((name) => typeof name !== "string" || name === "")) throw new Error(`${path}: the list ${key} is no list of names`);
+    for (const name of list) {
+      if (seen.get(name) === key) throw new Error(`${path}: ${name} is twice in the list ${key}`);
+      if (seen.has(name)) throw new Error(`${path}: ${name} is in the list ${seen.get(name)} and in the list ${key}`);
+      seen.set(name, key);
+    }
+  }
+  return [...declaration.core, ...declaration.diagnostics, ...declaration.linux];
+}
 // The unit that the Linux audit writes into its folder to read the declarations of include/host_api.h, which declares every function
 // of the host API declaration.
 const HOST_API_UNIT = "packages/native/host_api_declarations.c";
@@ -882,15 +915,20 @@ export const LINUX_MAIN_THREAD_FREE = {
   sp_stall_schedule: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it reads /proc/self/stat, which any thread reads",
   sp_stall_await_awake: "the stall watch blocks its own thread on a condition until the default main context wakes; on the main thread the function would wait for itself",
   sp_connection_activity_hold: "the endpoint calls it on the goroutine or thread of a connection when the first connection opens and when the last one closes, and it changes a state under a lock and writes the change to the event ring",
+  sp_host_callbacks_install: "startup copies the complete host callback table before native work begins, without invoking a callback or using GTK state",
+  sp_host_diagnostic_callbacks_install: "diagnostic startup copies its complete callback table before diagnostic work begins, without invoking a callback or using GTK state",
+  sp_log_install_fatal_handlers: "startup installs the handlers of the fatal signals with sigaction, which any thread may call, and uses no GTK state",
+  sp_log_error: "the record goes through a JsonBuilder of its own to the event ring, which any thread writes, and uses no GTK state",
+  sp_stall_sample: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it reads /proc, signals the other threads and unwinds their stacks with libdw, without GTK state",
 };
 
 /**
  * The indirect calls of the Linux layer outside a task of hostRunOnWorker, each as `<file> <function> <callee>`, in groups with
  * the reason why the call runs no Go function of a language host library on the main thread. An indirect call calls a function
  * pointer, which can hold a function that a host passed to the layer; such a function runs only in a task of hostRunOnWorker
- * (docs/spec/hosts.md#linux-state). A language host library passes a function only through installMainThread, the callback tables
- * and the observations main_sp_window_observe_scale, main_sp_window_observe_occlusion and main_sp_webview_observe_process_end,
- * whose receivers call it in tasks of hostRunOnWorker.
+ * (docs/spec/hosts.md#linux-state). A host passes a function only through installMainThread, the callback tables and the
+ * functions of the host API declaration with a parameter of function type, whose functions hostFunctionErrors follows to their
+ * calls in tasks of hostRunOnWorker.
  */
 export const LINUX_INDIRECT_CALLS = [
   {
@@ -954,12 +992,6 @@ export const LINUX_INDIRECT_CALLS = [
       "capture.c runQueuedStep queued->step",
       "capture.c runRecordingStep queued->step",
       "ui_queue.c runQueuedCall call->callback",
-    ],
-  },
-  {
-    reason: "only the gpuikit host observes a foreign top-level window, with a Rust function that runs on the main thread of GTK, where GPUI runs its windows; that host has no Go code and no worker",
-    calls: [
-      "foreign_top.c topChanged watched->changed",
     ],
   },
   {
@@ -1113,6 +1145,8 @@ function referencedFunction(node) {
  * - An indirect call, whose callee is no function declaration but a function pointer, a member of a structure or an element of
  *   an array, runs in a task of hostRunOnWorker or in the definition of a registered host callback, unless indirectCalls
  *   (LINUX_INDIRECT_CALLS for the check) names it with its reason; a name of the list that names no such call is an error.
+ * - A function of a host that a parameter of function type of a declared function takes is called only in a task of
+ *   hostRunOnWorker, wherever the layer keeps it (hostFunctionErrors).
  *
  * clang reads each C file of the layer with the toolkit headers of the Linux library (nativeSyntaxTree of
  * scripts/platform/platform.js) and dumps its AST as JSON, with the macros expanded and each called function resolved to its
@@ -1122,8 +1156,7 @@ function referencedFunction(node) {
 async function auditLinuxFolder(folder, paths, platform, indirectCalls) {
   const units = paths.filter((path) => LINUX_IMPLEMENTATIONS.test(path)).sort();
   if (units.length === 0) return [];
-  const declaration = JSON.parse(readFileSync(join(folder, HOST_API), "utf8"));
-  const entries = [...declaration.core, ...declaration.diagnostics];
+  const entries = hostApiFunctions(readFileSync(join(folder, HOST_API), "utf8"));
   const nativeFolder = join(folder, "packages/native/");
   const includes = [join(nativeFolder, "include/"), join(folder, LINUX_LAYER)];
   const native = new Set();
@@ -1248,10 +1281,142 @@ async function auditLinuxFolder(folder, paths, platform, indirectCalls) {
       errors.push({ path: HOST_API, line: 0, text: `the host API declares the native function ${name}, which a host calls directly; list it with its reason in LINUX_MAIN_THREAD_FREE or declare a host API function that runs it through hostRunOnMain` });
     }
   }
+  errors.push(...hostFunctionErrors(dumps, folder, entries, key, workerTasks));
   const lines = errors
     .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
     .map((error) => error.line === 0 ? `${error.path}: ${error.text}` : `${error.path}:${error.line}: ${error.text}`);
   return lines.filter((line, index) => lines.indexOf(line) === index);
+}
+
+// The expressions through which the value of a function pointer passes unchanged: casts, parentheses and the dereference of the
+// pointer, which a call of (*pointer)(...) makes.
+const TRANSPARENT = new Set(["ImplicitCastExpr", "CStyleCastExpr", "ParenExpr"]);
+const transparent = (node) => TRANSPARENT.has(node.kind) || (node.kind === "UnaryOperator" && node.opcode === "*");
+/** Returns whether a type of the clang AST is a pointer to a function, after its typedefs. */
+const functionPointer = (type) => /\(\*\)\s*\(/.test(type?.desugaredQualType ?? type?.qualType ?? "");
+
+/**
+ * Returns the errors of the functions of a host that the functions of the host API declaration take. A parameter of function type
+ * of a declared function that the layer defines holds a function of a host, which runs only in a task of hostRunOnWorker
+ * (docs/spec/hosts.md#linux-state). The audit follows the value of each such parameter through every unit of the layer, from the
+ * parameter to the places that hold it, the carriers: an assignment and the initializer of a variable carry it to the variable or
+ * to the field of a structure, an element of the initializer of a structure carries it to the field of that element, and an
+ * argument of a call of a function that the layer defines carries it to the parameter of that function. A field is known by the
+ * place of its declaration, so a field of a header is one carrier in every unit. A call of a carrier outside a task of
+ * hostRunOnWorker is an error, and so is a carrier that a function returns, passes to a function that the layer does not define or
+ * stores in a place that is no variable and no field, because the audit does not follow the value there. A carrier that a
+ * condition or a comparison reads holds no call.
+ */
+function hostFunctionErrors(dumps, folder, entries, key, workerTasks) {
+  const declared = new Set(entries);
+  const errors = [];
+  // The origin of each carrier, as the text of the parameter of the declared function from which its value comes.
+  const carriers = new Map();
+  const defined = new Set();
+  const read = dumps.map(({ unit, nodes }) => {
+    const main = join(folder, unit);
+    const byId = new Map();
+    const fields = new Map();
+    const parameters = new Map();
+    const records = new Map();
+    const typedefs = new Map();
+    const named = new Map();
+    const own = [];
+    for (const entry of nodes) {
+      const { node } = entry;
+      if (node.id !== undefined) byId.set(node.id, node);
+      if (node.kind === "FieldDecl" && entry.place) fields.set(node.id, `${resolve(folder, entry.place.file)}:${entry.place.line}:${node.name}`);
+      if (node.kind === "RecordDecl" && node.completeDefinition) {
+        records.set(node.id, (node.inner ?? []).filter((child) => child.kind === "FieldDecl").map((child) => child.id));
+        if (node.name) named.set(node.name, node.id);
+      }
+      if (node.kind === "TypedefDecl") {
+        const find = (child) => child.ownedTagDecl?.kind === "RecordDecl" ? child.ownedTagDecl.id
+          : child.decl?.kind === "RecordDecl" ? child.decl.id : (child.inner ?? []).map(find).find((id) => id !== undefined);
+        const record = find(node);
+        if (record !== undefined) typedefs.set(node.id, record);
+      }
+      const place = entry.place && resolve(folder, entry.place.file ?? "");
+      if (place !== main) continue;
+      own.push(entry);
+      if (node.kind === "FunctionDecl" && node.inner?.some((child) => child.kind === "CompoundStmt")) {
+        const function_ = key(unit, node.name);
+        defined.add(function_);
+        const params = (node.inner ?? []).filter((child) => child.kind === "ParmVarDecl");
+        params.forEach((param, index) => {
+          parameters.set(param.id, `${function_}#${index}`);
+          if (declared.has(node.name) && functionPointer(param.type)) {
+            carriers.set(`${function_}#${index}`, `the function ${param.name ?? `of the parameter ${index + 1}`} that a host passes to ${node.name}`);
+          }
+        });
+      }
+    }
+    // The carrier of an expression: a parameter, a variable of the unit or a field of a structure.
+    const carrier = (node) => {
+      if (node?.kind === "DeclRefExpr" && node.referencedDecl?.kind === "ParmVarDecl") return parameters.get(node.referencedDecl.id);
+      if (node?.kind === "DeclRefExpr" && node.referencedDecl?.kind === "VarDecl") return `${unit}@${node.referencedDecl.id}`;
+      if (node?.kind === "MemberExpr") return fields.get(node.referencedMemberDecl);
+      return undefined;
+    };
+    const record = (type) => {
+      if (type?.typeAliasDeclId !== undefined) return records.get(typedefs.get(type.typeAliasDeclId));
+      const tag = /^struct (\w+)$/.exec(type?.qualType ?? "");
+      return tag ? records.get(named.get(tag[1])) : undefined;
+    };
+    return { unit, own, carrier, record, fields, byId };
+  });
+  const calls = [];
+  const failures = new Map();
+  const fail = (path, line, text) => failures.set(`${path}:${line}:${text}`, { path, line, text });
+  for (let changed = true; changed;) {
+    changed = false;
+    const carry = (target, origin) => {
+      if (target === undefined || carriers.has(target)) return;
+      carriers.set(target, origin);
+      changed = true;
+    };
+    for (const { unit, own, carrier, record, fields } of read) {
+      for (const entry of own) {
+        const origin = carriers.get(carrier(entry.node));
+        if (origin === undefined) continue;
+        let child = entry.node;
+        let index = entry.parents.length - 1;
+        while (index >= 0 && transparent(entry.parents[index])) child = entry.parents[index--];
+        const parent = entry.parents[index];
+        const function_ = entry.parents.findLast((node) => node.kind === "FunctionDecl")?.name;
+        const at = { path: unit, line: entry.place.line, function_, definition: function_ === undefined ? undefined : key(unit, function_) };
+        if (parent === undefined) continue;
+        if (parent.kind === "CallExpr" && parent.inner?.[0] === child) {
+          calls.push({ ...at, callee: calleeText(parent.inner[0]), origin });
+        } else if (parent.kind === "CallExpr") {
+          const callee = referencedFunction(parent.inner?.[0]);
+          const target = callee === undefined ? undefined : key(unit, callee);
+          if (target !== undefined && defined.has(target)) carry(`${target}#${parent.inner.indexOf(child) - 1}`, origin);
+          else fail(at.path, at.line, `${function_} passes ${origin} to ${callee ?? calleeText(parent.inner?.[0])}, which the Linux layer does not define, so the audit does not follow it`);
+        } else if (parent.kind === "BinaryOperator" && parent.opcode === "=" && parent.inner?.[1] === child) {
+          let target = parent.inner[0];
+          while (transparent(target)) target = target.inner?.[0];
+          const stored = carrier(target);
+          if (stored === undefined) fail(at.path, at.line, `${function_} stores ${origin} in ${calleeText(target)}, which is no variable and no field, so the audit does not follow it`);
+          else carry(stored, origin);
+        } else if (parent.kind === "VarDecl") {
+          carry(`${unit}@${parent.id}`, origin);
+        } else if (parent.kind === "InitListExpr") {
+          const field = record(parent.type)?.[parent.inner.indexOf(child)];
+          if (field === undefined) fail(at.path, at.line, `${function_} initializes ${parent.type?.qualType} with ${origin}, whose field the audit does not find`);
+          else carry(fields.get(field), origin);
+        } else if (parent.kind === "ReturnStmt") {
+          fail(at.path, at.line, `${function_} returns ${origin}, so the audit does not follow it`);
+        }
+      }
+    }
+  }
+  for (const call of calls) {
+    if (call.definition !== undefined && workerTasks.has(call.definition)) continue;
+    fail(call.path, call.line, `${call.function_} calls ${call.callee}, which holds ${call.origin}, outside a task of hostRunOnWorker; run the function of the host in a task of hostRunOnWorker`);
+  }
+  errors.push(...failures.values());
+  return errors;
 }
 
 // The Linux layer of the Go language host library binds the functions of the shared native library through purego with hand-written
@@ -1262,7 +1427,12 @@ const goLinuxBinding = (path) => path.startsWith(GO_LINUX_LAYER) && !path.slice(
 // The headers that declare the functions of the Linux library: every header of its Linux layer, the host API declaration and the
 // host callback table. The other headers of include/ hold the blocks of the darwin layer, which a C compiler rejects.
 const LINUX_DECLARATION_HEADERS = ["host_api.h", "host_callbacks.h"];
-const bindingSource = (path) => goLinuxBinding(path) || LINUX_HEADERS.test(path);
+// The Linux layers of the Rust language host library and of the GPUI framework adapter bind the functions of the shared native
+// library in extern blocks, which the Rust linker resolves against the library; their test files bind test functions of the library.
+const RUST_LINUX_LAYERS = ["packages/host/rust/src/platform/linux/", "packages/host/gpuikit/src/platform/linux/"];
+const rustLinuxBinding = (path) => RUST_LINUX_LAYERS.some((layer) => path.startsWith(layer) && !path.slice(layer.length).includes("/"))
+  && path.endsWith(".rs") && !path.endsWith("_test.rs");
+const bindingSource = (path) => goLinuxBinding(path) || rustLinuxBinding(path) || LINUX_HEADERS.test(path) || path === HOST_API;
 // The probes are declarations of the unit whose types clang writes without the typedefs of their top level.
 const PUREGO_PROBE = "sp_purego_probe_";
 const PUREGO_UNIT = "purego_bindings.c";
@@ -1410,10 +1580,14 @@ function filteredDeclarations(text) {
 }
 
 /**
- * Returns the errors of the binding audit of the Linux layer of the Go language host library (docs/spec/hosts.md#linux-state).
- * sources maps repository paths to their text; the audit reads the Go files of packages/host/go/src/platform/linux and the
- * headers of packages/native.
+ * Returns the errors of the binding audit of the Linux layers of the hosts (docs/spec/hosts.md#linux-state). sources maps repository
+ * paths to their text; the audit reads the Go files of packages/host/go/src/platform/linux, the Rust files of the Linux layers of
+ * RUST_LINUX_LAYERS, the headers of packages/native and the host API declaration.
  *
+ * - A function of a bind call of a Go file or of an extern block of a Rust file that a header of the Linux library declares is a
+ *   function of the host API declaration, so the main-thread audit reads it as a function that a host calls. syn reads the extern
+ *   blocks (foreignFunctions of scripts/rust-syntax, through readRust of check-components.mjs), as the compiler reads them, with
+ *   the link_name of a function and without the items of test builds; the Rust linker resolves the other symbols.
  * - Each bind("<symbol>", &<variable>) of a Go file names a function that the Linux library declares in a header of its Linux
  *   layer, host_api.h or host_callbacks.h, or a function of a system library that LINUX_SYSTEM_FUNCTIONS lists with its header.
  * - The function type of the variable has the parameters of the C declaration in their number and order, and the result of it.
@@ -1437,9 +1611,13 @@ export async function auditLinuxBindings(sources, { platform = currentSystem() }
       writeFileSync(join(folder, path), text);
     }
     const goFiles = Object.keys(sources).filter(goLinuxBinding).sort();
-    if (goFiles.length === 0) return [];
-    const bindings = JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/purego-bindings.go`],
+    const rustFiles = Object.keys(sources).filter(rustLinuxBinding).sort();
+    if (goFiles.length === 0 && rustFiles.length === 0) return [];
+    const bindings = goFiles.length === 0 ? [] : JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/purego-bindings.go`],
       { cwd: folder, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 }));
+    const rustBindings = readRust(rustFiles.map((file) => ({ file, text: sources[file] })))
+      .flatMap(({ file, foreignFunctions }) => foreignFunctions.map(({ symbol, line }) => ({ symbol, file, line })));
+    const hostApi = new Set(hostApiFunctions(sources[HOST_API]));
     const nativeFolder = join(folder, "packages/native/");
     const includes = [join(nativeFolder, "include/"), join(folder, LINUX_LAYER)];
     const headers = [...LINUX_DECLARATION_HEADERS.filter((name) => existsSync(join(nativeFolder, "include", name))),
@@ -1460,6 +1638,11 @@ export async function auditLinuxBindings(sources, { platform = currentSystem() }
     const declared = new Set(astNodes(JSON.parse(await dump([]))).filter(({ node, place }) => node.kind === "FunctionDecl"
       && place?.file !== undefined && resolve(folder, place.file).startsWith(nativeFolder)).map(({ node }) => node.name));
     const errors = [];
+    for (const binding of [...bindings, ...rustBindings]) {
+      if (declared.has(binding.symbol) && !hostApi.has(binding.symbol)) {
+        errors.push({ binding, text: `${binding.symbol} is a function of the Linux library that the host binds and the host API declaration does not declare; declare it in ${HOST_API}` });
+      }
+    }
     const probed = [];
     for (const binding of bindings) {
       if (declared.has(binding.symbol) || Object.hasOwn(LINUX_SYSTEM_FUNCTIONS, binding.symbol)) probed.push(binding);

@@ -8,7 +8,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  FRAMEWORK_TABLE, LANGUAGE_TABLE, auditHostPairs, findUnimplementedMarkers, findUndecodedCommandArguments, languagePairs, untestedModules,
+  FRAMEWORK_TABLE, LANGUAGE_TABLE, auditHostPairs, findUnimplementedMarkers, findUndecodedCommandArguments, hostApiFunctions, languagePairs,
+  untestedModules,
 } from "../check-host-files.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -496,4 +497,23 @@ test("unimplemented-marker audit reads every product source file and reports a f
     "packages/workbench-mygo/src/layout/a.go:1: not yet implemented"]);
   assert.throws(() => findUnimplementedMarkers(["packages/native/src/platform/darwin/a.m"], () => { throw new Error("EACCES: permission denied"); }),
     /packages\/native\/src\/platform\/darwin\/a\.m: EACCES: permission denied/);
+});
+
+test("the host API declaration holds exactly its lists and names each function once", { timeout: 1000 }, () => {
+  const declaration = { core: ["main_sp_a"], diagnostics: ["countWhen"], records: ["sp_record"], constants: ["SP_A"], linux: ["main_sp_b"] };
+  assert.deepEqual(hostApiFunctions(JSON.stringify(declaration)), ["main_sp_a", "countWhen", "main_sp_b"]);
+  const tracked = hostApiFunctions(readFileSync(join(root, "packages/native/host_api.json"), "utf8"));
+  assert.ok(tracked.includes("main_sp_window_observe_occlusion"), "the tracked declaration declares the functions of the Linux hosts");
+  const { linux, ...earlier } = declaration;
+  assert.throws(() => hostApiFunctions(JSON.stringify(earlier)), {
+    message: "packages/native/host_api.json: the host API declaration holds the lists core, diagnostics, records, constants, where it holds exactly core, diagnostics, records, constants, linux",
+  });
+  assert.throws(() => hostApiFunctions(JSON.stringify({ ...declaration, darwin: [] })), {
+    message: "packages/native/host_api.json: the host API declaration holds the lists core, diagnostics, records, constants, linux, darwin, where it holds exactly core, diagnostics, records, constants, linux",
+  });
+  assert.throws(() => hostApiFunctions(JSON.stringify({ ...declaration, linux: "main_sp_b" })),
+    { message: "packages/native/host_api.json: the list linux is no list of names" });
+  assert.throws(() => hostApiFunctions(JSON.stringify({ ...declaration, linux: [...linux, "main_sp_a"] })),
+    { message: "packages/native/host_api.json: main_sp_a is in the list core and in the list linux" });
+  assert.throws(() => hostApiFunctions("[]"), { message: "packages/native/host_api.json: the host API declaration is no object" });
 });

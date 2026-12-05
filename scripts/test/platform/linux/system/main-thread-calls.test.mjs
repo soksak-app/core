@@ -24,7 +24,7 @@ const callbacks = "#pragma once\nvoid sp_host_callback_ready(unsigned long conte
 /** The files of a Linux layer whose host API declares the functions `core`, with the host_api_window.c `source`. */
 function layer(core, source) {
   return {
-    "packages/native/host_api.json": JSON.stringify({ core, diagnostics: [], records: [], constants: [] }),
+    "packages/native/host_api.json": JSON.stringify({ core, diagnostics: [], records: [], constants: [], linux: [] }),
     "packages/native/include/host_callbacks.h": callbacks,
     "packages/native/include/host_api.h": '#pragma once\n#include "window.h"',
     [`${LAYER}/main_thread_linux.h`]: mainThread,
@@ -122,5 +122,63 @@ test("main-thread audit of the Linux layer rejects indirect calls outside worker
     `${LAYER}/host_api_window.c:10: sp_window_judge calls *release outside a task of hostRunOnWorker; run a host function in a task of hostRunOnWorker or list the call with its reason in LINUX_INDIRECT_CALLS`,
     "scripts/check-host-files.mjs: LINUX_INDIRECT_CALLS names host_api_window.c judge watched->changed without a reason",
     "scripts/check-host-files.mjs: LINUX_INDIRECT_CALLS names host_api_window.c judge removed, which is no indirect call of the Linux layer outside a task of hostRunOnWorker",
+  ]);
+});
+
+// A declared function that takes a function of a host, and the receiver in which the layer keeps it.
+const observation = [
+  "#include <stdlib.h>",
+  "typedef void (*changedFunction)(void *context, bool onScreen);",
+  "typedef struct { changedFunction changed; void *context; } receiver;",
+];
+
+test("main-thread audit of the Linux layer follows a function of a host through variables, fields and calls to a worker task", { timeout: 30000 }, async () => {
+  const files = layer(["main_sp_window_observe", "sp_mono_ns"], [
+    ...observation,
+    "typedef struct { receiver *held; bool onScreen; } delivery;",
+    "static void changedOnWorker(void *context) { delivery *sent = context; (*sent->held->changed)(sent->held->context, sent->onScreen); }",
+    "static receiver *keep(changedFunction changed, void *context) {",
+    "    receiver *held = calloc(1, sizeof *held);",
+    "    *held = (receiver){changed, context};",
+    "    return held;",
+    "}",
+    "static void deliver(receiver *held) {",
+    "    delivery sent = { held, true };",
+    "    if (held->changed) hostRunOnWorker(changedOnWorker, &sent);",
+    "}",
+    "bool main_sp_window_observe(void *window, changedFunction changed, void *context) {",
+    "    if (!changed) return false;",
+    "    changedFunction kept = changed;",
+    "    receiver *held = keep(kept, context);",
+    "    deliver(held);",
+    "    return window != NULL;",
+    "}",
+  ].join("\n"));
+  assert.deepEqual(await auditMainThreadCalls(files, { platform: "linux" }), []);
+});
+
+test("main-thread audit of the Linux layer rejects a function of a host that runs outside a worker task or leaves the audit", { timeout: 30000 }, async () => {
+  const files = layer(["main_sp_window_observe", "sp_mono_ns"], [
+    ...observation,
+    "static receiver kept;",
+    "static void judge(void) { kept.changed(kept.context, true); }",
+    "static changedFunction same(changedFunction changed) { return changed; }",
+    "bool main_sp_window_observe(void *window, changedFunction changed, void *context) {",
+    "    changed(context, false);",
+    "    kept = (receiver){changed, context};",
+    "    judge();",
+    "    g_idle_add((GSourceFunc)changed, context);",
+    "    same(changed);",
+    "    return window != NULL;",
+    "}",
+  ].join("\n"));
+  const origin = "the function changed that a host passes to main_sp_window_observe";
+  assert.deepEqual(await auditMainThreadCalls(files, { platform: "linux" }), [
+    `${LAYER}/host_api_window.c:9: judge calls kept.changed outside a task of hostRunOnWorker; run a host function in a task of hostRunOnWorker or list the call with its reason in LINUX_INDIRECT_CALLS`,
+    `${LAYER}/host_api_window.c:9: judge calls kept.changed, which holds ${origin}, outside a task of hostRunOnWorker; run the function of the host in a task of hostRunOnWorker`,
+    `${LAYER}/host_api_window.c:10: same returns ${origin}, so the audit does not follow it`,
+    `${LAYER}/host_api_window.c:12: main_sp_window_observe calls changed outside a task of hostRunOnWorker; run a host function in a task of hostRunOnWorker or list the call with its reason in LINUX_INDIRECT_CALLS`,
+    `${LAYER}/host_api_window.c:12: main_sp_window_observe calls changed, which holds ${origin}, outside a task of hostRunOnWorker; run the function of the host in a task of hostRunOnWorker`,
+    `${LAYER}/host_api_window.c:15: main_sp_window_observe passes ${origin} to g_idle_add, which the Linux layer does not define, so the audit does not follow it`,
   ]);
 });
