@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1846: The stall watch test judges only the samples taken during the sampled work and runs its heartbeat turn as a run loop source that the worker signals while the run loop waits.
 - F1845-1: Declare version 0.0.74.
 - F1844-3: The mygo workbench offers tab overlays as the main page does: the toggles in the head of the card of the shown tab, `core.tab.overlay`, the `overlays` of `core.grid`, the surface kind `overlay` of `core.surfaces`, and the refused view calls of an overlay.
 - F1844-4: `overlayStart(plugin, overlay, tab, {origin, project})` of `@soksak/plugin-api/testing` gives the start values of a tab overlay, so `openView` mounts it in a plugin test, and the test host refuses the view calls that present a tab with `view call <command> is not served to a tab overlay`.

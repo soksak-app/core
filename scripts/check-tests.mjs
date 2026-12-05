@@ -20934,6 +20934,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1846",
+    implementation: [{ file: "native/darwin/src/stall_watch.m", symbol: "static bool sendHeartbeat(bool inWaitInjection) {" }],
+    tests: [
+      { file: "native/darwin/tests/stall_watch_test.m", id: "a turn of work has at least 3 samples that name the function of the work" },
+      { file: "native/darwin/tests/stall_watch_test.m", id: "the turn that a heartbeat was sent into answers it before its wait" },
+    ],
+    expected: "The stall watch test judges the samples taken during the sampled work and answers a heartbeat sent into a source turn in that turn, on a loaded machine too.",
+    levels: ["unit"],
+  },
+  {
     id: "F1844",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "function checkTabOverlays(where, overlays, sidecars) {" },

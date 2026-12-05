@@ -37,6 +37,12 @@ static void sendToMain(void (^block)(void)) {
 
 static void stopMain(void) { CFRunLoopStop(CFRunLoopGetMain()); }
 
+// Whether the turn of the heartbeat step answered the heartbeat before its wait.
+static _Atomic bool heartbeatAnsweredInTurn;
+
+// The callout of a run loop source whose info is a block.
+static void runSourceBlock(void *info) { ((void (^)(void))info)(); }
+
 // waitStarted is signaled at the first start of a wait of the main run loop after waitArmed is set. Its observer has the order of
 // the observer of the watch that marks the wait and is added after it, and the run loop runs observers of one order in the order
 // they were added, so a heartbeat after the signal reads the wait.
@@ -102,6 +108,9 @@ __attribute__((noinline, visibility("default"))) void stallWatchTimerFired(CFRun
 }
 
 int main(void) { @autoreleasepool {
+    // Each result line is written at once, so a run that the limit of the case ends keeps the lines of the steps before the one that
+    // did not end.
+    setvbuf(stdout, NULL, _IOLBF, 0);
     timerFired = dispatch_semaphore_create(0);
     CFRunLoopTimerRef far = CFRunLoopTimerCreateWithHandler(NULL, CFAbsoluteTimeGetCurrent() + 3600, 0, 0, 0, ^(CFRunLoopTimerRef t) {});
     CFRunLoopAddTimer(CFRunLoopGetMain(), far, kCFRunLoopCommonModes);
@@ -432,14 +441,17 @@ int main(void) { @autoreleasepool {
     });
     // A turn that runs for milliseconds is read by the sampler of the main thread once each millisecond after its first one, and each
     // read names the functions on the stack of the main thread with the wake of the turn, so a check reads what ran in a late turn. The
-    // turn lasts until the sampler delivered three reads, so the check does not depend on the speed of the machine.
+    // turn lasts until the sampler delivered three reads taken during the work, so the check does not depend on the speed of the
+    // machine.
     __block uint64_t sampledStart = 0;
     NSArray<NSDictionary *> *sampleEvents = capturedEvents(^{
         atomic_store(&waitArmed, 0);
         onWorker(^{
             sendToMain(^{
                 sampledStart = sp_mono_ns();
-                stallWatchSampledWorkUntilSamples(sp_observe_count("stall_watch.samples"), 3);
+                // One read can be in flight when the work starts, and it can have read the stack before the work, at the wake of the
+                // turn: the turn lasts one delivered read more than the three reads that the check judges.
+                stallWatchSampledWorkUntilSamples(sp_observe_count("stall_watch.samples"), 4);
                 atomic_store(&waitArmed, 1);
             });
             awaitSignal(waitStarted);
@@ -454,7 +466,8 @@ int main(void) { @autoreleasepool {
         unsigned long long entry = [event[@"fields"][@"entry_ns"] longLongValue], at = [event[@"fields"][@"at_ns"] longLongValue];
         NSArray<NSString *> *frames = event[@"fields"][@"frames"];
         [sampleFrames addObject:frames.count ? frames[0] : @"none"];
-        if (entry > sampledStart || at < entry + 1000000) continue;
+        // A read taken before the work started, at the wake of the turn, names the wake and not the work.
+        if (entry > sampledStart || at < sampledStart || at < entry + 1000000) continue;
         for (NSString *frame in frames) {
             if ([frame containsString:@"stallWatchSampledWork"]) {
                 namedSamples++;
@@ -573,30 +586,43 @@ int main(void) { @autoreleasepool {
     check(holdsWork, [NSString stringWithFormat:@"a turn that ran 2 ms of work is stored from its wake to its wait around that work with capture false, got %@",
         [turnEvents valueForKey:@"name"]]);
     // A heartbeat that the watch sends while the run loop runs a turn is answered by that turn and wakes the run loop no more: the
-    // run loop wakes once for the block of the worker and once for the stop, which is sent after the answer.
+    // run loop wakes once for the source of the worker and once for the stop, which is sent after the answer. The worker sends each
+    // of them while the run loop waits, so each takes one wake. The turn runs a source, after whose callout the run loop runs the
+    // blocks sent meanwhile in the same turn; a block sent from a block of a turn waits for the next wake when the run loop ran it
+    // in its last pass over its blocks before its wait.
     unsigned long long heartbeatWakesBefore = sp_observe_count("stall_watch.wakes");
     dispatch_semaphore_t inTurn = dispatch_semaphore_create(0);
     dispatch_semaphore_t sent = dispatch_semaphore_create(0);
+    void (^inSource)(void) = [^{
+        dispatch_semaphore_signal(inTurn);
+        awaitSignal(sent);
+    } copy];
+    CFRunLoopSourceContext sourceContext = {.info = inSource, .perform = runSourceBlock};
+    CFRunLoopSourceRef heartbeatSource = CFRunLoopSourceCreate(NULL, 0, &sourceContext);
+    CFRunLoopAddSource(CFRunLoopGetMain(), heartbeatSource, kCFRunLoopDefaultMode);
+    atomic_store(&waitArmed, 1);
     onWorker(^{
-        sendToMain(^{
-            dispatch_semaphore_signal(inTurn);
-            awaitSignal(sent);
-        });
+        awaitSignal(waitStarted);
+        CFRunLoopSourceSignal(heartbeatSource);
+        CFRunLoopWakeUp(CFRunLoopGetMain());
         awaitSignal(inTurn);
         uint64_t sentBefore = 0, inWait = 0, answeredBefore = 0;
         sp_stall_counts(&sentBefore, &inWait, &answeredBefore);
         uint64_t a = 0, b = 0;
+        atomic_store(&waitArmed, 1);
         sp_stall_heartbeat(&a, &b);
         dispatch_semaphore_signal(sent);
-        for (;;) {
-            uint64_t sentNow = 0, inWaitNow = 0, answeredNow = 0;
-            sp_stall_counts(&sentNow, &inWaitNow, &answeredNow);
-            if (answeredNow > answeredBefore) break;
-            sp_stall_await_awake();
-        }
+        awaitSignal(waitStarted);
+        uint64_t sentNow = 0, inWaitNow = 0, answeredNow = 0;
+        sp_stall_counts(&sentNow, &inWaitNow, &answeredNow);
+        atomic_store(&heartbeatAnsweredInTurn, answeredNow > answeredBefore);
         sendToMain(^{ stopMain(); });
     });
     check(runUntilStopped(), @"the turn of the heartbeat ends with the stop of the run");
+    CFRunLoopRemoveSource(CFRunLoopGetMain(), heartbeatSource, kCFRunLoopDefaultMode);
+    CFRelease(heartbeatSource);
+    [inSource release];
+    check(atomic_load(&heartbeatAnsweredInTurn), @"the turn that a heartbeat was sent into answers it before its wait");
     unsigned long long heartbeatWakes = sp_observe_count("stall_watch.wakes") - heartbeatWakesBefore;
     check(heartbeatWakes == 2, [NSString stringWithFormat:@"a heartbeat sent into a turn adds no wake of the run loop, got %llu wakes", heartbeatWakes]);
     check(sp_observe_count("stall_watch.wakes") > 0 && sp_observe_count("stall_watch.waits") > 0,

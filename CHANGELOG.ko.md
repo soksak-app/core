@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1846: stall watch test는 sampled work 동안 읽은 sample만 판단하고, heartbeat turn을 worker가 run loop의 wait 동안 signal하는 run loop source로 실행한다.
 - F1845-1: 버전 0.0.74를 선언한다.
 - F1844-3: mygo workbench가 메인 페이지처럼 탭 오버레이를 제공한다. 보이는 탭의 카드 머리 토글, `core.tab.overlay`, `core.grid`의 `overlays`, `core.surfaces`의 표면 종류 `overlay`, 오버레이에서 거부되는 view call이 같다.
 - F1844-4: `@soksak/plugin-api/testing`의 `overlayStart(plugin, overlay, tab, {origin, project})`가 탭 오버레이의 start value를 주므로 plugin test에서 `openView`가 그것을 mount하고, test host는 탭을 보이는 view call을 `view call <command> is not served to a tab overlay`로 거부한다.
