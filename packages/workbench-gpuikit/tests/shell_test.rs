@@ -3,6 +3,7 @@
 //! ([gpuikit workbench](../../../docs/spec/hosts.md#gpuikit-workbench)).
 
 use std::{
+    cell::RefCell,
     collections::HashMap,
     rc::Rc,
     sync::{Arc, Mutex},
@@ -15,7 +16,9 @@ use soksak_workbench_gpuikit::{
     binder::Binder,
     declarations::declarations,
     host_calls::{Calls, HOST_CALLS},
-    registry::answer,
+    registry::{
+        Changed, INVALID_PARAMS, Refusal, UNKNOWN_METHOD, UNKNOWN_NAME, UNREGISTERED, answer,
+    },
     shell::{Applied, Model, Project, Screen, Shell},
 };
 
@@ -1288,4 +1291,230 @@ fn a_window_of_the_mode_system_draws_nothing_before_the_appearance_is_known() {
     redraw(cx);
     assert_eq!(look(&shell, cx), applied("midnight", "system", "light", 1.));
     assert_eq!(count(&binder, "core.chrome.bar"), 1);
+}
+
+/// Received holds the values that a receiver of watched statuses received, with their status names, in their order.
+type Received = Rc<RefCell<Vec<(String, Value)>>>;
+
+/// receiver returns a receiver of watched statuses and what it receives.
+fn receiver() -> (Changed, Received) {
+    let received: Received = Rc::default();
+    let changed: Changed = {
+        let received = received.clone();
+        Rc::new(move |name, value| {
+            received
+                .borrow_mut()
+                .push((name.to_string(), value.clone()))
+        })
+    };
+    (changed, received)
+}
+
+/// request answers the status request method with params on the shell, with changed as the receiver of a watch.
+fn request(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    method: &str,
+    params: Value,
+    changed: &Changed,
+) -> Result<Value, Refusal> {
+    cx.update(|_, cx| shell.update(cx, |shell, _| shell.status(method, &params, changed)))
+}
+
+/// grid reads the status `core.grid` of the window.
+fn grid(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    let (changed, _) = receiver();
+    request(
+        shell,
+        cx,
+        "status.get",
+        json!({"name": "core.grid"}),
+        &changed,
+    )
+    .expect("the status core.grid")
+}
+
+/// bounds returns the rectangle of the element of name at index in the last frame as `{x, y, w, h}` in window points.
+fn bounds(binder: &Binder, name: &str, index: usize) -> (f64, f64, f64, f64) {
+    let element = binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == name)
+        .nth(index)
+        .unwrap_or_else(|| panic!("the element {name} {index}"));
+    let bounds = element
+        .bounds
+        .unwrap_or_else(|| panic!("the element {name} {index} has no bounds"));
+    let number = |pixels: gpui_kit::Pixels| f64::from(f32::from(pixels));
+    (
+        number(bounds.origin.x),
+        number(bounds.origin.y),
+        number(bounds.size.width),
+        number(bounds.size.height),
+    )
+}
+
+/// rect returns the members x, y, w and h of value.
+fn rect(value: &Value) -> (f64, f64, f64, f64) {
+    let number = |key: &str| {
+        value[key]
+            .as_f64()
+            .unwrap_or_else(|| panic!("{key} of {value} is no number"))
+    };
+    (number("x"), number("y"), number("w"), number("h"))
+}
+
+/// tab returns the entry of `core.grid` of the tab id of a project of `project`, active or not, of which no surface reported
+/// anything.
+fn tab(id: &str, active: bool) -> Value {
+    json!({
+        "tab": id, "plugin": "notes", "title": format!("tab {id}"), "active": active, "params": null,
+        "label": null, "footer": null, "modified": false, "error": null, "program": null,
+    })
+}
+
+/// `core.grid` reports the cards of the shown space at the rectangles that the window draws them, each with its tabs, its active
+/// tab, the text of its status line, its place in its level and the `acts` that its head reported, which give it its pane
+/// ([card tools](../../../docs/spec/example-model.md#card-tools), [status and queries](../../../docs/spec/groups.md#status-and-queries)).
+#[test]
+fn core_grid_reports_the_cards_of_the_shown_space_with_their_tabs_and_acts() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    assert_eq!(grid(&shell, cx), Value::Null, "the window shows no project");
+    press(&binder, cx, "core.home.open", 0);
+    let value = grid(&shell, cx);
+    let plane = bounds(&binder, "core.plane", 0);
+    assert_eq!(rect(&value["plane"]), plane, "the plane in the window");
+    assert_eq!(
+        (value["width"].as_f64(), value["height"].as_f64()),
+        (Some(plane.2), Some(plane.3))
+    );
+    assert_eq!(
+        (&value["fullscreen"], &value["groups"]),
+        (&Value::Null, &json!([]))
+    );
+    let lines = |axis: &str| {
+        value["lines"][axis]
+            .as_array()
+            .map(|lines| lines.iter().filter_map(Value::as_f64).collect::<Vec<_>>())
+    };
+    assert_eq!(lines("y"), Some(vec![0., plane.3]));
+    let x = lines("x").expect("the lines of x");
+    assert_eq!(
+        (x.len(), x[0], x[2]),
+        (3, 0., plane.2),
+        "a line between a and b"
+    );
+    let cards = value["cards"].as_array().expect("the cards");
+    assert_eq!(cards.len(), 2, "the cards a and b: {value}");
+    for (index, (card, tabs, active)) in [
+        ("a", json!([tab("a1", true), tab("a2", false)]), "a1"),
+        ("b", json!([tab("b1", true)]), "b1"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let entry = &cards[index];
+        assert_eq!(entry["id"], card);
+        assert_eq!(entry["tabs"], tabs, "the tabs of {card}");
+        assert_eq!(
+            (&entry["active"], &entry["status"], &entry["notice"]),
+            (&json!(active), &json!("notes"), &Value::Null),
+            "the active tab of {card} and the plugin that its status line shows"
+        );
+        let acts = binder
+            .reported("core.card.header", card)
+            .unwrap_or_else(|| panic!("the head of {card} reported its acts"));
+        assert_eq!(entry["acts"], acts, "the acts of {card}");
+        assert_eq!(entry["pane"], json!(index), "the pane of {card}");
+        assert_eq!(
+            (&entry["parent"], &entry["leader"], &entry["fullscreen"]),
+            (&Value::Null, &json!(card == "a"), &json!(false)),
+            "the level of {card}"
+        );
+        let (x, y, w, h) = rect(entry);
+        assert_eq!(
+            (x + plane.0, y + plane.1, w, h),
+            bounds(&binder, "core.card", index),
+            "the drawn rectangle of {card}"
+        );
+    }
+}
+
+/// A watch of `core.grid` receives the current value, then the value after each frame that changed it, and nothing after its end;
+/// while the project home stands in front of the plane, the plane is empty and no card has a pane or acts.
+#[test]
+fn a_watch_of_core_grid_receives_each_change_after_the_frame_that_draws_it() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    press(&binder, cx, "core.home.open", 0);
+    let (changed, received) = receiver();
+    let watch = |cx: &mut VisualTestContext, method: &str| {
+        request(&shell, cx, method, json!({"name": "core.grid"}), &changed)
+    };
+    assert_eq!(watch(cx, "status.watch"), Ok(Value::Null));
+    assert_eq!(received.borrow().len(), 1, "the current value");
+    assert_eq!(received.borrow()[0], ("core.grid".into(), grid(&shell, cx)));
+    redraw(cx);
+    assert_eq!(received.borrow().len(), 1, "a frame that changed nothing");
+    press(&binder, cx, "core.card.tab", 1);
+    assert_eq!(received.borrow().len(), 2, "the selected tab a2");
+    assert_eq!(received.borrow()[1].1["cards"][0]["active"], "a2");
+    perform(&shell, cx, "core.home.show", json!({}));
+    let home = received.borrow().last().cloned().expect("a value").1;
+    assert_eq!(received.borrow().len(), 3, "the project home in front");
+    assert_eq!(rect(&home["plane"]), (0., 0., 0., 0.));
+    for card in home["cards"].as_array().expect("the cards") {
+        assert_eq!((&card["pane"], &card["acts"]), (&Value::Null, &Value::Null));
+    }
+    assert_eq!(
+        home["width"],
+        received.borrow()[1].1["width"],
+        "the plane keeps its size"
+    );
+    assert_eq!(watch(cx, "status.unwatch"), Ok(Value::Null));
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(received.borrow().len(), 3, "an ended watch");
+}
+
+/// A status request is refused as the page refuses it: an unknown method, a request without a name, an undeclared status, a
+/// declared status that the gpuikit workbench does not register, a surface, which registers no status of the workbench, and a
+/// surface that is no text; a refused watch keeps no receiver ([errors](../../../docs/spec/exposure.md#errors)).
+#[test]
+fn a_status_request_is_refused_as_the_page_refuses_it() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, workspace());
+    let (changed, received) = receiver();
+    let mut refused = |method: &str, params: Value| {
+        request(&shell, cx, method, params, &changed)
+            .map_err(|refusal| (refusal.code, refusal.message))
+    };
+    assert_eq!(
+        refused("status.list", json!({"name": "core.grid"})),
+        Err((UNKNOWN_METHOD, "unknown method status.list".into()))
+    );
+    assert_eq!(
+        refused("status.get", json!({})),
+        Err((INVALID_PARAMS, "status.get requires name".into()))
+    );
+    assert_eq!(
+        refused("status.get", json!({"name": "core.nothing"})),
+        Err((UNKNOWN_NAME, "unknown status core.nothing".into()))
+    );
+    assert_eq!(
+        refused("status.watch", json!({"name": "core.layout"})),
+        Err((UNREGISTERED, "status core.layout is not registered".into()))
+    );
+    assert_eq!(
+        refused("status.get", json!({"name": "core.grid", "surface": "t1"})),
+        Err((
+            UNREGISTERED,
+            "surface t1 has not registered status core.grid".into()
+        ))
+    );
+    assert_eq!(
+        refused("status.get", json!({"name": "core.grid", "surface": 1})),
+        Err((INVALID_PARAMS, "surface must be a string".into()))
+    );
+    assert!(received.borrow().is_empty(), "a refused watch");
 }

@@ -7,7 +7,8 @@
 use std::{collections::HashMap, ffi::OsStr, path::Path, rc::Rc};
 
 use gpui_kit::{
-    App, Context, IntoElement, Render, ScrollHandle, SharedString, Task, WeakEntity, Window, px,
+    App, Context, IntoElement, Pixels, Render, ScrollHandle, SharedString, Size, Task, WeakEntity,
+    Window, px,
 };
 use serde_json::{Map, Value, json};
 
@@ -30,6 +31,7 @@ use crate::{
         Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, add_through, issue_id, open_through,
         project_color, repository_name,
     },
+    registry::{Changed, Refusal, Statuses},
     screens, settings_plugins,
     settings_plugins::PluginSetting,
     settings_sets, settings_tab_view, settings_values,
@@ -825,6 +827,11 @@ pub struct Shell {
     /// orders holds the last host call of each order whose calls run one after another, such as the writes of the settings, which
     /// store in the order of their changes.
     orders: HashMap<&'static str, Task<()>>,
+    /// statuses holds the watched statuses of the window.
+    statuses: Statuses,
+    /// plane is the size of the plane that the last frame that drew the work area gave it, which the plane keeps while the settings
+    /// tab or the project home stands in front of it; None before the window drew the work area.
+    plane: Option<Size<Pixels>>,
 }
 
 impl Shell {
@@ -846,6 +853,8 @@ impl Shell {
             model,
             calls,
             orders: HashMap::new(),
+            statuses: Statuses::default(),
+            plane: None,
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
@@ -878,6 +887,39 @@ impl Shell {
     /// model returns what the window shows.
     pub fn model(&self) -> &Model {
         &self.model
+    }
+
+    /// status answers the status request method with params from the statuses of the window, and keeps changed as the receiver
+    /// of a watched status ([methods](../../../docs/spec/exposure.md#methods)).
+    pub fn status(
+        &mut self,
+        method: &str,
+        params: &Value,
+        changed: &Changed,
+    ) -> Result<Value, Refusal> {
+        let (model, binder, plane) = (&self.model, &self.binder, self.plane);
+        self.statuses.answer(method, params, changed, &|name| {
+            read_status(model, binder, plane, name)
+        })
+    }
+
+    /// publish runs after each frame that the window drew: it keeps the size of the plane that the frame drew and gives the
+    /// receiver of each watched status the value that changed, and shows each read of a watched status that failed.
+    fn publish(&mut self, cx: &mut Context<Self>) {
+        if let Some(bounds) = cards::drawn_plane(&self.binder) {
+            self.plane = Some(bounds.size);
+        }
+        let (model, binder, plane) = (&self.model, &self.binder, self.plane);
+        let failures = self
+            .statuses
+            .publish(&|name| read_status(model, binder, plane, name));
+        if failures.is_empty() {
+            return;
+        }
+        for (name, error) in failures {
+            self.model.fail(&name, error);
+        }
+        cx.notify();
     }
 
     /// perform runs the declared command command with params and shows its error as a toast of the window. A command that calls the
@@ -1047,8 +1089,25 @@ impl Shell {
     }
 }
 
+/// read_status reads the status name of the window that shows model and whose elements record into binder, with the plane of the
+/// size plane: its value or the error of its read, and None for a status that the gpuikit workbench does not register.
+fn read_status(
+    model: &Model,
+    binder: &Binder,
+    plane: Option<Size<Pixels>>,
+    name: &str,
+) -> Option<Result<Value, String>> {
+    match name {
+        "core.grid" => Some(cards::grid(model, binder, plane)),
+        _ => None,
+    }
+}
+
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
+        // and its reports.
+        cx.defer_in(window, |shell, _, cx| shell.publish(cx));
         let model = &self.model;
         // A window whose look is not known yet, because its mode is system and the host has not reported the appearance yet, draws
         // nothing, as the page applies no theme before the appearance read.

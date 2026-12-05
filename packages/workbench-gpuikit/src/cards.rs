@@ -7,6 +7,7 @@ use gpui_kit::{Bounds, IntoElement, Pixels, Point, Size, px};
 use serde_json::{Value, json};
 
 use crate::{
+    binder::Binder,
     components_cards::{
         CardHead, CardTab, Frame, HeadPresses, HeadTool, card_body, card_frame, card_place,
         card_status_row, stage, status_note,
@@ -20,10 +21,10 @@ use crate::{
     layout::{
         card_data,
         groups::{GroupOptions, GroupTree},
-        state::read_state,
+        state::{Axis, read_state},
         tree::is_place,
     },
-    shell::{Draw, Project},
+    shell::{Draw, Model, Project},
 };
 
 /// card_count returns the number of the content cards of the active space of project, without the places of the window sidebars,
@@ -118,17 +119,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
     };
     let mut parts =
         vec![plane_element(draw.binder, px(inset), plane.width, plane.height).into_any_element()];
-    let tree = project.active_space().map(|space| {
-        GroupTree::read(
-            &space["layout"],
-            &json!({"gap": gap, "width": f32::from(plane.width), "height": f32::from(plane.height)}),
-            GroupOptions {
-                head: f64::from(f32::from(declarations().length("head-h"))),
-                seam,
-            },
-        )
-    });
-    match tree {
+    match space_tree(project, &draw.applied.theme, plane) {
         None => {}
         Some(Err(error)) => {
             parts.push(
@@ -173,6 +164,144 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
         }
     }
     stage(width, height, parts)
+}
+
+/// space_tree returns the group tree of the active space of project on a plane of the size plane, with the gap of the theme theme,
+/// or None for a project without a space.
+fn space_tree(
+    project: &Project,
+    theme: &str,
+    plane: Size<Pixels>,
+) -> Option<Result<GroupTree, String>> {
+    let gap = theme_gap(theme);
+    project.active_space().map(|space| {
+        GroupTree::read(
+            &space["layout"],
+            &json!({"gap": gap, "width": f32::from(plane.width), "height": f32::from(plane.height)}),
+            GroupOptions {
+                head: f64::from(f32::from(declarations().length("head-h"))),
+                seam: gap == 0.,
+            },
+        )
+    })
+}
+
+/// grid returns the value of the status `core.grid` of the window that shows model and whose elements record into binder, with
+/// the plane of the size plane that the window drew last ([status and queries](../../../docs/spec/groups.md#status-and-queries)):
+/// null while the window shows no project, has drawn no plane or its project has no space. It reports the plane in the window,
+/// `{0, 0, 0, 0}` while the last frame drew no plane, its lines, the content cards in workbench order at their drawn rectangles,
+/// and the group cards. A card reports its tabs with no report of a surface, which the window does not show, its active tab, the
+/// text of its status line, its level and the `acts` that its head reported in the last frame, which gives it its pane, or null
+/// for both when the last frame drew no head of it. No card of the window is fullscreen or focused, and no card shows a notice or a
+/// card sidebar.
+pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
+    let (Some(project), Some(applied), Some(size)) = (model.opened(), model.look()?, plane) else {
+        return Ok(Value::Null);
+    };
+    let tree = match space_tree(project, &applied.theme, size) {
+        None => return Ok(Value::Null),
+        Some(tree) => tree.map_err(|error| format!("{}: {error}", project.title))?,
+    };
+    let grid = tree.grid();
+    let number = |pixels: Pixels| f64::from(f32::from(pixels));
+    let plane = drawn_plane(binder).map_or(json!({"x": 0., "y": 0., "w": 0., "h": 0.}), |bounds| {
+        json!({
+            "x": number(bounds.origin.x),
+            "y": number(bounds.origin.y),
+            "w": number(bounds.size.width),
+            "h": number(bounds.size.height),
+        })
+    });
+    let lines = |axis| {
+        (0..grid.lines(axis).len())
+            .map(|line| grid.boundary_pos(axis, line as f64))
+            .collect::<Vec<_>>()
+    };
+    let level = |id: &str| {
+        let parent = tree.parent(id);
+        let leader = tree.leader(parent.as_deref()).as_deref() == Some(id);
+        (parent, leader)
+    };
+    let (mut cards, mut groups, mut pane) = (Vec::new(), Vec::new(), 0);
+    for id in tree.cards() {
+        if is_place(&id) {
+            continue;
+        }
+        let rect = tree
+            .rect(&id)
+            .ok_or_else(|| format!("card {id} has no rectangle"))?;
+        let (parent, leader) = level(&id);
+        if tree.is_group(&id) {
+            groups.push(json!({
+                "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h, "parent": parent, "leader": leader,
+                "group": {
+                    "name": tree.name(&id).unwrap_or_default(),
+                    "level": tree.level(&id).map(|level| level + 1),
+                    "leader": tree.leader(Some(&id)).unwrap_or_default(),
+                },
+            }));
+            continue;
+        }
+        let cell = grid
+            .card(&id)
+            .ok_or_else(|| format!("card {id} is no card of the grid"))?;
+        let data = cell.data.clone().unwrap_or(Value::Null);
+        let tabs = card_data::tabs_of(&data)
+            .iter()
+            .filter_map(|tab| {
+                let mut entry = card_data::tab_description(&data, tab["id"].as_str()?, None)?;
+                for (key, value) in [
+                    ("label", Value::Null),
+                    ("footer", Value::Null),
+                    ("modified", json!(false)),
+                    ("error", Value::Null),
+                    ("program", Value::Null),
+                ] {
+                    entry[key] = value;
+                }
+                Some(entry)
+            })
+            .collect::<Vec<_>>();
+        let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
+        let acts = binder.reported("core.card.header", &id);
+        let shown = acts.as_ref().map(|_| {
+            pane += 1;
+            pane - 1
+        });
+        cards.push(json!({
+            "fullscreen": false, "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
+            "c0": cell.c0, "c1": cell.c1, "r0": cell.r0, "r1": cell.r1, "fixed": cell.fixed, "width": cell.width,
+            "focused": false, "pane": shown, "tabs": tabs, "status": status_text(&data), "notice": null,
+            "active": active, "acts": acts, "sidebars": {}, "parent": parent, "leader": leader,
+        }));
+    }
+    Ok(json!({
+        "fullscreen": null,
+        "width": grid.width(),
+        "height": grid.height(),
+        "gap": grid.gap(),
+        "minimum": {"width": grid.min_width(), "height": grid.min_height()},
+        "plane": plane,
+        "lines": {"x": lines(Axis::X), "y": lines(Axis::Y)},
+        "cards": cards,
+        "groups": groups,
+    }))
+}
+
+/// drawn_plane returns the bounds of the plane in the window in the last frame, or None when the last frame drew no plane.
+pub fn drawn_plane(binder: &Binder) -> Option<Bounds<Pixels>> {
+    binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.plane")
+        .and_then(|element| element.bounds)
+}
+
+/// status_text returns the text that the status line of a card with data shows: the plugin of its active tab, empty without one.
+fn status_text(data: &Value) -> String {
+    card_data::active_tab(data)
+        .and_then(|tab| tab["plugin"].as_str().map(str::to_string))
+        .unwrap_or_default()
 }
 
 /// head_tools returns the tools of the head of the content card id of tree in their order ([card tools](../../../docs/spec/example-model.md#card-tools)):
@@ -313,11 +442,7 @@ fn card(
         .on_press(draw.press("core.tab.select", json!({"id": key})))
         .on_close(draw.press("core.tab.close", json!({"id": key})))
     });
-    let status = active
-        .as_ref()
-        .and_then(|tab| tab["plugin"].as_str())
-        .unwrap_or_default()
-        .to_string();
+    let status = status_text(data);
     card_place(
         draw.binder,
         id.to_string(),

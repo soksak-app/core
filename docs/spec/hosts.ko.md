@@ -970,6 +970,7 @@ specification, 그 declaration, 그 shared case가 동작의 유일한 출처이
 - **Main page 없음.** Rust framework port는 Go port가 가진, main page 없는 framework의 경로를 갖는다: `Workbench` interface, frame count, 다음 frame 뒤의 pointer input 응답(row P9, P11, H32는 두 언어의 row가 된다).
 - **Native view.** view page, document region, image region은 `packages/native`의 surface host로 남는다. 이들은 GPUI view 위의 window composition에 놓이고, card를 그리는 frame이 layout transaction에 합류한다([gpuikit 결정](#gpuikit-결정)의 결정 K2부터 K4).
 - **Element tree.** workbench의 binder가 exposure request가 읽는 element tree(`core.workbench.audit`, element rectangle, element action)를 주므로, window check가 `endpoint.json`을 통해 gpuikit application에 대해 돈다(결정 K1).
+- **Statuses.** registry는 shell이 등록한 status로 `status.get`, `status.watch`, `status.unwatch`에 page의 code와 text로 답하며, 어떤 surface도 workbench의 status를 등록하지 않으므로 surface를 지정한 request는 거부한다. window가 보이는 것이 바뀌면 언제나 frame을 그리고, `core.grid` 같은 status는 마지막 frame이 그린 것, 예를 들어 각 card head가 binder로 알린 `acts`를 읽으므로 frame이 그 변경의 event다. shell의 render는 GPUI가 frame을 그린 뒤에 실행되는 작업을 미루고, 그 작업은 감시되는 각 status를 다시 읽어 마지막 값과 다른 값을 보낸다. mygo workbench가 각 step 뒤에 감시되는 status를 보내는 것과 같으며 timer를 쓰지 않는다.
 
 ### gpuikit 결정
 

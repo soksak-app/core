@@ -1,6 +1,9 @@
-//! The registry answers the element requests of the exposure from the element tree of the last frame that the window drew, and
+//! The registry answers the element requests of the exposure from the element tree of the last frame that the window drew, answers
+//! the status requests from the statuses that the workbench registers and sends each watched status when its value changes, and
 //! refuses each request that the page refuses with the code and the message of the page ([errors](../../../docs/spec/exposure.md#errors),
-//! [gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions), K1).
+//! [methods](../../../docs/spec/exposure.md#methods), [gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions), K1).
+
+use std::{collections::BTreeMap, rc::Rc};
 
 use gpui_kit::{App, Window};
 use serde_json::{Map, Value, json};
@@ -188,4 +191,105 @@ fn act(
         }
     }
     Ok(())
+}
+
+/// Changed receives the value of a watched status: its name and its value. The registry calls it while the shell runs, so it does
+/// not update the shell.
+pub type Changed = Rc<dyn Fn(&str, &Value)>;
+
+/// Read reads the status name that the workbench registers: its value, or the error of its read, and None for a name that the
+/// workbench does not register.
+pub type Read<'a> = &'a dyn Fn(&str) -> Option<Result<Value, String>>;
+
+/// Watch is one watched status: its receiver and the last read, whose value the receiver received or whose error the window
+/// showed.
+struct Watch {
+    changed: Changed,
+    last: Result<Value, String>,
+}
+
+/// Statuses holds the watched statuses of a window. A status request reads a status at once; a watched status is read again after
+/// each frame that the window drew, the event of every change of what the window shows, and its receiver receives each value that
+/// differs from the last one ([methods](../../../docs/spec/exposure.md#methods)).
+#[derive(Default)]
+pub struct Statuses {
+    watches: BTreeMap<String, Watch>,
+}
+
+impl Statuses {
+    /// answer answers the status request method with params through read: `status.get` answers the value, `status.watch` gives
+    /// changed the current value, keeps changed as the receiver of the status and answers null, and `status.unwatch` ends the
+    /// watch of the status and answers null. The checks run in the order of the page; a status that the workbench does not
+    /// register, a request that names a surface, which no status of the workbench registers, and a read that fails are refused,
+    /// and a refused watch keeps no receiver.
+    pub fn answer(
+        &mut self,
+        method: &str,
+        params: &Value,
+        changed: &Changed,
+        read: Read,
+    ) -> Result<Value, Refusal> {
+        if !matches!(method, "status.get" | "status.watch" | "status.unwatch") {
+            return Err(refuse(UNKNOWN_METHOD, format!("unknown method {method}")));
+        }
+        let Some((fields, name)) = params
+            .as_object()
+            .and_then(|fields| Some((fields, fields.get("name")?.as_str()?)))
+        else {
+            return Err(refuse(INVALID_PARAMS, format!("{method} requires name")));
+        };
+        if !declarations().is_status(name) {
+            return Err(refuse(UNKNOWN_NAME, format!("unknown status {name}")));
+        }
+        match fields.get("surface") {
+            None => {}
+            Some(Value::String(surface)) => {
+                return Err(refuse(
+                    UNREGISTERED,
+                    format!("surface {surface} has not registered status {name}"),
+                ));
+            }
+            Some(_) => {
+                return Err(refuse(INVALID_PARAMS, "surface must be a string".into()));
+            }
+        }
+        if method == "status.unwatch" {
+            self.watches.remove(name);
+            return Ok(Value::Null);
+        }
+        let value = read(name)
+            .ok_or_else(|| refuse(UNREGISTERED, format!("status {name} is not registered")))?
+            .map_err(|error| refuse(FAILED, format!("status {name}: {error}")))?;
+        if method == "status.get" {
+            return Ok(value);
+        }
+        changed(name, &value);
+        self.watches.insert(
+            name.to_string(),
+            Watch {
+                changed: changed.clone(),
+                last: Ok(value),
+            },
+        );
+        Ok(Value::Null)
+    }
+
+    /// publish reads each watched status through read and gives its receiver each value that differs from the last read. It returns
+    /// each failed read that differs from the last read with the name of its status, which the window shows, so a failure that
+    /// stays shows once.
+    pub fn publish(&mut self, read: Read) -> Vec<(String, String)> {
+        let mut failures = Vec::new();
+        for (name, watch) in &mut self.watches {
+            let now = read(name).unwrap_or_else(|| Err(format!("status {name} is not registered")));
+            if now == watch.last {
+                continue;
+            }
+            match &now {
+                Ok(value) => (watch.changed)(name, value),
+                Err(error) => failures.push((name.clone(), error.clone())),
+            }
+            watch.last = now;
+        }
+        failures
+    }
 }
