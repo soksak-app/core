@@ -52,6 +52,8 @@
 
 도구의 tooltip과 접근성 이름은 그 이름이며 동작을 설명하지 않는다. 꺼진 도구는 대신 구분 기호 없이 그 이유를 말한다. 어느 이웃도 채울 수 없는 닫기는 이 자리를 빈틈없이 메울 이웃이 없어 닫을 수 없다를, 전체 화면 카드에서 배치를 바꾸는 도구는 전체 화면에서는 배치를 바꿀 수 없다를 보인다. ⋯ menu는 켜진 도구를 tooltip이 가진 이름 그대로, 그 버튼의 icon과 함께 나열한다. 카드 머리의 menu의 item은 각각 icon slot에 icon을 그린다. add menu와 split menu의 item은 그 plugin의 icon을, 탭 목록과 스페이스 앱의 item은 그 탭의 plugin의 icon을, 로드되지 않은 plugin이면 icon 없이, 도구의 item은 그 도구의 icon을 그리고, 접힌 overlay 토글의 item은 icon을 그리지 않는다. `core.picker`는 각 item이 icon을 그리는지를 `icon`에 보고한다. Escape는 열린 menu를 `core.picker.close`로 닫고, 전체 화면 카드가 숨긴 카드에 focus를 두면 배치가 복원된다([카드 전체 화면](#카드-전체-화면)). group card의 머리는 그 도구에 같은 이름을 쓰고, 그룹 메뉴라는 이름의 닫기 button은 item 그룹 닫기와 그룹 풀기를 가진 group의 닫기 menu를 연다([group card](groups.ko.md#header)).
 
+카드의 명령인 `core.card.focus`, `core.card.menu`, `core.card.tools`, `core.card.tab-list`, `core.space.apps`, `core.card.fullscreen`, `core.card.close`, `core.card.add-tab`, `core.card.split`은 보이는 스페이스의 plane에 작용한다. 각각은 다른 스페이스의 카드를 포함해 그 plane의 카드를 가리키지 않는 식별자를 `no card <id>`로 거부하고 아무것도 바꾸지 않는다. 워크벤치 case `card.commands.refuse-an-unknown-card`가 각 워크벤치에서 이 글을 검사한다.
+
 ## 빈 카드
 
 탭이 없는 content card는 빈 카드다. 새 space는 빈 카드 하나로 시작하고, 닫을 수 없는 card를 떠나는 마지막 탭은 그 card를 빈 카드로 남긴다([레이아웃 다루기](cli.ko.md#레이아웃에-동작하기)). 빈 카드의 body는 빈 상태를 보이므로, 사람은 빈 body 대신 card에 탭이 없다는 것과 할 일을 읽는다. 빈 상태는 body 가운데에 놓인 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가(element `core.card.empty-add`)이며, 불러오지 않은 plugin의 placeholder의 component와 theme token을 쓴다([불러오지 않은 플러그인](plugins.ko.md#불러오지-않은-플러그인)). 줄은 body 글자 크기의 muted 글자색이고, button은 placeholder button의 모양이며, 둘 사이에는 body 글자 크기와 `placeholder-gap`의 간격이 있다. 줄은 `workbench.json`의 `cardTools`의 `empty`이고 button label은 `add`이므로, button은 머리의 탭 추가 도구의 이름을 가진다.

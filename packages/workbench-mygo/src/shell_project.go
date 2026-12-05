@@ -1109,7 +1109,7 @@ func (s *Shell) forgetCardReads(cards []layout.Card) {
 func (s *Shell) cardData(id string) (*layout.CardData, error) {
 	card, ok := s.findCard(id)
 	if !ok {
-		return nil, fmt.Errorf("Unknown card: %s", id)
+		return nil, fmt.Errorf("no card %s", id)
 	}
 	if s.isGroup(id) {
 		return nil, fmt.Errorf("card %s is a group and holds no tabs", id)
@@ -1130,7 +1130,7 @@ func (s *Shell) storeCard(id string, data *layout.CardData) error {
 		return err
 	}
 	if !s.planes.SetData(id, encoded) {
-		return fmt.Errorf("Unknown card: %s", id)
+		return fmt.Errorf("no card %s", id)
 	}
 	return nil
 }

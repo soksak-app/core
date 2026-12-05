@@ -828,3 +828,23 @@ test("a focus of a card that the fullscreen card hides restores the arrangement,
   assert.equal((await status("core.grid")).fullscreen, null, "a focus of the hidden card-2 restores the arrangement");
   assert.equal(plane.focused(), "card-2");
 });
+
+// contract: card.commands.refuse-an-unknown-card
+test("each command of a card refuses a card that is not in the plane with no card and changes no layout", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  const before = stored();
+  for (const [name, params] of [
+    ["core.card.focus", { card: "card-9" }],
+    ["core.card.menu", { card: "card-9", menu: "add" }],
+    ["core.card.tools", { card: "card-9" }],
+    ["core.card.tab-list", { card: "card-9" }],
+    ["core.space.apps", { card: "card-9" }],
+    ["core.card.fullscreen", { card: "card-9" }],
+    ["core.card.close", { card: "card-9" }],
+    ["core.card.add-tab", { card: "card-9", plugin: PLAIN }],
+    ["core.card.split", { card: "card-9", side: "right", plugin: PLAIN }],
+  ]) {
+    await refused(run(name, params), "no card card-9");
+  }
+  assert.equal(stored(), before, "a refused command changes no layout");
+});

@@ -560,3 +560,27 @@ func TestAFocusOfAHiddenCardRestoresTheArrangement(t *testing.T) {
 		t.Fatalf("a focus of the hidden card-2 left %v focused %v", fullscreen(), focused())
 	}
 }
+
+// contract: card.commands.refuse-an-unknown-card
+func TestTheCommandsOfACardRefuseAnUnknownCard(t *testing.T) {
+	f := layoutShell(t, columnSpace(0.5))
+	before := f.storedText()
+	for _, command := range []struct{ name, params string }{
+		{"core.card.focus", `{"card": "card-9"}`},
+		{"core.card.menu", `{"card": "card-9", "menu": "add"}`},
+		{"core.card.tools", `{"card": "card-9"}`},
+		{"core.card.tab-list", `{"card": "card-9"}`},
+		{"core.space.apps", `{"card": "card-9"}`},
+		{"core.card.fullscreen", `{"card": "card-9"}`},
+		{"core.card.close", `{"card": "card-9"}`},
+		{"core.card.add-tab", `{"card": "card-9", "plugin": "notes"}`},
+		{"core.card.split", `{"card": "card-9", "side": "right", "plugin": "notes"}`},
+	} {
+		if _, err := f.apply(command.name, command.params); err == nil || err.Error() != "no card card-9" {
+			t.Errorf("%s %s failed with %v, not %q", command.name, command.params, err, "no card card-9")
+		}
+	}
+	if f.storedText() != before {
+		t.Fatal("a refused command changed the layout")
+	}
+}

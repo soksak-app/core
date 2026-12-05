@@ -1611,3 +1611,36 @@ fn a_fullscreen_group_card_presents_the_cards_inside_it_and_the_same_command_res
         "fullscreen changes no stored layout"
     );
 }
+
+// contract: card.commands.refuse-an-unknown-card
+#[test]
+fn each_command_of_a_card_refuses_a_card_that_is_not_in_the_plane() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    let before = layout(&shell, cx);
+    for (command, params) in [
+        ("core.card.focus", json!({"card": "z"})),
+        ("core.card.menu", json!({"card": "z", "menu": "add"})),
+        ("core.card.tools", json!({"card": "z"})),
+        ("core.card.tab-list", json!({"card": "z"})),
+        ("core.space.apps", json!({"card": "z"})),
+        ("core.card.fullscreen", json!({"card": "z"})),
+        ("core.card.close", json!({"card": "z"})),
+        ("core.card.add-tab", json!({"card": "z", "plugin": "acme"})),
+        (
+            "core.card.split",
+            json!({"card": "z", "side": "right", "plugin": "acme"}),
+        ),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, command, params),
+            Err("no card z".to_string()),
+            "{command}"
+        );
+    }
+    assert_eq!(
+        layout(&shell, cx),
+        before,
+        "a refused command changes no layout"
+    );
+}

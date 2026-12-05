@@ -360,7 +360,7 @@ func (s *Shell) register() {
 			return nil
 		}
 		if _, ok := s.findCard(*value.Card); !ok {
-			return fmt.Errorf("Unknown card: %s", *value.Card)
+			return fmt.Errorf("no card %s", *value.Card)
 		}
 		// A group card takes no focus ring: its focus is the first content card inside it (docs/spec/groups.md#focus).
 		focused := s.planes.Focusable(*value.Card)
