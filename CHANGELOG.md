@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1774-108-2: The kernel lines of a signal record name the process `sok` by `[sok]` or `sok[<pid>]` and leave out the notes `has no CMS blob?` and `Unrecoverable CT signature issue, bailing out.` that the kernel writes with the path of each new ad-hoc signed `sok` at its first start, which filled the record and named no kill.
 - F1774-108-1: The test runner announces each kill of a process group with its reason, limit and elapsed time before it sends it (`KILL`), and records each test process that a signal ended, and each `sok` of a Rust test that a signal ended, with the sender, its peak memory and CPU time, the memory state of the system, the processes alive and the kernel lines of the system log of its span (`SIGNAL`); the host test jobs of CI keep the record as the artifact `signal-ends-<job>` when they fail.
 - F1841-1: Declare version 0.0.73.
 - F1843: The terminal read spec names the event `{event: "alternate", active, history, dropped}` of sidecar-vt 0.0.53 as a source of the alternate state beside the `view` events.

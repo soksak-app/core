@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1774-108-2: signal 기록의 kernel 줄은 process `sok`를 `[sok]`나 `sok[<pid>]`로 고르고, kernel이 새 ad-hoc 서명 `sok`를 처음 시작할 때마다 그 경로와 함께 쓰는 `has no CMS blob?`와 `Unrecoverable CT signature issue, bailing out.`는 뺀다. 그 줄들은 기록을 채웠지만 kill을 말하지 않았다.
 - F1774-108-1: 테스트 runner는 process group을 kill하기 전에 이유, limit, 경과 시간을 알리고(`KILL`), signal로 끝난 test process와 Rust test의 `sok`를 보낸 쪽, 최대 memory와 CPU time, system의 memory 상태, 살아 있는 process, 그 구간의 system log kernel 줄과 함께 기록한다(`SIGNAL`). CI의 host test job은 실패하면 그 기록을 artifact `signal-ends-<job>`으로 남긴다.
 - F1841-1: 버전 0.0.73을 선언한다.
 - F1843: terminal read spec은 `view` event 옆에 sidecar-vt 0.0.53의 event `{event: "alternate", active, history, dropped}`를 alternate 상태의 출처로 명시한다.

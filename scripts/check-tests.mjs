@@ -18491,6 +18491,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1774-108-2",
+    implementation: [
+      { file: "scripts/platform/darwin/signal-end.mjs", symbol: "...['\"[sok]\"', '\"sok[\"'].map((word) => `eventMessage CONTAINS ${word}`)," },
+    ],
+    tests: [
+      { file: "scripts/test/platform/darwin/system/signal-end.test.mjs", id: "the kernel lines leave out the code signature notes that the first start of each ad-hoc signed sok writes" },
+    ],
+    expected: "The kernel lines of a record name the process sok by [sok] or sok[<pid>] and leave out the notes of the code signature that the kernel writes with the path of each new ad-hoc signed sok at its first start.",
+    levels: ["unit"],
+  },
+  {
     id: "F1774-136",
     implementation: [
       { file: "packages/host/go/src/diagnostics.go", symbol: "--system-notifications must be off" },

@@ -40,10 +40,16 @@ export function logTime(ms) {
 
 /**
  * The predicate of the kernel lines that can name the end of the process `pid`: a line that names the pid, and the lines of the memory
- * kills (memorystatus, jetsam), of the code signing kills and of a kill that names a process `sok`.
+ * kills (memorystatus, jetsam), of the code signing kills, of a kill and of the process `sok`, which the kernel writes as `[sok]` or
+ * `sok[<pid>]`. A line that only holds a path ending in `/sok` is not selected: the kernel writes `has no CMS blob?` and
+ * `Unrecoverable CT signature issue, bailing out.` with the path at the first start of each new ad-hoc signed executable, also of one
+ * that runs to its end, and those lines name no kill.
  */
 export function kernelPredicate(pid) {
-  const words = ['"memorystatus"', '"jetsam"', '"CODE SIGNING"', '"kill"', '"sok"'].map((word) => `eventMessage CONTAINS[c] ${word}`);
+  const words = [
+    ...['"memorystatus"', '"jetsam"', '"CODE SIGNING"', '"kill"'].map((word) => `eventMessage CONTAINS[c] ${word}`),
+    ...['"[sok]"', '"sok["'].map((word) => `eventMessage CONTAINS ${word}`),
+  ];
   if (Number.isInteger(pid)) words.unshift(`eventMessage CONTAINS "${pid}"`);
   return `process == "kernel" AND (${words.join(' OR ')})`;
 }
