@@ -7,11 +7,12 @@ use std::{cell::RefCell, rc::Rc};
 use gpui_kit::{App, Context, IntoElement, ParentElement, Render, TestAppContext, Window, div, px};
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
-    components::{Look, Palette},
+    components::{Icon, Look, Palette},
     components_binder::Root,
     components_notice::{
         HeadButton, Section, notice_bar, notice_card_line, notice_column, notice_entry,
-        notice_head_button, notice_heading, notice_panel, notice_scroll, notice_title_text,
+        notice_head_button, notice_heading, notice_icon, notice_panel, notice_scroll,
+        notice_title_text,
     },
     declarations::declarations,
 };
@@ -42,7 +43,7 @@ impl Render for Notices {
         let head = |name: &'static str, disabled: bool| HeadButton {
             name: name.into(),
             label: name.into(),
-            icon: "check".into(),
+            icon: "notice-read".into(),
             disabled,
         };
         Root::new(binder.clone())
@@ -138,4 +139,19 @@ fn the_center_keeps_its_width_and_its_controls_record_their_roles_and_press() {
         cx.update(|window, cx| press(window, cx));
     }
     assert_eq!(*log.borrow(), ["read", "entry"]);
+}
+
+/// A notice icon is the declared icon of `workbench.json` on the box 24 with the stroke width icon-stroke, as the page workbench draws
+/// the icons of the notices (`.notice-center__mark svg` and the other notice icons of `app.css`).
+#[test]
+fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
+    let look = look();
+    let size = declarations().length("notice-glyph");
+    for name in ["bell", "notice-read", "close"] {
+        assert_eq!(
+            notice_icon(name, size, look.palette.muted),
+            Icon::new(name, size, look.palette.muted).drawn("24", "icon-stroke"),
+            "{name}"
+        );
+    }
 }

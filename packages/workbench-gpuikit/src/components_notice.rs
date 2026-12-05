@@ -13,7 +13,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{Look, mix, transparent},
+    components::{Icon, Look, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -50,11 +50,10 @@ fn shadow(prefix: &str, across: bool) -> Vec<BoxShadow> {
     }]
 }
 
-/// notice_icon keeps the room of the notice icon name, size on each side. The notice icons stand on the 24 box of the declared icons
-/// with the stroke width 2, and the asset source of the shared components serves only the 16 box of the design icons, so this
-/// placeholder draws nothing until that source serves the notice form.
-fn notice_icon(_name: &str, size: Pixels, _color: Rgba) -> impl IntoElement {
-    div().size(size).flex_shrink_0()
+/// notice_icon draws the declared notice icon name of `workbench.json`, size on each side, in color: the icon on the box 24 with the
+/// stroke width icon-stroke, as the page workbench draws the icons of the notices.
+pub fn notice_icon(name: &str, size: Pixels, color: Rgba) -> Icon {
+    Icon::new(SharedString::from(name.to_string()), size, color).drawn("24", "icon-stroke")
 }
 
 /// notice_panel draws the panel of the center below the title bar of height top, named `core.notices.panel` with the role `group`,

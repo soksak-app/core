@@ -472,7 +472,7 @@ impl AssetSource for DeclaredIcons {
 }
 
 /// Icon is a declared icon in a square of the side size, drawn in the color color.
-#[derive(IntoElement)]
+#[derive(IntoElement, Clone, Debug, PartialEq)]
 pub struct Icon {
     name: SharedString,
     size: Pixels,
