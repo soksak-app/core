@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1798-298: The Wails host reports the commit of its page on Linux.
 - F1798-237, F1798-258: `make check-rust-clippy` names the host-test build, and the Linux display session keeps its X server through a run.
 - F1798-245: The Wails host on Linux reports the end of its page process and reloads the page.
 - F1798-239, F1798-240: Both hosts refuse a theme without tokens, and the Go lock hook builds only for diagnostics, as a new check requires for every module pair.
