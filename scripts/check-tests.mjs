@@ -5338,7 +5338,7 @@ const FEATURE_LINKS = [
     id: "F1359",
     implementation: [
       { file: "packages/workbench/head-fit.js", symbol: "export function headLead(metrics) {" },
-      { file: "packages/workbench/plane.js", symbol: "lead: headLead(metrics) + (measured.overlaysWidth > 0 ? measured.overlaysWidth + gap : 0)," },
+      { file: "packages/workbench/plane.js", symbol: "lead: headLead(metrics)," },
       { file: "packages/workbench-mygo/src/cards.go", symbol: "lead := m.cardHeadDot + m.cardHeadGap + m.cardButton" },
     ],
     tests: [
@@ -21004,7 +21004,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "a tab overlay is offered on the tabs of its category whose program state names a listed app, and the head draws the toggles of the shown tab only" },
       { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "core.tab.overlay shows an overlay in the seat of its tab, keeps the active tab, stores the shown overlay and keeps it open after a hide" },
       { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "core.tab.overlay with an overlay that is not an overlay of the tab, or on a tab outside the shown space, fails and changes nothing" },
-      { file: "packages/workbench/test/chrome-fold-edges.test.mjs", id: "the overlay toggles of the shown tab stand in the lead with the head gap after them, so the tabs give way before them" },
+      { file: "packages/workbench/test/chrome-fold-edges.test.mjs", id: "the fold takes the width of the overlay toggles of the shown tab beside the lead, so it can fold them into the menu" },
       { file: "packages/workbench/test/tab-overlay-state.test.mjs", id: "the mount of a shown tab overlay reports the state of the overlay surface" },
       { file: "packages/workbench/test/surface-without-host.test.mjs", id: "a tab overlay without a host shows a placeholder with the name of its plugin, which registers no tab plugin" },
     ],
@@ -21040,6 +21040,25 @@ const FEATURE_LINKS = [
       { file: "packages/plugin-api/test/testing-host.test.mjs", id: "openView with overlayStart mounts a tab overlay, which serves its commands and is refused the calls that present a tab" },
     ],
     expected: "The test host of @soksak/plugin-api mounts a tab overlay with the start values of overlayStart and refuses the view calls that present a tab, as the workbench refuses them.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1852",
+    implementation: [
+      { file: "packages/workbench/head-fit.js", symbol: "export function fitHead(head) {" },
+      { file: "packages/workbench-mygo/src/layout/head.go", symbol: "func FitHead(head Head) HeadFit {" },
+      { file: "packages/workbench/plane.js", symbol: "export function openCardTools(id) {" },
+      { file: "packages/workbench-mygo/src/picker.go", symbol: "func (s *Shell) openCardTools(card string) error {" },
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) drawAbsentOverlayToggles(c *ui.Context, tab layout.Tab, overlays []tabOverlayStatus) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/layout-cases.test.mjs", id: "head: ${kase.name}" },
+      { file: "packages/workbench-mygo/tests/layout/cases_test.go", id: "TestHeadCases" },
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "a narrow head folds the overlay toggles into the tool menu before its tab drops, and the menu runs them" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestTheFoldOfAHeadKeepsTheRoomOfTheOverlayToggles" },
+      { file: "packages/workbench/test/chrome-fold-edges.test.mjs", id: "the fold takes the width of the overlay toggles of the shown tab beside the lead, so it can fold them into the menu" },
+    ],
+    expected: "A card head folds the overlay toggles of its shown tab into the ⋯ menu before its active tab drops, so down to the minimum width of a card no toggle stands outside the head and the tab keeps its grab width; both workbenches fold at the widths of the cases of docs/spec/cases/layout/head.json, report acts.overlays and list the folded toggles first in the ⋯ menu.",
     levels: ["unit"],
   },
   {

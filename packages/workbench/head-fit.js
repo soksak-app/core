@@ -2,20 +2,33 @@
 // it, and the Go layout model of packages/workbench-mygo meets the same cases, so both workbenches fold a head at the same widths.
 
 /**
- * The stage of the tabs and of the tools of a card head, from its measured widths.
+ * The stage of the tabs, of the tools and of the overlay toggles of a card head, from its measured widths.
  *
  * The head folds in this order: the other tabs, the tools into the ⋯ menu beside the kept tools down to the minimum width of the title,
- * the kept tools into the menu down to the grab width of the title, then the title. The first stage whose condition holds is used. head
- * gives the width of the head, its paddingLeft and paddingRight, the width of its leading button (lead), the gap between its elements,
+ * the kept tools into the menu down to the grab width of the title, the overlay toggles into the menu, then the title. The first stage
+ * whose condition holds is used. head gives the width of the head, its paddingLeft and paddingRight, the width of the elements that lead
+ * it (lead), the width of the row of the overlay toggles of the shown tab (overlaysWidth, 0 without one), the gap between its elements,
  * the width of its tools (toolsWidth), of its ⋯ button (moreWidth) and of the tools that the menu stage keeps beside ⋯ with their gaps,
  * the fullscreen toggle and the leader mark (keptWidth), the widths of its tabs (tabWidths) and the gap between them (tabGap), and the
  * chrome metrics tab-peek-w (peek: the spare width beside the widest tab that keeps every tab), tab-min-w (minTab: the width under which
  * the kept tools fold) and tab-grab-w (grab: the width under which the active tab drops). Each condition takes the widest tab in place of
  * the active tab, so the stage is the same whichever tab is active (docs/spec/example-model.md#card-tabs). Returns fit (strip: every tab,
- * one: the active tab, ham: no tab) and tools (bar, menu: ⋯ with the kept tools, all: ⋯ alone).
+ * one: the active tab, ham: no tab), tools (bar, menu: ⋯ with the kept tools, all: ⋯ alone) and overlays (bar: the toggles stand in the
+ * head with the lead, menu: they fold into the ⋯ menu, which the head keeps).
  */
 export function fitHead(head) {
-  const inner = head.width - head.paddingLeft - head.paddingRight - (head.lead + head.gap);
+  // The toggles stand with the lead and the head gap after them in every stage that holds them (docs/spec/plugins.md#tab-overlays).
+  const toggles = head.overlaysWidth > 0 ? head.overlaysWidth + head.gap : 0;
+  const stage = foldStage(head, head.lead + toggles);
+  if (toggles === 0 || stage.fit !== "ham") return { ...stage, overlays: "bar" };
+  // The grab width of the tab and ⋯ do not fit beside the toggles, so the toggles fold into the menu before the tab drops.
+  const { fit } = foldStage(head, head.lead);
+  return { fit: fit === "ham" ? "ham" : "one", tools: "all", overlays: "menu" };
+}
+
+/** The stage of the tabs and of the tools of a head whose elements before the tabs take lead. */
+function foldStage(head, lead) {
+  const inner = head.width - head.paddingLeft - head.paddingRight - (lead + head.gap);
   const whole = head.tabWidths.reduce((n, w) => n + w, 0) + Math.max(0, head.tabWidths.length - 1) * head.tabGap;
   const withTools = inner - head.toolsWidth - head.gap;
   const withKept = inner - head.moreWidth - head.keptWidth - head.gap;

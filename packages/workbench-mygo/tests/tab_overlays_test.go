@@ -504,8 +504,10 @@ func TestATabOverlayToggleIsAButtonThatIsPressedWhileItsOverlayIsShown(t *testin
 	}
 }
 
-// The fold of a head measures the toggles with its lead: at every width the toggles stand whole in the head, after the shown tab and
-// before the tools, and the head folds its tabs and its tools before they meet the toggles (docs/spec/plugins.md#tab-overlays).
+// The fold of a head counts the toggles with its lead: down to the minimum width of the card the toggles stand whole in the head, after
+// the shown tab and before the tools, or fold into ⋯ before the tab drops, and the head folds its tabs and its tools before they meet
+// the toggles (docs/spec/plugins.md#tab-overlays).
+// contract: tab-overlay.folds-before-the-tab
 func TestTheFoldOfAHeadKeepsTheRoomOfTheOverlayToggles(t *testing.T) {
 	w := newTabOverlayWindow(t)
 	w.program(w.terminal, "textprobe", "textprobe.program", map[string]any{"state": "idle", "pid": 7, "app": "claude-code"}, 1)
@@ -517,30 +519,9 @@ func TestTheFoldOfAHeadKeepsTheRoomOfTheOverlayToggles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gap, _ := declared.Metric("card-head-gap")
+	grab, _ := declared.Metric("tab-grab-w")
 	folds := map[string]bool{}
-	for width := 1400; width >= 400; width -= 20 {
-		w.f.tester.SetSize(width, 700)
-		w.f.settle()
-		tree := w.f.tester.ElementTree()
-		toggles := exposedAll(tree, "core.tab.overlay")
-		first, last := toggles[w.terminal+"/guiprobe.gui"], toggles[w.terminal+"/guiprobe.log"]
-		head := exposedAll(tree, "core.card.header")[w.terminalCard]
-		// A card narrower than its smallest width with the toggles has no fold that holds them.
-		if float64(head.W) < minimum+float64(last.X+last.W-first.X)+gap {
-			break
-		}
-		if first.W <= 0 || last.W <= 0 || first.X < head.X || last.X+last.W > head.X+head.W {
-			t.Fatalf("at the width %d the toggles %v %v leave the head %v", width, first, last, head)
-		}
-		if tab, shown := exposedAll(tree, "core.card.tab")[w.terminal]; shown && tab.W > 0 && tab.X+tab.W > first.X+0.5 {
-			t.Fatalf("at the width %d the tab %v meets the toggles %v", width, tab, first)
-		}
-		for name, item := range map[string]string{"core.card.add": w.terminalCard, "core.card.tools": w.terminalCard} {
-			if tool, shown := exposedAll(tree, name)[item]; shown && tool.W > 0 && tool.X < last.X+last.W-0.5 {
-				t.Fatalf("at the width %d the tool %s %v meets the toggles %v", width, name, tool, last)
-			}
-		}
+	actsOf := func() map[string]any {
 		var grid struct {
 			Cards []struct {
 				ID   string         `json:"id"`
@@ -552,11 +533,81 @@ func TestTheFoldOfAHeadKeepsTheRoomOfTheOverlayToggles(t *testing.T) {
 		}
 		for _, card := range grid.Cards {
 			if card.ID == w.terminalCard {
-				folds[card.Acts["fit"].(string)+"/"+card.Acts["tools"].(string)] = true
+				return card.Acts
+			}
+		}
+		t.Fatalf("core.grid has no card %s", w.terminalCard)
+		return nil
+	}
+	// The head folds down to the minimum width of its card: no toggle stands outside the head or over the tab or the tools, and the tab
+	// keeps its grab width (docs/spec/plugins.md#tab-overlays, docs/spec/example-model.md#card-tabs).
+	folded := 0
+	for width := 1400; width >= 200; width -= 10 {
+		w.f.tester.SetSize(width, 700)
+		w.f.settle()
+		tree := w.f.tester.ElementTree()
+		card := exposedAll(tree, "core.card")[w.terminalCard]
+		if float64(card.W) < minimum {
+			break
+		}
+		head := exposedAll(tree, "core.card.header")[w.terminalCard]
+		acts := actsOf()
+		folds[acts["fit"].(string)+"/"+acts["tools"].(string)+"/"+acts["overlays"].(string)] = true
+		toggles := exposedAll(tree, "core.tab.overlay")
+		first, last := toggles[w.terminal+"/guiprobe.gui"], toggles[w.terminal+"/guiprobe.log"]
+		if acts["overlays"] == "menu" {
+			folded = width
+			if first.W > 0 || last.W > 0 {
+				t.Fatalf("at the width %d the folded toggles are drawn: %v %v", width, first, last)
+			}
+		} else if first.W <= 0 || last.W <= 0 || first.X < head.X || last.X+last.W > head.X+head.W {
+			t.Fatalf("at the width %d the toggles %v %v leave the head %v", width, first, last, head)
+		}
+		tab, shown := exposedAll(tree, "core.card.tab")[w.terminal]
+		if !shown || float64(tab.W) < grab-0.5 || tab.X+tab.W > head.X+head.W {
+			t.Fatalf("at the width %d (card %v) the tab %v does not keep its grab width in the head %v", width, card, tab, head)
+		}
+		if first.W > 0 && tab.X+tab.W > first.X+0.5 {
+			t.Fatalf("at the width %d the tab %v meets the toggles %v", width, tab, first)
+		}
+		for name, item := range map[string]string{"core.card.add": w.terminalCard, "core.card.tools": w.terminalCard} {
+			if tool, shown := exposedAll(tree, name)[item]; shown && tool.W > 0 {
+				if (last.W > 0 && tool.X < last.X+last.W-0.5) || tool.X+tool.W > head.X+head.W+0.5 {
+					t.Fatalf("at the width %d the tool %s %v meets the toggles %v or leaves the head %v", width, name, tool, last, head)
+				}
 			}
 		}
 	}
-	if len(folds) < 2 {
+	if !folds["one/all/menu"] || len(folds) < 3 {
 		t.Fatalf("the widths reached only the folds %v", folds)
+	}
+	// The ⋯ menu of the folded head lists the toggles first, under their tooltips, and the pick of one runs its command.
+	w.f.tester.SetSize(folded, 700)
+	w.f.settle()
+	if _, err := w.f.shell.Registry().Run("core.card.tools", json.RawMessage(`{"card":"`+w.terminalCard+`"}`)); err != nil {
+		t.Fatal(err)
+	}
+	w.f.settle()
+	var picker struct {
+		Items []struct {
+			Name string `json:"name"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal([]byte(w.f.status("core.picker")), &picker); err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, item := range picker.Items {
+		names = append(names, item.Name)
+	}
+	if len(names) < 2 || names[0] != "GUI 보기" || names[1] != "LOG 보기" {
+		t.Fatalf("the tool menu of the folded head lists %v", names)
+	}
+	if _, err := w.f.shell.Registry().Run("core.picker.pick", json.RawMessage(`{"index":0}`)); err != nil {
+		t.Fatal(err)
+	}
+	w.f.settle()
+	if row := w.surfaces()["overlay/"+w.terminal+"/guiprobe.gui"]; row == nil || row["visible"] != true {
+		t.Fatalf("the pick of the toggle item shows the overlay as %v", row)
 	}
 }

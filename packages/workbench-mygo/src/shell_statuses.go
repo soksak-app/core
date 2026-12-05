@@ -222,7 +222,7 @@ func (s *Shell) cardActs(id string) map[string]any {
 	if !ok {
 		return nil
 	}
-	acts := map[string]any{"fit": fit.Fit, "tools": fit.Tools}
+	acts := map[string]any{"fit": fit.Fit, "tools": fit.Tools, "overlays": fit.Overlays}
 	tools := s.headTools(id)
 	if s.isGroup(id) {
 		tools = s.groupHeadTools(id)

@@ -1591,8 +1591,10 @@ export function chromeEdges(metrics, measured) {
     paddingLeft: pad,
     paddingRight: pad,
     gap,
-    // The overlay toggles of the shown tab stay in every stage, so the fold measures them with the lead (docs/spec/plugins.md#tab-overlays).
-    lead: headLead(metrics) + (measured.overlaysWidth > 0 ? measured.overlaysWidth + gap : 0),
+    lead: headLead(metrics),
+    // The fold counts the overlay toggles of the shown tab with the lead and folds them into ⋯ before the tab drops
+    // (docs/spec/plugins.md#tab-overlays).
+    overlaysWidth: measured.overlaysWidth,
     toolsWidth: measured.toolsWidth,
     moreWidth: length("card-button"),
     keptWidth: measured.keptWidths.reduce((sum, width) => sum + width + gap, 0),
@@ -1617,9 +1619,10 @@ export function chromeFitEdges(chrome, strip) {
 
 function fitChrome(chrome, strip) {
   if (!chrome.querySelector(".chrome__acts")) return;
-  // To measure at every stage, it starts with all tabs and the tool row shown.
+  // To measure at every stage, it starts with all tabs, the overlay toggles and the tool row shown.
   chrome.dataset.fit = "strip";
   chrome.dataset.tools = "bar";
+  chrome.dataset.overlays = "bar";
   foldHead(chrome, chromeFitEdges(chrome, strip));
 }
 
@@ -1659,9 +1662,10 @@ function fitGroupHead(head) {
  */
 function foldHead(row, edges) {
   const mark = leaderMark(row.querySelector(".chrome__acts"));
-  const { fit, tools } = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
+  const { fit, tools, overlays } = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
   row.dataset.fit = fit;
   row.dataset.tools = tools;
+  row.dataset.overlays = overlays;
   if (mark && tools === "menu") row.dataset.mark = "leader";
   else delete row.dataset.mark;
 }
@@ -2353,7 +2357,12 @@ export function openCardTools(id) {
   // The head keeps the leader mark and the fullscreen toggle in the menu stage, so the menu does not hold them then; in the stage all it
   // holds them (docs/spec/groups.md#headers, docs/spec/example-model.md#card-tabs).
   const kept = shownKept(holder.querySelector(".chrome__more").parentElement, acts);
-  const items = [...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({
+  // A head that folded its overlay toggles lists them first, in their order, under their tooltips (docs/spec/plugins.md#tab-overlays).
+  const toggles = !group && holder.querySelector(".chrome").dataset.overlays === "menu"
+    ? [...holder.querySelectorAll(":scope > .chrome > .chrome__overlays > .chrome__overlay")] : [];
+  const overlayItems = toggles.map((b, index) => ({ key: `overlay-${index}`, name: b.title, mark: "", svg: "",
+    active: b.getAttribute("aria-pressed") === "true" }));
+  const items = [...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({
     // A sidebar button has no data-do and points to a side with data-side.
     key: b.classList.contains("chrome__side") ? `side-${b.dataset.side}` : b.dataset.do,
     name: b.title,
@@ -2361,10 +2370,12 @@ export function openCardTools(id) {
     svg: b.querySelector("svg").innerHTML,
     viewBox: b.querySelector("svg").getAttribute("viewBox"),
     active: b.getAttribute("aria-pressed") === "true",
-  }));
+  }))];
   focusOn(group ? tree.focusable(id) : id);
   settle();
   openLayer(anchor, "카드 도구", items, (key) => {
+    // The item of a folded toggle runs the command of the toggle with its parameters.
+    if (key.startsWith("overlay-")) return run("core.tab.overlay", JSON.parse(toggles[Number(key.slice(8))].dataset.params));
     if (key.startsWith("side-")) return run("core.card.sidebar.toggle", { card: id, side: key.slice(5) });
     if (key === "fullscreen") return run("core.card.fullscreen", { card: id });
     if (key === "close") return run("core.card.close", { card: id });
@@ -3318,7 +3329,8 @@ export function cardActs(id) {
   ]));
   // default: the head of a card whose tab row is not yet fitted is an unfolded strip.
   // default: a card whose head is not yet fitted shows the tools in one row.
-  return { ...buttons, fit: chrome.dataset.fit ?? "strip", tools: chrome.dataset.tools ?? "bar" };
+  // default: a head that has not folded its overlay toggles draws them in the head.
+  return { ...buttons, fit: chrome.dataset.fit ?? "strip", tools: chrome.dataset.tools ?? "bar", overlays: chrome.dataset.overlays ?? "bar" };
 }
 
 /** The rail outline and the focus mark. */

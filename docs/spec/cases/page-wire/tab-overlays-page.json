@@ -375,6 +375,54 @@
     },
     {
       "call": {
+        "name": "overlayShow",
+        "payload": {
+          "id": "picker",
+          "title": "카드 도구",
+          "rect": {
+            "x": 2,
+            "y": 2,
+            "w": 0,
+            "h": 0
+          },
+          "mode": "menu",
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "className": "picker",
+          "html": "<div class=\"picker__head\">카드 도구</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"overlay-0\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">GUI 보기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"overlay-1\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">LOG 보기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"add\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 3v10M3 8h10\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">탭 추가</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"x\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:3}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect class=\"half\" x=\"2\" y=\"3\" width=\"6\" height=\"10\" rx=\"1.5\"></rect><rect x=\"2\" y=\"3\" width=\"12\" height=\"10\" rx=\"2\"></rect><path d=\"M8 3v10\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">좌우로 분할</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"y\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:4}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect class=\"half\" x=\"3\" y=\"2\" width=\"10\" height=\"6\" rx=\"1.5\"></rect><rect x=\"3\" y=\"2\" width=\"10\" height=\"12\" rx=\"2\"></rect><path d=\"M3 8h10\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">상하로 분할</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"gx\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:5}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect class=\"half\" x=\"2\" y=\"3\" width=\"6\" height=\"10\" rx=\"1.5\"></rect><rect x=\"2\" y=\"3\" width=\"12\" height=\"10\" rx=\"2\"></rect><path d=\"M8 3v10\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">그룹으로 좌우 분할</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"gy\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:6}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect class=\"half\" x=\"3\" y=\"2\" width=\"10\" height=\"6\" rx=\"1.5\"></rect><rect x=\"3\" y=\"2\" width=\"10\" height=\"12\" rx=\"2\"></rect><path d=\"M3 8h10\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">그룹으로 상하 분할</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"fullscreen\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:7}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M6 2H2v4M10 2h4v4M2 10v4h4M14 10v4h-4\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">카드 전체 화면</span><small></small></button>",
+          "css": ".card { --bw: 1px; --divider: 1px; }",
+          "border": "rgb(255, 255, 255)",
+          "radius": 0
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 2,
+          "y": 2,
+          "w": 0,
+          "h": 0
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -440,7 +488,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "30bd89f0-6143-4184-9de5-6f961dc345e5",
+      "example": "41c76be4-d028-4667-939a-59ff0bbcd1f1",
       "source": "page"
     },
     "root-prj-aaaaaa": {
@@ -475,7 +523,7 @@
     },
     "generated-9": {
       "type": "string",
-      "example": "p30bd89f0-6143-4184-9de5-6f961dc345e5.2",
+      "example": "p41c76be4-d028-4667-939a-59ff0bbcd1f1.2",
       "source": "page"
     },
     "root-prj-aaaaaa-1": {

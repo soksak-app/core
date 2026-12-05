@@ -380,6 +380,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    button at the height of a card button; the shown overlay fills its toggle with chip-on over bg (docs/spec/plugins.md#tab-overlays). */
 .chrome__overlays{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto}
 .chrome__overlays[hidden]{display:none}
+/* A head too narrow for the toggles beside the grab width of its tab and ⋯ folds them into ⋯ (docs/spec/example-model.md#card-tabs). */
+.chrome[data-overlays=menu] > .chrome__overlays{display:none}
 .chrome__overlays:not([hidden]) + .chrome__acts{margin-left:0}
 /* The toggle takes the frame and fill of .ui-button, which this rule follows in the cascade, and the size of a card button: it overrides
    the field padding of .ui-button with its own and centres its label. */

@@ -286,6 +286,24 @@ func (s *Shell) overlayToggleWidth(c *ui.Context, overlay tabOverlayStatus) floa
 
 // drawOverlayToggles draws the toggles of overlays of the shown tab in the head of its card, each running core.tab.overlay with its tab, its
 // overlay and the opposite of its shown state.
+// drawAbsentOverlayToggles keeps the toggles of the overlays of tab out of the flow while the head folds them into ⋯, so each stays an
+// element of the head that the ⋯ menu lists (docs/spec/plugins.md#tab-overlays).
+func (s *Shell) drawAbsentOverlayToggles(c *ui.Context, tab layout.Tab, overlays []tabOverlayStatus) {
+	for _, overlay := range overlays {
+		shown := !overlay.Shown
+		s.binder.Absent(c, "core.tab.overlay", "core.tab.overlay", tab.ID+"/"+overlay.Overlay,
+			tabOverlayParam{Tab: tab.ID, Overlay: overlay.Overlay, Shown: &shown})
+	}
+}
+
+// overlayToggleTitle is the tooltip of the toggle of overlay, which the ⋯ menu also shows for a folded toggle.
+func overlayToggleTitle(overlay tabOverlayStatus) string {
+	if overlay.Shown {
+		return overlay.Label + " 닫고 탭 보기"
+	}
+	return overlay.Label + " 보기"
+}
+
 func (s *Shell) drawOverlayToggles(c *ui.Context, tab layout.Tab, overlays []tabOverlayStatus) {
 	if len(overlays) == 0 {
 		return
@@ -295,11 +313,7 @@ func (s *Shell) drawOverlayToggles(c *ui.Context, tab layout.Tab, overlays []tab
 			shown := !overlay.Shown
 			button := s.binder.Press(c, "core.tab.overlay", "core.tab.overlay", tab.ID+"/"+overlay.Overlay,
 				tabOverlayParam{Tab: tab.ID, Overlay: overlay.Overlay, Shown: &shown})
-			title := overlay.Label + " 보기"
-			if overlay.Shown {
-				title = overlay.Label + " 닫고 탭 보기"
-			}
-			s.overlayToggle(c, button, overlay.Label, title, overlay.Shown, s.overlayToggleWidth(c, overlay))
+			s.overlayToggle(c, button, overlay.Label, overlayToggleTitle(overlay), overlay.Shown, s.overlayToggleWidth(c, overlay))
 		}
 	})
 }

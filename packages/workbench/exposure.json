@@ -603,6 +603,12 @@
                           "menu",
                           "all"
                         ]
+                      },
+                      "overlays": {
+                        "enum": [
+                          "bar",
+                          "menu"
+                        ]
                       }
                     }
                   }

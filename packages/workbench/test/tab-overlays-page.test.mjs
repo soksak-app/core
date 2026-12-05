@@ -213,6 +213,50 @@ test("core.tab.overlay shows an overlay in the seat of its tab, keeps the active
   await settle();
 });
 
+// A head too narrow for the toggles beside the grab width of its tab and ⋯ folds them into ⋯ before the tab drops, and the ⋯ menu lists them
+// first (docs/spec/plugins.md#tab-overlays, docs/spec/example-model.md#card-tabs).
+// contract: tab-overlay.folds-before-the-tab
+test("a narrow head folds the overlay toggles into the tool menu before its tab drops, and the menu runs them", { timeout: 5000 }, async () => {
+  const chrome = head();
+  const Element = dom.window.Element;
+  const measure = Element.prototype.getBoundingClientRect;
+  // The head of a card at its minimum width: the toggle row, the tab and the tools take the widths of a drawn head.
+  const widths = [[".chrome__overlays", 90], [".tab", 100], [".chrome__acts", 150], [".chrome__act", 24]];
+  Element.prototype.getBoundingClientRect = function rect() {
+    const width = this.closest('#plane .card[data-card-id="main"] > .chrome') ? widths.find(([selector]) => this.matches(selector))?.[1] : undefined;
+    return width === undefined ? measure.call(this) : { x: 0, y: 0, left: 0, top: 0, right: width, bottom: 24, width, height: 24 };
+  };
+  Object.defineProperty(chrome, "clientWidth", { value: 130, configurable: true });
+  try {
+    plane.redrawActivities();
+    await settle();
+    assert.deepEqual([chrome.dataset.fit, chrome.dataset.tools, chrome.dataset.overlays], ["one", "all", "menu"],
+      "the toggles fold into ⋯ while the grab width of the tab fits beside it");
+    // core.grid reports the stage of the drawn card in acts (cardActs).
+    const acts = plane.cardActs("main");
+    assert.deepEqual([acts.fit, acts.tools, acts.overlays], ["one", "all", "menu"]);
+    await registry.run("core.card.tools", { card: "main" });
+    await settle();
+    const items = (await status("core.picker")).items;
+    assert.deepEqual(items.slice(0, 2).map(({ name, active }) => [name, active]), [["GUI 보기", false], ["LOG 보기", false]],
+      "the menu lists the folded toggles first, under their tooltips");
+    await registry.run("core.picker.pick", { index: 0 });
+    await settle();
+    assert.equal(slot().dataset.nativeSurfaceId, `overlay/${CLAUDE}/guiprobe.gui`, "the item runs the command of its toggle");
+    assert.equal(activeOf(), CLAUDE);
+    // A wide head draws the toggles in the head again.
+    Object.defineProperty(chrome, "clientWidth", { value: 900, configurable: true });
+    plane.redrawActivities();
+    await settle();
+    assert.deepEqual([chrome.dataset.fit, chrome.dataset.tools, chrome.dataset.overlays], ["strip", "bar", "bar"]);
+  } finally {
+    Element.prototype.getBoundingClientRect = measure;
+    delete chrome.clientWidth;
+  }
+  await overlay(CLAUDE, "guiprobe.gui", false);
+  await settle();
+});
+
 // contract: tab-overlay.refusals
 test("core.tab.overlay with an overlay that is not an overlay of the tab, or on a tab outside the shown space, fails and changes nothing", { timeout: 5000 }, async () => {
   const before = plane.layoutDescription();

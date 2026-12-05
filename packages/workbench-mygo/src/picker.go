@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -221,6 +222,23 @@ func (s *Shell) openCardTools(card string) error {
 	// The header keeps the leader mark and the fullscreen toggle in the stage menu, so the menu does not hold them then; in the stage all
 	// it holds them (docs/spec/groups.md#headers, docs/spec/example-model.md#card-tabs).
 	kept := shownKept(s.heads[card], keptTools(tools))
+	// A head that folded its overlay toggles lists them first, in their order, under their tooltips (docs/spec/plugins.md#tab-overlays).
+	var toggles []tabOverlayStatus
+	var tab layout.Tab
+	if s.heads[card].Overlays == "menu" {
+		data, err := s.cardData(card)
+		if err != nil {
+			return err
+		}
+		if active := data.ActiveTab(); active != nil {
+			tab, toggles = *active, s.tabOverlays(*active)
+		}
+	}
+	overlayItems := make([]pickerItem, 0, len(toggles))
+	for i, overlay := range toggles {
+		overlayItems = append(overlayItems, pickerItem{Key: fmt.Sprintf("overlay-%d", i), Name: overlayToggleTitle(overlay), Active: overlay.Shown})
+	}
+	items = append(overlayItems, items...)
 	for _, tool := range tools {
 		if tool.Enabled && !keeps(kept, tool.Do) {
 			items = append(items, pickerItem{Key: tool.Do, Name: tool.Title, Icon: s.headIconElements(tool.Icon), Active: tool.Pressed})
@@ -229,6 +247,16 @@ func (s *Shell) openCardTools(card string) error {
 	s.focusCard(s.planes.Focusable(card))
 	s.settle()
 	layer, err := s.openPicker("카드 도구", items, func(key string) error {
+		// The item of a folded toggle runs the command of the toggle with its parameters.
+		if index, ok := strings.CutPrefix(key, "overlay-"); ok {
+			i, err := strconv.Atoi(index)
+			if err != nil {
+				return err
+			}
+			shown := !toggles[i].Shown
+			s.binder.run("core.tab.overlay", tabOverlayParam{Tab: tab.ID, Overlay: toggles[i].Overlay, Shown: &shown})
+			return nil
+		}
 		if key == "close" && s.isGroup(card) {
 			return s.openGroupMenu(card, anchor)
 		}

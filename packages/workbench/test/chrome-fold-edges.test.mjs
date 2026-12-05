@@ -39,11 +39,13 @@ test("the fold edges follow the declared chrome metrics in a table", () => {
   assert.deepEqual(mismatches, []);
 });
 
-test("the overlay toggles of the shown tab stand in the lead with the head gap after them, so the tabs give way before them", () => {
-  // docs/spec/plugins.md#tab-overlays: the fold measures the toggles with the lead of the head.
+test("the fold takes the width of the overlay toggles of the shown tab beside the lead, so it can fold them into the menu", () => {
+  // docs/spec/plugins.md#tab-overlays: the fold counts the toggles with the lead and folds them into ⋯ before the tab drops.
   const bare = plane.chromeEdges(CHROME, measured);
   const toggled = plane.chromeEdges(CHROME, { ...measured, overlaysWidth: 64 });
-  assert.equal(toggled.lead, bare.lead + 64 + parseFloat(CHROME["card-head-gap"]));
+  assert.equal(toggled.lead, bare.lead);
+  assert.equal(toggled.overlaysWidth, 64);
+  assert.equal(bare.overlaysWidth, 0);
   assert.throws(() => plane.chromeEdges(CHROME, { ...measured, overlaysWidth: undefined }), /measured overlaysWidth is not a width/);
 });
 
