@@ -543,6 +543,8 @@ impl Inner {
         let mut stderr_read: Option<std::io::Result<Vec<u8>>> = None;
         loop {
             let remaining = deadline.saturating_duration_since(Instant::now());
+            // timer bound login shell environment: a start file of the shell can wait without end and give no event, so the wait
+            // for the environment line ends at the bound.
             match receive.recv_timeout(remaining) {
                 Ok(Message::Stdout(Some(environment))) => return Ok(environment),
                 Ok(Message::Stdout(None)) => stdout_done = true,

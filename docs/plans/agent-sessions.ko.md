@@ -19,7 +19,8 @@
 | F1873 | owned session의 화면 이벤트: sidecar에 `{operation: "watch", session, enabled}`, 소유자에게 `session.screen`, 뷰에 `runtime.session.watch` | 계약 작성됨, 구현 진행 중 |
 | F1872 | 빈 카드 본문이 비어 있음을 알리고 `core.card.empty-add {card}`를 제공 | 앱 인스턴스에서 증명됨, 검사 진행 중 |
 | F1871 | 언어마다 파일 감시 라이브러리 하나 위의 `runtime.files.watch(paths, listener, {recursive})` | 계획됨 |
-| F1874 | 제품 코드의 모든 타이머가 이유를 밝힘 | 계획됨 |
+| F1874 | 제품 코드의 모든 타이머가 이유를 밝힘 | 커밋됨, 다음에 들어감 |
+| F1882 | Windows의 활성화가 `EVENT_SYSTEM_FOREGROUND`를 기다림 | 커밋됨, 다음에 들어감 |
 | F1875 | 테스트 시간 상한을 그 작업에 맞춤 | 진행 중 |
 
 ## 파일 감시: 언어마다 라이브러리 하나
@@ -27,6 +28,14 @@
 지금은 네 곳이 파일을 각자 감시한다. Go host(fsnotify), Rust host(자체 kqueue), sidecar-files(자체 kqueue와 inotify), sidecar-vt(notify 8.2)다. notify 8.2의 FSEvents 감시기는 하위 폴더 파일에 덧붙인 내용을 놓쳤고, kqueue 감시기는 이름 바꿈을 늦게 전달했다.
 
 core는 감시기를 Go 패키지 하나와 Rust crate 하나의 쌍으로 제공하고, [host](../spec/hosts.ko.md)의 규칙 아래 한 벌의 계약 케이스로 맞춘다. Go host와 sidecar-files는 Go 패키지를, Rust host와 sidecar-vt는 Rust crate를 쓴다. 각 프로세스가 시스템 감시를 직접 쓰므로, 어떤 프로세스도 다른 프로세스가 깨워 주기를 기다리지 않는다. 어느 부분도 C를 쓰지 않는다.
+
+백엔드는 계약 케이스가 고르며, 이미 있다는 이유로 자리를 얻는 것은 없다.
+
+- 플랫폼마다 후보 하나하나가 같은 계약 케이스를 macOS와 Linux에서 실제 파일 연산으로 돌리고, 케이스마다 결과를 기록한다. 후보는 fsnotify나 지금의 `notify` 같은 라이브러리, Go host가 쓰는 포크, 우리 코드다.
+- 라이브러리는 통과한 것에 쓰고, 우리 코드는 어떤 후보도 통과하지 못한 케이스만 맡으며, 그 코드마다 라이브러리가 실패한 케이스를 밝힌다.
+- 지금 있는 코드도 다른 후보와 같다. Go host의 fsnotify 포크, Rust host의 kqueue 감시기, sidecar-files의 kqueue·inotify 코드, sidecar-vt의 `notify` 8.2는 케이스에 실패하는 곳에서 바꾼다. 포크는 케이스가 보여 주는 upstream 결함이 있을 때만 남는다.
+- host 정책 파일 감시에 기록된 측정([host](../spec/hosts.ko.md)의 H10)은 지금 버전에서 계약 케이스로 다시 돌린다. 측정하지 않은 버전에 대해서는 아무것도 정하지 않기 때문이다.
+- 어떤 코드도 한 백엔드의 의미에 기대지 않는다. 케이스가 계약이 약속하는 이벤트를 밝히고, 각 백엔드는 그것을 충족하거나 선택되지 않는다.
 
 - 감시는 절대 경로를 하위 폴더 포함 여부와 함께 받고, 시스템이 모든 경로를 잡은 뒤에 답한다. 그래서 읽는 쪽은 답 뒤에 한 번 읽으면 그 뒤의 변경을 놓치지 않는다.
 - 같은 경로와 하위 폴더 포함 여부는 같은 감시를 돌려주고, 경로마다 시스템 감시 하나를 참조 수로 공유한다.

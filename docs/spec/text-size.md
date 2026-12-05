@@ -33,6 +33,7 @@ The frame factor is the common setting `textSize`. A card factor is stored in th
 - A DOM card's content uses CSS `zoom` with the card's effective factor inside its slot; the slot rectangle, and therefore native placement, does not change.
 - No layout or placement reads a rectangle of an element inside these zoom subtrees: the first row height comes from the factor, and native placement reads the slot. WebKit before 7624 reports the rectangle of such an element divided by its zoom and WebKit 7624 and later report it with the zoom applied, so a reading inside the subtrees would differ between the supported macOS versions.
 - A view of a section that a drawn sidebar holds reads the frame factor, because a section is in no card. A section that the sidebar left keeps the last scale of its view.
+- A view of the open dialog surface, a shown [modal](plugins.md#presentations) included, reads the frame factor, because a dialog covers the window and is in no card.
 - A view first mounted as a retained tab outside the current plane starts with the current frame factor multiplied by its stored owning-card factor. A view already mounted outside the plane keeps its last scale; when it enters the current plane, the live card scale takes over.
 - A terminal card sets its font size to 13 points multiplied by the effective factor. The sidecar recomputes the cell size, columns, and rows from that size.
 - A browser document region sets its page zoom to the effective factor. The host keeps the factor when it places the region or the surface scale changes.

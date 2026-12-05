@@ -1,0 +1,9 @@
+{
+"description":"What the body of a content card shows from the number of its tabs (tabs) and whether it is fullscreen (fullscreen), with the names of cardTools in workbench.json (docs/spec/example-model.md#empty-card): null for a card that holds a tab, whose body shows its active tab; otherwise the empty state, with its line (line), the label of its button (action), whether the button is enabled (enabled) and the tooltip of the button (title): the reason of the layout tools while the button is disabled, and null while it is enabled, because the label names the action.",
+"cases":[
+ {"name":"a card without tabs shows the line and the enabled button 탭 추가","card":{"tabs":0,"fullscreen":false},"returns":{"line":"열린 탭이 없습니다.","action":"탭 추가","enabled":true,"title":null}},
+ {"name":"a fullscreen card without tabs disables its button with the reason of the layout tools, as the add tool of its head","card":{"tabs":0,"fullscreen":true},"returns":{"line":"열린 탭이 없습니다.","action":"탭 추가","enabled":false,"title":"전체 화면에서는 배치를 바꿀 수 없다"}},
+ {"name":"a card with one tab shows its tab and no empty state","card":{"tabs":1,"fullscreen":false},"returns":null},
+ {"name":"a fullscreen card with tabs shows its tab and no empty state","card":{"tabs":3,"fullscreen":true},"returns":null}
+]
+}

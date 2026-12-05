@@ -957,6 +957,8 @@ static NSString *senderOrigin(id<WKURLSchemeTask> task, WKWebView *view) {
     SPHiddenDelay *delay = [[SPHiddenDelay new] autorelease];
     delay.region = self;
     self.hiddenDelay = delay;
+    // timer after viewDidHide: the cached pages are released only when the region stays hidden for the hidden clear delay, and
+    // viewDidUnhide drops the delay.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(hiddenClearDelay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         SPDocumentView *region = delay.region;
         if (!region) return;

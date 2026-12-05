@@ -7,6 +7,7 @@
 // the view import map (rule 4). Its imports are the call layer, the plugin runtime and the composition controller with its
 // region handles, which import nothing else.
 
+import { installModalFrame, isModalStart } from "./modal-frame.js";
 import { causeCids, createCalls, isCommandCaller } from "./calls.js";
 import { createOperationCids } from "./operation.js";
 import { createPluginRuntime } from "./plugin-runtime.js";
@@ -219,6 +220,41 @@ export function createViewBridge({ handler, report }) {
     Object.defineProperty(stop, "ready", { get: () => started.then(() => undefined) });
     return stop;
   };
+  // The screen watches of the owned sessions of the surface: one page subscription per session, and each listener of the watch receives
+  // {session} after each change of the screen. A refused watch removes its listeners and records the refusal as an error line of the
+  // view; the stop function ends the watch when no listener of the session remains (docs/spec/plugins.md#owned-sessions).
+  const watchSession = (session, listener) => {
+    if (typeof session !== "string" || session === "") throw new TypeError("runtime.session.watch requires a non-empty session");
+    if (typeof listener !== "function") throw new TypeError("runtime.session.watch requires a listener");
+    const key = `session.screen:${session}`;
+    if (!listeners.has(key)) listeners.set(key, new Set());
+    listeners.get(key).add(listener);
+    if (!subscriptions.has(key)) {
+      const pending = calls.request("runtime.session.watch", { session });
+      subscriptions.set(key, pending);
+      pending.catch((error) => {
+        if (subscriptions.get(key) !== pending) return;
+        subscriptions.delete(key);
+        listeners.delete(key);
+        recordError(`session ${session}`)(error);
+      });
+    }
+    let watching = true;
+    const stop = () => {
+      if (!watching) return;
+      watching = false;
+      const set = listeners.get(key);
+      set?.delete(listener);
+      if (set && set.size > 0) return;
+      listeners.delete(key);
+      subscriptions.delete(key);
+      calls.request("runtime.session.unwatch", { session }).catch(recordError(`session ${session}`));
+    };
+    // ready resolves when the page accepted the watch and rejects with its refusal, as the ready of a status watch does.
+    const started = subscriptions.get(key);
+    Object.defineProperty(stop, "ready", { get: () => started.then(() => undefined) });
+    return stop;
+  };
   // Records the refusal of a call that the view makes on its own as an error line of the view at the place where.
   const recordError = (where) => (error) => {
     // default: a refusal that is not an Error carries its value as the text.
@@ -302,6 +338,11 @@ export function createViewBridge({ handler, report }) {
     // (docs/spec/plugins.md#sections).
     status: {
       watch: watchStatus,
+    },
+    // The screen of an owned session of the surface (docs/spec/plugins.md#owned-sessions): watch(session, listener) calls listener({session})
+    // after each change of the screen, which the owner reads with core.session.read, and returns the function that ends the watch, with ready.
+    session: {
+      watch: watchSession,
     },
     // The project data of the plugin for the project of the view (docs/spec/plugins.md#project-data): get(key) resolves with the stored
     // value or the default, and set(key, value) resolves with null after the store accepted the write. on(listener) registers listener({key})
@@ -444,6 +485,7 @@ export function createViewBridge({ handler, report }) {
     }
     if (message.event === "sidecar.message" || message.event === "sidecar.failure") return `${message.event}:${message.data?.id}`;
     if (message.event === "status") return statusKey(message.data?.name, message.data?.surface);
+    if (message.event === "session.screen") return `session.screen:${message.data?.session}`;
     return `native:${message.event}`;
   };
   // The command handlers of the view by command name, registered through commands.register.
@@ -486,7 +528,10 @@ export function createViewBridge({ handler, report }) {
       window.requestAnimationFrame(() => {});
       return;
     }
-    if (message.event === "exposure-request" && surfaceDocumentEntry(message.data?.params?.name)) {
+    // A request for a command goes to the page of the plugin, an element request for an element of the frame to the core exposure.
+    const method = message.data?.method;
+    const requestKind = typeof method === "string" && method.startsWith("element.") ? "element" : method === "command.run" ? "command" : "status";
+    if (message.event === "exposure-request" && surfaceDocumentEntry(message.data?.params?.name, requestKind)) {
       // Each forwarded request gets its answer, so a request without the handler is answered with the refusal
       // (docs/spec/plugin-processes.md, rule 4).
       if (!onCoreExposure) {
@@ -600,13 +645,26 @@ export function createViewBridge({ handler, report }) {
       return createSurfaceCompositionController(port, declaration, { regions, overlays, input }, window);
     },
   };
+  // The exposure of the core entries of the surface document, which the frame of a modal registers its elements in, and the replies of
+  // its element requests that the page has not taken yet.
+  let coreExpose = null;
+  const coreReplies = new Set();
+  const coreRepliesTaken = () => Promise.allSettled([...coreReplies]);
   // Only a surface document, which has window.sokSurface, owns these entries.
   if (window.sokSurface !== undefined) {
     const view = window;
     const state = observeSurfaceDocument(view);
-    const expose = createExpose({
+    const expose = coreExpose = createExpose({
       register: exposure.register,
-      reply: exposure.reply,
+      // Each reply of a core entry is held until the page took it, so a press of the frame of a modal runs its command after the reply
+      // of the element request that pressed it (modal-frame.js).
+      reply: (id, payload) => {
+        const sent = exposure.reply(id, payload);
+        coreReplies.add(sent);
+        const done = () => coreReplies.delete(sent);
+        sent.then(done, done);
+        return sent;
+      },
       changed: exposure.changed,
       report: (text) => runtime.error("core surface entries", text),
       onRequest: async (answer) => {
@@ -663,5 +721,8 @@ export function createViewBridge({ handler, report }) {
       expose.dispose().catch(recordError("core surface entries"));
     }, { once: true });
   }
-  return { calls, runtime, commands, exposure, contributions, composition };
+  const bridge = { calls, runtime, commands, exposure, contributions, composition };
+  // A modal shows the page of a tab over the window, and the bridge draws its frame (docs/spec/plugins.md#presentations).
+  if (isModalStart(window.sokSurface)) installModalFrame(bridge, { window, report: recordError("modal frame"), expose: coreExpose, repliesTaken: coreRepliesTaken });
+  return bridge;
 }

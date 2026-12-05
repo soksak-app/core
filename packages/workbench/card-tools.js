@@ -20,6 +20,17 @@ const definitions = [
 ];
 const icon = (path) => `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg>`;
 
+/**
+ * What the body of a card shows (docs/spec/example-model.md#empty-card, docs/spec/cases/empty-card.json): null for a card that holds a tab,
+ * and otherwise the empty state, with its line, the label of its button, whether the button is enabled and its tooltip. The button runs the
+ * add menu of the head tool, so it takes the name of that tool and, in a fullscreen card, its state and its reason as its tooltip; an
+ * enabled button has no tooltip, because its label names the action.
+ */
+export function emptyCardBody({ tabs, fullscreen }) {
+  if (tabs > 0) return null;
+  return { line: names.empty, action: names.add, enabled: !fullscreen, title: fullscreen ? names["layout-held"] : null };
+}
+
 export function createCardTools(card) {
   const toolbar = cardToolbarElement(document);
   for (const [action, title, expose, svg] of definitions) {

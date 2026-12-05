@@ -122,6 +122,8 @@ impl LogNotices {
                             break;
                         };
                         state = wake
+                            // timer after a log notice: the notices of a followed file are spaced by the interval, so the changes
+                            // in between leave as one notice.
                             .wait_timeout(state, left)
                             // default: a wait that a poisoned lock ends still returns the guard of the latest notice,
                             // which the thread reads; the panic hook records the panic.

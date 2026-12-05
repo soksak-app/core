@@ -31,6 +31,9 @@ func (s *Shell) linkSurfaces() {
 		Unloaded: func(surface string) bool {
 			return s.tabs != nil && s.tabs.saver != nil && s.tabs.saver.Unloaded(surface)
 		},
+		Background: func(surface string) bool {
+			return s.tabs != nil && s.tabs.background != nil && s.tabs.background.Holds(surface)
+		},
 		Frame: func(surface string) (float64, float64, bool) {
 			held := s.surfaces.held[surface]
 			// The project home covers the plane, so a surface of a project that it covers stands in no place.

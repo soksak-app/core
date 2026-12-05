@@ -104,6 +104,7 @@ func (s *Shell) connectTabs(ports TabPorts) {
 	s.tabs = tabs
 	// A timer of these parts does not outlive the window, whose host calls end with it.
 	tabs.after = func(milliseconds int64, run func()) (cancel func()) {
+		// timer port: the timer of the tab parts, which ends with the window; each caller states the reason of its wait.
 		return ports.After(milliseconds, func() {
 			if !tabs.closed {
 				run()
@@ -152,13 +153,20 @@ func (s *Shell) connectTabs(ports TabPorts) {
 			}
 			return nil
 		},
-		Held:     ports.Surfaces.DetachHeld,
-		Mounted:  ports.Surfaces.Mounted,
-		Sidecar:  tabs.sidecars.Port,
-		Settings: ports.PluginSettings,
-		Report:   s.options.Report,
-		Emit:     ports.Emit,
+		Held:       ports.Surfaces.DetachHeld,
+		Mounted:    ports.Surfaces.Mounted,
+		Sidecar:    tabs.sidecars.Port,
+		Settings:   ports.PluginSettings,
+		Report:     s.options.Report,
+		Emit:       ports.Emit,
+		Program:    s.backgroundProgram,
+		ProgramEnd: s.backgroundProgramEnd,
+		Activity:   s.backgroundActivity,
+		Correlation: func() string {
+			return issueID(s.options.Random, "bg-", func(string) bool { return false })
+		},
 	})
+	s.registerBackgroundRead()
 	RegisterFileCommands(s.registry, shellFiles{s}, s.calls)
 	s.registerLayout()
 	s.registerTabOverlays()

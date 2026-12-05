@@ -52,6 +52,7 @@
     "ui-shapes.js",
     "ui-style.js",
     "ui-icons.js",
+    "modal-frame.js",
     "view-start.js",
     "view-modules.js",
     "log-batch.js",

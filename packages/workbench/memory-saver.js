@@ -566,6 +566,8 @@ export function createMemorySaver({
     clearTimeout(timer);
     timer = null;
     const next = core.deadline();
+    // timer clock tab hidden time: a tab that stays hidden for the delay of the memory saver is unloaded, so elapsed time is the
+    // input, and the unload records workbench.tab.unloaded.
     if (next !== null) timer = setTimeout(() => { timer = null; run(core.fire(input())); }, Math.max(0, next - performance.now()));
     if (!core.busy()) {
       const waits = idleWaits;

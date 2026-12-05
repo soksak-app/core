@@ -34,6 +34,8 @@ status의 값은 탭에 프로그램 상태가 없을 때 `null`이고, 그렇�
 
 `null`도 아니고 member가 `state`(세 값 중 하나), `pid`(양의 정수 또는 `null`), `app`(1자에서 64자의 글 또는 `null`)뿐인 객체가 아닌 값은 plugin의 오류다. 그 탭은 프로그램 상태가 없고, 워크벤치는 창의 오류 banner에 오류 표시 경로로 `<plugin> exposes <status> on tab <tab>: program value <value> is not null or an object with only the members state, pid and app, where state is one of idle, working, blocked, pid is a positive integer or null and app is a text of 1 to 64 characters or null` 글을 원인 `program <tab>`과 함께 보인다. `<value>`는 값의 JSON 글이다. status가 다시 올바른 값을 보고하거나 탭이 창을 떠나면 오류가 사라진다.
 
+terminal plugin과 terminal sidecar는 mount된 tab, background session, 소유 세션 모두에 같은 한 규칙인 [프로그램 상태 값](terminal-state.ko.md#프로그램-상태-값)으로 program의 record에서 값을 얻는다.
+
 ## 따라가기
 
 워크벤치는 자기 창 project들의 각 탭 표면에서 그 status를 표면의 watch로 따라간다. activity status를 따라가는 방식과 같다([탭의 activity](activity.ko.md#tab의-activity)). 표면이 status를 등록하지 않았으면 값은 `null`이다. 워크벤치는 timer로 요청하지 않으며, watch가 값을 전할 때마다 프로그램 상태를 다시 구한다. `surface.program`을 선언하지 않은 plugin의 탭은 값이 `null`이고, 탭의 watch는 탭과 함께 시작하고 끝난다.
@@ -41,3 +43,7 @@ status의 값은 탭에 프로그램 상태가 없을 때 `null`이고, 그렇�
 ## 보고
 
 `core.grid`는 내용 카드의 각 탭에 대해 `cards[].tabs[]`의 `program`을 보고한다([group](groups.ko.md#모델)). 값은 탭의 status 값과 같은 `{state, pid, app}`이거나, 탭에 프로그램 상태가 없으면 `null`이다. 두 워크벤치에서 이 member의 뜻은 같다. plugin은 core status인 `core.grid`에서 어느 plugin 탭의 프로그램 상태든 읽으며, view는 그것을 읽으려고 선언을 두지 않는다.
+
+## Background sessions
+
+plugin이 `background`를 선언하고 surface가 mount되지 않은 tab은 [background session](plugins.ko.md#background-sessions)에서 program을 실행하고, 그 tab의 선언된 status를 보고하는 surface가 없다. 이때 workbench는 session의 sidecar가 보내는 event `program.state`에서 tab의 프로그램 상태를 가져오고([background session messages](persistent-services.ko.md#background-session-messages)), `core.grid`는 마지막 값을 tab의 `program`으로 보고한다. 값은 [값](#값)의 형식이고, workbench는 status 값을 확인하는 것과 같이 확인한다. 다른 형식의 값이면 tab에 프로그램 상태가 없고, error display 경로로 source `program <tab>`과 함께 text `<sidecar> reports program.state on tab <tab>: program value <value> is not null or an object with only the members state, pid and app, where state is one of idle, working, blocked, pid is a positive integer or null and app is a text of 1 to 64 characters or null`을 보인다. 이후의 올바른 값이나 background session의 끝이 그 오류를 거둔다. 첫 event 전까지 tab의 값은 `null`이고, 값은 tab의 surface가 mount되거나 tab이 창을 떠나 background session이 끝날 때 함께 끝난다. 그 뒤에는 mount된 surface의 status가 source다.

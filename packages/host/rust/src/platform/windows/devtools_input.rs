@@ -395,6 +395,8 @@ impl InputQueue {
                 entry
             };
             let timed = entry.clone();
+            // timer bound DevTools call completion: a call that the web view never completes gives no event, so the next input
+            // reports it after the wait of the call.
             let cancel: Rc<RefCell<Option<Cancel>>> = Rc::new(RefCell::new(Some((inner.after)(
                 entry.wait,
                 Box::new(move || Self::timed_out(&timed)),

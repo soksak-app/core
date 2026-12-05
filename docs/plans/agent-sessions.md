@@ -19,7 +19,8 @@ Agent CLIs (claude, codex) run in terminal tabs, and a tab overlay shows the sam
 | F1873 | screen events of owned sessions: `{operation: "watch", session, enabled}` to the sidecar, `session.screen` to the owner, `runtime.session.watch` in views | contract written, implementation in progress |
 | F1872 | the body of an empty card states that it is empty and offers `core.card.empty-add {card}` | proved in an application instance, checks running |
 | F1871 | `runtime.files.watch(paths, listener, {recursive})` on one file watch library per language | planned |
-| F1874 | every timer of the product code states its reason | planned |
+| F1874 | every timer of the product code states its reason | committed, lands next |
+| F1882 | an activation on Windows waits for `EVENT_SYSTEM_FOREGROUND` | committed, lands next |
 | F1875 | test time bounds that match the work they bound | in progress |
 
 ## File watching: one library per language
@@ -27,6 +28,14 @@ Agent CLIs (claude, codex) run in terminal tabs, and a tab overlay shows the sam
 Four places watch files on their own today: the Go host (fsnotify), the Rust host (its own kqueue), sidecar-files (its own kqueue and inotify) and sidecar-vt (notify 8.2, whose FSEvents watcher missed appends in a subfolder and whose kqueue watcher delivered a rename late).
 
 Core provides the watcher as a pair, one Go package and one Rust crate, held to one set of contract cases under the host rules of [hosts](../spec/hosts.md). The Go host and sidecar-files use the Go package; the Rust host and sidecar-vt use the Rust crate. Each process watches the system itself, so no process waits for another to wake it. No part of it uses C.
+
+The contract cases choose the backend, and nothing has a place for being there already:
+
+- Each candidate for each platform, a library such as fsnotify or the current `notify`, the fork that the Go host uses or code of our own, runs the same contract cases with real file operations on macOS and Linux, and the result of each case is recorded.
+- A library is used for what it passes, and code of our own covers only the cases that no candidate passes, each named by the case that the libraries failed.
+- The code that stands today is a candidate like any other: the fsnotify fork of the Go host, the kqueue watcher of the Rust host, the kqueue and inotify code of sidecar-files and `notify` 8.2 of sidecar-vt are replaced where they fail a case, and a fork stays only with the defect of its upstream that a case shows.
+- The measurements recorded for the policy file watch of the hosts (H10 of [hosts](../spec/hosts.md)) are run again as contract cases on the current versions, because they decide nothing for a version that they did not measure.
+- No code assumes the semantics of one backend: a case states the event that the contract promises, and each backend meets it or is not chosen.
 
 - A watch holds absolute paths, recursive or not, and answers after the system holds every path, so a reader reads once after the answer and misses nothing after it.
 - The same paths and recursion give the same watch; a system watch per path is shared by reference count.

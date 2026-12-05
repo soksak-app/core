@@ -26,6 +26,10 @@ const SERVICE = join(ROOT, "e2e/fixtures/sidecars/rasterprobe");
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const BASE = read(join(ROOT, "docs/spec/events.json"));
 
+// The limit of a test of this file ends a stopped test and does not judge its speed: a test of a view that takes 0.4 s alone
+// takes more than 1 s at the load of the pre-push checks, which run many test processes beside the builds of the hosts.
+const TEST_LIMIT_MS = 5000;
+
 test("the raster probe declares an image region that its sidecar dependency supplies, and the sidecar is a persistent service", { timeout: 5000 }, () => {
   const manifest = validateManifest(read(join(PROBE, "plugin.json")));
   const [region] = manifest.surface.composition.regions;
@@ -353,7 +357,7 @@ test("a raster probe waits for its first frame while its window draws its image 
   assert.deepEqual(server.requests.filter(({ method }) => method === "diagnostics.window.draw-covered").map(({ params }) => params.draw), [true, false]);
 });
 
-test("a session that a respawned service opens is a new session, also when the new service names it as the dead one did", { timeout: 1000 }, () => {
+test("a session that a respawned service opens is a new session, also when the new service names it as the dead one did", { timeout: TEST_LIMIT_MS }, () => {
   // A service numbers its sessions from s1, so the session that a respawned service opens for the surface can have the name of
   // the session that died with the old service; the service that holds it tells the two apart (docs/spec/persistent-services.md).
   const service = (pid) => ({ pid, directory: "/config/services/sok-rasterprobe", version: "0.0.40" });

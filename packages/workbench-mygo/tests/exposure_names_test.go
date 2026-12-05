@@ -18,10 +18,10 @@ import (
 )
 
 // missingNames returns the core names of names that the workbench holds and that have returned false from served.
-func missingNames(declared *workbench.Declarations, names map[string]bool, served func(string) bool) []string {
+func missingNames(declared *workbench.Declarations, kind string, names map[string]bool, served func(string) bool) []string {
 	var absent []string
 	for name := range names {
-		if strings.HasPrefix(name, "core.") && !declared.HeldByView(name) && !served(name) {
+		if strings.HasPrefix(name, "core.") && !declared.HeldByView(kind, name) && !served(name) {
 			absent = append(absent, name)
 		}
 	}
@@ -83,10 +83,10 @@ func TestTheRegistryServesEveryDeclaredCommandAndStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	commands, statuses := f.shell.Registry().Names()
-	if absent := missingNames(declared, declared.Commands, func(name string) bool { return slices.Contains(commands, name) }); len(absent) > 0 {
+	if absent := missingNames(declared, "command", declared.Commands, func(name string) bool { return slices.Contains(commands, name) }); len(absent) > 0 {
 		t.Errorf("commands without an implementation: %s", strings.Join(absent, " "))
 	}
-	if absent := missingNames(declared, declared.Statuses, func(name string) bool { return slices.Contains(statuses, name) }); len(absent) > 0 {
+	if absent := missingNames(declared, "status", declared.Statuses, func(name string) bool { return slices.Contains(statuses, name) }); len(absent) > 0 {
 		t.Errorf("statuses without an implementation: %s", strings.Join(absent, " "))
 	}
 }
@@ -135,7 +135,7 @@ func TestMain(m *testing.M) {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		absent := missingNames(declared, declared.Elements, func(name string) bool { return elementNamesInATree[name] })
+		absent := missingNames(declared, "element", declared.Elements, func(name string) bool { return elementNamesInATree[name] })
 		if len(absent) > 0 {
 			fmt.Fprintf(os.Stderr, "declared element names in the element tree of no test: %s\n", strings.Join(absent, " "))
 			code = 1

@@ -937,6 +937,21 @@ test("a program that a test names with a SOKSAK-SIGNAL-END line is recorded with
   }
 });
 
+test("a line that names the SIGNAL-END marker inside other text, such as a test name that a reporter prints, writes no record", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "signal-end-"));
+  const signalLog = join(folder, "signal-ends.log");
+  const marker = ["SOKSAK", "SIGNAL", "END"].join("-");
+  const printed = [`✔ the ${marker} lines of an output are read where a line starts with them (0.3ms)`, `  # Subtest: ${marker} {broken`];
+  try {
+    const { results, lines } = await run([node("names", `console.log(${JSON.stringify(printed.join("\n"))})`)], { concurrency: 1, signalLog, signalProbes: { kernel: async () => [] } });
+    assert.equal(results.get("names").status, "pass");
+    assert.deepEqual(lines.filter((line) => /^(KILL|SIGNAL) /.test(line)), []);
+    assert.equal(existsSync(signalLog), false);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test("a run in which no process ends by a signal and the runner kills nothing writes no record", async () => {
   const folder = mkdtempSync(join(tmpdir(), "signal-end-"));
   const signalLog = join(folder, "signal-ends.log");

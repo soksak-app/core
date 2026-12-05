@@ -42,6 +42,28 @@ func (s *Shell) drawSettingsTabPlace(c *ui.Context, width, height float32) {
 	ui.Box(c).Size(width, height)
 }
 
+// drawEmptyState draws the empty state in the body of the empty card id (docs/spec/example-model.md#empty-card): the line above the button
+// that adds a tab, in the look of the placeholder. The column stacks its children from the bottom and wraps, and the button comes first, so the line
+// stands above the button while both fit and a body too low for both wraps the line into a second column outside the body, which clips it,
+// and keeps the button, as emptyCardFrame of packages/workbench/components-card.js lays it out. The line wraps inside the width of the
+// body; the label of the button stays on one line.
+func (s *Shell) drawEmptyState(c *ui.Context, id string) {
+	state := EmptyCardBody(s.options.Declared.CardTools, 0, s.fullscreen == id)
+	gap := float32(s.options.Declared.ChromeNumber("placeholder-gap", "px")) + s.textBody()
+	ui.Column(c).Fill().Reverse().Wrap().Justify(ui.Center).AlignContent(ui.Start).Gap(gap).Clip().Children(func() {
+		ui.Row(c).FillWidth().Shrink(0).Justify(ui.Center).Children(func() {
+			button := s.binder.Press(c, "core.card.empty-add", "core.card.empty-add", id, cardParam{Card: id}).Shrink(0)
+			if !state.Enabled {
+				button.Tooltip(state.Title).Disabled(true).Opacity(s.metrics.buttonDisabledOpacity).Cursor(ui.CursorNotAllowed)
+			}
+			s.anchored("core.card.empty-add/"+id, button)
+			s.uiButton(c, button, state.Action, false)
+		})
+		ui.Text(c, state.Line).FillWidth().Shrink(0).PaddingX(s.metrics.space3).TextAlign(ui.Center).LineHeight(s.metrics.lineHeight).
+			FontSize(s.textBody()).TextColor(s.palette.Muted)
+	})
+}
+
 // drawPlaceholder draws the placeholder of a tab whose plugin is not loaded: the line of its reason, and under it the action button
 // when there is one (button is nil without an action).
 func (s *Shell) drawPlaceholder(c *ui.Context, line string, gap float32, button func()) {

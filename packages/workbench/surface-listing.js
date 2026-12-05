@@ -12,6 +12,8 @@ export function surfaceKindOf(descriptor) {
   const section = descriptor.section ?? null;
   // default: a tab or a section descriptor has no dialog.
   const dialog = descriptor.dialog ?? null;
+  // A modal is a dialog surface that presents the surface of a tab (docs/spec/plugins.md#presentations).
+  if (dialog !== null && descriptor.modal === true) return { kind: "modal", sidebar: null, dialog: { name: dialog.name, opener: dialog.opener } };
   if (dialog !== null) return { kind: "dialog", sidebar: null, dialog: { name: dialog.name, opener: dialog.opener } };
   // A service presents nothing and has no section or dialog (docs/spec/plugins.md#services).
   if (descriptor.service === true) return { kind: "service", sidebar: null, dialog: null };

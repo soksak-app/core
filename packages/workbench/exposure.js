@@ -37,8 +37,8 @@ const byAttribute = (name) => () => [...document.querySelectorAll(`[data-expose=
 
 const ownerOf = (name) => name.slice(0, name.indexOf("."));
 
-/** Whether the name is registered by a surface document: a plugin name or one of the three core document entries. */
-const surfaceName = (name) => ownerOf(name) !== "core" || surfaceDocumentEntry(name);
+/** Whether the name of kind is registered by a surface document: a plugin name or a core entry of a surface document. */
+const surfaceName = (name, kind) => ownerOf(name) !== "core" || surfaceDocumentEntry(name, kind);
 
 /**
  * Whether a surface id names a dialog surface, `dialog/<window>/<plugin id>/<dialog name>` (docs/spec/plugins.md#dialogs). No space has the id
@@ -102,6 +102,8 @@ const viewSurfaces = new Map();
  *   preferred()             order to choose from when several surfaces registered a name: an array of surface ids
  *   registrationChanged()   called after the registration of a surface changed
  *   unloaded(surface)       whether the memory saver unloaded the tab of the surface (docs/spec/plugins.md#memory-saver)
+ *   background(surface)     whether the tab of the surface holds a background session without a mounted surface
+ *                           (docs/spec/plugins.md#background-sessions)
  */
 export function createRegistry({ call = null, report = null } = {}) {
   if (call && typeof report !== "function") throw new TypeError("a registry with a host call needs report(error)");
@@ -122,7 +124,7 @@ export function createRegistry({ call = null, report = null } = {}) {
   /* Surface statuses being watched: for each watch key, the followed surface, the requested surface and the last delivered version. */
   const following = new Map();
   let options = {
-    surfacePlugin: () => null, preferred: () => [], registrationChanged: () => {}, unloaded: () => false, leftOut: () => false,
+    surfacePlugin: () => null, preferred: () => [], registrationChanged: () => {}, unloaded: () => false, background: () => false, leftOut: () => false,
     // Work to wait for after a core command ran. The document passes the drawing of the plane, so a command that changed the layout replies after it is drawn.
     settled: () => undefined,
     // default: without a composition source no applied frame is known, and a view rectangle is refused by forward.
@@ -220,6 +222,11 @@ export function createRegistry({ call = null, report = null } = {}) {
       if (!owners?.has(requested)) {
         // The surface of an unloaded tab is released, so it registers nothing until the tab is restored.
         if (options.unloaded(requested)) throw new ExposureError(EXPOSURE_ERRORS.unregistered, `tab ${requested} is unloaded`);
+        // A tab that holds a background session has no mounted surface, so nothing of its plugin answers until the tab is shown
+        // (docs/spec/plugins.md#background-sessions).
+        if (options.background(requested)) {
+          throw new ExposureError(EXPOSURE_ERRORS.unregistered, `tab ${requested} holds a background session and has no mounted surface: show the tab to use ${kind} ${name}`);
+        }
         throw new ExposureError(EXPOSURE_ERRORS.unregistered, `surface ${requested} has not registered ${kind} ${name}`);
       }
       return requested;
@@ -344,7 +351,7 @@ export function createRegistry({ call = null, report = null } = {}) {
     // A core status that a request names a surface for is a watch of that surface: the value is read from the core entry with
     // the surface, and the change of the stored workspace refreshes each open watch (docs/spec/exposure.md, the surface member
     // of a request), so a status of a tab holds the state of that tab alone.
-    if (found && !surfaceName(name) && kind === "status" && params.surface !== undefined && (method === "status.watch" || method === "status.unwatch")) {
+    if (found && !surfaceName(name, kind) && kind === "status" && params.surface !== undefined && (method === "status.watch" || method === "status.unwatch")) {
       const key = watchKey(name, params.surface);
       if (method === "status.unwatch") {
         const watch = following.get(key);
@@ -372,7 +379,7 @@ export function createRegistry({ call = null, report = null } = {}) {
       // A handler of a state module has no time limit: its reply or its error ends the command (docs/spec/exposure.md, command timeout).
       return page.entries.answer(method, params, local);
     }
-    if (!found || !surfaceName(name)) return core.answer(method, params, local);
+    if (!found || !surfaceName(name, kind)) return core.answer(method, params, local);
     const requested = params.surface;
     const key = watchKey(name, requested);
     if (method === "status.unwatch") {
@@ -486,10 +493,10 @@ export function createRegistry({ call = null, report = null } = {}) {
     const out = { status: [], commands: [], element: [] };
     const keyOf = Object.fromEntries(Object.entries(EXPOSE_KINDS).map(([key, kind]) => [kind, key]));
     for (const [key, { kind, declaration }] of declared) {
-      if (!chosen(declaration.name)) continue;
+      if (!chosen(declaration.name, kind)) continue;
       out[keyOf[kind]].push({
         ...declaration,
-        registered: surfaceName(declaration.name)
+        registered: surfaceName(declaration.name, kind)
           // default: when no surface registered the name, the number of registered surfaces is 0.
           ? (surfaces.get(key)?.size ?? 0) > 0 || Boolean(pageOf(kind, declaration.name))
           : core.registered(kind, declaration.name),
@@ -832,7 +839,7 @@ export function createRegistry({ call = null, report = null } = {}) {
         return;
       }
       const key = declarationKey(kind, name);
-      if (!declared.has(key) || !surfaceName(name)) {
+      if (!declared.has(key) || !surfaceName(name, kind)) {
         throw new Error(`surface ${surface} registered undeclared ${kind} ${name}`);
       }
       const plugin = options.surfacePlugin(surface);

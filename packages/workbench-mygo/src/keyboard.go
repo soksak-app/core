@@ -130,7 +130,7 @@ func (s *Shell) followCommand(name string, answer func(value any, err error)) fu
 	// A command that a surface serves is no answer that the window owes: the close of the window ends its surface, which ends the
 	// command with surface-closed, so a close waits for none of them, and a command of a plugin that waits for hours holds no close
 	// and no quit (afterCommands, docs/spec/exposure.md#registration).
-	owed := !registeredBySurface(name)
+	owed := !registeredBySurface("command", name)
 	if owed {
 		if s.answering == nil {
 			s.answering = map[int]string{}

@@ -311,6 +311,7 @@ func (e *ShownErrors) scheduleSpan(toast *errorToast, span int64) {
 	if e.schedule == nil || toast.held {
 		return
 	}
+	// timer clock error toast: a toast shows its error for its span, so elapsed time hides it and the screen is drawn again.
 	toast.cancel = e.schedule(span, func() {
 		if at := slices.Index(e.toasts, toast); at >= 0 {
 			e.closeToast(at)

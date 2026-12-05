@@ -455,6 +455,8 @@ impl WindowRequests {
             };
             let now = Instant::now();
             if at > now {
+                // timer bound page request answer: a request that the page does not answer gives no event, so the error record is
+                // written at the bound while the request keeps waiting.
                 let wait = self.change.wait_timeout(pending, at - now);
                 // default: a poisoned lock holds a valid map of pending requests.
                 pending = wait.unwrap_or_else(PoisonError::into_inner).0;
@@ -1541,6 +1543,8 @@ impl Endpoint {
         let guard = ended.count.lock().unwrap_or_else(PoisonError::into_inner);
         let (guard, _) = ended
             .change
+            // timer bound host.endpoint.end: the wait ends at the count of ended connections, and the bound ends a wait whose
+            // connections do not end.
             .wait_timeout_while(guard, bound, |ended| *ended < count)
             // default: a wait whose lock a panicking thread poisoned still returns the count.
             .unwrap_or_else(PoisonError::into_inner);

@@ -35,7 +35,9 @@ const CORE_DECLARATIONS = {
     { name: "core.surface.hit", description: "Hits the document.", params: { type: "object" }, result: { type: "boolean" } },
     { name: "core.surface.clock", description: "Reads the document clock.", params: { type: "object" }, result: { type: "object" } },
   ],
-  element: [],
+  // The controls of the frame of a modal, which the view bridge draws in the view of a modal (docs/spec/plugins.md#presentations).
+  element: [{ name: "core.modal.place", description: "place" }, { name: "core.modal.places", description: "places", many: true },
+    { name: "core.modal.close", description: "close" }],
 };
 const START = readFileSync(new URL("./view-start.js", import.meta.url), "utf8");
 // The loads of page modules in this process: each load gets a URL that no earlier load has, so Node imports the module anew.
@@ -306,6 +308,18 @@ export function overlayStart(plugin, overlay, tab, { origin = { directory: null 
   if (typeof overlay !== "string" || !/^[a-z][a-z0-9-]*$/.test(overlay)) throw new TypeError(`overlayStart overlay must be an overlay id of the form [a-z][a-z0-9-]*, found ${inspect(overlay)}`);
   if (typeof tab !== "string" || tab === "" || tab.includes("/")) throw new TypeError(`overlayStart tab must be a tab id, found ${inspect(tab)}`);
   return { surface: `overlay/${tab}/${plugin}.${overlay}`, params: { tab }, origin, project, section: null, dialog: null };
+}
+
+/**
+ * The start values of a modal of plugin with params (docs/spec/plugins.md#presentations): the dialog surface
+ * `dialog/<window>/<plugin>/@modal-<n>` with the start value dialog {name: "@modal", opener}, whose view the frame of the view bridge
+ * draws. n is the number of the modal, from 1; opener is the surface of the caller of the open, or core.
+ */
+export function modalStart(plugin, params, { window = "main", n = 1, opener = "core", origin = { directory: null }, project = null } = {}) {
+  if (typeof plugin !== "string" || plugin === "") throw new TypeError(`modalStart requires the plugin id, found ${inspect(plugin)}`);
+  if (!Number.isSafeInteger(n) || n < 1) throw new TypeError(`modalStart n must be a positive integer, found ${inspect(n)}`);
+  if (typeof opener !== "string" || opener === "") throw new TypeError(`modalStart opener must be a surface or core, found ${inspect(opener)}`);
+  return { surface: `dialog/${window}/${plugin}/@modal-${n}`, params, origin, project, section: null, dialog: { name: "@modal", opener } };
 }
 
 export async function openView(name, { cases, host: fixtures, start, declarations = {}, layout = {}, html = "<!doctype html><body></body>", root, page = "" }) {

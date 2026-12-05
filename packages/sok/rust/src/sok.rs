@@ -32,6 +32,7 @@ mod logged;
 mod manifest;
 mod mcp_server;
 mod message;
+mod open;
 mod output;
 mod ownership;
 #[path = "platform/platform.rs"]
@@ -87,6 +88,7 @@ commands:
                             replays the session with the replay executable of its sidecar and compares every stored screen hash
   capture [window]          (diagnostic builds) writes a still image of the window without focusing it
   context                   prints the configuration directory, the surface of this process and its window
+  open URL                  opens the http or https address URL in a web plugin of the window of this process, as a modal or a tab that BROWSER_TARGET chooses
   skill print|install       writes the agent skill to standard output or into the skill folder of each agent folder
   mcp install               registers sok mcp with the claude command in its user scope
   setup check               prints each setup part with its state and its install step
@@ -988,6 +990,10 @@ fn execute(
     // The arguments after the word `message` are parsed by the message commands (docs/spec/cli.md#commands).
     if args.first().map(String::as_str) == Some("message") {
         return message::run(&args[1..], stdout, options);
+    }
+    // `sok open <url>` takes its window from the process and no window option (docs/spec/cli.md#opening-an-address).
+    if args.first().map(String::as_str) == Some("open") {
+        return open::run(&args[1..], stdout, options);
     }
     // A command word with a dot is a declared command (docs/spec/cli.md).
     if command::command_word(args).is_some_and(|word| word.contains('.')) {

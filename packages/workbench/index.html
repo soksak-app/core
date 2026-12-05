@@ -770,6 +770,7 @@ retainSidecarSessions(projects.layoutSurfaces()).catch(showError);
 let geometrySave;
 addEventListener("resize", () => {
   clearTimeout(geometrySave);
+  // timer after resize: the resizes of one drag coalesce, so the geometry is saved once after they stop.
   geometrySave = setTimeout(() => projects.saveGeometry().catch(showError), 200);
 });
 if (!chrome) addEventListener("pagehide", () => { projects.flush().catch(showError); });

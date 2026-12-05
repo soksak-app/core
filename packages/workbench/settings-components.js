@@ -5,7 +5,7 @@
 import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
-import { formBadge, formButton, formCaption, formChip, formChoice, formField, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
+import { formBadge, formButton, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
   formSelect, formText, formToast, formToggle, formValue } from "./components-form.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
@@ -182,6 +182,18 @@ export function button({ label, variant = "secondary", size = "md", icon = null,
   el.dataset.expose = expose;
   if (key !== null) el.dataset.key = key;
   mark(el, command, params);
+  return el;
+}
+
+/**
+ * Link: the text of a web address whose press opens it in the window with core.url.open {url, target?}, where target is the target of
+ * docs/spec/cli.md#opening-an-address; the anchor does not navigate the document.
+ */
+export function link({ text, url, target = null, expose = "core.settings-tab.link" }) {
+  const el = formLink(document, { text, url });
+  el.addEventListener("click", (event) => event.preventDefault());
+  el.dataset.expose = expose;
+  mark(el, "core.url.open", target === null ? { url } : { url, target });
   return el;
 }
 

@@ -431,7 +431,7 @@ func ReadDeclarations() (*Declarations, error) {
 	if len(values.ThemeTokens) == 0 {
 		return nil, fmt.Errorf("workbench.json: themeTokens lists no theme token")
 	}
-	for _, key := range []string{"add", "split-x", "split-y", "fullscreen", "restore", "close", "close-refused", "layout-held"} {
+	for _, key := range []string{"add", "empty", "split-x", "split-y", "fullscreen", "restore", "close", "close-refused", "layout-held"} {
 		if values.CardTools[key] == "" {
 			return nil, fmt.Errorf("workbench.json: cardTools declares no %s", key)
 		}
@@ -464,7 +464,8 @@ func ReadDeclarations() (*Declarations, error) {
 	surface := map[string][]map[string]any{}
 	for key, entries := range exposes {
 		for _, entry := range entries {
-			if surfaceNames[entry["name"].(string)] {
+			// The elements of the frame of a modal are entries of the document of the view of the modal too.
+			if name := entry["name"].(string); surfaceNames[name] || (key == "element" && frameElements[name]) {
 				surface[key] = append(surface[key], entry)
 			}
 		}
@@ -475,8 +476,11 @@ func ReadDeclarations() (*Declarations, error) {
 	}, nil
 }
 
-// HeldByView tells whether a declared name is registered by the document of each view and not by the workbench.
-func (d *Declarations) HeldByView(name string) bool { return surfaceNames[name] }
+// HeldByView tells whether a declared name of kind ("status", "command" or "element") is registered by the document of a view and not by
+// the workbench: the core entries of a surface document, and the elements of the frame of a modal.
+func (d *Declarations) HeldByView(kind, name string) bool {
+	return registeredBySurface(kind, name) && ownerOf(name) == "core"
+}
 
 // readExposures reads the declarations under the keys of the declaration file.
 func readExposures() (map[string][]map[string]any, error) {

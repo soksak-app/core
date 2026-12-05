@@ -60,6 +60,7 @@ const named = (value) => typeof value === "string" && value !== "";
  */
 export const platformClock = {
   now: () => performance.now(),
+  // timer port: the timer of the platform clock; the batcher states the reason of each timer at its call.
   after: (callback, ms) => setTimeout(callback, ms),
 };
 
@@ -242,6 +243,7 @@ export function createEventBatcher({ call, report, maxEvents = DEFAULT_MAX_EVENT
     if (gatedTimer || wait === null) return;
     gatedTimer = true;
     // `timer(callback, ms)` arms the report of the counts; the platform timer is the default.
+    // timer after a gated count: the counts of the gate leave once per interval, and no event marks the end of that interval.
     timer(() => {
       gatedTimer = false;
       send().then(awaitGated, report);

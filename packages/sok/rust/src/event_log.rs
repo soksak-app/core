@@ -1721,6 +1721,8 @@ fn write_loop(
         }
         let received = match (queued.take(), due) {
             (Some(message), _) => Ok(message),
+            // timer after an event: the interval gathers the events that follow a write into one batch, so a burst of events
+            // costs one write.
             (None, Some(at)) => receiver.recv_timeout(at.saturating_duration_since(Instant::now())),
             (None, None) => receiver.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };

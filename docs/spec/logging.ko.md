@@ -431,6 +431,19 @@ emitter는 catalog 검사에서 하나의 지점이고(이름, level, 리터럴 
 
 입력은 독립 수신자와 비교한다: 기록된 `pty_write` 바이트는 shell 대역이 파일에 쓴 바이트와 같다.
 
+### Timers
+
+timer는 어떤 event도 시작하지 않는 발생의 원천이다: 시간이 지나서 끝나는 대기다. 제품 code는 어떤 event도 대기를 끝낼 수 없을 때만 timer를 걸고, 호출 옆에 그 이유를 밝힌다. `make check-events`가 실행하는 `node scripts/check-timers.mjs`는 제품 code(`packages/`, `apps/`, `native/`에서 test, script, benchmark, 생성된 출력, `packages/window-check`를 뺀 것)의 모든 timer를 찾고, 이유가 없는 timer가 있으면 실패한다. timer는 JavaScript의 `setTimeout`과 `setInterval`, Go의 `time.After`, `time.AfterFunc`, `time.NewTimer`, `time.NewTicker`, `time.Tick`, `time.Sleep`, Rust의 `recv_timeout`, `thread::sleep`, `wait_timeout`, `wait_timeout_while`, `tokio::time`의 timer와 `SetTimer`, Objective-C의 `dispatch_after`, `NSTimer` 생성자와 `CFRunLoopTimerCreate`다. 호출자를 위해 timer를 거는 함수는 timer port다. 검사는 저장소의 각 port(mygo workbench의 `After`, Windows UI thread의 지연, 표시된 오류의 toast schedule, `sp_observe_timer`, event batcher의 timer)를 알고, port의 호출을 플랫폼의 호출처럼 timer로 본다.
+
+이유는 호출한 줄이나 그 바로 위 주석 줄에서 주석을 여는 다음 형식 중 하나다. 콜론 뒤의 글은 10자 이상이다:
+
+- `timer after <event>: <reason>`: timer가 이름 붙은 event 뒤에 오는 것을 미루거나 모은다. 변경 뒤의 쓰기, 크기 변경 뒤의 저장 같은 것이다.
+- `timer bound <event>: <reason>`: timer가 오지 않을 수 있는 이름 붙은 event의 대기를 제한한다. 요청의 답 같은 것이다.
+- `timer clock <event>: <reason>`: 지난 시간 자체가 입력이다. toast의 표시 시간이나 stall watch의 박동 같은 것이며, 이유는 timer가 내는 event를 밝힌다.
+- `timer port: <reason>`: 함수가 호출자의 timer를 걸고, 각 호출이 자기 이유를 밝힌다.
+
+`timer:`로 시작하거나 `timer`, 네 종류 중 하나와 콜론으로 시작하면서 대소문자와 상관없이 다른 형식인 주석은 실패한다. 그래서 형식이 틀린 이유가 일반 글로 넘어가지 않는다.
+
 ## 개인정보
 
 입력한 글은 이 컴퓨터의 `logs/`에 저장된다. 사람이 파일을 넘길 때만 컴퓨터를 떠난다. 파일이나 선택을 저장하는 동작은 파일이 입력한 내용을 담을 수 있다고 경고한다. catalog가 가림으로 표시한 인자는 크기와 hash로 저장한다.

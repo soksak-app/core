@@ -28,6 +28,7 @@ static TASKS: LazyLock<Arc<UiQueue>> = LazyLock::new(|| {
     Arc::new(UiQueue::new(
         Box::new(|wait, fire| {
             crate::routine::spawn_named("ui-delay", move || {
+                // timer port: the delay of the UI queue of Windows; each caller states the reason of its own wait.
                 std::thread::sleep(wait);
                 fire();
             });
@@ -64,6 +65,7 @@ unsafe extern "system" fn timer_proc(_: HWND, _: u32, timer: usize, _: u32) {
 pub(super) fn after_on_ui_thread(wait: Duration, task: Box<dyn FnOnce()>) -> Cancel {
     // default: a wait longer than a timer can hold waits the longest it can
     let millis = u32::try_from(wait.as_millis()).unwrap_or(u32::MAX);
+    // timer port: after_on_ui_thread waits for its caller, which states the reason of the wait at its call.
     let timer = unsafe { SetTimer(None, 0, millis, Some(timer_proc)) };
     if timer == 0 {
         // A process runs out of timers only when it is failing, and a wait must still end.

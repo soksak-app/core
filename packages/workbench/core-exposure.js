@@ -5,7 +5,7 @@
 // A change of a status is announced by calling coreChanged(). The document calls it after the render of the
 // plane, after changes of projects and settings, and after the drawing of modals and the project home; the
 // registry sends only the watched values that changed to the host.
-import { createActivity } from "./activity.js";
+import { backgroundActivity, createActivity, programValue } from "./activity.js";
 import { contributionsState, onContributionsChange } from "./contributions.js";
 import { checkOpenPath } from "./file-open.js";
 import { registry, connectExposure, revisitRegistrations, whenRepliesSent } from "./exposure.js";
@@ -27,11 +27,11 @@ import {
   nameOfWindow,
   activeTab, addTabTo, assignSidebar, openFile, capture, cardActs, cardTextSizes, changeTextSize, closeCard, closePicker, closeTabById,
   currentGrid, currentTextScope, dragState, focusCard, foldSidebar,
-  drawnCardRects, focused, fresh, fullscreenCard, moveTab, presentedCardRect, toggleCardFullscreen, onPicker, onSurfaceState, openCardMenu, openCardTabs, openCardTools, openSpaceApps, openSurfaceMenu, openTabMenu, onSurfaceContextMenu, pickItem, pickerState, plane, railState, selectTab,
+  drawnCardRects, focused, fresh, fullscreenCard, moveTab, presentedCardRect, toggleCardFullscreen, onPicker, onSurfaceState, openCardMenu, openCardTabs, openEmptyCardMenu, openCardTools, openSpaceApps, openSurfaceMenu, openTabMenu, onSurfaceContextMenu, pickItem, pickerState, plane, railState, selectTab,
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
-  openInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
+  openInLayout, openUrlInLayout, placeModalInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
-  cardSizeOf, onCardFrames,
+  cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -45,7 +45,7 @@ import {
   behindDialog, filePlace, modalState, onFilesDropped, onModalState, onWindowResponder, orderedCallsAnswered, overlayElementRect,
 } from "./host.js";
 import { keyboardResponder } from "./keyboard.js";
-import { dialogSurfacePlugin } from "./dialogs.js";
+import { closeModal, dialogSurfacePlugin, modalsState, onDialogChange, wasModal } from "./dialogs.js";
 import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
@@ -129,6 +129,7 @@ const activity = createActivity({
   statuses: (id) => (hasPlugin(id) ? plugin(id).activity ?? [] : []),
   // default: a tab of a plugin that is not loaded, and a plugin without surface.program, has no program status.
   programStatus: (id) => (hasPlugin(id) ? plugin(id).program ?? null : null),
+  background: () => backgroundActivities,
   projects: activityProjects,
   failed: (tab, text) => activityFailed(tab, text),
   programFailed: (tab, text) => programFailed(tab, text),
@@ -167,9 +168,74 @@ export function onProgramError(receiver) {
   programFailed = receiver;
 }
 
+/* The program state of each tab that holds a background session, by tab id, from the event program.state of its sidecar
+   (docs/spec/program-state.md#background-sessions); a tab without an event or with an invalid value has none. */
+const backgroundPrograms = new Map();
+/* The tabs whose background program error is shown, with its text. */
+const backgroundProgramErrors = new Map();
+/* The activity of each tab that holds a background session, by tab id, from the event activity of its sidecar
+   (docs/spec/activity.md#activity-of-a-tab); a tab without an event or with an invalid value has none. */
+const backgroundActivities = new Map();
+/* The tabs whose background activity error is shown, with its text. */
+const backgroundActivityErrors = new Map();
+
+/**
+ * Keeps the value of the event program.state that the sidecar of the background session of tab sent, and shows or withdraws the error of
+ * an invalid value (docs/spec/program-state.md#background-sessions).
+ */
+export function setBackgroundProgram(tab, sidecar, value) {
+  const { program, problem } = programValue(value);
+  const error = problem === null ? null : `${sidecar} reports program.state on tab ${tab}: ${problem}`;
+  // default: a tab without a kept value has no program state, which is null as core.grid reports it.
+  const before = JSON.stringify(backgroundPrograms.get(tab) ?? null);
+  if (program === null) backgroundPrograms.delete(tab);
+  else backgroundPrograms.set(tab, program);
+  // default: a tab without a shown error has the error null.
+  if (error !== (backgroundProgramErrors.get(tab) ?? null)) {
+    if (error === null) backgroundProgramErrors.delete(tab);
+    else backgroundProgramErrors.set(tab, error);
+    programFailed(tab, error);
+  }
+  if (JSON.stringify(program) !== before) activityChanged();
+}
+
+/**
+ * Keeps the value of the event activity that the sidecar of the background session of tab sent, shows or withdraws the error of an
+ * invalid value, and derives the activities of the window again (docs/spec/activity.md#activity-of-a-tab).
+ */
+export function setBackgroundActivity(tab, sidecar, value) {
+  const { activity: level, error } = backgroundActivity(sidecar, tab, value);
+  // default: a tab without a kept activity has none.
+  const before = backgroundActivities.get(tab) ?? null;
+  if (level === null) backgroundActivities.delete(tab);
+  else backgroundActivities.set(tab, level);
+  // default: a tab without a shown error has the error null.
+  if (error !== (backgroundActivityErrors.get(tab) ?? null)) {
+    if (error === null) backgroundActivityErrors.delete(tab);
+    else backgroundActivityErrors.set(tab, error);
+    activityFailed(tab, error);
+  }
+  if (level !== before) activity.refresh();
+}
+
+/**
+ * Ends the program state and the activity of the background session of tab, which ended because its surface mounted or the tab left
+ * the window; the mounted surface reports them again.
+ */
+export function endBackgroundProgram(tab) {
+  const held = backgroundPrograms.delete(tab);
+  if (backgroundProgramErrors.delete(tab)) programFailed(tab, null);
+  const leveled = backgroundActivities.delete(tab);
+  if (backgroundActivityErrors.delete(tab)) activityFailed(tab, null);
+  if (leveled) activity.refresh();
+  if (held) activityChanged();
+}
+
 /** The program state of a tab for core.grid, or null when the tab has none (docs/spec/program-state.md#status). */
-// default: a tab without a reported program state has program null in core.grid (docs/spec/program-state.md#status).
-const programOf = (tab) => activity.programs()[tab] ?? null;
+// default: a tab without a reported program state has program null in core.grid (docs/spec/program-state.md#status). A tab with a background
+// session has no mounted surface, so its program comes from its sidecar (docs/spec/program-state.md#background-sessions).
+const programOf = (tab) => activity.programs()[tab] ?? backgroundPrograms.get(tab) ?? null;
+setBackgroundProgramReceiver({ set: setBackgroundProgram, activity: setBackgroundActivity, end: endBackgroundProgram });
 
 /**
  * The overlays of the tab tab of plugin, [{overlay, label, shown}]: the declared overlays of the loaded plugins that match the categories of
@@ -955,6 +1021,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.text.reset", async () => { await changeTextSize(0, "core.text.reset"); });
   registry.command("core.card.fullscreen", ({ card }) => { toggleCardFullscreen(card); });
   registry.command("core.card.menu", ({ card, menu }) => { openCardMenu(card, menu); });
+  registry.command("core.card.empty-add", ({ card }) => { openEmptyCardMenu(card); });
   registry.command("core.card.tab-list", ({ card }) => { openCardTabs(card); });
   registry.command("core.card.tools", ({ card }) => { openCardTools(card); });
   registry.command("core.space.apps", ({ card }) => { openSpaceApps(card); });
@@ -1002,7 +1069,9 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   // roles.json does not define is refused before the layout changes, the layout of the added tab is stored first, so the role operation
   // of the host finds the tab, and the open answers after the role file is written. A failed role operation is the answer and the error
   // of the added tab, which stays. A tab that the open selects keeps its role, because the parameter applies to the start of a tab.
-  registry.command("core.layout.open", async (params) => {
+  registry.command("core.layout.open", async (params, { caller }) => {
+    // A modal is no tab: it takes no role and shows no session of a tab (docs/spec/plugins.md#presentations).
+    if (params.presentation === "modal") return openInLayout(params, caller);
     // default: params without the member role, or with null, name no role.
     const role = params.params?.role ?? null;
     if (role === null) return openPlaced(params);
@@ -1029,6 +1098,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.session.input", (params, { surface }) => inputOwnedSession(params, surface));
   registry.command("core.session.submit", (params, { surface }) => submitOwnedSession(params, surface));
   registry.command("core.session.read", (params, { surface }) => readOwnedSession(params, surface));
+  registry.command("core.tab.read", ({ tab }) => readBackgroundTab(tab));
   registry.command("core.layout.select", (params) => selectInLayout(params));
   registry.command("core.layout.move", (params) => moveInLayout(params));
   registry.command("core.layout.close", (params) => closeInLayout(params));
@@ -1082,6 +1152,18 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     return null;
   });
   // A tab overlay shows over its tab or hides, and the tab stays the active tab of its card (docs/spec/plugins.md#tab-overlays).
+  // An address that a surface or core opens opens in a web plugin of this window (docs/spec/cli.md#opening-an-address).
+  // default: a window whose environment has no category web has no web plugin.
+  registry.command("core.url.open", (params, { caller }) => openUrlInLayout(params, caller, pluginCategories().web ?? []));
+  // The modals of the window (docs/spec/plugins.md#presentations).
+  registry.command("core.modal.place", (params) => placeModalInLayout(params));
+  registry.command("core.modal.close", ({ tab }) => {
+    if (!wasModal(tab)) throw new Error(`tab ${tab} is no modal of window ${nameOfWindow()}`);
+    closeModal(tab);
+    return { closed: true };
+  });
+  status("core.modals", () => modalsState());
+  onDialogChange(coreChanged);
   registry.command("core.tab.overlay", ({ tab, overlay, shown }) => {
     if (typeof shown !== "boolean") throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "shown must be a boolean");
     const named = tabInLayout(tab);
@@ -1188,7 +1270,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
       const record = seated()?.surfaces.find((entry) => entry.id === surface);
       return record ? shift(record.applied, planeOrigin()) : null;
     },
-    elementPlace: overlayElementRect, elementInert: behindDialog, unloaded: (surface) => memory.unloaded(surface), leftOut: surfaceLeftOut,
+    elementPlace: overlayElementRect, elementInert: behindDialog, unloaded: (surface) => memory.unloaded(surface), background: holdsBackgroundSession, leftOut: surfaceLeftOut,
     // The store of the workspace refreshes the core watches of a surface, because a role change of any window notifies it.
     onStoredChange: projects.onStoredWorkspaceChange,
     snapshotParts: () => ({

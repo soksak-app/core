@@ -106,6 +106,13 @@
   border-bottom: var(--bw) solid var(--rule);
 }
 
+.set-link {
+  color: var(--rail);
+  text-decoration: underline;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
 .set-back {
   display: flex;
   align-items: center;

@@ -117,6 +117,7 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | on Linux the Wails host cannot observe whether a window is on screen, or the Wails host has no layer of its system to watch the occlusion of a window ([framework table](hosts.md#framework-table), H157) | `error host window occlusion: <window>: <reason>` |
 | the Tauri host cannot send the heartbeat of the watch of its main thread to that thread | `error host stall watch: heartbeat: <reason>`, and the watch ends ([logging](logging.md), stalls) |
 | the wait for a selected input source of `diagnostics.input.source` answers after the reply ended (Tauri host) | `error host input source: the wait answered after its reply ended: <result>` |
+| on Windows the hook that watches the changes of the foreground for an activation does not end (Tauri host) | `error host foreground watch: <reason>` |
 | on Windows a timer of an input wait does not start or does not stop, or a pointer input of a WebView2 fails (Tauri host) | `error host input wait: <reason>`, `error host input.pointer: <failure>` |
 | on Windows the raw mouse input cannot be read, its source thread ended, or a report of it cannot be delivered to the UI thread (Tauri host) | `error host mouse input: <reason>` |
 | on Windows a delayed task of the UI thread is refused and enters later (Tauri host) | `error host UI task: <reason>` |

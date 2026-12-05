@@ -2544,3 +2544,27 @@ func TestTheThemeOfTheViewsHoldsEveryDeclaredThemeToken(t *testing.T) {
 		}
 	}
 }
+
+func TestViewCallSessionWatchRefusesBeforeAnySidecarRequest(t *testing.T) {
+	f, stored := surfaceShell(t)
+	surface := anySurface(t, stored)
+	for _, item := range []struct {
+		command string
+		params  any
+		want    string
+	}{
+		{"runtime.session.watch", map[string]any{"session": ""}, "view call runtime.session.watch requires a non-empty session"},
+		{"runtime.session.unwatch", map[string]any{}, "view call runtime.session.unwatch requires a non-empty session"},
+		{"runtime.session.watch", map[string]any{"session": "s-9"}, "session s-9 is not open"},
+	} {
+		reply := viewCall(t, f, stored, surface, item.command, item.params)
+		failure, _ := reply["error"].(map[string]any)
+		if failure == nil || failure["message"] != item.want {
+			t.Fatalf("%s %v: the reply is %v, want the refusal %q", item.command, item.params, reply, item.want)
+		}
+	}
+	// An unwatch of a session that the view does not watch changes nothing.
+	if reply := viewCall(t, f, stored, surface, "runtime.session.unwatch", map[string]any{"session": "s-9"}); reply["error"] != nil || reply["result"] != nil {
+		t.Fatalf("the reply is %v", reply)
+	}
+}

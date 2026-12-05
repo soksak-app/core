@@ -199,6 +199,37 @@ func (s *Shell) openCardMenu(card, menu string) error {
 	return s.openAddMenu(anchor, tool.tool, card)
 }
 
+// openEmptyCardMenu opens the add menu of the empty card card under the button of its body, and closes it when it is open there
+// (docs/spec/example-model.md#empty-card). The menu is the one of the add tool of the head, which a narrow head folds into its ⋯ menu.
+func (s *Shell) openEmptyCardMenu(card string) error {
+	if s.isGroup(card) {
+		return fmt.Errorf("no card %s", card)
+	}
+	if err := s.paneCard(card); err != nil {
+		return err
+	}
+	data, err := s.cardData(card)
+	if err != nil {
+		return err
+	}
+	if len(data.TabList()) > 0 {
+		return fmt.Errorf("card %s is not empty", card)
+	}
+	if err := s.layoutChangeable(card); err != nil {
+		return err
+	}
+	anchor := "core.card.empty-add/" + card
+	if _, drawn := s.picker.drawn[anchor]; !drawn {
+		return fmt.Errorf("card %s has no empty state", card)
+	}
+	if s.toggled(anchor) {
+		return nil
+	}
+	s.focusCard(s.planes.Focusable(card))
+	s.settle()
+	return s.openAddMenu(anchor, "add", card)
+}
+
 // openCardTools opens the tool menu of a card, which holds the tools that its narrow head folds, and closes it when it is open.
 func (s *Shell) openCardTools(card string) error {
 	if err := s.paneCard(card); err != nil {
@@ -599,9 +630,10 @@ func (s *Shell) dialogOpen() bool {
 	return s.debugView.open || s.dialog != nil
 }
 
-// surfaceBehindDialog tells whether an open dialog stands over the document of a surface.
-func (s *Shell) surfaceBehindDialog(string) bool {
-	return s.dialogOpen()
+// surfaceBehindDialog tells whether an open dialog stands over the document of a surface: every surface but the open dialog surface, a
+// shown modal included, whose own elements stay operable (docs/spec/exposure.md).
+func (s *Shell) surfaceBehindDialog(surface string) bool {
+	return s.debugView.open || (s.dialog != nil && s.dialog.id() != surface)
 }
 
 // tellBackground tells the host when a dialog opened or closed, so the host blurs the documents of the window.
@@ -680,6 +712,12 @@ func (s *Shell) registerPicker() {
 			return err
 		}
 		return s.openCardMenu(value.Card, value.Menu)
+	})
+	act(s, "core.card.empty-add", func(value cardParam) error {
+		if err := s.requirePlane(); err != nil {
+			return err
+		}
+		return s.openEmptyCardMenu(value.Card)
 	})
 	act(s, "core.card.tools", func(value cardParam) error {
 		if err := s.requirePlane(); err != nil {

@@ -23,7 +23,11 @@ async function started(wire, storage, surface) {
   return view;
 }
 
-test("the save close probe serves its declared status and keeps the modified state that each save chooses", { timeout: 1000 }, async () => {
+// The limit of a test of this file ends a stopped test and does not judge its speed: a test of a view that takes 0.4 s alone
+// takes more than 1 s at the load of the pre-push checks, which run many test processes beside the builds of the hosts.
+const TEST_LIMIT_MS = 5000;
+
+test("the save close probe serves its declared status and keeps the modified state that each save chooses", { timeout: TEST_LIMIT_MS }, async () => {
   const probe = await started("save-close-fixture-modified", localStorageOf(), "s1");
   assert.deepEqual(probe.registered("status"), manifest.exposes.status.map((status) => status.name));
   assert.deepEqual(probe.calls.filter(({ command }) => command === "runtime.command.register").map(({ params }) => params.name),
@@ -41,7 +45,7 @@ test("the save close probe serves its declared status and keeps the modified sta
   await probe.close();
 });
 
-test("the save count of a tab survives a reload of the same tab and stays apart from other tabs", { timeout: 1000 }, async () => {
+test("the save count of a tab survives a reload of the same tab and stays apart from other tabs", { timeout: TEST_LIMIT_MS }, async () => {
   const storage = localStorageOf();
   const first = await started("save-close-fixture-first-tab", storage, "s1");
   await first.run("probeclose.prepare", { keepModified: false });

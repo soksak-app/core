@@ -33,6 +33,8 @@ activity도 `null`도 아닌 값은 plugin의 오류다. 그 값은 activity를 
 
 workbench는 자기 창의 project들의 각 tab의 그런 status를 그 surface의 watch로 따른다([전달](exposure.ko.md#전달)). watch는 값의 변화마다 보낸다. workbench는 timer로 값을 읽지 않는다. layout, project, surface의 등록이 바뀔 때 watch를 시작하고 끝내며, watch가 값을 보낼 때마다 activity를 다시 얻는다. 창의 layout을 떠난 tab은 그 surface에 요청을 보내지 않고 follow를 끝낸다. 그 tab의 surface는 닫히고 닫힘이 surface의 watch를 끝내며, release는 host가 surface를 제거할 때 1003으로 끝내는 요청이 되기 때문이다. 남아 있는 tab의 plugin이 따르던 status를 더 이상 선언하지 않으면 그 status의 watch를 release한다.
 
+plugin이 `background`를 선언하고 surface가 mount되지 않은 tab은 [background session](plugins.ko.md#background-sessions)에서 program을 실행하며, 어떤 surface도 그 status를 보고하지 않는다. 그때 workbench는 session의 sidecar가 보내는 event `activity`([background session messages](persistent-services.ko.md#background-session-messages)), 즉 같은 session의 mount된 surface에 대해 plugin이 선언한 activity status가 보고하는 수준에서 tab의 activity를 얻고 마지막 값을 지닌다. timer로 값을 읽지 않는다. activity도 `null`도 아닌 값은 activity를 주지 않고, workbench는 문구 `<sidecar> reports activity on tab <tab>: activity value <value> is not one of attention, running, failed, idle`을 오류 표시 경로로 출처 `activity <tab>`로 보이며, 뒤의 올바른 값이나 background session의 끝이 그것을 거둔다. tab은 첫 event 전에는 activity가 없고, 값은 tab의 surface가 mount되거나 tab이 창을 떠나 background session이 끝날 때 끝난다. 그 뒤에는 mount된 surface의 status가 출처다.
+
 ## Card, group card, space의 activity
 
 각 holder는 자기가 담은 것 중 가장 높은 activity를 가지며, 담은 것 중 activity가 있는 것이 없으면 activity가 없다:

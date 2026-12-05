@@ -4,6 +4,8 @@ package workbench_test
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -250,4 +252,84 @@ func TestRefusedProgressReportPublishesNothing(t *testing.T) {
 	f.surfaceMessage("owner-tab", `{"event":"session.program","session":"s-9","state":"idle"}`)
 	equal(t, len(f.failures), 2)
 	equal(t, len(f.eventsNamed("workbench.session.program")), 0)
+}
+
+// The shared cases of the program state reports (docs/spec/cases/session-program.json), which packages/workbench meets in the page-wire
+// case owned-sessions-program too: the reports apply in order to ses-keep of tab-aaaaa1 and ses-other of tab-bbbbb1.
+func TestSessionProgramMeetsTheSharedCases(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "session-program.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Cases []struct {
+			Name    string          `json:"name"`
+			Surface string          `json:"surface"`
+			Body    json.RawMessage `json:"body"`
+			Program map[string]any  `json:"program"`
+			Failure *struct {
+				Where string `json:"where"`
+				Text  string `json:"text"`
+			} `json:"failure"`
+			Published map[string]any `json:"published"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(text, &file); err != nil {
+		t.Fatal(err)
+	}
+	f := newOwnedFixture(t)
+	f.layout["tab-aaaaa1"], f.layout["tab-bbbbb1"] = "terminal", "terminal"
+	for _, open := range []struct{ owner, session string }{{"tab-aaaaa1", "ses-keep"}, {"tab-bbbbb1", "ses-other"}} {
+		f.host.reply = func(op string, body map[string]any) map[string]any {
+			return map[string]any{"session": open.session, "creation": body["session"].(map[string]any)["creation"]}
+		}
+		if session, err := f.open(open.owner, "terminal", `{}`, cardSize); err != nil || session != open.session {
+			t.Fatalf("open = %q, %v; want %s", session, err, open.session)
+		}
+	}
+	f.host.reply = nil
+	programOf := func(session string) any {
+		for _, entry := range f.sessions.Status() {
+			if entry["session"] == session {
+				return entry["program"]
+			}
+		}
+		t.Fatalf("session %s is not open", session)
+		return nil
+	}
+	for _, c := range file.Cases {
+		failures, published := len(f.failures), len(f.eventsNamed("workbench.session.program"))
+		f.surfaceMessage(c.Surface, string(c.Body))
+		var program any
+		if c.Program != nil {
+			program = c.Program
+		}
+		if got := programOf("ses-keep"); !equalJSON(got, program) {
+			t.Errorf("%s: program %v, want %v", c.Name, got, program)
+		}
+		if got := programOf("ses-other"); got != nil {
+			t.Errorf("%s: program of ses-other %v, want nil", c.Name, got)
+		}
+		wantFailures := []string{}
+		if c.Failure != nil {
+			wantFailures = []string{c.Failure.Where + ": " + c.Failure.Text}
+		}
+		if got := append([]string{}, f.failures[failures:]...); !equalJSON(got, wantFailures) {
+			t.Errorf("%s: failures %v, want %v", c.Name, got, wantFailures)
+		}
+		wantPublished := []map[string]any{}
+		if c.Published != nil {
+			wantPublished = []map[string]any{c.Published}
+		}
+		if got := append([]map[string]any{}, f.eventsNamed("workbench.session.program")[published:]...); !equalJSON(got, wantPublished) {
+			t.Errorf("%s: published %v, want %v", c.Name, got, wantPublished)
+		}
+	}
+}
+
+// equalJSON tells whether two values have the same JSON text, so a nil map and an absent program compare as JSON null.
+func equalJSON(a, b any) bool {
+	left, errLeft := json.Marshal(a)
+	right, errRight := json.Marshal(b)
+	return errLeft == nil && errRight == nil && string(left) == string(right)
 }

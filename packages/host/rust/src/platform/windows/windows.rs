@@ -31,6 +31,8 @@ const ACTIVATE_WAIT: Duration = Duration::from_secs(5);
 mod capture;
 #[path = "events.rs"]
 mod events;
+#[path = "foreground_wait_windows.rs"]
+mod foreground_wait_windows;
 #[path = "identity.rs"]
 mod identity;
 #[path = "input.rs"]

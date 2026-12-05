@@ -225,6 +225,8 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 				if active := data.ActiveTab(); active != nil {
 					box := layout.Rect{X: float64(x + left), Y: float64(y + top), W: float64(width), H: float64(slot)}
 					s.drawSeat(c, *active, box)
+				} else {
+					s.drawEmptyState(c, id)
 				}
 			})
 			places := map[layout.Side]layout.Rect{
@@ -640,6 +642,30 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 			s.closeMarkText(c, size, color)
 		})
 	})
+}
+
+// EmptyCardState is the empty state of the body of an empty card: its line, the label of its button, whether the button is enabled and
+// the tooltip of the button (docs/spec/example-model.md#empty-card).
+type EmptyCardState struct {
+	Line    string `json:"line"`
+	Action  string `json:"action"`
+	Enabled bool   `json:"enabled"`
+	Title   string `json:"title"`
+}
+
+// EmptyCardBody returns what the body of a card of tabs tabs shows, with the names of the card tools names: nil for a card that holds a
+// tab, and otherwise its empty state (docs/spec/cases/empty-card.json). The button runs the add menu of the head tool, so it takes the name
+// of that tool and, in a fullscreen card, its state and its reason as its tooltip; an enabled button has no tooltip (Title "", null in
+// the cases), because its label names the action, as emptyCardBody of packages/workbench/card-tools.js does.
+func EmptyCardBody(names map[string]string, tabs int, fullscreen bool) *EmptyCardState {
+	if tabs > 0 {
+		return nil
+	}
+	state := &EmptyCardState{Line: names["empty"], Action: names["add"], Enabled: !fullscreen}
+	if fullscreen {
+		state.Title = names["layout-held"]
+	}
+	return state
 }
 
 // headTool is a tool of a card head with its state, as updateCardTools of the page sets it. Do is its key in the tool menu, Status its key
@@ -1146,11 +1172,17 @@ type layoutOpenParam struct {
 	Path   *string         `json:"path"`
 	Params json.RawMessage `json:"params"`
 	Side   *string         `json:"side"`
+	// Neighbour puts a new tab in the neighbour toward Side when there is one, and Presentation is tab or modal
+	// (docs/spec/plugins.md#presentations).
+	Neighbour    *bool   `json:"neighbour"`
+	Presentation *string `json:"presentation"`
 }
 
 // registerLayout registers the layout operations.
 func (s *Shell) registerLayout() {
 	s.registerLayoutPlan()
+	s.registerModals()
+	s.registerURLOpen()
 	s.registry.CommandLater("core.layout.open", func(raw json.RawMessage, answer func(any, error)) {
 		value, err := params[layoutOpenParam](raw)
 		if err != nil {
@@ -1159,6 +1191,10 @@ func (s *Shell) registerLayout() {
 		}
 		if err := s.requirePlane(); err != nil {
 			answer(nil, err)
+			return
+		}
+		if value.Presentation != nil && *value.Presentation == "modal" {
+			answer(s.openModal(value, s.registry.Caller()))
 			return
 		}
 		s.layoutOpenWithRole(value, answer)
@@ -1255,6 +1291,8 @@ func (s *Shell) openLayoutTab(value layoutOpenParam) (map[string]string, error) 
 		return nil, fmt.Errorf("core.layout.open takes params only with plugin")
 	case value.Side != nil && !splitSide(*value.Side):
 		return nil, fmt.Errorf("unknown side %s; use left, right, top or bottom", *value.Side)
+	case value.Neighbour != nil && *value.Neighbour && value.Side == nil:
+		return nil, fmt.Errorf("neighbour needs a side")
 	}
 	card, err := s.layoutCard(value.Card)
 	if err != nil {
@@ -1311,6 +1349,15 @@ func (s *Shell) openLayoutTab(value layoutOpenParam) (map[string]string, error) 
 		}
 	}
 	if value.Side != nil {
+		// With neighbour a new tab joins the neighbour toward the side, and the card splits only when it has none
+		// (docs/spec/cli.md#acting-on-a-layout).
+		if target := s.neighbour(card, *value.Side); value.Neighbour != nil && *value.Neighbour && target != "" {
+			tab, err := s.addTab(target, plugin, checked)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]string{"card": target, "tab": tab}, nil
+		}
 		return s.splitTab(card, *value.Side, known, checked)
 	}
 	tab, err := s.addTab(card, plugin, checked)

@@ -278,6 +278,8 @@ func (q *inputQueue) next() {
 		entry := q.waiting[0]
 		q.waiting = q.waiting[1:]
 		q.current = entry
+		// timer bound DevTools call completion: a call that the web view never completes gives no event, so the next input reports it
+		// after the wait of the call.
 		cancel := q.after(entry.wait, func() { q.timedOut(entry) })
 		err := q.send(entry.call, func(err error) {
 			cancel()

@@ -113,6 +113,26 @@ type Registry struct {
 	follow func(name string, answer func(value any, err error)) func(value any, err error)
 	// awaitDrawn runs a step once the window drew the frame that is due, at once when none is due (AwaitDrawn).
 	awaitDrawn func(run func())
+	// caller is the caller of the later command whose handler runs now, which Caller gives it
+	// (docs/spec/exposure.md#the-caller-of-a-command), and nil outside such a run.
+	caller json.RawMessage
+}
+
+// Caller returns the caller of the later command whose handler runs now: the caller of a request of the endpoint, the surface of a
+// view call, or core for a run of the workbench (docs/spec/exposure.md#the-caller-of-a-command). A handler reads it before it answers.
+func (r *Registry) Caller() json.RawMessage {
+	if r.caller == nil {
+		return coreCaller
+	}
+	return r.caller
+}
+
+// withCaller runs the handler with caller as the caller that Caller gives.
+func (r *Registry) withCaller(caller json.RawMessage, run func()) {
+	before := r.caller
+	r.caller = caller
+	defer func() { r.caller = before }()
+	run()
 }
 
 // NewRegistry returns an empty registry of the names of declared.
@@ -272,9 +292,15 @@ func (r *Registry) RunLaterOn(name string, params json.RawMessage, surface strin
 	}
 	if later != nil {
 		ended := r.watched(name, params)
-		later(params, func(value any, err error) {
-			ended(value, err)
-			answer(value, err)
+		caller := coreCaller
+		if surface != "" {
+			caller = surfaceCaller(surface)
+		}
+		r.withCaller(caller, func() {
+			later(params, func(value any, err error) {
+				ended(value, err)
+				answer(value, err)
+			})
 		})
 		return
 	}
@@ -386,7 +412,7 @@ func (r *Registry) ReplyFor(origin uint64, method string, params json.RawMessage
 				answer(nil, err)
 				return
 			}
-			later(fields["params"], answer)
+			r.withCaller(fields["caller"], func() { later(fields["params"], answer) })
 			return
 		}
 	}
@@ -766,7 +792,7 @@ func (r *Registry) list() (map[string][]map[string]any, error) {
 		}
 		for _, row := range listed {
 			name := row["name"].(string)
-			if registeredBySurface(name) {
+			if registeredBySurface(exposeKinds[key], name) {
 				row["registered"] = len(r.surfaces.owners[declarationKey(exposeKinds[key], name)]) > 0
 			} else {
 				row["registered"] = registered[key](name)

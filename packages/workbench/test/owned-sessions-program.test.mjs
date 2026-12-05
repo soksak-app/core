@@ -69,25 +69,20 @@ await installCoreExposure({ home: { state: () => null }, renames: { state: () =>
   memorySaver: await pageMemorySaver() });
 plane.nameWindow("main");
 
-test("session.program refuses an invalid state, an unknown session and another owner's session, and publishes the accepted change", async () => {
+// The shared cases of the program state reports, which the Go workbench meets too.
+const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/session-program.json", import.meta.url), "utf8")).cases;
+
+test("session.program applies the shared cases: it refuses an invalid state, an unknown session and another owner's session, and publishes each accepted change", async () => {
   await startOwnedSessions();
   assert.deepEqual(ownedSessionsState(), [
     { session: "ses-keep", plugin: SESSION, owner: OWNER, shownBy: null, program: null, params: { program: "claude", role: "manager-lead" } },
     { session: "ses-other", plugin: SESSION, owner: OTHER, shownBy: null, program: null, params: null },
   ]);
-  // Each refused report is reported and changes no state; the status keeps the state that it had.
-  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-keep", state: "busy" } } });
-  assert.deepEqual(ownedSessionsState().map(({ program }) => program), [null, null]);
-  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-9", state: "idle" } } });
-  assert.deepEqual(ownedSessionsState().map(({ program }) => program), [null, null]);
-  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-other", state: "working" } } });
-  assert.deepEqual(ownedSessionsState().map(({ program }) => program), [null, null]);
-  // The accepted report changes the state of its session, and the page publishes the change.
-  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-keep", state: "working" } } });
-  assert.deepEqual(ownedSessionsState().map(({ program }) => program), [{ state: "working" }, null]);
-  // The repeated state is accepted and changes nothing, so the published events hold the one change alone.
-  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-keep", state: "working" } } });
-  assert.deepEqual(ownedSessionsState().map(({ program }) => program), [{ state: "working" }, null]);
+  // Each refused report is reported and changes no state; the page-wire case holds the recorded failures and the published events.
+  for (const { name, surface, body, program } of cases) {
+    wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: SIDECAR, surface, body } });
+    assert.deepEqual(ownedSessionsState().map(({ program: held }) => held), [program, null], name);
+  }
   await flushEvents();
   await wire.finish();
 });

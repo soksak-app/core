@@ -252,6 +252,7 @@ func (s *TabStates) schedule(tab string) {
 	if s.pending[tab] != nil {
 		return
 	}
+	// timer after a tab state change: the changes of a tab within a second coalesce into one write of its state.
 	s.pending[tab] = s.ports.After(tabCoalesceMilliseconds, func() {
 		delete(s.pending, tab)
 		s.put(tab)
@@ -528,6 +529,7 @@ func (s *TabSessions) Navigated(tab, name string, history TabHistory) {
 	if s.pending[tab] != nil {
 		return
 	}
+	// timer after a navigation: the navigations of a tab within a second coalesce into one read of its session.
 	s.pending[tab] = s.ports.After(tabCoalesceMilliseconds, func() { s.reported(tab, "navigation", func() {}) })
 }
 

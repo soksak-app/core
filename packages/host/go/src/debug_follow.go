@@ -89,6 +89,8 @@ func startLogNotices(n *LogNotices) *LogNotices {
 			select {
 			case <-n.quit:
 				return
+			// timer after a log notice: the notices of a followed file are spaced by the interval, so the changes in between leave as one
+			// notice.
 			case <-time.After(n.interval):
 			}
 		}

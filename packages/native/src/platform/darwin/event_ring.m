@@ -253,6 +253,7 @@ static void wakeWriterForCount(void) {
         schedule(wait, gatedWake);
         return;
     }
+    // timer after a gated count: the counts of the gate leave once per interval, and no event marks the end of that interval.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)wait), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ gatedWake(); });
 }
 

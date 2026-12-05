@@ -548,6 +548,8 @@ func (record *projectRecord) take(members map[string]any) error {
 
 // Shell is the workbench of one window.
 type Shell struct {
+	// background holds the program states of the tabs that hold a background session (background_programs_shell.go).
+	background backgroundPrograms
 	// toastStackHovered states whether the pointer or the focus was on a toast of the last draw, which spreads the deck form.
 	toastStackHovered bool
 	// roles holds the last role status of each tab as the JSON value of the answer of the host, rolesReading the tabs whose first read
@@ -655,8 +657,13 @@ type Shell struct {
 	settings    *SettingsStore
 	settingsTab settingsTab
 	// dialog is the open dialog surface of the window, or nil (docs/spec/plugins.md#dialogs).
-	dialog    *dialogSurface
-	debugView debugViewState
+	dialog *dialogSurface
+	// modals are the modals of the window, the shown one first and then the waiting ones, modalCount counts the modals that the
+	// workbench opened, and modalsOpened holds the id of each of them (docs/spec/plugins.md#presentations).
+	modals       []*modalEntry
+	modalCount   int
+	modalsOpened map[string]bool
+	debugView    debugViewState
 	// Diagnostic listing input belongs to this shell lifetime, not the live log store.
 	debugFixtureEntries []DebugEntry
 	debugFixtureActive  bool
@@ -805,6 +812,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.owned = NewOwnedSessions(s.ownedPorts())
 	s.verification = NewVerification()
 	s.events = NewEvents(EventsOptions{Calls: s.calls, Post: options.Post, Report: options.Report, Now: time.Now,
+		// timer port: the timer of the events, whose reason the gated report states at its call.
 		After: func(delay time.Duration, task func()) { time.AfterFunc(delay, task) }})
 	s.calls.Observe(s.events.Clock(), s.events.Call)
 	s.exposedFocus.OnTransition(s.events.Info)
@@ -873,6 +881,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	},
 		s.activityStatuses, s.programStatus, s.activityProjects, s.activityChanged, s.activityError, s.programError, s.fail,
 		s.publishActivity)
+	s.activity.UseBackground(func() map[string]string { return s.background.activities })
 	s.projectRecord = ActivityRecord{Revision: -1, Projects: map[string]ActivityProjectState{}}
 	s.contributions = NewContributions()
 	if err := s.contributions.Install(s.installed); err != nil {
@@ -952,6 +961,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	}
 	if s.tabs != nil {
 		s.errors.StartToastExpiry(func(ms int64, expire func()) func() {
+			// timer port: the toast schedule of the shown errors, which states the reason of each toast timer at its call.
 			return s.tabs.after(ms, expire)
 		}, s.options.Invalidate)
 	}
@@ -1294,6 +1304,7 @@ func (s *Shell) followSize(width, height float32) {
 	if s.geometrySave != nil {
 		s.geometrySave()
 	}
+	// timer after resize: the resizes of one drag coalesce, so the geometry is saved once after they stop.
 	s.geometrySave = s.tabs.ports.After(geometrySaveDelay, func() {
 		s.geometrySave = nil
 		s.saveGeometry(func(err error) {

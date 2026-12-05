@@ -24,6 +24,8 @@ export function showUndo(text, command, params, detail) {
   if (typeof text !== "string" || text === "") throw new Error("an undo toast needs its text");
   clearTimeout(timer);
   current = { text, command, params, detail };
+  // timer clock undo toast: the toast offers its undo for its span, so elapsed time ends it and the foot of the tab is drawn
+  // again.
   timer = setTimeout(() => dismissUndo(), UNDO_MS);
   changed();
 }

@@ -138,6 +138,7 @@ export function createTabSessions({ store, interaction, tabs, failed, stored }) 
     timer = null;
     const next = core.deadline();
     if (next === null) return;
+    // timer after a navigation: the navigations of a tab within a second coalesce into one read of its session.
     timer = setTimeout(() => {
       timer = null;
       for (const action of core.due(performance.now())) reported(action.tab, action.cause);

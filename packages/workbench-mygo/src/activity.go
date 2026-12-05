@@ -63,6 +63,23 @@ func TabActivity(plugin, tab string, statuses []ActivityStatus) (string, error) 
 	return highest, failure
 }
 
+// BackgroundActivity is the activity of the tab tab that holds a background session from the value of the event activity that its
+// sidecar sent: an activity gives it, and nil gives none. The error names the sidecar and any other value, which gives no activity
+// (docs/spec/activity.md#activity-of-a-tab).
+func BackgroundActivity(sidecar, tab string, value any) (string, error) {
+	if value == nil {
+		return "", nil
+	}
+	if level, ok := value.(string); ok && slices.Contains(Activities, level) {
+		return level, nil
+	}
+	text, err := json.Marshal(value)
+	if err != nil {
+		return "", fmt.Errorf("%s reports activity on tab %s: activity value: %w", sidecar, tab, err)
+	}
+	return "", fmt.Errorf("%s reports activity on tab %s: activity value %s is not one of %s", sidecar, tab, text, strings.Join(Activities, ", "))
+}
+
 // ActivityProject is a project of a window for its activities: its id and the stored layout of each of its spaces.
 type ActivityProject struct {
 	ID     string          `json:"id"`
@@ -260,29 +277,40 @@ var programStates = []string{"idle", "working", "blocked"}
 // characters or null, gives that state, pid and app, and null gives none. Another value gives an error with the text of docs/spec/program-state.md#value, where the JSON text of the value has
 // its members in code point order.
 func TabProgram(plugin, status, tab string, value any) (*ProgramState, error) {
+	program, problem := ProgramValue(value)
+	if problem != "" {
+		return nil, fmt.Errorf("%s exposes %s on tab %s: %s", plugin, status, tab, problem)
+	}
+	return program, nil
+}
+
+// ProgramValue checks a program state value (docs/spec/program-state.md#value): the state, pid and app of a valid object, nil for null,
+// and for another value the text of the problem after the source of the error, where the JSON text of the value has its members in code
+// point order. A background session reports the same value (docs/spec/program-state.md#background-sessions).
+func ProgramValue(value any) (*ProgramState, string) {
 	if value == nil {
-		return nil, nil
+		return nil, ""
 	}
 	if object, ok := value.(map[string]any); ok && len(object) == 3 {
 		state, isText := object["state"].(string)
 		app, appValid := programApp(object)
 		if pid, hasPid := object["pid"]; hasPid && isText && appValid && slices.Contains(programStates, state) {
 			if pid == nil {
-				return &ProgramState{State: state, App: app}, nil
+				return &ProgramState{State: state, App: app}, ""
 			}
 			// default: JSON numbers decode as float64, so a whole number that fits the safe integer range is a process id.
 			if number, isNumber := pid.(float64); isNumber && number >= 1 && number <= 1<<53 && number == math.Trunc(number) {
 				id := int64(number)
-				return &ProgramState{State: state, Pid: &id, App: app}, nil
+				return &ProgramState{State: state, Pid: &id, App: app}, ""
 			}
 		}
 	}
 	text, err := json.Marshal(value)
 	if err != nil {
-		return nil, fmt.Errorf("%s exposes %s on tab %s: program value: %w", plugin, status, tab, err)
+		return nil, fmt.Sprintf("program value: %s", err)
 	}
-	return nil, fmt.Errorf("%s exposes %s on tab %s: program value %s is not null or an object with only the members state, pid and app, where state is one of %s, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
-		plugin, status, tab, text, strings.Join(programStates, ", "))
+	return nil, fmt.Sprintf("program value %s is not null or an object with only the members state, pid and app, where state is one of %s, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
+		text, strings.Join(programStates, ", "))
 }
 
 // ActivityFollow follows the statuses that declare activity on the surface of each tab of the projects of a window by a watch of each
@@ -318,7 +346,18 @@ type ActivityFollow struct {
 	// published are the published activities of the spaces of each project of the window, as JSON text, by project id.
 	published map[string]string
 	syncing   bool
+	// background gives the activity of each tab that holds a background session, by tab id, which a tab takes while no status of
+	// its surface gives one (docs/spec/activity.md#activity-of-a-tab); nil while the window has none.
+	background func() map[string]string
 }
+
+// UseBackground sets the source of the activities of the tabs that hold a background session.
+func (a *ActivityFollow) UseBackground(background func() map[string]string) {
+	a.background = background
+}
+
+// Refresh derives the activities again after an activity of a background session changed.
+func (a *ActivityFollow) Refresh() { a.derive() }
 
 // NewActivityFollow makes the follow of the activities of a window, which reports nothing until its first Sync.
 func NewActivityFollow(observe func(name, surface string, fn func(value any)) (func(), func()), statuses func(plugin string) []string,
@@ -383,6 +422,14 @@ func (a *ActivityFollow) derive() {
 				a.programErrors[tab] = programText
 			}
 			a.programShown(tab, programText)
+		}
+	}
+	// A tab of a background session has no mounted surface, so no status gives it an activity; its sidecar reports it.
+	if a.background != nil {
+		for tab, level := range a.background() {
+			if _, ok := tabs[tab]; !ok && level != "" {
+				tabs[tab] = level
+			}
 		}
 	}
 	for tab := range a.errors {

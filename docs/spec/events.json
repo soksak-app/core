@@ -3312,7 +3312,7 @@
         "type": "object",
         "properties": {
           "session": { "type": "string" },
-          "state": { "enum": ["idle", "working", "blocked"] }
+          "state": { "enum": ["idle", "working", "blocked", null] }
         },
         "required": ["session", "state"]
       },

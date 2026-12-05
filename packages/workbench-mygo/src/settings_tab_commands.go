@@ -186,6 +186,8 @@ func (s *Shell) showUndo(toast *settingsUndo) {
 		w.undo.cancel()
 	}
 	if s.tabs != nil {
+		// timer clock undo toast: the toast offers its undo for its span, so elapsed time ends it and the foot of the tab is drawn
+		// again.
 		toast.cancel = s.tabs.after(settingsUndoDelay.Milliseconds(), func() {
 			if w.undo == toast {
 				w.undo = nil

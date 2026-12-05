@@ -818,8 +818,13 @@ func ValidateManifest(value any) error {
 	if _, has := manifest["requires"]; has && !hasView {
 		return fmt.Errorf("%s: requires require a surface, sections, a service or tab overlays", where)
 	}
-	if _, _, err := ManifestCategories(manifest); err != nil {
+	categories, _, err := ManifestCategories(manifest)
+	if err != nil {
 		return err
+	}
+	// A web plugin opens an address as a tab or a modal with the params {url} (docs/spec/plugins.md#plugin-categories).
+	if slices.Contains(categories, "web") && !hasStringURL(manifest["surface"]) {
+		return fmt.Errorf("%s: category web requires surface.params with a string url", where)
 	}
 	if raw, ok := manifest["grants"]; ok {
 		if err := checkGrants(where, raw, dependencies, manifest["settings"]); err != nil {
@@ -1696,14 +1701,53 @@ func checkProgram(where string, raw any, manifest map[string]any) error {
 	return nil
 }
 
+// checkPresentations checks surface.presentations: a list of different presentations among tab and modal that holds tab,
+// because a surface is a tab surface first (docs/spec/plugins.md#presentations).
+func checkPresentations(where string, raw any) error {
+	list, ok := raw.([]any)
+	if !ok {
+		return fmt.Errorf("%s: surface.presentations must be a list of presentations", where)
+	}
+	seen := []string{}
+	for _, item := range list {
+		name, isText := item.(string)
+		if !isText || name != "tab" && name != "modal" {
+			return fmt.Errorf("%s: surface.presentations %s is not tab or modal", where, jsValueText(item))
+		}
+		if slices.Contains(seen, name) {
+			return fmt.Errorf("%s: surface.presentations %s is repeated", where, name)
+		}
+		seen = append(seen, name)
+	}
+	if !slices.Contains(seen, "tab") {
+		return fmt.Errorf("%s: surface.presentations must hold tab", where)
+	}
+	return nil
+}
+
+// hasStringURL reports whether the surface declares surface.params with a string property url.
+func hasStringURL(raw any) bool {
+	// default: a member of another type is absent, and a lookup in a nil map gives nil, so the answer is false.
+	surface, _ := raw.(map[string]any)
+	params, _ := surface["params"].(map[string]any)        // default: as above, a member of another type is absent.
+	properties, _ := params["properties"].(map[string]any) // default: as above, a member of another type is absent.
+	url, _ := properties["url"].(map[string]any)           // default: as above, a member of another type is absent.
+	return url["type"] == "string"
+}
+
 // checkSurface checks the surface declaration (validateManifest of the reader).
 func checkSurface(where string, manifest map[string]any, raw any, sidecars []string) error {
 	surface, ok := raw.(map[string]any)
 	if !ok {
 		return fmt.Errorf("%s: surface must be an object", where)
 	}
-	if err := only(where+" surface", surface, "module", "composition", "drop", "program", "params", "opens", "save", "menu", "unload"); err != nil {
+	if err := only(where+" surface", surface, "module", "composition", "drop", "program", "params", "opens", "save", "menu", "unload", "presentations"); err != nil {
 		return err
+	}
+	if raw, ok := surface["presentations"]; ok {
+		if err := checkPresentations(where, raw); err != nil {
+			return err
+		}
 	}
 	commands := declaredCommands(manifest)
 	if raw, ok := surface["menu"]; ok {

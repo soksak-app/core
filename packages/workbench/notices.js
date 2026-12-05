@@ -57,6 +57,8 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
     const slot = notice[place];
     if (ended || !slot || slot.remaining === null || notice.holds > 0 || slot.timer !== null) return;
     slot.startedAt = now();
+    // timer clock notice span: a notice shows in a place for its span, so elapsed time hides it while no pointer or focus holds
+    // it.
     slot.timer = view.setTimeout(() => expire(notice, place), slot.remaining);
   };
   const slotTimerStop = (notice, place) => {

@@ -189,6 +189,9 @@ export function installEnvironment(environmentDocument, installedDocument) {
         drop: manifest.surface?.drop ?? null,
         // default: surface.params is optional; a plugin without it opens tabs without parameters (null).
         params: manifest.surface.params ?? null,
+        // default: surface.presentations is optional; a plugin without it presents its surface as a tab only
+        // (docs/spec/plugins.md#presentations).
+        presentations: manifest.surface.presentations ?? ["tab"],
         // default: surface.opens is optional; a plugin without it opens no file (null).
         opens: manifest.surface.opens?.extensions ?? null,
         // default: surface.save is optional; a plugin without it cannot save before a modified tab closes (null).

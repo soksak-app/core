@@ -136,6 +136,7 @@ export async function openTabStates({ store, failed, stored, unloadOf }) {
     timer = null;
     const next = core.deadline();
     if (next === null) return;
+    // timer after a tab state change: the changes of a tab within a second coalesce into one write of its state.
     timer = setTimeout(() => {
       timer = null;
       perform(core.due(performance.now()));
