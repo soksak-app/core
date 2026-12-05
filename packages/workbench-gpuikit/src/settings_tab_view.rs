@@ -170,6 +170,7 @@ fn page_section(
                 draw.look,
             )
             .key(key.clone())
+            .label(name.to_string())
             .into_any_element(),
             "Select" if chosen => Select::new(
                 draw.binder,
@@ -186,6 +187,7 @@ fn page_section(
                 draw.look,
             )
             .key(key.clone())
+            .label(name.to_string())
             .into_any_element(),
             _ => return None,
         };
@@ -255,16 +257,12 @@ fn theme_row(
     ))
 }
 
-/// default_value returns the default of item: its declared value, or the value of the shape of the applied theme that it names.
+/// default_value returns the default of the setting of item, which declares one: the default of the window, where the default of a
+/// shape setting is the shape of the default theme, whatever theme is applied ([scope of a
+/// control](../../../docs/spec/settings.md#scope-of-a-control)).
 fn default_value(draw: &Draw, item: &Value) -> Option<Value> {
-    let default = item.get("default")?;
-    let Some(shape) = default.get("theme").and_then(Value::as_str) else {
-        return Some(default.clone());
-    };
-    declarations()
-        .theme_shape_value(&draw.applied.theme, shape)
-        .ok()
-        .cloned()
+    item.get("default")?;
+    Some(draw.model.default(text(&item["key"])).clone())
 }
 
 /// value_text returns the text of a declared value: a text as it is, any other value as JSON.

@@ -92,6 +92,8 @@ A control of a setting in the window chrome shows the applied value of its setti
 - A link control follows `links` and offers the sets of the scope of `links`. The set list, its buttons and the set editor follow `sets`. The theme swatches follow `theme`. An order row follows its key. The chip of `links` stands after the link controls, the chip of `sets` after the set list, the chip of `theme` in the swatch grid and the chip of an order on its first row.
 - The chrome switches of the window follow the rule of the window chrome above: a side switch and the fold control of a window sidebar follow their side ([window tools](external-sidebars.md#window-tools)), and the mode of the window follows `mode`.
 
+A setting that the shown scope does not store shows its default. The default of `gap`, `radius`, `font` and `size` is the value of the shape of the default theme, whatever theme the settings store, as the applied look takes it ([values](#values)); the theme sets the four values when it is chosen. Every case of `docs/spec/cases/settings-row-values.json` gives the value that each row of the look page shows for its stored settings, and the page, the mygo workbench and the gpuikit workbench run the cases.
+
 ## Saving and undo
 
 - Every change is saved when it is made. The page has no save button.
@@ -165,10 +167,10 @@ Group `형태`, description `테마가 준 값에서 시작한다.`
 
 | Label | Control | Range | Default | Scope |
 | --- | --- | --- | --- | --- |
-| `통로` (description `카드 사이 간격. 0이면 카드가 선 하나를 공유한다.`) | Slider with unit `px` | 0–32 | the theme value | common and project |
-| `모서리` (description `카드 모서리의 둥글기.`) | Slider with unit `px` | 0–20 | the theme value | common and project |
-| `폰트` | Select | `시스템 고정폭` (`mono-system`), `JetBrains Mono` (`mono-jet`), `D2Coding` (`mono-d2coding`), `시스템 기본` (`sans-system`) | the theme value | common and project |
-| `글자 크기` | Stepper `− value +` with unit `px` | 10–20 | the theme value | common and project |
+| `통로` (description `카드 사이 간격. 0이면 카드가 선 하나를 공유한다.`) | Slider with unit `px` | 0–32 | the shape value of the default theme | common and project |
+| `모서리` (description `카드 모서리의 둥글기.`) | Slider with unit `px` | 0–20 | the shape value of the default theme | common and project |
+| `폰트` | Select | `시스템 고정폭` (`mono-system`), `JetBrains Mono` (`mono-jet`), `D2Coding` (`mono-d2coding`), `시스템 기본` (`sans-system`) | the shape value of the default theme | common and project |
+| `글자 크기` | Stepper `− value +` with unit `px` | 10–20 | the shape value of the default theme | common and project |
 | `글자 크기 단계` | Select of the text size steps | 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3 | 1 | global only |
 
 Group `표시`:

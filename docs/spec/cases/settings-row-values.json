@@ -1,0 +1,7 @@
+{
+  "description": "The value that each row of the look page of the settings tab shows (docs/spec/settings.md#scope-of-a-control, docs/spec/settings.md#theme). A window that shows no project shows the look page of its settings tab in the common scope. Each case gives in common the stored common settings of the window, the members of settings.json, and in rows the value that the control of each key shows: for theme the theme of the selected swatch, for a choice the chosen value, and for a switch its state. A setting that the common settings do not store shows its default, and the default of a shape setting is the shape of the default theme, whatever theme the common settings store.",
+  "cases": [
+    { "name": "without stored settings each row shows its default", "common": {}, "rows": { "theme": "midnight", "mode": "dark", "font": "mono-system", "textSize": 1, "focusInd": "border", "fullRule": "under", "dim": false } },
+    { "name": "a stored theme without a stored font shows the font of the default theme", "common": { "theme": "forest" }, "rows": { "theme": "forest", "mode": "dark", "font": "mono-system", "textSize": 1, "focusInd": "border", "fullRule": "under", "dim": false } }
+  ]
+}
