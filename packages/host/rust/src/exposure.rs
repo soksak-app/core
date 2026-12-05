@@ -2519,7 +2519,7 @@ fn main_page_in_window(
     window: &Window,
     method: &str,
     reply: &RawValue,
-    place: fn(Value, &Value) -> Result<Value, String>,
+    place: impl FnOnce(Value, &Value) -> Result<Value, String>,
 ) -> Result<Box<RawValue>, Failure> {
     let answer: Value = serde_json::from_str(reply.get())
         .map_err(|error| internal(format!("page {method}: {error}")))?;
@@ -2560,8 +2560,8 @@ fn element_rect_in_window(mut rect: Value, facts: &Value) -> Result<Value, Strin
     Ok(rect)
 }
 
-/// Adds the place of the main web view in the window facts to the x and y of the rect of each item of the exposure.snapshot
-/// reply of the main page (docs/spec/exposure.md#window-snapshot).
+/// Adds the place of the main web view in the window facts to the x and y of the rect of each item and of the frame of each
+/// node and group card of the layout of the exposure.snapshot reply of the main page (docs/spec/exposure.md#window-snapshot).
 fn snapshot_in_window(mut snapshot: Value, facts: &Value) -> Result<Value, String> {
     let (x, y) = main_webview_origin(facts)?;
     let groups = match snapshot.get_mut("groups") {
@@ -2614,7 +2614,126 @@ fn snapshot_in_window(mut snapshot: Value, facts: &Value) -> Result<Value, Strin
             }
         }
     }
+    let Some(layout) = snapshot.get_mut("layout") else {
+        return Err("page exposure.snapshot has no layout".to_string());
+    };
+    layout_in_window(layout, (x, y))?;
     Ok(snapshot)
+}
+
+/// Adds origin to the x and y of the frame of each split, content card and group card of the layout of an exposure.snapshot reply
+/// of the main page, and of each group card of its groups. A window that shows no space has the layout null.
+fn layout_in_window(layout: &mut Value, origin: (f64, f64)) -> Result<(), String> {
+    if layout.is_null() {
+        return Ok(());
+    }
+    if !layout.is_object() {
+        return Err(format!(
+            "page exposure.snapshot layout is {layout}, not an object"
+        ));
+    }
+    let Some(root) = layout.get_mut("root") else {
+        return Err("page exposure.snapshot layout has no root".to_string());
+    };
+    // default: a space without a content card has the root null.
+    if !root.is_null() {
+        layout_node_in_window(root, origin)?;
+    }
+    let groups = match layout.get_mut("groups") {
+        Some(Value::Array(groups)) => groups,
+        groups => {
+            return Err(format!(
+                "page exposure.snapshot layout groups is {}, not an array",
+                groups.map_or(Value::Null, |groups| groups.clone())
+            ));
+        }
+    };
+    for group in groups {
+        if !frame_in_window(group, origin) {
+            return Err(
+                "page exposure.snapshot layout has a group card without a frame origin".to_string(),
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Adds origin to the frame of the layout node node and of each node inside it: the children of a split and the root of the
+/// members of a group card.
+fn layout_node_in_window(node: &mut Value, origin: (f64, f64)) -> Result<(), String> {
+    if !frame_in_window(node, origin) {
+        return Err("page exposure.snapshot layout has a node without a frame origin".to_string());
+    }
+    if node.get("direction").is_some() {
+        let Some(Value::Array(children)) = node.get_mut("children") else {
+            return Err("page exposure.snapshot layout has a split without children".to_string());
+        };
+        for child in children {
+            layout_node_in_window(child, origin)?;
+        }
+    }
+    if let Some(group) = node.get_mut("group") {
+        match group.get_mut("root") {
+            Some(root) if !root.is_null() => return layout_node_in_window(root, origin),
+            _ => {
+                return Err(
+                    "page exposure.snapshot layout has a group card without a root".to_string(),
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Adds the place of the main web view in the window facts to the x and y of the frame of each card of the reply of the main page
+/// to the command name, core.layout.plan or core.layout.apply, and of each card of its proposal
+/// (docs/spec/cli.md#planning-an-arrangement).
+fn layout_plan_in_window(name: &str, mut plan: Value, facts: &Value) -> Result<Value, String> {
+    let origin = main_webview_origin(facts)?;
+    if !plan.is_object() {
+        return Err(format!("page {name} is {plan}, not an object"));
+    }
+    card_frames_in_window(&format!("page {name}"), &mut plan, origin)?;
+    // default: a plan that is feasible and the result of an apply have no proposal.
+    if let Some(proposal) = plan
+        .get_mut("proposal")
+        .filter(|proposal| !proposal.is_null())
+    {
+        if !proposal.is_object() {
+            return Err(format!("page {name} proposal is {proposal}, not an object"));
+        }
+        card_frames_in_window(&format!("page {name} proposal"), proposal, origin)?;
+    }
+    Ok(plan)
+}
+
+/// Adds origin to the frame of each card of the cards of plan, which owner names in its errors.
+fn card_frames_in_window(owner: &str, plan: &mut Value, origin: (f64, f64)) -> Result<(), String> {
+    let Some(Value::Array(cards)) = plan.get_mut("cards") else {
+        return Err(format!("{owner} has no cards"));
+    };
+    for card in cards {
+        if !frame_in_window(card, origin) {
+            return Err(format!("{owner} has a card without a frame origin"));
+        }
+    }
+    Ok(())
+}
+
+/// Adds origin to the x and y of the frame of value and reports whether value is an object whose frame has a numeric x and y.
+fn frame_in_window(value: &mut Value, (x, y): (f64, f64)) -> bool {
+    let Some(frame) = value.get_mut("frame").and_then(Value::as_object_mut) else {
+        return false;
+    };
+    let (Some(left), Some(top)) = (
+        frame.get("x").and_then(Value::as_f64),
+        frame.get("y").and_then(Value::as_f64),
+    ) else {
+        return false;
+    };
+    frame.insert("x".into(), json!(left + x));
+    frame.insert("y".into(), json!(top + y));
+    true
 }
 
 fn window_cursor(facts: &Value) -> Result<Value, String> {
@@ -3848,6 +3967,11 @@ impl Host {
                     }
                     "exposure.snapshot" => {
                         main_page_in_window(window, method, &answer, snapshot_in_window)
+                    }
+                    "command.run" if name == "core.layout.plan" || name == "core.layout.apply" => {
+                        main_page_in_window(window, method, &answer, |plan, facts| {
+                            layout_plan_in_window(&name, plan, facts)
+                        })
                     }
                     _ => Ok(answer),
                 }

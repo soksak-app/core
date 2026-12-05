@@ -935,6 +935,19 @@ func (b hostBackend) PageRequest(ctx context.Context, window, method string, par
 		return s.inWindow(reply, elementRectInWindow)
 	case "exposure.snapshot":
 		return s.inWindow(reply, snapshotInWindow)
+	case "command.run":
+		// The page answered the request, so its params are the object {name, params} of a command.
+		var run struct {
+			Name string `json:"name"`
+		}
+		if err := json.Unmarshal(params, &run); err != nil {
+			return nil, rpcError(codeInternal, "command.run params: %v", err)
+		}
+		if run.Name == "core.layout.plan" || run.Name == "core.layout.apply" {
+			return s.inWindow(reply, func(reply json.RawMessage, facts string) (json.RawMessage, error) {
+				return layoutPlanInWindow(run.Name, reply, facts)
+			})
+		}
 	}
 	return reply, nil
 }
@@ -1004,8 +1017,9 @@ func elementRectInWindow(reply json.RawMessage, facts string) (json.RawMessage, 
 	return json.Marshal(rect)
 }
 
-// snapshotInWindow adds the place of the main web view in the window facts text facts to the x and y of the rect of each item of
-// the exposure.snapshot reply of the main page (docs/spec/exposure.md#window-snapshot).
+// snapshotInWindow adds the place of the main web view in the window facts text facts to the x and y of the rect of each item and
+// of the frame of each node and group card of the layout of the exposure.snapshot reply of the main page
+// (docs/spec/exposure.md#window-snapshot).
 func snapshotInWindow(reply json.RawMessage, facts string) (json.RawMessage, error) {
 	main, err := mainWebviewOrigin(facts)
 	if err != nil {
@@ -1047,7 +1061,152 @@ func snapshotInWindow(reply json.RawMessage, facts string) (json.RawMessage, err
 		group["element"] = mustJSON(entries)
 	}
 	snapshot["groups"] = mustJSON(groups)
+	// The numbers stay json.Number, so the members that the host does not move keep their text.
+	raw, ok := snapshot["layout"]
+	if !ok {
+		return nil, errors.New("page exposure.snapshot has no layout")
+	}
+	var layout any
+	if err := decodeNumbers(raw, &layout); err != nil {
+		return nil, fmt.Errorf("page exposure.snapshot layout: %w", err)
+	}
+	if err := layoutInWindow(layout, main); err != nil {
+		return nil, err
+	}
+	snapshot["layout"] = mustJSON(layout)
 	return json.Marshal(snapshot)
+}
+
+// layoutInWindow adds main to the x and y of the frame of each split, content card and group card of the layout of an
+// exposure.snapshot reply of the main page, and of each group card of its groups. A window that shows no space has the layout null.
+func layoutInWindow(layout any, main point) error {
+	if layout == nil {
+		return nil
+	}
+	object, ok := layout.(map[string]any)
+	if !ok {
+		return fmt.Errorf("page exposure.snapshot layout is %s, not an object", mustJSON(layout))
+	}
+	root, ok := object["root"]
+	if !ok {
+		return errors.New("page exposure.snapshot layout has no root")
+	}
+	// default: a space without a content card has the root null.
+	if root != nil {
+		if err := layoutNodeInWindow(root, main); err != nil {
+			return err
+		}
+	}
+	groups, ok := object["groups"].([]any)
+	if !ok {
+		return fmt.Errorf("page exposure.snapshot layout groups is %s, not an array", mustJSON(object["groups"]))
+	}
+	for _, group := range groups {
+		if !frameInWindow(group, main) {
+			return errors.New("page exposure.snapshot layout has a group card without a frame origin")
+		}
+	}
+	return nil
+}
+
+// layoutNodeInWindow adds main to the frame of the layout node node and of each node inside it: the children of a split and the
+// root of the members of a group card.
+func layoutNodeInWindow(node any, main point) error {
+	if !frameInWindow(node, main) {
+		return errors.New("page exposure.snapshot layout has a node without a frame origin")
+	}
+	object := node.(map[string]any)
+	if _, split := object["direction"]; split {
+		children, ok := object["children"].([]any)
+		if !ok {
+			return errors.New("page exposure.snapshot layout has a split without children")
+		}
+		for _, child := range children {
+			if err := layoutNodeInWindow(child, main); err != nil {
+				return err
+			}
+		}
+	}
+	if group, held := object["group"]; held {
+		members, ok := group.(map[string]any)
+		if !ok || members["root"] == nil {
+			return errors.New("page exposure.snapshot layout has a group card without a root")
+		}
+		return layoutNodeInWindow(members["root"], main)
+	}
+	return nil
+}
+
+// layoutPlanInWindow adds the place of the main web view in the window facts text facts to the x and y of the frame of each card of
+// the reply of the main page to the command name, core.layout.plan or core.layout.apply, and of each card of its proposal
+// (docs/spec/cli.md#planning-an-arrangement).
+func layoutPlanInWindow(name string, reply json.RawMessage, facts string) (json.RawMessage, error) {
+	main, err := mainWebviewOrigin(facts)
+	if err != nil {
+		return nil, err
+	}
+	// The numbers stay json.Number, so the members that the host does not move keep their text.
+	var value any
+	if err := decodeNumbers(reply, &value); err != nil {
+		return nil, fmt.Errorf("page %s: %w", name, err)
+	}
+	plan, ok := value.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("page %s is %s, not an object", name, reply)
+	}
+	if err := cardFramesInWindow("page "+name, plan, main); err != nil {
+		return nil, err
+	}
+	// default: a plan that is feasible and the result of an apply have no proposal.
+	if proposal := plan["proposal"]; proposal != nil {
+		object, ok := proposal.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("page %s proposal is %s, not an object", name, mustJSON(proposal))
+		}
+		if err := cardFramesInWindow("page "+name+" proposal", object, main); err != nil {
+			return nil, err
+		}
+	}
+	return json.Marshal(plan)
+}
+
+// cardFramesInWindow adds main to the frame of each card of the cards of plan, which owner names in its errors.
+func cardFramesInWindow(owner string, plan map[string]any, main point) error {
+	cards, ok := plan["cards"].([]any)
+	if !ok {
+		return fmt.Errorf("%s has no cards", owner)
+	}
+	for _, card := range cards {
+		if !frameInWindow(card, main) {
+			return fmt.Errorf("%s has a card without a frame origin", owner)
+		}
+	}
+	return nil
+}
+
+// frameInWindow adds main to the x and y of the frame of value and reports whether value is an object whose frame has a numeric x and
+// y.
+func frameInWindow(value any, main point) bool {
+	object, ok := value.(map[string]any)
+	if !ok {
+		return false
+	}
+	frame, ok := object["frame"].(map[string]any)
+	if !ok {
+		return false
+	}
+	x, xRead := frame["x"].(json.Number)
+	y, yRead := frame["y"].(json.Number)
+	if !xRead || !yRead {
+		return false
+	}
+	left, xErr := x.Float64()
+	top, yErr := y.Float64()
+	if xErr != nil || yErr != nil {
+		return false
+	}
+	frame["x"], frame["y"] = left+main.X, top+main.Y
+	return true
 }
 
 // PageCommand runs the declared command name with params on the main page of window of h and returns the reply of the page. It sends

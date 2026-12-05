@@ -264,3 +264,241 @@ fn snapshot_without_items_an_item_rect_or_a_main_webview_is_refused() {
         );
     }
 }
+
+// The main page answers the frames of the layout of a window snapshot in the coordinates of its own page, so the host adds the
+// place of the main web view in the window facts to the frame of each split, card and group card of the layout, and the frames
+// are in window points as the item rects are.
+// contract: exposure.snapshot.layout-main-web-view-origin
+#[test]
+fn snapshot_layout_frames_add_the_origin_of_the_main_webview() {
+    let facts = json!({"webviews": [
+        {"view": 3, "x": 40, "y": 60, "width": 200, "height": 100, "main": false},
+        {"view": 5, "x": 0, "y": 24, "width": 800, "height": 576, "main": true},
+    ]});
+    let frame = |x: f64, y: f64, width: f64, height: f64| json!({"x": x, "y": y, "width": width, "height": height});
+    // layout is a row of a content card and a group card that holds a column of two content cards, with top the top edge of the
+    // row and of its cards, inner the top edge of the column and of its first card and lower the top edge of its second card.
+    let layout = |top: f64, inner: f64, lower: f64| {
+        json!({"space": "spc-aaaaaa", "focused": "crd-aaaaaa", "root": {
+            "direction": "row", "size": 1, "frame": frame(4.0, top, 792.0, 500.0), "children": [
+                {"card": "crd-aaaaaa", "size": 0.5, "frame": frame(4.0, top, 394.0, 500.0), "tabs": []},
+                {"card": "crd-gggggg", "size": 0.5, "frame": frame(402.0, top, 394.0, 500.0), "leader": false,
+                    "group": {"name": "G", "level": 1, "leader": true, "root": {
+                        "direction": "column", "size": 1, "frame": frame(402.0, inner, 394.0, 470.0), "children": [
+                            {"card": "crd-bbbbbb", "size": 0.5, "frame": frame(402.0, inner, 394.0, 233.0),
+                                "parent": "crd-gggggg", "leader": true, "tabs": []},
+                            {"card": "crd-cccccc", "size": 0.5, "frame": frame(402.0, lower, 394.0, 233.0),
+                                "parent": "crd-gggggg", "tabs": []},
+                        ]}}},
+            ]},
+            "groups": [{"card": "crd-gggggg", "name": "G", "level": 1, "leader": true, "leading": false,
+                "frame": frame(402.0, top, 394.0, 500.0), "members": ["crd-bbbbbb", "crd-cccccc"]}]})
+    };
+    let snapshot =
+        |layout: Value| json!({"layout": layout, "plugins": [], "unregistered": [], "groups": []});
+    let empty = json!({"space": "spc-aaaaaa", "focused": null, "root": null, "groups": []});
+    for (reply, want) in [
+        (
+            snapshot(layout(40.0, 70.0, 307.5)),
+            snapshot(layout(64.0, 94.0, 331.5)),
+        ),
+        (snapshot(Value::Null), snapshot(Value::Null)),
+        (snapshot(empty.clone()), snapshot(empty)),
+    ] {
+        assert_eq!(
+            snapshot_in_window(reply, &facts),
+            Ok(want),
+            "exposure.snapshot in the window"
+        );
+    }
+}
+
+// contract: exposure.snapshot.layout-main-web-view-origin
+#[test]
+fn snapshot_layout_without_a_frame_origin_is_refused() {
+    let facts = json!({"webviews": [{"view": 5, "x": 0, "y": 24, "width": 800, "height": 576, "main": true}]});
+    let snapshot =
+        |layout: Value| json!({"layout": layout, "plugins": [], "unregistered": [], "groups": []});
+    let frame = json!({"x": 0, "y": 0, "width": 10, "height": 10});
+    let card = json!({"card": "crd-aaaaaa", "size": 1, "frame": frame, "tabs": []});
+    let space = |root: Value, groups: Value| json!({"space": "spc-aaaaaa", "focused": null, "root": root, "groups": groups});
+    for (layout, want) in [
+        (
+            json!([]),
+            "page exposure.snapshot layout is [], not an object",
+        ),
+        (
+            json!({"space": "spc-aaaaaa", "focused": null, "groups": []}),
+            "page exposure.snapshot layout has no root",
+        ),
+        (
+            json!({"space": "spc-aaaaaa", "focused": null, "root": card}),
+            "page exposure.snapshot layout groups is null, not an array",
+        ),
+        (
+            space(
+                json!({"card": "crd-aaaaaa", "size": 1, "tabs": []}),
+                json!([]),
+            ),
+            "page exposure.snapshot layout has a node without a frame origin",
+        ),
+        (
+            space(
+                json!({"card": "crd-aaaaaa", "size": 1, "frame": {"x": 0, "width": 10, "height": 10}, "tabs": []}),
+                json!([]),
+            ),
+            "page exposure.snapshot layout has a node without a frame origin",
+        ),
+        (
+            space(
+                json!({"direction": "row", "size": 1, "frame": frame}),
+                json!([]),
+            ),
+            "page exposure.snapshot layout has a split without children",
+        ),
+        (
+            space(
+                json!({"direction": "row", "size": 1, "frame": frame, "children": [
+                    card, {"card": "crd-bbbbbb", "size": 0.5, "tabs": []},
+                ]}),
+                json!([]),
+            ),
+            "page exposure.snapshot layout has a node without a frame origin",
+        ),
+        (
+            space(
+                json!({"card": "crd-gggggg", "size": 1, "frame": frame, "leader": false,
+                    "group": {"name": "G", "level": 1, "leader": true, "root": null}}),
+                json!([]),
+            ),
+            "page exposure.snapshot layout has a group card without a root",
+        ),
+        (
+            space(
+                card.clone(),
+                json!([{"card": "crd-gggggg", "name": "G", "members": []}]),
+            ),
+            "page exposure.snapshot layout has a group card without a frame origin",
+        ),
+    ] {
+        assert_eq!(
+            snapshot_in_window(snapshot(layout.clone()), &facts),
+            Err(want.to_string()),
+            "exposure.snapshot with the layout {layout}"
+        );
+    }
+}
+
+// The main page answers the frames of the cards of a plan of an arrangement in the coordinates of its own page, so the host adds the
+// place of the main web view in the window facts to the frame of each card of the plan and of its proposal, and of each card of the
+// result of an apply, as it does for the frames of the layout of a window snapshot.
+// contract: exposure.layout-plan.main-web-view-origin
+#[test]
+fn layout_plan_frames_add_the_origin_of_the_main_webview() {
+    let facts = json!({"webviews": [
+        {"view": 3, "x": 40, "y": 60, "width": 200, "height": 100, "main": false},
+        {"view": 5, "x": 0, "y": 24, "width": 800, "height": 576, "main": true},
+    ]});
+    let card = |id: Value, x: f64, y: f64| json!({"card": id, "frame": {"x": x, "y": y, "width": 100, "height": 50}, "tabs": [], "active": 0, "group": null});
+    let plan = |top: f64, proposal: Value| {
+        json!({"feasible": false,
+            "tree": {"direction": "row", "children": [{"tabs": [{"tab": "tab-aaaaaa"}]}, {"tabs": [{"plugin": "probe"}]}]},
+            "cards": [card(json!("crd-aaaaaa"), 4.0, top), card(Value::Null, 108.0, top + 0.5)],
+            "plane": {"width": 212, "height": 50}, "minimum": {"width": 200, "height": 40}, "kept": [], "closed": [],
+            "reason": "small", "needed": {"width": 404, "height": 50}, "proposal": proposal})
+    };
+    let proposal = |top: f64| {
+        json!({"tree": {"tabs": [{"tab": "tab-aaaaaa"}, {"plugin": "probe"}]},
+            "cards": [card(json!("crd-aaaaaa"), 4.0, top)]})
+    };
+    let apply = |top: f64| {
+        json!({"tree": {"tabs": [{"tab": "tab-aaaaaa"}]}, "cards": [card(json!("crd-aaaaaa"), 4.0, top)],
+            "kept": [], "closed": []})
+    };
+    for (name, reply, want) in [
+        (
+            "core.layout.plan",
+            plan(40.0, proposal(40.0)),
+            plan(64.0, proposal(64.0)),
+        ),
+        (
+            "core.layout.plan",
+            plan(40.0, Value::Null),
+            plan(64.0, Value::Null),
+        ),
+        ("core.layout.apply", apply(40.0), apply(64.0)),
+    ] {
+        assert_eq!(
+            layout_plan_in_window(name, reply, &facts),
+            Ok(want),
+            "{name} in the window"
+        );
+    }
+}
+
+// contract: exposure.layout-plan.main-web-view-origin
+#[test]
+fn layout_plan_without_a_card_frame_origin_is_refused() {
+    let facts = json!({"webviews": [{"view": 5, "x": 0, "y": 24, "width": 800, "height": 576, "main": true}]});
+    let card = json!({"card": "crd-aaaaaa", "frame": {"x": 4, "y": 40, "width": 792, "height": 500},
+        "tabs": [], "active": 0, "group": null});
+    for (name, reply, want) in [
+        (
+            "core.layout.plan",
+            json!([]),
+            "page core.layout.plan is [], not an object",
+        ),
+        (
+            "core.layout.plan",
+            json!({"cards": null, "proposal": null}),
+            "page core.layout.plan has no cards",
+        ),
+        (
+            "core.layout.apply",
+            json!({"tree": null, "kept": [], "closed": []}),
+            "page core.layout.apply has no cards",
+        ),
+        (
+            "core.layout.plan",
+            json!({"cards": [{"card": "crd-aaaaaa", "tabs": []}], "proposal": null}),
+            "page core.layout.plan has a card without a frame origin",
+        ),
+        (
+            "core.layout.apply",
+            json!({"cards": [{"card": "crd-aaaaaa", "frame": {"y": 40, "width": 792, "height": 500}}]}),
+            "page core.layout.apply has a card without a frame origin",
+        ),
+        (
+            "core.layout.plan",
+            json!({"cards": [card], "proposal": []}),
+            "page core.layout.plan proposal is [], not an object",
+        ),
+        (
+            "core.layout.plan",
+            json!({"cards": [card], "proposal": {"tree": null}}),
+            "page core.layout.plan proposal has no cards",
+        ),
+        (
+            "core.layout.plan",
+            json!({"cards": [card], "proposal": {"cards": [{"card": null, "frame": null}]}}),
+            "page core.layout.plan proposal has a card without a frame origin",
+        ),
+    ] {
+        assert_eq!(
+            layout_plan_in_window(name, reply.clone(), &facts),
+            Err(want.to_string()),
+            "{name} {reply}"
+        );
+    }
+    let reply = json!({"cards": [card], "proposal": null});
+    for facts in [
+        json!({"webviews": []}),
+        json!({"webviews": [{"view": 3, "x": 0, "y": 24, "width": 800, "height": 576, "main": false}]}),
+    ] {
+        assert_eq!(
+            layout_plan_in_window("core.layout.plan", reply.clone(), &facts),
+            Err("window facts list no main web view".to_string()),
+            "core.layout.plan with the facts {facts}"
+        );
+    }
+}
