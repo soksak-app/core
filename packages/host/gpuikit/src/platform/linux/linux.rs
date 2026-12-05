@@ -53,8 +53,10 @@ fn xid(window: *mut c_void) -> u32 {
 /// display, so the id of the Xcb handle is the window of an Xlib handle, and no change of wry is needed.
 pub struct ParentWindow(u32);
 
+#[cfg(feature = "test-seam")]
 impl ParentWindow {
-    /// The X window id of the GPUI window.
+    /// The X window id of the GPUI window, which the main-thread window test compares with the parent of a panel. Only the
+    /// test-seam feature compiles it.
     pub fn id(&self) -> u32 {
         self.0
     }
