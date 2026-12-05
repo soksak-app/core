@@ -14,6 +14,10 @@
 // another item, such as a branch in a function body, and an OS module without the condition of its system are findings.
 //   scripts/check-platform-files.mjs       this check itself
 //
+// A source of platform/<os>/ other than a test holds no Hangul, as a character or as the escapes of its code point or of its UTF-8
+// bytes: a text that a person reads, such as the title of a menu item, comes from the table of the caller that holds each language
+// (docs/spec/hosts.md#launcher-actions), and code, comments and records are written in English.
+//
 //   node scripts/check-platform-files.mjs
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -68,6 +72,35 @@ const RULES = [
   { what: "Rust std::env::consts::OS", pattern: /\bconsts::(OS\b|\{[^}]*\bOS\b)/ },
   { what: "Node process.platform", pattern: /\bprocess\.platform\b/ },
 ];
+// The Hangul Jamo, the Hangul Compatibility Jamo and the Hangul Syllables blocks of Unicode.
+const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/;
+// A code point escape of Rust (\u{c0c8}) or of Go, C and JavaScript (\uc0c8), and a run of byte escapes of C, Go and Rust (\xec\x83\x88).
+const CODE_POINT_ESCAPE = /\\u\{([0-9a-fA-F]{1,6})\}|\\u([0-9a-fA-F]{4})/g;
+const BYTE_ESCAPES = /(?:\\x[0-9a-fA-F]{2})+/g;
+
+/** Whether line holds Hangul as a character, as a code point escape, or as the escapes of its UTF-8 bytes. */
+export function holdsHangul(line) {
+  if (HANGUL.test(line)) return true;
+  for (const match of line.matchAll(CODE_POINT_ESCAPE)) {
+    if (HANGUL.test(String.fromCodePoint(Number.parseInt(match[1] ?? match[2], 16)))) return true;
+  }
+  for (const match of line.matchAll(BYTE_ESCAPES)) {
+    const bytes = Buffer.from(match[0].split("\\x").slice(1).map((byte) => Number.parseInt(byte, 16)));
+    if (HANGUL.test(bytes.toString("utf8"))) return true;
+  }
+  return false;
+}
+
+/** Reports each line of a platform source other than a test that holds Hangul. */
+export function auditPlatformText(path, source) {
+  if (testPath(path) || !SOURCE.test(path)) return [];
+  const errors = [];
+  source.split("\n").forEach((line, index) => {
+    if (holdsHangul(line)) errors.push(`${path}:${index + 1}: Hangul in a platform source; the caller passes the text from its table`);
+  });
+  return errors;
+}
+
 const testPath = (path) => /(^|\/)(test|tests)(\/|$)|\.test\.[^/]+$|(^|\/)[^/]+_test\.(go|rs)$/.test(path);
 
 function nodePlatformFindings(path, source) {
@@ -193,7 +226,10 @@ function main() {
       errors.push(...auditPlatformSelection(path, readFileSync(`${ROOT}${path}`, "utf8")));
       continue;
     }
-    if (inPlatform(path)) continue;
+    if (inPlatform(path)) {
+      errors.push(...auditPlatformText(path, readFileSync(`${ROOT}${path}`, "utf8")));
+      continue;
+    }
     errors.push(...auditPlatformFileName(path));
     if (!SOURCE.test(path)) continue;
     errors.push(...auditPlatformSource(path, readFileSync(`${ROOT}${path}`, "utf8")));

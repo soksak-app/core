@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { auditPlatformFileName, auditPlatformSelection, auditPlatformSource } from "../check-platform-files.mjs";
+import { auditPlatformFileName, auditPlatformSelection, auditPlatformSource, auditPlatformText } from "../check-platform-files.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -169,4 +169,27 @@ test("platform selection holds an OS condition only on the mod and use items of 
     `${path}:5: mod linux without the condition of its system`,
     `${path}:7: mod windows without the condition of its system`,
   ]);
+});
+
+test("platform audit finds Hangul in a platform source other than a test, as a character or as escapes", { timeout: 2000 }, () => {
+  // The JavaScript escapes \uXXXX put Hangul characters into a line; \\ puts a backslash, so a line holds the escapes of a source.
+  const found = [
+    ["packages/native/src/platform/darwin/dock_menu.m", '[menu addItemWithTitle:@"새 창" action:nil keyEquivalent:@""];'],
+    ["packages/native/src/platform/linux/launcher.c", 'static const char title[] = "\\xec\\x83\\x88 \\xec\\xb0\\xbd";'],
+    ["packages/host/gpuikit/src/platform/darwin/darwin.rs", 'name: "\\u{c0c8} \\u{cc3d}".into(),'],
+    ["packages/host/mygo/src/platform/darwin/dock.go", 'const title = "\\uc0c8 \\ucc3d"'],
+    ["packages/host/go/src/platform/linux/menu.go", "// ㄱ in a comment"],
+  ];
+  for (const [path, line] of found) {
+    assert.deepEqual(auditPlatformText(path, `first\n${line}\n`),
+      [`${path}:2: Hangul in a platform source; the caller passes the text from its table`], line);
+  }
+  const passed = [
+    ["packages/native/tests/platform/linux/input_text_test.c", 'main_sp_input_text(window, 0, "가", 1, 0, -1, 0);'],
+    ["packages/host/go/src/platform/linux/clipboard_test.go", '{"text", "클립보드"}'],
+    ["packages/host/rust/src/platform/windows/devtools_input_test.rs", 'key("한", None, 0, true),'],
+    ["packages/native/src/platform/linux/launcher.c", 'static const char text[] = "\\xc3\\xa9 \\u00e9 \\u{e9} 新規";'],
+    ["packages/native/src/platform/linux/notes.md", "새 창"],
+  ];
+  for (const [path, line] of passed) assert.deepEqual(auditPlatformText(path, `first\n${line}\n`), [], line);
 });
