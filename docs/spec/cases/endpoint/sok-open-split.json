@@ -1,0 +1,74 @@
+{
+  "name": "sok-open-split",
+  "description": "sok open from a tab overlay runs core.url.open in the window of the overlay with the target split:bottom, which the command resolves for its caller.",
+  "replay": false,
+  "reason": "The case answers agent.surface with a surface, and the process of the sok that the test starts belongs to no surface of a running application, so agent.surface refuses it; the test sets BROWSER_TARGET of that sok.",
+  "steps": [
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "agent.surface"
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "surface": "overlay/terminal-1/guiprobe.gui"
+        }
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "surface.window",
+        "params": {
+          "surface": "overlay/terminal-1/guiprobe.gui"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "window": "main",
+          "space": "space-1"
+        }
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "command.run",
+        "params": {
+          "window": "main",
+          "name": "core.url.open",
+          "params": {
+            "url": "http://127.0.0.1:47391/authorize?client=a&state=b",
+            "target": "split:bottom"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "target": "tab",
+          "plugin": "browser",
+          "card": "card-7",
+          "tab": "tab-22"
+        }
+      }
+    },
+    {
+      "close": "client"
+    }
+  ]
+}

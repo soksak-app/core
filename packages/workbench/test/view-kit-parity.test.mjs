@@ -41,6 +41,16 @@ function drawn(el) {
 
 const same = (core, kit, what) => assert.deepEqual(drawn(kit), drawn(core), `the kit draws ${what} unlike core`);
 
+test("Link of the kit draws the Link of core and runs core.url.open with its address and target", () => {
+  same(sc.link({ text: "로그인 페이지", url: "https://sign.test/a", expose: RUN.expose }), ui.Link({ text: "로그인 페이지", url: "https://sign.test/a", expose: RUN.expose }), "the Link");
+  const link = ui.Link({ text: "열기", url: "https://sign.test/b", target: "split:right", expose: RUN.expose });
+  assert.equal(link.dataset.command, "core.url.open");
+  assert.deepEqual(JSON.parse(link.dataset.params), { url: "https://sign.test/b", target: "split:right" });
+  const event = new window.MouseEvent("click", { bubbles: true, cancelable: true });
+  link.dispatchEvent(event);
+  assert.equal(event.defaultPrevented, true, "the press of a Link navigated the document");
+});
+
 test("Button and IconButton of the kit draw the Button of core for each variant, size, icon, icon-only form and disabled state", () => {
   for (const variant of ["primary", "secondary", "ghost", "danger"]) {
     for (const size of ["md", "sm"]) {

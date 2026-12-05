@@ -40,7 +40,7 @@ func tabOverlayDocument(t *testing.T) string {
 		{`"surface": {"menu": [{"title": "닫기", "command": "textprobe.close"}],`,
 			`"categories": ["terminal"], "surface": {"program": "textprobe.program", "menu": [{"title": "닫기", "command": "textprobe.close"}],`},
 		{`"surface": {"composition": {"kind": "view", "page": "ui/index.html"}}, "sections": [`,
-			`"categories": ["web"], "exposes": {"status": [{"name": "boxprobe.program", "description": "the program", "schema": ` + programSchema + `}]}, "surface": {"program": "boxprobe.program", "composition": {"kind": "view", "page": "ui/index.html"}}, "sections": [`},
+			`"categories": ["web"], "exposes": {"status": [{"name": "boxprobe.program", "description": "the program", "schema": ` + programSchema + `}]}, "surface": {"program": "boxprobe.program", "params": {"type": "object", "properties": {"url": {"type": "string"}}}, "composition": {"kind": "view", "page": "ui/index.html"}}, "sections": [`},
 	} {
 		changed := strings.Replace(document, change[0], change[1], 1)
 		if changed == document {

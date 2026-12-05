@@ -1254,6 +1254,21 @@ export function validateReleaseFiles(pkg) {
 }
 
 /**
+ * surface.presentations is a list of different presentations among tab and modal that holds tab, because a surface is a tab surface
+ * first (docs/spec/plugins.md#presentations).
+ */
+function checkPresentations(where, presentations) {
+  if (!Array.isArray(presentations)) throw new Error(`${where}: surface.presentations must be a list of presentations`);
+  const seen = new Set();
+  for (const value of presentations) {
+    if (value !== "tab" && value !== "modal") throw new Error(`${where}: surface.presentations ${value} is not tab or modal`);
+    if (seen.has(value)) throw new Error(`${where}: surface.presentations ${value} is repeated`);
+    seen.add(value);
+  }
+  if (!seen.has("tab")) throw new Error(`${where}: surface.presentations must hold tab`);
+}
+
+/**
  * Checks the list of categories and the list of requires of plugin.json: each entry is a plugin category of core and occurs once.
  * An entry of requires may not be one that categories lists (docs/spec/plugins.md#plugin-categories).
  */
@@ -1388,6 +1403,10 @@ export function validateManifest(manifest, options = {}) {
   if (manifest.categories !== undefined) {
     if (manifest.surface === undefined) throw new Error(`${where}: categories require a surface`);
     checkPluginCategories(where, "categories", manifest.categories);
+    // A web plugin opens an address as a tab or a modal with the params {url} (docs/spec/plugins.md#plugin-categories).
+    if (manifest.categories.includes("web") && manifest.surface?.params?.properties?.url?.type !== "string") {
+      throw new Error(`${where}: category web requires surface.params with a string url`);
+    }
   }
   if (manifest.requires !== undefined) {
     if (!hasView) throw new Error(`${where}: requires require a surface, sections, a service or tab overlays`);
@@ -1422,7 +1441,9 @@ export function validateManifest(manifest, options = {}) {
   if (manifest.surface !== undefined) {
     const surface = manifest.surface;
     if (!isObject(surface)) throw new Error(`${where}: surface must be an object`);
-    only(`${where} surface`, surface, ["module", "composition", "drop", "program", "params", "opens", "save", "menu", "unload"]);
+    only(`${where} surface`, surface, ["module", "composition", "drop", "program", "params", "opens", "save", "menu", "unload", "presentations"]);
+    // The places where core presents the surface besides a tab (docs/spec/plugins.md#presentations).
+    if (surface.presentations !== undefined) checkPresentations(where, surface.presentations);
     // The context menu of the surface (docs/spec/plugins.md#pluginjson).
     if (surface.menu !== undefined) {
       if (!Array.isArray(surface.menu) || surface.menu.length === 0 || surface.menu.length > 16) {

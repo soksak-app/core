@@ -39,7 +39,7 @@ import { bind, delegate, mark, run, runOn } from "./commands.js";
 import { fillPicker, pickerAnswer, pickerColumns, pickerGroups, pickerItems } from "./picker-layer.js";
 import { isOverlaySurface, overlaySurfaceId } from "./tab-overlays.js";
 import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceholder, surfaceForTab } from "./surface-modules.js";
-import { onDialogChange } from "./dialogs.js";
+import { closeModal, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
 import { emitEvent } from "./page-log.js";
@@ -54,6 +54,8 @@ import { cardNoticeLine } from "./notice-view.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
 import { registry } from "./exposure.js";
 import { configureSystemNotifications } from "./system-notifications.js";
+import { tabStateStore } from "./projects.js";
+import { parseUrlTarget, urlRefusal } from "./url-open.js";
 import { active as activeProject, all as allProjects, initialProjectContextFailed, initialProjectContextReady, local as localProjects, storedTabTaken, waitForInitialProjectContext } from "./projects.js";
 
 const NEEDS = ["cards", "card", "insertAt", "moveTo", "standings", "moveBoundary", "zoneAt",
@@ -1009,12 +1011,14 @@ function closePicker(reason) {
 }
 
 /** Follow-up of the + button. It adds only a tab and does not change the layout. */
-function addTab(cardId, plugin, params) {
+function addTab(cardId, plugin, params, state = null) {
   if (view.fullscreenCard !== cardId) restoreFullscreen();
   const card = grid.card(cardId);
   if (!card?.data) return;
   // default: a card without an active tab has no tab to inherit.
   const t = newTab(plugin, params, activeTab(card)?.id ?? null, "new tab");
+  // A tab that a modal became starts with the state of the modal (docs/spec/plugins.md#presentations).
+  if (state !== null) tabStateStore()?.write(t.id, state);
   appendTab(card, t);
   focusOn(cardId);
   settle();
@@ -1026,7 +1030,7 @@ function addTab(cardId, plugin, params) {
 const SPLIT_SIDES = ["left", "right", "top", "bottom"];
 const TOOL_SPLIT_SIDE = { x: "right", y: "bottom", gx: "right", gy: "bottom" };
 
-function splitWith(cardId, side, plugin, params) {
+function splitWith(cardId, side, plugin, params, state = null) {
   restoreFullscreen();
   const card = grid.card(cardId);
   if (!card?.data) return;
@@ -1039,6 +1043,7 @@ function splitWith(cardId, side, plugin, params) {
   }
   // default: a card without an active tab has no tab to inherit.
   const t = newTab(plugin, params, activeTab(card)?.id ?? null, "split");
+  if (state !== null) tabStateStore()?.write(t.id, state);
   const born = tree.split(cardId, side, { tabs: [t], activeId: t.id });
   focusOn(born);
   settle();
@@ -2799,14 +2804,29 @@ function layoutTab(id) {
  * workbench order, adds a content card inside it and splits its rectangle (docs/spec/groups.md#card-commands-on-a-group-card); the
  * neighbour toward side is a content card of the level of card. Returns {card, tab}, the card that holds the tab; a refusal changes nothing.
  */
-export function openInLayout({ card: cardId, plugin: kind, params, path, side }) {
+export function openInLayout({ card: cardId, plugin: kind, params, path, side, neighbour = false, presentation = "tab" }, caller = null) {
   if (kind !== undefined && path !== undefined) throw new Error("core.layout.open takes plugin or path, not both");
   if (kind === undefined && path === undefined) throw new Error("core.layout.open needs plugin or path");
   if (path !== undefined && params !== undefined) throw new Error("core.layout.open takes params only with plugin");
   if (side !== undefined && !SPLIT_SIDES.includes(side)) throw new Error(`unknown side ${side}; use left, right, top or bottom`);
+  if (typeof neighbour !== "boolean") throw new Error("neighbour must be a boolean");
+  if (neighbour && side === undefined) throw new Error("neighbour needs a side");
+  if (presentation !== "tab" && presentation !== "modal") throw new Error(`unknown presentation ${presentation}; use tab or modal`);
+  if (presentation === "modal" && path !== undefined) throw new Error("core.layout.open takes path only for a tab");
   const id = treeCard(cardId);
   if (isPlace(id)) throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
   layoutChangeable(id);
+  if (presentation === "modal") {
+    knownPlugin(kind);
+    if (!plugin(kind).presentations.includes("modal")) throw new Error(`plugin ${kind} does not declare the presentation modal`);
+    const wanted = checkTabParams(kind, plugin(kind).params, params);
+    // The place is checked as the open of a tab checks it: a side of a group card or a split without room is refused when the modal
+    // becomes a tab, and the card and the side are valid now (docs/spec/plugins.md#presentations).
+    // default: a caller that is no surface, a press or a step of core, opens the modal for core.
+    const opener = caller?.kind === "surface" ? caller.surface : "core";
+    const tab = openModal({ plugin: kind, params: wanted, place: { card: id, side: side ?? null, neighbour }, opener });
+    return { card: null, tab };
+  }
   let opener, wanted;
   if (path !== undefined) {
     const normal = checkOpenPath(path);
@@ -2823,6 +2843,8 @@ export function openInLayout({ card: cardId, plugin: kind, params, path, side })
     const inside = new Set(tree.contents(tree.node(id)));
     targets = tree.order().map((entry) => entry.id).filter((entry) => inside.has(entry));
   }
+  // neighbour: a new tab joins the content card toward side when there is one, and card splits only when there is none.
+  const joined = neighbour ? targets[0] : null;
   for (const target of targets) {
     if (!target || isPlace(target) || tree.isGroup(target)) continue;
     // default: a tab stored without params has the params null.
@@ -2837,6 +2859,7 @@ export function openInLayout({ card: cardId, plugin: kind, params, path, side })
     return { card: focusedId, tab };
   }
   if (side === undefined) return { card: id, tab: addTab(id, opener, wanted) };
+  if (joined && !isPlace(joined) && !tree.isGroup(joined)) return { card: joined, tab: addTab(joined, opener, wanted) };
   if (tree.isGroup(id)) return splitGroup(id, side, opener, wanted);
   const made = splitWith(id, side, opener, wanted);
   if (!made) throw new Error(`card ${id} cannot split toward ${side}`);
@@ -2866,6 +2889,75 @@ export function moveInLayout({ tab: tabId, card: cardId, side }) {
   // default: a move without side joins the card, as a drop on its centre does.
   moveTab(named.tab.id, id, side ?? "centre");
   return { card: cardOfTab(named.tab.id).id, tab: named.tab.id };
+}
+
+/**
+ * core.url.open: opens the http or https address url in a web plugin of this window, where target chooses (docs/spec/cli.md#opening-an-address),
+ * for caller, the caller of the command. webPlugins are the web plugins of the window, [{id, name}]. Returns {target, plugin, card, tab};
+ * a refusal opens nothing.
+ */
+export function openUrlInLayout({ url, target }, caller, webPlugins) {
+  const refused = urlRefusal(url);
+  if (refused !== null) throw new Error(refused);
+  if (caller?.kind !== "surface" && caller?.kind !== "core") {
+    throw new Error("core.url.open opens an address for a surface or for core; the caller is outside every surface");
+  }
+  const { where, place, plugin: named } = parseUrlTarget(target);
+  const ids = webPlugins.map((entry) => entry.id);
+  let plugin;
+  if (named !== null) {
+    if (!ids.includes(named)) throw new Error(`plugin ${named} is not a web plugin of the window`);
+    plugin = named;
+  } else if (ids.length === 0) throw new Error("the window has no web plugin");
+  else if (ids.length > 1) throw new Error(`the window has the web plugins ${ids.join(", ")}; name one with plugin=<id>`);
+  else [plugin] = ids;
+  // The card of the caller: the card of its tab, or of the tab that its tab overlay covers; any other caller has the focused card.
+  let callerCard = "current";
+  if (caller.kind === "surface") {
+    const tab = caller.surface.startsWith("overlay/") ? caller.surface.split("/")[1] : caller.surface;
+    // default: a surface that no card of the shown plane holds has no card, and its places name the focused card.
+    callerCard = grid?.cards.find((card) => !isPlace(card.id) && tabsOf(card).some((t) => t.id === tab))?.id ?? "current";
+  }
+  const card = place.card === "caller" ? callerCard : place.card;
+  const side = place.side ?? undefined;
+  const opened = openInLayout({ card, plugin, params: { url }, side, neighbour: side !== undefined,
+    ...(where === "modal" ? { presentation: "modal" } : {}) }, caller);
+  return { target: where, plugin, card: opened.card, tab: opened.tab };
+}
+
+/**
+ * core.modal.place: turns the modal tab into a tab of its plugin with its params, at its place without card, else in card, or with side in
+ * the neighbour of card toward side, which a split of card makes when there is none (docs/spec/plugins.md#presentations). The new tab
+ * starts with the last tab state of the view of the modal, and the modal ends. Returns {card, tab} with the new tab; a refusal of the
+ * layout leaves the modal.
+ */
+export function placeModalInLayout({ tab: modalId, card: cardId, side }) {
+  const entry = modalOf(modalId);
+  if (entry === null) throw new Error(`tab ${modalId} is no modal of window ${nameOfWindow()}`);
+  if (side !== undefined && !SPLIT_SIDES.includes(side)) throw new Error(`unknown side ${side}; use left, right, top or bottom`);
+  // default: a place without card is the place of the modal, with its side.
+  const place = cardId === undefined ? { card: entry.place.card, side: entry.place.side ?? undefined } : { card: cardId, side };
+  const id = treeCard(place.card);
+  if (isPlace(id)) throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
+  layoutChangeable(id);
+  const state = modalTabState(modalId);
+  const seed = (made) => {
+    if (state !== null) tabStateStore()?.write(made.tab, state);
+    return made;
+  };
+  const next = place.side === undefined ? null : tree.neighbour(id, place.side);
+  let made;
+  if (place.side === undefined && tree.isGroup(id)) made = seed({ tab: addToGroup(id, entry.plugin, entry.params), card: null });
+  else if (place.side === undefined) made = { card: id, tab: addTab(id, entry.plugin, entry.params, state) };
+  else if (next && !isPlace(next) && !tree.isGroup(next)) made = { card: next, tab: addTab(next, entry.plugin, entry.params, state) };
+  else if (tree.isGroup(id)) made = seed(splitGroup(id, place.side, entry.plugin, entry.params));
+  else {
+    made = splitWith(id, place.side, entry.plugin, entry.params, state);
+    if (!made) throw new Error(`card ${id} cannot split toward ${place.side}`);
+  }
+  if (made.card === null) made.card = focusedId;
+  closeModal(modalId);
+  return made;
 }
 
 /**

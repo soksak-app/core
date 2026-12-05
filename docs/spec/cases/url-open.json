@@ -1,0 +1,34 @@
+{
+  "description": "The address and target cases of core.url.open (docs/spec/cli.md#opening-an-address). Each reader of a target, the main page, the mygo workbench and sok in Go and in Rust, parses every target to the same place or refuses it with the same reason; each address is accepted or refused with the same text. A place is {where, card, side}: where is modal or tab; card is caller or a card id; side is a side or null. The modal place is the place of 탭으로 열기.",
+  "targets": [
+    { "target": "", "parsed": { "where": "modal", "place": { "card": "caller", "side": "right" }, "plugin": null } },
+    { "target": "modal", "parsed": { "where": "modal", "place": { "card": "caller", "side": "right" }, "plugin": null } },
+    { "target": "tab", "parsed": { "where": "tab", "place": { "card": "caller", "side": null }, "plugin": null } },
+    { "target": "card:card-3", "parsed": { "where": "tab", "place": { "card": "card-3", "side": null }, "plugin": null } },
+    { "target": "split:bottom", "parsed": { "where": "tab", "place": { "card": "caller", "side": "bottom" }, "plugin": null } },
+    { "target": "modal,tab=split:bottom", "parsed": { "where": "modal", "place": { "card": "caller", "side": "bottom" }, "plugin": null } },
+    { "target": "modal,tab=tab", "parsed": { "where": "modal", "place": { "card": "caller", "side": null }, "plugin": null } },
+    { "target": "modal,tab=card:card-2,plugin=browser", "parsed": { "where": "modal", "place": { "card": "card-2", "side": null }, "plugin": "browser" } },
+    { "target": "split:left,plugin=browser", "parsed": { "where": "tab", "place": { "card": "caller", "side": "left" }, "plugin": "browser" } },
+    { "target": "window", "refused": "window is not modal, tab, card:<id> or split:<side>" },
+    { "target": "card:", "refused": "card: is not modal, tab, card:<id> or split:<side>" },
+    { "target": "split:middle", "refused": "middle is not right, left, bottom or top" },
+    { "target": "modal,tab=split:up", "refused": "up is not right, left, bottom or top" },
+    { "target": "modal,size=big", "refused": "option size=big is not tab=<place> or plugin=<id>" },
+    { "target": "modal,tab=modal", "refused": "option tab=modal is not tab=<place> or plugin=<id>" },
+    { "target": "modal,plugin=", "refused": "option plugin= is not tab=<place> or plugin=<id>" },
+    { "target": "modal,tab=tab,tab=split:left", "refused": "option tab is given twice" },
+    { "target": "tab,tab=split:left", "refused": "tab= applies to modal only" }
+  ],
+  "addresses": [
+    { "url": "https://example.com/path?q=1", "accepted": true },
+    { "url": "http://127.0.0.1:47391/authorize?x=1", "accepted": true },
+    { "url": "HTTPS://Example.com", "accepted": true },
+    { "url": "file:///etc/passwd", "accepted": false },
+    { "url": "javascript:alert(1)", "accepted": false },
+    { "url": "https://", "accepted": false },
+    { "url": "https:///path", "accepted": false },
+    { "url": "https://exa mple.com", "accepted": false },
+    { "url": "https://example.com/\nx", "accepted": false }
+  ]
+}

@@ -77,6 +77,8 @@ type installedUnit struct {
 	Dialogs map[string]dialogDeclaration
 	// Service is the service that the plugin declares, and nil for a plugin without one (docs/spec/plugins.md#services).
 	Service *serviceDeclaration
+	// Modal tells that surface.presentations holds modal (docs/spec/plugins.md#presentations).
+	Modal bool
 }
 
 // serviceDeclaration is the declaration service of plugin.json: the page of the view without presentation.
@@ -111,7 +113,9 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 					Unload      *surfaceUnload  `json:"unload"`
 					Drop        string          `json:"drop"`
 					Program     string          `json:"program"`
-					Opens       struct {
+					// Presentations are the presentations of the surface (docs/spec/plugins.md#presentations).
+					Presentations []string `json:"presentations"`
+					Opens         struct {
 						Extensions []string `json:"extensions"`
 					} `json:"opens"`
 				} `json:"surface"`
@@ -212,6 +216,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		unit.Unload = plugin.Manifest.Surface.Unload
 		unit.Drop = plugin.Manifest.Surface.Drop
 		unit.Program = plugin.Manifest.Surface.Program
+		unit.Modal = slices.Contains(plugin.Manifest.Surface.Presentations, "modal")
 	}
 	return units, nil
 }

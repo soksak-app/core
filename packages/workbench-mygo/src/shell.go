@@ -652,8 +652,13 @@ type Shell struct {
 	settings    *SettingsStore
 	settingsTab settingsTab
 	// dialog is the open dialog surface of the window, or nil (docs/spec/plugins.md#dialogs).
-	dialog    *dialogSurface
-	debugView debugViewState
+	dialog *dialogSurface
+	// modals are the modals of the window, the shown one first and then the waiting ones, modalCount counts the modals that the
+	// workbench opened, and modalsOpened holds the id of each of them (docs/spec/plugins.md#presentations).
+	modals       []*modalEntry
+	modalCount   int
+	modalsOpened map[string]bool
+	debugView    debugViewState
 	// Diagnostic listing input belongs to this shell lifetime, not the live log store.
 	debugFixtureEntries []DebugEntry
 	debugFixtureActive  bool

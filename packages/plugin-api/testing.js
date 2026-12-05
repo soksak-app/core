@@ -308,6 +308,18 @@ export function overlayStart(plugin, overlay, tab, { origin = { directory: null 
   return { surface: `overlay/${tab}/${plugin}.${overlay}`, params: { tab }, origin, project, section: null, dialog: null };
 }
 
+/**
+ * The start values of a modal of plugin with params (docs/spec/plugins.md#presentations): the dialog surface
+ * `dialog/<window>/<plugin>/@modal-<n>` with the start value dialog {name: "@modal", opener}, whose view the frame of the view bridge
+ * draws. n is the number of the modal, from 1; opener is the surface of the caller of the open, or core.
+ */
+export function modalStart(plugin, params, { window = "main", n = 1, opener = "core", origin = { directory: null }, project = null } = {}) {
+  if (typeof plugin !== "string" || plugin === "") throw new TypeError(`modalStart requires the plugin id, found ${inspect(plugin)}`);
+  if (!Number.isSafeInteger(n) || n < 1) throw new TypeError(`modalStart n must be a positive integer, found ${inspect(n)}`);
+  if (typeof opener !== "string" || opener === "") throw new TypeError(`modalStart opener must be a surface or core, found ${inspect(opener)}`);
+  return { surface: `dialog/${window}/${plugin}/@modal-${n}`, params, origin, project, section: null, dialog: { name: "@modal", opener } };
+}
+
 export async function openView(name, { cases, host: fixtures, start, declarations = {}, layout = {}, html = "<!doctype html><body></body>", root, page = "" }) {
   if (cases !== undefined && fixtures !== undefined) throw new TypeError("openView takes either the case folder `cases` or the host fixtures `host`, not both");
   if (fixtures === undefined && !(cases instanceof URL)) throw new TypeError(`openView requires the case folder \`cases\` as a URL or the host fixtures \`host\`, found ${inspect(cases)}`);

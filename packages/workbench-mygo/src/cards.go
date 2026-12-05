@@ -1144,11 +1144,17 @@ type layoutOpenParam struct {
 	Path   *string         `json:"path"`
 	Params json.RawMessage `json:"params"`
 	Side   *string         `json:"side"`
+	// Neighbour puts a new tab in the neighbour toward Side when there is one, and Presentation is tab or modal
+	// (docs/spec/plugins.md#presentations).
+	Neighbour    *bool   `json:"neighbour"`
+	Presentation *string `json:"presentation"`
 }
 
 // registerLayout registers the layout operations.
 func (s *Shell) registerLayout() {
 	s.registerLayoutPlan()
+	s.registerModals()
+	s.registerURLOpen()
 	s.registry.CommandLater("core.layout.open", func(raw json.RawMessage, answer func(any, error)) {
 		value, err := params[layoutOpenParam](raw)
 		if err != nil {
@@ -1157,6 +1163,10 @@ func (s *Shell) registerLayout() {
 		}
 		if err := s.requirePlane(); err != nil {
 			answer(nil, err)
+			return
+		}
+		if value.Presentation != nil && *value.Presentation == "modal" {
+			answer(s.openModal(value, s.registry.Caller()))
 			return
 		}
 		s.layoutOpenWithRole(value, answer)
@@ -1253,6 +1263,8 @@ func (s *Shell) openLayoutTab(value layoutOpenParam) (map[string]string, error) 
 		return nil, fmt.Errorf("core.layout.open takes params only with plugin")
 	case value.Side != nil && !splitSide(*value.Side):
 		return nil, fmt.Errorf("unknown side %s; use left, right, top or bottom", *value.Side)
+	case value.Neighbour != nil && *value.Neighbour && value.Side == nil:
+		return nil, fmt.Errorf("neighbour needs a side")
 	}
 	card, err := s.layoutCard(value.Card)
 	if err != nil {
@@ -1309,6 +1321,15 @@ func (s *Shell) openLayoutTab(value layoutOpenParam) (map[string]string, error) 
 		}
 	}
 	if value.Side != nil {
+		// With neighbour a new tab joins the neighbour toward the side, and the card splits only when it has none
+		// (docs/spec/cli.md#acting-on-a-layout).
+		if target := s.neighbour(card, *value.Side); value.Neighbour != nil && *value.Neighbour && target != "" {
+			tab, err := s.addTab(target, plugin, checked)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]string{"card": target, "tab": tab}, nil
+		}
 		return s.splitTab(card, *value.Side, known, checked)
 	}
 	tab, err := s.addTab(card, plugin, checked)

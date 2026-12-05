@@ -3879,7 +3879,7 @@ const FEATURE_LINKS = [
   {
     id: "F1167",
     implementation: [
-      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "if s.dialog != nil && s.dialog.id() == call.Surface {" },
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "if s.dialog != nil && s.dialog.id() == call.Surface && s.dialog.modal == nil {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/dialog_surface_test.go", id: "TestTheViewOfADialogReadsTheCompositionOfTheDialog" },
@@ -20986,7 +20986,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/registry.go", symbol: "func (r *Registry) ObserveOnSurface(name, surface string, fn func(value any)) (stop func(), err error) {" },
       { file: "packages/workbench-mygo/src/layout_open_role.go", symbol: "func (s *Shell) layoutOpenWithRole(value layoutOpenParam, answer func(any, error)) {" },
       { file: "packages/workbench-mygo/src/layout_open_role.go", symbol: "func (s *Shell) showRoleFailure(tab, role string, err error) {" },
-      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.layout.open\", async (params) => {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.layout.open\", async (params, { caller }) => {" },
       { file: "packages/workbench/tab-reports.js", symbol: "export function reportRoleFailure(tabId, role, error) {" },
     ],
     tests: [
@@ -22038,7 +22038,7 @@ const FEATURE_LINKS = [
       { file: "packages/sok/go/src/registration.go", symbol: "func (s Setup) InstallMCP() (MCPInstall, error) {" },
       { file: "packages/sok/go/src/setup.go", symbol: "func (s Setup) Install(kinds []string) (SetupParts, error) {" },
       { file: "packages/sok/rust/src/setup.rs", symbol: "pub fn install(setup: &Setup, kinds: &[Kind]) -> Result<Installed, String> {" },
-      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.layout.open\", async (params) => {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.layout.open\", async (params, { caller }) => {" },
     ],
     tests: [
       { file: "packages/sok/go/tests/mcp_server_test.go", id: "TestTheMCPServerReplaysTheEndpointCases" },

@@ -1219,6 +1219,9 @@ fn invalid_json_closes_connection() {
 | `workspace.folder.identity-names-volume-uuid` | macOS 에서 project folder 의 identity 는 `<volume UUID>:<inode>` 이다. volume 이 저장한 UUID(`getattrlist` 와 `ATTR_VOL_UUID`)를 대문자 hyphen 형식으로 쓰고 inode 번호를 붙인다. 부팅마다 system 이 다시 매기는 device number 는 담지 않으므로, 바뀌지 않은 directory 의 identity 는 재시작 뒤에도 같다. | all |
 | `workspace.projects.refuses-identity-of-another-form` | `projects.json` 의 reader 는 플랫폼의 형식이 아닌 identity 를 가진 record 를 거부한다(macOS 에서는 `<volume UUID>:<inode>`). 거부 오류는 `projects.json: project <root> has the identity <identity>, not <volume UUID>:<inode>` 이며, `projectsError` 로 보고하고 파일에 아무것도 쓰지 않는다. | all |
 | `workspace.folder.messages` | 폴더 확인은 요청한 경로를 한 번 담은 문구 하나로 실패한다. 경로나 상위 폴더가 없으면 `project directory does not exist: <path>`, 접근이 거부되면 `project directory is not readable: <path>`, 파일이면 `not a project directory: <resolved path>`, 그 밖의 system 오류는 `project directory cannot be resolved: <path> (errno <n>)`이다. | all |
+| `cli.open.checks-before-connecting` | `sok open`은 없는 인자와 두 번째 인자, 8192자 이하의 절대 `http`나 `https` 주소가 아닌 주소, 문법 밖의 `BROWSER_TARGET`을 애플리케이션에 연결하기 전에 exit 2와 [주소 열기](cli.ko.md#주소-열기)의 글로 거부한다. | all |
+| `cli.open.window-of-the-process` | `sok open`은 자기 process에 대해 `agent.surface`가 답하는 표면의 창에 동작하고 창이나 표면 option을 받지 않는다. 모든 표면 밖의 process는 exit 1과 process identity의 거부로 실패한다. | all |
+| `cli.open.target-runs-layout-open` | `sok open`은 `url`과 `BROWSER_TARGET`(비면 빼고)으로 `core.url.open`을 실행하고 그 결과를 출력하며, command의 거부는 exit 1이다. | all |
 | `cli.usage.unknown-command-exits-2` | 알 수 없는 명령은 종료 상태 2로 끝나며 표준 오류에 `sok: unknown command: <word>`와 사용법을 출력한다. | all |
 | `cli.usage.lists-describe` | `sok --help`는 표준 출력에 사용법을 출력하며, 그 안에 `sok describe`의 매개변수인 `describe [window] [--surface S] [--full] [--after KEY] [--limit N]` 줄이 있다. | all |
 | `cli.endpoint.missing-file-reports-not-running` | `endpoint.json`이 없으면 명령은 종료 상태 1로 끝나며, 그 파일이 없고 애플리케이션이 실행 중이 아니라고 보고한다. | all |

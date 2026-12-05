@@ -5,11 +5,21 @@
 // at its load, because the modules of the surfaces read it.
 import { dialog as declaredDialog } from "./registry.js";
 import { hideError, showError } from "./shown-errors.js";
-import { dialogChanged, useDialogs } from "./host.js";
+import { dialogChanged, nativeModal, onModalState, useDialogs } from "./host.js";
+import { plugin as registeredPlugin } from "./registry.js";
+import { tabStateStore } from "./projects.js";
+import { reportTitle, tabLabel } from "./tab-reports.js";
 import * as parts from "./components-shell.js";
+import { nameOfWindow } from "./window-name.js";
 
-/* The open dialog: {surface, plugin, name, opener, slot, resolve, reject, mounted}, or null. */
+/* The open dialog: {surface, plugin, name, opener, slot, resolve, reject, mounted}, or null. A shown modal is the open dialog too, with
+   modal true (docs/spec/plugins.md#presentations). */
 let open = null;
+/* The modals of the window in the order of their opens, the shown one first while it is shown: {id, surface, plugin, name, opener, params,
+   place, slot, mounted, modal: true}. */
+let modals = [];
+/* The count of the modals that this page opened, which numbers their surface ids. */
+let modalCount = 0;
 const listeners = new Set();
 const changed = () => {
   dialogChanged();
@@ -34,6 +44,9 @@ export const dialogSurfacePlugin = (surface) => (open !== null && open.surface.s
 
 /** The refusal of a native modal while a dialog is open, or null when the window shows no dialog (docs/spec/native-modals.md). */
 export const dialogRefusal = () => (open === null ? null : `the window shows the dialog ${open.name} of ${open.plugin}`);
+
+/** The name of the start value dialog of a modal, which no declared dialog has (docs/spec/plugins.md#presentations). */
+export const MODAL_DIALOG = "@modal";
 
 useDialogs({ surface: dialogSurface, state: dialogState, refusal: dialogRefusal });
 
@@ -74,7 +87,8 @@ export function openDialog({ plugin, name, params, opener, signal, modal }) {
 export function closeDialog(caller, result) {
   if (open === null || open.surface.surfaceId !== caller) throw new Error("view call runtime.dialog.close is served only to a dialog");
   const entry = open;
-  end(entry, () => entry.resolve(result));
+  // The open of a modal has no caller that waits, so the result of its close is ignored (docs/spec/plugins.md#presentations).
+  end(entry, () => entry.resolve?.(result));
 }
 
 /** The open dialog entry {surface, plugin, name, slot, mounted}, which the seat draws, or null. */
@@ -86,7 +100,7 @@ export const openDialogEntry = () => open;
  */
 export function failDialog(entry, text) {
   if (open !== entry) return;
-  end(entry, () => entry.reject(new Error(text)));
+  end(entry, () => entry.reject?.(new Error(text)));
   showError(document, errorPlace(entry.plugin, entry.name), text);
 }
 
@@ -94,7 +108,99 @@ export function failDialog(entry, text) {
 function end(entry, settle) {
   if (open !== entry) return;
   open = null;
+  if (entry.modal) endModal(entry);
   settle();
+  showNextModal();
   changed();
 }
+
+/* ── Modals (docs/spec/plugins.md#presentations) ───────────────────────────
+   A modal presents the surface of a plugin that declares the presentation modal over the window. It is a dialog surface for the host,
+   dialog/<window>/<plugin>/@modal-<n>, with the composition and the params of a tab of the plugin and the start value dialog
+   {name: "@modal", opener}. The modals wait in the order of their opens; the first is shown while the window shows no dialog and no native
+   modal. */
+
+/** The modal entries of the window, the shown one first. */
+export const modalEntries = () => modals;
+
+/** The modal entry of the surface id, or null. */
+export const modalOf = (id) => modals.find((entry) => entry.id === id) ?? null;
+
+/** The ids of the modals that this page opened and that ended, which a close answers again. */
+const endedModals = new Set();
+
+/** Whether the surface id names a modal that this page opened, shown, waiting or ended. */
+export const wasModal = (id) => modalOf(id) !== null || endedModals.has(id);
+
+/** core.modals: the modals of the window, the shown one first and then the waiting ones in their order. */
+export const modalsState = () => modals.map((entry) => ({
+  tab: entry.id, plugin: entry.plugin, params: entry.params, title: tabLabel(entry.id), place: { ...entry.place },
+  opener: entry.opener, shown: open === entry,
+}));
+
+/**
+ * Adds a modal of plugin with params, whose place is {card, side, neighbour} and whose opener is the surface of the caller or core, and
+ * answers its surface id. A modal of the plugin with params equal as JSON values that is shown or waits is answered again.
+ */
+export function openModal({ plugin, params, place, opener }) {
+  const text = JSON.stringify(params);
+  const same = modals.find((entry) => entry.plugin === plugin && JSON.stringify(entry.params) === text);
+  if (same) return same.id;
+  modalCount += 1;
+  const id = `dialog/${nameOfWindow()}/${plugin}/${MODAL_DIALOG}-${modalCount}`;
+  const surface = { ...registeredPlugin(plugin).surface(id), surfaceId: id, pluginId: plugin, params, section: null,
+    dialog: { name: MODAL_DIALOG, opener }, modal: true };
+  const slot = parts.dialogSeat();
+  slot.dataset.nativeSurface = "view";
+  slot.dataset.nativeSurfaceId = id;
+  slot.dataset.nativeSeat = "dialog";
+  // The modal stands over every other surface, as a dialog does (docs/spec/native-surfaces.md).
+  slot.dataset.nativeLayer = "30";
+  slot.dataset.nativePlugin = plugin;
+  slot.dataset.nativeTitle = MODAL_DIALOG;
+  slot.dataset.nativeDim = "false";
+  modals.push({ id, surface, plugin, name: MODAL_DIALOG, opener, params, place, slot, mounted: false, modal: true });
+  showNextModal();
+  changed();
+  return id;
+}
+
+/** Shows the first waiting modal while the window shows no dialog and no native modal. */
+function showNextModal() {
+  if (open !== null || nativeModal() !== null || modals.length === 0) return;
+  open = modals[0];
+  hideError(document, errorPlace(open.plugin, open.name));
+}
+
+/** Removes the modal entry from the modals and its state from the tab state store; its view, when it was shown, closes with its seat. */
+function endModal(entry) {
+  modals = modals.filter((other) => other !== entry);
+  endedModals.add(entry.id);
+  reportTitle(entry.id, null);
+  const store = tabStateStore();
+  // default: a page whose tab state store is not open holds no state of the modal.
+  if (store?.entry(entry.id)) store.removeAfter(Promise.resolve(), [entry.id]);
+}
+
+/** Ends the modal id, shown or waiting; a modal that already ended changes nothing. */
+export function closeModal(id) {
+  const entry = modalOf(id);
+  if (entry === null) return;
+  if (open === entry) {
+    end(entry, () => {});
+    return;
+  }
+  endModal(entry);
+  changed();
+}
+
+/** The last tab state that the view of the modal id wrote, {format, value}, or null. */
+export const modalTabState = (id) => tabStateStore()?.entry(id)?.state ?? null;
+
+// A native modal that closes lets the first waiting modal show.
+onModalState(() => {
+  if (open !== null || modals.length === 0 || nativeModal() !== null) return;
+  showNextModal();
+  if (open !== null) changed();
+});
 

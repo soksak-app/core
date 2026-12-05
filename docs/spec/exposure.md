@@ -273,6 +273,17 @@ The [tab overlays](plugins.md#tab-overlays) that plugins declare have these entr
 - Element `core.tab.overlay`: the toggles of the overlays of the shown tab of each card head, after the tab strip and before the card tools, in card order and overlay order, each pressed (`aria-pressed`) while its overlay is shown and with the parameters `{tab, overlay, shown}` of the command that it runs, where `shown` is the opposite of the shown state.
 - Status `core.grid` reports `overlays`, `[{overlay, label, shown}]`, for each tab of a content card.
 
+## Modals
+
+The [modals](plugins.md#presentations) of a window have these entries in the main page and in the mygo workbench.
+
+- Command `core.url.open {url, target?}` opens an `http` or `https` address in a web plugin of the window of its caller, as a modal or a tab that `target` chooses, and answers `{target, plugin, card, tab}` ([opening an address](cli.md#opening-an-address)).
+- Command `core.modal.place {tab, card?, side?}` turns the modal `tab` into a tab of its plugin with its params and its last tab state, at its place without `card`, else in `card` or the neighbour of `card` toward `side`, which a split of `card` makes when there is none, ends the modal and answers `{card, tab}` with the new tab. A `tab` that is no modal of the window is refused with `tab <tab> is no modal of window <name>`.
+- Command `core.modal.close {tab}` ends the modal `tab`, shown or waiting, and answers `{closed: true}`, also for a modal that already ended; a `tab` that was never a modal of the window is refused with `tab <tab> is no modal of window <name>`.
+- Status `core.modals`: `[{tab, plugin, params, title, place: {card, side, neighbour}, opener, shown}]`, the shown modal first and then the waiting ones in the order of their opens, `[]` without one.
+- Elements `core.modal.place`, `core.modal.places` and `core.modal.close`: the buttons 탭으로 열기 and 닫기 of the head of a shown modal and the buttons of the row of its other places, which the frame of `@soksak/plugin-api` draws in its view, each with the command and the params that it runs.
+- Status `core.surfaces` lists the shown modal with `kind` `modal`.
+
 ## Plugin processes
 
 The main page publishes four statuses of the [plugin process design](plugin-processes.md#messages-and-events). Each status is a list of records that carry the plugin id. Each list is `[]` until a plugin process reports its state to the main page.
@@ -280,7 +291,7 @@ The main page publishes four statuses of the [plugin process design](plugin-proc
 - Status `core.plugin.open-calls`: `[{plugin, count, oldestStartedAt}]`, the open calls of each plugin that has one. `oldestStartedAt` is the start time of the oldest open call, or `null`.
 - Status `core.plugin.losses`: `[{plugin, abandoned, lateReplies, peerLost}]`, the counts of each plugin's losses, kept until the application ends.
 - Status `core.plugin.views`: `[{plugin, surface, responsive}]`, the responsiveness of each plugin view surface.
-- Status `core.surfaces`: each surface entry carries `kind`, `tab` for the surface of a tab and `section` for a [section surface](plugins.md#sections), which also carries its `sidebar`, `dialog` for a [dialog surface](plugins.md#dialogs), `service` for a [service](plugins.md#services), which is listed with `visible: false`, and `overlay` for a [tab overlay](plugins.md#tab-overlays), which is visible while it holds the seat of its tab, and `composition`, the kind of its declared composition (`view`), or `null` when the plugin declares no surface for it. A mounted view that the compositor record does not hold is a retained view (native-surfaces.md); it is listed with `visible: false`, `dim`, `declared` and `applied` null, its `exposes`, its `status` (`{phase, error}` of its own mount), `composition` and `state`. A retained view has no placement. `exposes` lists the entries that the surface registered as `<kind> <name>` in sorted order, so the order does not follow the timing of the registrations. The status is announced when a mount starts, changes its status or is disposed, and when a registration of the surface changes.
+- Status `core.surfaces`: each surface entry carries `kind`, `tab` for the surface of a tab and `section` for a [section surface](plugins.md#sections), which also carries its `sidebar`, `dialog` for a [dialog surface](plugins.md#dialogs), `service` for a [service](plugins.md#services), which is listed with `visible: false`, and `overlay` for a [tab overlay](plugins.md#tab-overlays), which is visible while it holds the seat of its tab, `modal` for a shown [modal](plugins.md#presentations), which is visible, and `composition`, the kind of its declared composition (`view`), or `null` when the plugin declares no surface for it. A mounted view that the compositor record does not hold is a retained view (native-surfaces.md); it is listed with `visible: false`, `dim`, `declared` and `applied` null, its `exposes`, its `status` (`{phase, error}` of its own mount), `composition` and `state`. A retained view has no placement. `exposes` lists the entries that the surface registered as `<kind> <name>` in sorted order, so the order does not follow the timing of the registrations. The status is announced when a mount starts, changes its status or is disposed, and when a registration of the surface changes.
 
 ## Windows
 

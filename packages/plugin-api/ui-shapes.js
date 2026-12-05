@@ -124,6 +124,17 @@ export function formButton(doc, { label, variant = "secondary", size = "md", ico
   return el;
 }
 
+/**
+ * Link: the text of a web address in the accent color, an anchor whose href and title are the address. Its press opens the address in the
+ * window through core.url.open, which the document binds (docs/spec/cli.md#opening-an-address).
+ */
+export function formLink(doc, { text, url }) {
+  const el = part(doc, "a", "set-link", text);
+  el.href = url;
+  el.title = url;
+  return el;
+}
+
 /** Toggle: the switch of the design, a button with the role switch whose aria-checked holds its state. */
 export function formToggle(doc, { now, label, disabled = false }) {
   const el = part(doc, "button", "set-toggle");

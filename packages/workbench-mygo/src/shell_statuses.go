@@ -480,6 +480,10 @@ func (s *Shell) surfacesState() ([]any, error) {
 		if held.dialog != nil {
 			entry.Composition = optionalText("view")
 			entry.Kind = "dialog"
+			// A modal is a dialog surface of the host that shows the surface of its plugin (docs/spec/plugins.md#presentations).
+			if held.dialog.Name == modalName {
+				entry.Kind = "modal"
+			}
 			entry.Dialog = held.dialog
 		}
 		if held.overlay != nil {

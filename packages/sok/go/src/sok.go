@@ -47,6 +47,7 @@ commands:
                             replays the session with the replay executable of its sidecar and compares every stored screen hash
   capture [window]          (diagnostic builds) writes a still image of the window without focusing it
   context                   prints the configuration directory, the surface of this process and its window
+  open URL                  opens the http or https address URL in a web plugin of the window of this process, as a modal or a tab that BROWSER_TARGET chooses
   skill print|install       writes the agent skill to standard output or into the skill folder of each agent folder
   mcp install               registers sok mcp with the claude command in its user scope
   setup check               prints each setup part with its state and its install step
@@ -717,6 +718,10 @@ func run(args []string, stdout, stderr io.Writer, options Options) (err error) {
 	// `sok role identity` takes the mark of the session restart hook, which no other command takes (docs/spec/cli.md#commands).
 	if len(args) > 0 && args[0] == "role" {
 		return runRoleCommand(args[1:], stdout, options)
+	}
+	// `sok open <url>` takes its window from the process and no window option (docs/spec/cli.md#opening-an-address).
+	if len(args) > 0 && args[0] == "open" {
+		return runOpen(args[1:], stdout, options)
 	}
 	// A command word with a dot is a declared command (docs/spec/cli.md).
 	if strings.Contains(commandWord(args), ".") {

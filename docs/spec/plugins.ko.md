@@ -80,6 +80,7 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 | `mark` | `surface`가 있으면 | 추가 메뉴와 새 탭 제목에 표시하는 짧은 텍스트 |
 | `icon` | `surface`가 있으면 | 16×16 뷰박스용 SVG 요소 |
 | `sections` | 아니오 | 사이드바 섹션 `{ "id": "<플러그인 id>.<이름>", "name", "composition", "height", "unload"? }`. 각 섹션은 [section surface](#섹션), 즉 사이드바에 그려지는 plugin의 view다. `composition`은 `view` 합성이고, `height`는 `"fill"` 또는 포인트 단위 양의 정수다 |
+| `surface.presentations` | 아니오 | `[ "tab", "modal"? ]`: core가 표면을 보이는 자리, 탭과 창 위의 모달([presentations](#presentations)). 없으면 `["tab"]` |
 | `dialogs` | 아니오 | `{ "<name>": { "page": "<path>", "regions"?: [ ... ] } }`: plugin의 view가 [dialog](#dialogs)로 여는 page. `name`은 `[a-z0-9][a-z0-9-]{0,63}` 형식이고, `page`는 view composition의 `page`와 같은 page 경로이며, `regions`는 view composition의 `regions`와 같은 dialog page의 region이다. `surface`나 `sections`가 필요하다 |
 | `service` | 아니오 | `{ "page": "<path>" }`: 플러그인의 [service](#services) page. plugin을 불러오는 각 창이 실행하는, 표시가 없는 view이므로 그 command와 status는 layout에 기대지 않는다 |
 | `sidebars` | 아니오 | 로컬 기본 세트와 선택적인 네 변 `card` 연결([기본 사이드바 세트](#기본-사이드바-세트)) |
@@ -261,6 +262,31 @@ installer는 view page가 없는 release를 거부하듯 dialog page가 없는 r
 - dialog surface 아래에 main page가 그리는 backdrop: surface는 main web view 위에 있다.
 - 호출에서 경로로 지정하는 dialog page: 선언된 page는 호출이 실행되기 전에 reader가 검사하는 계약이다.
 
+## Presentations
+
+plugin의 표면은 카드의 탭으로 보인다. `surface.presentations`는 core가 같은 표면을 보일 수 있는 다른 자리를 선언한다. `"modal"`은 표면을 창 위의 모달로 보인다. 모달은 [dialog 자리](native-surfaces.ko.md#dialog-seat)에 놓이는 plugin의 view이며 core가 그리는 틀 안에 있고, 사람이 닫거나 탭으로 바꾼다. plugin은 이를 위한 페이지를 쓰지 않는다. 모달은 탭의 `params`로 `surface.composition`의 페이지를 보이므로 같은 view가 탭과 모달을 맡고, 에이전트의 로그인 페이지처럼 프로그램이 잠깐 여는 주소는 카드의 자리를 차지하지 않고 사람의 작업 위에 보인다.
+
+`surface.presentations`는 `"tab"`과 `"modal"` 가운데 서로 다른 값 1개나 2개의 목록이며 `"tab"`을 가진다. 표면은 무엇보다 탭 표면이기 때문이다. 없으면 presentation은 `["tab"]`이다. `@soksak/plugin-api`, Go `sok`, Rust `sok`의 reader는 다른 값을 아래 글로 거부한다. `<plugin>`은 `plugin <id>`이고 `<value>`는 JavaScript template literal이 쓰는 값이다(`docs/spec/cases/manifest-validation.json`의 case `presentations.*`):
+
+| 발견 | 글 |
+| --- | --- |
+| 목록이 아닌 값 | `<plugin>: surface.presentations must be a list of presentations` |
+| `"tab"`도 `"modal"`도 아닌 항목 | `<plugin>: surface.presentations <value> is not tab or modal` |
+| 앞 항목에 이미 있는 항목 | `<plugin>: surface.presentations <value> is repeated` |
+| `"tab"`이 없는 목록 | `<plugin>: surface.presentations must hold tab` |
+
+- **열기.** `core.layout.open {card, plugin, params?, side?, neighbour?, presentation: "modal"}`은 `plugin`의 표면을 `params`로 모달로 연다([layout 다루기](cli.ko.md#레이아웃에-동작하기)). `surface.presentations`에 `"modal"`이 없는 plugin은 `plugin <plugin> does not declare the presentation modal`로, `presentation` `"modal"`과 함께 온 `path`는 `core.layout.open takes path only for a tab`으로 거부된다. `params`는 탭과 같이 `surface.params`로 검사된다. `card`, `side`, `neighbour`는 모달을 놓지 않는다. 이들은 모달의 *자리*, 곧 탭으로 열기가 모달을 탭으로 놓는 곳이며, 모달이 열리기 전에 탭의 열기가 검사하듯 검사된다. 보이거나 기다리는 같은 plugin의 모달 가운데 params가 JSON 값으로 같은 것이 있으면 그것이 다시 결과이고, 다른 것은 바뀌지 않는다. 그 밖에는 모달을 더하고 그 표면 id로 `{card: null, tab}`을 답한다. 열기는 모달이 보이거나 닫히기를 기다리지 않는다.
+- **Id.** 모달의 표면 id는 `dialog/<window>/<plugin>/@modal-<n>`이며, `<n>`은 창의 페이지가 연 모달을 1부터 센다. host는 dialog 표면을 접두사 `dialog/`로 알아보므로([dialogs](#dialogs)), dialog처럼 모달의 surface host를 다른 surface host 위에 두고, 모달이 보이는 동안 다른 것을 흐리게 하며, 그 키보드를 기다리고 그 뒤로 wheel을 넘기지 않는다. 선언된 dialog 이름은 `@`로 시작하지 않으므로 이 id는 선언된 dialog를 가리키지 않는다.
+- **대기열.** 창은 한 번에 모달 하나를 보이며 dialog나 [native modal](native-modals.ko.md)과 함께 보이지 않는다. 창의 모달은 열린 순서로 기다린다. 첫 모달은 창이 dialog와 native modal을 보이지 않는 동안 보이고, 그것이 끝나면 다음 모달이 보인다. 모달이 보이는 동안 `runtime.dialog.open`과 native modal은 dialog가 열려 있을 때처럼 `the window shows the dialog @modal of <plugin>`으로 거부된다.
+- **Start values.** 보이는 모달의 view는 plugin view의 start values로 시작한다. `params`는 모달의 params, `origin`은 dialog처럼 `{directory: null}`, `project`는 창의 project, `section`은 `null`이며, start value `dialog`는 `{name: "@modal", opener}`이다. `opener`는 열기를 호출한 표면이고, 표면이 아닌 호출자이면 `core`다([command의 호출자](exposure.ko.md#명령의-caller)). view는 모달이 보일 때 시작하므로 기다리는 모달에는 view가 없다.
+- **틀.** `@soksak/plugin-api`가 모든 host에서 모달의 틀을 view 문서 안에 그린다. start value `dialog`의 이름이 `@modal`인 페이지의 view bridge는 root에 dialog의 backdrop을 두고, body를 창의 가장자리에서 안으로 들인 카드로 만들며, 카드 위에 자기 요소로 모달의 머리를 그린다. 머리는 view가 `tab.title`로 알리고 core가 `core.modals`로 알리는 제목, 그 전에는 plugin id, 뒤에 기다리는 모달이 있으면 `대기 <n>`, 그리고 `core.modal.place {tab}`을 실행하는 버튼 탭으로 열기와 `core.modal.close {tab}`을 실행하는 버튼 닫기를 보인다. 머리 아래의 줄 다른 곳에 열기는 다른 자리마다 버튼을 가진다. 같은 카드는 자리의 카드에 쪽 없이, 오른쪽 분할, 왼쪽 분할, 아래 분할, 위 분할은 그 카드의 네 쪽이며, `core.grid`의 다른 content card마다 그 active 탭의 제목을 가진 `카드: <title>`이 있다. 각 버튼은 자기 `card`와 `side`로 `core.modal.place`를 실행한다. 자리는 펼쳐지는 목록이 아니라 줄이다. 페이지의 document region이 view의 요소 위에 있어 카드 위로 펼친 목록을 가리기 때문이다. 버튼은 [view component kit](#view-component-kit)의 버튼이며 element 이름은 `core.modal.place`, `core.modal.places`, `core.modal.close`다. 카드의 위쪽은 머리의 아래쪽을 따르므로, 줄이 바뀐 머리도 카드를 그 아래에 둔다.
+- **자리.** `core.modal.place {tab, card?, side?}`는 모달 `tab`을 탭으로 바꾼다. `card`가 없으면 모달의 자리를, 있으면 `card`와 `side`를 쓴다. 쪽이 없으면 탭은 그 카드에 들어간다. 쪽이 있으면 그 쪽의 이웃 카드가 있을 때 그 카드에 들어가고, 없을 때 카드를 그 쪽으로 나눈다. 이는 `core.layout.open`의 `neighbour` 규칙이므로 같은 쪽으로 두 번째 놓기는 첫 번째가 만든 카드를 다시 쓴다. 새 탭은 모달의 params를 가진 plugin의 탭이며, 모달의 view가 마지막으로 쓴 tab state로 시작한다([memory saver](#메모리-절약)). 그래서 페이지가 도착한 주소처럼 자기 상태를 지키는 view는 모달이 있던 곳에서 이어간다. 그 다음 모달이 끝난다. 답은 새 탭으로 된 `{card, tab}`이며, 그 탭은 선택되고 그 카드에 focus가 있다. 창의 모달이 아닌 `tab`은 `tab <tab> is no modal of window <name>`으로, layout이 거부하는 자리는 `core.layout.open`의 거부로 거부되며 모달은 남는다.
+- **닫기.** `core.modal.close {tab}`은 보이거나 기다리는 모달 `tab`을 끝내고 `{closed: true}`로 답한다. 이미 끝난 모달도 `{closed: true}`로 답하고, 창의 모달이었던 적이 없는 `tab`은 `tab <tab> is no modal of window <name>`으로 거부된다. 보이는 모달의 view는 `runtime.dialog.close`로 모달을 닫고, 모달의 열기에는 기다리는 호출자가 없으므로 `result`는 무시된다. 페이지의 끝, plugin의 제거와 꺼짐은 창의 모든 모달을 끝낸다. opener의 끝은 모달을 끝내지 않는다. 사람은 모달이 보이는 페이지를 아직 필요로 할 수 있다.
+- **View call.** 모달의 view는 탭 view의 view call을 받는다. `tab.title`은 머리의 제목을 준다. plugin이 `surface.unload`를 선언하면 `tab.state.read`와 `tab.state.write`는 [tab state](#메모리-절약)의 저장소에서 모달의 표면 id로 모달의 상태를 읽고 쓰며, 모달의 끝이 그 항목을 지운다. 모달에 자리가 없는 탭의 다른 보고는 아무것도 바꾸지 않는다. 모달의 params는 열기의 것이므로 `tab.params`는 `view call tab.params is served to a tab only`로 거부된다.
+- **Status.** `core.modals`는 창의 모달 목록이며 보이는 모달이 먼저, 그 다음 기다리는 모달이 순서대로 온다: `[{tab, plugin, params, title, place: {card, side, neighbour}, opener, shown}]`. `title`은 view가 알리기 전에는 `null`이다. `core.modal`은 보이는 모달을 열린 dialog처럼 `{id, mode: "dialog", document: null, plugin}`으로 알리고, `core.surfaces`는 그것을 `kind` `modal`, `sidebar` `null`, `dialog` `{name: "@modal", opener}`로 나열한다.
+
+이유. 모달은 host에게 dialog 표면이다. host가 이미 dialog 표면을 위에 두고, 나머지를 흐리게 하고, 그 키보드를 기다리고, 그 id로 알아보므로, 두 번째 종류의 맨 위 표면은 그 규칙을 모든 host에서 되풀이했을 것이다. 표면은 사는 동안 id를 지키고 host는 dialog 표면의 host를 만들 때 표시하므로, 모달은 카드로 옮겨지지 않는다. 자리는 같은 params로 같은 plugin의 탭을 열고 모달의 상태를 넘기며, `surface.unload`를 선언한 plugin은 이어가는 데 필요한 상태를 지킨다. 메인 페이지는 surface host 아래에 있어 그 위에 그릴 수 없고 모든 host가 같은 module을 제공하므로, 틀은 `@soksak/plugin-api`가 view 안에 그린다. 여러 열기는 서로를 바꾸지 않고 기다린다. 바뀐 페이지가 바로 프로그램이 기다리는 페이지일 수 있기 때문이다.
+
 ## Services
 
 plugin은 layout 안의 자리 없이 자신의 *service*로 command와 status를 제공한다. service는 아무것도 표시하지 않는 plugin의 view다. plugin을 불러오는 각 창은 그 service 하나를 창의 page가 시작할 때부터, 또는 plugin을 불러올 때부터, plugin이 꺼지거나 제거되거나 창이 닫히거나 그 page가 다시 불러와질 때까지 실행한다. layout, sidebar, `environment.json`의 sidebar set, 보이는 space는 service에 대해 아무것도 정하지 않는다. 그래서 요청, 다른 plugin의 view, agent가 모든 창에서 필요로 하는 command를 가진 plugin은 service를 선언하고, 그 tab, section, dialog는 표시를 맡는다.
@@ -368,8 +394,9 @@ plugin은 다른 plugin이 선언한 확장 지점으로 그 plugin을 확장한
 plugin category는 여러 plugin이 제공할 수 있는 기능이다. 그래서 그 기능이 필요한 plugin은 같은 category의 어떤 plugin과도 함께 동작한다. `dependencies`는 한 package와 그 version을 적으므로 여러 plugin 중 하나를 요구할 수 없고, 그래서 plugin category는 `dependencies`와 따로 선언한다. Core가 plugin category를 정의하며, category 이름은 plugin id가 아니다:
 
 - `terminal`: surface가 terminal session에서 program을 실행하는 plugin이며, `core.layout.open`이 `program`, `args`, `role` parameter로 시작한다([agent roles](agent-roles.ko.md)).
+- `web`: surface가 웹 주소를 보이는 plugin이며, `core.layout.open`이 새 탭이나 모달이 처음 보일 페이지의 절대 주소인 parameter `{url}`로 연다. `core.url.open`은 프로그램과 view가 여는 주소를 여기서 연다([주소 열기](cli.ko.md#주소-열기)). `categories`에 `web`을 나열한 plugin은 문자열 속성 `url`을 가진 `surface.params`를 선언하며, 그렇지 않으면 reader가 `plugin <id>: category web requires surface.params with a string url`로 거부한다.
 
-나머지 아홉 category는 catalog 전용이다. 디자인은 각 category에 `categoryLabels`의 label만 주고 기능을 적지 않는다. `categories`는 catalog 전용 category를 나열할 수 있으며, 그러면 plugin을 catalog에서 분류한다. `requires`는 catalog 전용 category를 `plugin <id>: requires category <name> is catalog-only: no plugin provides it`으로 거부한다. 요구되는 category는 다른 plugin이 제공하는 기능을 가리켜야 하기 때문이다. 명세가 기능을 적은 category만 기능을 가지며, 그 이름은 case 파일의 `functions`에 함께 추가된다.
+나머지 여덟 category는 catalog 전용이다. 디자인은 각 category에 `categoryLabels`의 label만 주고 기능을 적지 않는다. `categories`는 catalog 전용 category를 나열할 수 있으며, 그러면 plugin을 catalog에서 분류한다. `requires`는 catalog 전용 category를 `plugin <id>: requires category <name> is catalog-only: no plugin provides it`으로 거부한다. 요구되는 category는 다른 plugin이 제공하는 기능을 가리켜야 하기 때문이다. 명세가 기능을 적은 category만 기능을 가지며, 그 이름은 case 파일의 `functions`에 함께 추가된다.
 
 category 목록은 case 파일 `docs/spec/cases/plugin-categories.json`의 `categories`이며, core가 쓰는 유일한 목록이다. 그 `functions`는 기능을 가진 category이며 `categories`의 부분집합이다. 각 reader는 이를 사본으로 가진다: `@soksak/plugin-api`는 `contract/plugin-categories.json`으로, Go의 `sok`은 `make copy-sok-json`이 만드는 사본으로, Rust의 `sok`은 원본 파일의 `include_str!`로 읽는다. `workbench.json`의 `categoryLabels`는 이 case 파일의 category를 같은 순서로 정확히 나열하며, Browse의 칩이 그 순서로 보인다([찾아보기](settings.ko.md#찾아보기)).
 
@@ -492,6 +519,8 @@ Wails와 Tauri host의 OS 창마다 앱 DOM WebView가 하나 있고, mygo host�
 
 표면 컨텍스트에는 `runtime.links.open(url)`이 있으며, 호스트에 절대 `http`, `https`, `mailto` URL을 그 스킴의 사용자 기본 애플리케이션으로 열도록 요청한다. 호스트는 다른 스킴, 해석되지 않는 URL, 8192자보다 긴 URL을 거부하고, 반환한 promise는 그 이유로 거부된다. macOS 호스트는 `NSWorkspace`로 URL을 연다. Windows 플랫폼은 `not implemented on windows`를 반환한다.
 
+view는 core command `core.url.open {url, target?}`이나 [view component kit](#view-component-kit)의 `Link`로 웹 주소를 자기 창에서 웹 plugin의 모달이나 탭으로 연다([주소 열기](cli.ko.md#주소-열기)). `runtime.links.open`은 주소를 시스템의 기본 애플리케이션에 준다.
+
 ## Tracing
 
 `context.runtime.trace(event, fields)`는 표면의 event를 page 계층으로 [성능 트레이스](performance-trace.md)에 쓴다. `event`는 비어 있지 않은 이름이고 `fields`는 객체이며, event에는 plugin과 표면의 id인 `plugin`과 `surface`가 붙는다. `fields`는 객체를 돌려주는 함수일 수도 있으며, 이 함수는 트레이스가 켜져 있을 때만 실행되므로 꺼진 트레이스는 객체를 만들지 않는다. `context.runtime.trace.enabled()`는 트레이스가 켜져 있는지 알려 주고 host가 없는 page에서는 false다. 트레이스가 꺼져 있을 때와 host가 없는 page에서는 아무것도 쓰지 않는다. plugin은 다른 방법으로 보일 수 없는 입력의 단계를 기록해, 한 번 나타난 결함이 host와 sidecar의 event와 함께 기록되게 한다.
@@ -529,6 +558,7 @@ view 페이지는 view import map의 항목인 view component kit `@soksak/plugi
 | `Choice` | `text`, `current`(boolean), `label`?(`선택`), `description`? | Section 상자의 행으로 놓이는 목록의 선택지 하나로, settings 탭의 Choice다([settings](settings.ko.md#컨트롤)). 글은 줄을 바꾸고 잘리지 않으며, 작은 Button은 행 끝에 남고 현재 선택이면 primary이며, 320pt 미만에서는 글 아래에 선다 | `params`와 `command` |
 | `Button` | `label`, `variant`(`primary`, `secondary`, `ghost`, `danger`), `size`(`md` 28, `sm` 24), `icon`?(design 아이콘), `iconOnly`?, `disabled`?, `title`? | settings 탭의 Button. 아이콘만 있는 형태는 `label`을 접근 가능한 이름과 title로 가진다 | `params`로 `command` |
 | `IconButton` | `icon`, `label`, `variant`?(`ghost`), `size`?(`sm`), `disabled`? | 작은 ghost 아이콘 Button | `params`로 `command` |
+| `Link` | `text`, `url`(`http`나 `https` 주소), `target`?([주소 열기](cli.ko.md#주소-열기)의 target) | 강조 색의 주소 글. `href`와 제목이 주소인 anchor이며, 누르면 view를 이동시키지 않는다 | `{url, target?}`로 `core.url.open`. 그래서 `target`이 다른 자리를 지정하지 않으면 주소가 view의 창에 모달로 열린다 |
 | `Toggle` | `now`(boolean), `label`, `disabled`?, `valueName`? | role `switch`와 `aria-checked`를 가진 switch | `params`와 다른 상태를 `valueName`(`value`)으로 `command` |
 | `Segmented` | `options`(둘 이상의 `[value, text]`), `now`, `icons`?, `label`?, `disabled`?, `valueName`? | field 높이 box 하나 안의 segment | `params`와 segment의 값으로 `command` |
 | `Select` | `options`(`[value, label]`이나 `[value, label, hint]`), `now`, `label`?, `disabled`?, `valueName`? | box 하나 안의 값과 chevron, 그 아래의 option 목록. 아래에 자리가 없으면 위에 연다. ↑와 ↓는 강조를 옮기고, Enter는 고르고, Escape는 닫고, Tab은 떠난다 | 고름은 `params`와 그 값으로 `command`를 실행한다. box를 누르면 목록만 연다 |

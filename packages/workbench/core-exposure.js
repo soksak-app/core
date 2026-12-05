@@ -29,7 +29,7 @@ import {
   currentGrid, currentTextScope, dragState, focusCard, foldSidebar,
   drawnCardRects, focused, fresh, fullscreenCard, moveTab, presentedCardRect, toggleCardFullscreen, onPicker, onSurfaceState, openCardMenu, openCardTabs, openCardTools, openSpaceApps, openSurfaceMenu, openTabMenu, onSurfaceContextMenu, pickItem, pickerState, plane, railState, selectTab,
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
-  openInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
+  openInLayout, openUrlInLayout, placeModalInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames,
 } from "./plane.js";
@@ -45,7 +45,7 @@ import {
   behindDialog, filePlace, modalState, onFilesDropped, onModalState, onWindowResponder, orderedCallsAnswered, overlayElementRect,
 } from "./host.js";
 import { keyboardResponder } from "./keyboard.js";
-import { dialogSurfacePlugin } from "./dialogs.js";
+import { closeModal, dialogSurfacePlugin, modalsState, onDialogChange, wasModal } from "./dialogs.js";
 import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
@@ -1002,7 +1002,9 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   // roles.json does not define is refused before the layout changes, the layout of the added tab is stored first, so the role operation
   // of the host finds the tab, and the open answers after the role file is written. A failed role operation is the answer and the error
   // of the added tab, which stays. A tab that the open selects keeps its role, because the parameter applies to the start of a tab.
-  registry.command("core.layout.open", async (params) => {
+  registry.command("core.layout.open", async (params, { caller }) => {
+    // A modal is no tab: it takes no role and shows no session of a tab (docs/spec/plugins.md#presentations).
+    if (params.presentation === "modal") return openInLayout(params, caller);
     // default: params without the member role, or with null, name no role.
     const role = params.params?.role ?? null;
     if (role === null) return openPlaced(params);
@@ -1082,6 +1084,18 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     return null;
   });
   // A tab overlay shows over its tab or hides, and the tab stays the active tab of its card (docs/spec/plugins.md#tab-overlays).
+  // An address that a surface or core opens opens in a web plugin of this window (docs/spec/cli.md#opening-an-address).
+  // default: a window whose environment has no category web has no web plugin.
+  registry.command("core.url.open", (params, { caller }) => openUrlInLayout(params, caller, pluginCategories().web ?? []));
+  // The modals of the window (docs/spec/plugins.md#presentations).
+  registry.command("core.modal.place", (params) => placeModalInLayout(params));
+  registry.command("core.modal.close", ({ tab }) => {
+    if (!wasModal(tab)) throw new Error(`tab ${tab} is no modal of window ${nameOfWindow()}`);
+    closeModal(tab);
+    return { closed: true };
+  });
+  status("core.modals", () => modalsState());
+  onDialogChange(coreChanged);
   registry.command("core.tab.overlay", ({ tab, overlay, shown }) => {
     if (typeof shown !== "boolean") throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "shown must be a boolean");
     const named = tabInLayout(tab);

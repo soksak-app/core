@@ -273,6 +273,17 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 - Element `core.tab.overlay`: 각 카드 머리에서 보이는 탭의 오버레이 토글이며, tab strip 뒤, 카드 도구 앞에 카드 순서와 오버레이 순서로 선다. 각각 오버레이가 보이는 동안 눌린 상태(`aria-pressed`)이고, 자기가 실행하는 명령의 parameter `{tab, overlay, shown}`을 가진다. `shown`은 보이는 상태의 반대다.
 - Status `core.grid`는 content card의 각 탭에 대해 `overlays` `[{overlay, label, shown}]`을 알린다.
 
+## Modals
+
+창의 [모달](plugins.ko.md#presentations)은 메인 페이지와 mygo workbench에서 아래 항목을 가진다.
+
+- Command `core.url.open {url, target?}`은 `http`나 `https` 주소를 caller의 창에 있는 웹 plugin에서 `target`이 고르는 모달이나 탭으로 열고 `{target, plugin, card, tab}`을 답한다([주소 열기](cli.ko.md#주소-열기)).
+- Command `core.modal.place {tab, card?, side?}`는 모달 `tab`을 그 params와 마지막 tab state를 가진 plugin의 탭으로 바꾼다. `card`가 없으면 그 자리에, 있으면 `card`에, 또는 `card`의 `side` 쪽 이웃에 놓으며 이웃이 없으면 `card`를 나누어 만든다. 모달을 끝내고 새 탭으로 `{card, tab}`을 답한다. 창의 모달이 아닌 `tab`은 `tab <tab> is no modal of window <name>`으로 거부된다.
+- Command `core.modal.close {tab}`은 보이거나 기다리는 모달 `tab`을 끝내고 `{closed: true}`로 답하며, 이미 끝난 모달에도 그렇게 답한다. 창의 모달이었던 적이 없는 `tab`은 `tab <tab> is no modal of window <name>`으로 거부된다.
+- Status `core.modals`: `[{tab, plugin, params, title, place: {card, side, neighbour}, opener, shown}]`. 보이는 모달이 먼저, 그 다음 기다리는 모달이 열린 순서로 오며, 없으면 `[]`이다.
+- Element `core.modal.place`, `core.modal.places`, `core.modal.close`: 보이는 모달 머리의 버튼 탭으로 열기와 닫기, 그리고 다른 자리 줄의 버튼이다. `@soksak/plugin-api`의 틀이 그 view 안에 그리며, 각각 실행하는 command와 params를 가진다.
+- Status `core.surfaces`는 보이는 모달을 `kind` `modal`로 나열한다.
+
 ## Plugin processes
 
 메인 페이지는 [plugin process 설계](plugin-processes.ko.md#메시지와-event)의 status 네 개를 게시한다. 각 status는 plugin id를 담은 record의 목록이다. plugin process가 상태를 메인 페이지에 보고하기 전까지 각 목록은 `[]`이다.
@@ -280,7 +291,7 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 - status `core.plugin.open-calls`: `[{plugin, count, oldestStartedAt}]`, 열린 call이 있는 각 plugin의 값이다. `oldestStartedAt`은 가장 오래된 열린 call의 시작 시각이고, 없으면 `null`이다.
 - status `core.plugin.losses`: `[{plugin, abandoned, lateReplies, peerLost}]`, 각 plugin의 손실 횟수다. 응용 프로그램이 끝날 때까지 유지한다.
 - status `core.plugin.views`: `[{plugin, surface, responsive}]`, 각 plugin view surface의 응답 상태다.
-- status `core.surfaces`: 각 표면 항목은 `kind`를 가진다. `kind`는 탭 표면이면 `tab`, [section 표면](plugins.ko.md#섹션)이면 `section`이며, section 표면 항목은 `sidebar`도 가진다. [dialog surface](plugins.ko.md#dialogs)는 `dialog`, [service](plugins.ko.md#services)는 `service`이며 service는 `visible: false`로 나열된다. [탭 오버레이](plugins.ko.md#탭-오버레이)는 `overlay`이며, 자기 탭의 자리를 차지하는 동안 보인다. 각 표면 항목은 선언된 합성의 종류인 `composition`(`view`)을 가진다. plugin이 그 표면을 선언하지 않으면 `null`이다. compositor record가 가지지 않은 mount된 view는 retained view이며([native surfaces](native-surfaces.ko.md)), `visible: false`, `dim`, `declared`와 `applied`가 `null`인 항목으로 나열되고, `exposes`, 자신의 mount의 `status`(`{phase, error}`), `composition`, `state`를 가진다. retained view는 배치가 아니다. `exposes`는 그 표면이 등록한 항목을 `<kind> <name>`으로 정렬된 순서로 나열하므로, 순서는 등록의 시점을 따르지 않는다. mount가 시작되거나, status가 바뀌거나, dispose될 때와 그 표면의 등록이 바뀔 때 알린다.
+- status `core.surfaces`: 각 표면 항목은 `kind`를 가진다. `kind`는 탭 표면이면 `tab`, [section 표면](plugins.ko.md#섹션)이면 `section`이며, section 표면 항목은 `sidebar`도 가진다. [dialog surface](plugins.ko.md#dialogs)는 `dialog`, [service](plugins.ko.md#services)는 `service`이며 service는 `visible: false`로 나열된다. [탭 오버레이](plugins.ko.md#탭-오버레이)는 `overlay`이며, 자기 탭의 자리를 차지하는 동안 보인다. 보이는 [모달](plugins.ko.md#presentations)은 `modal`이며 보인다. 각 표면 항목은 선언된 합성의 종류인 `composition`(`view`)을 가진다. plugin이 그 표면을 선언하지 않으면 `null`이다. compositor record가 가지지 않은 mount된 view는 retained view이며([native surfaces](native-surfaces.ko.md)), `visible: false`, `dim`, `declared`와 `applied`가 `null`인 항목으로 나열되고, `exposes`, 자신의 mount의 `status`(`{phase, error}`), `composition`, `state`를 가진다. retained view는 배치가 아니다. `exposes`는 그 표면이 등록한 항목을 `<kind> <name>`으로 정렬된 순서로 나열하므로, 순서는 등록의 시점을 따르지 않는다. mount가 시작되거나, status가 바뀌거나, dispose될 때와 그 표면의 등록이 바뀔 때 알린다.
 
 ## 창
 

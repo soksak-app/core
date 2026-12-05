@@ -7,6 +7,7 @@
 // the view import map (rule 4). Its imports are the call layer, the plugin runtime and the composition controller with its
 // region handles, which import nothing else.
 
+import { installModalFrame, isModalStart } from "./modal-frame.js";
 import { causeCids, createCalls, isCommandCaller } from "./calls.js";
 import { createOperationCids } from "./operation.js";
 import { createPluginRuntime } from "./plugin-runtime.js";
@@ -663,5 +664,8 @@ export function createViewBridge({ handler, report }) {
       expose.dispose().catch(recordError("core surface entries"));
     }, { once: true });
   }
-  return { calls, runtime, commands, exposure, contributions, composition };
+  const bridge = { calls, runtime, commands, exposure, contributions, composition };
+  // A modal shows the page of a tab over the window, and the bridge draws its frame (docs/spec/plugins.md#presentations).
+  if (isModalStart(window.sokSurface)) installModalFrame(bridge, { window, report: recordError("modal frame") });
+  return bridge;
 }

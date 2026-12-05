@@ -95,6 +95,36 @@ pub fn plugin_category_list(value: &Value, member: &str) -> Result<Vec<String>, 
         .collect()
 }
 
+/// Checks surface.presentations: a list of different presentations among tab and modal that holds tab, because a surface
+/// is a tab surface first (docs/spec/plugins.md#presentations).
+fn check_presentations(where_: &str, raw: &Value) -> Result<(), String> {
+    let items = raw.as_array().ok_or_else(|| {
+        format!("{where_}: surface.presentations must be a list of presentations")
+    })?;
+    let mut seen: Vec<&str> = vec![];
+    for item in items {
+        let name = match item.as_str() {
+            Some(name @ ("tab" | "modal")) => name,
+            _ => {
+                return Err(format!(
+                    "{where_}: surface.presentations {} is not tab or modal",
+                    js_value_text(item)
+                ));
+            }
+        };
+        if seen.contains(&name) {
+            return Err(format!(
+                "{where_}: surface.presentations {name} is repeated"
+            ));
+        }
+        seen.push(name);
+    }
+    if !seen.contains(&"tab") {
+        return Err(format!("{where_}: surface.presentations must hold tab"));
+    }
+    Ok(())
+}
+
 /// Checks a list of plugin categories of plugin.json, the categories or the requires member (checkPluginCategories of the
 /// reader). Each entry is a plugin category of core and occurs once; an entry of requires may not be one that categories
 /// lists, so listed holds the categories for requires and None for categories. It returns the entries in order.
@@ -1763,8 +1793,12 @@ fn check_surface(
             "save",
             "menu",
             "unload",
+            "presentations",
         ],
     )?;
+    if let Some(raw) = surface.get("presentations") {
+        check_presentations(where_, raw)?;
+    }
     let commands = declared_commands(manifest);
     if let Some(raw) = surface.get("menu") {
         check_menu(where_, raw, &commands)?;
@@ -3101,6 +3135,15 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         }
         categories = check_plugin_categories("categories", raw, None)
             .map_err(|error| format!("{where_}: {error}"))?;
+        // A web plugin opens an address as a tab or a modal with the params {url} (docs/spec/plugins.md#plugin-categories).
+        let url_type = manifest
+            .get("surface")
+            .and_then(|surface| surface.pointer("/params/properties/url/type"));
+        if categories.iter().any(|name| name == "web") && url_type != Some(&Value::from("string")) {
+            return Err(format!(
+                "{where_}: category web requires surface.params with a string url"
+            ));
+        }
     }
     if let Some(raw) = manifest.get("requires") {
         if !has_view {

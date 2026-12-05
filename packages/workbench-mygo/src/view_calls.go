@@ -399,6 +399,12 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 			return err
 		}
 	}
+	// The view of a modal is served the calls of a tab view, which keep what a modal shows (docs/spec/plugins.md#presentations).
+	if entry := s.shownModal(call.Surface); entry != nil && strings.HasPrefix(call.Command, "tab.") {
+		if err := s.runModalTabCall(call, unit, entry, answer); !errors.Is(err, errModalTabState) {
+			return err
+		}
+	}
 	if strings.HasPrefix(call.Command, "document.") || strings.HasPrefix(call.Command, "image.") {
 		return s.runRegion(call, answer)
 	}
@@ -411,7 +417,7 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		}
 		// The view of a dialog has the composition of its dialog, with the regions that the dialog declares and no overlays, not the one
 		// of the tab surface of its plugin (docs/spec/plugins.md#dialogs).
-		if s.dialog != nil && s.dialog.id() == call.Surface {
+		if s.dialog != nil && s.dialog.id() == call.Surface && s.dialog.modal == nil {
 			var declaration surfaceDeclaration
 			if err := json.Unmarshal(s.dialog.surface.composition, &declaration); err != nil {
 				return fmt.Errorf("dialog %s of %s: composition: %w", s.dialog.name, s.dialog.plugin, err)

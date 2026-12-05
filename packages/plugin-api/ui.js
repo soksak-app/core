@@ -10,7 +10,7 @@
 
 import {
   BUTTON_SIZES, BUTTON_VARIANTS, TONES, contextIconMarkup, designIconMarkup, formBadge, formButton, formCaption, formChip, formField, formHelp,
-  formHelpText, formIcon, formKeyLine, formPath, formRow, formSection, formSegmented, formSelect, formSurface, formText, formToast, formToggle, formValue, formChoice, setFormFolded,
+  formHelpText, formIcon, formKeyLine, formLink, formPath, formRow, formSection, formSegmented, formSelect, formSurface, formText, formToast, formToggle, formValue, formChoice, setFormFolded,
 } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
 import { CONTEXT_ICONS, DESIGN_ICONS } from "./ui-icons.js";
@@ -166,6 +166,19 @@ export function createUi({ root, binder, report }) {
     requireParams("Button", params);
     const el = formButton(doc, { label, variant, size, icon: iconOf(name), iconOnly, disabled, title });
     return bind("Button", el, command, params, expose);
+  }
+
+  /**
+   * Link: the text of a web address whose press opens it in the window of the view with core.url.open {url, target?}, where target is the
+   * target of docs/spec/cli.md#opening-an-address (modal when absent); the anchor does not navigate the document of the view.
+   */
+  function Link({ text, url, target = null, expose }) {
+    requireText("Link", "text", text);
+    requireText("Link", "url", url);
+    requireTextOrNull("Link", "target", target);
+    const el = formLink(doc, { text, url });
+    el.addEventListener("click", (event) => event.preventDefault());
+    return bind("Link", el, "core.url.open", target === null ? { url } : { url, target }, expose);
   }
 
   /** IconButton: the small ghost icon-only Button, whose label is its name and title. */
@@ -399,6 +412,6 @@ export function createUi({ root, binder, report }) {
   }
 
   return Object.freeze({
-    Surface, Section, setFolded, Row, Choice, Caption, Value, Button, IconButton, Toggle, Segmented, Select, Text, Badge, Chip, Toast, KeyLine, Path, Icon, DesignIcon,
+    Surface, Section, setFolded, Row, Choice, Caption, Value, Button, IconButton, Link, Toggle, Segmented, Select, Text, Badge, Chip, Toast, KeyLine, Path, Icon, DesignIcon,
   });
 }
