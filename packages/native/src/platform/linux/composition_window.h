@@ -12,7 +12,8 @@
 // window inside the GPUI window and answers it, and the GdkWindow is reparented into the X window of GPUI at its top left with the
 // content size of that window, which it follows. The GtkWindow holds a vertical box with the native view of the window
 // (sp_window_native_view of webview_geometry.h); the framework packs its menu bar at the top of the box. The library observes the
-// presses of the workbench of the window (sp_workbench_presses_watch of workbench_presses_linux.h).
+// presses of the workbench of the window and the key downs of its focus proxy (sp_workbench_presses_watch of
+// workbench_presses_linux.h).
 //
 // The keyboard: GPUI owns the focus proxy of its window, an InputOnly child window of the GPUI window of size 1 x 1 at (-1, -1) on
 // which GPUI selects the keys, and GPUI alone moves the X input focus inside its window: to the target of the keyboard, which the

@@ -6,7 +6,10 @@
 // to GPUI, which still receives the press and its release, and the library ends the open layout transaction, counts the press,
 // and opens the wait of the keys for the decision of the workbench at the release of the left button; a later press ends that
 // wait. A press in the right half and a press over a window that covers the GPUI window, which do not go to GPUI, a step of the
-// wheel, which goes to GPUI, and a press outside the GPUI window count no press of the workbench.
+// wheel, which goes to GPUI, and a press outside the GPUI window count no press of the workbench. The client also owns the focus
+// proxy of V2, a 1 x 1 InputOnly child of the GPUI window that selects its keys: a key down while the focus lies on the proxy goes
+// to GPUI, and the library ends the open layout transaction and counts the key down; a key up and a key down while the focus
+// lies elsewhere count no key down of the workbench.
 #include "host_api_webview.h"
 #include "observe.h"
 #include "surface_layout_linux.h"
@@ -18,6 +21,7 @@
 
 #include <X11/Xlib.h>
 #include <X11/extensions/XTest.h>
+#include <X11/keysym.h>
 #include <gdk/gdkx.h>
 #include <gtk/gtk.h>
 #include <stdio.h>
@@ -31,10 +35,11 @@ static void check(bool passed, const char *name) {
     if (!passed) failures++;
 }
 
-// The client that stands for GPUI: its connection, its window and the presses and releases that it received.
+// The client that stands for GPUI: its connection, its window, its focus proxy and the presses, releases and key downs that it
+// received.
 static Display *gpui;
-static Window gpuiWindow;
-static int gpuiPresses, gpuiReleases;
+static Window gpuiWindow, gpuiProxy;
+static int gpuiPresses, gpuiReleases, gpuiKeys;
 
 static void readGpui(void) {
     XSync(gpui, False);
@@ -43,6 +48,7 @@ static void readGpui(void) {
         XNextEvent(gpui, &event);
         if (event.type == ButtonPress) gpuiPresses++;
         if (event.type == ButtonRelease) gpuiReleases++;
+        if (event.type == KeyPress) gpuiKeys++;
     }
 }
 
@@ -57,6 +63,20 @@ static bool pressCounted(void *context) {
     pressWait *wait = context;
     readGpui();
     return sp_observe_count(wait->counter) >= wait->count && gpuiPresses >= wait->presses && gpuiReleases >= wait->releases;
+}
+
+typedef struct {
+    unsigned long long count;
+    int keys;
+} keyWait;
+static bool keyCounted(void *context) {
+    keyWait *wait = context;
+    readGpui();
+    return sp_observe_count("workbench_presses.key") >= wait->count && gpuiKeys >= wait->keys;
+}
+static bool gpuiKeyed(void *context) {
+    readGpui();
+    return gpuiKeys >= *(int *)context;
 }
 
 // Moves the pointer of the person to x, y of the root window, and presses or releases button there through XTEST.
@@ -97,6 +117,10 @@ int main(int argc, char **argv) {
     gpuiWindow = XCreateSimpleWindow(gpui, DefaultRootWindow(gpui), 0, 0, WIDTH, HEIGHT, 0, 0, 0);
     XSelectInput(gpui, gpuiWindow, ButtonPressMask | ButtonReleaseMask);
     XMapWindow(gpui, gpuiWindow);
+    XSetWindowAttributes proxyAttributes = {0};
+    gpuiProxy = XCreateWindow(gpui, gpuiWindow, -1, -1, 1, 1, 0, 0, InputOnly, CopyFromParent, 0, &proxyAttributes);
+    XSelectInput(gpui, gpuiProxy, KeyPressMask | KeyReleaseMask);
+    XMapWindow(gpui, gpuiProxy);
     XSync(gpui, False);
 
     // The composition window: a GtkWindow whose X window lies in the GPUI window at its origin with its size, as the library places
@@ -118,7 +142,7 @@ int main(int argc, char **argv) {
     settle(display);
 
     char *failure = NULL;
-    check(sp_workbench_presses_watch(composition, &failure), "the watch of the presses of the workbench starts");
+    check(sp_workbench_presses_watch(composition, gpuiProxy, &failure), "the watch of the presses of the workbench starts");
     if (failure) fprintf(stderr, "watch failure: %s\n", failure);
     g_free(failure);
     const char *counter = "workbench_presses.press";
@@ -185,6 +209,42 @@ int main(int argc, char **argv) {
     person(display, WIDTH + 100, HEIGHT + 100, 1, false);
     settle(display);
     check(sp_observe_count(counter) == before, "a press outside the GPUI window is no press of the workbench");
+
+    // A key down while the focus lies on the focus proxy goes to GPUI, ends the open transaction and counts a key down of the
+    // workbench; its key up counts nothing.
+    const char *keys = "workbench_presses.key";
+    KeyCode code = XKeysymToKeycode(display, XK_a);
+    XSetInputFocus(gpui, gpuiProxy, RevertToParent, CurrentTime);
+    settle(display);
+    readyCalled = false;
+    sp_surface_layout_begin(composition, 8, layoutReady, NULL);
+    check(readyCalled, "a second layout transaction of the composition window opens");
+    inputEnds = sp_observe_count("surface_layout.input_end");
+    keyWait keyed = {sp_observe_count(keys) + 1, gpuiKeys + 1};
+    XTestFakeKeyEvent(display, code, True, CurrentTime);
+    XSync(display, False);
+    eventWait("the key down of the workbench", keyCounted, &keyed);
+    check(gpuiKeys == keyed.keys, "GPUI receives the key down while the focus lies on its focus proxy");
+    check(sp_observe_count(keys) == keyed.count,
+          "a key down while the focus lies on the focus proxy is a key down of the workbench");
+    check(sp_observe_count("surface_layout.input_end") == inputEnds + 1,
+          "a key down of the workbench ends the open layout transaction of the composition window");
+    XTestFakeKeyEvent(display, code, False, CurrentTime);
+    settle(display);
+    check(sp_observe_count(keys) == keyed.count, "a key up of the workbench counts no key down of the workbench");
+
+    // A key down while the focus lies on another window of GPUI is no key down of the workbench.
+    XSetInputFocus(gpui, gpuiWindow, RevertToParent, CurrentTime);
+    XSelectInput(gpui, gpuiWindow, ButtonPressMask | ButtonReleaseMask | KeyPressMask);
+    settle(display);
+    int gpuiKeysBefore = gpuiKeys + 1;
+    XTestFakeKeyEvent(display, code, True, CurrentTime);
+    XTestFakeKeyEvent(display, code, False, CurrentTime);
+    XSync(display, False);
+    eventWait("the key down of the GPUI window", gpuiKeyed, &gpuiKeysBefore);
+    settle(display);
+    check(sp_observe_count(keys) == keyed.count,
+          "a key down while the focus lies outside the focus proxy is no key down of the workbench");
 
     gtk_widget_destroy(GTK_WIDGET(composition));
     settle(display);

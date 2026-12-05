@@ -251,7 +251,7 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
     gtk_box_pack_start(GTK_BOX(box), sp_window_native_view(window), TRUE, TRUE, 0);
     gtk_widget_show_all(GTK_WIDGET(window));
     char *presses = NULL;
-    if (!sp_workbench_presses_watch(window, &presses)) {
+    if (!sp_workbench_presses_watch(window, focusProxy, &presses)) {
         *error = strdup(presses ? presses : "the presses of the workbench are not observed");
         g_free(presses);
         gtk_widget_destroy(GTK_WIDGET(window));
