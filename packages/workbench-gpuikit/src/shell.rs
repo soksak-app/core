@@ -155,6 +155,9 @@ pub struct Model {
     /// loaded plugin, `<plugin id>.win.order` and, for a plugin with a surface, `<plugin id>.card.order`, which start as the declared
     /// `sidebarOrder` ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     pub defaults: Map<String, Value>,
+    /// overlays_open holds by tab id the names of the tab overlays that a show opened on the tab, in the order of their first show;
+    /// a hide keeps an overlay open ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    pub(crate) overlays_open: HashMap<String, Vec<String>>,
     next_failure: u64,
 }
 
@@ -227,6 +230,7 @@ impl Model {
             plugins,
             plugin_settings,
             defaults,
+            overlays_open: HashMap::new(),
             next_failure: 0,
         };
         model.show_missing();
@@ -674,9 +678,10 @@ impl Model {
         });
     }
 
-    /// run runs the declared command command with its parameters params on the model. A command that the gpuikit workbench does not
-    /// run yet fails with its name, and a parameter that the command needs and params lacks fails with the parameter.
-    pub fn run(&mut self, command: &str, params: &Value) -> Result<(), String> {
+    /// run runs the declared command command with its parameters params on the model and returns its answer, null for a command
+    /// whose result is null. A command that the gpuikit workbench does not run yet fails with its name, and a parameter that the
+    /// command needs and params lacks fails with the parameter.
+    pub fn run(&mut self, command: &str, params: &Value) -> Result<Value, String> {
         let text = |key: &str| {
             params[key]
                 .as_str()
@@ -776,13 +781,14 @@ impl Model {
                 self.debug = true;
             }
             "core.debug.close" => self.debug = false,
+            "core.tab.overlay" => return self.tab_overlay(params),
             _ => {
                 return Err(format!(
                     "{command}: the gpuikit workbench runs no handler of this command"
                 ));
             }
         }
-        Ok(())
+        Ok(Value::Null)
     }
 }
 
@@ -1108,7 +1114,8 @@ impl Shell {
                     }
                     cloning
                 }),
-            _ => self.model.run(command, params),
+            // A press or a text of an element runs its command for its change, and the element takes no answer.
+            _ => self.model.run(command, params).map(drop),
         };
         if let Err(error) = ran {
             self.model.fail(command, error);

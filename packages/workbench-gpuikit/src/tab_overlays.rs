@@ -1,0 +1,222 @@
+//! The tab overlays of the tabs of the shown space and the command `core.tab.overlay`, which shows an overlay over its tab or hides
+//! it: the tab stores its shown overlay as its member `overlay`, and the active tab of its card and the focused card stay
+//! ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+
+use serde_json::{Value, json};
+
+use crate::{layout::tree::is_place, plugins::LoadedPlugin, shell::Model};
+
+/// The command that shows or hides a tab overlay.
+const COMMAND: &str = "core.tab.overlay";
+
+impl Model {
+    /// tab_overlays returns the names of the overlays of the stored tab tab, in the order of the plugin ids and, for one plugin, in
+    /// the order of its list: each overlay of a loaded plugin that matches the tab, that the tab stores in its member `overlays` or
+    /// `overlay`, or that a show opened on the tab. An overlay matches a tab whose plugin is loaded and lists the category of the
+    /// overlay; an overlay that lists `apps` matches only a tab whose program state names one of them, and the model holds no
+    /// program state of a tab (F1798-302-5), so such an overlay matches no tab.
+    pub fn tab_overlays(&self, tab: &Value) -> Vec<String> {
+        let id = tab["id"].as_str();
+        let stored = tab["overlay"].as_str();
+        let matched: Vec<&str> = tab["overlays"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        let open = id.and_then(|id| self.overlays_open.get(id));
+        let owner = self
+            .plugins
+            .iter()
+            .find(|plugin| Some(plugin.id.as_str()) == tab["plugin"].as_str());
+        let mut plugins: Vec<&LoadedPlugin> = self.plugins.iter().collect();
+        plugins.sort_by(|one, other| one.id.cmp(&other.id));
+        let mut names = Vec::new();
+        for plugin in plugins {
+            for overlay in &plugin.overlays {
+                let name = overlay.name(&plugin.id);
+                let matches = owner.is_some_and(|owner| {
+                    owner.categories.contains(&overlay.category) && overlay.apps.is_none()
+                });
+                if matches
+                    || matched.contains(&name.as_str())
+                    || stored == Some(name.as_str())
+                    || open.is_some_and(|open| open.contains(&name))
+                {
+                    names.push(name);
+                }
+            }
+        }
+        names
+    }
+
+    /// tab_overlay runs `core.tab.overlay {tab, overlay, shown}`: it shows the overlay overlay over the tab tab of the shown space when
+    /// shown is true and hides it when shown is false, and answers `{tab, overlay, shown, surface}` with the tab id and the surface
+    /// id `overlay/<tab id>/<overlay>`, the same when it changes nothing. A show opens the overlay on the tab and stores it as the
+    /// member `overlay` of the tab, so showing another overlay hides the first; a hide removes the member when it names the overlay.
+    /// An overlay that is not an overlay of the tab is refused and changes nothing.
+    pub fn tab_overlay(&mut self, params: &Value) -> Result<Value, String> {
+        let text = |key: &str| {
+            params[key]
+                .as_str()
+                .map(str::to_string)
+                .ok_or_else(|| format!("{COMMAND}: the parameter {key} is no text"))
+        };
+        let (named, overlay) = (text("tab")?, text("overlay")?);
+        let shown = params["shown"].as_bool().ok_or("shown must be a boolean")?;
+        let project = self
+            .opened()
+            .ok_or_else(|| format!("{COMMAND}: the window shows no project"))?;
+        let tab = layout_tab(&project.record, &named)?;
+        let id = tab["id"]
+            .as_str()
+            .ok_or_else(|| format!("tab {named}: the stored tab has no id"))?
+            .to_string();
+        if !self.tab_overlays(tab).contains(&overlay) {
+            return Err(format!("tab overlay {overlay} does not match tab {id}"));
+        }
+        let answer = json!({
+            "tab": id,
+            "overlay": overlay,
+            "shown": shown,
+            "surface": format!("overlay/{id}/{overlay}"),
+        });
+        if shown {
+            let open = self.overlays_open.entry(id.clone()).or_default();
+            if !open.contains(&overlay) {
+                open.push(overlay.clone());
+            }
+        }
+        let shown_project = self.shown.clone();
+        let record = &mut self
+            .projects
+            .iter_mut()
+            .find(|project| Some(&project.id) == shown_project.as_ref())
+            .ok_or_else(|| format!("{COMMAND}: the window shows no project"))?
+            .record;
+        let tab = active_cards_mut(record)
+            .into_iter()
+            .find_map(|card| {
+                card["data"]["tabs"]
+                    .as_array_mut()?
+                    .iter_mut()
+                    .find(|tab| tab["id"] == id.as_str())
+            })
+            .and_then(Value::as_object_mut)
+            .ok_or_else(|| format!("tab {id} is no object of the shown space"))?;
+        let stored = tab.get("overlay").and_then(Value::as_str);
+        if shown && stored != Some(overlay.as_str()) {
+            tab.insert("overlay".into(), json!(overlay));
+        } else if !shown && stored == Some(overlay.as_str()) {
+            tab.remove("overlay");
+        }
+        Ok(answer)
+    }
+}
+
+/// layout_tab returns the stored tab that named names in the active space of the project record: the tab with that id, or for
+/// `current` the active tab of the focused card. A tab of another space fails with that space, and a tab of no space fails as
+/// not in the layout.
+fn layout_tab<'a>(record: &'a Value, named: &str) -> Result<&'a Value, String> {
+    let active = active_space(record)?;
+    let cards = cards_of(&active["layout"]["state"]["root"]);
+    let tabs = |card: &'a Value| card["data"]["tabs"].as_array().into_iter().flatten();
+    if named == "current" {
+        let no_card = "card current names no card: the window has no focused card";
+        let focused = active["layout"]["focusedId"]
+            .as_str()
+            .filter(|focused| !is_place(focused))
+            .ok_or(no_card)?;
+        let card = cards
+            .iter()
+            .find(|card| card["card"] == focused)
+            .ok_or(no_card)?;
+        return tabs(card)
+            .find(|tab| tab["id"] == card["data"]["activeId"])
+            .ok_or_else(|| {
+                format!("tab current names no tab: card {focused} of the window has no active tab")
+            });
+    }
+    if let Some(tab) = cards
+        .into_iter()
+        .flat_map(tabs)
+        .find(|tab| tab["id"] == named)
+    {
+        return Ok(tab);
+    }
+    let elsewhere = record["spaces"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|space| space["id"] != active["id"])
+        .find(|space| {
+            cards_of(&space["layout"]["state"]["root"])
+                .into_iter()
+                .flat_map(tabs)
+                .any(|tab| tab["id"] == named)
+        })
+        .map(|space| &space["id"]);
+    Err(match elsewhere {
+        Some(Value::String(space)) => {
+            format!("tab {named} is in space {space}, which is not active")
+        }
+        Some(space) => format!("tab {named} is in a space whose id is {space}, not a text"),
+        None => format!("tab {named} is not in the layout of the window"),
+    })
+}
+
+/// active_space returns the active space of the project record.
+fn active_space(record: &Value) -> Result<&Value, String> {
+    let active = &record["activeSpaceId"];
+    record["spaces"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|space| space["id"] == *active)
+        .ok_or_else(|| format!("the shown project has no active space {active}"))
+}
+
+/// cards_of returns the card nodes that hold card data under node, in workbench order.
+fn cards_of(node: &Value) -> Vec<&Value> {
+    if node.get("data").is_some() {
+        return vec![node];
+    }
+    if let Some(inner) = node.get("inner") {
+        return cards_of(inner);
+    }
+    node["kids"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|kid| cards_of(&kid["node"]))
+        .collect()
+}
+
+/// active_cards_mut returns the card nodes that hold card data in the active space of the project record.
+fn active_cards_mut(record: &mut Value) -> Vec<&mut Value> {
+    let active = record["activeSpaceId"].clone();
+    let Some(space) = record["spaces"]
+        .as_array_mut()
+        .and_then(|spaces| spaces.iter_mut().find(|space| space["id"] == active))
+    else {
+        return Vec::new();
+    };
+    cards_mut(&mut space["layout"]["state"]["root"])
+}
+
+/// cards_mut returns the card nodes that hold card data under node.
+fn cards_mut(node: &mut Value) -> Vec<&mut Value> {
+    if node.get("data").is_some() {
+        return vec![node];
+    }
+    if node.get("inner").is_some() {
+        return cards_mut(&mut node["inner"]);
+    }
+    match node.get_mut("kids").and_then(Value::as_array_mut) {
+        Some(kids) => kids
+            .iter_mut()
+            .flat_map(|kid| cards_mut(&mut kid["node"]))
+            .collect(),
+        None => Vec::new(),
+    }
+}
