@@ -94,6 +94,7 @@ fn host(destination: Value, clones: Arc<Mutex<Vec<Value>>>) -> Calls {
 fn target_and_refusal(file: &CaseFile, case: &Case) -> Result<(), String> {
     let model = Model::declared(
         &json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}}),
+        &[],
     )?;
     let clones = Arc::new(Mutex::new(Vec::new()));
     let calls = host(file.shared["destination"].clone(), clones.clone());

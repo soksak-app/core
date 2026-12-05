@@ -112,11 +112,6 @@ pub fn check(key: &str, value: &Value) -> Result<(), String> {
             let file = serde_json::json!({"schema": 1, "classes": classes}).to_string();
             LogPolicy::parse(&format!("Invalid setting {key}"), file.as_bytes())?;
         }
-        "sets" | "links" => {
-            return Err(format!(
-                "Invalid setting {key}: the gpuikit workbench has no check of the sidebar sets and links"
-            ));
-        }
         _ => {}
     }
     Ok(())

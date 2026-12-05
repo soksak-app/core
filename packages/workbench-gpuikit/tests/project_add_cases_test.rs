@@ -122,7 +122,7 @@ fn numbered(layout: &Value) -> Result<Value, String> {
 /// layout of the first space of the stored project with the case and the file.
 // contract: project.add.layout-and-color
 fn layout_and_color(file: &CaseFile, case: &Case) -> Result<(), String> {
-    let mut model = Model::declared(&file.shared["environment"])?;
+    let mut model = Model::declared(&file.shared["environment"], &[])?;
     let used = case.fields["used"]
         .as_array()
         .ok_or("the colors of the case are no list")?;

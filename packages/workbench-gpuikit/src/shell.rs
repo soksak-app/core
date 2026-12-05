@@ -25,11 +25,12 @@ use crate::{
     home_page,
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
+    plugins::LoadedPlugin,
     projects::{
         Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, add_through, issue_id, open_through,
         project_color, repository_name,
     },
-    screens, settings_tab_view, settings_values,
+    screens, settings_sets, settings_tab_view, settings_values,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -133,20 +134,32 @@ pub struct Model {
     /// grid is the `workspace.grid` of the environment declaration, from which a new space takes its layout
     /// ([environment.json](../../../docs/spec/plugins.md#environmentjson)).
     pub grid: Value,
+    /// plugins are the plugins that the window loaded.
+    pub plugins: Vec<LoadedPlugin>,
+    /// defaults holds the defaults of the settings that the window declares beside `workbench.json`: `sets` and `links` from the
+    /// sidebars of the environment declaration or of the loaded plugins.
+    pub defaults: Map<String, Value>,
     next_failure: u64,
 }
 
 impl Model {
-    /// declared returns the model of a window without projects of the environment declaration environment at the declared
-    /// default settings of `workbench.json`, with the settings tab on its first page. An environment without the object
-    /// `workspace.grid` fails.
-    pub fn declared(environment: &Value) -> Result<Self, String> {
+    /// declared returns the model of a window without projects of the environment declaration environment that loaded the plugins
+    /// of the plugin.json manifests, at the default settings, with the settings tab on its first page. The defaults are those of
+    /// `workbench.json`, and the sets and links of the sidebars of the environment or of the plugins. An environment without the
+    /// object `workspace.grid` and sidebars that their check refuses fail.
+    pub fn declared(environment: &Value, manifests: &[Value]) -> Result<Self, String> {
         let grid = environment["workspace"]["grid"].clone();
         if !grid.is_object() {
             return Err(format!(
                 "environment.json: workspace.grid is {grid}, not an object"
             ));
         }
+        let plugins = manifests
+            .iter()
+            .map(LoadedPlugin::read)
+            .collect::<Result<Vec<_>, _>>()?;
+        let (sets, links) = settings_sets::defaults(environment, manifests, &plugins)?;
+        let defaults = Map::from_iter([("sets".to_string(), sets), ("links".to_string(), links)]);
         let page = declarations()
             .settings_menu()
             .first()
@@ -170,6 +183,8 @@ impl Model {
             debug: false,
             failures: Vec::new(),
             grid,
+            plugins,
+            defaults,
             next_failure: 0,
         })
     }
@@ -278,10 +293,30 @@ impl Model {
             None => (
                 self.common
                     .get(key)
-                    .unwrap_or_else(|| declarations().default(key))
+                    .unwrap_or_else(|| self.default(key))
                     .clone(),
                 "common",
             ),
+        }
+    }
+
+    /// default returns the default of the setting key: the default that the window declares, or the default of `workbench.json`.
+    pub fn default(&self, key: &str) -> &Value {
+        self.defaults
+            .get(key)
+            .unwrap_or_else(|| declarations().default(key))
+    }
+
+    /// effective returns the value of the setting key that the window applies after change: the value of change for its key in its
+    /// scope, and else the applied value; a project override of the key outranks a change of the common value.
+    fn effective(&self, change: &SettingChange, key: &str) -> Value {
+        match (&change.project, change.key == key) {
+            (Some(_), true) => change.value.clone(),
+            (None, true) => match self.applied(key) {
+                (overridden, "project") => overridden,
+                _ => change.value.clone(),
+            },
+            (_, false) => self.applied(key).0,
         }
     }
 
@@ -392,11 +427,21 @@ impl Model {
         }
         let value = settings_values::control_value(key, value);
         settings_values::check(key, &value)?;
-        Ok(SettingChange {
+        let change = SettingChange {
             project,
             key: key.to_string(),
             value,
-        })
+        };
+        // The sets and the links are checked together, after the change, against the loaded plugins
+        // ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
+        if key == "sets" || key == "links" {
+            settings_sets::check(
+                &self.effective(&change, "sets"),
+                &self.effective(&change, "links"),
+                &self.plugins,
+            )?;
+        }
+        Ok(change)
     }
 
     /// apply_setting puts change, which the host stored, into the common settings or into the overrides of its project.

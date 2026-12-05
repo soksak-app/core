@@ -243,7 +243,7 @@ fn declared() -> Model {
     let environment = json!({"workspace": {"focus": "main", "grid": {
         "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
     }}});
-    Model::declared(&environment).expect("the declared model")
+    Model::declared(&environment, &[]).expect("the declared model")
 }
 
 /// workspace returns the declared model with the projects p and q, p pinned, and p shown.
