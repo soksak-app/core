@@ -90,6 +90,22 @@ type OwnedSession struct {
 	Params any
 	// Deferred is true when the open held the session until its start, and Started is true once the process of the session was asked to start.
 	Deferred, Started bool
+	// screen holds the screen watches of the views of the owner (docs/spec/persistent-services.md#owned-session-messages).
+	screen screenWatch
+}
+
+// screenWatch is the screen watch state of a session: the listeners of the views that watch it, whether the sidecar holds the
+// registration of its connection, whether a watch request has no reply yet, and the answers that wait for the next request.
+type screenWatch struct {
+	listeners  []*screenListener
+	registered bool
+	busy       bool
+	waiters    []func(error)
+}
+
+// screenListener is the watch of one view: notify runs for each session.screen of the session, and ended once at the end of the session.
+type screenListener struct {
+	notify, ended func()
 }
 
 // OwnedSessions holds the owned sessions of a window (docs/spec/plugins.md#owned-sessions). A session is open from its open reply until
@@ -782,6 +798,18 @@ func (o *OwnedSessions) SurfaceMessage(owner string, body json.RawMessage) {
 		o.program(owner, members)
 		return
 	}
+	if event == "session.screen" {
+		o.screen(owner, members)
+		return
+	}
+	if event == "connection" {
+		var connected bool
+		// silent: a connection notice without a boolean connected is no reconnection.
+		if json.Unmarshal(members["connected"], &connected) == nil && connected {
+			o.rewatch(owner)
+		}
+		return
+	}
 	if event != "session.ended" {
 		return
 	}
@@ -844,12 +872,154 @@ func (o *OwnedSessions) program(owner string, members map[string]json.RawMessage
 	o.ports.Changed()
 }
 
-// finish removes session from the open sessions and records its end with reason.
+// WatchScreen starts a screen watch of a view of caller on session: notify runs for each session.screen of the session, and ended once
+// at its end. answer receives the stop function after the sidecar holds the registration; a session that the window does not hold, a
+// session of another owner and an error reply of the sidecar fail it, and the watch is then not held. The stop function ends the watch
+// and calls done, which may be nil, when the release that it sends is answered (docs/spec/plugins.md#owned-sessions).
+func (o *OwnedSessions) WatchScreen(caller, session string, notify, ended func(), answer func(stop func(done func()), err error)) {
+	entry, err := o.ownedBy(caller, session)
+	if err != nil {
+		answer(nil, err)
+		return
+	}
+	listener := &screenListener{notify: notify, ended: ended}
+	entry.screen.listeners = append(entry.screen.listeners, listener)
+	o.syncScreen(entry, func(err error) {
+		if err == nil && o.sessions[session] != entry {
+			err = fmt.Errorf("session %s is not open", session)
+		}
+		if err != nil {
+			entry.screen.listeners = slices.DeleteFunc(entry.screen.listeners, func(held *screenListener) bool { return held == listener })
+			answer(nil, err)
+			return
+		}
+		answer(func(done func()) {
+			held := len(entry.screen.listeners)
+			entry.screen.listeners = slices.DeleteFunc(entry.screen.listeners, func(held *screenListener) bool { return held == listener })
+			if len(entry.screen.listeners) == held {
+				if done != nil {
+					done()
+				}
+				return
+			}
+			o.syncScreen(entry, func(err error) {
+				if err != nil {
+					o.ports.Fail("runtime.session.watch "+session, err.Error())
+				}
+				if done != nil {
+					done()
+				}
+			})
+		}, nil)
+	})
+}
+
+// syncScreen brings the registration of the screen notifications of the session at the sidecar to whether a view watches it: one watch
+// request at a time, and none when the registration already is as wanted or the session ended. answer runs when the registration is
+// as it was wanted when the request started, with the error of the sidecar reply.
+func (o *OwnedSessions) syncScreen(entry *OwnedSession, answer func(error)) {
+	entry.screen.waiters = append(entry.screen.waiters, answer)
+	if !entry.screen.busy {
+		o.runScreen(entry)
+	}
+}
+
+// runScreen sends the watch request that the waiting answers need, and runs again for the answers that arrived while it waited.
+func (o *OwnedSessions) runScreen(entry *OwnedSession) {
+	waiters := entry.screen.waiters
+	entry.screen.waiters = nil
+	enabled := len(entry.screen.listeners) > 0
+	if o.sessions[entry.Session] != entry || entry.screen.registered == enabled {
+		for _, waiter := range waiters {
+			waiter(nil)
+		}
+		return
+	}
+	entry.screen.busy = true
+	body := map[string]any{"operation": "watch", "session": entry.Session, "enabled": enabled}
+	o.request(o.ports.Port(o.sidecarOf(entry.Plugin)), entry.Owner, body, func(reply json.RawMessage, err error) {
+		var watched struct {
+			Session  string `json:"session"`
+			Watching *bool  `json:"watching"`
+		}
+		if err == nil {
+			err = ownedReplyOf(reply, &watched)
+		}
+		if err == nil && watched.Session != entry.Session {
+			err = fmt.Errorf("the sidecar reply names no session %s", entry.Session)
+		}
+		if err == nil && (watched.Watching == nil || *watched.Watching != enabled) {
+			err = fmt.Errorf("the sidecar reply names another watching for session %s", entry.Session)
+		}
+		if err != nil {
+			err = fmt.Errorf("runtime.session.watch: %w", err)
+		} else {
+			entry.screen.registered = enabled
+		}
+		entry.screen.busy = false
+		for _, waiter := range waiters {
+			waiter(err)
+		}
+		if len(entry.screen.waiters) > 0 {
+			o.runScreen(entry)
+		}
+	})
+}
+
+// rewatch registers again each watched session of owner after the connection notice of its sidecar: the new connection holds no
+// registration (docs/spec/persistent-services.md#owned-session-messages).
+func (o *OwnedSessions) rewatch(owner string) {
+	for _, id := range o.order {
+		entry := o.sessions[id]
+		if entry == nil || entry.Owner != owner {
+			continue
+		}
+		entry.screen.registered = false
+		if len(entry.screen.listeners) == 0 {
+			continue
+		}
+		o.syncScreen(entry, func(err error) {
+			if err != nil {
+				o.ports.Fail("runtime.session.watch "+entry.Session, err.Error())
+			}
+		})
+	}
+}
+
+// screen notifies the watches of the session that the event session.screen of owner names. An invalid, unknown or foreign event is
+// failed and notifies nothing (docs/spec/persistent-services.md#owned-session-messages).
+func (o *OwnedSessions) screen(owner string, members map[string]json.RawMessage) {
+	var session string
+	if err := json.Unmarshal(members["session"], &session); err != nil || session == "" {
+		o.ports.Fail("core.session.screen", "invalid session.screen body: session")
+		return
+	}
+	entry := o.sessions[session]
+	if entry == nil {
+		o.ports.Fail("core.session.screen "+session, fmt.Sprintf("session %s is not open", session))
+		return
+	}
+	if entry.Owner != owner {
+		o.ports.Fail("core.session.screen "+session, fmt.Sprintf("surface %s does not own session %s", owner, session))
+		return
+	}
+	for _, listener := range slices.Clone(entry.screen.listeners) {
+		listener.notify()
+	}
+}
+
+// finish removes session from the open sessions and records its end with reason. Its screen watches end without a watch request.
 func (o *OwnedSessions) finish(session, reason string) {
-	if o.sessions[session] == nil {
+	entry := o.sessions[session]
+	if entry == nil {
 		return
 	}
 	delete(o.sessions, session)
+	listeners := entry.screen.listeners
+	entry.screen.listeners = nil
+	for _, listener := range listeners {
+		listener.ended()
+	}
 	for index, id := range o.order {
 		if id == session {
 			o.order = append(o.order[:index:index], o.order[index+1:]...)

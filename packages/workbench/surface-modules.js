@@ -29,6 +29,7 @@ import { documentRegions } from "./document-regions.js";
 import { forgetViewFocus, setViewFocus } from "./view-focus.js";
 import { trace, traceEnabled } from "./performance.js";
 import { onRunEnd, onRunStart, runActive } from "./run-state.js";
+import { watchOwnedScreen } from "./owned-sessions.js";
 import * as parts from "./components-shell.js";
 
 /** The owner of a status name, the text before its first dot; view-answer.js of @soksak/plugin-api refuses a name without one. */
@@ -541,6 +542,8 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
       read: () => logGate.classes(),
       on: (listener) => Promise.resolve(logGate.onChange(listener)),
     },
+    // The screen of an owned session that the surface owns (docs/spec/plugins.md#owned-sessions).
+    session: (id, notify, ended) => watchOwnedScreen(id, surface.surfaceId, notify, ended),
     run: { active: runActive, onStart: onRunStart, onEnd: onRunEnd },
     push: (event, data) => scoped.native.call("viewEvent", { generation: viewGeneration, event, data }),
     closing,
@@ -668,6 +671,8 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
           return subscriptions.statusWatch(name, watched);
         },
         statusUnwatch: (name, watched) => subscriptions.statusUnwatch(name, watched),
+        sessionWatch: (session) => subscriptions.sessionWatch(session),
+        sessionUnwatch: (session) => subscriptions.sessionUnwatch(session),
       },
       command: {
         // The command is declared through the exposure of the surface, so the registry checks its declaration and owner.

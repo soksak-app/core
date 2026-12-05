@@ -28,6 +28,9 @@ const statusData = (name, surface, value) => (surface === undefined ? { name, va
  *     status      status(name, surface, fn): follows the value of the status name on the surface, as the registry observe does, and on the
  *                 workbench when surface is undefined; fn(value) receives each value and the function returns the unsubscribe function,
  *                 which it calls at the end of the watch
+ *     session     session(id, notify, ended): follows the screen of the owned session id of the surface, as runtime.session.watch does
+ *                 (docs/spec/plugins.md#owned-sessions); notify() is called for each change of the screen and ended() once at the end of
+ *                 the session; resolves with the off function after the sidecar holds the watch, and rejects with the refusal
  *     run         {active(), onStart(fn), onEnd(fn)}: whether a run continues, and fn for each start and end of a run; both
  *                 return their off functions. Each start is pushed as the event run-start, which the page answers with one
  *                 frame request (view.js of this package). A watch
@@ -44,13 +47,13 @@ const statusData = (name, surface, value) => (surface === undefined ? { name, va
  *   exception of a listener to the error event of the window instead of throwing it.
  *
  * Returns {native(name), sidecarMessage(id, name), sidecarFailure(id), textSize(), settings(), data(plugin), logLevels(), statusWatch(name, surface),
- * statusUnwatch(name, surface), idle(), restart(), close()}. A subscription call resolves with null, and a second call for the same name or id registers
+ * statusUnwatch(name, surface), sessionWatch(id), sessionUnwatch(id), idle(), restart(), close()}. A subscription call resolves with null, and a second call for the same name or id registers
  * nothing; a status watch is keyed by its name and its surface.
  * restart() ends current subscriptions and invalidates pending deliveries while allowing the new document to subscribe again. An unwatch
  * of a name that is not watched ends nothing and resolves with null. A refusal after document or surface end is canceled; a refusal while
  * the current document remains open is reported.
  */
-export function createViewSubscriptions({ native, sidecar, textSize, settings, data, logLevels, status, run, push, report, closing, leftOut = () => false, cancel = () => {} }) {
+export function createViewSubscriptions({ native, sidecar, textSize, settings, data, logLevels, status, session, run, push, report, closing, leftOut = () => false, cancel = () => {} }) {
   if (typeof push !== "function" || typeof report !== "function") {
     throw new TypeError("createViewSubscriptions requires the push and report functions");
   }
@@ -61,13 +64,17 @@ export function createViewSubscriptions({ native, sidecar, textSize, settings, d
   const heldStatus = new Map();
   const deliveredStatus = new Set();
   let offRunEnd = null;
+  // The session keys whose session.screen waits for its delivery: a change that arrives meanwhile is part of that delivery.
+  const pendingScreen = new Set();
   // A restarted host process is a new document even though its surface stays mounted.
   let generation = 0;
   // Set by close: an event that arrives after the surface closed is canceled without a host send.
   let closed = false;
   let delivery = Promise.resolve();
-  const forward = (event, data, owner = generation) => {
+  const forward = (event, data, owner = generation, start = () => {}) => {
     delivery = delivery.then(async () => {
+      // start runs when the delivery begins, delivered or canceled, so a change after it is a delivery of its own.
+      start();
       // A view whose surface a drawing or a place left out receives nothing until it is drawn again (docs/spec/plugins.md#sections).
       if (closed || closing?.aborted || owner !== generation || leftOut()) {
         cancel(event);
@@ -207,6 +214,33 @@ export function createViewSubscriptions({ native, sidecar, textSize, settings, d
       deliveredStatus.delete(key);
       return Promise.resolve(off()).then(() => null);
     },
+    // A watch of the screen of an owned session is keyed by the session: each change is pushed as the event session.screen with
+    // {session}, and a change while an event of the session waits for its delivery adds no event. The end of the session forgets the
+    // key, so that its off function is not called again.
+    sessionWatch(id) {
+      const key = `session.screen:${id}`;
+      return subscribe(key, () => {
+        if (typeof session !== "function") throw new TypeError("view subscriptions have no owned sessions");
+        const owner = generation;
+        return session(id, () => {
+          if (pendingScreen.has(key)) return;
+          pendingScreen.add(key);
+          forward("session.screen", { session: id }, owner, () => pendingScreen.delete(key));
+        }, () => {
+          if (owner !== generation) return;
+          registered.delete(key);
+          pendingScreen.delete(key);
+        });
+      });
+    },
+    sessionUnwatch(id) {
+      const key = `session.screen:${id}`;
+      const off = registered.get(key);
+      if (off === undefined) return Promise.resolve(null);
+      registered.delete(key);
+      pendingScreen.delete(key);
+      return Promise.resolve(off()).then(() => null);
+    },
     /**
      * Resolves when every event forwarded before the call is delivered or canceled; an event forwarded after the call is not waited for.
      */
@@ -215,6 +249,7 @@ export function createViewSubscriptions({ native, sidecar, textSize, settings, d
       if (closed) throw new Error("view subscriptions are closed");
       generation += 1;
       heldStatus.clear();
+      pendingScreen.clear();
       deliveredStatus.clear();
       const offs = [...registered.values()];
       registered.clear();
@@ -223,6 +258,7 @@ export function createViewSubscriptions({ native, sidecar, textSize, settings, d
     async close() {
       closed = true;
       heldStatus.clear();
+      pendingScreen.clear();
       // default: subscriptions without a run state have no start listener to end.
       offRunStart?.();
       // default: subscriptions that never held a value registered no listener for the end of a run.

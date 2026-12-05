@@ -75,6 +75,8 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *     settings, textSize, logLevels   the values that the view reads at its start: the settings of the plugin, the text scale and the log levels
  *     statuses          the values of the statuses at the start, by name, and by "<surface> <name>" for a watch on a surface; a status
  *                       without a value delivers nothing until change.status gives it one
+ *     sessions          {<session>: <owner>}: the owned sessions that the window holds, each with its owner surface; a watch of a session
+ *                       that the window does not hold, or that another surface owns, is refused as the page refuses it
  *     run               true when a run continues at the start of the view (false when none)
  *     shortcuts         the rows of the shortcut table of the window
  *     state             {read(), write(value)}, present only when the plugin declares surface.unload, or for a tab overlay only when
@@ -119,7 +121,8 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *               replaced, and the listeners that createViewSubscriptions registered for it are called, so the subscriptions push the
  *               events that follow. settings(values), textSize(value), logLevels(levels), status(name, value, surface), run(active),
  *               data(key, value), which writes the project data as another view does (checked, observed in data), leftOut(value) and
- *               frame(value), which sets the applied frame of the surface of the view
+ *               frame(value), which sets the applied frame of the surface of the view, screen(session), which reports a change of the
+ *               screen of an owned session to its watch, and sessionEnded(session), which ends the session and its watch
  */
 export function createTestHost(fixtures) {
   if (typeof fixtures?.plugin !== "string" || fixtures.plugin === "") throw new TypeError("createTestHost requires the plugin id of the view");
@@ -342,6 +345,9 @@ export function createTestHost(fixtures) {
     },
     onFailure: (id, listener) => subscribeTo(listenersOf(failureListeners, id), listener),
   };
+  // The watch of the screen of each owned session, and the sessions that ended.
+  const screenListeners = new Map();
+  const endedSessions = new Set();
   const subscriptions = createViewSubscriptions({
     native: (name, listener) => gate.on(name, listener),
     sidecar,
@@ -354,6 +360,16 @@ export function createTestHost(fixtures) {
       const key = statusKeyOf(name, watched);
       if (statusValues.has(key)) listener(statusValues.get(key));
       return addListener(listenersOf(statusListeners, key), listener);
+    },
+    // A watch of an owned session is held while the session is open; the end of the session ends it (docs/spec/plugins.md#owned-sessions).
+    session: (id, notify, ended) => {
+      // default: a fixture without sessions holds no owned session.
+      const owner = (fixtures.sessions ?? {})[id];
+      if (owner === undefined || endedSessions.has(id)) return Promise.reject(new Error(`session ${id} is not open`));
+      if (owner !== surface) return Promise.reject(new Error(`session ${id} is owned by ${owner}`));
+      const listener = { notify, ended };
+      screenListeners.set(id, listener);
+      return Promise.resolve(() => { if (screenListeners.get(id) === listener) screenListeners.delete(id); });
     },
     run,
     push: (event, data) => {
@@ -492,6 +508,8 @@ export function createTestHost(fixtures) {
           return subscriptions.statusWatch(name, watched);
         },
         statusUnwatch: (name, watched) => subscriptions.statusUnwatch(name, watched),
+        sessionWatch: (id) => subscriptions.sessionWatch(id),
+        sessionUnwatch: (id) => subscriptions.sessionUnwatch(id),
       },
       command: {
         // A command of the plugin is registered only when the plugin declares it, and once.
@@ -575,6 +593,15 @@ export function createTestHost(fixtures) {
     },
     frame(value) {
       appliedFrame = value;
+    },
+    screen(id) {
+      screenListeners.get(id)?.notify();
+    },
+    sessionEnded(id) {
+      endedSessions.add(id);
+      const listener = screenListeners.get(id);
+      screenListeners.delete(id);
+      listener?.ended();
     },
   };
 

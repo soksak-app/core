@@ -75,6 +75,18 @@ type viewState struct {
 	// status of a surface.
 	statuses map[string]string
 	observed map[string]func()
+	// screens holds the screen watch of each owned session that the view watches (docs/spec/plugins.md#owned-sessions).
+	screens map[string]*viewScreen
+}
+
+// viewScreen is the screen watch of a view on an owned session: the stop function, nil until the sidecar holds the registration, the
+// answers of the watch calls that wait for it, and the delivery state of its events. At most one session.screen of the session waits
+// for its delivery: a change while one is delivered marks it dirty, and the end of that delivery delivers one more.
+type viewScreen struct {
+	stop       func(done func())
+	waiting    []viewAnswer
+	delivering bool
+	dirty      bool
 }
 
 // end ends the calls of the page to a view whose document ended.
@@ -94,6 +106,12 @@ func (v *viewState) end() {
 	for key, stop := range v.observed {
 		delete(v.observed, key)
 		stop()
+	}
+	for session, screen := range v.screens {
+		delete(v.screens, session)
+		if screen.stop != nil {
+			screen.stop(nil)
+		}
 	}
 	for id, answer := range v.requests {
 		delete(v.requests, id)
@@ -135,7 +153,7 @@ func (s *Shell) view(surface string) *viewState {
 	view := s.surfaces.views[surface]
 	if view == nil {
 		view = &viewState{pending: map[uint64]*viewPending{}, events: map[string]bool{}, failures: map[string]bool{}, commands: map[string]bool{},
-			requests: map[uint64]viewAnswer{}, statuses: map[string]string{}, observed: map[string]func(){}}
+			requests: map[uint64]viewAnswer{}, statuses: map[string]string{}, observed: map[string]func(){}, screens: map[string]*viewScreen{}}
 		s.surfaces.views[surface] = view
 		// The surface became ready, and no frame needs to follow.
 		s.pushStatuses()
@@ -753,6 +771,21 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		view.statuses[fields.Name] = ""
 		done()
 		s.pushStatuses()
+	case "runtime.session.watch", "runtime.session.unwatch":
+		fields, err := viewFields[struct {
+			Session string `json:"session"`
+		}](call)
+		if err != nil {
+			return err
+		}
+		if fields.Session == "" {
+			return fmt.Errorf("view call %s requires a non-empty session", call.Command)
+		}
+		if call.Command == "runtime.session.unwatch" {
+			s.unwatchScreen(view, fields.Session, answer)
+		} else {
+			s.watchScreen(call.Surface, view, fields.Session, answer)
+		}
 	case "runtime.contributions":
 		fields, err := viewFields[struct {
 			Point string `json:"point"`
@@ -1488,6 +1521,83 @@ func (s *Shell) pushView(surface string, view *viewState, name string, data any)
 		func(_ any, err error) {
 			if err != nil && s.surfaces.held[surface] != nil {
 				s.options.Report(fmt.Sprintf("view event %s: %v", name, err))
+			}
+		})
+}
+
+// watchScreen starts the screen watch of the view on its owned session, or answers at once when the view already watches it; a watch
+// whose registration has no reply yet answers with it (docs/spec/plugins.md#owned-sessions).
+func (s *Shell) watchScreen(surface string, view *viewState, session string, answer viewAnswer) {
+	if screen := view.screens[session]; screen != nil {
+		if screen.stop == nil {
+			screen.waiting = append(screen.waiting, answer)
+		} else {
+			answer(nil, nil)
+		}
+		return
+	}
+	screen := &viewScreen{waiting: []viewAnswer{answer}}
+	view.screens[session] = screen
+	s.owned.WatchScreen(surface, session, func() { s.deliverScreen(surface, view, session, screen) }, func() {
+		if view.screens[session] == screen {
+			delete(view.screens, session)
+		}
+	}, func(stop func(done func()), err error) {
+		waiting := screen.waiting
+		screen.waiting = nil
+		if err != nil || view.screens[session] != screen {
+			if view.screens[session] == screen {
+				delete(view.screens, session)
+			}
+			if err == nil {
+				// The view unwatched or ended while the sidecar registered the watch, so the watch ends at once.
+				stop(nil)
+			}
+		} else {
+			screen.stop = stop
+		}
+		for _, waiter := range waiting {
+			waiter(nil, err)
+		}
+	})
+}
+
+// unwatchScreen ends the screen watch of the view on session and answers when its release is answered; an unwatch of a session that the
+// view does not watch changes nothing.
+func (s *Shell) unwatchScreen(view *viewState, session string, answer viewAnswer) {
+	screen := view.screens[session]
+	if screen == nil {
+		answer(nil, nil)
+		return
+	}
+	delete(view.screens, session)
+	if screen.stop == nil {
+		answer(nil, nil)
+		return
+	}
+	screen.stop(func() { answer(nil, nil) })
+}
+
+// deliverScreen pushes session.screen with {session} to the view, one event at a time: a change during a delivery is delivered once
+// after it, so the last read after the last event reads the last screen.
+func (s *Shell) deliverScreen(surface string, view *viewState, session string, screen *viewScreen) {
+	if view.screens[session] != screen {
+		return
+	}
+	if screen.delivering {
+		screen.dirty = true
+		return
+	}
+	screen.delivering = true
+	s.calls.CallInOrder("event:"+surface, "viewEvent", map[string]any{"surface": surface, "generation": view.generation, "event": "session.screen", "data": map[string]any{"session": session}},
+		func(_ any, err error) {
+			if err != nil && s.surfaces.held[surface] != nil {
+				s.options.Report(fmt.Sprintf("view event session.screen: %v", err))
+			}
+			screen.delivering = false
+			if screen.dirty {
+				screen.dirty = false
+				s.deliverScreen(surface, view, session, screen)
 			}
 		})
 }

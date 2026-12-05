@@ -220,6 +220,41 @@ export function createViewBridge({ handler, report }) {
     Object.defineProperty(stop, "ready", { get: () => started.then(() => undefined) });
     return stop;
   };
+  // The screen watches of the owned sessions of the surface: one page subscription per session, and each listener of the watch receives
+  // {session} after each change of the screen. A refused watch removes its listeners and records the refusal as an error line of the
+  // view; the stop function ends the watch when no listener of the session remains (docs/spec/plugins.md#owned-sessions).
+  const watchSession = (session, listener) => {
+    if (typeof session !== "string" || session === "") throw new TypeError("runtime.session.watch requires a non-empty session");
+    if (typeof listener !== "function") throw new TypeError("runtime.session.watch requires a listener");
+    const key = `session.screen:${session}`;
+    if (!listeners.has(key)) listeners.set(key, new Set());
+    listeners.get(key).add(listener);
+    if (!subscriptions.has(key)) {
+      const pending = calls.request("runtime.session.watch", { session });
+      subscriptions.set(key, pending);
+      pending.catch((error) => {
+        if (subscriptions.get(key) !== pending) return;
+        subscriptions.delete(key);
+        listeners.delete(key);
+        recordError(`session ${session}`)(error);
+      });
+    }
+    let watching = true;
+    const stop = () => {
+      if (!watching) return;
+      watching = false;
+      const set = listeners.get(key);
+      set?.delete(listener);
+      if (set && set.size > 0) return;
+      listeners.delete(key);
+      subscriptions.delete(key);
+      calls.request("runtime.session.unwatch", { session }).catch(recordError(`session ${session}`));
+    };
+    // ready resolves when the page accepted the watch and rejects with its refusal, as the ready of a status watch does.
+    const started = subscriptions.get(key);
+    Object.defineProperty(stop, "ready", { get: () => started.then(() => undefined) });
+    return stop;
+  };
   // Records the refusal of a call that the view makes on its own as an error line of the view at the place where.
   const recordError = (where) => (error) => {
     // default: a refusal that is not an Error carries its value as the text.
@@ -303,6 +338,11 @@ export function createViewBridge({ handler, report }) {
     // (docs/spec/plugins.md#sections).
     status: {
       watch: watchStatus,
+    },
+    // The screen of an owned session of the surface (docs/spec/plugins.md#owned-sessions): watch(session, listener) calls listener({session})
+    // after each change of the screen, which the owner reads with core.session.read, and returns the function that ends the watch, with ready.
+    session: {
+      watch: watchSession,
     },
     // The project data of the plugin for the project of the view (docs/spec/plugins.md#project-data): get(key) resolves with the stored
     // value or the default, and set(key, value) resolves with null after the store accepted the write. on(listener) registers listener({key})
@@ -445,6 +485,7 @@ export function createViewBridge({ handler, report }) {
     }
     if (message.event === "sidecar.message" || message.event === "sidecar.failure") return `${message.event}:${message.data?.id}`;
     if (message.event === "status") return statusKey(message.data?.name, message.data?.surface);
+    if (message.event === "session.screen") return `session.screen:${message.data?.session}`;
     return `native:${message.event}`;
   };
   // The command handlers of the view by command name, registered through commands.register.

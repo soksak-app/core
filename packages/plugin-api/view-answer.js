@@ -63,6 +63,9 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                 subscribe.statusWatch(name, surface), subscribe.statusUnwatch(name, surface): follow the value of a status of the view on
  *                   the surface, or on the workbench when surface is undefined, and end it (view-events.js of this package); the names are checked by
  *                   statusNameOf, the surface by holdsSurface, and the declaration is checked by the page subscription
+ *                 subscribe.sessionWatch(session), subscribe.sessionUnwatch(session): follow the screen of an owned session of the
+ *                   surface and end it (view-events.js of this package); the page refuses a session that it does not hold or that another
+ *                   surface owns
  *                 command.register(name): declares the command of the view on the page through the exposure registry, so a command of
  *                   another plugin or an undeclared name is refused (view-commands.js of this package)
  *                 exposure.registered({kind, name}): applies the status or element registration of the view through the exposure registry
@@ -323,6 +326,16 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
       const watch = statusWatchOf(command, params, plugin, runtime.holdsSurface, reaches);
       if (command === "runtime.status.watch") await runtime.subscribe.statusWatch(watch.name, watch.surface);
       else await runtime.subscribe.statusUnwatch(watch.name, watch.surface);
+      return null;
+    }
+    // The screen of an owned session of the surface (docs/spec/plugins.md#owned-sessions): the page refuses a session that the window
+    // does not hold and a session of another owner before any sidecar request.
+    case "runtime.session.watch":
+    case "runtime.session.unwatch": {
+      const fields = objectOf(command, params);
+      if (typeof fields.session !== "string" || fields.session === "") throw new TypeError(`view call ${command} requires a non-empty session`);
+      if (command === "runtime.session.watch") await runtime.subscribe.sessionWatch(fields.session);
+      else await runtime.subscribe.sessionUnwatch(fields.session);
       return null;
     }
     // A command on a named surface of its owner (docs/spec/native-surfaces.md#view-surfaces, view calls): a command of the plugin, which a

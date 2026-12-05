@@ -117,7 +117,7 @@ export async function openOwnedSession({ plugin: id, params, size, env, deferred
     throw new Error(`core.session.open: the sidecar reply names no session of creation ${creation}`);
   }
   // default: an open without params records null, the value that the sidecar received.
-  sessions.set(reply.session, { session: reply.session, plugin: id, owner: surface, shownBy: null, program: null, params: params ?? null, sidecar, size: sizeBody(size), pending: null, deferred: deferred === true, started: deferred !== true });
+  sessions.set(reply.session, { session: reply.session, plugin: id, owner: surface, shownBy: null, program: null, params: params ?? null, sidecar, size: sizeBody(size), pending: null, deferred: deferred === true, started: deferred !== true, ...screenState() });
   listenOwner(surface, windowSidecar(sidecar));
   emitEvent("info", "workbench.session.open", { session: reply.session, plugin: id, owner: surface, size: sizeBody(size) });
   return { session: reply.session };
@@ -212,7 +212,7 @@ async function endEntry(entry, reason) {
   const reply = await ownerSend(entry.sidecar, entry.owner, { operation: "end", session: entry.session });
   sessionReply(`core.session.end (${reason})`, reply, entry.session);
   if (reply.ended !== true) throw new Error(`core.session.end (${reason}): the sidecar did not end session ${entry.session}`);
-  sessions.delete(entry.session);
+  removeSession(entry);
   emitEvent("info", "workbench.session.end", { session: entry.session, reason });
 }
 
@@ -343,6 +343,14 @@ function surfaceMessage(owner, body) {
     programMessage(owner, body);
     return;
   }
+  if (body !== null && typeof body === "object" && body.event === "session.screen") {
+    screenMessage(owner, body);
+    return;
+  }
+  if (body !== null && typeof body === "object" && body.event === "connection") {
+    if (body.connected === true) rewatchOwner(owner);
+    return;
+  }
   if (body === null || typeof body !== "object" || body.event !== "session.ended") return;
   const { session } = body;
   if (typeof session !== "string" || session === "") {
@@ -362,7 +370,7 @@ function surfaceMessage(owner, body) {
     report(`core.session.ended ${session}: surface ${owner} does not own session ${session}`);
     return;
   }
-  sessions.delete(session);
+  removeSession(entry);
   emitEvent("info", "workbench.session.end", { session, reason: "ended" });
 }
 
@@ -395,6 +403,95 @@ function programMessage(owner, body) {
   if ((entry.program?.state ?? null) === state) return;
   entry.program = state === null ? null : { state };
   emitEvent("info", "workbench.session.program", { session, state });
+}
+
+/** The screen watch state of a new entry: the listeners of the views that watch the session, whether the sidecar holds the registration
+ * of its connection, and the chain of the watch requests, which sends them one after another. */
+const screenState = () => ({ screenListeners: new Set(), screenRegistered: false, screenRequests: Promise.resolve() });
+
+/** Removes the entry of an ended session: its watches end without a watch request (docs/spec/persistent-services.md#owned-session-messages). */
+function removeSession(entry) {
+  if (sessions.get(entry.session) === entry) sessions.delete(entry.session);
+  const listeners = [...entry.screenListeners];
+  entry.screenListeners.clear();
+  for (const listener of listeners) listener.ended();
+}
+
+/**
+ * Brings the registration of the screen notifications of the session at the sidecar to whether a view watches it: one watch request at a
+ * time, and none when the registration already is as wanted or the session ended. Resolves when the registration is as it was wanted at
+ * the call, and rejects with the error of the sidecar reply.
+ */
+function syncScreenWatch(entry) {
+  const request = entry.screenRequests.then(async () => {
+    const enabled = entry.screenListeners.size > 0;
+    if (sessions.get(entry.session) !== entry || entry.screenRegistered === enabled) return;
+    const reply = sessionReply("runtime.session.watch", await ownerSend(entry.sidecar, entry.owner, { operation: "watch", session: entry.session, enabled }), entry.session);
+    if (reply.watching !== enabled) throw new Error(`runtime.session.watch: the sidecar reply names another watching for session ${entry.session}`);
+    entry.screenRegistered = enabled;
+  });
+  // silent: the failure of a request goes to its caller through request; the chain holds it as its value, so the next request
+  // still runs after it.
+  entry.screenRequests = request.catch((error) => error);
+  return request;
+}
+
+/**
+ * runtime.session.watch of a view of the owner: notify() is called for each session.screen of the session, and ended() once when the
+ * session ends. Resolves with the off function after the sidecar holds the registration; a refusal or an error reply rejects, and the
+ * watch is then not held (docs/spec/plugins.md#owned-sessions).
+ */
+export async function watchOwnedScreen(session, surface, notify, ended) {
+  const entry = requireOwner("runtime.session.watch", session, surface);
+  const listener = { notify, ended };
+  entry.screenListeners.add(listener);
+  try {
+    await syncScreenWatch(entry);
+  } catch (error) {
+    entry.screenListeners.delete(listener);
+    throw error;
+  }
+  if (sessions.get(session) !== entry) throw new Error(`session ${session} is not open`);
+  // The off function resolves when the release that it sends is answered; its failure is reported and does not reject.
+  return () => {
+    if (!entry.screenListeners.delete(listener)) return Promise.resolve();
+    // default: an error that is not an Error object is reported by its value.
+    return syncScreenWatch(entry).catch((error) => report(`runtime.session.watch ${session}: ${error?.message ?? error}`));
+  };
+}
+
+/** The connection of the sidecar to the owner was made again: the new connection holds no registration, so each watched session of the
+ * owner registers again (docs/spec/persistent-services.md#owned-session-messages). */
+function rewatchOwner(owner) {
+  for (const entry of sessions.values()) {
+    if (entry.owner !== owner) continue;
+    entry.screenRegistered = false;
+    if (entry.screenListeners.size === 0) continue;
+    // default: an error that is not an Error object is reported by its value.
+    syncScreenWatch(entry).catch((error) => report(`runtime.session.watch ${entry.session}: ${error?.message ?? error}`));
+  }
+}
+
+/**
+ * Handles the event session.screen of an owner: each view that watches the session is notified, and an invalid, unknown or foreign event
+ * is reported and notifies nothing (docs/spec/persistent-services.md#owned-session-messages).
+ */
+function screenMessage(owner, body) {
+  const { session } = body;
+  if (typeof session !== "string" || session === "") {
+    report("core.session.screen: invalid session.screen body: session");
+    return;
+  }
+  const entry = sessions.get(session);
+  if (!entry) {
+    report(`core.session.screen ${session}: session ${session} is not open`);
+    return;
+  }
+  if (entry.owner !== owner) {
+    report(`core.session.screen ${session}: surface ${owner} does not own session ${session}`);
+    return;
+  }
+  for (const listener of [...entry.screenListeners]) listener.notify();
 }
 
 /**
@@ -485,7 +582,7 @@ export async function reconcileOwnedSessions() {
         if (declared && owners(item.surface)) {
           // A program reports its state only when it changes, so the adopted session takes the state that the sidecar kept.
           const program = item.program === null ? null : { state: item.program };
-          sessions.set(item.session, { session: item.session, plugin: item.plugin, owner: item.surface, shownBy: null, program, params: item.params, sidecar: name, size: sizeBody(item.size), pending: null, deferred: item.deferred, started: item.started });
+          sessions.set(item.session, { session: item.session, plugin: item.plugin, owner: item.surface, shownBy: null, program, params: item.params, sidecar: name, size: sizeBody(item.size), pending: null, deferred: item.deferred, started: item.started, ...screenState() });
           listening.push(listenOwner(item.surface, windowSidecar(name)));
           continue;
         }
