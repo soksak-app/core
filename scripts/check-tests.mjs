@@ -20951,6 +20951,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1848",
+    implementation: [{ file: "scripts/test-runner.mjs", symbol: "export function usageSampler({ sample, intervalMs }) {" }],
+    tests: [{ file: "scripts/test/test-runner.test.mjs", id: "a test process that another process kills with SIGKILL is recorded with the signal, the sender, its usage, the memory, the processes and the kernel lines" }],
+    expected: "The record of a killed process names as many runner samples as found its pid.",
+    levels: ["unit"],
+  },
+  {
     id: "F1844",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "function checkTabOverlays(where, overlays, sidecars) {" },

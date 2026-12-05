@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1848: The SIGKILL record test of the runner counts the samples that found the pid of the process and expects that count.
 - F1847: An extension watcher counts its delivery after its handler ran, and the activity observers test waits for both deliveries of the installation.
 - F1846: The stall watch test judges only the samples taken during the sampled work and runs its heartbeat turn as a run loop source that the worker signals while the run loop waits.
 - F1845-1: Declare version 0.0.74.

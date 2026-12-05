@@ -848,10 +848,15 @@ test("a test process that another process kills with SIGKILL is recorded with th
   const signalLog = join(folder, "signal-ends.log");
   const token = `outside-kill-${process.pid}-${Date.now()}`;
   let killed = null;
+  // The samples that found the process: the kill is sent after the first of them, and a sample that runs before the runner sees the
+  // end of the process still finds its pid, whose ended process no longer shows the command, so the record names as many samples as
+  // found the pid.
+  let found = 0;
   // The first sample that finds the process kills it from outside the runner, after the runner took the sample.
   const sample = () => {
     const rows = processes({ command: true, ...usageFields() });
     const row = rows.find((entry) => entry.command?.includes(token));
+    if (rows.some((entry) => entry.pid === (killed ?? row?.pid))) found += 1;
     if (row !== undefined && killed === null) {
       killed = row.pid;
       setImmediate(() => process.kill(row.pid, "SIGKILL"));
@@ -871,7 +876,8 @@ test("a test process that another process kills with SIGKILL is recorded with th
     assert.match(record[0], new RegExp(`^SIGNAL outside: pid ${killed} ended by SIGKILL \\d+\\.\\d{3}s after its start \\(`));
     assert.equal(record[1], `  sender: not the runner, which recorded no kill of pid ${killed} or the group ${killed}; the system or another process sent it`);
     // The lifetime peak of the footprint is a figure of the macOS kernel only.
-    assert.match(record[2], /^ {2}usage: (peak footprint \d+\.\d MiB, )?peak resident \d+\.\d MiB, peak resident of its group \d+\.\d MiB, CPU \d+\.\d{3} s \(1 samples of the runner, the last \d+\.\d{3} s after the start\)$/);
+    assert.ok(found >= 1, "no sample found the process");
+    assert.match(record[2], new RegExp(`^ {2}usage: (peak footprint \\d+\\.\\d MiB, )?peak resident \\d+\\.\\d MiB, peak resident of its group \\d+\\.\\d MiB, CPU \\d+\\.\\d{3} s \\(${found} samples of the runner, the last \\d+\\.\\d{3} s after the start\\)$`));
     assert.match(record[3], /^ {2}memory: (?!not read)/);
     assert.match(record[4], /^ {2}processes: \d+ alive; the tree of the runner \(\d+\):$/);
     assert.ok(record.some((line) => new RegExp(`^ {4}pid ${process.pid} `).test(line)), "the tree of the runner names the runner");
