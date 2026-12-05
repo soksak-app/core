@@ -108,6 +108,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | 호스트가 자신의 show 로 창을 화면에 올리지 못한다([launch activation](hosts.ko.md#launch-activation)) | `error host window show: <failure>` |
 | Tauri host가 main thread 감시의 heartbeat를 그 thread에 보내지 못한다 | `error host stall watch: heartbeat: <reason>`, 그리고 감시가 끝난다([logging](logging.ko.md), 정지) |
 | `diagnostics.input.source`의 선택한 input source 대기가 응답이 끝난 뒤에 답한다(Tauri host) | `error host input source: the wait answered after its reply ended: <result>` |
+| Windows 에서 활성화를 위해 foreground 변경을 감시하는 hook 이 끝나지 않는다 (Tauri host) | `error host foreground watch: <reason>` |
 | Windows 에서 입력 대기 timer 가 시작되거나 멈추지 않거나, WebView2 의 pointer 입력이 실패한다 (Tauri host) | `error host input wait: <reason>`, `error host input.pointer: <failure>` |
 | Windows 에서 raw mouse input 을 읽을 수 없거나, 그 원천 thread 가 끝났거나, 그 보고가 UI thread 에 전달되지 못한다 (Tauri host) | `error host mouse input: <reason>` |
 | Windows 에서 UI thread 의 지연된 task 가 거절되어 나중에 들어간다 (Tauri host) | `error host UI task: <reason>` |

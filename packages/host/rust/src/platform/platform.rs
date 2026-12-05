@@ -133,6 +133,10 @@ pub use windows::keep_front_on_show;
 mod devtools_input;
 
 #[cfg(any(windows, test))]
+#[path = "windows/foreground_wait.rs"]
+mod foreground_wait;
+
+#[cfg(any(windows, test))]
 #[path = "windows/mouse_watch.rs"]
 mod mouse_watch;
 

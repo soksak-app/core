@@ -671,6 +671,10 @@ fn invalid_json_closes_connection() {
 | `platform.windows.ui-queue.delayed-task-runs-as-step-after-wait` | 지연 task는 timer에 기다릴 시간을 요청하고, timer가 울린 뒤 UI thread의 첫 단계에서 돈다. timer의 thread에서는 돌지 않는다. | all |
 | `platform.windows.ui-queue.refused-delayed-task-enters-later` | timer가 울릴 때 queue가 거절한 지연 task는 한 번 보고되고 재시도 시간 뒤 다시 들어가며, 그 뒤 한 단계에서 돈다. | all |
 | `platform.windows.ui-queue.negative-delay-is-refused` | 기다릴 시간이 음수인 지연 task는 거절하고 timer를 시작하지 않는다. | wailsv3, mygo only: Rust task의 지연은 음수 값이 없는 `Duration`이다 |
+| `platform.windows.foreground.change-ends-the-wait` | 활성화는 foreground를 읽기 전에 foreground 변경을 감시하고, 다른 window로의 변경에는 계속 기다리며, 자기 window에 foreground를 준 변경에서 한 번 끝난다. 끝나면 감시와 bound를 멈춘다. | all |
+| `platform.windows.foreground.window-in-front-ends-at-once` | window가 이미 foreground를 가진 활성화는 첫 읽기에서 끝나고, 감시를 멈추며 bound를 시작하지 않는다. | all |
+| `platform.windows.foreground.bound-ends-the-wait` | 어떤 변경으로도 끝나지 않은 활성화는 bound에서 `the system did not give the window the foreground within <bound>`로 실패하고 감시를 멈추며, 뒤에 온 변경은 다시 답하지 않는다. | all |
+| `platform.windows.foreground.refused-watch-fails-the-wait` | foreground 감시가 거절된 활성화는 곧바로 `foreground watch: <reason>`로 실패하고, 아무것도 읽지 않으며 bound를 시작하지 않는다. | all |
 | `platform.windows.show.only-foreground-shows-with-activation` | 창은 이 application이 foreground를 가진 동안에만 활성화하며 보이고, 그 밖에는 활성화하지 않고 보인다. | all |
 | `platform.windows.show.position-change-keeps-the-front` | foreground 밖에서 창을 보이는 위치 변경에는 활성화 안 함과 z-order 유지를 더해 앞 창이 앞에 남는다. foreground 안의 show와 아무것도 보이지 않는 변경은 요청한 그대로 둔다. | tauriv2 only: tao는 host가 고쳐 쓰는 위치 변경으로 창을 보이고, Go host들은 host의 show로 창을 보인다 |
 | `platform.windows.page-process.failure-kind-decides-the-page` | WebView2의 browser process나 render process가 끝나면 page가 끝나고, 다른 종류의 process 실패는 page를 유지한다. | all |
