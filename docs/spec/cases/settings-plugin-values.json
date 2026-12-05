@@ -1,5 +1,5 @@
 {
-  "description": "The settings that plugins declare (docs/spec/plugins.md#settings-declarations, docs/spec/settings.md#values). The window loaded the plugins of plugins, the plugin.json of each, and the settings of its environment declaration are environment, the initial value of a setting by plugin id and local key; the settings store nothing. Each setting of a keyed item of a settings page has the key <plugin id>.<local key> and the value form of its component, and each loaded plugin has the order of its window sidebars <plugin id>.win.order and, with a surface, of its card sidebars <plugin id>.card.order. defaults gives the applied value of a setting before a change: the value of the environment declaration, the declared default, or for an item with a category the one loaded plugin of the category. Each case runs core.settings.change {key, value} in the common scope: error is the text of the refusal, which stores nothing, or null for a change that is stored with its value.",
+  "description": "The settings that plugins declare (docs/spec/plugins.md#settings-declarations, docs/spec/settings.md#values). The window loaded the plugins of plugins, the plugin.json of each, and the settings of its environment declaration are environment, the initial value of a setting by plugin id and local key; the settings store nothing. Each setting of a keyed item of a settings page has the key <plugin id>.<local key> and the value form of its component, and each loaded plugin has the order of its window sidebars <plugin id>.win.order and, with a surface, of its card sidebars <plugin id>.card.order. defaults gives the applied value of a setting before a change: the value of the environment declaration, the declared default, or for an item with a category the one loaded plugin of the category. Each case runs core.settings.change {key, value} in the common scope: error is the text of the refusal, which stores nothing, or null for a change that is stored with its value. A secret Text has no value in the settings files (docs/spec/settings.md#secret-settings), so each change of its key is refused.",
   "plugins": [
     {
       "maker": "acme",
@@ -25,7 +25,8 @@
                 {"component": "Text", "kind": "text", "key": "name", "label": "Name", "maxLength": 8, "default": "x"},
                 {"component": "Text", "kind": "address", "key": "endpoint", "label": "Endpoint", "default": ""},
                 {"component": "Folder", "key": "root", "command": "acme.choose-root", "label": "Root", "default": "~/work"},
-                {"component": "Select", "key": "shell", "label": "Shell", "category": "terminal"}
+                {"component": "Select", "key": "shell", "label": "Shell", "category": "terminal"},
+                {"component": "Text", "kind": "secret", "key": "token", "label": "Token", "consumer": "acme"}
               ]
             }
           ]
@@ -90,6 +91,7 @@
     {"name": "an order of the card sidebars of a plugin with a surface is stored", "key": "acme.card.order", "value": ["bottom", "top", "right", "left"], "error": null},
     {"name": "a plugin without a surface has an order of its window sidebars", "key": "solo.win.order", "value": ["top", "bottom", "left", "right"], "error": null},
     {"name": "an order without every side is refused", "key": "acme.win.order", "value": ["left"], "error": "Invalid setting acme.win.order: [\"left\"] is not an order of \"left\", \"right\", \"top\", \"bottom\""},
+    {"name": "a secret is refused, because the settings files hold no secret", "key": "acme.token", "value": "abc", "error": "Invalid setting acme.token: secret value is never stored in the settings files"},
     {"name": "a key that the plugin does not declare is unknown", "key": "acme.ghost", "value": true, "error": "Unknown setting: acme.ghost"},
     {"name": "a setting of a plugin that is not loaded is unknown", "key": "gone.wrap", "value": true, "error": "Unknown setting: gone.wrap"}
   ]

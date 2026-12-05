@@ -242,6 +242,10 @@ function validateValue(key, value) {
   }
   const definition = pluginDefinitions.get(key);
   if (!definition) return;
+  // docs/spec/settings.md#secret-settings: the keychain holds the value of a secret, and the settings files hold no entry for it.
+  if (definition.type === "secret") {
+    throw new Error(`Invalid setting ${key}: secret value is never stored in the settings files`);
+  }
   if (definition.type === "boolean" && typeof value !== "boolean") {
     throw new Error(`Invalid setting ${key}: boolean value is not true or false`);
   }

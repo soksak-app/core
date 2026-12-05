@@ -361,6 +361,11 @@ func NewSettingsStore(definitions []SettingDefinition, save SaveSettings) (*Sett
 	}
 	store := &SettingsStore{Catalog: catalog, Definitions: definitions, defaults: defaults, common: map[string]any{}, overrides: map[string]any{}, save: save, loaded: map[string]bool{}}
 	for _, definition := range definitions {
+		// A secret takes no default, so only an environment value gives it one, which validateDeclared refuses
+		// (docs/spec/settings.md#secret-settings).
+		if definition.Type == "secret" && definition.Default == nil {
+			continue
+		}
 		if err := store.pluginForm("environment.json: settings "+definition.Key, definition.Key, definition.Default); err != nil {
 			return nil, err
 		}
@@ -854,6 +859,9 @@ func isAddressSetting(text string) bool {
 func validateDeclared(definition SettingDefinition, value any) error {
 	key := definition.Key
 	switch definition.Type {
+	case "secret":
+		// The keychain holds the value of a secret, and the settings files hold no entry for it (docs/spec/settings.md#secret-settings).
+		return fmt.Errorf("Invalid setting %s: secret value is never stored in the settings files", key)
 	case "boolean":
 		if _, ok := value.(bool); !ok {
 			return fmt.Errorf("Invalid setting %s: boolean value is not true or false", key)
