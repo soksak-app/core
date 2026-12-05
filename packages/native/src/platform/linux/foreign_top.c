@@ -9,6 +9,7 @@
 #include <X11/extensions/XInput2.h>
 #include <gdk/gdkx.h>
 #include <glib.h>
+#include <gtk/gtk.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -372,5 +373,44 @@ bool sp_foreign_top_observe(uint32_t top, sp_foreign_top_changed changed, void *
     }
     g_object_set_data_full(G_OBJECT(surface), observationKey, watched, g_free);
     g_object_unref(surface);
+    return true;
+}
+
+// The key of the GtkWindow parents that sp_foreign_top_parent made, which the release requires.
+static const char *const parentKey = "sp-foreign-top-parent";
+
+bool sp_foreign_top_parent(uint32_t top, void **parent, char **failure) {
+    *parent = NULL;
+    *failure = NULL;
+    GdkDisplay *display = x11Display(failure);
+    if (display == NULL) return false;
+    GdkWindow *surface = gdk_x11_window_foreign_new_for_display(display, top);
+    if (surface == NULL) {
+        *failure = failureText("GDK made no window for the top-level window 0x%x", top);
+        return false;
+    }
+    GtkWidget *window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    // The window holds the reference of surface that the call above returned, which the release gives back.
+    gtk_widget_set_window(window, surface);
+    gtk_widget_set_realized(window, TRUE);
+    g_object_set_data(G_OBJECT(window), parentKey, surface);
+    *parent = window;
+    return true;
+}
+
+bool sp_foreign_top_parent_release(void *parent, char **failure) {
+    *failure = NULL;
+    GdkWindow *surface = GTK_IS_WINDOW(parent) ? g_object_get_data(G_OBJECT(parent), parentKey) : NULL;
+    if (surface == NULL) {
+        *failure = failureText("the window %p is no parent that sp_foreign_top_parent made", parent);
+        return false;
+    }
+    GtkWidget *window = parent;
+    g_object_set_data(G_OBJECT(window), parentKey, NULL);
+    // A window that is not realized unrealizes nothing at its destruction, and NULL removes the GdkWindow without a reference.
+    gtk_widget_set_realized(window, FALSE);
+    gtk_widget_set_window(window, NULL);
+    g_object_unref(surface);
+    gtk_widget_destroy(window);
     return true;
 }

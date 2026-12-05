@@ -267,6 +267,8 @@
     "main_sp_foreign_top_maximize",
     "main_sp_foreign_top_move",
     "main_sp_foreign_top_observe",
+    "main_sp_foreign_top_parent",
+    "main_sp_foreign_top_parent_release",
     "main_sp_foreign_top_read",
     "main_sp_foreign_top_resize",
     "main_sp_foreign_top_set_title",

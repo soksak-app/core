@@ -13,6 +13,8 @@ typedef struct {
     bool maximized;
     sp_foreign_top_changed changed;
     void *context;
+    void **parent;
+    void *released;
     char **failure;
     bool done;
 } topCall;
@@ -52,6 +54,15 @@ static void maximizeOnMain(void *context) {
 static void observeOnMain(void *context) {
     topCall *call = context;
     call->done = sp_foreign_top_observe(call->top, call->changed, call->context, call->failure);
+}
+
+static void parentOnMain(void *context) {
+    topCall *call = context;
+    call->done = sp_foreign_top_parent(call->top, call->parent, call->failure);
+}
+static void parentReleaseOnMain(void *context) {
+    topCall *call = context;
+    call->done = sp_foreign_top_parent_release(call->released, call->failure);
 }
 
 bool main_sp_foreign_top_read(uint32_t top, sp_foreign_top_state *state, char **failure) {
@@ -105,5 +116,17 @@ bool main_sp_foreign_top_maximize(uint32_t top, bool maximized, char **failure) 
 bool main_sp_foreign_top_observe(uint32_t top, sp_foreign_top_changed changed, void *context, char **failure) {
     topCall call = {.top = top, .changed = changed, .context = context, .failure = failure};
     hostRunOnMain(observeOnMain, &call);
+    return call.done;
+}
+
+bool main_sp_foreign_top_parent(uint32_t top, void **parent, char **failure) {
+    topCall call = {.top = top, .parent = parent, .failure = failure};
+    hostRunOnMain(parentOnMain, &call);
+    return call.done;
+}
+
+bool main_sp_foreign_top_parent_release(void *parent, char **failure) {
+    topCall call = {.released = parent, .failure = failure};
+    hostRunOnMain(parentReleaseOnMain, &call);
     return call.done;
 }

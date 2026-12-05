@@ -11,6 +11,7 @@
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <gdk/gdkx.h>
+#include <gtk/gtk.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -102,6 +103,11 @@ static bool reported(void *context) {
 static void waitChange(observed *seen, int change, int from, const char *what) {
     changeWait wait = {seen, change, from};
     eventWait(what, reported, &wait);
+}
+
+// Whether surface is a foreign GdkWindow of the X window top: GDK made it for an X window of another client, so it does not own it.
+static bool isForeignWindowOf(GdkWindow *surface, Window top) {
+    return GDK_IS_X11_WINDOW(surface) && GDK_WINDOW_XID(surface) == top && gdk_window_get_window_type(surface) == GDK_WINDOW_FOREIGN;
 }
 
 // Reads the next client message of the type type that the client received, or ends the check when it received none.
@@ -215,6 +221,42 @@ int main(int argc, char **argv) {
     message = nextMessage(framework, "_NET_WM_STATE");
     check(message.window == top && message.data.l[0] == 0, "the unmaximize request asks the window manager to remove them");
     XSelectInput(framework, root, NoEventMask);
+
+    // The parent of a dialog: a GtkWindow on the foreign GdkWindow of top, for which GTK makes a dialog transient.
+    void *parent = NULL;
+    succeeded(sp_foreign_top_parent((uint32_t)top, &parent, &failure), failure, "the parent of a dialog");
+    check(GTK_IS_WINDOW(parent) && gtk_widget_get_realized(parent) && !gtk_widget_get_visible(parent),
+          "the parent is a realized GtkWindow that is not shown");
+    GdkWindow *surface = parent ? gtk_widget_get_window(parent) : NULL;
+    check(surface != NULL && isForeignWindowOf(surface, top), "the GdkWindow of the parent is the foreign window of top");
+    GtkWidget *dialog = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(parent));
+    gtk_widget_realize(dialog);
+    Window transient = None;
+    XSync(GDK_DISPLAY_XDISPLAY(gdk_display_get_default()), False);
+    check(XGetTransientForHint(framework, GDK_WINDOW_XID(gtk_widget_get_window(dialog)), &transient) && transient == top,
+          "a dialog transient for the parent names top as WM_TRANSIENT_FOR");
+    gtk_window_set_transient_for(GTK_WINDOW(dialog), NULL);
+    gtk_widget_destroy(dialog);
+    succeeded(sp_foreign_top_parent_release(parent, &failure), failure, "the release of the parent");
+    XSync(GDK_DISPLAY_XDISPLAY(gdk_display_get_default()), False);
+    XSync(framework, False);
+    XEvent stray;
+    check(!XCheckTypedEvent(framework, ClientMessage, &stray), "the release of the parent sends top no close request");
+    XWindowAttributes attributes;
+    check(XGetWindowAttributes(framework, top, &attributes) && attributes.map_state == IsViewable,
+          "top stays mapped after the release of the parent");
+    GtkWidget *other = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    check(!sp_foreign_top_parent_release(other, &failure) && failure != NULL,
+          "the release of a window that sp_foreign_top_parent did not make is refused with a reason");
+    free(failure);
+    failure = NULL;
+    gtk_widget_destroy(other);
+    void *none = NULL;
+    check(!sp_foreign_top_parent(0x7fffffff, &none, &failure) && failure != NULL && none == NULL,
+          "the parent of a window that the X server does not know is refused with a reason");
+    free(failure);
+    failure = NULL;
 
     // The close request goes to the client that created the window.
     succeeded(sp_foreign_top_close((uint32_t)top, &failure), failure, "the close request");

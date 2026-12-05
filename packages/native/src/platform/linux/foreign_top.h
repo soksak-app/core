@@ -93,6 +93,19 @@ typedef void (*sp_foreign_top_changed)(void *context, uint32_t top, int change);
 // the X server has no X Input extension or GDK makes no GdkWindow for top, for a window that the X server no longer knows.
 bool sp_foreign_top_observe(uint32_t top, sp_foreign_top_changed changed, void *context, char **failure);
 
+// Sets *parent to a GtkWindow whose GdkWindow is the foreign GdkWindow that GDK makes for top, realized and never shown, for which a
+// framework adapter makes a dialog of the toolkit transient: GTK makes a dialog transient only for a GtkWindow, sets
+// WM_TRANSIENT_FOR of the dialog to the GdkWindow of that window, and gives the file chooser portal the X window id of that
+// GdkWindow (gtk_window_export_handle). GTK holds the window as a toplevel until sp_foreign_top_parent_release, which the caller
+// calls once. Returns false with *parent NULL when GDK makes no GdkWindow for top, for a window that the X server does not know.
+bool sp_foreign_top_parent(uint32_t top, void **parent, char **failure);
+
+// Releases a parent that sp_foreign_top_parent made without destroying its GdkWindow: GDK destroys a foreign GdkWindow by
+// unmapping it, reparenting it to the root window and sending it WM_DELETE_WINDOW (gdk_x11_window_destroy_foreign), so the
+// function marks the window as not realized, removes its GdkWindow, releases the reference that the window held of it and destroys
+// the window. Returns false for a window that sp_foreign_top_parent did not make, which it leaves as it is.
+bool sp_foreign_top_parent_release(void *parent, char **failure);
+
 // The functions above for the framework adapters, which run them on the thread of the default main context (main_thread_linux.h).
 bool main_sp_foreign_top_read(uint32_t top, sp_foreign_top_state *state, char **failure);
 bool main_sp_foreign_top_title(uint32_t top, char **title, char **failure);
@@ -103,3 +116,5 @@ bool main_sp_foreign_top_resize(uint32_t top, uint32_t width, uint32_t height, c
 bool main_sp_foreign_top_move(uint32_t top, int32_t x, int32_t y, char **failure);
 bool main_sp_foreign_top_maximize(uint32_t top, bool maximized, char **failure);
 bool main_sp_foreign_top_observe(uint32_t top, sp_foreign_top_changed changed, void *context, char **failure);
+bool main_sp_foreign_top_parent(uint32_t top, void **parent, char **failure);
+bool main_sp_foreign_top_parent_release(void *parent, char **failure);

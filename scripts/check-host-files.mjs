@@ -1446,6 +1446,23 @@ export const LIBRARY_TOOLKIT_CALLS = [
 ];
 
 /**
+ * The raw ffi calls of the GLib main context that a framework adapter makes in place of its framework, each group with the file
+ * that makes them and the reason. A path of the code of a Rust host layer that names a function of GTK, GDK, WebKitGTK,
+ * JavaScriptCore or GLib through a raw ffi module of gtk-rs (a segment ffi or *_ffi, or a crate *_sys) binds that function as an
+ * extern block of the host would, so the binding audit refuses it unless this list names it for its file; an entry that names a
+ * call that its file does not make, or a file that is not tracked, is an error (docs/spec/hosts.md#linux-state).
+ */
+export const FRAMEWORK_FFI_CALLS = [
+  {
+    file: "packages/host/gpuikit/src/platform/linux/main_context.rs",
+    calls: ["g_main_context_default", "g_main_context_acquire", "g_main_context_prepare", "g_main_context_query",
+      "g_main_context_check", "g_main_context_dispatch", "g_main_context_wakeup", "g_poll"],
+    reason: "the adapter runs the iterations of the default GLib main context in the event loop of GPUI, which runs no GLib loop, as tao runs them with gtk_main_iteration_do and Wails with g_application_run; the library runs the main context of no host and requires that the framework runs it (main_thread_linux.h), and glib 0.22 gives no safe function for the query and the check of an iteration",
+  },
+];
+const RAW_FFI_MODULE = (segment) => segment === "ffi" || segment.endsWith("_ffi") || segment.endsWith("_sys");
+
+/**
  * The paths of the code of a Rust source from its facts of readRust, each with the segments that its use items give it: a path
  * whose first segment a use item names or renames starts with the path of that item, and a path of one segment also stands for
  * that segment under each glob of the file.
@@ -1609,6 +1626,9 @@ function filteredDeclarations(text) {
  * - No path of the code of a Rust file, with the use items of the file applied, names a function of gtk-rs whose toolkit function a
  *   function of the host API declaration calls (LIBRARY_TOOLKIT_CALLS), and each declared function of that list is in the host API
  *   declaration.
+ * - No path of the code of a Rust file of a host layer names a function of GTK, GDK, WebKitGTK, JavaScriptCore or GLib through a
+ *   raw ffi module of gtk-rs, unless FRAMEWORK_FFI_CALLS (frameworkCalls) names the call for its file with its reason; each call
+ *   of that list that its file, when the audit reads it, does not make is an error.
  * - The test support of the hosts (goTestSupport, rustTestSupport) binds no toolkit function of LIBRARY_TOOLKIT_CALLS: no string
  *   literal of a Go file names one (scripts/purego-bindings.go -literals), since purego binds a symbol by its text, and neither an
  *   extern block nor a path of the code of a Rust file names one. It binds the other toolkit functions, because it starts GTK, runs the default main
@@ -1627,7 +1647,7 @@ function filteredDeclarations(text) {
  * so that clang reads its fields from the precompiled headers. The files are written to a temporary folder
  * of their own, which the audit removes.
  */
-export async function auditLinuxBindings(sources, { platform = currentSystem() } = {}) {
+export async function auditLinuxBindings(sources, { platform = currentSystem(), frameworkCalls = FRAMEWORK_FFI_CALLS } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "purego-binding-audit-"));
   try {
     for (const [path, text] of Object.entries(sources)) {
@@ -1676,6 +1696,25 @@ export async function auditLinuxBindings(sources, { platform = currentSystem() }
         errors.push({ binding, text: `${binding.symbol} is a function of ${library} that the host binds directly; call it through a function of the Linux library that ${HOST_API} declares` });
       } else if (declared.has(binding.symbol) && !hostApi.has(binding.symbol)) {
         errors.push({ binding, text: `${binding.symbol} is a function of the Linux library that the host binds and the host API declaration does not declare; declare it in ${HOST_API}` });
+      }
+    }
+    const frameworkCall = new Map(frameworkCalls.flatMap(({ file, calls }) => calls.map((call) => [`${file}#${call}`, false])));
+    for (const { file, ...facts } of rustFacts) {
+      for (const { line, segments } of resolvedRustPaths(facts)) {
+        const name = segments.at(-1);
+        if (!HOST_TOOLKIT_BINDING.test(name) || !segments.slice(0, -1).some(RAW_FFI_MODULE)) continue;
+        if (frameworkCall.has(`${file}#${name}`)) {
+          frameworkCall.set(`${file}#${name}`, true);
+          continue;
+        }
+        const library = HOST_TOOLKIT_NAMES[name.slice(0, name.indexOf("_"))];
+        errors.push({ binding: { file, line }, text: `${segments.join("::")} is a function of ${library} that the host calls through the raw ffi module of gtk-rs; call it through a function of the Linux library that ${HOST_API} declares` });
+      }
+    }
+    for (const [key, used] of frameworkCall) {
+      const [file, call] = key.split("#");
+      if (!used && Object.hasOwn(sources, file)) {
+        errors.push({ binding: { file: "scripts/check-host-files.mjs", line: 0 }, text: `FRAMEWORK_FFI_CALLS names ${call} for ${file}, which makes no raw ffi call of it` });
       }
     }
     const libraryCall = new Map(LIBRARY_TOOLKIT_CALLS.map((entry) => [entry.toolkit, entry]));
@@ -1840,6 +1879,13 @@ export async function hostStructureErrors(tracked, read, {
   }
   // The headers of the Linux library compile only against GTK 3 and WebKitGTK 4.1, so the binding audit runs on Linux; the darwin
   // bindings are generated from their headers and compared by check-host-api.mjs on macOS.
+  // An entry of FRAMEWORK_FFI_CALLS names a file of a Linux layer that the tracked files hold.
+  for (const { file, reason } of FRAMEWORK_FFI_CALLS) {
+    const layer = file.slice(0, file.lastIndexOf("/") + 1);
+    if (!tracked.some((path) => path.startsWith(layer))) continue;
+    if (!tracked.includes(file)) errors.push(`scripts/check-host-files.mjs: FRAMEWORK_FFI_CALLS names ${file}, which is not tracked`);
+    if (!reason) errors.push(`scripts/check-host-files.mjs: FRAMEWORK_FFI_CALLS names ${file} without a reason`);
+  }
   if ((platform ?? currentSystem()) === "linux") {
     errors.push(...await auditLinuxBindings(Object.fromEntries(tracked.filter(bindingSource).map((path) => [path, read(path)])), { platform: "linux" }));
   }
