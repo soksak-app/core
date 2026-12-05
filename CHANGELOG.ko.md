@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1798-263, F1798-294: `core.surfaces` frame이 window point이고, groups specification이 이전 sidebar width의 거부를 적는다.
 - F1798-290: gpuikit이 setting 변경을 host로 저장하고, 세 workbench가 공유 home search case를 돌린다.
 - F1798-292, F1798-293: `soksak-host-gpuikit`가 `test-seam` 없이 clippy를 통과하고, gpuikit window가 자기 주소를 load한다.
 - F1798-291: snapshot layout frame과 arrangement plan frame이 window point다.

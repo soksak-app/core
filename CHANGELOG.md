@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1798-263, F1798-294: The frames of `core.surfaces` are in window points, and the groups specification states the refusal of the earlier sidebar widths.
 - F1798-290: gpuikit stores a setting change through the host, and the three workbenches run the shared home search cases.
 - F1798-292, F1798-293: `soksak-host-gpuikit` passes clippy without `test-seam`, and a gpuikit window loads its own address.
 - F1798-291: The snapshot layout frames and the arrangement plan frames are in window points.
