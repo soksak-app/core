@@ -10,7 +10,7 @@
 - F1798-310: The view start handoff test places each view after its composition is declared, as the placement of a view surface states.
 - F1798-1-10: The gpuikit host pins the gpui-pre fork release that paces each X11 window by the CRTC that holds it.
 - F1798-313: A gpuikit window marks a plugin setting whose value names no loaded plugin as missing, and mygo reports no value for it.
-- F1798-302-4: The gpuikit card head draws ≡, the card tools and ⋯ and folds them by measured widths.
+- F1798-302-4: The gpuikit card head draws and folds ≡, the card tools and ⋯, and the gpuikit shell serves the status `core.grid` with the acts of each card.
 - F1798-315: The Go Linux tests of the viewport marker, covered drawing, window overlays, collection request and web process end run the native library on real GTK windows and WebKit views.
 - F1798-319: The Linux window tests of the GPUI adapter fail on each GDK or GTK warning, and the panel and focus tests produce none.
 - F1798-317: The hosts pin a muda fork release that removes the accelerators of submenu items before it destroys their menu, so closing a window warns nothing.

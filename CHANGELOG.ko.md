@@ -10,7 +10,7 @@
 - F1798-310: view start handoff test가 view surface 배치가 적는 대로 합성이 선언된 뒤에 각 view를 배치한다.
 - F1798-1-10: gpuikit host가 각 X11 창을 그 창을 가진 CRTC로 pace하는 gpui-pre fork release를 고정한다.
 - F1798-313: gpuikit 창이 값이 load되지 않은 plugin을 이름하는 plugin setting을 missing으로 표시하고, mygo는 그 값을 알리지 않는다.
-- F1798-302-4: gpuikit card head가 ≡, card tool, ⋯를 그리고 측정한 폭으로 접는다.
+- F1798-302-4: gpuikit card head가 ≡, card tool, ⋯를 그리고 접으며, gpuikit shell이 각 card의 acts를 담은 status `core.grid`를 낸다.
 - F1798-315: viewport marker, covered drawing, window overlay, collection 요청, web process 끝의 Go Linux test가 실제 GTK 창과 WebKit view에서 native library를 돌린다.
 - F1798-319: GPUI adapter의 Linux window test가 GDK나 GTK 경고마다 실패하고, panel test와 focus test는 경고를 내지 않는다.
 - F1798-317: host가 submenu item의 accelerator를 그 menu를 없애기 전에 제거하는 muda fork release를 고정하므로, 창을 닫을 때 경고가 없다.
