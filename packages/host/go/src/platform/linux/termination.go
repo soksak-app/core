@@ -43,6 +43,8 @@ func (implementation) BlockAsyncSignals() error {
 		return nil
 	case -1:
 		return errors.New("block asynchronous signals: the calling thread is not the main thread")
+	case -2:
+		return fmt.Errorf("block asynchronous signals: JSC_SIGNAL_FOR_GC is %q, which is no whole decimal number of a signal that JavaScriptCore can use to suspend threads", os.Getenv("JSC_SIGNAL_FOR_GC"))
 	default:
 		return fmt.Errorf("block asynchronous signals: pthread_sigmask: %w", syscall.Errno(result))
 	}

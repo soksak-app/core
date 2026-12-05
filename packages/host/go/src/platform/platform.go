@@ -849,7 +849,9 @@ type Platform interface {
 	// BlockAsyncSignals blocks every signal other than the synchronous faults (SIGILL, SIGTRAP, SIGABRT, SIGEMT, SIGFPE, SIGBUS,
 	// SIGSEGV, SIGSYS) on the calling thread, so the kernel delivers a signal that is sent to the process to another thread and
 	// the Go signal handler and its signal stack do not run on the main thread (docs/spec/hosts.md, main thread of the Wails
-	// host). Call it on the main thread before the application runs; it fails on another thread.
+	// host). On Linux it leaves the sample signal of a stall and the signal with which JavaScriptCore suspends threads unblocked,
+	// SIGUSR1 or the number of JSC_SIGNAL_FOR_GC, and fails when that variable names no usable signal. Call it on the main thread
+	// before the application runs; it fails on another thread.
 	BlockAsyncSignals() error
 	// OnTermination makes quit be called with the first termination signal (SIGTERM, SIGINT, SIGHUP) that is received and the
 	// process that sent it (0 when unknown). A termination signal after that ends the process with the default action.
