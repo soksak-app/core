@@ -1,8 +1,7 @@
 /* The project home is the screen of a window with no project in front (docs/spec/projects.md#project-home). Colors come from the theme tokens. */
 .chrome-bar{order:-1}
 #home[hidden],body[data-screen=workspace] #home,body[data-screen=home] #workarea,
-body[data-screen=home] #projectBar,body[data-screen=home] #chromeActs .act[title="좌측 사이드바 위치"],
-body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{display:none}
+body[data-screen=home] #projectBar{display:none}
 #home{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-height:0;overflow:auto;background:var(--bg1);font-size:var(--text-control)}
 #home button{cursor:pointer}
 #home button:disabled{cursor:wait}
