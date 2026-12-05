@@ -796,7 +796,7 @@ impl RenderOnce for Chip {
 /// field_frame returns the box of a one-line field of the settings design (`.set-input`): the field height, the edge, which takes the
 /// rail and the ring chip-on while the field has the focus and the no color while its value is refused, and the input opacity while
 /// it is disabled.
-fn field_frame(look: &Look, focused: bool, invalid: bool, disabled: bool) -> Div {
+pub(crate) fn field_frame(look: &Look, focused: bool, invalid: bool, disabled: bool) -> Div {
     let d = declarations();
     let p = look.palette;
     let (edge, ring) = match (invalid, focused) {
@@ -846,7 +846,7 @@ fn ring_shadow(color: Rgba, width: Pixels) -> BoxShadow {
 
 /// editor_style returns the colors of the text of an input: the text in fg, the placeholder in muted and the caret in fg, as the
 /// browser draws the caret of an input in its text color.
-fn editor_style(look: &Look) -> InputEditorStyle {
+pub(crate) fn editor_style(look: &Look) -> InputEditorStyle {
     let p = look.palette;
     InputEditorStyle {
         foreground: p.fg.into(),
@@ -938,7 +938,7 @@ fn show_value(
 
 /// set_text returns the value handler of a field: it sets the text of state to the value and runs then with it, as typing the value
 /// and Enter do.
-fn set_text(
+pub(crate) fn set_text(
     state: &Entity<InputState>,
     sent: &Rc<RefCell<SharedString>>,
     then: Option<Change<SharedString>>,

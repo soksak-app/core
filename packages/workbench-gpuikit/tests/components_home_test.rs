@@ -5,27 +5,40 @@
 mod fonts;
 #[path = "support/frame.rs"]
 mod frame;
+// The test uses a part of the shared window support.
+#[allow(dead_code)]
+#[path = "support/window.rs"]
+mod window;
 
 use std::{cell::Cell, rc::Rc};
 
 use frame::{draw, draw_in, find, rect};
-use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, point, px, size};
+use gpui_kit::{
+    Bounds, IntoElement, ParentElement, Styled, TestAppContext, base::test_support, div, point, px,
+    size,
+};
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FontStack, Look, Palette},
     components_home::{
-        HomeLook, HomeProject, HomeRowPress, HomeRowState, home_frame, home_git_row, home_keys,
-        home_list, home_no_results, home_path, home_row, is_git_address, mark_color, mark_hue,
+        HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame, home_git_row,
+        home_keys, home_list, home_no_results, home_path, home_row, is_git_address, mark_color,
+        mark_hue,
     },
     declarations::declarations,
 };
 
-/// look is the look of the theme midnight in the dark scheme at the base text size.
-fn look() -> HomeLook {
-    HomeLook::declared(&Look {
+/// base_look is the look of the window in the theme midnight in the dark scheme at the base text size.
+fn base_look() -> Look {
+    Look {
         palette: Palette::declared("midnight", "dark").unwrap(),
         size: declarations().number("text-base"),
-    })
+    }
+}
+
+/// look is the home look of [`base_look`].
+fn look() -> HomeLook {
+    HomeLook::declared(&base_look())
 }
 
 /// counted returns a press handler that adds step to count at each run.
@@ -232,4 +245,79 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
     for text in ["alpha", "open"] {
         assert_ne!(fonts.line(text), mono, "{text}");
     }
+}
+
+/// The search field of the home is the field of the design `.ln-search`: home-search-h high over the width of the column, and the key
+/// caption of core.home.search.focus in set-text-kbd that ends home-search-key-end before the end of the field at home-search-key-top
+/// ([project home](../../../docs/spec/projects.md#project-home)). An element request sets its text, and its one input stands between
+/// home-search-pad-start and home-search-pad-end.
+#[gpui_kit::test]
+fn the_home_search_is_a_field_of_the_home_measures_with_its_key_caption(app: &mut TestAppContext) {
+    let (binder, input_states, cx) = window::draw(app, (1, 660.), |binder, inputs| {
+        vec![
+            HomeSearch::new(binder, &inputs[0], base_look())
+                .key("Ctrl+O")
+                .into_any_element(),
+        ]
+    });
+    let fields = window::named(&binder, "core.home.search");
+    assert_eq!(fields.len(), 1);
+    assert_eq!(fields[0].role, Some("textbox"));
+    let field = fields[0].bounds.expect("the field in the layout");
+    let length = |name: &str| f32::from(declarations().length(name));
+    assert_eq!(field.size, size(px(660.), px(length("home-search-h"))));
+    let value = fields[0].value.clone().expect("the field takes a value");
+    cx.update(|window, cx| value("~/code", window, cx));
+    cx.run_until_parked();
+    let (inputs, texts) = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        let inputs: Vec<_> = test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.path().last() == Some(&"input-state".into()))
+            .map(|snapshot| snapshot.bounds())
+            .collect();
+        (inputs, test_support::texts(window))
+    });
+    assert_eq!(text_of(cx, &input_states[0]), "~/code");
+    // The one input of the field stands inside its edge between the paddings of the home.
+    assert_eq!(inputs.len(), 1, "the field holds one input: {inputs:?}");
+    let edge = f32::from(Palette::declared("midnight", "dark").unwrap().bw);
+    assert_eq!(
+        inputs[0].origin.x,
+        field.origin.x + px(edge + length("home-search-pad-start"))
+    );
+    assert_eq!(
+        inputs[0].origin.x + inputs[0].size.width,
+        field.origin.x + field.size.width - px(edge + length("home-search-pad-end"))
+    );
+    let text = |text: &str| {
+        texts
+            .iter()
+            .find(|snapshot| snapshot.text() == text)
+            .unwrap_or_else(|| panic!("no text {text:?} in {texts:?}"))
+            .bounds()
+    };
+    let line = declarations().number("line-height");
+    let key = text("Ctrl+O");
+    let home = look();
+    assert_eq!(
+        key.origin.x + key.size.width,
+        field.origin.x + field.size.width - px(length("home-search-key-end"))
+    );
+    assert_eq!(
+        key.origin.y,
+        field.origin.y + px(length("home-search-key-top"))
+    );
+    // The layout rounds an edge to the pixel grid of the window.
+    assert!((f32::from(key.size.height) - home.kbd_text * line).abs() <= 0.5);
+}
+
+/// text_of returns the text of the input state state.
+fn text_of(
+    cx: &mut gpui_kit::VisualTestContext,
+    state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,
+) -> String {
+    cx.update(|_, cx| state.read(cx).value().to_string())
 }

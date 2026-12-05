@@ -7,13 +7,14 @@ use serde_json::json;
 
 use crate::{
     components::{Icon, Logo},
-    components_controls::{Badge, Button, Search, Tone, Variant},
+    components_controls::{Badge, Button, Tone, Variant},
     components_home::{
-        HomeLook, HomeProject, HomeRowPress, HomeRowState, home_actions, home_frame, home_group,
-        home_keys, home_list, home_row, home_search, home_start,
+        HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions, home_frame,
+        home_group, home_keys, home_list, home_row, home_start,
     },
     declarations::declarations,
     shell::{Draw, Project},
+    shortcuts::shortcut_hint,
 };
 
 /// home draws the project home of width by height, with the group titles and the rows of the list: the pinned projects under the
@@ -21,17 +22,11 @@ use crate::{
 /// out.
 pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     let look = HomeLook::declared(&draw.look);
-    let p = draw.palette();
     let d = declarations();
     let binder = draw.binder;
     let logo = Logo::new(draw.model.mode.clone(), d.length("home-brand-mark"));
-    let search = Search::new(
-        binder,
-        "core.home.search",
-        draw.fields.home_search.state(),
-        draw.look,
-    );
-    let icon = Icon::new("search", d.length("space-4"), p.muted);
+    let search = HomeSearch::new(binder, draw.fields.home_search.state(), draw.look)
+        .key(shortcut_hint("core.home.search.focus"));
     let button = |name: &'static str, label: &str, icon: &str, primary: bool| {
         let button = Button::new(binder, name, label.to_string(), draw.look)
             .icon(icon.to_string())
@@ -66,14 +61,24 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         }
     }
     let list = home_list(&look, rows);
-    let keys = home_keys(&look, &[("↑↓", "이동"), ("Enter", "열기")]);
+    let (confirm, settings) = (
+        shortcut_hint("core.home.confirm"),
+        shortcut_hint("core.settings.open"),
+    );
+    let pairs = [
+        ("↑↓", "이동"),
+        ("Enter", "열기"),
+        (confirm.as_str(), "목록에서 빼기"),
+        (settings.as_str(), "설정 · 플러그인"),
+    ];
+    let keys = home_keys(&look, &pairs);
     home_frame(
         f32::from(width),
         f32::from(height),
         &look,
         [
             home_start(&look, logo).into_any_element(),
-            home_search(&look, search, icon, "").into_any_element(),
+            search.into_any_element(),
             actions.into_any_element(),
             list.into_any_element(),
             keys.into_any_element(),

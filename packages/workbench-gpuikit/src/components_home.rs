@@ -1,4 +1,4 @@
-//! The components of the project home of the gpuikit workbench: the launcher column, its start line, the frame of its search field,
+//! The components of the project home of the gpuikit workbench: the launcher column, its start line, its search field,
 //! its action row, the project list with its group titles, rows and confirm rows, the lines that stand in for rows and the key hint
 //! line ([project home](../../../docs/spec/projects.md#project-home), the design `.ln` of
 //! `docs/design/settings-projects-plugins.html`). Each component takes its measures and colors from a [`HomeLook`], which reads the
@@ -8,14 +8,20 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, base::Button, div, px, rgb,
+    App, ElementId, Entity, Focusable, FontWeight, Hsla, InteractiveElement, IntoElement,
+    ParentElement, RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window,
+    base::{
+        Button, TestTextExt,
+        input::{Input, InputState},
+    },
+    div, px, rgb,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, Look, StackFont},
+    components::{FontStack, Icon, Look, StackFont},
     components_binder::Bound,
+    components_controls::{editor_style, field_frame, set_text},
     components_sidebar::faded,
     declarations::declarations,
 };
@@ -35,9 +41,13 @@ pub struct HomeLook {
     pub brand_below: f32,
     pub text: f32,
     pub line_height: f32,
-    /// The search field: its height and the place of its icon and of its key caption (`home-search-*`), the icon size and the key
-    /// text size.
+    /// The search field: its height, radius, paddings and text size and the place of its icon and of its key caption
+    /// (`home-search-*`), the icon size and the key text size.
     pub search_h: f32,
+    pub search_r: f32,
+    pub search_pad_start: f32,
+    pub search_pad_end: f32,
+    pub search_text: f32,
     pub search_icon_x: f32,
     pub search_icon_y: f32,
     pub search_icon: f32,
@@ -128,6 +138,10 @@ impl HomeLook {
             text: text("set-text"),
             line_height: declared.number("line-height"),
             search_h: length("home-search-h"),
+            search_r: length("home-search-r"),
+            search_pad_start: length("home-search-pad-start"),
+            search_pad_end: length("home-search-pad-end"),
+            search_text: length("home-search-text"),
             search_icon_x: length("home-search-icon-x"),
             search_icon_y: length("home-search-icon-y"),
             search_icon: length("space-4"),
@@ -249,40 +263,84 @@ pub fn home_start(look: &HomeLook, logo: impl IntoElement) -> impl IntoElement {
         )
 }
 
-/// home_search draws the frame of the search field, the design `.ln-search`: the field of the search height, the slot of the search
-/// icon at its start and the key caption of `core.home.search.focus` at its end, with no caption while that key is empty. The field
-/// is the Search control, which records the element `core.home.search`.
-pub fn home_search(
-    look: &HomeLook,
-    field: impl IntoElement,
-    icon: impl IntoElement,
-    key: &str,
-) -> impl IntoElement {
-    let caption = (!key.is_empty()).then(|| {
-        div()
-            .absolute()
-            .right(px(look.search_key_end))
-            .top(px(look.search_key_top))
-            .whitespace_nowrap()
-            .text_size(px(look.kbd_text))
-            .line_height(px(look.kbd_text * look.line_height))
-            .text_color(look.muted)
-            .child(SharedString::from(key.to_string()))
-    });
-    div()
-        .relative()
-        .w_full()
-        .h(px(look.search_h))
-        .child(field)
-        .child(
+/// HomeSearch is the search field of the project home, the design `.ln-search`: the one-line field of the settings design
+/// (`.set-input`) at the measures of the home, home-search-h high with the radius home-search-r and its text at home-search-text
+/// between the paddings home-search-pad-start and home-search-pad-end, the search icon at home-search-icon-x and home-search-icon-y,
+/// and the key caption of `core.home.search.focus` at its end, with no caption while that key is empty. Its behavior is the input
+/// of `gpui_base`, and it records the element `core.home.search` with the role textbox, whose value sets its text.
+#[derive(IntoElement)]
+pub struct HomeSearch {
+    binder: Rc<Binder>,
+    state: Entity<InputState>,
+    look: Look,
+    key: SharedString,
+}
+
+impl HomeSearch {
+    /// new returns the search field over the input state state.
+    pub fn new(binder: &Rc<Binder>, state: &Entity<InputState>, look: Look) -> Self {
+        Self {
+            binder: binder.clone(),
+            state: state.clone(),
+            look,
+            key: SharedString::default(),
+        }
+    }
+
+    /// key sets the key text of the shortcut that focuses the field; an empty text shows no caption.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+}
+
+impl RenderOnce for HomeSearch {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let look = self.look;
+        let home = HomeLook::declared(&look);
+        // The design places the icon and the caption from the outer edge of the field, and an absolute child stands inside its
+        // border.
+        let border = look.palette.bw;
+        self.state
+            .update(cx, |state, _| state.set_editor_style(editor_style(&look)));
+        let focused = self.state.focus_handle(cx).is_focused(window);
+        let caption = (!self.key.is_empty()).then(|| {
             div()
                 .absolute()
-                .left(px(look.search_icon_x))
-                .top(px(look.search_icon_y))
-                .size(px(look.search_icon))
-                .child(icon),
-        )
-        .children(caption)
+                .right(px(home.search_key_end) - border)
+                .top(px(home.search_key_top) - border)
+                .whitespace_nowrap()
+                .text_size(px(home.kbd_text))
+                .line_height(px(home.kbd_text * home.line_height))
+                .text_color(home.muted)
+                .child(self.key.clone())
+                .test_text(self.key.clone())
+        });
+        let field = field_frame(&look, focused, false, false)
+            .relative()
+            .h(px(home.search_h))
+            .rounded(px(home.search_r))
+            .pl(px(home.search_pad_start))
+            .pr(px(home.search_pad_end))
+            .text_size(px(home.search_text))
+            .line_height(px(home.search_text * home.line_height))
+            .child(
+                div()
+                    .absolute()
+                    .left(px(home.search_icon_x) - border)
+                    .top(px(home.search_icon_y) - border)
+                    .child(Icon::new(
+                        "search",
+                        px(home.search_icon),
+                        look.palette.muted,
+                    )),
+            )
+            .child(Input::new(&self.state))
+            .children(caption);
+        Bound::new(self.binder, "core.home.search", field)
+            .role("textbox")
+            .on_value(set_text(&self.state, &Rc::default(), None))
+    }
 }
 
 /// home_actions draws the row of the action buttons of the home, `home-acts-gap` apart: the buttons `core.home.add`,
