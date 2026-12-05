@@ -4,7 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
-- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861을 담는다. 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862를 담는다. 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1862: Rust host의 program과 account run test는 program의 시작을 marker로, child의 끝을 그 process로 판정하며, 10초 timer 대신 test의 한도가 대기를 묶는다.
 - F1861: 탭에 맞았던 오버레이는 탭이 있는 동안, agent가 끝난 뒤와 다시 읽기, 재시작 뒤에도 그 탭의 오버레이로 남는다. 탭은 제공받는 오버레이의 이름을 member `overlays`에 저장하며, 두 workbench가 같다.
 - F1860-2: 시작 parameter `role`을 담은 `core.layout.open`은 더한 tab의 layout을 저장한 뒤 그 tab에 role을 할당하고, 정의되지 않은 role은 layout이 바뀌기 전에 `unknown agent role <id>`로 거부한다. mygo 상태 `core.tab.role`은 Go host의 답을 가지고 tab의 첫 read에서 저장된 기록을 읽으며, core가 자기 surface의 `core.tab.role` view watch를 제공하므로 tab의 page가 role을 받는다. core가 할당하지 못한 role은 명령의 답이자 tab의 오류 `역할을 지정하지 못했습니다 · <role>: <error>`이며, card가 보이고 `core.grid`가 보고하고 log가 기록한다.
 - F1860-1: Go와 Rust host에서 window의 space 쓰기는 projects.json이 가진 각 tab의 저장된 role 기록을 유지한다. 그래서 role 할당 뒤의 layout 변경이 더는 tab에 `role: null`을 저장하지 않는다.

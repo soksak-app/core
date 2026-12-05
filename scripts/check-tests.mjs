@@ -21067,6 +21067,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1862",
+    implementation: [
+      { file: "packages/host/rust/src/program_run_test.rs", symbol: "fn wait_for_child(marker: &Path) -> u32 {" },
+      { file: "packages/host/rust/src/account_run_test.rs", symbol: "fn wait_for(marker: &Path) -> String {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/program_run_test.rs", id: "a_cancel_sends_the_kill_to_the_group_and_sends_no_reply" },
+      { file: "packages/host/rust/src/account_run_test.rs", id: "a_repeated_account_run_cancel_ends_the_run_once" },
+    ],
+    expected: "The program and account run tests of the Rust host wait for the marker of a program and the end of its child without a timer, bounded by the limit of the test.",
+    levels: ["unit"],
+  },
+  {
     id: "F1861",
     implementation: [
       { file: "packages/workbench/plane.js", symbol: "function storeOfferedOverlays() {" },
