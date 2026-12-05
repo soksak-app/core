@@ -251,14 +251,29 @@ test('every Rust run of the host tauriv2 builds each test target of its package,
 });
 
 // The fixture package has a binary that prints the features of its build and a test that compares them with its own; the two runs
-// build in one target folder, where the build of the second run replaces the binary of the first.
+// build in one target folder, where the build of the second run replaces the binary of the first. The fixture has no dependency, so
+// its build runs with a cargo home of its own: a build in the cargo home of the environment waits for its package cache lock, which
+// another cargo of the machine holds while it downloads crates, for longer than the limit of this test. The cargo home of the
+// environment is a file during the test, so a build that used it would fail.
 test('the tests of each Rust run run before the next Rust run builds, so a binary of the package has the features of its run', { timeout: 240000 }, async (t) => {
-  const target = mkdtempSync(join(tmpdir(), 'host-contract-rust-'));
-  t.after(() => rmSync(target, { recursive: true, force: true }));
+  const folder = mkdtempSync(join(tmpdir(), 'host-contract-rust-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  // The cargo of the environment, resolved before its cargo home changes.
+  const cargo = cargoCommand();
+  const home = join(folder, 'cargo-home');
+  mkdirSync(home);
+  const saved = process.env.CARGO_HOME;
+  process.env.CARGO_HOME = join(folder, 'environment-cargo-home');
+  writeFileSync(process.env.CARGO_HOME, '');
+  t.after(() => {
+    if (saved === undefined) delete process.env.CARGO_HOME;
+    else process.env.CARGO_HOME = saved;
+  });
   const lines = [];
   const { found, results } = await runRustRuns({
     runs: [{ id: 'plain', packageName: 'featurebinary' }, { id: 'other', packageName: 'featurebinary', features: 'other' }],
-    cwd: fileURLToPath(new URL('./fixtures/host-contract-rust/', import.meta.url)), env: { CARGO_TARGET_DIR: target },
+    cwd: fileURLToPath(new URL('./fixtures/host-contract-rust/', import.meta.url)),
+    env: { CARGO: cargo, CARGO_HOME: home, CARGO_TARGET_DIR: join(folder, 'target') },
     write: (line) => lines.push(line), concurrency: 1, timeoutMs: 20000, selected: () => true,
   });
   assert.deepEqual(found.map((run) => run.failures), [[], []], lines.join('\n'));
