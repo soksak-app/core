@@ -74,32 +74,37 @@ func (f Frontend) Position() (x, y float64) {
 func (f Frontend) Emit(name string, data ...any) { f.window.EmitEvent(name, data...) }
 
 // WailsWindowEvent is the Wails event of a window event of the port. Wails has an event for the end of the page process only on
-// macOS, so the layer of the system watches that end (OnWindowEvent).
+// macOS and an event of each system for the commit of the page, so the layer of the system watches that end and names the event
+// of that commit (OnWindowEvent).
 func WailsWindowEvent(event host.WindowEvent) events.WindowEventType {
 	return map[host.WindowEvent]events.WindowEventType{
-		host.WindowResize:             events.Common.WindowDidResize,
-		host.WindowMove:               events.Common.WindowDidMove,
-		host.WindowFocus:              events.Common.WindowFocus,
-		host.WindowFocusLost:          events.Common.WindowLostFocus,
-		host.WindowShow:               events.Common.WindowShow,
-		host.WindowHide:               events.Common.WindowHide,
-		host.WindowScaleChanged:       events.Mac.WindowDidChangeBackingProperties,
-		host.WindowWorkbenchCommitted: events.Mac.WebViewDidCommitNavigation,
+		host.WindowResize:       events.Common.WindowDidResize,
+		host.WindowMove:         events.Common.WindowDidMove,
+		host.WindowFocus:        events.Common.WindowFocus,
+		host.WindowFocusLost:    events.Common.WindowLostFocus,
+		host.WindowShow:         events.Common.WindowShow,
+		host.WindowHide:         events.Common.WindowHide,
+		host.WindowScaleChanged: events.Mac.WindowDidChangeBackingProperties,
 	}[event]
 }
 
-// OnWindowEvent runs listener for each occurrence of event. The layer of the system watches the end of the page process.
+// OnWindowEvent runs listener for each occurrence of event. The layer of the system watches the end of the page process and names
+// the event of the commit of the page.
 func (f Frontend) OnWindowEvent(event host.WindowEvent, listener func()) {
+	if event != host.WindowWorkbenchEnded && event != host.WindowWorkbenchCommitted {
+		f.window.OnWindowEvent(WailsWindowEvent(event), func(*application.WindowEvent) { listener() })
+		return
+	}
+	layer, err := adapterplatform.Current()
+	if err != nil {
+		host.LogError("web view process", f.window.Name()+": "+err.Error())
+		return
+	}
 	if event == host.WindowWorkbenchEnded {
-		layer, err := adapterplatform.Current()
-		if err != nil {
-			host.LogError("web view process", f.window.Name()+": "+err.Error())
-			return
-		}
 		layer.WatchPageProcessEnd(f.window, listener)
 		return
 	}
-	f.window.OnWindowEvent(WailsWindowEvent(event), func(*application.WindowEvent) { listener() })
+	f.window.OnWindowEvent(layer.PageCommitEvent(), func(*application.WindowEvent) { listener() })
 }
 
 // OnClosing runs hook when the window is asked to close. A hook that returns true cancels the close.

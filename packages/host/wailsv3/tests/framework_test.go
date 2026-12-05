@@ -54,14 +54,13 @@ func TestAStepOfWailsBeforeTheRunIsTheCallOfItsTask(t *testing.T) {
 // contract: application.framework.window-events-are-port-events
 func TestEachWindowEventOfTheFrontendIsAnEventOfWails(t *testing.T) {
 	for event, want := range map[host.WindowEvent]events.WindowEventType{
-		host.WindowResize:             events.Common.WindowDidResize,
-		host.WindowMove:               events.Common.WindowDidMove,
-		host.WindowFocus:              events.Common.WindowFocus,
-		host.WindowFocusLost:          events.Common.WindowLostFocus,
-		host.WindowShow:               events.Common.WindowShow,
-		host.WindowHide:               events.Common.WindowHide,
-		host.WindowScaleChanged:       events.Mac.WindowDidChangeBackingProperties,
-		host.WindowWorkbenchCommitted: events.Mac.WebViewDidCommitNavigation,
+		host.WindowResize:       events.Common.WindowDidResize,
+		host.WindowMove:         events.Common.WindowDidMove,
+		host.WindowFocus:        events.Common.WindowFocus,
+		host.WindowFocusLost:    events.Common.WindowLostFocus,
+		host.WindowShow:         events.Common.WindowShow,
+		host.WindowHide:         events.Common.WindowHide,
+		host.WindowScaleChanged: events.Mac.WindowDidChangeBackingProperties,
 	} {
 		if got := adapter.WailsWindowEvent(event); got != want {
 			t.Errorf("window event %d is the Wails event %d, want %d", event, got, want)
@@ -74,6 +73,17 @@ func TestEachWindowEventOfTheFrontendIsAnEventOfWails(t *testing.T) {
 func TestTheLayerOfTheSystemWatchesTheEndOfThePageProcess(t *testing.T) {
 	if event := adapter.WailsWindowEvent(host.WindowWorkbenchEnded); event != 0 {
 		t.Fatalf("the end of the page process is the Wails event %d, want the watch of the layer", event)
+	}
+	if _, err := adapterplatform.Current(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Wails reports the commit of a navigation of the web view with an event of each system, so the adapter takes the event of the
+// commit from the layer of the system, whose event tests/platform/<os>/page_commit_test.go checks.
+func TestTheLayerOfTheSystemNamesTheEventOfTheCommitOfThePage(t *testing.T) {
+	if event := adapter.WailsWindowEvent(host.WindowWorkbenchCommitted); event != 0 {
+		t.Fatalf("the commit of the page is the Wails event %d, want the event of the layer", event)
 	}
 	if _, err := adapterplatform.Current(); err != nil {
 		t.Fatal(err)

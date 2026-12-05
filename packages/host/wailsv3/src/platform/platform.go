@@ -7,12 +7,15 @@ import (
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // Platform is the operations of the Wails framework adapter whose source differs by operating system.
 type Platform interface {
 	// WatchPageProcessEnd calls ended each time the web process of the main web view of window ends (docs/spec/hosts.md#process-lifecycle).
 	WatchPageProcessEnd(window *application.WebviewWindow, ended func())
+	// PageCommitEvent is the window event of Wails for the commit of a navigation of the main web view of a window.
+	PageCommitEvent() events.WindowEventType
 }
 
 var (
