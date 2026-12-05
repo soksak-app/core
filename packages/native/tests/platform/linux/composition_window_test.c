@@ -319,6 +319,17 @@ static bool allocatedHeight400(void *widget) { return gtk_widget_get_allocated_h
 static bool mapped(void *widget) { return gtk_widget_get_mapped(widget); }
 
 static bool active(void *window) { return gtk_window_is_active(window); }
+static bool inactive(void *window) { return !gtk_window_is_active(window); }
+
+// The changes of the active state of the composition window, which WebKitGTK sends to its web views as the active state of the
+// window (ToplevelWindow.cpp).
+static int activeChanges;
+static void activeChanged(GObject *object, GParamSpec *spec, gpointer data) {
+    (void)object;
+    (void)spec;
+    (void)data;
+    activeChanges++;
+}
 
 static int quits;
 static gboolean quit(GtkAccelGroup *group, GObject *acceleratable, guint key, GdkModifierType modifiers, gpointer data) {
@@ -497,6 +508,8 @@ int main(int argc, char **argv) {
     settle();
     check(namedTarget(library()) == proxy && focusOf() == proxy,
           "a new composition window names the proxy as the target and the workbench holds the keyboard");
+    check(gtk_window_is_active(window), "the composition window is active while the focus lies on the proxy of its GPUI window");
+    g_signal_connect(window, "notify::is-active", G_CALLBACK(activeChanged), NULL);
 
     GtkWidget *box = gtk_bin_get_child(GTK_BIN(window));
     GtkWidget *native = sp_window_native_view(window);
@@ -569,6 +582,9 @@ int main(int argc, char **argv) {
     sp_window_focus_workbench(window);
     waitFocus(proxy, "GPUI moves the focus to the proxy when the workbench takes the keyboard");
     check(gtk_window_get_focus(window) == NULL, "the composition window has no focus widget while the workbench holds the keyboard");
+    settle();
+    check(gtk_window_is_active(window) && activeChanges == 0,
+          "the composition window stays active without a change while the focus moves between a view and the proxy");
     type(XK_d, false, overViewX, overViewY);
     eventWait("the proxy receives the key after the move to the workbench", gpuiHas, "abd");
 
@@ -601,6 +617,8 @@ int main(int argc, char **argv) {
     // A change of the target while another window holds the focus moves no focus.
     activate(other);
     waitFocus(other, "another window takes the focus");
+    eventWait("the composition window becomes inactive when another client takes the focus", inactive, window);
+    check(true, "the composition window is inactive while another client holds the focus");
     sp_window_focus_workbench(window);
     gtk_widget_grab_focus(entry);
     settle();
@@ -618,6 +636,7 @@ int main(int argc, char **argv) {
     waitFocus(proxy, "the activation of the GPUI window gives the focus to the proxy");
     settle();
     check(focusOf() == proxy, "the activation leaves the focus on the proxy while the workbench holds the keyboard");
+    check(gtk_window_is_active(window), "the composition window becomes active when the focus enters its GPUI window on the proxy");
 
     // A view takes the keyboard after an activation whose time is later than every event that GDK read: GPUI moves the focus with
     // the time of the activation, which the X server accepts.
@@ -648,8 +667,9 @@ int main(int argc, char **argv) {
     check(askedTime != CurrentTime && !timeLater(lastKey, askedTime),
           "the show asks the window manager with a time no earlier than the last key of the workbench");
 
-    // An activation of a composition window while another window of the application holds the focus asks the window manager for
-    // the GPUI window, and GPUI gives the focus to the target. A person typed in the other window, which GDK read.
+    // An activation of a composition window while another window of the application holds the focus moves the focus to the GPUI
+    // window with SetInputFocus, asks no window manager and raises no window, and GPUI gives the focus to the target. A person typed
+    // in the other window, which GDK read.
     GtkWidget *plain = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_move(GTK_WINDOW(plain), WIDTH, 200);
     gtk_window_set_default_size(GTK_WINDOW(plain), 100, 100);
@@ -661,17 +681,19 @@ int main(int argc, char **argv) {
     activate(plainWindow);
     eventWait("the other window of the application becomes active", active, plain);
     type(XK_f, false, overWorkbenchX, overWorkbenchY);
+    XRaiseWindow(manager, other);
+    XSync(manager, False);
     settle();
+    check(stackedBelow(top, other), "the GPUI window lies below another window before the activation of an active application");
     asked = None;
     activated = -1;
     sp_input_activate(window, activationDone, NULL);
     settle();
-    check(asked == top, "the activation of a composition window asks the window manager for the GPUI window");
-    if (asked == top) {
-        eventWait("the activation of the composition window ends", activationEnded, NULL);
-        check(activated == SP_ACTIVATE_DONE && focusOf() == own,
-              "the activation of a composition window whose view holds the keyboard makes it the key window");
-    }
+    check(asked == None, "the activation of a composition window of an active application asks no window manager");
+    if (activated == -1) eventWait("the activation of the composition window ends", activationEnded, NULL);
+    check(activated == SP_ACTIVATE_DONE && focusOf() == own,
+          "the activation of a composition window whose view holds the keyboard makes it the key window");
+    check(stackedBelow(top, other), "the activation of a composition window of an active application raises no window");
     sp_window_focus_workbench(window);
     activate(plainWindow);
     eventWait("the other window of the application becomes active again", active, plain);
@@ -681,9 +703,11 @@ int main(int argc, char **argv) {
     activated = -1;
     sp_input_activate(window, activationDone, NULL);
     settle();
-    if (asked == top) eventWait("the activation of the composition window without a view ends", activationEnded, NULL);
+    if (activated == -1) eventWait("the activation of the composition window without a view ends", activationEnded, NULL);
     check(activated == SP_ACTIVATE_DONE && focusOf() == proxy,
           "the activation of a composition window whose workbench holds the keyboard makes it the key window");
+    check(gtk_window_is_active(window),
+          "the activation of a composition window whose workbench holds the keyboard ends with the composition window active");
 
     // The window manager activates another window after the last key of a person, and the application then activates the
     // composition window without a key between: the request needs a time later than that focus change, which no user time gives.
@@ -694,9 +718,9 @@ int main(int argc, char **argv) {
     activated = -1;
     sp_input_activate(window, activationDone, NULL);
     settle();
-    bool granted = asked == top && focusOf() == proxy;
-    check(granted, "the activation of a composition window after a focus change without a key asks with a time that the window "
-                   "manager grants");
+    bool granted = asked == None && focusOf() == proxy;
+    check(granted, "the activation of a composition window after a focus change without a key moves the focus with a time that "
+                   "the X server grants");
     if (granted) {
         eventWait("the activation of the composition window after a focus change ends", activationEnded, NULL);
         check(activated == SP_ACTIVATE_DONE, "the activation of a composition window after a focus change makes it the key window");
@@ -743,7 +767,10 @@ int main(int argc, char **argv) {
     settle();
     activate(plainWindow);
     eventWait("the other window of the application becomes active without a window manager", active, plain);
+    XRaiseWindow(manager, other);
+    XSync(manager, False);
     settle();
+    check(stackedBelow(top, other), "the GPUI window lies below another window before an activation without a window manager");
     asked = None;
     activated = -1;
     sp_input_activate(window, activationDone, NULL);
@@ -754,8 +781,11 @@ int main(int argc, char **argv) {
         eventWait("the activation of the composition window without a window manager ends", activationEnded, NULL);
         check(activated == SP_ACTIVATE_DONE, "without a window manager the activation of a composition window makes it the key window");
     }
+    check(stackedBelow(top, other), "without a window manager the activation of a composition window raises no window");
     activate(other);
     waitFocus(other, "another window takes the focus before a show without a window manager");
+    // The library judges the application active from the focus changes that GDK read, as GTK does.
+    settle();
     sp_window_show(window);
     settle();
     check(focusOf() == other, "without a window manager the show of a composition window takes no focus that another window holds");

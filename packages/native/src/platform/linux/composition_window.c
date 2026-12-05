@@ -10,14 +10,17 @@
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
+#include <X11/extensions/XInput2.h>
 #include <gdk/gdkx.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "application_log.h"
+#include "input_virtual.h"
 #include "observe_glib.h"
 #include "webview_geometry.h"
+#include "window_facts_linux.h"
 #include "workbench_presses_linux.h"
 
 // The record of one composition window: the GtkWindow, the X window of GPUI, the X window of the GtkWindow, the focus proxy of
@@ -89,10 +92,59 @@ static void followSize(const compositionWindow *record, int width, int height) {
     gtk_window_resize(record->window, MAX(width / scale, 1), MAX(height / scale, 1));
 }
 
+// Whether the input focus of the X server lies in the GPUI window of record: on that window, on the proxy or on the composition
+// window. Sets *focused; returns false and writes the failure to the application log when the X server answers a read with an error.
+static bool gpuiFocused(GtkWindow *window, bool *focused) {
+    char *failure = NULL;
+    if (sp_window_top_focused(window, focused, &failure)) return true;
+    sp_log_error("composition keyboard", failure);
+    free(failure);
+    return false;
+}
+
+// The composition window is active while the focus of the X server lies in its GPUI window, as the window of a view on macOS stays
+// the key window while GPUI is the first responder: WebKitGTK takes the active state of its web views from the focus changes of
+// their toplevel (ToplevelWindow.cpp), and GDK gives the composition window a focus change only for the focus on the composition
+// window itself. The library gives it the focus change in, made in the process, when the focus enters the GPUI window outside the
+// composition window, and the focus change out when the focus leaves the GPUI window while the composition window holds no focus
+// of the X server; a virtual key window of the application ends when the focus enters the GPUI window.
+static void followFocus(compositionWindow *record) {
+    bool focused = false;
+    if (!gpuiFocused(record->window, &focused)) return;
+    bool active = gtk_window_is_active(record->window);
+    if (focused) {
+        sp_input_virtual_end_by_focus(record->window);
+        if (!active) sp_input_virtual_focus(record->window, true);
+    } else if (active && !sp_input_virtual_is(record->window)) {
+        sp_input_virtual_focus(record->window, false);
+    }
+}
+
+// GDK gives the composition window a focus change out when the focus of the X server moves from it to the proxy or to the GPUI
+// window, where the window stays active (followFocus). The handler, which runs before the handler of GtkWindow and those of
+// WebKitGTK, stops that change, so the web views keep their active state without a change out and in. A focus change made in the
+// process passes.
+static gboolean focusOutKept(GtkWidget *widget, GdkEventFocus *event, gpointer data) {
+    (void)event;
+    (void)data;
+    bool focused = false;
+    if (sp_input_virtual_delivering() || !gpuiFocused(GTK_WINDOW(widget), &focused)) return FALSE;
+    return focused;
+}
+
 static GdkFilterReturn gpuiChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
     (void)event;
     (void)data;
     XEvent *x = xevent;
+    // GDK selects GDK_FOCUS_CHANGE_MASK of a foreign window as XI_FocusIn and XI_FocusOut of XInput 2. The GPUI window receives a
+    // focus event when the focus enters or leaves it and when it moves between the window and the proxy or the composition window,
+    // and none when it moves between the proxy and the composition window, whose GDK focus change focusOutKept reads.
+    if (x->type == GenericEvent && x->xcookie.data &&
+        (x->xcookie.evtype == XI_FocusIn || x->xcookie.evtype == XI_FocusOut)) {
+        compositionWindow *record = recordOf(((const XIFocusInEvent *)x->xcookie.data)->event);
+        if (record) followFocus(record);
+        return GDK_FILTER_CONTINUE;
+    }
     if (x->type != ConfigureNotify) return GDK_FILTER_CONTINUE;
     const compositionWindow *record = recordOf(x->xconfigure.window);
     if (record && record->gpui == x->xconfigure.window) followSize(record, x->xconfigure.width, x->xconfigure.height);
@@ -126,6 +178,7 @@ static void windowShown(GtkWidget *widget, gpointer data) {
     if (record->mapsUnfocused) gtk_window_set_focus(GTK_WINDOW(widget), NULL);
     record->mapsUnfocused = false;
     nameCurrentTarget(record);
+    followFocus(record);
 }
 
 static void windowUnmapped(GtkWidget *widget, gpointer data) {
@@ -206,9 +259,9 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
         *error = failureText("the focus proxy 0x%lx is no child window of the GPUI window", focusProxy);
         return NULL;
     }
-    if (!watchForeign(display, gpui, GDK_STRUCTURE_MASK, gpuiWatchKey, "composition.gpui_window",
-            "the size of the GPUI window of a composition window", gpuiChanged)) {
-        *error = failureText("GDK reads no size of the GPUI window 0x%lx", gpui);
+    if (!watchForeign(display, gpui, GDK_STRUCTURE_MASK | GDK_FOCUS_CHANGE_MASK, gpuiWatchKey, "composition.gpui_window",
+            "the size and the focus changes of the GPUI window of a composition window", gpuiChanged)) {
+        *error = failureText("GDK reads no size and no focus change of the GPUI window 0x%lx", gpui);
         return NULL;
     }
     GdkWindow *parent = gdk_x11_window_foreign_new_for_display(display, gpui);
@@ -245,6 +298,8 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
     sp_observe_signal("composition.unmap", SP_OBSERVE_COUNT, window, "unmap", G_CALLBACK(windowUnmapped), NULL, G_CONNECT_AFTER);
     sp_observe_signal("composition.focus_widget", SP_OBSERVE_COUNT, window, "set-focus", G_CALLBACK(focusWidgetSet), NULL,
                       G_CONNECT_AFTER);
+    // The handler runs before the handlers that WebKitGTK connects when the window receives its first web view.
+    sp_observe_signal("composition.focus_out", SP_OBSERVE_COUNT, window, "focus-out-event", G_CALLBACK(focusOutKept), NULL, 0);
 
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_container_add(GTK_CONTAINER(window), box);

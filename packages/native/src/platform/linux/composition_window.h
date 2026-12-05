@@ -27,15 +27,22 @@
 // alone when the window under the pointer lies outside it, so the keys of the workbench go to GPUI and the keys of a view to GTK
 // wherever the pointer lies.
 //
+// The composition window is active while the focus lies in its GPUI window, on the proxy as well, as the window of a view on macOS
+// stays the key window while GPUI is the first responder: WebKitGTK takes the active state of its web views from the focus changes
+// of their toplevel, and the library gives the composition window a focus change made in the process (input_virtual.h) when the
+// focus enters the GPUI window outside the composition window and when it leaves the GPUI window from outside the composition
+// window, and stops the focus change out that GDK gives it when the focus moves from it to the proxy or to the GPUI window.
+//
 // No window manager manages the composition window, so the window operations that concern its top-level window, the window
 // number, the frame, the stacking, the show and the activation, take the GPUI window as that window (sp_window_foreign_top of
-// window_facts_linux.h). The library gives the GPUI window the focus only through its show and activation, through
-// _NET_ACTIVE_WINDOW when a window manager supports it and from the X server otherwise. The show names the later of the user time
+// window_facts_linux.h). The library gives the GPUI window the focus only through its show and activation. The show asks through
+// _NET_ACTIVE_WINDOW when a window manager supports it and the X server otherwise. The show names the later of the user time
 // of GDK and _NET_WM_USER_TIME of the GPUI window, which GPUI sets from its keys and presses, or either alone when the other is
 // absent, and without a window manager the current time; without a window manager, the show of an application that is not active
-// gives the focus only when no window holds it, and raises no window. In an application that is really active the activation names
-// the current time of the X server and ends when the focus lies in the GPUI window; in one that is not, it moves no focus of the X
-// server and makes the composition window the virtual key window (input_virtual.h), as for any other window.
+// gives the focus only when no window holds it, and raises no window. In an application that is really active the activation moves
+// the focus to the GPUI window with SetInputFocus at the current time of the X server, raises no window and asks no window
+// manager, and ends when the focus lies in the GPUI window and the composition window is active; in one that is not, it moves no
+// focus of the X server and makes the composition window the virtual key window (input_virtual.h), as for any other window.
 //
 // The framework destroys the composition window before it destroys its GPUI window, whose destroy would destroy the X window of the
 // composition window under GDK.

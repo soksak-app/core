@@ -21,6 +21,15 @@ bool sp_input_virtual_enter(GtkWindow *window);
 // window it does nothing. Main thread.
 void sp_input_virtual_end(const char *reason);
 
+// The X server focused window, a toplevel of the application or a composition window whose GPUI window holds the focus
+// (composition_window.h): ends the virtual key window as a focus change of the X server ends it, and gives the virtual key window
+// a focus change out only when it is another window. Without a virtual key window it does nothing. Main thread.
+void sp_input_virtual_end_by_focus(GtkWindow *window);
+
+// Gives window a focus change made in the process, with in true or false, through sp_input_virtual_deliver, so GTK makes it
+// active or inactive as at a focus change of the X server. Main thread.
+void sp_input_virtual_focus(GtkWindow *window, bool in);
+
 // Whether window is the virtual key window.
 bool sp_input_virtual_is(GtkWindow *window);
 

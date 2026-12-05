@@ -284,7 +284,7 @@ bool sp_window_focus_foreign_top(GtkWindow *window, guint32 time, char **failure
         *failure = failureText("the window has no foreign top-level window");
         return false;
     }
-    return sp_window_focus_top(gtk_widget_get_display(GTK_WIDGET(window)), top, time, failure);
+    return setTopFocus(gtk_widget_get_display(GTK_WIDGET(window)), top, time, failure);
 }
 
 // Sets *mapped to whether the X window window is mapped. Returns false and sets *failure (freed with free) when the X server gives

@@ -1156,10 +1156,12 @@ static void finishActivation(activation *wait, sp_activate_result result) {
     releaseActivation(wait);
 }
 
-// Whether the window of wait is the key window: a composition window while the input focus lies in its GPUI window, on the focus
-// proxy or on the composition window, and any other window while GTK makes it active.
+// Whether the window of wait is the key window: any window while GTK makes it active, and a composition window while the input
+// focus also lies in its GPUI window, on the focus proxy or on the composition window, where the library keeps it active
+// (composition_window.h).
 static bool activationKey(activation *wait) {
-    if (!wait->top) return gtk_window_is_active(wait->window);
+    if (!gtk_window_is_active(wait->window)) return false;
+    if (!wait->top) return true;
     bool focused = false;
     char *failure = NULL;
     if (!sp_window_top_focused(wait->window, &focused, &failure)) {
@@ -1301,8 +1303,10 @@ static void activateComposition(activation *wait) {
         return;
     }
     wait->focusAsked = true;
-    // The request carries the current time of the X server, as the activation of any other window does: a window manager that
-    // honours the time of a request ignores one that precedes a focus change of another client, which neither GDK nor GPUI reads.
+    // The application is really active, so a window of it holds the focus, and the activation moves the focus to the GPUI window
+    // with SetInputFocus and raises no window, with or without a window manager (sp_window_focus_foreign_top). The request carries
+    // the current time of the X server, as the activation of any other window does: the X server ignores a request that precedes
+    // its last focus change, which neither GDK nor GPUI reads.
     if (!sp_window_focus_foreign_top(window, gdk_x11_get_server_time(gtk_widget_get_window(GTK_WIDGET(window))), &failure)) {
         sp_log_error("input inject", failure);
         free(failure);
