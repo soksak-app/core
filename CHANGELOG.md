@@ -7,6 +7,7 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-327: gpuikit writes each layout change of a project through the host, checked by the shared case `layout-writes` in the three workbenches.
 - F1798-302-7, F1798-324: gpuikit refusals of `core.tab.overlay` name the window, and gpuikit removes a project row through `core.home.confirm`, checked by the shared case `home-confirm` in the three workbenches.
 - F1798-323: The Linux native library leaves the JavaScriptCore suspend signal unblocked on the main thread, so a collection no longer waits without end.
 - F1798-302-11: The gpuikit workbench shell answers the status and element requests of its window through the host calls `exposureReply` and `exposureChanged`.
