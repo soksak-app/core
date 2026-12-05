@@ -198,6 +198,8 @@ func StartStallWatch(options StallWatchOptions) func() {
 		state := stallState{stalledFrom: -1}
 		for !stopped.Load() {
 			before := time.Now()
+			// timer clock stall beat: a blocked main thread gives no event, so the watch reads the answer of each heartbeat against
+			// elapsed time and records host.stall.
 			time.Sleep(stallBeat)
 			// The lateness of this beat: the time that the watch slept beyond stallBeat. When the whole process is not scheduled, the
 			// watch wakes late as well as the main thread; when the main thread is blocked, the watch wakes on time.

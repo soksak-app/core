@@ -252,6 +252,8 @@ pub fn start_stall_watch(mut options: StallWatchOptions) -> impl FnOnce() {
         let mut state = StallState::default();
         while !stopped.load(Ordering::Acquire) {
             let before = Instant::now();
+            // timer clock stall beat: a blocked main thread gives no event, so the watch reads the answer of each heartbeat
+            // against elapsed time and records host.stall.
             std::thread::sleep(STALL_BEAT);
             // The lateness of this beat: the time that the watch slept beyond STALL_BEAT. When the whole process is not scheduled,
             // the watch wakes late as well as the main thread; when the main thread is blocked, the watch wakes on time.

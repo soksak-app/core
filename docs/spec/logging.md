@@ -433,6 +433,19 @@ An emitter is a site for the catalog check (name, level and literal fields are c
 
 An input is checked against an independent receiver: the logged `pty_write` bytes equal the bytes that a stand-in for the shell wrote to a file.
 
+### Timers
+
+A timer is a source of occurrences that no event starts: a wait that ends because time passed. Product code arms one only when no event can end the wait, and states why next to the call. `node scripts/check-timers.mjs`, which `make check-events` runs, finds every timer of the product code (`packages/`, `apps/` and `native/`, without tests, scripts, benchmarks, generated output and `packages/window-check`) and fails when one has no reason. The timers are `setTimeout` and `setInterval` in JavaScript; `time.After`, `time.AfterFunc`, `time.NewTimer`, `time.NewTicker`, `time.Tick` and `time.Sleep` in Go; `recv_timeout`, `thread::sleep`, `wait_timeout`, `wait_timeout_while`, the timers of `tokio::time` and `SetTimer` in Rust; `dispatch_after`, the `NSTimer` constructors and `CFRunLoopTimerCreate` in Objective-C. A function that arms a timer for its caller is a timer port: the check knows each port of the repository (the `After` of the mygo workbench, the delays of the UI thread of Windows, the toast schedule of the shown errors, `sp_observe_timer` and the timer of the event batcher), and a call of a port is a timer like a call of the platform.
+
+The reason opens a comment on the line of the call or in the comment lines directly above it, in one of these forms; the text after the colon has at least ten characters:
+
+- `timer after <event>: <reason>`: the timer defers or gathers what follows the named event, such as the writes after a change or the save after a resize.
+- `timer bound <event>: <reason>`: the timer bounds a wait for the named event, which may never come, such as the answer of a request.
+- `timer clock <event>: <reason>`: elapsed time is the input itself, such as the span of a toast or the beat of the stall watch, and the reason names the event that the timer gives.
+- `timer port: <reason>`: the function arms the timer of its caller, and each call states its own reason.
+
+A comment that opens with `timer:`, or with `timer`, one of the four kinds and a colon, in any case and in any other form, fails, so a malformed reason is never taken for prose.
+
 ## Privacy
 
 Typed text is stored in `logs/` on this computer. It leaves the computer only when a person hands a file over. The actions that save a file or a selection warn that the file can hold what was typed. Arguments that the catalog marks as redacted are stored as a size and a hash.

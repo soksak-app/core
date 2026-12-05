@@ -54,6 +54,7 @@ var uiThread struct {
 
 // uiTasks is the queue of the UI thread.
 var uiTasks = uiQueue{
+	// timer port: the delay of the UI queue of Windows; each caller states the reason of its own wait.
 	after: func(wait time.Duration, fire func()) { time.AfterFunc(wait, fire) },
 	report: func(err error) {
 		// A delayed task has no caller to answer, and the queue tries again.
@@ -140,6 +141,7 @@ func afterOnUIThread(wait time.Duration, task func()) (cancel func()) {
 			timer.Reset(uiPostRetry)
 		}
 	}
+	// timer port: afterOnUIThread waits for its caller, which states the reason of the wait at its call.
 	timer = time.AfterFunc(wait, fire)
 	return func() {
 		canceled = true

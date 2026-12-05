@@ -453,6 +453,7 @@ NSTimer *sp_observe_timer(const char *source, sp_observe_mode mode, NSTimeInterv
     }
     source_record *record = recordRegistration(source, mode, "timer", target);
     if (!record) return nil;
+    // timer port: sp_observe_timer arms the timer of its caller, which states the reason of that timer at its call.
     NSTimer *timer = [NSTimer scheduledTimerWithTimeInterval:interval repeats:repeats block:^(NSTimer *created) {
         deliver(record);
         handler(created);

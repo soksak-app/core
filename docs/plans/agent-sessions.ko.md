@@ -19,7 +19,8 @@
 | F1873 | owned session의 화면 이벤트: sidecar에 `{operation: "watch", session, enabled}`, 소유자에게 `session.screen`, 뷰에 `runtime.session.watch` | 계약 작성됨, 구현 진행 중 |
 | F1872 | 빈 카드 본문이 비어 있음을 알리고 `core.card.empty-add {card}`를 제공 | 앱 인스턴스에서 증명됨, 검사 진행 중 |
 | F1871 | 언어마다 파일 감시 라이브러리 하나 위의 `runtime.files.watch(paths, listener, {recursive})` | 계획됨 |
-| F1874 | 제품 코드의 모든 타이머가 이유를 밝힘 | 계획됨 |
+| F1874 | 제품 코드의 모든 타이머가 이유를 밝힘 | 커밋됨, 다음에 들어감 |
+| F1882 | Windows의 활성화가 `EVENT_SYSTEM_FOREGROUND`를 기다림 | 커밋됨, 다음에 들어감 |
 | F1875 | 테스트 시간 상한을 그 작업에 맞춤 | 진행 중 |
 
 ## 파일 감시: 언어마다 라이브러리 하나

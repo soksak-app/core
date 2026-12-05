@@ -101,6 +101,8 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
     // default: a binding of a button without params runs its command with the tab of the modal only.
     const { place, ...rest } = params ?? {};
     const sent = place === undefined ? rest : { ...rest, ...placeOf(place, modal.place.card) };
+    // timer after a press: the command runs in a later task, after the page took every reply of the element request that pressed
+    // the button, and no event marks that later task.
     return new Promise((resolve) => win.setTimeout(resolve, 0)).then(repliesTaken).then(() => bridge.runtime.command(name, sent));
   }, {
     check(name) {

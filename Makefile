@@ -189,8 +189,10 @@ check-boundaries:
 # Checks that the sources name every event declared in docs/spec/events.json, and applies the event source rules of the kit to the sources (docs/spec/logging.md#event-sources):
 # a source of occurrences has an event in its function or a reason marker, and a rule that waits for an entrance item is printed with its count. `--list` also prints each pending finding.
 # The audit of the logs that window checks leave is `node scripts/check-events.mjs --logs <configuration folder>...` (docs/operations/examples.md).
+# check-timers.mjs requires the stated reason of each timer of the product code (docs/spec/logging.md#timers).
 check-events:
 	@node scripts/check-events.mjs
+	@node scripts/check-timers.mjs
 	@pnpm exec sok-check events --config scripts/event-sources.json
 
 # check-agent-layout-runs runs each request of docs/spec/cases/agent-layout once with claude against the debug mygo application and judges

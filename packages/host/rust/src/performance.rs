@@ -282,6 +282,8 @@ fn start_sampler() {
                 // The timeout is the interval of the samples; a message starts the wait again with a new interval, and the
                 // end of the channel stops the thread.
                 loop {
+                    // timer clock performance sample: the sampler measures the process over each interval, so elapsed time is its
+                    // input, and each interval ends with its sample.
                     match stopped.recv_timeout(sampler_interval()) {
                         Ok(()) => continue,
                         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => break,

@@ -456,6 +456,8 @@ func (s *Setups) readEnvironment() (_ sok.AgentEnvironment, failure error) {
 		// is inspected.
 		_, stderrErr = io.Copy(&stderr, stderrRead)
 	})
+	// timer bound login shell environment: a start file of the shell can wait without end and give no event, so the wait for the
+	// environment line ends at the bound.
 	bound := time.NewTimer(loginShellBound)
 	defer bound.Stop()
 	select {

@@ -76,6 +76,7 @@ impl UiQueue {
             return Err("the UI thread has not started".to_string());
         }
         let entering = queue.clone();
+        // timer port: add_after waits the delay of its caller, which states the reason of the delay at its call.
         (queue.after)(delay, Box::new(move || Self::enter(entering, task)));
         Ok(())
     }
@@ -84,6 +85,8 @@ impl UiQueue {
         if let Err((task, failure)) = queue.try_add(task) {
             (queue.report)(failure);
             let entering = queue.clone();
+            // timer after a refused post: a full message queue gives no event when it has room again, so the task enters the
+            // queue again after the retry wait.
             (queue.after)(UI_POST_RETRY, Box::new(move || Self::enter(entering, task)));
         }
     }

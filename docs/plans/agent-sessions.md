@@ -19,7 +19,8 @@ Agent CLIs (claude, codex) run in terminal tabs, and a tab overlay shows the sam
 | F1873 | screen events of owned sessions: `{operation: "watch", session, enabled}` to the sidecar, `session.screen` to the owner, `runtime.session.watch` in views | contract written, implementation in progress |
 | F1872 | the body of an empty card states that it is empty and offers `core.card.empty-add {card}` | proved in an application instance, checks running |
 | F1871 | `runtime.files.watch(paths, listener, {recursive})` on one file watch library per language | planned |
-| F1874 | every timer of the product code states its reason | planned |
+| F1874 | every timer of the product code states its reason | committed, lands next |
+| F1882 | an activation on Windows waits for `EVENT_SYSTEM_FOREGROUND` | committed, lands next |
 | F1875 | test time bounds that match the work they bound | in progress |
 
 ## File watching: one library per language

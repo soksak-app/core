@@ -1339,6 +1339,8 @@ const WindowRequestBound = 10 * time.Second
 // pageRequest sends a request to the page of window. A timer writes the error record of the place endpoint window request when the
 // request has no result at WindowRequestBound, because a request that is not answered gives no event; the request keeps waiting.
 func (e *Endpoint) pageRequest(ctx context.Context, window, method string, params json.RawMessage) (json.RawMessage, error) {
+	// timer bound page request answer: a request that the page does not answer gives no event, so the error record is written at the
+	// bound while the request keeps waiting.
 	late := time.AfterFunc(WindowRequestBound, func() {
 		LogError("endpoint window request", fmt.Sprintf("%s on %s is in progress after %v", method, window, WindowRequestBound))
 	})

@@ -104,6 +104,7 @@ func (s *Shell) connectTabs(ports TabPorts) {
 	s.tabs = tabs
 	// A timer of these parts does not outlive the window, whose host calls end with it.
 	tabs.after = func(milliseconds int64, run func()) (cancel func()) {
+		// timer port: the timer of the tab parts, which ends with the window; each caller states the reason of its wait.
 		return ports.After(milliseconds, func() {
 			if !tabs.closed {
 				run()

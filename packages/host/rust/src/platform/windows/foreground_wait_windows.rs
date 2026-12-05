@@ -90,6 +90,7 @@ pub(super) fn foreground_of_ui_thread() -> ForegroundSource<HWND> {
     ForegroundSource {
         read: Box::new(|| unsafe { GetForegroundWindow() }),
         watch: Box::new(watch),
+        // timer port: the bound of a wait for the foreground, whose reason wait_foreground states at its call.
         after: Box::new(|wait, fire| after_on_ui_thread(wait, fire)),
     }
 }

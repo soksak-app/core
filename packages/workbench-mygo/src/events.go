@@ -491,6 +491,7 @@ func (e *Events) awaitGated() {
 		return
 	}
 	e.gatedTimer = true
+	// timer after a gated count: the counts of the gate leave once per interval, and no event marks the end of that interval.
 	e.options.After(gatedReportInterval-e.options.Now().Sub(e.gatedAt), func() {
 		e.options.Post(func() {
 			e.gatedTimer = false

@@ -461,6 +461,8 @@ static void spEnsurePressOriginMonitor(void) {
     SPSpareDelay *delay = [[SPSpareDelay new] autorelease];
     delay.region = self;
     self.runningSpareDelay = delay;
+    // timer after a frame: a supplier that stops sending frames sends no event, so the end of this delay is the end of the
+    // frames.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         SPImageRegion *region = delay.region;
         if (!region) return;

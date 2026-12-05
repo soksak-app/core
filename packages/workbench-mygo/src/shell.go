@@ -809,6 +809,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.owned = NewOwnedSessions(s.ownedPorts())
 	s.verification = NewVerification()
 	s.events = NewEvents(EventsOptions{Calls: s.calls, Post: options.Post, Report: options.Report, Now: time.Now,
+		// timer port: the timer of the events, whose reason the gated report states at its call.
 		After: func(delay time.Duration, task func()) { time.AfterFunc(delay, task) }})
 	s.calls.Observe(s.events.Clock(), s.events.Call)
 	s.exposedFocus.OnTransition(s.events.Info)
@@ -951,6 +952,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	}
 	if s.tabs != nil {
 		s.errors.StartToastExpiry(func(ms int64, expire func()) func() {
+			// timer port: the toast schedule of the shown errors, which states the reason of each toast timer at its call.
 			return s.tabs.after(ms, expire)
 		}, s.options.Invalidate)
 	}
@@ -1293,6 +1295,7 @@ func (s *Shell) followSize(width, height float32) {
 	if s.geometrySave != nil {
 		s.geometrySave()
 	}
+	// timer after resize: the resizes of one drag coalesce, so the geometry is saved once after they stop.
 	s.geometrySave = s.tabs.ports.After(geometrySaveDelay, func() {
 		s.geometrySave = nil
 		s.saveGeometry(func(err error) {

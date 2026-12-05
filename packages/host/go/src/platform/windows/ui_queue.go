@@ -53,9 +53,12 @@ func (q *uiQueue) addAfter(delay time.Duration, task func()) error {
 	fire = func() {
 		if err := q.add(task); err != nil {
 			q.report(err)
+			// timer after a refused post: a full message queue gives no event when it has room again, so the task enters the queue again
+			// after the retry wait.
 			q.after(uiPostRetry, fire)
 		}
 	}
+	// timer port: addAfter waits the delay of its caller, which states the reason of the delay at its call.
 	q.after(delay, fire)
 	return nil
 }
