@@ -128,7 +128,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   ], ["scripts/test/soksak-scripts.test.mjs"], { sharedTests: true }),
   lane("view channel script of the Go host tests", "js-ts", ["packages/host/go/src/testdata/view-channel.js"], ["packages/host/go/src/view_probe_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("view fixture pages of the Go host tests", "document", ["packages/host/go/src/testdata/view-plugin/ui/*.html"], ["packages/host/go/src/view_probe_test.go"], { testLanguage: "go", sharedTests: true }),
-  lane("sidecar fixture program", "shell", ["docs/spec/cases/sidecars/fixture.sh", "packages/plugin-api/contract/sidecars/fixture.sh"], ["packages/host/go/tests/platform/darwin/system/flush_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("sidecar fixture program", "shell", ["docs/spec/cases/sidecars/fixture.sh", "packages/plugin-api/contract/sidecars/fixture.sh"], ["packages/host/go/tests/flush_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("replay fixture program", "shell", ["docs/spec/cases/log-contract/replay/engine.sh"], ["packages/sok/go/tests/replay_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("setup fixture program", "shell", ["docs/spec/cases/setup/fixture.sh"], ["packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/platform/darwin/setup_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("build environment audit", "shell", ["scripts/check-tools.sh"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-tools.sh"], {
@@ -4791,10 +4791,10 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1031-6",
-    implementation: [{ file: "packages/host/go/tests/platform/darwin/system/buffer_bounds_test.go", symbol: "func blockedSidecar(" }],
+    implementation: [{ file: "packages/host/go/tests/buffer_bounds_test.go", symbol: "func blockedSidecar(" }],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/buffer_bounds_test.go", id: "TestThePendingRepliesOfASidecarHoldAtMostFourMebibytes" },
-      { file: "packages/host/go/tests/platform/darwin/system/buffer_bounds_test.go", id: "TestAPendingCloseBeyondTheBoundIsDroppedAndTheSurfaceIsNotWaitedFor" },
+      { file: "packages/host/go/tests/buffer_bounds_test.go", id: "TestThePendingRepliesOfASidecarHoldAtMostFourMebibytes" },
+      { file: "packages/host/go/tests/buffer_bounds_test.go", id: "TestAPendingCloseBeyondTheBoundIsDroppedAndTheSurfaceIsNotWaitedFor" },
     ],
     expected: "The sidecar buffer checks end and verify the reply and close limits.",
     levels: ["unit"],
@@ -7344,10 +7344,10 @@ const FEATURE_LINKS = [
   {
     id: "F766",
     implementation: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", symbol: "func TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput(t *testing.T) {" },
+      { file: "packages/host/go/tests/sidecars_test.go", symbol: "func TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput(t *testing.T) {" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
     ],
     expected: "The second perl process of the Go check leaves the group before the script reads the request, so the end of the group does not kill it before it writes its process id.",
     levels: ["unit"],
@@ -7977,9 +7977,9 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/host/go/src/windows_removal_end_test.go", id: "TestARemovalRequestEndsWithTheEndOfTheOwnerPage" },
       { file: "packages/host/rust/src/windows_removal_end_test.rs", id: "a_removal_request_ends_with_the_end_of_the_owner_page" },
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileItsChildKeepsTheOutput" },
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestAStopEndsBySidecarExitWhileItsChildKeepsTheOutput" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileItsChildKeepsTheOutput" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestAStopEndsBySidecarExitWhileItsChildKeepsTheOutput" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_sidecar_that_exits_fails_while_its_child_keeps_the_output" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_sidecar_that_exits_fails_while_a_process_outside_its_group_keeps_the_output" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_stop_ends_by_the_sidecar_exit_and_ends_its_process_group" },
@@ -10468,7 +10468,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/host.go", symbol: "<-session.started" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/termination_test.go", id: "TestATerminationSignalAfterTheStartQuitsTheFramework" },
+      { file: "packages/host/go/tests/termination_test.go", id: "TestATerminationSignalAfterTheStartQuitsTheFramework" },
     ],
     expected: "The first termination signal after the start of the application reaches the quit of the framework.",
     levels: ["unit"],
@@ -11575,7 +11575,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/host/rust/tests/flush_test.rs", id: "a_close_that_finds_room_writes_no_buffered_record" },
-      { file: "packages/host/go/tests/platform/darwin/system/flush_test.go", id: "TestACloseThatFindsRoomWritesNoBufferedRecord" },
+      { file: "packages/host/go/tests/flush_test.go", id: "TestACloseThatFindsRoomWritesNoBufferedRecord" },
     ],
     expected: "A closed notice that finds room in the queue of a sidecar is sent at once and writes no buffered record.",
     levels: ["unit"],
@@ -13116,7 +13116,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/sok/go/tests/process_lock_cases_test.go", id: "TestAWritingCommandReadsTheProcessLockCaseTable" },
       { file: "packages/sok/rust/tests/process_lock_cases_test.rs", id: "a_writing_command_reads_the_process_lock_case_table" },
-      { file: "packages/host/go/tests/platform/darwin/system/process_lock_cases_test.go", id: "TestTheHostRefusesAHeldLockOfEachCaseWithItsText" },
+      { file: "packages/host/go/tests/process_lock_cases_test.go", id: "TestTheHostRefusesAHeldLockOfEachCaseWithItsText" },
       { file: "packages/host/rust/tests/process_lock_cases_test.rs", id: "the_host_refuses_a_held_lock_of_each_case_with_its_text" },
     ],
     expected: "A writing command of sok holds the advisory lock on process.lock for the whole command, refuses a held lock with the host text of its case, and takes over a free lock file, in both sok implementations; the host refuses the same held cases with the same texts.",
@@ -13831,7 +13831,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/sidecars.rs", symbol: "fn fail<O: Owner>" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestOversizeSidecarMessageTerminatesAndNotifies" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestOversizeSidecarMessageTerminatesAndNotifies" },
       { file: "packages/host/go/tests/sidecars_test.go", id: "TestSidecarOutputCloseNotifiesEachSurface" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "an_oversize_message_terminates_and_notifies" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "an_output_close_notifies_each_surface" },
@@ -13845,7 +13845,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/sidecars.rs", symbol: "unknown surface {}" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "closed_surface_messages_are_discarded_and_unknown_ones_fail" },
     ],
     expected: "A stdio sidecar message for a surface the host closed is discarded, and a message for a surface the host never sent to that process fails the sidecar with unknown surface on both hosts.",
@@ -14923,9 +14923,9 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/sidecars.rs", symbol: "fn drop_message" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_dropped_sidecar_message_is_recorded" },
-      { file: "packages/host/go/tests/platform/darwin/system/flush_test.go", id: "TestEveryPendingReplyIsFlushedAfterTheQueueDrains" },
+      { file: "packages/host/go/tests/flush_test.go", id: "TestEveryPendingReplyIsFlushedAfterTheQueueDrains" },
       { file: "packages/host/rust/tests/flush_test.rs", id: "a_buffered_close_is_recorded" },
     ],
     expected: "Both hosts record a sidecar message that no window owns and a closed notice that waits for a full queue.",
@@ -16899,7 +16899,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/platform/darwin/endpoint.rs", symbol: "pub fn new_session" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_transport_test.go", id: "TestPersistentServiceStartsInANewSession" },
+      { file: "packages/host/go/tests/sidecars_transport_test.go", id: "TestPersistentServiceStartsInANewSession" },
       { file: "packages/host/rust/tests/sidecars_transport_test.rs", id: "persistent_service_starts_in_a_new_session" },
     ],
     expected: "Both hosts start a persistent service as the leader of a new session.",
@@ -17546,7 +17546,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/endpoint.rs", symbol: "already owned by a live process" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/endpoint_test.go", id: "TestEndpointRefusesAHeldLockWithAnotherForm" },
+      { file: "packages/host/go/tests/endpoint_test.go", id: "TestEndpointRefusesAHeldLockWithAnotherForm" },
       { file: "packages/host/rust/tests/endpoint_test.rs", id: "a_held_lock_with_another_form_is_refused_and_kept" },
     ],
     expected: "Both hosts refuse a held process.lock whose contents are not the current form, with the same text.",
@@ -19925,7 +19925,7 @@ const FEATURE_LINKS = [
       { file: "packages/soksak/test/mutation-runner.test.mjs", id: "the evidence folder of a mutation run lies under target/mutation-runs of the repository unless the run folder names another" },
       { file: "scripts/test/platform/darwin/test-runner-temporary.test.mjs", id: "the temporary folder of a test process leaves room for the longest socket path of the host tests and is private to the user" },
       { file: "packages/host/mygo/tests/framework_test.go", id: "TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal" },
-      { file: "packages/host/go/tests/platform/darwin/system/termination_test.go", id: "TestATerminationSignalAfterTheStartQuitsTheFramework" },
+      { file: "packages/host/go/tests/termination_test.go", id: "TestATerminationSignalAfterTheStartQuitsTheFramework" },
       { file: "packages/host/mygo/tests/host_temporary_test.go", id: "TestAHostInTheTestProcessMakesItsSocketFolderInAFolderThatEndsWithIt" },
       { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a move to the workbench of a closing window whose view is gone records no error" },
       { file: "packages/native/tests/platform/darwin/window_reveal_test.m", id: "the settled wait of a window ends after its reveal" },
@@ -19997,7 +19997,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/support/platform/darwin/crash_child.rs", symbol: "pub fn spawn(" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" },
+      { file: "packages/host/go/tests/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" },
       { file: "packages/host/rust/tests/platform/darwin/fatal_exception_test.rs", id: "an_exception_that_leaves_a_thread_of_the_host_writes_the_error_line_of_an_uncaught_exception" },
     ],
     expected: "The host tests that crash a child judge only the crash file the host writes and the SIGABRT end of the child; the child's exception is answered by the test so that no system crash report is written.",
@@ -20292,7 +20292,7 @@ const FEATURE_LINKS = [
   {
     id: "F311",
     implementation: [{ file: "packages/host/go/src/application_log.go", symbol: "func StartStandardError(" }],
-    tests: [{ file: "packages/host/go/tests/platform/darwin/system/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" }],
+    tests: [{ file: "packages/host/go/tests/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" }],
     expected: "The child of the crash file test ends only through its crash, so the test checks the crash file and the signal SIGABRT.",
     levels: ["unit"],
   },
@@ -20375,7 +20375,7 @@ const FEATURE_LINKS = [
       { file: "packages/native/src/platform/darwin/document_view.m", symbol: "@property(retain) NSView *webSurface;" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" },
+      { file: "packages/host/go/tests/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" },
       { file: "packages/native/tests/platform/darwin/document_surface_lifetime_test.m", id: "a surface that closes before its document stays alive while the document observes it" },
     ],
     expected: "A fatal error of the Wails host writes the crash file and the system crash report, and a document region keeps its surface until it closes.",
