@@ -219,3 +219,45 @@ func TestTheEndOfTheWebProcessOfAWebViewReachesItsReceiver(t *testing.T) {
 		t.Fatal("the receiver of a refused observation is still live")
 	}
 }
+
+// The end of the page process of a window is observed on the main web view of the window: the observation registers the main web
+// view, of which the framework adapters of the Go host give no handle, observes that web view and gives each reason to its
+// receiver; a window without a main web view is an error that starts no observation.
+func TestTheEndOfThePageProcessOfAWindowIsObservedOnItsMainWebView(t *testing.T) {
+	savedRegister, savedMain, savedObserve := nativeWindowSetMainWebview, mainSpWindowMainWebview, mainSpWebviewObserveProcessEnd
+	t.Cleanup(func() {
+		nativeWindowSetMainWebview, mainSpWindowMainWebview, mainSpWebviewObserveProcessEnd = savedRegister, savedMain, savedObserve
+	})
+	main := unsafe.Pointer(new(byte))
+	var registered, observed, ended, release, context uintptr
+	nativeWindowSetMainWebview = func(window uintptr) *byte { registered = window; return nil }
+	mainSpWindowMainWebview = func(uintptr) unsafe.Pointer { return main }
+	mainSpWebviewObserveProcessEnd = func(view, endedCallback, releaseCallback, receiver uintptr) bool {
+		observed, ended, release, context = view, endedCallback, releaseCallback, receiver
+		return true
+	}
+	var reasons []string
+	if err := ObserveMainPageEnd(7, func(reason string) { reasons = append(reasons, reason) }); err != nil {
+		t.Fatal(err)
+	}
+	if registered != 7 {
+		t.Fatalf("the main web view of window %d was registered, want window 7", registered)
+	}
+	if observed != uintptr(main) {
+		t.Fatalf("the observation is on %#x, want the main web view %p", observed, main)
+	}
+	reason := []byte("crashed\x00")
+	purego.SyscallN(ended, context, uintptr(unsafe.Pointer(&reason[0])))
+	purego.SyscallN(release, context)
+	if !reflect.DeepEqual(reasons, []string{"crashed"}) {
+		t.Fatalf("the receiver got %q, want the reason of the end", reasons)
+	}
+	observed = 0
+	mainSpWindowMainWebview = func(uintptr) unsafe.Pointer { return nil }
+	if err := ObserveMainPageEnd(7, func(string) {}); err == nil {
+		t.Fatal("a window without a main web view answered no error")
+	}
+	if observed != 0 {
+		t.Fatal("a window without a main web view started an observation")
+	}
+}

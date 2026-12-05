@@ -290,6 +290,21 @@ func ObserveWebviewProcessEnd(webview unsafe.Pointer, ended func(reason string))
 	return nil
 }
 
+// ObserveMainPageEnd calls ended with the reason each time the web process of the main web view of window ends, as
+// ObserveWebviewProcessEnd does. The framework adapters of the Go host give no handle of their web view, so it registers the main
+// web view of window as SetMainWebview does, which changes nothing when the host registered it before, and observes the registered
+// web view.
+func ObserveMainPageEnd(window platform.Window, ended func(reason string)) error {
+	if err := (implementation{}).SetMainWebview(window); err != nil {
+		return err
+	}
+	main, err := implementation{}.MainWebview(window)
+	if err != nil {
+		return err
+	}
+	return ObserveWebviewProcessEnd(main, ended)
+}
+
 // dispatcher passes the commits and the messages of the native web views to the receivers of the last created web view; the host
 // passes the same receivers to every web view.
 var dispatcher platform.Dispatcher

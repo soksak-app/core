@@ -1,0 +1,42 @@
+// Package platform selects the layer of the operating system of the Wails framework adapter: the layer of each system registers
+// the operations whose source differs by system, and the adapter reaches them through Current.
+package platform
+
+import (
+	"errors"
+	"sync"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
+
+// Platform is the operations of the Wails framework adapter whose source differs by operating system.
+type Platform interface {
+	// WatchPageProcessEnd calls ended each time the web process of the main web view of window ends (docs/spec/hosts.md#process-lifecycle).
+	WatchPageProcessEnd(window *application.WebviewWindow, ended func())
+}
+
+var (
+	mu      sync.Mutex
+	current Platform
+)
+
+// Register registers the layer of the current operating system. A second registration fails.
+func Register(p Platform) {
+	mu.Lock()
+	defer mu.Unlock()
+	if current != nil {
+		panic("platform: layer registered twice")
+	}
+	current = p
+}
+
+// Current returns the registered layer. It returns an error when no layer is registered, which is the case on a system that has
+// no layer.
+func Current() (Platform, error) {
+	mu.Lock()
+	defer mu.Unlock()
+	if current == nil {
+		return nil, errors.New("no layer of the Wails framework adapter is registered for this system")
+	}
+	return current, nil
+}

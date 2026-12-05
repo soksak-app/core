@@ -11,6 +11,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	adapter "github.com/soksak-app/core/packages/host/wailsv3/src"
+	adapterplatform "github.com/soksak-app/core/packages/host/wailsv3/src/platform"
 )
 
 var (
@@ -60,12 +61,22 @@ func TestEachWindowEventOfTheFrontendIsAnEventOfWails(t *testing.T) {
 		host.WindowShow:               events.Common.WindowShow,
 		host.WindowHide:               events.Common.WindowHide,
 		host.WindowScaleChanged:       events.Mac.WindowDidChangeBackingProperties,
-		host.WindowWorkbenchEnded:     events.Mac.WebViewWebContentProcessDidTerminate,
 		host.WindowWorkbenchCommitted: events.Mac.WebViewDidCommitNavigation,
 	} {
 		if got := adapter.WailsWindowEvent(event); got != want {
 			t.Errorf("window event %d is the Wails event %d, want %d", event, got, want)
 		}
+	}
+}
+
+// Wails has an event for the end of the page process only on macOS, so the adapter takes that end from the layer of the system,
+// which the adapter registers on each system that it runs on (docs/spec/hosts.md#process-lifecycle).
+func TestTheLayerOfTheSystemWatchesTheEndOfThePageProcess(t *testing.T) {
+	if event := adapter.WailsWindowEvent(host.WindowWorkbenchEnded); event != 0 {
+		t.Fatalf("the end of the page process is the Wails event %d, want the watch of the layer", event)
+	}
+	if _, err := adapterplatform.Current(); err != nil {
+		t.Fatal(err)
 	}
 }
 

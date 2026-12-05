@@ -9,6 +9,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	adapterplatform "github.com/soksak-app/core/packages/host/wailsv3/src/platform"
 )
 
 // Frontend is a Wails window as the Frontend port of the language host library. Two values of one window are equal.
@@ -72,7 +73,8 @@ func (f Frontend) Position() (x, y float64) {
 // Emit delivers an event to the page of the window.
 func (f Frontend) Emit(name string, data ...any) { f.window.EmitEvent(name, data...) }
 
-// WailsWindowEvent is the Wails event of a window event of the port.
+// WailsWindowEvent is the Wails event of a window event of the port. Wails has an event for the end of the page process only on
+// macOS, so the layer of the system watches that end (OnWindowEvent).
 func WailsWindowEvent(event host.WindowEvent) events.WindowEventType {
 	return map[host.WindowEvent]events.WindowEventType{
 		host.WindowResize:             events.Common.WindowDidResize,
@@ -82,13 +84,21 @@ func WailsWindowEvent(event host.WindowEvent) events.WindowEventType {
 		host.WindowShow:               events.Common.WindowShow,
 		host.WindowHide:               events.Common.WindowHide,
 		host.WindowScaleChanged:       events.Mac.WindowDidChangeBackingProperties,
-		host.WindowWorkbenchEnded:     events.Mac.WebViewWebContentProcessDidTerminate,
 		host.WindowWorkbenchCommitted: events.Mac.WebViewDidCommitNavigation,
 	}[event]
 }
 
-// OnWindowEvent runs listener for each occurrence of event.
+// OnWindowEvent runs listener for each occurrence of event. The layer of the system watches the end of the page process.
 func (f Frontend) OnWindowEvent(event host.WindowEvent, listener func()) {
+	if event == host.WindowWorkbenchEnded {
+		layer, err := adapterplatform.Current()
+		if err != nil {
+			host.LogError("web view process", f.window.Name()+": "+err.Error())
+			return
+		}
+		layer.WatchPageProcessEnd(f.window, listener)
+		return
+	}
 	f.window.OnWindowEvent(WailsWindowEvent(event), func(*application.WindowEvent) { listener() })
 }
 
