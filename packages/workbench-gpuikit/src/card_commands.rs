@@ -2,10 +2,13 @@
 //! [card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)): `core.card.menu` asks the plugin of a new tab under a tool,
 //! `core.card.tools` lists the tools that the head folds into ⋯, `core.card.tab-list` lists the tabs of a card, `core.space.apps`
 //! lists the tabs of the space by card while a card is fullscreen, `core.card.fullscreen` presents a card across the plane,
-//! `core.card.close` closes a card, `core.tab.close` closes a tab, and `core.group.leader` makes a card the leader of its level. The
-//! lists stand in the selection layer of the window, which `core.picker.pick` and `core.picker.close` answer and the status
+//! `core.card.close` closes a card, `core.tab.close` closes a tab, `core.group.leader` makes a card the leader of its level, and
+//! `core.card.add-tab`, `core.card.split` and `core.group.create`, which the picks of the menus of the tools run, add a tab, a card
+//! beside a card and a group of a card ([group cards](../../../docs/spec/groups.md#commands)). The lists stand in the selection layer of the window, which `core.picker.pick` and `core.picker.close` answer and the status
 //! `core.picker` reports. The commands read the plane of the shown space and the elements of the last frame, under which a layer
 //! stands, and run as the page and the workbench of the mygo host run them.
+
+use std::collections::HashMap;
 
 use gpui_kit::{Bounds, IntoElement, Pixels, Size};
 use serde_json::{Value, json};
@@ -17,12 +20,16 @@ use crate::{
     components_cards::CARD_TOOLS,
     components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
     declarations::declarations,
-    layout::{card_data, groups::GroupTree, tree::is_place},
+    layout::{
+        card_data, cuts::unknown_side, groups::GroupTree, spaces::space_tab_ids, tree::is_place,
+    },
+    plugins::LoadedPlugin,
+    projects::issue_id,
     shell::{Draw, Model, Screen},
 };
 
 /// CARD_COMMANDS are the commands that [Model::card_command] runs.
-pub const CARD_COMMANDS: [&str; 10] = [
+pub const CARD_COMMANDS: [&str; 13] = [
     "core.card.menu",
     "core.card.tools",
     "core.card.tab-list",
@@ -33,7 +40,20 @@ pub const CARD_COMMANDS: [&str; 10] = [
     "core.group.leader",
     "core.picker.pick",
     "core.picker.close",
+    "core.card.add-tab",
+    "core.card.split",
+    "core.group.create",
 ];
+
+/// GroupRequests holds by space id the answer of each request of `core.group.create` that the space answered while the window is
+/// open; none of them is stored ([idempotency](../../../docs/spec/groups.md#idempotency)).
+pub type GroupRequests = HashMap<String, HashMap<String, Value>>;
+
+/// The refusal of a `request` of `core.group.create` that is no text of 1 to 128 characters.
+const REQUEST_REFUSAL: &str = "core.group.create: request must be a string of 1 to 128 characters";
+
+/// SIDES are the sides toward which a card splits.
+const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
 
 /// The question of the add menu of a card, which asks the plugin of a new tab.
 const ADD_ASK: &str = "새 탭에 무엇을 띄울까";
@@ -128,6 +148,18 @@ impl Model {
             }
             "core.group.leader" => return self.lead(&text("card")?, plane),
             "core.tab.close" => return self.close_tab(&text("tab")?, plane),
+            "core.card.add-tab" => {
+                return self.add_tab(
+                    &text("card")?,
+                    &text("plugin")?,
+                    params.get("params"),
+                    plane,
+                );
+            }
+            "core.card.split" => {
+                return self.split_card(&text("card")?, &text("side")?, &text("plugin")?, plane);
+            }
+            "core.group.create" => return self.create_group(params, plane),
             _ => {}
         }
         let card = text("card")?;
@@ -604,19 +636,20 @@ impl Model {
                     .iter()
                     .find(|(_, known, ..)| *known == tool)
                     .and_then(|(.., side)| *side);
-                match (tool, side) {
-                    ("add", _) => {
-                        self.run("core.card.add-tab", &json!({"card": card, "plugin": key}))
-                    }
-                    ("gx" | "gy", Some(side)) => self.run(
+                // The items of a group menu send a new request for each press, so each press groups the card once
+                // ([idempotency](../../../docs/spec/groups.md#idempotency)).
+                let (command, params) = match (tool, side) {
+                    ("add", _) => ("core.card.add-tab", json!({"card": card, "plugin": key})),
+                    ("gx" | "gy", Some(side)) => (
                         "core.group.create",
-                        &json!({"card": card, "side": side, "plugin": key}),
+                        json!({"card": card, "side": side, "plugin": key, "request": self.new_group_request()?}),
                     ),
-                    (_, side) => self.run(
+                    (_, side) => (
                         "core.card.split",
-                        &json!({"card": card, "side": side, "plugin": key}),
+                        json!({"card": card, "side": side, "plugin": key}),
                     ),
-                }
+                };
+                self.card_command(command, &params, binder, plane)
             }
             Pick::Tool => match key {
                 "leader" => self.lead(card, plane),
@@ -660,6 +693,279 @@ impl Model {
                 Ok(Value::Null)
             }
         }
+    }
+
+    /// add_tab runs `core.card.add-tab {card, plugin, params}` on the shown space of the plane of the size plane: it adds a new tab of
+    /// plugin with params as the last tab of the content card id, shows it and focuses the card, or adds a content card with the tab
+    /// into the group card id at the right edge of its rectangle and focuses that card, and answers `{tab}`. A card that is no card of
+    /// the plane, a fullscreen layout, an unknown plugin and params that the plugin does not declare are refused in the order of the
+    /// page ([card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
+    fn add_tab(
+        &mut self,
+        id: &str,
+        plugin: &str,
+        params: Option<&Value>,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let mut tree = self.plane_tree(plane)?;
+        let group = tree.is_group(id);
+        if !group {
+            pane_card(&tree, id)?;
+        }
+        self.changeable(&tree, id)?;
+        let tab = self.new_tab(plugin, params)?;
+        let held = tab["id"].clone();
+        let focused = match group {
+            true => {
+                let born = tree.add(id)?;
+                self.store_layout(&tree, &[])?;
+                self.fill_card(&born, tab)?;
+                born
+            }
+            false => {
+                let layout = self.shown_layout_mut()?;
+                let node = card_node_mut(&mut layout["state"]["root"], id)
+                    .ok_or_else(|| format!("card {id} is not in the stored layout"))?;
+                card_data::append_tab(&mut node["data"], tab);
+                id.to_string()
+            }
+        };
+        self.took_tab(&focused)?;
+        Ok(json!({"tab": held}))
+    }
+
+    /// split_card runs `core.card.split {card, side, plugin}` on the shown space of the plane of the size plane: it puts a new content
+    /// card with a new tab of plugin toward side of the card id, or beside the rectangle of the group card id in the level that holds
+    /// it, focuses the new card and answers `{card, tab}`. A card that is no card of the plane, a fullscreen layout, an unknown plugin,
+    /// an unknown side and a split that the layout refuses are refused in the order of the page
+    /// ([splitting](../../../docs/spec/groups.md#splitting)).
+    fn split_card(
+        &mut self,
+        id: &str,
+        side: &str,
+        plugin: &str,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let mut tree = self.plane_tree(plane)?;
+        if !tree.is_group(id) {
+            pane_card(&tree, id)?;
+        }
+        self.changeable(&tree, id)?;
+        self.surface_plugin(plugin)?;
+        if !SIDES.contains(&side) {
+            return Err(unknown_side(side));
+        }
+        let born = tree.split(id, side)?;
+        let tab = self.new_tab(plugin, None)?;
+        let held = tab["id"].clone();
+        self.store_layout(&tree, &[])?;
+        self.fill_card(&born, tab)?;
+        self.took_tab(&born)?;
+        Ok(json!({"card": born, "tab": held}))
+    }
+
+    /// create_group runs `core.group.create {card, side, plugin, params, request}` on the shown space of the plane of the size plane:
+    /// it groups the content card or the group card with a new content card toward side that holds a new tab of plugin with params,
+    /// focuses the new card and answers `{group, card, tab}`. Without request, a group of exactly the card and its neighbour toward side
+    /// that holds a tab of plugin with params answers that group and changes nothing; with request, a request that the space answered
+    /// answers its first answer and changes nothing. The refusals come in the order of [commands](../../../docs/spec/groups.md#commands)
+    /// as the page checks them.
+    fn create_group(
+        &mut self,
+        params: &Value,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        const COMMAND: &str = "core.group.create";
+        let text = |key: &str| {
+            params[key]
+                .as_str()
+                .map(str::to_string)
+                .ok_or_else(|| format!("{COMMAND}: the parameter {key} is no text"))
+        };
+        // A request that is no text of 1 to 128 characters is refused after the layout and the drawn minimum, and no answer is kept
+        // under it.
+        let request = match params.get("request") {
+            None => None,
+            Some(Value::String(request)) if (1..=128).contains(&request.chars().count()) => {
+                Some(Ok(request.clone()))
+            }
+            Some(_) => Some(Err(REQUEST_REFUSAL.to_string())),
+        };
+        let space = self.shown_space_id()?;
+        if let Some(Ok(request)) = &request
+            && let Some(answer) = self
+                .group_requests
+                .get(&space)
+                .and_then(|answers| answers.get(request))
+        {
+            return Ok(answer.clone());
+        }
+        let side = text("side")?;
+        if !SIDES.contains(&side.as_str()) {
+            return Err(unknown_side(&side));
+        }
+        let (id, plugin) = (text("card")?, text("plugin")?);
+        let mut tree = self.plane_tree(plane)?;
+        if !tree.holds(&id) {
+            return Err(self.out_of_layout(&id));
+        }
+        if is_place(&id) {
+            return Err(format!(
+                "card {id} is a window sidebar; a group holds content cards and group cards"
+            ));
+        }
+        self.changeable(&tree, &id)?;
+        if request.is_none()
+            && let Some(answer) =
+                self.created_group(&tree, &id, &side, &plugin, params.get("params"))?
+        {
+            return Ok(answer);
+        }
+        // The layout judges the group with a new card before the request and the plugin.
+        tree.clone().create(&id, &side)?;
+        let request = request.transpose()?;
+        let tab = self.new_tab(&plugin, params.get("params"))?;
+        let held = tab["id"].clone();
+        let (group, born) = tree.create(&id, &side)?;
+        self.store_layout(&tree, &[])?;
+        self.fill_card(&born, tab)?;
+        self.took_tab(&born)?;
+        let answer = json!({"group": group, "card": born, "tab": held});
+        if let Some(request) = request {
+            self.group_requests
+                .entry(space)
+                .or_default()
+                .insert(request, answer.clone());
+        }
+        Ok(answer)
+    }
+
+    /// created_group returns the answer of a `core.group.create` that already stands: the card id is a member of a group card of
+    /// exactly id and its neighbour toward side, a content card that holds a tab of plugin with params
+    /// ([idempotency](../../../docs/spec/groups.md#idempotency)). An unknown plugin finds no group.
+    fn created_group(
+        &self,
+        tree: &GroupTree,
+        id: &str,
+        side: &str,
+        plugin: &str,
+        params: Option<&Value>,
+    ) -> Result<Option<Value>, String> {
+        let Some(group) = tree.parent(id) else {
+            return Ok(None);
+        };
+        let Ok(known) = self.surface_plugin(plugin) else {
+            return Ok(None);
+        };
+        // default: a tab stored without params has the params null.
+        let wanted = known.tab_params(params)?.unwrap_or(Value::Null);
+        let members = tree.members(Some(&group));
+        let Some(other) = members.iter().find(|member| *member != id) else {
+            return Ok(None);
+        };
+        if members.len() != 2
+            || tree.is_group(other)
+            || tree.neighbour(id, side).as_ref() != Some(other)
+        {
+            return Ok(None);
+        }
+        let found = card_data::tabs_of(&card_data_of(tree, other))
+            .into_iter()
+            .find(|tab| {
+                tab["plugin"] == plugin
+                    && same_json(tab.get("params").unwrap_or(&Value::Null), &wanted)
+            });
+        Ok(found.map(|tab| json!({"group": group, "card": other, "tab": tab["id"]})))
+    }
+
+    /// surface_plugin returns the loaded plugin id with a surface, or `unknown plugin <id>`: a plugin without a surface has no tab.
+    fn surface_plugin(&self, id: &str) -> Result<&LoadedPlugin, String> {
+        self.plugins
+            .iter()
+            .find(|plugin| plugin.id == id && plugin.surface)
+            .ok_or_else(|| format!("unknown plugin {id}"))
+    }
+
+    /// new_tab returns a new tab of the loaded plugin with a surface named plugin with params, checked against its `surface.params`:
+    /// an id that no space of the workspace holds, the title `탭 <n>` with the number after the tab counter `named` of the shown
+    /// layout, the origin without a directory, since the window holds no report of a source tab, and no agent role
+    /// ([tab origin](../../../docs/spec/projects.md#tab-origin)). The counter changes when the layout takes the tab.
+    fn new_tab(&self, plugin: &str, params: Option<&Value>) -> Result<Value, String> {
+        let checked = self.surface_plugin(plugin)?.tab_params(params)?;
+        let mut held = Vec::new();
+        for project in &self.projects {
+            // silent: a project whose stored layout the window cannot read holds no tab that the window shows, as new_project
+            // reads it.
+            if let Ok(ids) = space_tab_ids(&project.record) {
+                held.extend(ids);
+            }
+        }
+        let id = issue_id("tab-", &|id| held.iter().any(|known| known == id))?;
+        let mut tab = json!({
+            "id": id,
+            "plugin": plugin,
+            "title": format!("탭 {}", self.tabs_named()? + 1),
+            "origin": {"directory": null},
+            "role": null,
+        });
+        if let Some(checked) = checked {
+            tab["params"] = checked;
+        }
+        Ok(tab)
+    }
+
+    /// tabs_named returns the tab counter `named` of the shown layout, 0 for a layout that stores none, and refuses a counter that
+    /// is no count.
+    fn tabs_named(&self) -> Result<u64, String> {
+        let layout = self
+            .opened()
+            .and_then(|project| project.active_space())
+            .map(|space| &space["layout"])
+            .ok_or("no project is shown")?;
+        match layout.get("named") {
+            // default: a layout that stores no tab counter has named no tab.
+            None => Ok(0),
+            Some(named) => named
+                .as_u64()
+                .ok_or_else(|| format!("layout stores named {named}, which is not a count")),
+        }
+    }
+
+    /// took_tab counts the new tab of the shown layout in its tab counter and focuses the card id that holds it.
+    fn took_tab(&mut self, id: &str) -> Result<(), String> {
+        let named = self.tabs_named()? + 1;
+        let layout = self.shown_layout_mut()?;
+        layout["named"] = json!(named);
+        layout["focusedId"] = json!(id);
+        Ok(())
+    }
+
+    /// fill_card stores tab as the only and active tab of the new content card id of the shown layout.
+    fn fill_card(&mut self, id: &str, tab: Value) -> Result<(), String> {
+        let layout = self.shown_layout_mut()?;
+        let node = card_node_mut(&mut layout["state"]["root"], id)
+            .ok_or_else(|| format!("card {id} is not in the stored layout"))?;
+        let held = tab["id"].clone();
+        node["data"] = json!({"tabs": [tab], "activeId": held});
+        Ok(())
+    }
+
+    /// shown_space_id returns the id of the active space of the shown project.
+    fn shown_space_id(&self) -> Result<String, String> {
+        self.opened()
+            .and_then(|project| project.active_space())
+            .and_then(|space| space["id"].as_str())
+            .map(str::to_string)
+            .ok_or_else(|| "no project is shown".to_string())
+    }
+
+    /// new_group_request returns a request of `core.group.create` that the shown space has not answered, for one press of an item of
+    /// a group menu.
+    fn new_group_request(&self) -> Result<String, String> {
+        let answered = self.group_requests.get(&self.shown_space_id()?);
+        issue_id("req-", &|id| {
+            answered.is_some_and(|answers| answers.contains_key(id))
+        })
     }
 
     /// picker_status returns the value of the status `core.picker`: whether a layer is open, its question, its items with their
@@ -773,6 +1079,23 @@ fn item_depth(picker: &Picker, item: &LayerItem) -> usize {
         .iter()
         .find(|group| item.group.as_deref() == Some(group.id.as_str()))
         .map_or(0, |group| group.depth)
+}
+
+/// same_json returns whether two JSON values are equal as `sameJson` of `@soksak/plugin-api` compares them: objects with the same
+/// members in any order, lists with equal items in order, and numbers of the same value.
+fn same_json(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Array(x), Value::Array(y)) => {
+            x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same_json(p, q))
+        }
+        (Value::Object(x), Value::Object(y)) => {
+            x.len() == y.len()
+                && x.iter()
+                    .all(|(key, value)| y.get(key).is_some_and(|other| same_json(value, other)))
+        }
+        (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
+        _ => a == b,
+    }
 }
 
 /// pane_card refuses an id that is no card of tree or that is a window sidebar.

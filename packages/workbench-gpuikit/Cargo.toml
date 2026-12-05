@@ -25,6 +25,9 @@ soksak-host = { workspace = true }
 svgtypes = "0.16"
 # The ids of a new project, its first space and its tabs are drawn from the random source of the system (src/projects.rs).
 getrandom = "0.4"
+# The params of a new tab are checked against the surface.params schema of its plugin with the schema matcher of the sok command
+# (src/plugins.rs), which the host library checks command parameters with.
+soksak-sok = { path = "../sok/rust" }
 
 [dev-dependencies]
 # test-support gives the test platform of GPUI, whose windows draw frames without a display.

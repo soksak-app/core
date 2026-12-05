@@ -1,8 +1,8 @@
 //! The plugins that a window loaded, as the settings and the add menu of a card read them from the plugin.json of each plugin: the
-//! id, the display name, whether the plugin has a surface and its mark, the ids of its sections, the plugin categories that it serves
-//! and its tab overlays ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+//! id, the display name, whether the plugin has a surface, its mark and the `surface.params` schema of its tabs, the ids of its
+//! sections, the plugin categories that it serves and its tab overlays ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 /// TabOverlay is a tab overlay that a loaded plugin declares in `tabOverlays`: its id in the plugin, the label of its toggle, the
 /// plugin category of the tabs that it matches and the program names that it limits them to, or None for every tab of the category
@@ -16,8 +16,9 @@ pub struct TabOverlay {
 }
 
 /// LoadedPlugin is a plugin that the window loaded: its id, its display name, whether it has a surface, the mark of a plugin with a
-/// surface, which the add menu shows, the status that carries the program state of its tabs, the ids of the sections that it
-/// declares, the plugin categories that it serves and the tab overlays that it declares.
+/// surface, which the add menu shows, the status that carries the program state of its tabs, the `surface.params` schema of
+/// its tabs, None when it declares none, the ids of the sections that it declares, the plugin categories that it serves and the
+/// tab overlays that it declares.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LoadedPlugin {
     pub id: String,
@@ -27,6 +28,8 @@ pub struct LoadedPlugin {
     /// program is the status that `surface.program` names, which carries the program state of the tabs of the plugin, or None
     /// when the plugin declares none ([declaration](../../../docs/spec/program-state.md#declaration)).
     pub program: Option<String>,
+    /// params is the `surface.params` schema of the tabs of the plugin, or None when the plugin declares none.
+    pub params: Option<Map<String, Value>>,
     pub sections: Vec<String>,
     pub categories: Vec<String>,
     pub overlays: Vec<TabOverlay>,
@@ -34,8 +37,8 @@ pub struct LoadedPlugin {
 
 impl LoadedPlugin {
     /// read returns the loaded plugin of the plugin.json manifest, and fails for a manifest without an id, without a name, with a
-    /// surface without a mark, with a section without an id, with categories that are no list of texts or with tab overlays that are
-    /// no list of overlays, naming the plugin.
+    /// surface without a mark, with `surface.params` that is no object, with a section without an id, with categories that are no
+    /// list of texts or with tab overlays that are no list of overlays, naming the plugin.
     pub fn read(manifest: &Value) -> Result<Self, String> {
         let id = manifest["id"].as_str().ok_or_else(|| {
             format!(
@@ -61,6 +64,16 @@ impl LoadedPlugin {
             Some(program) => {
                 return Err(format!(
                     "plugin {id}: the surface program is {program}, not a text"
+                ));
+            }
+        };
+        let params = match manifest["surface"].get("params") {
+            // default: surface.params is an optional member of plugin.json; a plugin without it declares no tab params.
+            None => None,
+            Some(Value::Object(schema)) => Some(schema.clone()),
+            Some(params) => {
+                return Err(format!(
+                    "plugin {id}: surface.params is {params}, not an object"
                 ));
             }
         };
@@ -115,10 +128,47 @@ impl LoadedPlugin {
             surface,
             mark: mark.map(str::to_string),
             program,
+            params,
             sections,
             categories,
             overlays,
         })
+    }
+
+    /// tab_params returns the params of a new tab of the plugin, None for absent or null params, and fails for params of a plugin
+    /// that declares no tab params, params that do not match its `surface.params` and params with a member that the declaration does
+    /// not name, the first in code point order, with the texts of `checkTabParams` of `@soksak/plugin-api`
+    /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+    pub fn tab_params(&self, params: Option<&Value>) -> Result<Option<Value>, String> {
+        let Some(params) = params.filter(|params| !params.is_null()) else {
+            return Ok(None);
+        };
+        let id = &self.id;
+        let declaration = self
+            .params
+            .as_ref()
+            .ok_or_else(|| format!("plugin {id} declares no tab params"))?;
+        if !soksak_sok::matches_schema(declaration, params) {
+            return Err(format!("params do not match {id} surface.params"));
+        }
+        // default: a declaration without properties names no parameter.
+        let declared = declaration.get("properties").and_then(Value::as_object);
+        let mut members: Vec<&String> = params
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(key, _)| key)
+            .collect();
+        members.sort();
+        if let Some(unknown) = members
+            .into_iter()
+            .find(|key| !declared.is_some_and(|declared| declared.contains_key(key.as_str())))
+        {
+            return Err(format!(
+                "params do not match {id} surface.params: unknown parameter {unknown}"
+            ));
+        }
+        Ok(Some(params.clone()))
     }
 }
 

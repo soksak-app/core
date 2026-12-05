@@ -176,6 +176,9 @@ pub struct Model {
     pub fullscreen: Option<String>,
     /// picker is the open selection layer of the window, or None ([card tools](../../../docs/spec/example-model.md#card-tools)).
     pub picker: Option<Picker>,
+    /// group_requests holds the answers of the requests of `core.group.create` by space while the window is open
+    /// ([idempotency](../../../docs/spec/groups.md#idempotency)).
+    pub(crate) group_requests: card_commands::GroupRequests,
     next_failure: u64,
 }
 
@@ -263,6 +266,7 @@ impl Model {
             background_programs: HashMap::new(),
             fullscreen: None,
             picker: None,
+            group_requests: Default::default(),
             next_failure: 0,
         };
         model.show_missing();

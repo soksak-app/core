@@ -6,7 +6,10 @@
 //! The page and the workbench of the mygo host run the same cases
 //! ([workbench cases](../../../docs/spec/host-contract.md#workbench-cases)).
 
-use std::{rc::Rc, sync::Arc};
+use std::{
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
 
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
 use serde_json::{Map, Value, json};
@@ -690,5 +693,460 @@ fn the_space_apps_list_the_tabs_of_the_space_by_card_and_their_pick_moves_fullsc
         layout(&shell, cx)["state"]["root"]["kids"][0]["node"]["kids"][0]["node"]["data"]["activeId"],
         "a2",
         "the pick shows the picked tab"
+    );
+}
+
+/// answer runs command with params on the shell as a request does, draws the next frame and returns its answer or its error.
+fn answer(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let answered =
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, &params, cx)));
+    redraw(cx);
+    answered
+}
+
+/// stored_card returns the stored card node id under node.
+fn stored_card<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+    if node["card"] == id {
+        return Some(node);
+    }
+    if let Some(inner) = node.get("inner") {
+        return stored_card(inner, id);
+    }
+    node["kids"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find_map(|kid| stored_card(&kid["node"], id))
+}
+
+/// tabs_of returns the id, the plugin and the title of each tab of the stored card id of layout, and its active tab.
+fn tabs_of(layout: &Value, id: &str) -> (Vec<(String, String, String)>, Value) {
+    let card = stored_card(&layout["state"]["root"], id)
+        .unwrap_or_else(|| panic!("the layout {layout} holds no card {id}"));
+    let tabs = card["data"]["tabs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|tab| {
+            let text = |key: &str| tab[key].as_str().unwrap_or_default().to_string();
+            (text("id"), text("plugin"), text("title"))
+        })
+        .collect();
+    (tabs, card["data"]["activeId"].clone())
+}
+
+/// kid_ids returns the id of the card or the group card of each kid of the stored cut node.
+fn kid_ids(node: &Value) -> Vec<Value> {
+    node["kids"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|kid| {
+            kid["node"]
+                .get("card")
+                .unwrap_or(&kid["node"]["box"])
+                .clone()
+        })
+        .collect()
+}
+
+/// grouped is the layout of the group card card-3 of a over c beside the card b, a leading the group and card-3 the root level.
+fn grouped() -> Value {
+    json!({
+        "state": {"root": {"cut": "x", "kids": [
+            {"share": 0.5, "node": {"box": "card-3", "data": {"name": "그룹 1", "leader": "a"}, "inner": {"cut": "y", "kids": [
+                {"share": 0.5, "node": card("a", &["a1"])},
+                {"share": 0.5, "node": card("c", &["c1"])},
+            ]}}},
+            {"share": 0.5, "node": card("b", &["b1"])},
+        ]}},
+        "leader": "card-3", "lastCard": 3, "focusedId": "a",
+    })
+}
+
+// contract: card.add-tab.adds-a-tab
+#[test]
+fn add_tab_adds_a_named_tab_to_the_card_or_a_card_to_the_group() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(grouped()), 1200.);
+    let added = answer(
+        &shell,
+        cx,
+        "core.card.add-tab",
+        json!({"card": "b", "plugin": "acme"}),
+    )
+    .expect("the add of a tab to b");
+    let tab = added["tab"]
+        .as_str()
+        .expect("the tab of the answer")
+        .to_string();
+    let stored = layout(&shell, cx);
+    assert_eq!(
+        tabs_of(&stored, "b"),
+        (
+            vec![
+                ("b1".into(), "notes".into(), "tab b1".into()),
+                (tab.clone(), "acme".into(), "탭 1".into())
+            ],
+            json!(tab)
+        ),
+        "the tab is the last and active tab of b, named with the next number: {stored}"
+    );
+    assert_eq!(
+        stored["focusedId"], "b",
+        "the card of the tab takes the focus"
+    );
+    let again = answer(
+        &shell,
+        cx,
+        "core.card.add-tab",
+        json!({"card": "b", "plugin": "acme"}),
+    )
+    .expect("the second add of a tab to b");
+    let (tabs, active) = tabs_of(&layout(&shell, cx), "b");
+    assert_eq!(
+        (tabs.len(), tabs[2].2.as_str(), active),
+        (3, "탭 2", again["tab"].clone()),
+        "a second application adds another tab"
+    );
+    let added = answer(
+        &shell,
+        cx,
+        "core.card.add-tab",
+        json!({"card": "card-3", "plugin": "notes"}),
+    )
+    .expect("the add of a tab to the group card card-3");
+    let stored = layout(&shell, cx);
+    assert_eq!(
+        tabs_of(&stored, "card-4").0,
+        vec![(
+            added["tab"].as_str().unwrap_or_default().to_string(),
+            "notes".to_string(),
+            "탭 3".to_string()
+        )],
+        "the group card takes a new card with the tab: {stored}"
+    );
+    assert!(
+        stored_card(
+            &stored["state"]["root"]["kids"][0]["node"]["inner"],
+            "card-4"
+        )
+        .is_some(),
+        "the new card card-4 stands inside the group card card-3: {stored}"
+    );
+    assert_eq!(
+        (&stored["focusedId"], &stored["lastCard"]),
+        (&json!("card-4"), &json!(4))
+    );
+    let before = layout(&shell, cx);
+    for (params, refusal) in [
+        (
+            json!({"card": "b", "plugin": "gone"}),
+            "unknown plugin gone",
+        ),
+        // A plugin without a surface has no tab.
+        (
+            json!({"card": "b", "plugin": "tool"}),
+            "unknown plugin tool",
+        ),
+        (
+            json!({"card": "b", "plugin": "acme", "params": {"path": "a"}}),
+            "plugin acme declares no tab params",
+        ),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, "core.card.add-tab", params),
+            Err(refusal.to_string())
+        );
+    }
+    perform(&shell, cx, "core.card.fullscreen", json!({"card": "a"}));
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.card.add-tab",
+            json!({"card": "b", "plugin": "acme"})
+        ),
+        Err(held("b"))
+    );
+    assert_eq!(
+        layout(&shell, cx),
+        before,
+        "a refused add changes no layout"
+    );
+}
+
+// contract: card.split.puts-a-new-card-beside-the-card
+#[test]
+fn split_puts_a_new_card_with_a_tab_beside_the_card_or_the_group() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(grouped()), 1200.);
+    let made = answer(
+        &shell,
+        cx,
+        "core.card.split",
+        json!({"card": "b", "side": "bottom", "plugin": "acme"}),
+    )
+    .expect("the split of b");
+    assert_eq!(
+        made["card"], "card-4",
+        "the new card takes the next card number"
+    );
+    let stored = layout(&shell, cx);
+    assert_eq!(
+        tabs_of(&stored, "card-4"),
+        (
+            vec![(
+                made["tab"].as_str().unwrap_or_default().to_string(),
+                "acme".into(),
+                "탭 1".into()
+            )],
+            made["tab"].clone()
+        ),
+        "{stored}"
+    );
+    assert_eq!(
+        kid_ids(&stored["state"]["root"]["kids"][1]["node"]),
+        [json!("b"), json!("card-4")],
+        "card-4 stands below b: {stored}"
+    );
+    assert_eq!(
+        stored["focusedId"], "card-4",
+        "the new card takes the focus"
+    );
+    let again = answer(
+        &shell,
+        cx,
+        "core.card.split",
+        json!({"card": "b", "side": "bottom", "plugin": "acme"}),
+    )
+    .expect("the second split of b");
+    assert_eq!(again["card"], "card-5", "a second application splits again");
+    let beside = answer(
+        &shell,
+        cx,
+        "core.card.split",
+        json!({"card": "card-3", "side": "bottom", "plugin": "notes"}),
+    )
+    .expect("the split of the group card card-3");
+    assert_eq!(beside["card"], "card-6");
+    let stored = layout(&shell, cx);
+    assert_eq!(
+        kid_ids(&stored["state"]["root"]["kids"][0]["node"]),
+        [json!("card-3"), json!("card-6")],
+        "the new card stands below the group card in the level that holds it: {stored}"
+    );
+    let before = layout(&shell, cx);
+    for (params, refusal) in [
+        (
+            json!({"card": "b", "side": "middle", "plugin": "acme"}),
+            "unknown side middle; use left, right, top or bottom",
+        ),
+        (
+            json!({"card": "b", "side": "right", "plugin": "gone"}),
+            "unknown plugin gone",
+        ),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, "core.card.split", params),
+            Err(refusal.to_string())
+        );
+    }
+    perform(&shell, cx, "core.card.fullscreen", json!({"card": "a"}));
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.card.split",
+            json!({"card": "b", "side": "right", "plugin": "acme"})
+        ),
+        Err(held("b"))
+    );
+    assert_eq!(
+        layout(&shell, cx),
+        before,
+        "a refused split changes no layout"
+    );
+}
+
+// contract: group.create.groups-the-card-with-a-new-card
+#[test]
+fn group_create_groups_the_card_once_and_again_for_a_new_request() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    let params = json!({"card": "a", "side": "bottom", "plugin": "acme"});
+    let made = answer(&shell, cx, "core.group.create", params.clone()).expect("the group of a");
+    let tab = made["tab"].as_str().unwrap_or_default().to_string();
+    assert_eq!(
+        made,
+        json!({"group": "card-2", "card": "card-3", "tab": tab}),
+        "the group card takes the next card number and the new card the one after it"
+    );
+    let stored = layout(&shell, cx);
+    let group = &stored["state"]["root"]["kids"][0]["node"];
+    assert_eq!(
+        (&group["box"], &group["data"]),
+        (&json!("card-2"), &json!({"name": "그룹 1", "leader": "a"})),
+        "the group card takes the place of a, which leads it: {stored}"
+    );
+    assert_eq!(
+        kid_ids(&group["inner"]),
+        [json!("a"), json!("card-3")],
+        "the new card stands below a"
+    );
+    assert_eq!(
+        tabs_of(&stored, "card-3").0,
+        vec![(tab.clone(), "acme".to_string(), "탭 1".to_string())]
+    );
+    assert_eq!(
+        (&stored["leader"], &stored["focusedId"]),
+        (&json!("card-2"), &json!("card-3")),
+        "the group card takes the leader mark of a, and the new card the focus"
+    );
+    assert_eq!(
+        answer(&shell, cx, "core.group.create", params),
+        Ok(made.clone()),
+        "a second application answers the same"
+    );
+    assert_eq!(layout(&shell, cx), stored, "and changes nothing");
+    let request = json!({"card": "a", "side": "right", "plugin": "acme", "request": "r1"});
+    let first = answer(&shell, cx, "core.group.create", request.clone())
+        .expect("the group of a for the request r1");
+    assert_eq!(
+        (&first["group"], &first["card"]),
+        (&json!("card-4"), &json!("card-5")),
+        "a new request groups the card again"
+    );
+    let regrouped = layout(&shell, cx);
+    assert_eq!(
+        answer(&shell, cx, "core.group.create", request),
+        Ok(first),
+        "a request that the space answered answers its first answer"
+    );
+    assert_eq!(layout(&shell, cx), regrouped, "and changes nothing");
+    for (params, refusal) in [
+        (
+            json!({"card": "b", "side": "bottom", "plugin": "acme", "request": ""}),
+            "core.group.create: request must be a string of 1 to 128 characters",
+        ),
+        (
+            json!({"card": "b", "side": "bottom", "plugin": "gone"}),
+            "unknown plugin gone",
+        ),
+        (
+            json!({"card": "zz", "side": "bottom", "plugin": "acme"}),
+            "card zz is not in the layout of window main",
+        ),
+        (
+            json!({"card": "c2", "side": "bottom", "plugin": "acme"}),
+            "card c2 is in space s2, which is not active",
+        ),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, "core.group.create", params),
+            Err(refusal.to_string())
+        );
+    }
+    perform(&shell, cx, "core.card.fullscreen", json!({"card": "b"}));
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.group.create",
+            json!({"card": "b", "side": "bottom", "plugin": "acme"})
+        ),
+        Err(
+            "card b: the layout does not change while card b is fullscreen; restore the arrangement first"
+                .to_string()
+        )
+    );
+    assert_eq!(
+        layout(&shell, cx),
+        regrouped,
+        "a refused group changes no layout"
+    );
+}
+
+/// open_written opens the window of model at 1200 by 800 as open does, with a host that records the argument of each `workspace`
+/// call, which it answers true, and returns the shell, the window and the record.
+fn open_written(
+    app: &mut TestAppContext,
+    model: Model,
+) -> (
+    Entity<Shell>,
+    &mut VisualTestContext,
+    Arc<Mutex<Vec<Value>>>,
+) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let written = Arc::new(Mutex::new(Vec::new()));
+    let calls: Calls = Arc::new({
+        let written = written.clone();
+        move |name, argument| match name {
+            "appearance" => Ok(json!({"mode": "dark"})),
+            "workspace" => {
+                written
+                    .lock()
+                    .map_err(|error| error.to_string())?
+                    .push(argument);
+                Ok(json!(true))
+            }
+            _ => Ok(Value::Null),
+        }
+    });
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    (shell, cx, written)
+}
+
+// The picks of the tool menus run core.card.add-tab, core.card.split and core.group.create, and the window writes the layout that
+// each changed through the host ([persistence](../../../docs/spec/projects.md#persistence)).
+#[test]
+fn the_picks_of_the_tool_menus_change_the_layout_and_write_it_through_the_host() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, written) = open_written(&mut app, model(pair(0.5, 0.5)));
+    let picks = [
+        ("add", "a"),
+        ("split-x", "b"),
+        ("split-y", "b"),
+        ("group-y", "a"),
+        ("group-y", "a"),
+    ];
+    for (writes, (menu, card)) in picks.into_iter().enumerate() {
+        perform(
+            &shell,
+            cx,
+            "core.card.menu",
+            json!({"card": card, "menu": menu}),
+        );
+        pick(&shell, cx, "acme");
+        assert_eq!(failures(&shell, cx), [], "the pick of {menu} of {card}");
+        let stored = cx.update(|_, cx| shell.read(cx).model().projects[0].record.clone());
+        let calls = written.lock().expect("the written calls").clone();
+        assert_eq!(calls.len(), writes + 1, "each pick writes once: {calls:?}");
+        assert_eq!(
+            calls[writes],
+            json!({"kind": "patch", "id": "p", "patch": {
+                "spaces": stored["spaces"], "activeSpaceId": stored["activeSpaceId"], "named": stored["named"],
+            }}),
+            "the pick of {menu} of {card} writes the changed layout"
+        );
+    }
+    let stored = layout(&shell, cx);
+    assert_eq!(
+        tabs_of(&stored, "a").0.last().map(|tab| tab.2.clone()),
+        Some("탭 1".to_string()),
+        "the add item adds a tab to a"
+    );
+    assert_eq!(
+        stored["lastCard"], 7,
+        "the splits made card-2 and card-3, and each group item grouped a again with a new request: {stored}"
     );
 }
