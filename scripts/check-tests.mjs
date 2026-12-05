@@ -21043,6 +21043,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1853",
+    implementation: [
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) runOverlayState(call viewCallEvent, done func(), answer viewAnswer) error {" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "    case \"overlay.state.read\":" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state.write stores the params as the entry of the overlay surface and overlay.state.read returns them" },
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state calls are refused for a tab overlay without state and for a tab" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayKeepsItsStateInTheEntryOfItsSurface" },
+    ],
+    expected: "The workbench case tab-overlay.keeps-its-state of the host contract binds the overlay state of the page and of the mygo workbench.",
+    levels: ["unit"],
+  },
+  {
     id: "F1852",
     implementation: [
       { file: "packages/workbench/head-fit.js", symbol: "export function fitHead(head) {" },

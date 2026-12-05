@@ -393,6 +393,7 @@ func replyError(reply map[string]any) string {
 // A tab overlay that declares state keeps its overlay state in the entry of its surface id (docs/spec/plugins.md#overlay-state): the view
 // writes and reads it with overlay.state.write and overlay.state.read, a value over maxBytes and a stored state of another format are
 // refused, tab.state stays refused to the overlay, an overlay without state is refused both calls, and a tab is refused them.
+// contract: tab-overlay.keeps-its-state
 func TestATabOverlayKeepsItsStateInTheEntryOfItsSurface(t *testing.T) {
 	w := newTabOverlayWindow(t)
 	w.program(w.terminal, "textprobe", "textprobe.program", map[string]any{"state": "idle", "pid": 7, "app": "codex"}, 1)

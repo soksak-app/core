@@ -5,6 +5,7 @@
 
 ## 2026-12-05
 - F1849-2: core 0.0.75를 release한다. v0.0.75는 application zip 세 개와 package 다섯 개를 나열한다.
+- F1853: host contract의 workbench case `tab-overlay.keeps-its-state`가 오버레이 상태를 기술하고, 두 workbench의 오버레이 상태 test가 그것을 선언한다.
 - F1852: 카드 머리는 활성 탭의 잡는 너비와 ⋯가 보이는 탭의 오버레이 토글 옆에 더는 맞지 않으면 탭이 빠지기 전에 토글을 ⋯ menu로 접는다. 그래서 카드의 최소 너비까지 어떤 토글도 머리 밖에 서지 않는다. ⋯ menu는 접힌 토글을 맨 앞에 나열하고 그 명령을 실행하며, `core.grid`는 `acts.overlays`를 알리고, `head.json`의 layout case는 `overlaysWidth`를 받고 `overlays`를 돌려준다. 두 workbench가 같다.
 - F1851-4: `@soksak/plugin-api/testing`의 test host는 탭 오버레이의 `overlay.state.read`와 `overlay.state.write`에 host fixture `state`로 답하고, 다른 종류의 표면에는 `view call <command> is served to a tab overlay only`로 거부한다.
 - F1851-3: mygo workbench는 main page처럼 탭 오버레이의 오버레이 상태를 처리하고, 닫힌 탭의 오버레이 항목을 레이아웃 쓰기 뒤에 지우며, 시작 때의 맞춤에서 탭이 레이아웃에 있는 동안 그것을 지킨다.

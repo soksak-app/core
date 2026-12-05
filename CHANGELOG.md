@@ -5,6 +5,7 @@
 
 ## 2026-12-05
 - F1849-2: Release core 0.0.75: v0.0.75 lists the three application zips and the five packages.
+- F1853: The workbench case `tab-overlay.keeps-its-state` of the host contract states the overlay state, and the overlay state tests of both workbenches declare it.
 - F1852: A card head folds the overlay toggles of its shown tab into the ⋯ menu when the grab width of the active tab and ⋯ no longer fit beside them, before the tab drops, so no toggle stands outside the head down to the minimum width of a card; the ⋯ menu lists the folded toggles first and runs their command, `core.grid` reports `acts.overlays`, and the layout cases of `head.json` take `overlaysWidth` and return `overlays`, in both workbenches.
 - F1851-4: The test host of `@soksak/plugin-api/testing` answers `overlay.state.read` and `overlay.state.write` of a tab overlay with the host fixture `state` and refuses them for another surface kind with `view call <command> is served to a tab overlay only`.
 - F1851-3: The mygo workbench serves the overlay state of a tab overlay as the main page does, removes the entries of the overlays of a closed tab after its layout write and keeps them at the reconcile of a start while their tab is in a layout.

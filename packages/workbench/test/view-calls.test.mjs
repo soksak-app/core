@@ -565,6 +565,7 @@ const OVERLAY = "overlay/tab-a/probe.gui";
 const overlayOf = (state) => ({ tab: "tab-a", overlay: "probe.gui", pluginName: "Probe", state });
 const overlayCall = (id, command, params) => ({ event: "view-call", payload: { surface: OVERLAY, plugin: "probe", generation: 1, id, command, params } });
 
+// contract: tab-overlay.keeps-its-state
 test("overlay.state.write stores the params as the entry of the overlay surface and overlay.state.read returns them", { timeout: 5000 }, async () => {
   const h = await mountView("overlay-state", { id: OVERLAY, overlay: overlayOf({ format: 3, maxBytes: 32 }) });
   assert.equal((await h.call(overlayCall(1, "overlay.state.read", null))).result, null, "an overlay without an entry reads null");
@@ -582,6 +583,7 @@ test("overlay.state.write stores the params as the entry of the overlay surface 
   await h.close();
 });
 
+// contract: tab-overlay.keeps-its-state
 test("overlay.state calls are refused for a tab overlay without state and for a tab", { timeout: 5000 }, async () => {
   const h = await mountView("overlay-state-undeclared", { id: OVERLAY, overlay: overlayOf(null) });
   const from = wire.calls.length;
