@@ -508,6 +508,23 @@ func TestANewTabTakesNoIdentifierOfAClosedTab(t *testing.T) {
 	}
 }
 
+// contract: card.commands.refuse-a-plugin-without-a-surface
+func TestCardCommandsRefuseALoadedPluginWithoutASurfaceAsAnUnknownPlugin(t *testing.T) {
+	f := layoutShell(t, groupedSpaces()...)
+	before := f.storedText()
+	// fieldprobe declares sections and no surface, so it has no tab.
+	for command, params := range map[string]string{
+		"core.card.add-tab": `{"card": "card-3", "plugin": "fieldprobe"}`,
+		"core.card.split":   `{"card": "card-3", "side": "right", "plugin": "fieldprobe"}`,
+		"core.group.create": `{"card": "card-3", "side": "bottom", "plugin": "fieldprobe"}`,
+	} {
+		f.refusedWith(command, params, "unknown plugin fieldprobe")
+	}
+	if f.storedText() != before {
+		t.Fatal("a refused command changed the layout")
+	}
+}
+
 // contract: picker.items.draw-their-icons
 func TestEachItemOfTheMenusOfTheCardHeadDrawsItsIcon(t *testing.T) {
 	f := layoutShell(t, columnSpace(0.7))

@@ -35,6 +35,7 @@ Object.defineProperty(document, "adoptedStyleSheets", { value: [] });
 const SESSION = "fixture-session";
 const EDITOR = "fixture-editor";
 const PLAIN = "fixture-plain";
+const SERVICE = "fixture-service";
 const WINDOW = "main";
 const manifest = (id, surface) => ({ id, name: id, description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/index.html" }, ...surface } });
@@ -50,6 +51,9 @@ assert.deepEqual(installEnvironment({
   { id: EDITOR, package: "@fixture/editor", version: "0.0.1", folder: "/installed/plugin", manifest: manifest(EDITOR, {
     params: { type: "object", properties: { path: { type: "string" } } }, opens: { extensions: ["html"] } }) },
   { id: PLAIN, package: "@fixture/plain", version: "0.0.1", folder: "/installed/plugin", manifest: manifest(PLAIN, {}) },
+  // A plugin without a surface, which has no tab.
+  { id: SERVICE, package: "@fixture/service", version: "0.0.1", folder: "/installed/plugin",
+    manifest: { id: SERVICE, name: SERVICE, description: "검사용 서비스.", maker: "soksak fixtures", service: { page: "ui/service.html" } } },
 ] }), [], "the fixture environment refused a plugin");
 const { registry } = await import("../exposure.js");
 registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
@@ -830,6 +834,20 @@ test("a new tab takes no identifier of a tab that the window closed", { timeout:
   const made = plane.fresh((bytes) => bytes.fill(draws++));
   assert.deepEqual(made.state.root.data.tabs.map(({ id }) => id), ["tab-eeeeee"], "the new tab took the identifier of a closed tab");
   assert.equal(draws, 5, "the source was not drawn once for each closed tab and once for the new tab");
+});
+
+// contract: card.commands.refuse-a-plugin-without-a-surface
+test("add-tab, split and group create refuse a loaded plugin without a surface as an unknown plugin", { timeout: 5000 }, async () => {
+  arrange();
+  const before = stored();
+  for (const [command, params] of [
+    ["core.card.add-tab", { card: "card-3", plugin: SERVICE }],
+    ["core.card.split", { card: "card-3", side: "right", plugin: SERVICE }],
+    ["core.group.create", { card: "card-3", side: "bottom", plugin: SERVICE }],
+  ]) {
+    await refused(run(command, params), `unknown plugin ${SERVICE}`);
+  }
+  assert.equal(stored(), before, "a refused command changes no layout");
 });
 
 // contract: picker.items.draw-their-icons

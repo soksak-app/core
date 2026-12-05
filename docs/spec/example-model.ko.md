@@ -54,6 +54,8 @@
 
 카드의 명령인 `core.card.focus`, `core.card.menu`, `core.card.tools`, `core.card.tab-list`, `core.space.apps`, `core.card.fullscreen`, `core.card.close`, `core.card.add-tab`, `core.card.split`은 보이는 스페이스의 plane에 작용한다. 각각은 다른 스페이스의 카드를 포함해 그 plane의 카드를 가리키지 않는 식별자를 `no card <id>`로 거부하고 아무것도 바꾸지 않는다. 워크벤치 case `card.commands.refuse-an-unknown-card`가 각 워크벤치에서 이 글을 검사한다.
 
+`core.card.add-tab`, `core.card.split`, `core.group.create`는 surface가 없는 로드된 plugin을 가리키는 `plugin`을 창이 로드하지 않은 plugin의 거부인 `unknown plugin <id>`로 거부하고 아무것도 바꾸지 않는다. 탭은 그 plugin의 surface이므로 surface가 없는 plugin에는 보여 줄 탭이 없다. 그런 탭은 아무것도 보이지 않고, 저장된 레이아웃은 어느 창도 그릴 수 없는 탭을 갖게 된다. 추가 메뉴는 surface가 있는 plugin만 나열하고, environment의 로드는 그런 plugin의 선언된 탭을 거부하며 ([environment.json](plugins.ko.md#environmentjson)), 이 명령들의 `plugin`은 탭 plugin을 가리키므로, 거부는 그 plugin을 창이 탭 plugin으로 알지 못하는 plugin으로 이름 짓는다. `core.layout.open`도 같은 글로 거부한다 ([레이아웃에 동작하기](cli.ko.md#레이아웃에-동작하기)). 워크벤치 case `card.commands.refuse-a-plugin-without-a-surface`가 각 워크벤치에서 이를 검사한다.
+
 ## 빈 카드
 
 탭이 없는 content card는 빈 카드다. 새 space는 빈 카드 하나로 시작하고, 닫을 수 없는 card를 떠나는 마지막 탭은 그 card를 빈 카드로 남긴다([레이아웃 다루기](cli.ko.md#레이아웃에-동작하기)). 빈 카드의 body는 빈 상태를 보이므로, 사람은 빈 body 대신 card에 탭이 없다는 것과 할 일을 읽는다. 빈 상태는 body 가운데에 놓인 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가(element `core.card.empty-add`)이며, 불러오지 않은 plugin의 placeholder의 component와 theme token을 쓴다([불러오지 않은 플러그인](plugins.ko.md#불러오지-않은-플러그인)). 줄은 body 글자 크기의 muted 글자색이고, button은 placeholder button의 모양이며, 둘 사이에는 body 글자 크기와 `placeholder-gap`의 간격이 있다. 줄은 `workbench.json`의 `cardTools`의 `empty`이고 button label은 `add`이므로, button은 머리의 탭 추가 도구의 이름을 가진다.

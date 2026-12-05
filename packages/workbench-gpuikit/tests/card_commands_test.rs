@@ -926,11 +926,6 @@ fn add_tab_adds_a_named_tab_to_the_card_or_a_card_to_the_group() {
             json!({"card": "b", "plugin": "gone"}),
             "unknown plugin gone",
         ),
-        // A plugin without a surface has no tab.
-        (
-            json!({"card": "b", "plugin": "tool"}),
-            "unknown plugin tool",
-        ),
         (
             json!({"card": "b", "plugin": "acme", "params": {"path": "a"}}),
             "plugin acme declares no tab params",
@@ -1255,6 +1250,37 @@ fn drawn_icons(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String>
             String::from_utf8(bytes.into_owned()).expect("an SVG document is text")
         })
         .collect()
+}
+
+// contract: card.commands.refuse-a-plugin-without-a-surface
+#[test]
+fn card_commands_refuse_a_loaded_plugin_without_a_surface_as_an_unknown_plugin() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(grouped()), 1200.);
+    let before = layout(&shell, cx);
+    // tool declares sections and no surface, so it has no tab.
+    for (command, params) in [
+        ("core.card.add-tab", json!({"card": "b", "plugin": "tool"})),
+        (
+            "core.card.split",
+            json!({"card": "b", "side": "right", "plugin": "tool"}),
+        ),
+        (
+            "core.group.create",
+            json!({"card": "b", "side": "bottom", "plugin": "tool"}),
+        ),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, command, params),
+            Err("unknown plugin tool".to_string()),
+            "{command}"
+        );
+    }
+    assert_eq!(
+        layout(&shell, cx),
+        before,
+        "a refused command changes no layout"
+    );
 }
 
 /// DRAWS is the byte of the next draw of [counted], which fills each draw with one byte, one more than the byte of the draw before.
