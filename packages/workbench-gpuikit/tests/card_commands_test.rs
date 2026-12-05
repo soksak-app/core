@@ -1740,3 +1740,37 @@ fn the_close_menu_of_a_group_closes_or_dissolves_the_group() {
         "the close of the focused card a leaves no card focused"
     );
 }
+
+/// focused returns the id of each card that `core.grid` reports focused.
+fn focused(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+    status(shell, cx, "core.grid")["cards"]
+        .as_array()
+        .expect("the cards of core.grid")
+        .iter()
+        .filter(|card| card["focused"] == true)
+        .map(|card| card["id"].as_str().expect("the id of a card").to_string())
+        .collect()
+}
+
+// contract: grid.focused.reports-the-focused-card
+#[test]
+fn core_grid_reports_the_focused_card() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(grouped()), 1400.);
+    assert_eq!(focused(&shell, cx), ["a"], "the stored focus is on a");
+    perform(&shell, cx, "core.card.focus", json!({"card": "b"}));
+    assert_eq!(focused(&shell, cx), ["b"], "the focus moves to b");
+    perform(&shell, cx, "core.card.focus", json!({"card": "card-3"}));
+    assert_eq!(
+        focused(&shell, cx),
+        ["a"],
+        "a focus of card-3 focuses its first content card"
+    );
+    perform(&shell, cx, "core.card.focus", json!({"card": null}));
+    assert_eq!(
+        focused(&shell, cx),
+        Vec::<String>::new(),
+        "no card is focused"
+    );
+    assert_eq!(failures(&shell, cx), [], "the window shows no error");
+}

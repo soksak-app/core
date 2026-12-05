@@ -293,8 +293,9 @@ pub fn space_tree(
 /// which the window does not show, its active tab, the text of its status line, its level and the `acts` that its head reported in
 /// the last frame, which gives it its pane, or null for both when the last frame drew no head of it. While a card is fullscreen,
 /// `fullscreen` names it, it reports the whole plane as its rectangle, and every other card reports an empty rectangle
-/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)). No card of the window is focused, and no card shows a
-/// notice or a card sidebar.
+/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)). The card that the stored layout of the space focuses
+/// reports `focused: true` and every other card `false` ([focus](../../../docs/spec/groups.md#focus)), and no card shows a notice or a
+/// card sidebar.
 pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
     let (Some(project), Some(applied), Some(size)) = (model.opened(), model.look()?, plane) else {
         return Ok(Value::Null);
@@ -324,6 +325,9 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         (parent, leader)
     };
     let fullscreen = model.fullscreen.as_deref().filter(|id| tree.holds(id));
+    let focused = project
+        .active_space()
+        .and_then(|space| space["layout"]["focusedId"].as_str());
     let shown = shown_cards(&tree, fullscreen);
     let (mut cards, mut groups, mut pane) = (Vec::new(), Vec::new(), 0);
     for id in tree.cards() {
@@ -391,7 +395,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         cards.push(json!({
             "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
             "c0": cell.c0, "c1": cell.c1, "r0": cell.r0, "r1": cell.r1, "fixed": cell.fixed, "width": cell.width,
-            "focused": false, "pane": shown, "tabs": tabs, "status": status_text(&data), "notice": null,
+            "focused": focused == Some(id.as_str()), "pane": shown, "tabs": tabs, "status": status_text(&data), "notice": null,
             "active": active, "acts": acts, "sidebars": {}, "parent": parent, "leader": leader,
         }));
     }

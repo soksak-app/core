@@ -849,6 +849,19 @@ test("Escape closes the open menu of the card head and changes no layout", { tim
   assert.equal(stored(), before, "Escape changes no layout");
 });
 
+// contract: grid.focused.reports-the-focused-card
+test("core.grid reports the focused card, the first content card of a focused group card and no card after a focus of null", { timeout: 5000 }, async () => {
+  arrange();
+  const focusedCards = async () => (await status("core.grid")).cards.filter((card) => card.focused).map((card) => card.id);
+  assert.deepEqual(await focusedCards(), ["card-1"], "the stored focus is on card-1");
+  await run("core.card.focus", { card: "card-3" });
+  assert.deepEqual(await focusedCards(), ["card-3"], "the focus moves to card-3");
+  await run("core.card.focus", { card: "card-4" });
+  assert.deepEqual(await focusedCards(), ["card-1"], "a focus of card-4 focuses its first content card");
+  await run("core.card.focus", { card: null });
+  assert.deepEqual(await focusedCards(), [], "no card is focused");
+});
+
 // contract: card.focus.restores-the-arrangement
 test("a focus of a card that the fullscreen card hides restores the arrangement, and a focus of the fullscreen card keeps it", { timeout: 5000 }, async () => {
   arrangeColumn();

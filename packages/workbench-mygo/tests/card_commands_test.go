@@ -584,3 +584,32 @@ func TestTheCommandsOfACardRefuseAnUnknownCard(t *testing.T) {
 		t.Fatal("a refused command changed the layout")
 	}
 }
+
+// contract: grid.focused.reports-the-focused-card
+func TestTheGridReportsTheFocusedCard(t *testing.T) {
+	f := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x",
+		kidNode(0.75, boxNode("card-4", "그룹 1", "card-1", cutNode("x",
+			kidNode(0.5, cardNode("card-1", tab("t1", "notes"))),
+			kidNode(0.5, cardNode("card-2", tab("t2", "notes")))))),
+		kidNode(0.25, cardNode("card-3", tab("t3", "notes"))))))
+	focused := func() []string {
+		ids := []string{}
+		for id, card := range f.gridCards() {
+			if card["focused"] == true {
+				ids = append(ids, id)
+			}
+		}
+		slices.Sort(ids)
+		return ids
+	}
+	for _, step := range []struct{ card, want string }{{`"card-3"`, "card-3"}, {`"card-4"`, "card-1"}, {"null", ""}} {
+		f.mustApply("core.card.focus", `{"card": `+step.card+`}`)
+		want := []string{}
+		if step.want != "" {
+			want = append(want, step.want)
+		}
+		if !slices.Equal(focused(), want) {
+			t.Fatalf("after core.card.focus of %s core.grid reports %v focused, not %v", step.card, focused(), want)
+		}
+	}
+}
