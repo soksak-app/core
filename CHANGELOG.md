@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1798-259-1, F1798-259-2, F1798-299: A contract case scope names platforms, and the shared Go tests, the Rust host library tests, the gpuikit adapter tests and the Go Linux platform tests declare their contract cases.
+- F1798-295: The gpuikit workbench opens, adds and clones a project through the host, and its host calls send their arguments in the form the host decodes.
+- F1798-1-11, F1798-1-12: The native library creates the Linux composition window of gpuikit, keeps its focus as GDK counts the focus of a toplevel, activates the GPUI window at the X server time and orders a lost activation by the request serial; the key down of the workbench is a `KeyPress` of the GPUI focus proxy.
 - F1798-301: The Wails host on Linux receives `WindowShow` and `WindowHide` from the occlusion of the window, and an occlusion change no longer places the main web view.
 - F1798-300: The native library observes the scale of a window, and the Wails host on Linux reports a scale change.
 - F1798-298: The Wails host reports the commit of its page on Linux.
