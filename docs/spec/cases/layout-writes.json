@@ -1,0 +1,53 @@
+{
+  "description": "The layout writes of the layout commands (docs/spec/projects.md#persistence). A window loads the plugins of plugins, each with the members that the cases read: termprobe serves the category terminal with a view surface, and guiprobe declares the tab overlay log on every tab of the category terminal. The window shows the project of project, whose stored record the host holds. The cases run in order on one window: each case runs its command with its params on the layout that the cases before it left, and then the record that the host stores holds the values of written, which the window wrote through the host call workspace {kind: patch, id, patch: {spaces, activeSpaceId, named}}. written gives the active space of the record and, for each space of the record, its focused card, the active tab of each content card and the member overlay of each tab that stores one.",
+  "plugins": [
+    { "id": "termprobe", "categories": ["terminal"] },
+    { "id": "guiprobe", "tabOverlays": [{ "id": "log", "label": "LOG", "on": { "category": "terminal" } }] }
+  ],
+  "project": {
+    "id": "prj-aaaaaa", "root": "/work/project", "identity": "1:1", "title": "project", "color": "#fff", "named": 2, "activeSpaceId": "spc-aaaaaa",
+    "spaces": [
+      { "id": "spc-aaaaaa", "title": "SPACE1", "layout": { "focusedId": "main", "named": 0, "windowSidebars": {}, "sidebars": {}, "leader": "main", "lastCard": 2,
+        "state": { "root": { "cut": "x", "kids": [
+          { "share": 0.5, "node": { "card": "main", "data": { "activeId": "tab-aaaaa1", "tabs": [
+            { "id": "tab-aaaaa1", "plugin": "termprobe", "title": "a1", "origin": { "directory": null }, "role": null },
+            { "id": "tab-aaaaa2", "plugin": "termprobe", "title": "a2", "origin": { "directory": null }, "role": null }
+          ] } } },
+          { "share": 0.5, "node": { "card": "card-2", "data": { "activeId": "tab-aaaaa3", "tabs": [
+            { "id": "tab-aaaaa3", "plugin": "termprobe", "title": "a3", "origin": { "directory": null }, "role": null }
+          ] } } }
+        ] } } } },
+      { "id": "spc-bbbbbb", "title": "SPACE2", "layout": { "focusedId": "main", "named": 0, "windowSidebars": {}, "sidebars": {}, "leader": "main", "lastCard": 1,
+        "state": { "root": { "card": "main", "data": { "activeId": "tab-bbbbb1", "tabs": [
+          { "id": "tab-bbbbb1", "plugin": "termprobe", "title": "b1", "origin": { "directory": null }, "role": null }
+        ] } } } } }
+    ],
+    "settings": {}
+  },
+  "cases": [
+    { "name": "a tab select stores the active tab of its card and focuses the card", "command": "core.tab.select", "params": { "tab": "tab-aaaaa3" },
+      "written": { "activeSpaceId": "spc-aaaaaa", "spaces": {
+        "spc-aaaaaa": { "focusedId": "card-2", "active": { "main": "tab-aaaaa1", "card-2": "tab-aaaaa3" }, "overlays": {} },
+        "spc-bbbbbb": { "focusedId": "main", "active": { "main": "tab-bbbbb1" }, "overlays": {} } } } },
+    { "name": "a tab select of another tab of a card stores it as the active tab of the card", "command": "core.tab.select", "params": { "tab": "tab-aaaaa2" },
+      "written": { "activeSpaceId": "spc-aaaaaa", "spaces": {
+        "spc-aaaaaa": { "focusedId": "main", "active": { "main": "tab-aaaaa2", "card-2": "tab-aaaaa3" }, "overlays": {} },
+        "spc-bbbbbb": { "focusedId": "main", "active": { "main": "tab-bbbbb1" }, "overlays": {} } } } },
+    { "name": "a show of a tab overlay stores the overlay on its tab", "command": "core.tab.overlay", "params": { "tab": "tab-aaaaa2", "overlay": "guiprobe.log", "shown": true },
+      "written": { "activeSpaceId": "spc-aaaaaa", "spaces": {
+        "spc-aaaaaa": { "focusedId": "main", "active": { "main": "tab-aaaaa2", "card-2": "tab-aaaaa3" }, "overlays": { "tab-aaaaa2": "guiprobe.log" } },
+        "spc-bbbbbb": { "focusedId": "main", "active": { "main": "tab-bbbbb1" }, "overlays": {} } } } },
+    { "name": "a hide of the shown tab overlay removes it from its tab", "command": "core.tab.overlay", "params": { "tab": "tab-aaaaa2", "overlay": "guiprobe.log", "shown": false },
+      "written": { "activeSpaceId": "spc-aaaaaa", "spaces": {
+        "spc-aaaaaa": { "focusedId": "main", "active": { "main": "tab-aaaaa2", "card-2": "tab-aaaaa3" }, "overlays": {} },
+        "spc-bbbbbb": { "focusedId": "main", "active": { "main": "tab-bbbbb1" }, "overlays": {} } } } },
+    { "name": "a space activation stores the active space and keeps the layout of each space", "command": "core.space.activate", "params": { "id": "spc-bbbbbb" },
+      "written": { "activeSpaceId": "spc-bbbbbb", "spaces": {
+        "spc-aaaaaa": { "focusedId": "main", "active": { "main": "tab-aaaaa2", "card-2": "tab-aaaaa3" }, "overlays": {} },
+        "spc-bbbbbb": { "focusedId": "main", "active": { "main": "tab-bbbbb1" }, "overlays": {} } } } },
+    { "name": "an activation of the space before stores it as the active space with the layout that it stored", "command": "core.space.activate", "params": { "id": "spc-aaaaaa" },
+      "written": { "activeSpaceId": "spc-aaaaaa", "spaces": {
+        "spc-aaaaaa": { "focusedId": "main", "active": { "main": "tab-aaaaa2", "card-2": "tab-aaaaa3" }, "overlays": {} },
+        "spc-bbbbbb": { "focusedId": "main", "active": { "main": "tab-bbbbb1" }, "overlays": {} } } } }
+  ]
+}

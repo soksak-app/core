@@ -439,7 +439,7 @@ fn card(
             draw.look,
         )
         .on(key == active_id)
-        .on_press(draw.press("core.tab.select", json!({"id": key})))
+        .on_press(draw.press("core.tab.select", json!({"tab": key})))
         .on_close(draw.press("core.tab.close", json!({"id": key})))
     });
     let status = status_text(data);

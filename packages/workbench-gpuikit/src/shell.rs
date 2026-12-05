@@ -531,6 +531,20 @@ impl Model {
         self.shown.as_deref().and_then(|id| self.project(id))
     }
 
+    /// layout_write returns the argument of the host call `workspace` that stores the layout of the shown project: the operation
+    /// `patch` with its spaces, its active space and its space counter, as the page writes the layout of a project, or None while
+    /// the window shows no project ([persistence](../../../docs/spec/projects.md#persistence)).
+    pub fn layout_write(&self) -> Option<Value> {
+        self.opened().map(|project| {
+            let record = &project.record;
+            json!({"kind": "patch", "id": project.id, "patch": {
+                "spaces": record["spaces"],
+                "activeSpaceId": record["activeSpaceId"],
+                "named": record["named"],
+            }})
+        })
+    }
+
     /// screen returns the screen in front: the settings tab, the project home, or the work area of the shown project.
     pub fn screen(&self) -> Screen {
         if self.settings.open && self.settings.front {
@@ -816,7 +830,7 @@ impl Model {
                 project.record["activeSpaceId"] = json!(id);
             }
             "core.tab.select" => {
-                let id = text("id")?;
+                let id = text("tab")?;
                 let project = self
                     .shown
                     .as_deref()
@@ -873,8 +887,8 @@ impl Model {
     }
 }
 
-/// select_tab makes the tab id the active tab of the card of the active space of record that holds it, and returns whether a card
-/// holds it.
+/// select_tab makes the tab id the active tab of the card of the active space of record that holds it and focuses that card, as
+/// `core.tab.select` activates a tab and focuses its card, and returns whether a card holds it.
 fn select_tab(record: &mut Value, id: &str) -> bool {
     let active = record["activeSpaceId"].clone();
     let Some(spaces) = record.get_mut("spaces").and_then(Value::as_array_mut) else {
@@ -883,25 +897,32 @@ fn select_tab(record: &mut Value, id: &str) -> bool {
     let Some(space) = spaces.iter_mut().find(|space| space["id"] == active) else {
         return false;
     };
-    select_in(&mut space["layout"]["state"]["root"], id)
+    let Some(card) = select_in(&mut space["layout"]["state"]["root"], id) else {
+        return false;
+    };
+    space["layout"]["focusedId"] = card;
+    true
 }
 
-/// select_in makes the tab id the active tab of the card under node that holds it.
-fn select_in(node: &mut Value, id: &str) -> bool {
+/// select_in makes the tab id the active tab of the card under node that holds it, and returns the id of that card.
+fn select_in(node: &mut Value, id: &str) -> Option<Value> {
     if let Some(data) = node.get_mut("data")
         && data["tabs"]
             .as_array()
             .is_some_and(|tabs| tabs.iter().any(|tab| tab["id"] == id))
     {
         data["activeId"] = json!(id);
-        return true;
+        return Some(node["card"].clone());
     }
     if let Some(inner) = node.get_mut("inner") {
         return select_in(inner, id);
     }
     node.get_mut("kids")
         .and_then(Value::as_array_mut)
-        .is_some_and(|kids| kids.iter_mut().any(|kid| select_in(&mut kid["node"], id)))
+        .and_then(|kids| {
+            kids.iter_mut()
+                .find_map(|kid| select_in(&mut kid["node"], id))
+        })
 }
 
 /// Screen is the screen of a window in front.
@@ -1286,8 +1307,27 @@ impl Shell {
                     }
                     cloning
                 }),
-            // A press or a text of an element runs its command for its change, and the element takes no answer.
-            _ => self.model.run(command, params).map(drop),
+            // A press or a text of an element runs its command for its change, and the element takes no answer. A command that
+            // changed the layout of the shown project stores it through the host, as the page stores the layout after each change
+            // ([persistence](../../../docs/spec/projects.md#persistence)).
+            _ => {
+                let before = self.model.layout_write();
+                self.model.run(command, params).map(|_| {
+                    if let Some(write) = self
+                        .model
+                        .layout_write()
+                        .filter(|after| before.as_ref() != Some(after))
+                    {
+                        self.call_in_order(
+                            "layout",
+                            command,
+                            move |calls| calls("workspace", write),
+                            |_, written| written.map(drop),
+                            cx,
+                        );
+                    }
+                })
+            }
         };
         if let Err(error) = ran {
             self.model.fail(command, error);
