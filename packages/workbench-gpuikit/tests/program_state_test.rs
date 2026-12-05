@@ -25,9 +25,9 @@ const PROBLEM: &str = " is not null or an object with only the members state, pi
 /// overlay log on terminal tabs whose program is claude.
 fn manifests() -> Vec<Value> {
     vec![
-        json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "surface": {"program": "termprobe.program"},
+        json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "icon": "<path d=\"M2 2h12\"/>", "surface": {"program": "termprobe.program"},
                "categories": ["terminal"]}),
-        json!({"id": "otherprobe", "name": "Otherprobe", "mark": "O", "surface": {}, "categories": ["edit"]}),
+        json!({"id": "otherprobe", "name": "Otherprobe", "mark": "O", "icon": "<path d=\"M2 2h12\"/>", "surface": {}, "categories": ["edit"]}),
         json!({"id": "guiprobe", "name": "Guiprobe", "tabOverlays": [
             {"id": "gui", "label": "GUI", "on": {"category": "terminal"}, "composition": {"kind": "view", "page": "gui.html"}},
             {"id": "log", "label": "Log", "on": {"category": "terminal", "apps": ["claude"]},
