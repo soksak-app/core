@@ -210,6 +210,7 @@
     "docs/spec/cases/home-search.json",
     "docs/spec/cases/home-select.json",
     "docs/spec/cases/home-confirm.json",
+    "docs/spec/cases/home-pin.json",
     "docs/spec/cases/layout-writes.json",
     "docs/spec/cases/layout/",
     "docs/spec/cases/log-contract/query/",

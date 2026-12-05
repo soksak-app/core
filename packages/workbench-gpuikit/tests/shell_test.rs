@@ -463,10 +463,10 @@ fn a_command_without_a_handler_shows_its_error_as_a_toast_that_closes() {
         0,
         "no toast without an error"
     );
-    press(&binder, cx, "core.home.pin", 0);
+    press(&binder, cx, "core.home.import", 0);
     let failures = cx.update(|_, cx| shell.read(cx).model().failures.clone());
     assert_eq!(failures.len(), 1);
-    assert_eq!(failures[0].place, "core.home.pin");
+    assert_eq!(failures[0].place, "core.home.import");
     assert_eq!(
         count(&binder, "core.notices.close"),
         1,
@@ -1861,4 +1861,46 @@ fn the_arrow_keys_and_enter_of_the_home_select_a_row_and_open_it() {
     keys("enter", cx);
     assert_eq!(failures(&shell, cx), []);
     assert_eq!(screen(&shell, cx), (Screen::Work, Some("q".to_string())));
+}
+
+/// `core.home.pin` refuses a project that the workspace does not hold and a parameter that is no text, and a pin that the host
+/// refuses to store shows its error and keeps the pin of the project ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn a_refused_pin_shows_its_error_and_keeps_the_pin() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.refuse("workspace", "the disk is full");
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    perform(&shell, cx, "core.home.pin", json!({"project": "x"}));
+    perform(&shell, cx, "core.home.pin", json!({"id": "q"}));
+    perform(&shell, cx, "core.home.pin", json!({"project": "q"}));
+    assert_eq!(
+        failures(&shell, cx),
+        [
+            (
+                "core.home.pin".to_string(),
+                "core.home.pin: no project x".to_string()
+            ),
+            (
+                "core.home.pin".to_string(),
+                "core.home.pin: the parameter project is no text".to_string()
+            ),
+            ("core.home.pin".to_string(), "the disk is full".to_string()),
+        ]
+    );
+    let pinned = cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .project("q")
+            .map(|project| project.pinned)
+    });
+    assert_eq!(pinned, Some(false));
+    assert_eq!(
+        host.made(),
+        [(
+            "workspace".to_string(),
+            json!({"kind": "patch", "id": "q", "patch": {"pinned": true}})
+        )]
+    );
 }

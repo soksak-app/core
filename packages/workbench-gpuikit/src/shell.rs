@@ -750,6 +750,32 @@ impl Model {
         }
     }
 
+    /// pin returns the project of `core.home.pin {project}` and the pin that the press stores for it: an unpinned project is pinned
+    /// and a pinned one unpinned. A parameter project that is no text and a project that the workspace does not hold are refused
+    /// ([project home](../../../docs/spec/projects.md#project-home)).
+    pub fn pin(&self, params: &Value) -> Result<(String, bool), String> {
+        const COMMAND: &str = "core.home.pin";
+        let id = params["project"]
+            .as_str()
+            .ok_or_else(|| format!("{COMMAND}: the parameter project is no text"))?;
+        let project = self
+            .project(id)
+            .ok_or_else(|| format!("{COMMAND}: no project {id}"))?;
+        Ok((project.id.clone(), !project.pinned))
+    }
+
+    /// take_pin puts the pin pinned, which the host stored for the project id, into the model.
+    pub fn take_pin(&mut self, id: &str, pinned: bool) -> Result<(), String> {
+        let project = self
+            .projects
+            .iter_mut()
+            .find(|project| project.id == id)
+            .ok_or_else(|| format!("no project {id}"))?;
+        project.pinned = pinned;
+        project.record["pinned"] = json!(pinned);
+        Ok(())
+    }
+
     /// drop_project takes the project id, which the host removed from the registry, out of the window: its row, its project tab,
     /// the overlays that a show opened on its tabs, and the confirm state and the selection of its row. A window that showed the
     /// project shows the project home until it shows another project ([settings](../../../docs/spec/projects.md#settings)).
@@ -1262,6 +1288,18 @@ impl Shell {
                     )
                 })
             }
+            // The pin stores the project record through `workspace patch`, as the page and mygo store it, and the model takes it
+            // when the host answers.
+            "core.home.pin" => self.model.pin(params).map(|(id, pinned)| {
+                let request = json!({"kind": "patch", "id": id, "patch": {"pinned": pinned}});
+                self.call_in_order(
+                    "projects",
+                    command,
+                    move |calls| calls("workspace", request),
+                    move |model, answer| answer.and_then(|_| model.take_pin(&id, pinned)),
+                    cx,
+                )
+            }),
             "core.home.confirm" => self.model.confirm(params).map(|removed| {
                 if let Some(id) = removed {
                     self.remove_project("core.home.remove", id, cx);

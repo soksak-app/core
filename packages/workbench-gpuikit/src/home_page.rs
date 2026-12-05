@@ -187,7 +187,6 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> 
         ];
         return home_confirm_row(&project.title, state.separated, look, buttons).into_any_element();
     }
-    let id = json!({"id": project.id});
     let spaces = project.record["spaces"].as_array().map_or(0, Vec::len);
     let shown = HomeProject {
         id: project.id.clone().into(),
@@ -199,7 +198,7 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> 
     };
     let press = HomeRowPress {
         open: draw.press("core.home.open", json!({"project": project.id})),
-        pin: draw.press("core.home.pin", id.clone()),
+        pin: draw.press("core.home.pin", json!({"project": project.id})),
         remove: draw.press(
             "core.home.confirm",
             json!({"project": project.id, "answer": "ask"}),

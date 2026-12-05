@@ -437,6 +437,34 @@ test("each shared home confirm case shows the confirm state on its row and keeps
   }
 });
 
+// The shared cases of the pin button (docs/spec/cases/home-pin.json) give the pinned projects and the rows after the presses of the pin
+// buttons of rows, each of which runs core.home.pin with the project of its row. The page stores a pin through the host store and draws
+// it after the host announces the stored change, which this page without a host store does not run, so this test checks the parameters
+// of each pressed button and the rows that the page shows for the stored pins of the case.
+// contract: home.pin.presses
+test("each shared home pin case presses the pin buttons with their project and shows the rows of its pins", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/home-pin.json", import.meta.url), "utf8"));
+  for (const item of cases.cases) {
+    const stored = cases.projects.map(({ id, title, root: path, pinned, lastOpened }) => project(id, title, { root: path, pinned, lastOpened }));
+    const { root, home } = mount(stored);
+    await settled();
+    home.render();
+    for (const id of item.presses) {
+      const button = root.querySelector(`.home-row[data-project-id='${id}'] [data-expose='core.home.pin']`);
+      assert.ok(button, `${item.name}: the pin button of ${id}`);
+      assert.equal(button.dataset.command, "core.home.pin", `${item.name}: the command of the pin button of ${id}`);
+      assert.deepEqual(JSON.parse(button.dataset.params), { project: id }, `${item.name}: the parameters of the pin button of ${id}`);
+      const written = stored.find((p) => p.id === id);
+      written.pinned = !written.pinned;
+      begin({ common: {}, projects: structuredClone(stored), open: [] });
+      home.render();
+    }
+    assert.deepEqual(stored.filter((p) => p.pinned).map((p) => p.id).sort(), item.pinned, `${item.name}: the pinned projects`);
+    assert.deepEqual(home.state().rows, item.rows, `${item.name}: the rows`);
+    root.remove();
+  }
+});
+
 // The page log of the tests is flushed before the case finishes, so its batches of the log clock are played.
 test("the project home case finishes after its page log is flushed", async () => {
   await wire.finish();

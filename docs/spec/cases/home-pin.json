@@ -1,0 +1,14 @@
+{
+  "description": "The pin button of a row of the project home (docs/spec/projects.md#project-home). The home holds projects, each with its id, name, path, pin and last-opened time. Each case shows the home and presses the pin button of the row of each project of presses in order: the button runs core.home.pin {project} with the project id of its row, which pins an unpinned project and unpins a pinned one. pinned lists the project ids of the pinned projects after the presses and rows the project ids of the rows in the order shown: the pinned projects first, then the others, each group newest first by the last-opened time.",
+  "projects": [
+    { "id": "prj-alpha", "title": "alpha", "root": "/work/alpha", "pinned": false, "lastOpened": 2000 },
+    { "id": "prj-bravo", "title": "Bravo", "root": "/work/bravo", "pinned": true, "lastOpened": 1000 },
+    { "id": "prj-charlie", "title": "charlie", "root": "/code/charlie", "pinned": false, "lastOpened": 3000 }
+  ],
+  "cases": [
+    { "name": "no press keeps the pins", "presses": [], "pinned": ["prj-bravo"], "rows": ["prj-bravo", "prj-charlie", "prj-alpha"] },
+    { "name": "a press pins an unpinned project and moves its row into the pinned group", "presses": ["prj-charlie"], "pinned": ["prj-bravo", "prj-charlie"], "rows": ["prj-charlie", "prj-bravo", "prj-alpha"] },
+    { "name": "a press unpins a pinned project and moves its row into the recent group", "presses": ["prj-bravo"], "pinned": [], "rows": ["prj-charlie", "prj-alpha", "prj-bravo"] },
+    { "name": "a second press of the same row restores its pin", "presses": ["prj-alpha", "prj-alpha"], "pinned": ["prj-bravo"], "rows": ["prj-bravo", "prj-charlie", "prj-alpha"] }
+  ]
+}
