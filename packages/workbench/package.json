@@ -198,6 +198,8 @@
     "docs/spec/cases/accent-foreground.json",
     "docs/spec/cases/component-sheet/plugin.json",
     "docs/spec/cases/activity.json",
+    "docs/spec/cases/settings-plugin-values.json",
+    "docs/spec/cases/settings-sidebars.json",
     "docs/spec/cases/form-components-sheet.json",
     "docs/spec/cases/group-look.json",
     "docs/spec/cases/home-search.json",
