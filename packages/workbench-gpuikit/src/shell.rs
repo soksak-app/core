@@ -93,20 +93,24 @@ pub struct Failure {
 }
 
 /// SettingChange is a change of settings that its checks accepted: the project whose overrides it writes, or None for the common
-/// settings, and the patch of each changed key with its value in the form of the setting.
+/// settings, the patch of each changed key with its value in the form of the setting, and the keys whose project values it removes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SettingChange {
     pub project: Option<String>,
     pub patch: Map<String, Value>,
+    pub remove: Vec<String>,
 }
 
 impl SettingChange {
     /// request returns the argument of the host call `workspace` that stores the change in one write: the operation `settings` with
-    /// the patch, and the project id for a project override.
+    /// the patch, the project id for a project override, and the keys to remove for a reset of project values.
     pub fn request(&self) -> Value {
         let mut request = json!({"kind": "settings", "patch": self.patch});
         if let Some(project) = &self.project {
             request["id"] = json!(project);
+        }
+        if !self.remove.is_empty() {
+            request["remove"] = json!(self.remove);
         }
         request
     }
@@ -594,9 +598,17 @@ impl Model {
             .unwrap_or_else(|| declarations().default(key))
     }
 
-    /// effective returns the value of the setting key that the window applies after change: the value of change for its key in its
-    /// scope, and else the applied value; a project override of the key outranks a change of the common value.
+    /// effective returns the value of the setting key that the window applies after change: the common value or the default of a key
+    /// whose project value change removes, the value of change for its key in its scope, and else the applied value; a project override
+    /// of the key outranks a change of the common value.
     fn effective(&self, change: &SettingChange, key: &str) -> Value {
+        if change.remove.iter().any(|removed| removed == key) {
+            return self
+                .common
+                .get(key)
+                .unwrap_or_else(|| self.default(key))
+                .clone();
+        }
         match (&change.project, change.patch.get(key)) {
             (Some(_), Some(value)) => value.clone(),
             (None, Some(value)) => match self.applied(key) {
@@ -744,6 +756,7 @@ impl Model {
         let change = SettingChange {
             project,
             patch: Map::from_iter([(key.to_string(), value)]),
+            remove: Vec::new(),
         };
         // The sets and the links are checked together, after the change, against the loaded plugins
         // ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
@@ -817,7 +830,11 @@ impl Model {
         let mut patch = declarations().theme_shape_settings(name)?;
         patch.insert("theme".to_string(), theme);
         patch.insert("mode".to_string(), Value::from(mode));
-        Ok(SettingChange { project, patch })
+        Ok(SettingChange {
+            project,
+            patch,
+            remove: Vec::new(),
+        })
     }
 
     /// debug_on returns whether the diagnostic switch is on: the common value of `diagnostics.performance` is true and the common
@@ -854,7 +871,65 @@ impl Model {
                 ("diagnostics.performance".to_string(), json!(on)),
                 ("diagnostics.log".to_string(), Value::Object(log)),
             ]),
+            remove: Vec::new(),
         })
+    }
+
+    /// reset_change checks the parameters of `core.settings.reset {keys, scope}` and returns the change that they ask for, which
+    /// changes nothing yet: the removal of the project value of each key of `keys` from the project that the window shows. The scope
+    /// is `project`, the only scope that holds an override. A missing parameter, a scope other than `project`, an empty list, a key
+    /// that no setting declares, a global key and a key that the list names twice fail with the texts of the page, and so do the sets
+    /// and the links that the removal leaves invalid ([reset of project values](../../../docs/spec/settings.md#reset-of-project-values)).
+    pub fn reset_change(&self, params: &Value) -> Result<SettingChange, String> {
+        const COMMAND: &str = "core.settings.reset";
+        for parameter in ["keys", "scope"] {
+            if params.get(parameter).is_none() {
+                return Err(format!(
+                    "command {COMMAND}: parameter {parameter} is required"
+                ));
+            }
+        }
+        let keys = params["keys"]
+            .as_array()
+            .filter(|keys| keys.iter().all(Value::is_string))
+            .filter(|_| params["scope"] == "project")
+            .ok_or_else(|| format!("invalid params for {COMMAND}"))?;
+        if keys.is_empty() {
+            return Err(format!("{COMMAND} needs at least one key"));
+        }
+        let project = self.scope_project(COMMAND, params)?;
+        let mut remove: Vec<String> = Vec::new();
+        for key in keys.iter().filter_map(Value::as_str) {
+            if !declarations().is_setting(key) && !self.defaults.contains_key(key) {
+                return Err(format!("Unknown setting: {key}"));
+            }
+            if declarations().is_global(key) {
+                return Err(format!("{key} is global"));
+            }
+            if remove.iter().any(|removed| removed == key) {
+                return Err(format!("{COMMAND} names {key} twice"));
+            }
+            remove.push(key.to_string());
+        }
+        let change = SettingChange {
+            project,
+            patch: Map::new(),
+            remove,
+        };
+        // The sets and the links that remain after the removal are checked together against the loaded plugins, as a change checks
+        // them ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
+        if change
+            .remove
+            .iter()
+            .any(|key| key == "sets" || key == "links")
+        {
+            settings_sets::check(
+                &self.effective(&change, "sets"),
+                &self.effective(&change, "links"),
+                &self.plugins,
+            )?;
+        }
+        Ok(change)
     }
 
     /// apply_setting puts change, which the host stored, into the common settings or into the overrides of its project.
@@ -871,6 +946,9 @@ impl Model {
             }
         };
         settings.extend(change.patch);
+        for key in &change.remove {
+            settings.remove(key);
+        }
         self.show_missing();
         Ok(())
     }
@@ -1604,12 +1682,15 @@ impl Shell {
             return;
         }
         let ran = match command {
-            // A theme stores the theme, the mode and the shape of the theme in one write, as the page and mygo store them, and the
-            // diagnostic switch stores its two settings in one write.
-            "core.settings.change" | "core.settings.theme" | "core.settings.debug" => match command
-            {
+            // A theme stores the theme, the mode and the shape of the theme in one write, as the page and mygo store them, the
+            // diagnostic switch stores its two settings in one write, and a reset removes the project values of its keys in one write.
+            "core.settings.change"
+            | "core.settings.theme"
+            | "core.settings.debug"
+            | "core.settings.reset" => match command {
                 "core.settings.theme" => self.model.theme_change(params),
                 "core.settings.debug" => self.model.debug_change(params),
+                "core.settings.reset" => self.model.reset_change(params),
                 _ => self.model.setting_change(params),
             }
             .map(|change| {

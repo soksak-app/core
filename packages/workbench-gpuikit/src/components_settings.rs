@@ -255,13 +255,15 @@ fn label_area(pane: &SettingsPane, name: &str, description: &str) -> impl IntoEl
         })
 }
 
-/// settings_row draws a row of a section: the label area, and the control column of set-control-w at the end of the row, whose controls
-/// stand at its end, space-2 apart; the row is at least set-row-h high with its padding ([rows](../../../docs/spec/settings.md#rows)).
+/// settings_row draws a row of a section: the label area, and the control column of set-control-w at the end of the row, whose control
+/// and the scope marks after it stand at its end, space-2 apart; the row is at least set-row-h high with its padding
+/// ([rows](../../../docs/spec/settings.md#rows), [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
 pub fn settings_row(
     pane: &SettingsPane,
     name: &str,
     description: &str,
     control: impl IntoElement,
+    marks: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
     div()
         .flex()
@@ -280,18 +282,25 @@ pub fn settings_row(
                 .gap(pane.row_gap)
                 .items_center()
                 .justify_end()
-                .child(control),
+                .child(control)
+                .children(marks),
         )
 }
 
-/// wide_row draws a row of a wide component, the design's .c-row.wide: the label area over the control, space-2 apart, and the control
-/// across the whole row ([rows](../../../docs/spec/settings.md#rows)).
+/// wide_row draws a row of a wide component, the design's .c-row.wide: the label area over the control, space-2 apart, the control
+/// across the whole row, and under it the scope marks in one line, space-2 apart ([rows](../../../docs/spec/settings.md#rows),
+/// [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
 pub fn wide_row(
     pane: &SettingsPane,
     name: &str,
     description: &str,
     control: impl IntoElement,
+    marks: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
+    let marks: Vec<AnyElement> = marks
+        .into_iter()
+        .map(IntoElement::into_any_element)
+        .collect();
     div()
         .flex()
         .flex_col()
@@ -307,6 +316,71 @@ pub fn wide_row(
             )
         })
         .child(div().w_full().child(control))
+        .when(!marks.is_empty(), |row| {
+            row.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_wrap()
+                    .gap(pane.row_gap)
+                    .items_center()
+                    .children(marks),
+            )
+        })
+}
+
+/// ScopeMark is a scope mark of the row of a setting in the scope that the settings tab shows
+/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+pub enum ScopeMark {
+    /// Override is the badge `<project> 값` (acc) of a project value in the project scope, the element `core.settings-tab.override`.
+    Override { project: SharedString },
+    /// Reset is the reset control of a project value in the project scope, the element `core.settings-tab.reset`: the small ghost
+    /// icon-only Button with the icon `settings-reset`, titled `<label> 전역 값으로 되돌리기`, whose press runs the reset of the value.
+    Reset { label: SharedString, press: Press },
+    /// Global is the badge `전역 전용` (neutral) of a global setting in the project scope, the element `core.settings-tab.badge`.
+    Global,
+    /// Applied is the chip `<project>: <value>` (warn badge) of a project value in the common scope, the element
+    /// `core.settings-tab.applied`, whose press opens the project scope.
+    Applied {
+        project: SharedString,
+        value: SharedString,
+        press: Press,
+    },
+}
+
+/// scope_mark draws mark with the controls of the component set at look.
+pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyElement {
+    match mark {
+        ScopeMark::Override { project } => {
+            controls::Badge::new(format!("{project} 값"), controls::Tone::Acc, *look)
+                .named(binder, "core.settings-tab.override")
+                .into_any_element()
+        }
+        ScopeMark::Reset { label, press } => controls::Button::new(
+            binder,
+            "core.settings-tab.reset",
+            format!("{label} 전역 값으로 되돌리기"),
+            *look,
+        )
+        .key(label)
+        .variant(controls::Variant::Ghost)
+        .small()
+        .icon("settings-reset")
+        .icon_only()
+        .on_press(press)
+        .into_any_element(),
+        ScopeMark::Global => controls::Badge::new("전역 전용", controls::Tone::Neutral, *look)
+            .named(binder, "core.settings-tab.badge")
+            .into_any_element(),
+        ScopeMark::Applied {
+            project,
+            value,
+            press,
+        } => controls::Badge::new(format!("{project}: {value}"), controls::Tone::Warn, *look)
+            .named(binder, "core.settings-tab.applied")
+            .on_press(press)
+            .into_any_element(),
+    }
 }
 
 /// section draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): the title at set-text-sm and weight 650
@@ -1650,7 +1724,8 @@ pub fn setup_status_rows(
                 install(kinds.clone(), window, cx)
             })),
         );
-    let mut rows = vec![wide_row(pane, "연동 상태", "", summary).into_any_element()];
+    let mut rows =
+        vec![wide_row(pane, "연동 상태", "", summary, None::<AnyElement>).into_any_element()];
     if state.rows.is_empty() {
         rows.push(
             div()

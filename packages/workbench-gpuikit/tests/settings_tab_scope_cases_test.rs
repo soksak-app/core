@@ -3,8 +3,9 @@
 //! run against the settings tab of the gpuikit shell: each case is one named test in a window that stores the common settings of the
 //! file and shows its project with the overrides of the file, whose settings tab shows the look page. The test presses the segment of
 //! the scope of the case in the scope control, reads the segments, the folder caption, the value and the disabled state of each row
-//! from the last frame as `settings_row_values_cases_test` reads them, and presses each control of the case through the binder,
-//! comparing the write that the host receives with the write of the command and the params of the case.
+//! from the last frame as `settings_row_values_cases_test` reads them, reads the scope marks of the rows from the elements of the last
+//! frame, presses each mark of the case that takes a press and each control of the case through the binder, and compares the write
+//! that the host receives, or the scope that the tab shows, with the command and the params of the case.
 
 mod support;
 
@@ -32,7 +33,7 @@ fn main() {
     let path = "settings-tab-scope.json";
     let lists = [List {
         name: "cases",
-        fields: &["scope", "folder", "rows", "disabled", "presses"],
+        fields: &["scope", "folder", "rows", "disabled", "marks", "presses"],
     }];
     let trials = match load(
         path,
@@ -330,6 +331,30 @@ fn in_its_scope(file: &CaseFile, case: &Case) -> Result<(), String> {
             case.fields["disabled"]
         ));
     }
+    let keys: Vec<&str> = want.keys().map(String::as_str).collect();
+    let marks = marks(&binder, cx, &keys)?;
+    let wanted: Vec<Value> = case.fields["marks"]
+        .as_array()
+        .ok_or("the marks of the case are no list")?
+        .iter()
+        .map(|mark| json!({"key": mark["key"], "name": mark["name"], "text": mark["text"]}))
+        .collect();
+    let shown: Vec<Value> = marks
+        .iter()
+        .map(|(key, name, text, _)| json!({"key": key, "name": name, "text": text}))
+        .collect();
+    if shown != wanted {
+        return Err(format!("the scope marks are {shown:?}, not {wanted:?}"));
+    }
+    // The reset control and the chip take a press, and a badge takes none.
+    if let Some((_, name, text, pressed)) = marks.iter().find(|(_, name, _, pressed)| {
+        pressed.is_some() != (name.ends_with(".reset") || name.ends_with(".applied"))
+    }) {
+        return Err(format!(
+            "the mark {name} {text} takes a press: {}",
+            pressed.is_some()
+        ));
+    }
     for pressed in case.fields["presses"].as_array().into_iter().flatten() {
         let key = pressed["key"]
             .as_str()
@@ -369,6 +394,63 @@ fn in_its_scope(file: &CaseFile, case: &Case) -> Result<(), String> {
             ));
         }
     }
+    // The marks that take a press are pressed after the controls of the case, whose writes the case gives for the values before a reset.
+    for mark in case.fields["marks"].as_array().into_iter().flatten() {
+        let command = match mark["command"].as_str() {
+            Some(command) => command,
+            None => continue,
+        };
+        let (name, text) = (
+            mark["name"].as_str().unwrap_or_default(),
+            mark["text"].as_str().unwrap_or_default(),
+        );
+        let now = marks_of(&binder, cx)?;
+        let target = now
+            .iter()
+            .find(|(element, shown)| element.name == name && shown == text)
+            .map(|(element, _)| (element.name.clone(), element.index))
+            .ok_or_else(|| format!("no mark {name} {text} stands in the frame"))?;
+        match command {
+            // The reset control writes the removal of the project value of its key.
+            "core.settings.reset" => {
+                let expected = cx.update(|_, cx| {
+                    shell
+                        .read(cx)
+                        .model()
+                        .reset_change(&mark["params"])
+                        .map(|change| change.request())
+                })?;
+                let before = writes.lock().map_err(|error| error.to_string())?.len();
+                act(&binder, cx, &target.0, target.1)?;
+                let written: Vec<Value> =
+                    writes.lock().map_err(|error| error.to_string())?[before..].to_vec();
+                if written != [expected.clone()] {
+                    return Err(format!(
+                        "pressing the mark {text} writes {written:?}, not {expected}"
+                    ));
+                }
+            }
+            // The chip opens the scope of its params, and the common segment shows the common scope again for the next mark.
+            "core.settings-tab.scope" => {
+                act(&binder, cx, &target.0, target.1)?;
+                let scope = cx.update(|_, cx| shell.read(cx).model().settings_scope());
+                if json!(scope) != mark["params"]["scope"] {
+                    return Err(format!(
+                        "pressing the mark {text} shows the scope {scope}, not {}",
+                        mark["params"]["scope"]
+                    ));
+                }
+                let snapshots = cx.update(|window, _| test_support::snapshots(window));
+                let common = in_group(&snapshots, "core.settings-tab.segmented/scope")
+                    .into_iter()
+                    .find(|radio| radio.label() == segments.first().map(String::as_str))
+                    .ok_or("no common segment stands in the scope control")?
+                    .bounds();
+                press(&binder, cx, common)?;
+            }
+            command => return Err(format!("a mark runs no command {command}")),
+        }
+    }
     let failures: Vec<String> = cx.update(|_, cx| {
         shell
             .read(cx)
@@ -382,6 +464,122 @@ fn in_its_scope(file: &CaseFile, case: &Case) -> Result<(), String> {
         return Err(format!("the window shows the errors {failures:?}"));
     }
     Ok(())
+}
+
+/// MARKS are the element names of the scope marks of a row ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+const MARKS: [&str; 4] = [
+    "core.settings-tab.override",
+    "core.settings-tab.reset",
+    "core.settings-tab.badge",
+    "core.settings-tab.applied",
+];
+
+/// shown_text returns the text that the element of bounds shows among the snapshots and the texts of one frame: the label of the
+/// control that it draws, as an icon-only control keeps its label as its name, or else each distinct text inside it, in the order of
+/// the frame.
+fn shown_text(
+    snapshots: &[test_support::ElementSnapshot],
+    texts: &[test_support::TextSnapshot],
+    bounds: Bounds<Pixels>,
+) -> String {
+    let label = snapshots
+        .iter()
+        .find(|snapshot| snapshot.bounds() == bounds && snapshot.label().is_some())
+        .and_then(|snapshot| snapshot.label().map(str::to_string));
+    if let Some(label) = label {
+        return label;
+    }
+    let mut shown: Vec<String> = Vec::new();
+    for text in texts {
+        if bounds.contains(&text.bounds().center()) && !shown.iter().any(|one| one == text.text()) {
+            shown.push(text.text().to_string());
+        }
+    }
+    shown.concat()
+}
+
+/// marks_of returns the scope marks of the last frame, each element with the text that it shows, from the top of the pane down and
+/// from left to right within a line, which is the order of the page.
+fn marks_of(
+    binder: &Binder,
+    cx: &mut VisualTestContext,
+) -> Result<Vec<(soksak_workbench_gpuikit::binder::Element, String)>, String> {
+    let mut elements: Vec<_> = binder
+        .tree()
+        .into_iter()
+        .filter(|element| MARKS.contains(&element.name.as_ref()))
+        .collect();
+    let bounds = |element: &soksak_workbench_gpuikit::binder::Element| {
+        element
+            .bounds
+            .ok_or_else(|| format!("the mark {} has no bounds", element.name))
+    };
+    for element in &elements {
+        bounds(element)?;
+    }
+    // The marks of a line stand on its middle, whose position a mark of another height gives to the rounding of a point.
+    elements.sort_by(|one, other| {
+        let (one, other) = (
+            one.bounds.unwrap_or_default(),
+            other.bounds.unwrap_or_default(),
+        );
+        f32::from(one.center().y)
+            .round()
+            .total_cmp(&f32::from(other.center().y).round())
+            .then(f32::from(one.left()).total_cmp(&f32::from(other.left())))
+    });
+    // The texts of a new frame, as the texts of the test platform hold the texts of each frame since the last begin of a frame.
+    let (snapshots, texts) = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.draw(cx).clear(cx);
+        (test_support::snapshots(window), test_support::texts(window))
+    });
+    let mut marks = Vec::new();
+    for element in elements {
+        let text = shown_text(&snapshots, &texts, bounds(&element)?);
+        marks.push((element, text));
+    }
+    Ok(marks)
+}
+
+/// marks returns the scope marks of the last frame in the order of the page, each with the key of its row among keys, its element name,
+/// its text and its press. A mark belongs to the lowest row whose control starts above the middle of the mark, as a mark stands in the
+/// row of its setting after the control.
+fn marks(
+    binder: &Binder,
+    cx: &mut VisualTestContext,
+    keys: &[&str],
+) -> Result<
+    Vec<(
+        String,
+        String,
+        String,
+        Option<soksak_workbench_gpuikit::binder::Press>,
+    )>,
+    String,
+> {
+    let snapshots = cx.update(|window, _| test_support::snapshots(window));
+    let mut tops: Vec<(f32, &str)> = Vec::new();
+    for key in keys {
+        let top = control(&snapshots, key)?
+            .iter()
+            .map(|snapshot| f32::from(snapshot.bounds().top()))
+            .reduce(f32::min)
+            .ok_or_else(|| format!("no control of {key} stands in the frame"))?;
+        tops.push((top, key));
+    }
+    let mut marks = Vec::new();
+    for (element, text) in marks_of(binder, cx)? {
+        let middle = f32::from(element.bounds.unwrap_or_default().center().y);
+        let key = tops
+            .iter()
+            .filter(|(top, _)| *top <= middle)
+            .max_by(|one, other| one.0.total_cmp(&other.0))
+            .map(|(_, key)| key.to_string())
+            .ok_or_else(|| format!("the mark {} {text} stands above every row", element.name))?;
+        marks.push((key, element.name.to_string(), text, element.press));
+    }
+    Ok(marks)
 }
 
 /// folder returns the text of the folder caption core.settings-tab.folder of the last frame, or null when none stands in it.

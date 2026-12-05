@@ -550,7 +550,9 @@ impl Tone {
 }
 
 /// Badge is a text in the color of its tone on a pill of that color at the chrome share set-badge-mix, with an optional declared icon
-/// before the text. A badge inside a Chip takes the smaller measures of the chip badge. A badge without a name is no element.
+/// before the text. A badge inside a Chip takes the smaller measures of the chip badge. A badge without a name is no element. A named
+/// badge with a press is a button whose press runs its handler, such as the chip of a project value that opens the project scope
+/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
 #[derive(IntoElement)]
 pub struct Badge {
     binder: Option<(Rc<Binder>, SharedString)>,
@@ -559,6 +561,7 @@ pub struct Badge {
     tone: Tone,
     icon: Option<SharedString>,
     in_chip: bool,
+    press: Option<Press>,
 }
 
 impl Badge {
@@ -571,6 +574,7 @@ impl Badge {
             tone,
             icon: None,
             in_chip: false,
+            press: None,
         }
     }
 
@@ -590,11 +594,16 @@ impl Badge {
         self.in_chip = true;
         self
     }
+
+    /// on_press makes the named badge a button whose press runs press.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
 }
 
 impl RenderOnce for Badge {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let color = self.tone.color(&self.look);
         let (height, pad, text) = if self.in_chip {
             (
@@ -605,26 +614,53 @@ impl RenderOnce for Badge {
         } else {
             ("set-badge-h", "set-badge-pad", "set-text-xs")
         };
-        let badge = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(d.length("space-1"))
-            .h(d.length(height))
-            .px(d.length(pad))
-            .rounded(d.length("set-r-pill"))
-            .bg(mix(color, d.share("set-badge-mix"), transparent()))
-            .text_color(color)
-            .text_size(d.length(text))
-            .font_weight(FontWeight::SEMIBOLD)
-            .whitespace_nowrap()
-            .when_some(self.icon, |badge, icon| {
-                badge.child(Icon::new(icon, d.length("set-menu-icon"), color))
-            })
-            .child(self.text);
-        match self.binder {
-            Some((binder, name)) => Bound::new(binder, name, badge).into_any_element(),
-            None => badge.into_any_element(),
+        /// pill draws the pill of the badge on badge, a box or a button, at the measures of its form.
+        fn pill<E: Styled + ParentElement + FluentBuilder>(
+            badge: E,
+            (height, pad, text): (&str, &str, &str),
+            color: Rgba,
+            icon: Option<SharedString>,
+            label: SharedString,
+        ) -> E {
+            let d = declarations();
+            badge
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(d.length("space-1"))
+                .h(d.length(height))
+                .px(d.length(pad))
+                .rounded(d.length("set-r-pill"))
+                .bg(mix(color, d.share("set-badge-mix"), transparent()))
+                .text_color(color)
+                .text_size(d.length(text))
+                .font_weight(FontWeight::SEMIBOLD)
+                .whitespace_nowrap()
+                .when_some(icon, |badge, icon| {
+                    badge.child(Icon::new(icon, d.length("set-menu-icon"), color))
+                })
+                .child(div().child(label.clone()).test_text(label))
+        }
+        let measures = (height, pad, text);
+        let label = self.text.clone();
+        match (self.binder, self.press) {
+            (Some((binder, name)), Some(press)) => {
+                let clicked = press.clone();
+                let button = ButtonBase::new(element_id(&name, &label))
+                    .accessibility_label(label.clone())
+                    .on_click(move |_, window, cx| clicked(window, cx));
+                let button = pill(button, measures, color, self.icon, label);
+                Bound::new(binder, name, button)
+                    .role("button")
+                    .on_press(press)
+                    .into_any_element()
+            }
+            (Some((binder, name)), None) => {
+                Bound::new(binder, name, pill(div(), measures, color, self.icon, label))
+                    .into_any_element()
+            }
+            (None, Some(_)) => panic!("the badge {label} takes a press without a name"),
+            (None, None) => pill(div(), measures, color, self.icon, label).into_any_element(),
         }
     }
 }

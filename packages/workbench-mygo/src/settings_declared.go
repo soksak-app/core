@@ -368,7 +368,7 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		return s.browseListRows(b, item.Commands), nil
 	case "Theme":
 		// Theme stores the theme of the application, so its key is the core key theme on every page.
-		theme := s.themeRow(b)
+		theme := s.themeRow(b, item.Label)
 		theme.name, theme.description = item.Label, item.Description
 		// The row names its key, so the project segment counts an overridden theme as the page counts it (docs/spec/settings.md#page-head).
 		b.model.labels["theme"] = item.Label

@@ -2,7 +2,7 @@
 // docs/spec/settings.md#scope-of-a-control) run against the settings tab of the mygo workbench: each case starts a shell whose host stores
 // the common settings of the file and the overrides of the file in the settings file of its project, opens that project and the look page,
 // runs the command of the segment of its scope in the scope control, and compares the segments, the folder caption, the rows, the disabled
-// rows and the command of each press of the case with the controls of core.settings-tab.
+// rows, the scope marks and the command of each press of the case with the controls of core.settings-tab.
 package workbench_test
 
 import (
@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -44,6 +45,13 @@ func TestEachSharedScopeCaseShowsAndWritesTheShownScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	type mark struct {
+		Key     string         `json:"key"`
+		Name    string         `json:"name"`
+		Text    string         `json:"text"`
+		Command *string        `json:"command"`
+		Params  map[string]any `json:"params"`
+	}
 	type press struct {
 		Key     string         `json:"key"`
 		Value   any            `json:"value"`
@@ -65,6 +73,7 @@ func TestEachSharedScopeCaseShowsAndWritesTheShownScope(t *testing.T) {
 			Folder   *string        `json:"folder"`
 			Rows     map[string]any `json:"rows"`
 			Disabled []string       `json:"disabled"`
+			Marks    []mark         `json:"marks"`
 			Presses  []press        `json:"presses"`
 		} `json:"cases"`
 	}
@@ -131,6 +140,24 @@ func TestEachSharedScopeCaseShowsAndWritesTheShownScope(t *testing.T) {
 			disabled = slices.DeleteFunc(disabled, func(key string) bool { return enabled[key] })
 			if !slices.Equal(disabled, c.Disabled) {
 				t.Fatalf("the disabled rows are %q, want %q", disabled, c.Disabled)
+			}
+			// A mark belongs to the row of the setting control before it; the reset and the chip name their setting after a prefix.
+			marks, row := []mark{}, ""
+			for _, control := range scopeControls(t, f) {
+				if control.Key != nil && (control.Name == "core.settings-tab.set" || control.Name == "core.settings-tab.choice" || control.Name == "core.settings-tab.theme") {
+					row, _, _ = strings.Cut(*control.Key, ":")
+				}
+				if !slices.Contains([]string{"core.settings-tab.override", "core.settings-tab.reset", "core.settings-tab.badge", "core.settings-tab.applied"}, control.Name) {
+					continue
+				}
+				shown := mark{Key: row, Name: control.Name, Text: control.Label}
+				if control.Command != nil {
+					shown.Command, shown.Params = &control.Command.Name, control.Command.Params
+				}
+				marks = append(marks, shown)
+			}
+			if got, want := asJSON(t, marks), asJSON(t, c.Marks); !reflect.DeepEqual(got, want) {
+				t.Fatalf("the scope marks are %v, want %v", got, want)
 			}
 			for _, pressed := range c.Presses {
 				var target *scopeControl

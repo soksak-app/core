@@ -241,9 +241,9 @@ fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_c
                 height: 20.,
             };
             if wide.contains(&component.as_str()) {
-                wide_row(&pane, label, "", control).into_any_element()
+                wide_row(&pane, label, "", control, None::<AnyElement>).into_any_element()
             } else {
-                settings_row(&pane, label, "", control).into_any_element()
+                settings_row(&pane, label, "", control, None::<AnyElement>).into_any_element()
             }
         });
         div()
@@ -305,6 +305,7 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
                     width: 40.,
                     height: 10.,
                 },
+                None::<AnyElement>,
             )
         });
         div()
@@ -2578,4 +2579,103 @@ fn the_swatch_of_the_shown_theme_is_the_one_checked_radio(app: &mut TestAppConte
         })
         .collect();
     assert_eq!(radios, want);
+}
+
+// The scope marks of a row ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+
+use soksak_workbench_gpuikit::components_settings::{ScopeMark, scope_mark};
+
+/// A row draws its scope marks after its control at the end of the control column: the badge of a project value and the badge of a
+/// global setting are elements without a press, the reset control is the icon-only button core.settings-tab.reset titled by the label
+/// of its row, and the chip of a project value is the button core.settings-tab.applied; a press of the reset control or of the chip
+/// runs its handler.
+#[test]
+fn a_row_draws_its_scope_marks_after_its_control() {
+    let pane = pane();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let (reset, applied) = (counter(&log, "reset"), counter(&log, "applied"));
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let marks: Vec<AnyElement> = vec![
+            ScopeMark::Override {
+                project: "alpha".into(),
+            },
+            ScopeMark::Reset {
+                label: "테마".into(),
+                press: reset.clone(),
+            },
+            ScopeMark::Global,
+            ScopeMark::Applied {
+                project: "alpha".into(),
+                value: "forest".into(),
+                press: applied.clone(),
+            },
+        ]
+        .into_iter()
+        .map(|mark| scope_mark(binder, &look(), mark))
+        .collect();
+        div()
+            .w(px(800.))
+            .child(settings_row(
+                &pane,
+                "테마",
+                "",
+                Control {
+                    binder: binder.clone(),
+                    name: "control".into(),
+                    width: 40.,
+                    height: 20.,
+                },
+                marks,
+            ))
+            .into_any_element()
+    });
+    let names = [
+        "core.settings-tab.override",
+        "core.settings-tab.reset",
+        "core.settings-tab.badge",
+        "core.settings-tab.applied",
+    ];
+    let shown = |name: &str| {
+        tree.iter()
+            .find(|element| element.name == name)
+            .and_then(|element| element.bounds)
+            .unwrap_or_else(|| panic!("no element {name} with bounds"))
+    };
+    let control = shown("control");
+    let mut left = control.origin.x + control.size.width;
+    for name in names {
+        let mark = shown(name);
+        assert!(
+            mark.origin.x >= left,
+            "{name} stands after the marks before it"
+        );
+        left = mark.origin.x + mark.size.width;
+    }
+    for text in ["alpha 값", "전역 전용", "alpha: forest"] {
+        assert!(
+            texts.iter().any(|snapshot| snapshot.text() == text),
+            "no text {text}"
+        );
+    }
+    let roles: Vec<Option<&str>> = names
+        .iter()
+        .map(|name| {
+            tree.iter()
+                .find(|element| element.name == *name)
+                .and_then(|element| element.role)
+        })
+        .collect();
+    assert_eq!(roles, [None, Some("button"), None, Some("button")]);
+    let pressed: Vec<Press> = names
+        .iter()
+        .flat_map(|name| presses(&tree, name))
+        .flatten()
+        .collect();
+    assert_eq!(
+        pressed.len(),
+        2,
+        "the reset control and the chip take a press"
+    );
+    run(&pressed);
+    assert_eq!(*log.borrow(), ["reset", "applied"]);
 }

@@ -15,9 +15,9 @@ use crate::{
         Badge, Caption, Choice, Search, Segmented, Select, SelectOption, Toggle, Tone,
     },
     components_settings::{
-        MenuGroup, MenuItem, PageHead, PreviewCard, PreviewLook, PreviewTone, SettingsPane,
-        ThemeSwatch, foot, look_preview, main_column, menu, page_column, page_head, pane, section,
-        settings_row, settings_tab as tab, theme_swatches, wide_row,
+        MenuGroup, MenuItem, PageHead, PreviewCard, PreviewLook, PreviewTone, ScopeMark,
+        SettingsPane, ThemeSwatch, foot, look_preview, main_column, menu, page_column, page_head,
+        pane, scope_mark, section, settings_row, settings_tab as tab, theme_swatches, wide_row,
     },
     declarations::declarations,
     shell::Draw,
@@ -217,8 +217,9 @@ fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
 /// page_section draws a section of the shown page with a row for each item of a setting that a plain control of the component set
 /// shows, a Toggle, a Segmented or a Select, at the value that the tab shows for its setting in the shown scope, whose change runs
 /// `core.settings.change` with that scope, the row of the theme swatches and the row of the diagnostic switch; in the project scope
-/// the control of a global setting is disabled ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)). The items
-/// of the other special components of the tab have no row yet.
+/// the control of a global setting is disabled, and the row of a setting shows its scope marks
+/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)). The items of the other special components of the tab
+/// have no row yet.
 fn page_section(
     draw: &Draw,
     look: &SettingsPane,
@@ -230,7 +231,9 @@ fn page_section(
         let name = text(&item["label"]);
         let description = text(&item["description"]);
         if text(&item["component"]) == "Theme" {
-            return theme_row(draw, look, name, description).map(IntoElement::into_any_element);
+            let marks = scope_marks(draw, item, "theme", name);
+            return theme_row(draw, look, name, description, marks)
+                .map(IntoElement::into_any_element);
         }
         // A Toggle with a command and no key is the diagnostic switch: it shows whether the trace is on and runs its declared
         // command with the state that it does not show, and writes no setting of its own, as the page draws it with the key debug
@@ -247,7 +250,9 @@ fn page_section(
             )
             .key("debug")
             .on_change(Rc::new(move |_, window, cx| press(window, cx)));
-            return Some(settings_row(look, name, description, switch).into_any_element());
+            return Some(
+                settings_row(look, name, description, switch, None::<Caption>).into_any_element(),
+            );
         }
         if key.is_empty() {
             return None;
@@ -342,7 +347,8 @@ fn page_section(
             .into_any_element(),
             _ => return None,
         };
-        Some(settings_row(look, name, description, control).into_any_element())
+        let marks = scope_marks(draw, item, &key, name);
+        Some(settings_row(look, name, description, control, marks).into_any_element())
     };
     // A section of the LookPreview is the preview of the design, its own box without a title or rows ([look](../../../docs/spec/settings.md#look)).
     if declared["items"]
@@ -386,13 +392,15 @@ fn page_section(
 
 /// theme_row draws the row of the Theme item: the theme swatches of the catalog, each in the colors of its theme in the scheme of the
 /// mode that the tab shows, with the swatch of the shown theme selected, whose press runs `core.settings.theme` with its theme and the
-/// scope that the tab shows ([theme](../../../docs/spec/settings.md#theme)). While the shown mode is `system` and the host has not
-/// reported the appearance of the system, the scheme is unknown and the row is not drawn; the report draws the tab again.
+/// scope that the tab shows ([theme](../../../docs/spec/settings.md#theme)), and the scope marks of the theme under them. While the
+/// shown mode is `system` and the host has not reported the appearance of the system, the scheme is unknown and the row is not drawn;
+/// the report draws the tab again.
 fn theme_row(
     draw: &Draw,
     look: &SettingsPane,
     name: &str,
     description: &str,
+    marks: Vec<impl IntoElement>,
 ) -> Option<impl IntoElement> {
     let model = draw.model;
     let shown = model.shown_setting("theme");
@@ -424,7 +432,67 @@ fn theme_row(
         name,
         description,
         theme_swatches(draw.binder, &draw.look, swatches),
+        marks,
     ))
+}
+
+/// scope_marks returns the scope marks of the row of the setting key of item, whose label is label, while a project is selected
+/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)): in the project scope the badge `전역 전용` of a global
+/// setting, and the badge `<project> 값` and the reset control of a setting that the project overrides, whose press runs
+/// `core.settings.reset` with the key; in the common scope the chip `<project>: <value>` of a setting that the project overrides,
+/// whose press runs `core.settings-tab.scope` with the project scope.
+fn scope_marks(draw: &Draw, item: &Value, key: &str, label: &str) -> Vec<impl IntoElement> {
+    let model = draw.model;
+    let Some(project) = model.settings_project() else {
+        return Vec::new();
+    };
+    let title = SharedString::from(project.title.clone());
+    let global = declarations().is_global(key);
+    let marks = match (model.settings_scope(), global, project.settings.get(key)) {
+        ("project", true, _) => vec![ScopeMark::Global],
+        ("project", false, Some(_)) => vec![
+            ScopeMark::Override {
+                project: title.clone(),
+            },
+            ScopeMark::Reset {
+                label: label.to_string().into(),
+                press: draw.press(
+                    "core.settings.reset",
+                    json!({"keys": [key], "scope": "project"}),
+                ),
+            },
+        ],
+        ("common", false, Some(value)) => vec![ScopeMark::Applied {
+            project: title,
+            value: value_label(item, value).into(),
+            press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
+        }],
+        // default: a setting that the project does not override in the project scope, and a global setting in the common scope,
+        // have no mark.
+        _ => Vec::new(),
+    };
+    marks
+        .into_iter()
+        .map(|mark| scope_mark(draw.binder, &draw.look, mark))
+        .collect()
+}
+
+/// value_label returns the text of value of the setting of item in a mark: a switch shows 켬 or 끔, a declared choice shows its
+/// label, and another value shows its text with the declared unit of item.
+fn value_label(item: &Value, value: &Value) -> String {
+    if let Some(on) = value.as_bool() {
+        return if on { "켬" } else { "끔" }.to_string();
+    }
+    let label = item["values"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|choice| &choice["value"] == value)
+        .and_then(|choice| choice["label"].as_str());
+    match label {
+        Some(label) => label.to_string(),
+        None => format!("{}{}", value_text(value), text(&item["unit"])),
+    }
 }
 
 /// preview_cards returns the two sample cards of the look preview with the sample text and spans of the design, as its miniPreview

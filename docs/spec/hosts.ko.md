@@ -1118,7 +1118,7 @@ component는 element tree에서 표의 role을 보고한다(element rectangle의
 
 | Component | Role | 동작 | 이유 |
 | --- | --- | --- | --- |
-| Button, ChipOpen, ChipClose, Chip의 remove control, card tool, rail control, card의 tab | `button` | `gpui_base::Button` | press, focus, disabled 상태 |
+| Button, ChipOpen, ChipClose, Chip의 remove control, 프로젝트 값의 칩인 press를 가진 Badge([컨트롤의 범위](settings.ko.md#컨트롤의-범위)), card tool, rail control, card의 tab | `button` | `gpui_base::Button` | press, focus, disabled 상태 |
 | MenuItem | `menuitem` | 그 role을 준 `gpui_base::Button` | press, focus, disabled 상태. role은 primitive의 parameter다 |
 | Toggle | `switch` | `gpui_base::Switch` | checked 상태 |
 | Segmented | `radio`를 담은 `radiogroup` | `gpui_base::RadioGroup`과 `Radio` | ARIA radio group대로 tab stop 하나, arrow key가 옮기고 check한다. `ToggleGroup`은 role `toolbar`를 준다 |
