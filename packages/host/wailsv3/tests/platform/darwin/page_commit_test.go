@@ -14,6 +14,7 @@ import (
 
 // Wails reports the commit of a navigation of the WKWebView of a window only with the macOS event, so the macOS layer names that
 // event for the commit of the page.
+// contract: wailsv3.darwin.page-commit-is-the-navigation-commit
 func TestTheMacOSLayerNamesTheCommitOfTheNavigationOfTheWebView(t *testing.T) {
 	layer, err := adapterplatform.Current()
 	if err != nil {

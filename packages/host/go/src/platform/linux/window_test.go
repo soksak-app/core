@@ -323,6 +323,7 @@ func TestAFailedFactsReadReturnsTheReasonOfTheLibrary(t *testing.T) {
 // The scale observation of a window starts the observation of the library on the window, and the library gives each new scale
 // factor and the release of the observation to the receiver through the callbacks of the observation; a refusal of the library is
 // an error.
+// contract: platform.linux.window-scale-is-observed-through-the-library
 func TestTheScaleOfAWindowIsObservedThroughTheCallbacksOfTheLibrary(t *testing.T) {
 	saved := mainSpWindowObserveScale
 	t.Cleanup(func() { mainSpWindowObserveScale = saved })
@@ -353,6 +354,7 @@ func TestTheScaleOfAWindowIsObservedThroughTheCallbacksOfTheLibrary(t *testing.T
 // The occlusion observation of a window starts the observation of the library on the window, and the library gives each change of
 // whether the window is on screen and the end of the observation to the receivers through the callbacks of the observation; a
 // refusal of the library is an error and ends nothing.
+// contract: platform.linux.window-occlusion-is-observed-through-the-library
 func TestTheOcclusionOfAWindowIsObservedThroughTheCallbacksOfTheLibrary(t *testing.T) {
 	saved := mainSpWindowObserveOcclusion
 	t.Cleanup(func() { mainSpWindowObserveOcclusion = saved })

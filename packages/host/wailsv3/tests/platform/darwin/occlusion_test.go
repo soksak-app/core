@@ -15,6 +15,7 @@ import (
 
 // Wails reports a change of the occlusion state of the NSWindow with the macOS events WindowShow, when the window becomes visible,
 // and WindowHide, when it becomes completely covered, so the macOS layer delivers each of them as that change.
+// contract: wailsv3.darwin.occlusion-is-the-wails-show-and-hide
 func TestTheMacOSLayerDeliversTheChangesOfTheOcclusionState(t *testing.T) {
 	layer, err := adapterplatform.Current()
 	if err != nil {

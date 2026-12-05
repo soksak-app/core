@@ -79,6 +79,7 @@ func TestTheLayerOfTheSystemWatchesTheEndOfThePageProcess(t *testing.T) {
 
 // Wails reports the commit of a navigation of the web view with an event of each system, so the adapter takes the event of the
 // commit from the layer of the system, whose event tests/platform/<os>/page_commit_test.go checks.
+// contract: wailsv3.framework.page-commit-comes-from-the-system-layer
 func TestTheLayerOfTheSystemNamesTheEventOfTheCommitOfThePage(t *testing.T) {
 	if event := adapter.WailsWindowEvent(host.WindowWorkbenchCommitted); event != 0 {
 		t.Fatalf("the commit of the page is the Wails event %d, want the event of the layer", event)
@@ -91,6 +92,7 @@ func TestTheLayerOfTheSystemNamesTheEventOfTheCommitOfThePage(t *testing.T) {
 // Wails reports a change of the backing scale of a window only on macOS, and its common event WindowDPIChanged only on Windows, so
 // the adapter takes the change of the scale from the layer of the system, which delivers the event of Wails on macOS
 // (tests/platform/darwin/scale_change_test.go) and observes the GtkWindow through the native library on Linux.
+// contract: wailsv3.framework.window-scale-comes-from-the-system-layer
 func TestTheLayerOfTheSystemWatchesTheScaleOfTheWindow(t *testing.T) {
 	if event := adapter.WailsWindowEvent(host.WindowScaleChanged); event != 0 {
 		t.Fatalf("the change of the scale is the Wails event %d, want the watch of the layer", event)
@@ -104,6 +106,7 @@ func TestTheLayerOfTheSystemWatchesTheScaleOfTheWindow(t *testing.T) {
 // WindowShow only when a page finished loading and never WindowHide, so the adapter takes the occlusion of the window from the layer
 // of the system, which delivers the events of Wails on macOS (tests/platform/darwin/occlusion_test.go) and observes the GtkWindow
 // through the native library on Linux.
+// contract: wailsv3.framework.window-occlusion-comes-from-the-system-layer
 func TestTheLayerOfTheSystemWatchesTheOcclusionOfTheWindow(t *testing.T) {
 	for _, event := range []host.WindowEvent{host.WindowShow, host.WindowHide} {
 		if got := adapter.WailsWindowEvent(event); got != 0 {

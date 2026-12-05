@@ -14,6 +14,7 @@ import (
 
 // Wails reports the commit of a load of the WebKitGTK web view of a window only with the Linux event, so the Linux layer names
 // that event for the commit of the page.
+// contract: wailsv3.linux.page-commit-is-the-load-commit
 func TestTheLinuxLayerNamesTheCommitOfTheLoadOfTheWebView(t *testing.T) {
 	layer, err := adapterplatform.Current()
 	if err != nil {

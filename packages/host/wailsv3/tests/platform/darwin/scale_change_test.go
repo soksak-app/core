@@ -15,6 +15,7 @@ import (
 
 // Wails reports a change of the backing scale of a window only with the macOS event of a change of the backing properties of the
 // NSWindow, so the macOS layer delivers that event as the change of the scale.
+// contract: wailsv3.darwin.scale-change-is-the-backing-properties-change
 func TestTheMacOSLayerDeliversTheChangeOfTheBackingProperties(t *testing.T) {
 	layer, err := adapterplatform.Current()
 	if err != nil {
