@@ -3,6 +3,14 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-05
+- F1798-271: The Linux web view facts name the web process, and both hosts refuse facts without it.
+- F1798-273: The gpuikit host opens a window on the main thread without waiting for itself.
+- F1798-274: A Linux file dialog of gpuikit keeps the event loop running.
+- F1798-275, F1798-276: The Linux native library finds the wry container of the current fork and leaves it at its place.
+- F1798-279: The save dialog of a new project opens in `projectsFolder`.
+- F1798-280: `exposure.json` declares the two status bar groups.
+
 ## 2026-12-04
 - F1798-267: The Rust `sok` tests of unwritable folders pass as root, and a failed replacement write names the file.
 - F1798-268: The three layout implementations judge the minimum within rounding, keep a refused dock, size a sidebar card without a size alike, and `SoksakView.bleed` refuses an invalid value.

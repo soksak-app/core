@@ -3,6 +3,14 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-05
+- F1798-271: Linux web view facts가 web process를 이름하고, 두 host가 그것 없는 facts를 거부한다.
+- F1798-273: gpuikit host가 자기 자신을 기다리지 않고 main thread에서 window를 연다.
+- F1798-274: gpuikit의 Linux file dialog가 event loop를 계속 돌린다.
+- F1798-275, F1798-276: Linux native library가 현재 fork의 wry container를 찾아 제자리에 둔다.
+- F1798-279: 새 project의 save dialog가 `projectsFolder`에서 열린다.
+- F1798-280: `exposure.json`이 두 status bar group을 선언한다.
+
 ## 2026-12-04
 - F1798-267: 쓸 수 없는 folder의 Rust `sok` test가 root에서 통과하고, 실패한 replacement write가 file을 이름한다.
 - F1798-268: 세 layout 구현이 rounding 안에서 minimum을 판단하고 거부된 dock을 기억하며 size 없는 sidebar card를 같게 정하고, `SoksakView.bleed`가 잘못된 값을 거부한다.
