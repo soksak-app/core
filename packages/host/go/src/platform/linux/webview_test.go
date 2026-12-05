@@ -43,31 +43,6 @@ func TestTheFrameOfASurfaceHostIsTheFrameThatTheLibraryWrites(t *testing.T) {
 	}
 }
 
-// The window overlays reach the library as five values per visible overlay, and a window without a registered main web view is
-// refused before the library.
-// contract: platform.linux.window-overlays-are-given-to-the-library
-func TestTheWindowOverlaysReachTheLibraryAsTheirVisibleRectangles(t *testing.T) {
-	saved := mainSpSurfaceSetWindowOverlays
-	t.Cleanup(func() { mainSpSurfaceSetWindowOverlays = saved })
-	var given []float64
-	mainSpSurfaceSetWindowOverlays = func(_ unsafe.Pointer, rects *float64, count uint64) {
-		if count > 0 {
-			given = append([]float64(nil), unsafe.Slice(rects, count*5)...)
-		}
-	}
-	overlays := []platform.WindowOverlay{{X: 1, Y: 2, W: 3, H: 4, Visible: true}, {X: 5, Y: 6, W: 7, H: 8}}
-	main := unsafe.Pointer(new(byte))
-	if err := (implementation{}).SetWindowOverlays(main, overlays); err != nil {
-		t.Fatal(err)
-	}
-	if want := platform.VisibleWindowOverlayRects(overlays); !reflect.DeepEqual(given, want) {
-		t.Fatalf("the library received the window overlays %v, want %v", given, want)
-	}
-	if err := (implementation{}).SetWindowOverlays(nil, overlays); err == nil {
-		t.Fatal("window overlays without a main web view were not refused")
-	}
-}
-
 // The fit of a region to the device pixels is the rectangle and the scale factor that the library writes, in that order.
 // contract: platform.linux.region-fit-is-the-answer-of-the-library
 func TestTheFitOfARegionIsTheRectangleAndTheScaleThatTheLibraryWrites(t *testing.T) {
@@ -170,63 +145,6 @@ func TestTheKeyboardMoveOfAModalGivesTheLibraryOneOrZero(t *testing.T) {
 	(implementation{}).FocusModal(view, false)
 	if !reflect.DeepEqual(asked, []int32{1, 0}) {
 		t.Fatalf("the library was asked %v, want [1 0]", asked)
-	}
-}
-
-// A collection request that the library refuses is an error of the host, and one that the library sends is no error.
-// contract: platform.linux.refused-collection-request-is-an-error
-func TestACollectionRequestThatTheLibraryRefusesIsAnError(t *testing.T) {
-	saved := mainSpWebviewCollectGarbage
-	t.Cleanup(func() { mainSpWebviewCollectGarbage = saved })
-	view := unsafe.Pointer(new(byte))
-	var asked unsafe.Pointer
-	mainSpWebviewCollectGarbage = func(given unsafe.Pointer) bool { asked = given; return false }
-	if err := (implementation{}).CollectGarbage(view); err == nil {
-		t.Fatal("a refused collection request answered no error")
-	}
-	if asked != view {
-		t.Fatalf("the library was asked for %p, want %p", asked, view)
-	}
-	mainSpWebviewCollectGarbage = func(unsafe.Pointer) bool { return true }
-	if err := (implementation{}).CollectGarbage(view); err != nil {
-		t.Fatalf("a sent collection request answered %v", err)
-	}
-}
-
-// The end of the web process of a web view is delivered to the receiver of its observation with the reason, the end of the
-// observation deletes the receiver, and a view that the library refuses is an error that keeps no receiver.
-// contract: platform.linux.web-process-end-is-delivered-to-its-receiver
-func TestTheEndOfTheWebProcessOfAWebViewIsDeliveredToItsReceiver(t *testing.T) {
-	saved := mainSpWebviewObserveProcessEnd
-	t.Cleanup(func() { mainSpWebviewObserveProcessEnd = saved })
-	view := unsafe.Pointer(new(byte))
-	var asked, ended, release, context uintptr
-	mainSpWebviewObserveProcessEnd = func(given, endedCallback, releaseCallback, receiver uintptr) bool {
-		asked, ended, release, context = given, endedCallback, releaseCallback, receiver
-		return true
-	}
-	var reasons []string
-	if err := ObserveWebviewProcessEnd(view, func(reason string) { reasons = append(reasons, reason) }); err != nil {
-		t.Fatal(err)
-	}
-	if asked != uintptr(view) {
-		t.Fatalf("the library was asked for %#x, want %p", asked, view)
-	}
-	reason := []byte("terminated by the API\x00")
-	purego.SyscallN(ended, context, uintptr(unsafe.Pointer(&reason[0])))
-	if !reflect.DeepEqual(reasons, []string{"terminated by the API"}) {
-		t.Fatalf("the receiver got %q, want the reason of the end", reasons)
-	}
-	purego.SyscallN(release, context)
-	if live(context) {
-		t.Fatal("the receiver of a released observation is still live")
-	}
-	mainSpWebviewObserveProcessEnd = func(_, _, _, receiver uintptr) bool { context = receiver; return false }
-	if err := ObserveWebviewProcessEnd(view, func(string) {}); err == nil {
-		t.Fatal("a refused observation answered no error")
-	}
-	if live(context) {
-		t.Fatal("the receiver of a refused observation is still live")
 	}
 }
 
