@@ -868,7 +868,12 @@ func (o *OwnedSessions) program(owner string, members map[string]json.RawMessage
 		return
 	}
 	entry.Program = value
-	o.ports.Emit("info", "workbench.session.program", map[string]any{"session": session, "state": state})
+	// The event carries the state as the page workbench sends it: its text, or null for records without a state.
+	var published any
+	if state != nil {
+		published = *state
+	}
+	o.ports.Emit("info", "workbench.session.program", map[string]any{"session": session, "state": published})
 	o.ports.Changed()
 }
 
