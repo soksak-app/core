@@ -16,6 +16,7 @@ func init() {
 
 // The crash report folder is the folder that the core dump pattern of the kernel names, as the library reads the pattern
 // (diagnostic_reports_linux.h); a pattern whose folder the library does not know is an error.
+// contract: diagnostics.crash.folder-is-named-by-the-platform
 func TestTheCrashReportFolderIsTheFolderOfTheCoreDumpPattern(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)

@@ -8,6 +8,7 @@ import (
 )
 
 // The processor time of the process grows with the work that the process does and never decreases.
+// contract: platform.linux.processor-time-grows-with-the-work
 func TestTheProcessorTimeGrowsWithTheWorkOfTheProcess(t *testing.T) {
 	start, err := implementation{}.ProcessorTime()
 	if err != nil {

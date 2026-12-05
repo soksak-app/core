@@ -14,6 +14,7 @@ fn start_reader() -> std::process::Child {
 
 // The wait for a service process answers its end, also while the process stays a zombie that no wait reaped
 // (docs/spec/persistent-services.md#updates).
+// contract: platform.linux.service-process-wait-answers-its-end
 #[test]
 fn the_wait_for_a_service_process_answers_its_end() {
     let mut service = start_reader();
@@ -26,6 +27,7 @@ fn the_wait_for_a_service_process_answers_its_end() {
 }
 
 // A process that does not exist has ended.
+// contract: platform.linux.missing-service-process-has-ended
 #[test]
 fn a_service_process_that_does_not_exist_has_ended() {
     let mut service = Command::new("/bin/sh")
@@ -48,6 +50,7 @@ fn a_service_process_that_does_not_exist_has_ended() {
 
 // The stop ends the wait for a service process that runs, which answers that the process did not end; a stopped signal
 // answers so at once.
+// contract: platform.linux.stop-ends-the-service-process-wait
 #[test]
 fn the_stop_ends_the_wait_for_a_service_process() {
     let mut service = start_reader();

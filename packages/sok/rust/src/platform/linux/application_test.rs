@@ -70,6 +70,7 @@ fn started(pipe: &Path, arguments: &[String], startup: &str, token: &str) {
 // A start without activation gives the application the arguments in a new session and no activation variable, so the
 // window manager or the compositor keeps the active window; a start with activation passes the variables of sok. The
 // variables belong to the process, so the scenario runs in a child process that has them.
+// contract: sok.linux.start-without-activation-passes-no-activation-variable
 #[test]
 fn the_start_without_activation_passes_no_activation_variable() {
     let arguments = ["--config-dir".to_string(), "/config with space".to_string()];

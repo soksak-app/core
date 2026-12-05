@@ -13,6 +13,7 @@ unsafe extern "C" {
 
 // The crash report folder is the folder that the core dump pattern of the kernel names, as the library reads the pattern
 // (diagnostic_reports_linux.h); a pattern whose folder the library does not know is an error.
+// contract: diagnostics.crash.folder-is-named-by-the-platform
 #[test]
 fn the_crash_report_folder_is_the_folder_of_the_core_dump_pattern() {
     super::native::start().unwrap();

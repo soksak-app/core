@@ -3,6 +3,7 @@
 use super::super::WindowFactsRead;
 use super::window::facts_finish;
 
+// contract: platform.linux.failed-window-facts-read-gives-the-reason
 #[test]
 fn a_failed_read_of_the_window_facts_returns_the_reason_of_the_library() {
     // The end of a read that has no facts fails in the library, which answers its reason without the main thread.

@@ -61,6 +61,7 @@ func answerLater(t *testing.T, context uintptr, result int64, failure string) {
 	go answered(context, result, reason)
 }
 
+// contract: recording.linux.library-answers-the-recording, recording.capture.refuses-a-nul-before-the-library
 func TestARecordingIsOpenedStartedAndStoppedThroughTheAnswersOfTheLibrary(t *testing.T) {
 	savedOpen, savedStart, savedStop := scheduleCaptureOpen, scheduleCaptureStart, scheduleCaptureStop
 	t.Cleanup(func() {
@@ -116,6 +117,7 @@ func TestARecordingIsOpenedStartedAndStoppedThroughTheAnswersOfTheLibrary(t *tes
 	}
 }
 
+// contract: recording.linux.library-holds-and-releases-a-new-window
 func TestANewWindowIsHeldReportedAndReleasedThroughTheLibrary(t *testing.T) {
 	savedHold, savedWait, savedRelease, savedEnd := holdCaptureNewWindow, scheduleCaptureWaitNewWindow, releaseCaptureNewWindow, endCaptureWait
 	t.Cleanup(func() {
@@ -180,6 +182,7 @@ func TestANewWindowIsHeldReportedAndReleasedThroughTheLibrary(t *testing.T) {
 	}
 }
 
+// contract: recording.linux.counts-and-clock-are-the-values-of-the-library
 func TestTheCountsAndTheClockOfTheRecordingAreTheValuesOfTheLibrary(t *testing.T) {
 	savedMissed, savedLate, savedGap, savedClock := captureMissed, captureLate, captureLongestGap, captureClock
 	t.Cleanup(func() {

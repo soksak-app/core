@@ -89,6 +89,7 @@ fn callback_lifetime_responsiveness_survives_document_retirement() {
 }
 
 // The one reply of a query reaches its receiver, which the callback releases.
+// contract: platform.linux.document-reply-is-delivered-to-its-receiver-once
 #[test]
 fn a_reply_reaches_its_receiver_once() {
     let (sender, receiver) = std::sync::mpsc::channel();
@@ -105,6 +106,7 @@ fn a_reply_reaches_its_receiver_once() {
 }
 
 // A capture path that a C text cannot carry is refused with its error, and the native layer receives no call.
+// contract: platform.linux.document-capture-refuses-a-nul
 #[test]
 fn a_capture_refuses_a_nul_in_the_path() {
     let result = capture(

@@ -1,8 +1,8 @@
 //! The secret store of Linux through the platform: an item of the Secret Service of the session bus. The test starts a private
 //! session bus and gnome-keyring-daemon on it, whose login keyring the daemon creates and unlocks with a password of the test, so
 //! the store of the person is never read or changed. GLib reads the address of the session bus from the environment of the process
-//! at its first connection, so the test runs the store in a child process of the test binary, which receives the address in its
-//! environment, and the test process changes no environment of its own.
+//! at its first connection, so the test runs itself again in a child process of the test binary, which receives the address in
+//! its environment and runs the store, and the test process changes no environment of its own.
 
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, Command, Stdio};
@@ -137,18 +137,23 @@ impl Drop for SecretService {
     }
 }
 
+// contract: platform.linux.secret-is-an-item-of-the-secret-service
 #[test]
 fn a_secret_is_written_read_overwritten_and_removed() {
+    if let Ok(address) = std::env::var(CHILD_BUS) {
+        store_holds_a_secret_on_the_bus_of_the_test(&address);
+        return;
+    }
     let service = SecretService::start().unwrap_or_else(|error| panic!("{error}"));
     let test = format!(
-        "{}::the_store_holds_a_secret_on_the_bus_of_the_test",
+        "{}::a_secret_is_written_read_overwritten_and_removed",
         module_path!()
             .split_once("::")
             .expect("the module path names the crate")
             .1
     );
     let status = Command::new(std::env::current_exe().expect("the test binary has a path"))
-        .args([test.as_str(), "--exact", "--ignored", "--nocapture"])
+        .args([test.as_str(), "--exact", "--nocapture"])
         .env("DBUS_SESSION_BUS_ADDRESS", &service.address)
         .env(CHILD_BUS, &service.address)
         .status()
@@ -159,13 +164,11 @@ fn a_secret_is_written_read_overwritten_and_removed() {
     );
 }
 
-#[test]
-#[ignore = "runs in the child process that a_secret_is_written_read_overwritten_and_removed starts with its private session bus"]
-fn the_store_holds_a_secret_on_the_bus_of_the_test() {
-    let address = std::env::var(CHILD_BUS).expect("the parent test names its bus");
+/// The body that the child process runs: it writes, reads, overwrites and removes an item through the store of the platform.
+fn store_holds_a_secret_on_the_bus_of_the_test(address: &str) {
     assert_eq!(
         std::env::var("DBUS_SESSION_BUS_ADDRESS").as_deref(),
-        Ok(address.as_str()),
+        Ok(address),
         "the child connects to the bus of the test"
     );
     let (service, account) = (

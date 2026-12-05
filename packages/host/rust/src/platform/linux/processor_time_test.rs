@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use super::processor_time::processor_time;
 
 // The processor time of the process grows with the work that the process does and never decreases.
+// contract: platform.linux.processor-time-grows-with-the-work
 #[test]
 fn the_processor_time_grows_with_the_work_of_the_process() {
     let start = processor_time().unwrap();

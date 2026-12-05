@@ -46,6 +46,7 @@ fn a_process_group_id_out_of_range_is_refused() {
 }
 
 // A program that the host starts receives the declared name as its first argument, the name by which it knows itself.
+// contract: platform.process.started-program-receives-its-name
 #[test]
 fn a_started_program_receives_its_name_as_its_first_argument() {
     let mut command = std::process::Command::new("/bin/sh");
@@ -56,6 +57,7 @@ fn a_started_program_receives_its_name_as_its_first_argument() {
 }
 
 // The exit signal names the signal that ended a process, and is None for a process that exited with a code.
+// contract: platform.process.exit-signal-names-the-signal
 #[test]
 fn the_exit_signal_names_the_signal_that_ended_a_process() {
     let mut child = std::process::Command::new("/bin/sh")

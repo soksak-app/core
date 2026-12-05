@@ -164,6 +164,7 @@ const LIBRARY: Recording = Recording {
     clock,
 };
 
+// contract: recording.linux.library-answers-the-recording, recording.capture.refuses-a-nul-before-the-library
 #[test]
 fn a_recording_is_opened_started_and_stopped_through_the_answers_of_the_library() {
     let recording = LIBRARY;
@@ -199,6 +200,7 @@ fn a_recording_is_opened_started_and_stopped_through_the_answers_of_the_library(
     );
 }
 
+// contract: recording.linux.library-holds-and-releases-a-new-window
 #[test]
 fn a_new_window_is_held_reported_and_released_through_the_library() {
     let recording = LIBRARY;
@@ -235,6 +237,7 @@ fn a_new_window_is_held_reported_and_released_through_the_library() {
     );
 }
 
+// contract: recording.linux.counts-and-clock-are-the-values-of-the-library
 #[test]
 fn the_counts_and_the_clock_of_the_recording_are_the_values_of_the_library() {
     let recording = LIBRARY;

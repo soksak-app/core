@@ -2,6 +2,7 @@ use super::identity::{FORM, identity, is_valid};
 
 // Two paths of one directory, the directory and a symbolic link to it, give one identity of the form FORM, and another directory
 // gives another identity.
+// contract: platform.linux.folder-identity-of-the-form
 #[test]
 fn two_paths_of_one_directory_give_one_identity_of_the_form() {
     let folder = tempfile::tempdir().unwrap();
@@ -18,6 +19,7 @@ fn two_paths_of_one_directory_give_one_identity_of_the_form() {
 }
 
 // The identity names the directory and not its path: a renamed directory keeps its identity.
+// contract: platform.linux.folder-identity-survives-a-rename
 #[test]
 fn a_renamed_directory_keeps_its_identity() {
     let folder = tempfile::tempdir().unwrap();
@@ -30,6 +32,7 @@ fn a_renamed_directory_keeps_its_identity() {
 }
 
 // A path that names no directory is an error that names the path.
+// contract: platform.linux.folder-identity-of-a-missing-directory-names-it
 #[test]
 fn a_missing_directory_is_an_error_that_names_the_path() {
     let folder = tempfile::tempdir().unwrap();
@@ -44,6 +47,7 @@ fn a_missing_directory_is_an_error_that_names_the_path() {
 
 // is_valid accepts the form FORM only: the uppercase hyphenated UUID, the decimal handle type and the uppercase hexadecimal
 // handle bytes.
+// contract: platform.linux.folder-identity-form-is-validated
 #[test]
 fn is_valid_accepts_only_the_form() {
     assert!(is_valid(

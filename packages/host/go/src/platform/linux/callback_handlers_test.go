@@ -48,6 +48,7 @@ func names(entries []callback) []string {
 	return result
 }
 
+// contract: platform.native.callback-table-follows-the-header
 func TestTheCallbackTableHasEachEntryOfTheHeaderInItsOrder(t *testing.T) {
 	if got, want := names(callbacks), declared(t, "SP_HOST_CALLBACKS"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("the callback table differs from SP_HOST_CALLBACKS of host_callbacks.h:\n got %v\nwant %v", got, want)

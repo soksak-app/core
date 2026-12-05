@@ -9,6 +9,7 @@ var spConnectionActivityHeld func() bool
 func init() { bind("sp_connection_activity_held", &spConnectionActivityHeld) }
 
 // A hold holds the activity of the library until a release, and a call that requests the current state changes nothing.
+// contract: platform.linux.connection-activity-hold-until-release
 func TestAHoldHoldsTheConnectionActivityUntilItsRelease(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)

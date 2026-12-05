@@ -24,6 +24,7 @@ fn input_reference_rejects_nul() {
     }
 }
 
+// contract: platform.linux.input-reference-answers-through-its-handle
 #[test]
 fn an_input_reference_request_answers_through_the_callback_of_its_handle() {
     let (tx, rx) = mpsc::channel();
@@ -61,6 +62,7 @@ fn an_input_reference_request_answers_through_the_callback_of_its_handle() {
     );
 }
 
+// contract: platform.linux.input-reference-wait-end-reason-stops-at-a-nul
 #[test]
 fn the_end_of_an_input_reference_wait_names_its_reason_up_to_its_first_nul() {
     assert_eq!(

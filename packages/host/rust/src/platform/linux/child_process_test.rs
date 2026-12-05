@@ -54,6 +54,7 @@ fn a_process_group_id_out_of_range_is_refused() {
 
 // The processes of a group that run are its members that are neither zombies nor dead, read from the process table: a
 // leader that runs is one, and the same leader as a zombie is none.
+// contract: platform.linux.running-group-processes-leave-out-zombies
 #[test]
 fn the_running_processes_of_a_group_leave_out_its_zombies() {
     let (mut leader, _guard) = start_group("echo started; exec sleep 30");
@@ -71,6 +72,7 @@ fn the_running_processes_of_a_group_leave_out_its_zombies() {
 }
 
 // A program that the host starts receives the declared name as its first argument, the name by which it knows itself.
+// contract: platform.process.started-program-receives-its-name
 #[test]
 fn a_started_program_receives_its_name_as_its_first_argument() {
     let mut command = std::process::Command::new("/bin/sh");
@@ -81,6 +83,7 @@ fn a_started_program_receives_its_name_as_its_first_argument() {
 }
 
 // The exit signal names the signal that ended a process, and is None for a process that exited with a code.
+// contract: platform.process.exit-signal-names-the-signal
 #[test]
 fn the_exit_signal_names_the_signal_that_ended_a_process() {
     let mut child = std::process::Command::new("/bin/sh")
@@ -164,6 +167,7 @@ fn read_child_pid(leader: &mut std::process::Child) -> i32 {
 
 // A child that the host starts in a new process group leads that group, and the processes that it starts belong to it
 // (docs/spec/sidecars.md#declaration-and-startup).
+// contract: platform.linux.process-group-holds-the-child-and-its-processes
 #[test]
 fn a_new_process_group_holds_the_child_and_the_processes_that_it_starts() {
     let (mut leader, _guard) = start_group("sleep 30 & echo $!; wait");
@@ -177,6 +181,7 @@ fn a_new_process_group_holds_the_child_and_the_processes_that_it_starts() {
 
 // The terminate signal to a process group ends the leader by SIGTERM and the processes that it started, the stop of a
 // sidecar (docs/spec/sidecars.md#declaration-and-startup).
+// contract: platform.linux.process-group-terminate-ends-the-leader-and-its-children
 #[test]
 fn terminating_a_process_group_ends_the_leader_and_its_children() {
     let (mut leader, _guard) = start_group("sleep 30 & echo $!; wait");
@@ -191,6 +196,7 @@ fn terminating_a_process_group_ends_the_leader_and_its_children() {
 }
 
 // The force-kill signal to a process group ends the leader by SIGKILL and the processes that it started.
+// contract: platform.linux.process-group-end-kills-the-leader-and-its-children
 #[test]
 fn ending_a_process_group_kills_the_leader_and_its_children() {
     let (mut leader, _guard) = start_group("sleep 30 & echo $!; wait");
@@ -210,6 +216,7 @@ fn ending_a_process_group_kills_the_leader_and_its_children() {
 
 // A group whose processes have all ended has ended, whether its leader is a zombie or was reaped: both signals answer
 // success.
+// contract: sidecars.end.a-group-of-ended-processes-has-ended
 #[test]
 fn a_group_without_a_running_process_has_ended() {
     let (mut leader, _guard) = start_group("exit 0");
@@ -232,6 +239,7 @@ fn a_group_without_a_running_process_has_ended() {
 
 // The wait for the exit of a child does not reap it, so its owner still reads its status; a child that another wait
 // reaped has exited too.
+// contract: platform.linux.exit-wait-leaves-the-child-to-its-owner
 #[test]
 fn waiting_for_the_exit_of_a_child_leaves_it_to_its_owner() {
     let mut child = std::process::Command::new("/bin/sh")
@@ -245,6 +253,7 @@ fn waiting_for_the_exit_of_a_child_leaves_it_to_its_owner() {
 
 // The end of an output ends its reads with what the pipe holds, although a process that the child started keeps the
 // write end open (docs/spec/sidecars.md#declaration-and-startup).
+// contract: platform.process.output-end-ends-the-reads
 #[test]
 fn the_end_of_an_output_ends_its_reads_while_another_process_holds_the_pipe() {
     let (mut leader, _guard) = start_group("printf start; sleep 30 &");

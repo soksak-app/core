@@ -25,6 +25,7 @@ fn declared(list: &str) -> Vec<String> {
         .collect()
 }
 
+// contract: platform.native.callback-table-follows-the-header
 #[test]
 fn the_callback_table_has_each_entry_of_the_header_in_its_order() {
     assert_eq!(
@@ -39,6 +40,7 @@ fn the_callback_table_has_each_entry_of_the_header_in_its_order() {
     );
 }
 
+// contract: platform.native.diagnostic-callback-table-follows-the-header
 #[cfg(feature = "diagnostics")]
 #[test]
 fn the_diagnostic_callback_table_has_each_entry_of_the_header_in_its_order() {

@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use super::{ended, observe, started, watch};
 
+// contract: platform.linux.layout-callbacks-reach-the-observer-and-the-watch
 #[test]
 fn the_layout_callbacks_give_each_start_and_end_to_the_observer_and_each_end_to_the_watch() {
     let reports = Arc::new(Mutex::new(Vec::new()));

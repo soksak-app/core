@@ -73,6 +73,7 @@ func started(t *testing.T, lines []string, arguments []string, startup, token st
 
 // A start without activation gives the application the arguments in a new session and no activation variable, so the
 // window manager or the compositor keeps the active window; a start with activation passes the variables of sok.
+// contract: sok.linux.start-without-activation-passes-no-activation-variable
 func TestTheStartWithoutActivationPassesNoActivationVariable(t *testing.T) {
 	t.Setenv("DESKTOP_STARTUP_ID", "launcher_TIME42")
 	t.Setenv("XDG_ACTIVATION_TOKEN", "token")

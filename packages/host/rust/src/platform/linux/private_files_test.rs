@@ -1,6 +1,7 @@
 use super::private_files::{file_mode, set_file_mode};
 
 // The file mode is the Unix mode of a file, and a set mode changes an existing file and directory.
+// contract: platform.files.mode-is-the-unix-mode
 #[test]
 fn the_file_mode_is_the_unix_mode_that_set_file_mode_gives() {
     let directory = tempfile::tempdir().unwrap();

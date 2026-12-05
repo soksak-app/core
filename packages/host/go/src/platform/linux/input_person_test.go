@@ -7,6 +7,7 @@ import (
 	"unsafe"
 )
 
+// contract: platform.linux.person-action-answers-the-refusal-of-the-library
 func TestTheActionOfAPersonAnswersTheRefusalOfTheLibraryAndFreesIt(t *testing.T) {
 	savedPerson, savedFree := mainSpInputPerson, free
 	t.Cleanup(func() { mainSpInputPerson, free = savedPerson, savedFree })
@@ -38,6 +39,7 @@ func TestTheActionOfAPersonAnswersTheRefusalOfTheLibraryAndFreesIt(t *testing.T)
 	}
 }
 
+// contract: platform.linux.person-action-refuses-a-nul
 func TestTheActionOfAPersonRefusesANULBeforeTheLibrary(t *testing.T) {
 	saved := mainSpInputPerson
 	t.Cleanup(func() { mainSpInputPerson = saved })
@@ -50,6 +52,7 @@ func TestTheActionOfAPersonRefusesANULBeforeTheLibrary(t *testing.T) {
 	}
 }
 
+// contract: platform.linux.person-action-failure-without-a-reason-is-named
 func TestTheActionOfAPersonNamesAFailureWithoutANativeReason(t *testing.T) {
 	saved := mainSpInputPerson
 	t.Cleanup(func() { mainSpInputPerson = saved })

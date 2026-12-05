@@ -75,6 +75,7 @@ fn the_work_is_counted_only_while_the_counting_is_on() {
 }
 
 // The end of a wake counts it under its routine and, when the wake names a kind, under that kind as well.
+// contract: performance.routine-work.wake-counts-under-its-kind
 #[test]
 fn the_end_of_a_wake_counts_it_under_its_routine_and_its_kind() {
     let _counting = COUNTING_TESTS

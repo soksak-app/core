@@ -32,6 +32,7 @@ func TestInputReferenceRejectsNUL(t *testing.T) {
 	}
 }
 
+// contract: platform.linux.input-reference-answers-through-its-handle
 func TestAnInputReferenceRequestAnswersThroughTheCallbackOfItsHandle(t *testing.T) {
 	savedReference, savedCopy, savedFree := inputReference, strdup, free
 	t.Cleanup(func() { inputReference, strdup, free = savedReference, savedCopy, savedFree })
@@ -72,6 +73,7 @@ func TestAnInputReferenceRequestAnswersThroughTheCallbackOfItsHandle(t *testing.
 	}
 }
 
+// contract: platform.linux.input-reference-wait-end-reason-stops-at-a-nul
 func TestTheEndOfAnInputReferenceWaitNamesItsReasonUpToItsFirstNUL(t *testing.T) {
 	saved := endInputReferenceWait
 	t.Cleanup(func() { endInputReferenceWait = saved })

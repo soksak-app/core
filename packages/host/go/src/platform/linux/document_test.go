@@ -95,6 +95,7 @@ func TestACloseDuringACallbackKeepsTheCallbackRunning(t *testing.T) {
 }
 
 // The one reply of a query reaches its receiver, and the callback deletes the handle of the call.
+// contract: platform.linux.document-reply-is-delivered-to-its-receiver-once
 func TestAReplyReachesItsReceiverOnce(t *testing.T) {
 	savedQuery := documentQuery
 	t.Cleanup(func() { documentQuery = savedQuery })
@@ -153,6 +154,7 @@ func TestACaptureReplyReachesItsReceiverOnce(t *testing.T) {
 }
 
 // A capture path that a C text cannot carry is refused with its error, and the native layer receives no call.
+// contract: platform.linux.document-capture-refuses-a-nul
 func TestACaptureRefusesANulInThePath(t *testing.T) {
 	savedCapture := documentCapture
 	t.Cleanup(func() { documentCapture = savedCapture })

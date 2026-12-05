@@ -287,6 +287,7 @@ func TestTheMoveAndTheOrderOfAWindowReturnTheFailureOfTheLibrary(t *testing.T) {
 
 // sp_window_facts_begin and sp_window_facts_finish write the reason of a failed read to their error argument, a text that the
 // caller frees with free (window_facts.h); the error of the operation holds that reason.
+// contract: platform.linux.failed-window-facts-read-gives-the-reason
 func TestAFailedFactsReadReturnsTheReasonOfTheLibrary(t *testing.T) {
 	savedBegin, savedFinish, savedFree := mainSpWindowFactsBegin, spWindowFactsFinish, free
 	t.Cleanup(func() { mainSpWindowFactsBegin, spWindowFactsFinish, free = savedBegin, savedFinish, savedFree })

@@ -32,6 +32,7 @@ type waitAnswer struct {
 
 // The wait for a service process answers its end, also while the process stays a zombie that no wait reaped
 // (docs/spec/persistent-services.md#updates).
+// contract: platform.linux.service-process-wait-answers-its-end
 func TestTheWaitForAServiceProcessAnswersItsEnd(t *testing.T) {
 	service, end := startReader(t)
 	answer := make(chan waitAnswer, 1)
@@ -49,6 +50,7 @@ func TestTheWaitForAServiceProcessAnswersItsEnd(t *testing.T) {
 }
 
 // A process that does not exist has ended.
+// contract: platform.linux.missing-service-process-has-ended
 func TestAServiceProcessThatDoesNotExistHasEnded(t *testing.T) {
 	service := exec.Command("/bin/sh", "-c", "exit 0")
 	if err := service.Run(); err != nil {
@@ -63,6 +65,7 @@ func TestAServiceProcessThatDoesNotExistHasEnded(t *testing.T) {
 
 // The stop ends the wait for a service process that runs, which answers that the process did not end; a stopped signal answers
 // so at once.
+// contract: platform.linux.stop-ends-the-service-process-wait
 func TestTheStopEndsTheWaitForAServiceProcess(t *testing.T) {
 	service, end := startReader(t)
 	stop := make(chan struct{})
