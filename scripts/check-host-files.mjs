@@ -4,7 +4,8 @@
 // .go and .rs files are compared by the path without the extension, and other files are compared by the path as it is.
 // A file that exists on only one side passes only when a row of the allowed differences of docs/spec/hosts.md lists it: the rows
 // of the table of the pair whose ID starts with the letter of the pair. The pairs are the rows of the language parity table of
-// docs/spec/verification.md.
+// docs/spec/verification.md. The two files of a module of a Go and Rust pair build under the same condition: in every build, in
+// diagnostic builds only or in builds without diagnostics only.
 //
 //   node scripts/check-host-files.mjs
 import { execFileSync } from "node:child_process";
@@ -204,6 +205,64 @@ export function untestedModules(tracked, pairs, read) {
       const folders = [`src/${folder}`, `tests/${folder}`, `tests/${folder}${module}/`];
       if (folders.some((place) => files.has(`${root}/${place}${test}`))) continue;
       errors.push(`${path}: no test file ${test} in ${folders.slice(0, -1).join(", ")} or ${folders.at(-1)}`);
+    }
+  }
+  return errors;
+}
+
+// The build condition of a module: the diagnostic builds, the builds without diagnostics, or every build. A Go file states it in
+// its //go:build line, and a Rust module in the cfg attributes of its declaration `mod <name>;` or in an inner cfg attribute of its
+// file.
+const BUILD_CONDITIONS = { diagnostics: "diagnostic builds only", release: "builds without diagnostics only", every: "every build" };
+
+function goBuildCondition(text) {
+  const line = text.split("\n").find((entry) => entry.startsWith("//go:build "));
+  if (line === undefined) return "every";
+  if (/!\s*diagnostics\b/.test(line)) return "release";
+  return /\bdiagnostics\b/.test(line) ? "diagnostics" : "every";
+}
+
+function rustCfgCondition(attributes) {
+  if (/cfg\(\s*not\(\s*feature\s*=\s*"diagnostics"\s*\)\s*\)/.test(attributes)) return "release";
+  return /cfg\([^\n]*feature\s*=\s*"diagnostics"/.test(attributes) ? "diagnostics" : "every";
+}
+
+/**
+ * Returns an error for each module of a Go and Rust pair whose two files build under different conditions
+ * (docs/spec/verification.md#language-parity, rule 3): a module that exists only in diagnostic builds on one side exists only in
+ * diagnostic builds on the other. A Rust module is a declaration `mod <name>;` of a source of src/ whose file is <name>.rs beside the
+ * declaring file or in the folder of its name; a declaration with a path attribute names another file and is not compared, and a
+ * test module is a test file. The Go counterpart is the .go file of the same path; a module without one is the concern of the file
+ * comparison. tracked are repository-relative paths and read(path) is their text.
+ */
+export function moduleBuildConditionErrors(tracked, pairs, read) {
+  const files = new Set(tracked);
+  const errors = [];
+  for (const pair of pairs.filter((entry) => entry.table.title === LANGUAGE_TABLE.title)) {
+    const source = `${pair.right}/src/`;
+    for (const declaring of tracked.filter((path) => path.startsWith(source) && path.endsWith(".rs"))) {
+      const lines = withoutComments(read(declaring), "rust").split("\n");
+      lines.forEach((line, index) => {
+        const declaration = /^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;/.exec(line);
+        if (!declaration || declaration[1].endsWith("_test")) return;
+        let first = index;
+        while (first > 0 && /^\s*(?:#\[.*)?$/.test(lines[first - 1])) first -= 1;
+        const attributes = lines.slice(first, index).join("\n");
+        if (/#\[\s*path\b/.test(attributes) || /#\[\s*cfg\(\s*test\s*\)\s*\]/.test(attributes)) return;
+        const folder = declaring.slice(0, declaring.lastIndexOf("/") + 1);
+        const stem = declaring.slice(folder.length, -3);
+        const module = [`${folder}${declaration[1]}.rs`, `${folder}${stem}/${declaration[1]}.rs`].find((path) => files.has(path));
+        if (module === undefined) return;
+        const goPath = `${pair.left}/src/${module.slice(source.length, -3)}.go`;
+        if (!files.has(goPath)) return;
+        const inner = /^\s*#!\[cfg\([^\]]*\]/m.exec(withoutComments(read(module), "rust"));
+        let rust = rustCfgCondition(attributes);
+        if (rust === "every" && inner) rust = rustCfgCondition(inner[0]);
+        const go = goBuildCondition(read(goPath));
+        if (go !== rust) {
+          errors.push(`${goPath}: built in ${BUILD_CONDITIONS[go]}, while its counterpart ${module} is built in ${BUILD_CONDITIONS[rust]} (${declaring}:${index + 1})`);
+        }
+      });
     }
   }
   return errors;
@@ -1306,6 +1365,7 @@ export async function hostStructureErrors(tracked, read, {
   errors.push(...auditHostPairs(tracked, pairs, hostsMarkdown));
   errors.push(...auditLibraryImports(tracked, read));
   errors.push(...auditLibraryNames(tracked, read));
+  errors.push(...moduleBuildConditionErrors(tracked, pairs, read));
   for (const file of tracked.filter((path) => path.startsWith(COMMAND_SOURCES) && path.endsWith(".rs"))) {
     errors.push(...findUndecodedCommandArguments(read(file), file));
   }

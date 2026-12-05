@@ -303,6 +303,9 @@ type LockOwner struct {
 	Boot string `json:"boot"`
 }
 
+// processLockHook is the function that SetProcessLockHook of a diagnostic build declares; a release build has no setter.
+var processLockHook atomic.Pointer[func(directory string)]
+
 // lockAttempts is how many times the acquisition opens the lock file again after the file that it opened was replaced.
 const lockAttempts = 8
 

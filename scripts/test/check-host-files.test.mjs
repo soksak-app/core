@@ -1,5 +1,5 @@
 // Tests of the structure audit of the hosts (scripts/check-host-files.mjs): the pairs of the language parity table, the files of
-// each pair against the allowed differences, the test file of each module of a pair, the framework names of the language host libraries, the command arguments of the
+// each pair against the allowed differences, the test file and the build condition of each module of a pair, the framework names of the language host libraries, the command arguments of the
 // Tauri commands and the markers of unimplemented operations.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -184,6 +184,54 @@ test("host structure audit lists each module of a pair without a test file of it
   ]);
   assert.throws(() => untestedModules(["packages/host/go/src/menu.go"], languagePairs(PARITY), () => { throw new Error("EACCES: permission denied"); }),
     /packages\/host\/go\/src\/menu\.go: EACCES: permission denied/);
+});
+
+test("host structure audit lists each module of a Go and Rust pair whose files build under different conditions", { timeout: 1000 }, async () => {
+  const { moduleBuildConditionErrors } = await import("../check-host-files.mjs");
+  const files = {
+    "packages/host/rust/src/host.rs": [
+      "#[cfg(feature = \"diagnostics\")]",
+      "pub mod hook;",
+      "#[cfg(feature = \"diagnostics\")]",
+      "// A comment between the attribute and the declaration.",
+      "pub mod recording;",
+      "pub mod endpoint;",
+      "#[cfg(not(feature = \"diagnostics\"))]",
+      "mod fault_release;",
+      "pub mod marker;",
+      "#[cfg(feature = \"diagnostics\")]",
+      "#[path = \"stall_fault.rs\"]",
+      "mod fault;",
+      "#[cfg(test)]",
+      "mod endpoint_test;",
+      "pub mod platform;",
+      "",
+    ].join("\n"),
+    "packages/host/rust/src/hook.rs": "pub fn hook() {}\n",
+    "packages/host/rust/src/recording.rs": "pub fn record() {}\n",
+    "packages/host/rust/src/endpoint.rs": "pub fn listen() {}\n",
+    "packages/host/rust/src/fault_release.rs": "pub fn fault() {}\n",
+    "packages/host/rust/src/marker.rs": "#![cfg(feature = \"diagnostics\")]\npub fn mark() {}\n",
+    "packages/host/rust/src/stall_fault.rs": "pub fn fault() {}\n",
+    "packages/host/rust/src/endpoint_test.rs": "",
+    "packages/host/rust/src/platform.rs": "#[cfg(feature = \"diagnostics\")]\npub mod probe;\n",
+    "packages/host/rust/src/platform/probe.rs": "pub fn probe() {}\n",
+    "packages/host/go/src/hook.go": "package host\n\nfunc Hook() {}\n",
+    "packages/host/go/src/recording.go": "//go:build diagnostics\n\npackage host\n\nfunc Record() {}\n",
+    "packages/host/go/src/endpoint.go": "//go:build diagnostics\n\npackage host\n\nfunc Listen() {}\n",
+    "packages/host/go/src/fault_release.go": "//go:build !diagnostics\n\npackage host\n\nfunc fault() {}\n",
+    "packages/host/go/src/marker.go": "package host\n\nfunc Mark() {}\n",
+    "packages/host/go/src/stall_fault.go": "package host\n\nfunc fault() {}\n",
+    "packages/host/go/src/platform/probe.go": "//go:build linux && diagnostics\n\npackage platform\n\nfunc Probe() {}\n",
+    "packages/host/wailsv3/src/hook.go": "package adapter\n\nfunc Hook() {}\n",
+    "packages/host/tauriv2/src/lib.rs": "#[cfg(feature = \"diagnostics\")]\npub mod hook;\n",
+    "packages/host/tauriv2/src/hook.rs": "pub fn hook() {}\n",
+  };
+  assert.deepEqual(moduleBuildConditionErrors(Object.keys(files), languagePairs(PARITY), (path) => files[path]), [
+    "packages/host/go/src/hook.go: built in every build, while its counterpart packages/host/rust/src/hook.rs is built in diagnostic builds only (packages/host/rust/src/host.rs:2)",
+    "packages/host/go/src/endpoint.go: built in diagnostic builds only, while its counterpart packages/host/rust/src/endpoint.rs is built in every build (packages/host/rust/src/host.rs:6)",
+    "packages/host/go/src/marker.go: built in every build, while its counterpart packages/host/rust/src/marker.rs is built in diagnostic builds only (packages/host/rust/src/host.rs:9)",
+  ]);
 });
 
 test("host structure audit rejects a language host library that imports a package of a framework", { timeout: 1000 }, async () => {
