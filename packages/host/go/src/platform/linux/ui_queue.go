@@ -9,10 +9,13 @@ import (
 	handles "github.com/soksak-app/core/packages/host/go/src/callback"
 )
 
-// RequireMainThread starts the native library, which installs the main-thread functions of this package before its first call
-// and fails when the library did not take them.
+// RequireMainThread starts the native library, which installs the main-thread functions of the framework before its first call,
+// and fails with the name of each function that the framework did not install.
 func (implementation) RequireMainThread() error {
-	return ensureNative()
+	if err := ensureNative(); err != nil {
+		return err
+	}
+	return requireMainThread()
 }
 
 func (implementation) EnqueueUI(work func()) error {

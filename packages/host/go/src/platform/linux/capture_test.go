@@ -15,7 +15,10 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/ebitengine/purego"
+
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	fixture "github.com/soksak-app/core/packages/host/go/tests/platform/linux/standalone"
 )
 
 // The test binary keeps its main goroutine on the main thread, as GTK keeps the main thread of the host, so each test runs off the
@@ -59,6 +62,46 @@ func answerLater(t *testing.T, context uintptr, result int64, failure string) {
 		reason = text(failure)
 	}
 	go answered(context, result, reason)
+}
+
+// withWorker installs a worker query that answers worker, as the query of the framework answers on its worker, and keeps the
+// test main-thread functions of TestMain.
+func withWorker(t *testing.T, worker bool) {
+	t.Helper()
+	functions, err := fixture.TestOnlyMainThread()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { InstallMainThread(functions.Worker, functions.Main, functions.IsWorker) })
+	answer := uintptr(0)
+	if worker {
+		answer = 1
+	}
+	InstallMainThread(functions.Worker, functions.Main, purego.NewCallback(func() uintptr { return answer }))
+}
+
+// A still and the open of a recording wait for steps on the main thread, which wait for the worker of the framework when they run
+// Go code, so a call on the worker is refused before the library is called.
+// contract: recording.linux.capture-refuses-the-worker
+func TestAStillAndAnOpenOnTheWorkerAreRefused(t *testing.T) {
+	savedStill, savedOpen := scheduleCaptureStill, scheduleCaptureOpen
+	t.Cleanup(func() { scheduleCaptureStill, scheduleCaptureOpen = savedStill, savedOpen })
+	scheduled := 0
+	scheduleCaptureStill = func(int64, *byte, uintptr) { scheduled++ }
+	scheduleCaptureOpen = func(int64, bool, uintptr) { scheduled++ }
+	withWorker(t, true)
+	capture := implementation{}
+	const still = "still capture failed: a still is taken off the worker, because it waits for steps on the main thread, which wait for the worker"
+	if err := capture.CaptureStill(41, "/still.png"); err == nil || err.Error() != still {
+		t.Fatalf("a still on the worker answered %v, want %q", err, still)
+	}
+	const open = "capture open failed: the call waits for steps on the main thread, which wait for the worker, so it runs off the worker"
+	if err := capture.CaptureOpen(41, false); err == nil || err.Error() != open {
+		t.Fatalf("an open on the worker answered %v, want %q", err, open)
+	}
+	if scheduled != 0 {
+		t.Fatalf("the library received %d capture calls from the worker, want none", scheduled)
+	}
 }
 
 // contract: recording.linux.library-answers-the-recording, recording.capture.refuses-a-nul-before-the-library

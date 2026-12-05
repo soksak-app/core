@@ -35,7 +35,8 @@ func capturer(t *testing.T) (platform.Platform, platform.Capturer, platform.NewW
 }
 
 // A still that a thread other than the main thread asks for writes the PNG image of the window while the main thread runs the main
-// context. A still on the main thread would wait for itself, so it is refused.
+// context. The test main-thread functions run the tasks of the library on the main thread, the worker of a test, and a still on
+// the worker would wait for itself, so it is refused.
 // contract: recording.linux.still-off-the-main-thread
 func TestAStillOffTheMainThreadWritesTheImageOfTheWindow(t *testing.T) {
 	_, capture, _ := capturer(t)
@@ -54,7 +55,7 @@ func TestAStillOffTheMainThreadWritesTheImageOfTheWindow(t *testing.T) {
 	}
 	var onMain error
 	onMainThread(func() { onMain = capture.CaptureStill(number, filepath.Join(folder, "main.png")) })
-	if onMain == nil || !strings.Contains(onMain.Error(), "a still is taken off the main thread") {
+	if onMain == nil || !strings.Contains(onMain.Error(), "a still is taken off the worker") {
 		t.Fatalf("a still on the main thread answered %v", onMain)
 	}
 }
@@ -95,7 +96,7 @@ func TestARecordingOffTheMainThreadWritesTheFramesOfTheWindow(t *testing.T) {
 	}
 	var onMain error
 	onMainThread(func() { onMain = capture.CaptureOpen(number, false) })
-	if onMain == nil || !strings.Contains(onMain.Error(), "so it runs off the main thread") {
+	if onMain == nil || !strings.Contains(onMain.Error(), "so it runs off the worker") {
 		t.Fatalf("an open on the main thread answered %v", onMain)
 	}
 }

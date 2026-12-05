@@ -120,11 +120,15 @@ func captureAnswered(context uintptr, result int64, failure *byte) {
 }
 
 // awaitCapture runs one capture call of the library through schedule, which receives the context of the call, and returns its
-// answer. The library runs the call on a thread of its own, and the call waits for steps on the main thread, so a call on the main
-// thread returns an error instead of waiting for itself.
+// answer. The library runs the call on a thread of its own, and the call waits for steps on the main thread, which wait for the
+// worker of the framework when they run Go code, so a call on the worker returns an error instead of waiting for itself.
 func awaitCapture(operation string, schedule func(context uintptr)) (captureAnswer, error) {
-	if isMainThread() {
-		return captureAnswer{}, fmt.Errorf("%s: the call waits for steps on the main thread, so it runs off the main thread", operation)
+	worker, err := onWorker()
+	if err != nil {
+		return captureAnswer{}, fmt.Errorf("%s: %w", operation, err)
+	}
+	if worker {
+		return captureAnswer{}, fmt.Errorf("%s: the call waits for steps on the main thread, which wait for the worker, so it runs off the worker", operation)
 	}
 	// The callback does not wait for the caller, so the channel holds the one answer.
 	answer := make(chan captureAnswer, 1)
@@ -145,11 +149,16 @@ func answerResult(operation string, answer captureAnswer) error {
 }
 
 // CaptureStill takes one picture of the window with the X window number windowNumber and its transient windows and writes it to
-// path as PNG. A still is taken off the main thread, because it waits for steps on the main thread.
+// path as PNG. A still is taken off the worker of the framework, because it waits for steps on the main thread, which wait for the
+// worker.
 func (implementation) CaptureStill(windowNumber int, path string) error {
 	const operation = "still capture failed"
-	if isMainThread() {
-		return errors.New("still capture failed: a still is taken off the main thread, because it waits for steps on the main thread")
+	worker, err := onWorker()
+	if err != nil {
+		return fmt.Errorf("%s: %w", operation, err)
+	}
+	if worker {
+		return errors.New("still capture failed: a still is taken off the worker, because it waits for steps on the main thread, which wait for the worker")
 	}
 	if err := withoutNul(operation+": the path", path); err != nil {
 		return err

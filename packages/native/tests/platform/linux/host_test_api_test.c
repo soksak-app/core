@@ -1,9 +1,10 @@
-// The native test interface of the host tests on Linux (support/host_test_api.h): a test window is a GtkWindow of its size that is
-// shown where it is not on screen, its creation and its close refuse another thread, a size that is not positive and finite and a
-// missing result, the titled window has the decorations of the window manager, the main web view fills the box of the window and
-// loads a page of the fixture folder and refuses another name, its wait runs on a thread that is not the main thread, and the reads
-// of the library refuse another thread and a missing window, and the end of the interface refuses an open window and leaves no child
-// process of the test.
+// The native test interface of the host tests on Linux (support/host_test_api.h): the test worker function runs a task on the
+// calling thread, the test main function runs a call on the main thread, and the worker query answers whether the calling thread is
+// the main thread; a test window is a GtkWindow of its size that is shown where it is not on screen, its creation and its close
+// refuse another thread, a size that is not positive and finite and a missing result, the titled window has the decorations of the
+// window manager, the main web view fills the box of the window and loads a page of the fixture folder and refuses another name,
+// its wait runs on a thread that is not the main thread, and the reads of the library refuse another thread and a missing window,
+// and the end of the interface refuses an open window and leaves no child process of the test.
 #define _GNU_SOURCE
 #include "support/event_wait.h"
 #include "support/host_test_api.h"
@@ -57,6 +58,27 @@ static gpointer endOffMain(gpointer data) {
     return NULL;
 }
 
+// The calls of the test main-thread functions: thread is the thread that ran the task, and worker the answer of the worker query
+// on the thread of the call.
+typedef struct {
+    GThread *thread;
+    bool worker;
+    gint returned;
+} mainThreadCall;
+
+static void recordThread(void *context) { ((mainThreadCall *)context)->thread = g_thread_self(); }
+
+static gpointer runOnMainOffMain(gpointer data) {
+    mainThreadCall *call = data;
+    call->worker = sp_host_test_is_worker();
+    sp_host_test_run_on_main(recordThread, call);
+    g_atomic_int_set(&call->returned, 1);
+    eventWake();
+    return NULL;
+}
+
+static bool mainThreadCallReturned(void *data) { return g_atomic_int_get(&((mainThreadCall *)data)->returned); }
+
 static bool returned(void *data) { return g_atomic_int_get(&((offMainCall *)data)->returned); }
 
 static bool laidOut(void *view) { return gtk_widget_get_allocated_width(view) > 1; }
@@ -67,6 +89,21 @@ static void runOffMain(GThreadFunc function, offMainCall *call) {
 
 int main(int argc, char **argv) {
     mainWindowStart(&argc, &argv);
+
+    GThread *mainThread = g_thread_self();
+    mainThreadCall direct = {0};
+    sp_host_test_run_directly(recordThread, &direct);
+    check(direct.thread == mainThread, "the test worker function runs the task on the calling thread", NULL);
+    mainThreadCall onMain = {0};
+    sp_host_test_run_on_main(recordThread, &onMain);
+    check(onMain.thread == mainThread, "the test main function runs a call of the main thread at once", NULL);
+    check(sp_host_test_is_worker(), "the worker query answers true on the main thread, which runs the tasks of the tests", NULL);
+    mainThreadCall fromOther = {0};
+    GThread *caller = g_thread_new("host-test-run-on-main", runOnMainOffMain, &fromOther);
+    eventWait("the call of the test main function from another thread returns", mainThreadCallReturned, &fromOther);
+    g_thread_join(caller);
+    check(fromOther.thread == mainThread, "the test main function runs a call of another thread on the main thread", NULL);
+    check(!fromOther.worker, "the worker query answers false on another thread", NULL);
 
     void *window = (void *)1;
     check(sp_host_test_window_create(0, 100, &window) != NULL && window == NULL, "a size that is not positive is refused", NULL);

@@ -181,6 +181,48 @@ static void releaseOnMain(void *context) {
     sp_view_presentation_fault_release();
 }
 
+void sp_host_test_run_directly(sp_main_thread_task task, void *context) { task(context); }
+
+// A call that sp_host_test_run_on_main hands to the main thread: the main thread sets ran under the lock after the call returned,
+// and the caller waits on the condition until then.
+typedef struct {
+    sp_main_thread_task task;
+    void *context;
+    bool ran;
+    GMutex lock;
+    GCond answered;
+} mainCall;
+
+static gboolean mainCallRun(gpointer data) {
+    mainCall *call = data;
+    call->task(call->context);
+    g_mutex_lock(&call->lock);
+    call->ran = true;
+    g_cond_signal(&call->answered);
+    g_mutex_unlock(&call->lock);
+    return G_SOURCE_REMOVE;
+}
+
+void sp_host_test_run_on_main(sp_main_thread_task task, void *context) {
+    if (onMainThread()) {
+        task(context);
+        return;
+    }
+    mainCall call = {.task = task, .context = context};
+    g_mutex_init(&call.lock);
+    g_cond_init(&call.answered);
+    // g_idle_add_full adds the source to the default main context and wakes it; the source runs once, on the thread that runs
+    // that context. A call of g_main_context_invoke would run the call on this thread when no thread runs the context.
+    g_idle_add_full(G_PRIORITY_DEFAULT, mainCallRun, &call, NULL);
+    g_mutex_lock(&call.lock);
+    while (!call.ran) g_cond_wait(&call.answered, &call.lock);
+    g_mutex_unlock(&call.lock);
+    g_mutex_clear(&call.lock);
+    g_cond_clear(&call.answered);
+}
+
+bool sp_host_test_is_worker(void) { return onMainThread(); }
+
 const char *sp_host_test_view_presentation_release(void) {
     hostRunOnMain(releaseOnMain, NULL);
     return NULL;

@@ -830,14 +830,16 @@ LINUX_TEST_SUPPORT := $(filter-out tests/platform/linux/support/host_test_api.c,
 
 # The native test interface of the host tests (tests/platform/linux/support/host_test_api.h): a shared object beside the shared
 # object of the library, which the window facade of the Go host library loads by its soname through the same run path and which
-# links libsoksak-linux.so, so it calls the functions of the library that the process loaded.
+# links libsoksak-linux.so, so it calls the functions of the library that the process loaded. Its run path is its own folder, because
+# a test loads it before the Linux module loads the library, to install the test main-thread functions, and the run path of the
+# executable does not apply to the dependencies of a loaded library.
 LINUX_HOST_TEST_LIBRARY := $(BUILD)/libsoksak-linux-host-test.so
 
 .PHONY: build-host-test
 build-host-test: $(LINUX_HOST_TEST_LIBRARY)
 
 $(LINUX_HOST_TEST_LIBRARY): tests/platform/linux/support/host_test_api.c tests/platform/linux/support/host_test_api.h tests/platform/linux/fixtures/main-page.html $(LINUX_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h) Makefile
-	@$(CC) $(LINUX_CFLAGS) -DSP_HOST_TEST_FIXTURES='"$(CURDIR)/tests/platform/linux/fixtures"' -I$(CURDIR)/tests/platform/linux -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux-host-test.so $< -L$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
+	@$(CC) $(LINUX_CFLAGS) -DSP_HOST_TEST_FIXTURES='"$(CURDIR)/tests/platform/linux/fixtures"' -I$(CURDIR)/tests/platform/linux -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux-host-test.so -Wl,-rpath,'$$ORIGIN' $< -L$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
 
 $(LINUX_BUILD)/host_test_api_test: tests/platform/linux/host_test_api_test.c $(LINUX_TEST_SUPPORT) $(LINUX_HOST_TEST_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
 	@$(CC) $(LINUX_CFLAGS) -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux-host-test -lsoksak-linux $(LINUX_LIBS) -o $@

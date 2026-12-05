@@ -479,8 +479,9 @@ test-rust-linux: check-cargo build-native
 # Runs the tests of the Linux module of the Go host library on an Xvfb display: the tests of its package and the tests of
 # tests/platform/linux, which run the module against real GTK windows. The module loads the shared native library by its
 # soname through purego, so each test binary carries the folder of the pkg-config package soksak-linux as its run path
-# (docs/spec/hosts.md#linux-state).
-test-go-linux: build-native
+# (docs/spec/hosts.md#linux-state). The tests install the main-thread functions of the native test interface, whose library the
+# native tests build.
+test-go-linux: build-native-tests
 	@test "$$(uname -s)" = Linux || { echo "test-go-linux runs the Linux implementation of the Go host library on a Linux host, not on $$(uname -s)" >&2; exit 1; }
 	@echo "START: Go host library Linux platform tests under Xvfb"
 	@for diagnostic in '' diagnostics; do \
