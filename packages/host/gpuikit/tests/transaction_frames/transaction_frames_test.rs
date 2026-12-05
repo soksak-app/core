@@ -51,6 +51,7 @@ fn waiting(transactions: &Transactions, window: usize) -> u64 {
 
 // The end of a transaction cancels the request that waits, and the frame of that request, which presented after the end, starts no
 // hold that no end would release.
+// contract: gpuikit.transaction-frames.frame-after-the-end-holds-nothing
 #[test]
 fn a_frame_that_presents_after_the_end_of_its_transaction_holds_nothing() {
     let mut transactions = Transactions::default();
@@ -73,6 +74,7 @@ fn a_frame_that_presents_after_the_end_of_its_transaction_holds_nothing() {
 }
 
 // A transaction frame that did not present starts no hold, and the window asks again while its transaction stays open.
+// contract: gpuikit.transaction-frames.failed-frame-holds-nothing
 #[test]
 fn a_failed_frame_holds_nothing_and_the_window_asks_again() {
     let mut transactions = Transactions::default();
@@ -104,6 +106,7 @@ fn a_failed_frame_holds_nothing_and_the_window_asks_again() {
 
 // The Core Animation hold is shared by the process, so a held window stays held at the end of its own transaction while another
 // window has one open, and both are released, once each, when the last transaction ends.
+// contract: gpuikit.transaction-frames.held-windows-are-released-when-no-transaction-is-open
 #[test]
 fn two_windows_are_released_when_no_transaction_of_the_process_is_open() {
     let mut transactions = Transactions::default();
@@ -138,6 +141,7 @@ fn two_windows_are_released_when_no_transaction_of_the_process_is_open() {
 }
 
 // A window whose workbench draws in a main page has no state, and its open transaction keeps the held windows held.
+// contract: gpuikit.transaction-frames.window-without-frames-keeps-the-held-windows
 #[test]
 fn the_transaction_of_a_window_without_frames_keeps_the_held_windows() {
     let mut transactions = Transactions::default();
@@ -154,6 +158,7 @@ fn the_transaction_of_a_window_without_frames_keeps_the_held_windows() {
 }
 
 // A window that closes cancels its request or ends its hold.
+// contract: gpuikit.transaction-frames.closed-window-cancels-its-request
 #[test]
 fn a_closed_window_cancels_its_request() {
     let mut transactions = Transactions::default();
