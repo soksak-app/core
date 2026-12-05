@@ -31,7 +31,7 @@ full-screen program 은 alternate screen 에 그리며, 표준 터미널에서 �
 - 보존하는 행: scroll region 의 위 margin 이 screen 의 첫 행이고 왼쪽이나 오른쪽 margin 이 없는 동안, 위로의 scroll 이 행을 alternate screen 의 위로 밀어낼 때 그 행을 보존한다. 그 scroll 은 아래 margin 에서의 line feed, `IND`, `NEL`, 또는 `CSI n S` 이다. 위가 첫 행 아래인 region 의 scroll 은 행이 program 의 screen 안에 남으므로 아무것도 보존하지 않는다. scroll 없이 행을 다시 쓰는 repaint 는 screen 을 떠난 행이 없으므로 아무것도 보존하지 않는다.
 - 읽기: `<plugin>.screen.rows {from, count, screen: "alternate"}` 는 `screen.read {from, count, screen: "alternate"}` 를 보낸다. 행 0 은 alternate screen 에 들어온 뒤 sidecar 가 처음 보존한 행이고, 가장 오래 보존된 행은 한도가 버린 보존 행의 수이다. 보존한 행이 먼저 오고 alternate screen 의 행이 그 뒤를 따른다. 답은 `screen`, `from`, `count`, `rows` 를 담은 `screen.rows` 이다. `screen` 은 필수이고 `primary` 나 `alternate` 이다. 그것이 없거나 다른 값인 요청은 plugin 에서는 요청 전에, sidecar 에서도 `invalidParams` 로 거절된다.
 - 한도: sidecar 는 session 의 history 한도만큼의 행까지 보존한다. 한도가 버린 행은 session 상태의 `alternate` member(`{history, dropped}`)의 `dropped` 로 세고, 데이터를 버리는 bounded buffer 는 알린다는 규칙대로([AGENTS](../../AGENTS.md#implementation)) sidecar 는 scroll 하나의 버림마다 버린 행의 수를 담은 기록 하나를 쓴다.
-- 수명: 보존한 행은 program 이 alternate screen 을 떠난 뒤에도 남으므로 호출자는 program 이 끝난 뒤에 그 행을 읽는다. 행은 alternate screen 에 다시 들어갈 때와 session 이 끝날 때 지워진다.
+- 수명: 보존한 행은 program 이 alternate screen 을 떠난 뒤에도 남으므로 호출자는 program 이 끝난 뒤에 그 행을 읽는다. 행은 alternate screen 에 다시 들어갈 때, 그리고 session 의 표면이 닫히거나 다음 session 을 시작할 때 그 화면과 함께 지워진다. 끝난 session 의 표면은 마지막 화면과 함께 그 행을 지닌다([영속 서비스](persistent-services.ko.md#소유권과-프로세스-수)).
 
 ## Program scroll
 
