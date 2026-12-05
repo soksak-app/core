@@ -206,10 +206,25 @@ static bool timeLater(guint32 a, guint32 b) { return (gint32)(a - b) > 0; }
 
 // The time with which the show asks a window manager for the input focus of the foreign top-level window top: the later of the
 // user time of GDK and the user time of top, because a window manager may refuse a request whose time precedes the last event of
-// a person, and GDK reads no event of top. The user time of GDK alone stands when top has none.
+// a person, and GDK reads no event of top. GDK keeps its user time 0 until it reads a press or a key, as
+// gdk_x11_window_set_user_time takes 0 for no time, so either time alone stands when the other is absent.
 static guint32 showTime(GdkDisplay *display, Window top) {
     guint32 time = gdk_x11_display_get_user_time(display), topTime = 0;
-    return topUserTime(display, top, &topTime) && timeLater(topTime, time) ? topTime : time;
+    if (!topUserTime(display, top, &topTime)) return time;
+    return time == 0 || timeLater(topTime, time) ? topTime : time;
+}
+
+// Gives the foreign top-level window top the input focus from the X server with time and leaves its place in the stacking order.
+// Returns false and sets *failure (freed with free) when the X server refuses the request, for a window that it no longer knows.
+static bool setTopFocus(GdkDisplay *display, Window top, guint32 time, char **failure) {
+    gdk_x11_display_error_trap_push(display);
+    XSetInputFocus(GDK_DISPLAY_XDISPLAY(display), top, RevertToParent, time);
+    int code = gdk_x11_display_error_trap_pop(display);
+    if (code != 0) {
+        *failure = failureText("the X server refused the input focus for the top-level window 0x%lx with error %d", top, code);
+        return false;
+    }
+    return true;
 }
 
 // Raises the foreign top-level window top and gives it the input focus with time. With a window manager that supports
@@ -219,16 +234,8 @@ static guint32 showTime(GdkDisplay *display, Window top) {
 // GDK makes no GdkWindow or the X server refuses a request, for a window that it no longer knows.
 static bool focusForeignTop(GdkDisplay *display, Window top, guint32 time, char **failure) {
     if (!activationManaged(display)) {
-        Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
-        gdk_x11_display_error_trap_push(display);
-        XRaiseWindow(xdisplay, top);
-        XSetInputFocus(xdisplay, top, RevertToParent, time);
-        int code = gdk_x11_display_error_trap_pop(display);
-        if (code != 0) {
-            *failure = failureText("the X server refused the input focus for the top-level window 0x%lx with error %d", top, code);
-            return false;
-        }
-        return true;
+        XRaiseWindow(GDK_DISPLAY_XDISPLAY(display), top);
+        return setTopFocus(display, top, time, failure);
     }
     GdkWindow *surface = gdk_x11_window_foreign_new_for_display(display, top);
     if (!surface) {
@@ -369,14 +376,14 @@ void sp_window_show(GtkWindow *window) {
     else if (!wasMapped) restack(xdisplay, number, shown, None, Below);
     // Without a window manager no window takes the focus that no window holds, and the X server then delivers each key to the
     // window under the pointer, so the framework of a foreign top-level window, such as GPUI, receives no focus event and routes no
-    // key. The show gives the focus to such a window then; it takes no focus that another window holds. The read and the request
-    // run inside a grab of the X server, so no focus change of another client comes between them, and the ungrab of GDK flushes the
-    // connection.
+    // key. The show of an application that is not active gives the focus to such a window then, without a raise, which would undo
+    // the place that the show gave it; it takes no focus that another window holds. The read and the request run inside a grab of
+    // the X server, so no focus change of another client comes between them, and the ungrab of GDK flushes the connection.
     if (!foreign || activationManaged(display)) return;
     bool unfocused = false;
     gdk_x11_display_grab(display);
     focusUnset(display, &unfocused);
-    bool focused = !unfocused || focusForeignTop(display, top, GDK_CURRENT_TIME, &failure);
+    bool focused = !unfocused || setTopFocus(display, top, GDK_CURRENT_TIME, &failure);
     gdk_x11_display_ungrab(display);
     if (!focused) reportFailure("window show", failure);
 }

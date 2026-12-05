@@ -9,11 +9,13 @@
 // grab of the X server while the focus still lies there, with the time of the event. The stand-in is a fixture: the check judges
 // the library against it, and the patch of the GPUI fork tests the moves of GPUI. A second client stands for the window manager: it
 // supports _NET_ACTIVE_WINDOW, sets WM_STATE on the windows that it manages, and activates a window with SetInputFocus and, for the
-// GPUI window, WM_TAKE_FOCUS, both with the time of the request or, for a request without a time, the time of the activation. The
-// last part destroys the check window of the window manager, so the X server answers the focus requests itself. The library makes
-// the composition window in the top-level window, the check puts a menu bar stand-in above the native view as muda puts the menu
-// bar, and an entry in a surface host stands for a view. The keys come from XTEST, as the keys of a person come from the X server.
+// GPUI window, WM_TAKE_FOCUS, both with the time of the request or, for a request without a time or with a time later than the
+// current time of the X server, the time of the activation. The last part destroys the check window of the window manager, so the X
+// server answers the focus requests itself. The library makes the composition window in the top-level window, the check puts a menu
+// bar stand-in above the native view as muda puts the menu bar, and an entry in a surface host stands for a view. The keys come
+// from XTEST, as the keys of a person come from the X server.
 #include "composition_window.h"
+#include "host_api_system.h"
 #include "host_api_webview.h"
 #include "input_inject.h"
 #include "support/event_wait.h"
@@ -358,6 +360,20 @@ static Window parentOf(Window window) {
     if (children) XFree(children);
     return parent;
 }
+// Whether the child lower of the root window lies below the child upper in the stacking order of the X server.
+static bool stackedBelow(Window lower, Window upper) {
+    Window root = None, parent = None, *children = NULL;
+    unsigned int count = 0;
+    if (!XQueryTree(library(), DefaultRootWindow(library()), &root, &parent, &children, &count)) return false;
+    int lowerAt = -1, upperAt = -1;
+    for (unsigned int i = 0; i < count; i++) {
+        if (children[i] == lower) lowerAt = (int)i;
+        if (children[i] == upper) upperAt = (int)i;
+    }
+    if (children) XFree(children);
+    return lowerAt >= 0 && upperAt >= 0 && lowerAt < upperAt;
+}
+
 // Whether the top-level window holds only the focus proxy.
 static bool holdsOnlyProxy(void *data) {
     (void)data;
@@ -522,6 +538,20 @@ int main(int argc, char **argv) {
     type(XK_b, false, overWorkbenchX, overWorkbenchY);
     eventWait("the proxy receives the key typed over the workbench", gpuiHas, "ab");
     check(true, "a key typed over the workbench while the workbench holds the keyboard goes to the proxy of GPUI");
+
+    // GDK has read no press and no key, which went to GPUI, so its user time is 0, which stands for no time: the show asks with the
+    // user time of the GPUI window alone, here a time in the second half of the 32 bits of the X time, which 0 would follow.
+    const guint32 lateGpuiTime = 0x80000010u;
+    unsigned long gpuiTime = lateGpuiTime;
+    XChangeProperty(gpui, top, atom(gpui, "_NET_WM_USER_TIME"), XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&gpuiTime, 1);
+    XSync(gpui, False);
+    check(gdk_x11_display_get_user_time(gdk_display_get_default()) == 0, "GDK has no user time before it reads a press or a key");
+    asked = None;
+    askedTime = CurrentTime;
+    sp_window_show(window);
+    settle();
+    check(asked == top && askedTime == lateGpuiTime,
+          "the show before GDK reads a press or a key asks the window manager with the user time of the GPUI window");
 
     gtk_widget_grab_focus(entry);
     waitFocus(own, "GPUI moves the focus to the composition window when a view takes the keyboard");
@@ -709,14 +739,21 @@ int main(int argc, char **argv) {
     sp_window_show(window);
     settle();
     check(focusOf() == other, "without a window manager the show of a composition window takes no focus that another window holds");
+    // With the focus PointerRoot and the pointer over the root window alone, no window of the application holds the keyboard.
+    gtk_widget_destroy(plain);
+    XRaiseWindow(manager, other);
+    XWarpPointer(manager, None, DefaultRootWindow(manager), 0, 0, 0, 0, WIDTH + 150, HEIGHT + 150);
     XSetInputFocus(manager, PointerRoot, RevertToPointerRoot, CurrentTime);
     XSync(manager, False);
     settle();
+    check(stackedBelow(top, other) && !main_sp_application_active(),
+          "the GPUI window lies below another window of an inactive application before a show without a window manager");
     sp_window_show(window);
     settle();
     check(focusOf() == proxy,
           "without a window manager the show of a composition window gives the focus that no window holds to its GPUI window");
-    gtk_widget_destroy(plain);
+    check(stackedBelow(top, other),
+          "without a window manager the show of a composition window of an inactive application keeps the place of its GPUI window");
 
     XResizeWindow(gpui, top, 500, 400);
     XSync(gpui, False);
