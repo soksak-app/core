@@ -978,6 +978,45 @@ fn each_button_of_a_card_head_shows_its_title_as_its_tooltip(app: &mut TestAppCo
     );
 }
 
+/// A name that `tab-max-w` cuts.
+const LONG_TAB: &str = "a tab name far longer than the widest tab that a card head draws";
+
+/// A card tab shows its whole name as its tooltip, also where `tab-max-w` cuts it, and its close mark shows 닫기, as the page sets
+/// the `title` of each ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+#[gpui_kit::test]
+fn a_card_tab_shows_its_whole_name_and_its_close_mark_shows_its_action_as_tooltips(
+    app: &mut TestAppContext,
+) {
+    let pressed = Rc::new(Cell::new(0));
+    let (binder, _, cx) = draw_page(app, (0, 900.), move |binder, _| {
+        vec![
+            CardTab::new(binder, "t1", LONG_TAB, look())
+                .on(true)
+                .on_press(counted(&pressed, 1))
+                .on_close(counted(&pressed, 2))
+                .into_any_element(),
+        ]
+    });
+    let tab = named(&binder, "core.card.tab")[0]
+        .bounds
+        .expect("the tab is drawn");
+    assert!(
+        f64::from(f32::from(tab.size.width)) <= length("tab-max-w"),
+        "tab-max-w cuts the name"
+    );
+    let texts = [LONG_TAB, "닫기"];
+    assert_eq!(
+        hover_tooltips(
+            cx,
+            &binder,
+            &["core.card.tab", "core.card.tab-close"],
+            &texts
+        ),
+        [vec![LONG_TAB.to_string()], vec!["닫기".to_string()]],
+        "the tab shows its whole name and the close mark 닫기"
+    );
+}
+
 /// An overlay toggle shows the tooltip that names what a press shows, the tab while its overlay is shown and the overlay while it is
 /// hidden ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 #[gpui_kit::test]

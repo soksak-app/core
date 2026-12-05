@@ -1115,9 +1115,13 @@ fn card_tabs(tabs: impl IntoIterator<Item = impl IntoElement>) -> impl IntoEleme
 /// The mark of the close control of a card tab.
 const TAB_CLOSE_MARK: &str = "✕";
 
+/// The tooltip of the close control of a card tab, the `title` of `.tab__x` of the page.
+const TAB_CLOSE_TIP: &str = "닫기";
+
 /// CardTab is a tab of a card head, the `.tab` of the design: the whole tab is the button `core.card.tab`, which shows the tab, with
 /// its name in the card tab text size inside the padding `tab-pad-y` and `tab-pad-x`, cut at `tab-max-w`, and the close control
-/// `core.card.tab-close` after the name. The tab in front takes fg mixed at `chip-sel-mix` as its fill and fg as its text; a tab behind
+/// `core.card.tab-close` after the name. The tab shows its whole name as its Tooltip, also where `tab-max-w` cuts it, and the close
+/// control shows 닫기. The tab in front takes fg mixed at `chip-sel-mix` as its fill and fg as its text; a tab behind
 /// has fg3, and fg while the pointer stands on it. The close mark stands at the opacity `tab-x-opacity`, and the pointer over it fills
 /// it with no mixed at `tab-x-hover-mix` ([card tabs](../../../docs/spec/example-model.md#card-tabs)). The head of its card decides
 /// whether the tab is shown, and the active tab of a head that shows one tab shrinks to the room of the head, cutting its name; a tab
@@ -1236,6 +1240,7 @@ impl RenderOnce for CardTab {
                 .text_color(color)
                 .opacity(d.number("tab-x-opacity"))
                 .hover(move |mark| mark.opacity(1.).bg(hover_fill))
+                .tipped(TAB_CLOSE_TIP, self.look)
                 .on_click(move |_, window, cx| {
                     cx.stop_propagation();
                     click(window, cx)
@@ -1268,6 +1273,7 @@ impl RenderOnce for CardTab {
                 tab.bg(mix(p.fg, d.share("chip-sel-mix"), transparent()))
             })
             .on_hover(on_hover)
+            .tipped(self.title.clone(), self.look)
             .when_some(press, |tab, press| {
                 tab.on_click(move |_, window, cx| press(window, cx))
             })
