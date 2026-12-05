@@ -7,10 +7,13 @@ package linux
 // answers.
 
 import (
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
 	"unsafe"
+
+	"github.com/ebitengine/purego"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
@@ -306,5 +309,35 @@ func TestAFailedFactsReadReturnsTheReasonOfTheLibrary(t *testing.T) {
 	}
 	if freed != 2 {
 		t.Fatalf("the operations freed %d reasons, want 2", freed)
+	}
+}
+
+// The scale observation of a window starts the observation of the library on the window, and the library gives each new scale
+// factor and the release of the observation to the receiver through the callbacks of the observation; a refusal of the library is
+// an error.
+func TestTheScaleOfAWindowIsObservedThroughTheCallbacksOfTheLibrary(t *testing.T) {
+	saved := mainSpWindowObserveScale
+	t.Cleanup(func() { mainSpWindowObserveScale = saved })
+	var observed, changedCallback, releaseCallback, context uintptr
+	mainSpWindowObserveScale = func(window, changed, release, receiver uintptr) bool {
+		observed, changedCallback, releaseCallback, context = window, changed, release, receiver
+		return true
+	}
+	var scales []int
+	if err := ObserveWindowScale(7, func(scale int) { scales = append(scales, scale) }); err != nil {
+		t.Fatal(err)
+	}
+	if observed != 7 {
+		t.Fatalf("the observation is on window %d, want window 7", observed)
+	}
+	purego.SyscallN(changedCallback, context, 2)
+	purego.SyscallN(changedCallback, context, 1)
+	purego.SyscallN(releaseCallback, context)
+	if !reflect.DeepEqual(scales, []int{2, 1}) {
+		t.Fatalf("the receiver got the scales %v, want 2 and 1", scales)
+	}
+	mainSpWindowObserveScale = func(uintptr, uintptr, uintptr, uintptr) bool { return false }
+	if err := ObserveWindowScale(7, func(int) {}); err == nil {
+		t.Fatal("a refused observation answered no error")
 	}
 }

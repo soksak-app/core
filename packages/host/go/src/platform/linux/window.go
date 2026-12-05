@@ -11,6 +11,8 @@ import (
 	"sync"
 	"unsafe"
 
+	"github.com/ebitengine/purego"
+
 	handles "github.com/soksak-app/core/packages/host/go/src/callback"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
@@ -48,6 +50,7 @@ var (
 	nativeWindowHoldDialogs     func(window, callback uintptr) unsafe.Pointer
 	mainSpWindowReleaseDialogs  func(hold unsafe.Pointer)
 	nativeDialogAnswer          func(request uint64, paths **byte, count uint64, cancel bool, callback uintptr)
+	mainSpWindowObserveScale    func(window, changed, release, context uintptr) bool
 )
 
 func init() {
@@ -78,6 +81,35 @@ func init() {
 	bind("nativeWindowHoldDialogs", &nativeWindowHoldDialogs)
 	bind("main_sp_window_release_dialogs", &mainSpWindowReleaseDialogs)
 	bind("nativeDialogAnswer", &nativeDialogAnswer)
+	bind("main_sp_window_observe_scale", &mainSpWindowObserveScale)
+}
+
+// scaleCallbacks are the C functions of the scale observations, which purego makes once for the process.
+var scaleCallbacks = sync.OnceValues(func() (uintptr, uintptr) {
+	return purego.NewCallback(scaleChanged), purego.NewCallback(scaleReleased)
+})
+
+// scaleChanged gives a new scale factor to the receiver of the context.
+func scaleChanged(context uintptr, scale int32) {
+	handles.Handle(context).Value().(func(int))(int(scale))
+}
+
+// scaleReleased deletes the receiver of the context.
+func scaleReleased(context uintptr) {
+	handles.Handle(context).Delete()
+}
+
+// ObserveWindowScale calls changed with the new scale factor each time the scale factor of window changes
+// (window_observation_linux.h), on the worker while the main thread waits. The observation ends with the window, and the library
+// then releases changed. A framework adapter observes each window whose framework reports no change of its scale on Linux.
+func ObserveWindowScale(window platform.Window, changed func(scale int)) error {
+	changedCallback, releaseCallback := scaleCallbacks()
+	handle := handles.NewHandle(changed)
+	if !mainSpWindowObserveScale(uintptr(window), changedCallback, releaseCallback, uintptr(handle)) {
+		handle.Delete()
+		return errors.New("the scale factor of the window cannot be observed: the window is no GtkWindow")
+	}
+	return nil
 }
 
 // dialogHolds holds the handle of the request function of each hold of the dialogs that has not ended. The library delivers no
