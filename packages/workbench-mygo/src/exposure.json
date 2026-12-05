@@ -6085,6 +6085,10 @@
         "description": "The open button of the settings hint on the work screen; it runs core.settings.open."
       },
       {
+        "name": "core.home.status",
+        "description": "The status line of the project home, which holds the elements core.home.status.*."
+      },
+      {
         "name": "core.home.status.projects",
         "description": "The count of the projects in the status line of the project home, from the status core.home field projects."
       },
@@ -6103,6 +6107,10 @@
       {
         "name": "core.home.status.new",
         "description": "The button for a new window in the status line of the project home. Runs core.window.new."
+      },
+      {
+        "name": "core.statusbar",
+        "description": "The status bar of the work screen, which holds the elements core.statusbar.*."
       },
       {
         "name": "core.statusbar.home",

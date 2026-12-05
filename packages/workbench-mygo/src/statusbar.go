@@ -39,7 +39,7 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 	theme := fmt.Sprint(s.settings.Value("theme"))
 	mode := fmt.Sprint(s.settings.Value("mode"))
 	muted := s.palette.Muted
-	s.statusBar(c, "core.statusbar", width, height, topLine, func() {
+	s.statusBar(c, workStatusBar, width, height, topLine, func() {
 		// The entry Home runs core.home.show, which shows the project home in the window (docs/spec/external-sidebars.md#status-bar).
 		s.statusButton(c, "core.statusbar.home", "core.home.show", "홈", s.palette.Fg2)
 		s.statusText(c, "core.statusbar.project", project.Title, s.palette.Fg3)
@@ -51,6 +51,13 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 		}
 	})
 }
+
+// workStatusBar and homeStatusBar are the declared element names of the status bar of the work screen and of the status line of the
+// project home, which their groups carry as their labels.
+const (
+	workStatusBar = "core.statusbar"
+	homeStatusBar = "core.home.status"
+)
 
 // statusCards is the number of cards of the grid without the four side names, which are not cards
 // (docs/spec/external-sidebars.md#status-bar).
@@ -84,7 +91,7 @@ func (s *Shell) drawHomeStatus(c *ui.Context, width, height, topLine float32) {
 		}
 	}
 	muted := s.palette.Muted
-	s.statusBar(c, "core.home.status", width, height, topLine, func() {
+	s.statusBar(c, homeStatusBar, width, height, topLine, func() {
 		s.statusText(c, "core.home.status.projects", fmt.Sprintf("프로젝트 %d", len(s.projects)), muted)
 		s.statusText(c, "", "·", muted)
 		s.statusText(c, "core.home.status.open", fmt.Sprintf("열림 %d", open), muted)

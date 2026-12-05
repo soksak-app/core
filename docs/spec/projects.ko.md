@@ -37,7 +37,7 @@
 
 프로젝트 홈은 나열된 각 프로젝트의 폴더를 서로 다른 프로젝트 루트 목록마다 한 번씩 host에 묻는다. 루트가 같은 목록 변경은 아무것도 묻지 않고, 루트가 다른 목록은 그 루트들을 다시 묻는다. 폴더 응답은 루트에만 의존하므로 목록의 루트가 바뀔 때만 검사하며, 페이지는 루트 목록을 검사의 키로 삼아 묻기 전에 읽는다(home.js의 `checkFolders`).
 
-프로젝트 홈이 선언하는 명령과 element는 다음과 같다: `core.home.show`, `core.home.search`, `core.home.search.focus`, `core.home.select`, `core.home.open`, `core.home.add`, `core.home.open-folder`, `core.home.import`, `core.home.path`, `core.home.open-path`, `core.home.clone`, `core.home.pin`, `core.home.confirm`, `core.home.remove`, `core.home.no-results`, `core.home.remove-ask`, `core.home.back`, `core.home.status.projects`, `core.home.status.open`, `core.home.status.plugins`, `core.home.status.back`, `core.home.status.new`. 상태 `core.home`은 `query`(검색 문구), `selected`(선택한 줄의 프로젝트 id 또는 `null`), `rows`(보이는 순서의 프로젝트 id), `previewErrors`, `folderErrors`, 상태줄용 `projects`(프로젝트 수), `open`(창이 연 프로젝트 수), `plugins`(`enabled`, `installed` 수)를 보고한다.
+프로젝트 홈이 선언하는 명령과 element는 다음과 같다: `core.home.show`, `core.home.search`, `core.home.search.focus`, `core.home.select`, `core.home.open`, `core.home.add`, `core.home.open-folder`, `core.home.import`, `core.home.path`, `core.home.open-path`, `core.home.clone`, `core.home.pin`, `core.home.confirm`, `core.home.remove`, `core.home.no-results`, `core.home.remove-ask`, `core.home.back`, `core.home.status`, `core.home.status.projects`, `core.home.status.open`, `core.home.status.plugins`, `core.home.status.back`, `core.home.status.new`. 상태 `core.home`은 `query`(검색 문구), `selected`(선택한 줄의 프로젝트 id 또는 `null`), `rows`(보이는 순서의 프로젝트 id), `previewErrors`, `folderErrors`, 상태줄용 `projects`(프로젝트 수), `open`(창이 연 프로젝트 수), `plugins`(`enabled`, `installed` 수)를 보고한다.
 
 ## 프로젝트 폴더
 
