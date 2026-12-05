@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1798-289: `exposure.snapshot` gives its item rectangles in window coordinates.
 - F1798-287, F1798-288: The page workbench stylesheets name only declared act titles, and mygo strokes the notice icons with `icon-stroke`.
 - F1798-285, F1798-286: The gpuikit home search filters the projects, and each sidebar switch shows the applied setting.
 - F1798-278: The Linux presentation wait of a layout join follows the document that a load commits.
