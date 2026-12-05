@@ -1743,6 +1743,7 @@ function drawActivities() {
 /** Draws the activity icons again after the activities changed and fits the heads to their new widths. */
 export function redrawActivities() {
   if (!grid) return;
+  storeOfferedOverlays();
   drawActivities();
   centreTabs();
 }
@@ -2888,6 +2889,31 @@ const shownOverlay = (tab) => (registeredOverlay(tab.overlay ?? "") === null ? n
 /** The names of the overlays open on the tab tabId, in the order of their first show. */
 // default: a tab on which no overlay was shown has none open.
 export const openOverlaysOf = (tabId) => [...(overlaysOpen.get(tabId) ?? [])];
+
+/** The overlays that matched the tab tabId and that it stores, which stay overlays of it (docs/spec/plugins.md#tab-overlays). */
+// default: a tab that no overlay matched stores none.
+export const storedOverlaysOf = (tabId) => layoutTab(tabId)?.tab.overlays ?? [];
+
+/**
+ * Stores in each tab of the grid the overlays that its reader offers and the tab does not store yet, after the program state of a tab
+ * changed: an overlay that matched a tab stays an overlay of it while the tab exists (docs/spec/plugins.md#tab-overlays).
+ */
+function storeOfferedOverlays() {
+  let changed = false;
+  for (const card of grid.cards) {
+    // default: a seat card has no data, so it holds no tab.
+    for (const tab of card.data?.tabs ?? []) {
+      if (!hasPlugin(tab.plugin)) continue;
+      // default: a tab that no overlay matched stores none yet.
+      const stored = tab.overlays ?? [];
+      const added = readTabOverlays(tab.id, tab.plugin).map(({ overlay }) => overlay).filter((name) => !stored.includes(name));
+      if (added.length === 0) continue;
+      tab.overlays = [...stored, ...added];
+      changed = true;
+    }
+  }
+  if (changed) settle();
+}
 
 /** The stored shown overlay of the tab tabId, or null when it stores none (docs/spec/plugins.md#tab-overlays). */
 export const storedOverlayOf = (tabId) => layoutTab(tabId)?.tab.overlay ?? null; // default: a tab that stores no overlay shows itself.

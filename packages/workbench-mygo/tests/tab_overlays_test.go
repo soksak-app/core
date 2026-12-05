@@ -192,6 +192,12 @@ func (w *tabOverlayWindow) surfaces() map[string]map[string]any {
 // storedOverlay is the member overlay of the tab id in the layout that the window stores, and whether the tab has it.
 func (w *tabOverlayWindow) storedOverlay(id string) (any, bool) {
 	w.t.Helper()
+	return w.storedMember(id, "overlay")
+}
+
+// storedMember is the member of the tab id in the stored layout, and false for a tab that does not store it.
+func (w *tabOverlayWindow) storedMember(id, member string) (any, bool) {
+	w.t.Helper()
 	f := &tabShell{shellFixture: w.f}
 	text := mustJSON(w.t, f.storedLayout())
 	var found any
@@ -201,7 +207,7 @@ func (w *tabOverlayWindow) storedOverlay(id string) (any, bool) {
 		switch node := value.(type) {
 		case map[string]any:
 			if node["id"] == id && node["plugin"] != nil {
-				found, has = node["overlay"]
+				found, has = node[member]
 			}
 			for _, child := range node {
 				walk(child)
@@ -220,7 +226,7 @@ func (w *tabOverlayWindow) storedOverlay(id string) (any, bool) {
 	return found, has
 }
 
-// contract: tab-overlay.matches-category-and-app
+// contract: tab-overlay.matches-category-and-app, tab-overlay.stays-after-the-program-ends
 func TestATabOverlayIsOfferedOnTheTabsOfItsCategoryAndApp(t *testing.T) {
 	w := newTabOverlayWindow(t)
 	log := tabOverlayRead{Overlay: "guiprobe.log", Label: "LOG"}
@@ -260,14 +266,24 @@ func TestATabOverlayIsOfferedOnTheTabsOfItsCategoryAndApp(t *testing.T) {
 	if first.Y < head.Y || first.Y+first.H > head.Y+head.H || first.X < tab.X+tab.W || second.X <= first.X+first.W || second.X+second.W > add.X {
 		t.Fatalf("the toggles %v %v do not stand in the head %v after the tab %v and before the tools %v", first, second, head, tab, add)
 	}
-	// The end of the program state removes the overlay that names apps.
+	// The end of the program state keeps the overlay that matched the tab, which the tab stores, so the person still shows it; a tab that
+	// no overlay matched stores none (docs/spec/plugins.md#tab-overlays).
 	w.program(w.terminal, "textprobe", "textprobe.program", nil, 4)
-	if got := w.overlays(); !reflect.DeepEqual(got[w.terminal], []tabOverlayRead{log}) {
+	if got := w.overlays(); !reflect.DeepEqual(got[w.terminal], []tabOverlayRead{gui, log}) {
 		t.Fatalf("the overlays after the program ended are %v", got[w.terminal])
 	}
-	// The head draws the toggles of the shown tab only: a new tab of the card is shown, and the first tab draws none.
+	if got := w.toggles(); !reflect.DeepEqual(got, []string{w.terminal + "/guiprobe.gui", w.terminal + "/guiprobe.log"}) {
+		t.Fatalf("after the program ended the window draws the toggles %v", got)
+	}
+	if value, has := w.storedMember(w.terminal, "overlays"); !has || !reflect.DeepEqual(value, []any{"guiprobe.log", "guiprobe.gui"}) {
+		t.Fatalf("the terminal tab stores the overlays %v (%v)", value, has)
+	}
+	if value, has := w.storedMember(w.other, "overlays"); has {
+		t.Fatalf("a tab that no overlay matched stores the overlays %v", value)
+	}
+	// The head draws the toggles of the shown tab only: a tab of another category is shown in the card, and the terminal tab draws none.
 	f := &tabShell{shellFixture: w.f}
-	opened, err := f.apply("core.layout.open", `{"card":"`+w.terminalCard+`","plugin":"textprobe"}`)
+	opened, err := f.apply("core.layout.open", `{"card":"`+w.terminalCard+`","plugin":"boxprobe"}`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -275,8 +291,11 @@ func TestATabOverlayIsOfferedOnTheTabsOfItsCategoryAndApp(t *testing.T) {
 	if err := json.Unmarshal([]byte(opened), &answer); err != nil {
 		t.Fatal(err)
 	}
-	if got := w.toggles(); !reflect.DeepEqual(got, []string{answer["tab"] + "/guiprobe.log"}) {
-		t.Fatalf("with the new tab shown the window draws the toggles %v", got)
+	if answer["tab"] == w.terminal {
+		t.Fatalf("the open selected the terminal tab")
+	}
+	if got := w.toggles(); len(got) != 0 {
+		t.Fatalf("with the tab of another category shown the window draws the toggles %v", got)
 	}
 }
 

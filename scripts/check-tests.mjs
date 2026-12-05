@@ -21067,6 +21067,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1861",
+    implementation: [
+      { file: "packages/workbench/plane.js", symbol: "function storeOfferedOverlays() {" },
+      { file: "packages/workbench/stored-layout.js", symbol: "function checkTabOverlay(tab) {" },
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) storeOfferedOverlays() error {" },
+      { file: "packages/workbench-mygo/src/layout/stored.go", symbol: "func checkTabOverlay(tab map[string]json.RawMessage) error {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "a tab overlay is offered on the tabs of its category whose program state names a listed app, and the head draws the toggles of the shown tab only" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayIsOfferedOnTheTabsOfItsCategoryAndApp" },
+      { file: "packages/workbench/test/layout-cases.test.mjs", id: "stored: ${kase.name}" },
+    ],
+    expected: "An overlay that matched a tab stays an overlay of it while the tab exists, which both workbenches store in the member overlays of the tab, and the stored layout refuses an invalid member overlays.",
+    levels: ["unit"],
+  },
+  {
     id: "F1855",
     implementation: [
       { file: "packages/workbench/registry.js", symbol: "export function overlaySurfacePlugin(surface) {" },

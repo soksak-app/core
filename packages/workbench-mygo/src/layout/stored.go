@@ -358,17 +358,28 @@ var overlayName = regexp.MustCompile(`^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$`)
 // an overlay name. A stored name of an overlay that no loaded plugin declares opens, and the tab shows itself; any other value is refused
 // with the id of the tab.
 func checkTabOverlay(tab map[string]json.RawMessage) error {
-	raw, has := tab["overlay"]
-	if !has {
-		return nil
-	}
 	var id string
 	if value, named := tab["id"]; named && json.Unmarshal(value, &id) != nil {
 		id = string(value)
 	}
-	var name string
-	if json.Unmarshal(raw, &name) != nil || !overlayName.MatchString(name) {
-		return fmt.Errorf("tab %s member overlay is invalid", id)
+	if raw, has := tab["overlay"]; has {
+		var name string
+		if json.Unmarshal(raw, &name) != nil || !overlayName.MatchString(name) {
+			return fmt.Errorf("tab %s member overlay is invalid", id)
+		}
+	}
+	// The overlays that matched the tab, which stay overlays of the tab (docs/spec/plugins.md#tab-overlays): a list of different names.
+	if raw, has := tab["overlays"]; has {
+		var names []string
+		valid := json.Unmarshal(raw, &names) == nil && len(names) > 0
+		seen := map[string]bool{}
+		for _, name := range names {
+			valid = valid && overlayName.MatchString(name) && !seen[name]
+			seen[name] = true
+		}
+		if !valid {
+			return fmt.Errorf("tab %s member overlays is invalid", id)
+		}
 	}
 	return nil
 }

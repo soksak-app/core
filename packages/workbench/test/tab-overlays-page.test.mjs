@@ -121,7 +121,7 @@ const report = async (tab, plugin, value) => {
 const program = (app) => ({ state: "idle", pid: 41, app });
 const overlay = (tab, name, shown) => registry.run("core.tab.overlay", { tab, overlay: name, shown });
 
-// contract: tab-overlay.matches-category-and-app
+// contract: tab-overlay.matches-category-and-app, tab-overlay.stays-after-the-program-ends
 test("a tab overlay is offered on the tabs of its category whose program state names a listed app, and the head draws the toggles of the shown tab only", { timeout: 5000 }, async () => {
   // The host accepts the forwarded watch of the program status of each of the four tabs that declare one.
   wire.declareReply("exposureForward", Array.from({ length: 4 }, () => ({ result: { result: null } })));
@@ -145,14 +145,20 @@ test("a tab overlay is offered on the tabs of its category whose program state n
   assert.ok(toggle.classList.contains("ui-button"), "a toggle has the look of the workbench button");
   assert.ok(toggle.parentElement.nextElementSibling.classList.contains("chrome__acts"), "the toggles stand before the card tools");
   assert.ok(toggle.parentElement.previousElementSibling.classList.contains("chrome__tabs"), "the toggles stand after the tab strip");
-  // The program of the tab ends, so the overlay that names apps leaves the tab; a codex program brings it back.
+  // The program of the tab ends: an overlay that matched the tab stays an overlay of it, which the tab stores, so the person still shows it.
   await report(CLAUDE, TERM, null);
-  assert.deepEqual((await gridOverlays())[CLAUDE], [["guiprobe.log", false]]);
-  assert.deepEqual(drawnToggles().map(([label]) => label), ["LOG"]);
+  assert.deepEqual((await gridOverlays())[CLAUDE], [["guiprobe.gui", false], ["guiprobe.log", false]]);
+  assert.deepEqual(drawnToggles().map(([label]) => label), ["GUI", "LOG"]);
+  const stored = (id) => plane.capture().state.root.data.tabs.find((tab) => tab.id === id).overlays;
+  assert.deepEqual(stored(CLAUDE), ["guiprobe.gui", "guiprobe.log"], "the tab stores the overlays that matched it");
   await report(CLAUDE, TERM, program("codex"));
   assert.deepEqual(drawnToggles().map(([label]) => label), ["GUI", "LOG"]);
-  await report(CLAUDE, TERM, program(null));
-  assert.deepEqual((await gridOverlays())[CLAUDE], [["guiprobe.log", false]], "a program state without an app matches no listed app");
+  // A tab that no program state with a listed app matched has no such overlay, also with a program state without an app.
+  await report(SHELL, TERM, program(null));
+  assert.deepEqual((await gridOverlays())[SHELL], [["guiprobe.log", false]], "a program state without an app matches no listed app");
+  assert.deepEqual(stored(SHELL), ["guiprobe.log"]);
+  assert.equal(stored(ELSE), undefined, "a tab that no overlay matched stores none");
+  await report(SHELL, TERM, program("bash"));
   await report(CLAUDE, TERM, program("claude-code"));
   // The head of a card draws the toggles of its shown tab: the tab of another category draws none.
   await registry.run("core.tab.select", { tab: ELSE });

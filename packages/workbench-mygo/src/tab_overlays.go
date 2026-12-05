@@ -93,6 +93,77 @@ func storedOverlay(tab layout.Tab) string {
 	return name
 }
 
+// storedOverlays are the overlays that matched the tab and that it stores in its member overlays, which stay overlays of the tab
+// (docs/spec/plugins.md#tab-overlays).
+func storedOverlays(tab layout.Tab) []string {
+	var names []string
+	// silent: the stored layout check refuses a member overlays that is not a list of overlay names, so a member that reads is one.
+	if raw, ok := tab.Rest["overlays"]; ok && json.Unmarshal(raw, &names) != nil {
+		return nil
+	}
+	return names
+}
+
+// storeOfferedOverlays stores in each tab of the shown layout the overlays that it is offered and does not store yet, after the
+// program state of a tab changed: an overlay that matched a tab stays an overlay of it while the tab exists
+// (docs/spec/plugins.md#tab-overlays).
+func (s *Shell) storeOfferedOverlays() error {
+	if s.plane == nil {
+		return nil
+	}
+	changed := false
+	for _, card := range s.contentCards() {
+		data, err := s.cardData(card.ID)
+		if err != nil || data == nil {
+			continue
+		}
+		stored := false
+		for index, tab := range data.Tabs {
+			if s.loadedPlugin(tab.Plugin) == nil {
+				continue
+			}
+			names := storedOverlays(tab)
+			added := false
+			for _, overlay := range s.tabOverlays(tab) {
+				if !slices.Contains(names, overlay.Overlay) {
+					names = append(names, overlay.Overlay)
+					added = true
+				}
+			}
+			if !added {
+				continue
+			}
+			text, err := json.Marshal(names)
+			if err != nil {
+				return err
+			}
+			if data.Tabs[index].Rest == nil {
+				data.Tabs[index].Rest = map[string]json.RawMessage{}
+			}
+			data.Tabs[index].Rest["overlays"] = text
+			stored = true
+		}
+		if stored {
+			if err := s.storeCard(card.ID, data); err != nil {
+				return err
+			}
+			changed = true
+		}
+	}
+	if changed {
+		s.settle()
+	}
+	return nil
+}
+
+// activityChanged stores the overlays that a changed program state offers and draws the window again.
+func (s *Shell) activityChanged() {
+	if err := s.storeOfferedOverlays(); err != nil {
+		s.fail(err)
+	}
+	s.options.Invalidate()
+}
+
 // shownOverlay is the shown overlay of the tab: the name that it stores when a loaded plugin declares it, and "" otherwise.
 func (s *Shell) shownOverlay(tab layout.Tab) string {
 	name := storedOverlay(tab)
@@ -128,12 +199,13 @@ func (s *Shell) tabOverlays(tab layout.Tab) []tabOverlayStatus {
 	overlays := []tabOverlayStatus{}
 	owner := s.loadedPlugin(tab.Plugin)
 	stored := storedOverlay(tab)
+	matched := storedOverlays(tab)
 	open := s.overlaysOpen[tab.ID]
 	// s.plugins is sorted by id (readLoadedPlugins), so the overlays follow the order of the plugin ids.
 	for _, plugin := range s.plugins {
 		for _, overlay := range plugin.TabOverlays {
 			name := plugin.ID + "." + overlay.ID
-			if slices.Contains(open, name) || name == stored || (owner != nil && s.tabOverlayMatches(overlay, owner, tab.ID)) {
+			if slices.Contains(open, name) || slices.Contains(matched, name) || name == stored || (owner != nil && s.tabOverlayMatches(overlay, owner, tab.ID)) {
 				overlays = append(overlays, tabOverlayStatus{Overlay: name, Label: overlay.Label, Shown: name == stored})
 			}
 		}

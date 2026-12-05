@@ -29,7 +29,7 @@ import {
   currentGrid, currentTextScope, dragState, focusCard, foldSidebar,
   drawnCardRects, focused, fresh, fullscreenCard, moveTab, presentedCardRect, toggleCardFullscreen, onPicker, onSurfaceState, openCardMenu, openCardTabs, openCardTools, openSpaceApps, openSurfaceMenu, openTabMenu, onSurfaceContextMenu, pickItem, pickerState, plane, railState, selectTab,
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
-  openInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
+  openInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames,
 } from "./plane.js";
@@ -173,12 +173,13 @@ const programOf = (tab) => activity.programs()[tab] ?? null;
 
 /**
  * The overlays of the tab tab of plugin, [{overlay, label, shown}]: the declared overlays of the loaded plugins that match the categories of
- * the plugin and the program state of the tab, and the overlays open on it (docs/spec/plugins.md#tab-overlays).
+ * the plugin and the program state of the tab, the overlays open on it and the overlays that matched it before, which it stores
+ * (docs/spec/plugins.md#tab-overlays).
  */
 function tabOverlaysOn(tab, plugin) {
   // default: a tab of a plugin that the window did not load serves no category, so only its open overlays are on it.
   const categories = pluginUnits().find((unit) => unit.id === plugin)?.categories ?? [];
-  return overlaysOnTab(declaredTabOverlays(pluginUnits()), categories, programOf(tab), new Set(openOverlaysOf(tab)), storedOverlayOf(tab));
+  return overlaysOnTab(declaredTabOverlays(pluginUnits()), categories, programOf(tab), new Set([...openOverlaysOf(tab), ...storedOverlaysOf(tab)]), storedOverlayOf(tab));
 }
 
 /** Calls listener after the activities of this window changed. */

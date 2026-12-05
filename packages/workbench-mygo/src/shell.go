@@ -868,7 +868,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.activity = NewActivityFollow(func(name, surface string, fn func(value any)) (func(), func()) {
 		return s.registry.ObserveSurface(name, surface, fn)
 	},
-		s.activityStatuses, s.programStatus, s.activityProjects, s.options.Invalidate, s.activityError, s.programError, s.fail,
+		s.activityStatuses, s.programStatus, s.activityProjects, s.activityChanged, s.activityError, s.programError, s.fail,
 		s.publishActivity)
 	s.projectRecord = ActivityRecord{Revision: -1, Projects: map[string]ActivityProjectState{}}
 	s.contributions = NewContributions()

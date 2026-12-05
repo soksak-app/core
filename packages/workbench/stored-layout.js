@@ -39,8 +39,13 @@ function checkTabRole(tab) {
  * itself; any other value is refused with the id of the tab.
  */
 function checkTabOverlay(tab) {
-  if (!Object.hasOwn(tab, "overlay")) return;
-  if (typeof tab.overlay !== "string" || !/^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/.test(tab.overlay)) throw new Error(`tab ${tab.id} member overlay is invalid`);
+  const name = (value) => typeof value === "string" && /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/.test(value);
+  if (Object.hasOwn(tab, "overlay") && !name(tab.overlay)) throw new Error(`tab ${tab.id} member overlay is invalid`);
+  // The overlays that matched the tab, which stay overlays of the tab (docs/spec/plugins.md#tab-overlays): a list of different names.
+  if (Object.hasOwn(tab, "overlays") && (!Array.isArray(tab.overlays) || tab.overlays.length === 0 || !tab.overlays.every(name) ||
+      new Set(tab.overlays).size !== tab.overlays.length)) {
+    throw new Error(`tab ${tab.id} member overlays is invalid`);
+  }
 }
 
 /**
