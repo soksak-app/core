@@ -27,6 +27,7 @@ use crate::{
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
     plugins::LoadedPlugin,
+    program_state::ProgramState,
     projects::{
         Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, add_through, issue_id, open_through,
         project_color, remove_through, repository_name,
@@ -163,6 +164,9 @@ pub struct Model {
     /// overlays_open holds by tab id the names of the tab overlays that a show opened on the tab, in the order of their first show;
     /// a hide keeps an overlay open ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
     pub(crate) overlays_open: HashMap<String, Vec<String>>,
+    /// programs holds the program state of each tab that has one, by tab id
+    /// ([program state](../../../docs/spec/program-state.md)).
+    pub(crate) programs: HashMap<String, ProgramState>,
     next_failure: u64,
 }
 
@@ -246,6 +250,7 @@ impl Model {
             plugin_settings,
             defaults,
             overlays_open: HashMap::new(),
+            programs: HashMap::new(),
             next_failure: 0,
         };
         model.show_missing();
@@ -747,6 +752,7 @@ impl Model {
             if let Ok(tabs) = space_tab_ids(&project.record) {
                 for tab in tabs {
                     self.overlays_open.remove(&tab);
+                    self.programs.remove(&tab);
                 }
             }
         }

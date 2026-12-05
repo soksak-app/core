@@ -31,6 +31,7 @@ pub mod layout;
 #[path = "platform/platform.rs"]
 pub mod platform;
 pub mod plugins;
+pub mod program_state;
 pub mod projects;
 pub mod registry;
 pub mod requests;

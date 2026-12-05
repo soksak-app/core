@@ -24,7 +24,9 @@ use crate::{
         state::{Axis, read_state},
         tree::is_place,
     },
+    program_state::ProgramState,
     shell::{Draw, Model, Project},
+    tab_overlays::TabOverlayState,
 };
 
 /// card_count returns the number of the content cards of the active space of project, without the places of the window sidebars,
@@ -190,9 +192,9 @@ fn space_tree(
 /// the plane of the size plane that the window drew last ([status and queries](../../../docs/spec/groups.md#status-and-queries)):
 /// null while the window shows no project, has drawn no plane or its project has no space. It reports the plane in the window,
 /// `{0, 0, 0, 0}` while the last frame drew no plane, its lines, the content cards in workbench order at their drawn rectangles,
-/// and the group cards. A card reports its tabs with no report of a surface, which the window does not show, its active tab, the
-/// text of its status line, its level and the `acts` that its head reported in the last frame, which gives it its pane, or null
-/// for both when the last frame drew no head of it. No card of the window is fullscreen or focused, and no card shows a notice or a
+/// and the group cards. A card reports its tabs with their program states and their overlays and with no report of a surface,
+/// which the window does not show, its active tab, the text of its status line, its level and the `acts` that its head reported in
+/// the last frame, which gives it its pane, or null for both when the last frame drew no head of it. No card of the window is fullscreen or focused, and no card shows a notice or a
 /// card sidebar.
 pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
     let (Some(project), Some(applied), Some(size)) = (model.opened(), model.look()?, plane) else {
@@ -249,13 +251,23 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         let tabs = card_data::tabs_of(&data)
             .iter()
             .filter_map(|tab| {
-                let mut entry = card_data::tab_description(&data, tab["id"].as_str()?, None)?;
+                let tab_id = tab["id"].as_str()?;
+                let mut entry = card_data::tab_description(&data, tab_id, None)?;
+                let program = model
+                    .program(tab_id)
+                    .map_or(Value::Null, ProgramState::value);
+                let overlays = model
+                    .tab_overlay_states(tab)
+                    .iter()
+                    .map(TabOverlayState::value)
+                    .collect::<Vec<_>>();
                 for (key, value) in [
                     ("label", Value::Null),
                     ("footer", Value::Null),
                     ("modified", json!(false)),
                     ("error", Value::Null),
-                    ("program", Value::Null),
+                    ("program", program),
+                    ("overlays", Value::Array(overlays)),
                 ] {
                     entry[key] = value;
                 }

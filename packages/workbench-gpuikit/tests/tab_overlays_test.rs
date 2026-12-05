@@ -2,8 +2,16 @@
 //! command answers `{tab, overlay, shown, surface}` the same when it changes nothing, and an overlay that is not an overlay of the
 //! tab is refused and changes nothing ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 
+use std::{rc::Rc, sync::Arc};
+
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
 use serde_json::{Map, Value, json};
-use soksak_workbench_gpuikit::shell::{Model, Project};
+use soksak_workbench_gpuikit::{
+    binder::Binder,
+    program_state::{ProgramState, State},
+    registry::Changed,
+    shell::{Model, Project, Shell},
+};
 
 /// The plugins of the window: termprobe serves the category terminal, otherprobe the category edit, and guiprobe declares the
 /// overlay gui on every terminal tab, the overlay log on terminal tabs whose program is claude, and the overlay note on edit tabs.
@@ -304,4 +312,195 @@ fn an_overlay_that_is_not_an_overlay_of_the_tab_or_a_tab_outside_the_shown_space
         "current without a focused card"
     );
     assert_eq!(model, no_focus, "a refusal changes nothing");
+}
+
+/// program returns the program state working of pid 7 whose program is app, or that names no program for None.
+fn program(app: Option<&str>) -> ProgramState {
+    ProgramState {
+        state: State::Working,
+        pid: Some(7),
+        app: app.map(str::to_string),
+    }
+}
+
+/// stored_overlays returns the member `overlays` of the stored tab id of the active space of the shown project of model.
+fn stored_overlays(model: &Model, id: &str) -> Value {
+    tab(model, id)
+        .get("overlays")
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
+/// An overlay that lists `apps` matches a tab of its category whose program state names one of them, and after each change of a
+/// program state each tab of the shown space stores in its member `overlays` the overlays that it is offered, so an overlay that
+/// matched stays an overlay of its tab after the program state ends, and a tab that no overlay matched stores none
+/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+#[test]
+fn a_program_state_with_a_listed_app_offers_the_overlay_and_the_tab_keeps_it_after_the_program_ends()
+ {
+    let mut model = model();
+    model.take_program("t1", Some(program(Some("vim"))));
+    model.take_program("e1", Some(program(Some("claude"))));
+    assert_eq!(
+        model.tab_overlays(&tab(&model, "t1")),
+        ["guiprobe.gui"],
+        "another program matches no overlay that lists apps"
+    );
+    assert_eq!(
+        model.tab_overlays(&tab(&model, "e1")),
+        ["guiprobe.note"],
+        "a listed app of a tab of another category matches no overlay of the category terminal"
+    );
+    model.take_program("t1", Some(program(None)));
+    assert_eq!(
+        model.tab_overlays(&tab(&model, "t1")),
+        ["guiprobe.gui"],
+        "a program state without an app matches no overlay that lists apps"
+    );
+    assert_eq!(
+        model.program("t1"),
+        Some(&program(None)),
+        "the model holds the program state of the tab"
+    );
+    model.take_program("t1", Some(program(Some("claude"))));
+    assert_eq!(
+        model.tab_overlays(&tab(&model, "t1")),
+        ["guiprobe.gui", "guiprobe.log"]
+    );
+    model.take_program("t1", None);
+    assert_eq!(model.program("t1"), None, "the program state ended");
+    assert_eq!(
+        model.tab_overlays(&tab(&model, "t1")),
+        ["guiprobe.gui", "guiprobe.log"],
+        "the overlay that matched stays an overlay of the tab"
+    );
+    assert_eq!(
+        stored_overlays(&model, "t1"),
+        json!(["guiprobe.gui", "guiprobe.log"]),
+        "the tab stores the overlays that it was offered in their order"
+    );
+    assert_eq!(
+        stored_overlays(&model, "t2"),
+        json!(["guiprobe.log", "guiprobe.gui"]),
+        "a tab keeps its stored overlays first and adds the ones that it is offered after them"
+    );
+    assert_eq!(stored_overlays(&model, "e1"), json!(["guiprobe.note"]));
+    let other = &model.opened().expect("the shown project").record["spaces"][1]["layout"]["state"]
+        ["root"]["data"]["tabs"][0];
+    assert_eq!(
+        other.get("overlays"),
+        None,
+        "a tab of a space that the window does not show stores nothing"
+    );
+}
+
+/// A program state in a window whose loaded plugins declare no overlay leaves the stored layout as it was.
+#[test]
+fn a_tab_that_no_overlay_matches_stores_no_overlays() {
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "termprobe", "title": "Terminal"}]},
+    }}});
+    let mut model = Model::declared(
+        "main",
+        &environment,
+        &[json!({"id": "termprobe", "surface": {}, "categories": ["terminal"]})],
+    )
+    .expect("the declared model");
+    let mut shown = self::model();
+    shown.plugins = model.plugins.clone();
+    model.projects = shown.projects;
+    model.open = shown.open;
+    model.shown = shown.shown;
+    let before = model.opened().expect("the shown project").record.clone();
+    model.take_program("t1", Some(program(Some("claude"))));
+    assert_eq!(
+        model.opened().expect("the shown project").record,
+        before,
+        "no loaded plugin declares an overlay, so no tab stores overlays"
+    );
+}
+
+/// open opens a window of 1200 by 800 whose shell shows model and whose host answers the appearance dark and every other call with
+/// null, draws a frame and returns the binder, the shell and the window.
+fn open(
+    app: &mut TestAppContext,
+    model: Model,
+) -> (Rc<Binder>, Entity<Shell>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let (shell, cx) = app.add_window_view({
+        let binder = binder.clone();
+        move |window, cx| {
+            let calls = Arc::new(|name: &str, _| match name {
+                "appearance" => Ok(json!({"mode": "dark"})),
+                _ => Ok(Value::Null),
+            });
+            Shell::new(binder, model, calls, window, cx)
+        }
+    });
+    cx.simulate_resize(size(gpui_kit::px(1200.), gpui_kit::px(800.)));
+    redraw(cx);
+    (binder, shell, cx)
+}
+
+/// redraw runs the pending work of the window and draws the next frame.
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+}
+
+/// grid reads the status `core.grid` of the window.
+fn grid(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    let changed: Changed = Rc::new(|_, _| {});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, _| {
+            shell.status("status.get", &json!({"name": "core.grid"}), &changed)
+        })
+    })
+    .expect("the status core.grid")
+}
+
+/// grid_tab returns the entry of `core.grid` of the tab id.
+fn grid_tab(grid: &Value, id: &str) -> Value {
+    grid["cards"]
+        .as_array()
+        .expect("the cards of core.grid")
+        .iter()
+        .flat_map(|card| card["tabs"].as_array().expect("the tabs of a card").clone())
+        .find(|tab| tab["tab"] == id)
+        .unwrap_or_else(|| panic!("core.grid reports no tab {id}: {grid}"))
+}
+
+/// `core.grid` reports the program state of each tab as `program` and its overlays as `overlays`, `{overlay, label, shown}` in their
+/// order, `[]` for a tab without one ([status](../../../docs/spec/program-state.md#status),
+/// [tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+#[test]
+fn core_grid_reports_the_program_state_and_the_overlays_of_each_tab() {
+    let mut model = model();
+    model.take_program("t1", Some(program(Some("claude"))));
+    overlay(&mut model, "t1", "guiprobe.log", true).expect("the show of log");
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model);
+    let value = grid(&shell, cx);
+    let t1 = grid_tab(&value, "t1");
+    assert_eq!(
+        t1["program"],
+        json!({"state": "working", "pid": 7, "app": "claude"})
+    );
+    assert_eq!(
+        t1["overlays"],
+        json!([
+            {"overlay": "guiprobe.gui", "label": "GUI", "shown": false},
+            {"overlay": "guiprobe.log", "label": "Log", "shown": true},
+        ])
+    );
+    let e1 = grid_tab(&value, "e1");
+    assert_eq!(e1["program"], Value::Null);
+    assert_eq!(
+        e1["overlays"],
+        json!([{"overlay": "guiprobe.note", "label": "Note", "shown": false}])
+    );
 }

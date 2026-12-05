@@ -9,12 +9,26 @@ use crate::{layout::tree::is_place, plugins::LoadedPlugin, shell::Model};
 /// The command that shows or hides a tab overlay.
 const COMMAND: &str = "core.tab.overlay";
 
+/// TabOverlayState is an overlay of a tab: its name `<plugin id>.<overlay id>`, the label of its toggle and whether the tab shows it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TabOverlayState {
+    pub overlay: String,
+    pub label: String,
+    pub shown: bool,
+}
+
+impl TabOverlayState {
+    /// value returns the overlay as `core.grid` reports it, `{overlay, label, shown}`.
+    pub fn value(&self) -> Value {
+        json!({"overlay": self.overlay, "label": self.label, "shown": self.shown})
+    }
+}
+
 impl Model {
     /// tab_overlays returns the names of the overlays of the stored tab tab, in the order of the plugin ids and, for one plugin, in
     /// the order of its list: each overlay of a loaded plugin that matches the tab, that the tab stores in its member `overlays` or
     /// `overlay`, or that a show opened on the tab. An overlay matches a tab whose plugin is loaded and lists the category of the
-    /// overlay; an overlay that lists `apps` matches only a tab whose program state names one of them, and the model holds no
-    /// program state of a tab (F1798-302-5), so such an overlay matches no tab.
+    /// overlay; an overlay that lists `apps` matches only a tab whose program state has an `app` among them.
     pub fn tab_overlays(&self, tab: &Value) -> Vec<String> {
         let id = tab["id"].as_str();
         let stored = tab["overlay"].as_str();
@@ -25,6 +39,9 @@ impl Model {
             .filter_map(Value::as_str)
             .collect();
         let open = id.and_then(|id| self.overlays_open.get(id));
+        let app = id
+            .and_then(|id| self.program(id))
+            .and_then(|program| program.app.as_ref());
         let owner = self
             .plugins
             .iter()
@@ -36,7 +53,11 @@ impl Model {
             for overlay in &plugin.overlays {
                 let name = overlay.name(&plugin.id);
                 let matches = owner.is_some_and(|owner| {
-                    owner.categories.contains(&overlay.category) && overlay.apps.is_none()
+                    owner.categories.contains(&overlay.category)
+                        && overlay
+                            .apps
+                            .as_ref()
+                            .is_none_or(|apps| app.is_some_and(|app| apps.contains(app)))
                 });
                 if matches
                     || matched.contains(&name.as_str())
@@ -48,6 +69,30 @@ impl Model {
             }
         }
         names
+    }
+
+    /// tab_overlay_states returns the overlays of the stored tab tab as `core.grid` reports them and the head of its card draws them,
+    /// `{overlay, label, shown}` in the order of `tab_overlays`, where shown tells whether the tab stores the overlay as its member
+    /// `overlay`.
+    pub fn tab_overlay_states(&self, tab: &Value) -> Vec<TabOverlayState> {
+        self.tab_overlays(tab)
+            .into_iter()
+            .filter_map(|name| {
+                // silent: tab_overlays returns only the names of the overlays of the loaded plugins, so each name has its label.
+                let label = self.plugins.iter().find_map(|plugin| {
+                    plugin
+                        .overlays
+                        .iter()
+                        .find(|overlay| overlay.name(&plugin.id) == name)
+                        .map(|overlay| overlay.label.clone())
+                })?;
+                Some(TabOverlayState {
+                    shown: tab["overlay"] == name.as_str(),
+                    overlay: name,
+                    label,
+                })
+            })
+            .collect()
     }
 
     /// tab_overlay runs `core.tab.overlay {tab, overlay, shown}`: it shows the overlay overlay over the tab tab of the shown space when
@@ -192,6 +237,30 @@ fn cards_of(node: &Value) -> Vec<&Value> {
         .into_iter()
         .flatten()
         .flat_map(|kid| cards_of(&kid["node"]))
+        .collect()
+}
+
+/// active_tabs returns the stored tabs of the cards of the active space of the project record, none for a record without one.
+pub(crate) fn active_tabs(record: &Value) -> Vec<&Value> {
+    active_space(record)
+        .map(|space| cards_of(&space["layout"]["state"]["root"]))
+        // default: a record without its active space shows no tab.
+        .unwrap_or_default()
+        .into_iter()
+        .flat_map(|card| card["data"]["tabs"].as_array().into_iter().flatten())
+        .collect()
+}
+
+/// active_tabs_mut returns the stored tabs of the cards of the active space of the project record.
+pub(crate) fn active_tabs_mut(record: &mut Value) -> Vec<&mut Value> {
+    active_cards_mut(record)
+        .into_iter()
+        .flat_map(|card| {
+            card["data"]["tabs"]
+                .as_array_mut()
+                .into_iter()
+                .flat_map(|tabs| tabs.iter_mut())
+        })
         .collect()
 }
 
