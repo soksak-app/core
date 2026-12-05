@@ -136,12 +136,14 @@ pub enum Align {
     Center,
 }
 
-/// toast_stack draws the stack of the toasts that fits its popup: a column with the gap `toast-gap`, aligned to align.
+/// toast_stack draws the stack of the toasts that fits its popup: a column with the gap `toast-gap` at the bottom of the popup,
+/// aligned to align, as the toasts of the design rise from the bottom of the window.
 pub fn toast_stack(align: Align, toasts: impl IntoElement) -> impl IntoElement {
     let stack = div()
         .size_full()
         .flex()
         .flex_col()
+        .justify_end()
         .gap(declarations().length("toast-gap"));
     match align {
         Align::End => stack.items_end(),

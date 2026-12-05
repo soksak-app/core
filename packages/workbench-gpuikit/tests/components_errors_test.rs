@@ -138,3 +138,27 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
     }
     assert_eq!(*log.borrow(), ["close", "more"]);
 }
+
+/// The stack stands at the bottom of its popup, as the toasts of the design rise from the bottom of the window: the box of the last
+/// toast ends at the bottom edge of the popup ([toasts](../../../docs/spec/notifications.md#toasts)).
+#[test]
+fn the_toast_stack_stands_at_the_bottom_of_its_popup() {
+    let binder = Rc::new(Binder::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Toasts {
+        binder: binder.clone(),
+        log: Rc::default(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let body = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.notices.action")
+        .and_then(|element| element.bounds)
+        .expect("the body of the toast in the layout");
+    let pad_bottom: f32 = declarations().length("toast-pad-bottom").into();
+    assert_eq!(
+        body.origin.y + body.size.height + px(pad_bottom),
+        px(100. + 300.)
+    );
+}
