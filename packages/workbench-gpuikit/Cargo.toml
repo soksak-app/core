@@ -107,6 +107,11 @@ path = "tests/settings_theme_swatches_cases_test.rs"
 harness = false
 
 [[test]]
+name = "settings_theme_swatch_tokens_cases_test"
+path = "tests/settings_theme_swatch_tokens_cases_test.rs"
+harness = false
+
+[[test]]
 name = "settings_plugin_values_cases_test"
 path = "tests/settings_plugin_values_cases_test.rs"
 harness = false

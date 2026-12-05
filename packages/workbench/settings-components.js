@@ -684,7 +684,7 @@ export function orderRow(key, card) {
 }
 
 /**
- * Theme: one swatch per theme in the colors of the shown mode, with its name (docs/spec/settings.md#controls). A swatch runs
+ * Theme: one swatch per theme in the colors of the shown mode, with its name (docs/spec/settings.md#theme). A swatch runs
  * core.settings.theme with its name.
  */
 export function theme({ themes, now, mode, disabled = false, scope = "common" }) {
@@ -703,17 +703,18 @@ export function theme({ themes, now, mode, disabled = false, scope = "common" })
     el.dataset.key = `theme:${t.name}`;
     el.disabled = disabled;
     mark(el, "core.settings.theme", { name: t.name, scope });
+    // The preview is the box bg1 with the line edge, the rail bar and two cards bg2 with the line2 edge, the first with the rail dot.
     const preview = element("span", "set-theme__pv");
-    preview.style.background = c.bg;
-    preview.style.borderColor = c.rule;
+    preview.style.background = c.bg1;
+    preview.style.borderColor = c.line;
     preview.style.setProperty("--dot", c.rail);
     const rail = element("i", "");
     rail.style.background = c.rail;
     preview.append(rail);
     for (let i = 0; i < 2; i += 1) {
       const card = element("b", "");
-      card.style.background = c.card;
-      card.style.borderColor = c.edge;
+      card.style.background = c.bg2;
+      card.style.borderColor = c.line2;
       preview.append(card);
     }
     el.append(preview, element("span", "set-theme__n", t.name));

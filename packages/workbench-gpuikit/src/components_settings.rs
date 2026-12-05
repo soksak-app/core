@@ -3387,13 +3387,43 @@ pub fn theme_swatches(
         })
 }
 
+/// SwatchColors is the color of each part of a theme swatch ([theme](../../../docs/spec/settings.md#theme),
+/// `docs/spec/cases/settings-theme-swatch-tokens.json`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SwatchColors {
+    pub preview: gpui_kit::Rgba,
+    pub preview_edge: gpui_kit::Rgba,
+    pub rail: gpui_kit::Rgba,
+    pub card: gpui_kit::Rgba,
+    pub card_edge: gpui_kit::Rgba,
+    pub dot: gpui_kit::Rgba,
+    pub chosen_edge: gpui_kit::Rgba,
+    pub chosen_fill: gpui_kit::Rgba,
+}
+
+/// swatch_colors gives the colors of a swatch whose theme has the palette theme in the shown scheme, in a window of the palette window:
+/// the preview box in bg1 with the line edge, the rail bar, the two cards in bg2 with the line2 edge and the dot in rail, from the theme
+/// of the swatch, and the edge rail and the fill acc-soft of the chosen swatch, from the theme of the window.
+pub fn swatch_colors(window: &Palette, theme: &Palette) -> SwatchColors {
+    SwatchColors {
+        preview: theme.bg1,
+        preview_edge: theme.line,
+        rail: theme.rail,
+        card: theme.bg2,
+        card_edge: theme.line2,
+        dot: theme.rail,
+        chosen_edge: window.rail,
+        chosen_fill: window.acc_soft,
+    }
+}
+
 /// theme_swatch draws a swatch, the design's .c-theme: a radio padded by theme-swatch-pad with the line width in no color and the
 /// theme-swatch-r corner, bg4 under the pointer, that holds the preview of its theme over its name, theme-swatch-gap apart. The preview
 /// (.c-theme-pv) is theme-box-h high, in the bg1 of the theme with its line edge of theme-box-border and the theme-box-r corner, and
 /// holds the bar of theme-rail-w in its rail at its start and two cards theme-pair-gap apart, theme-pair-inset inside it and
 /// theme-pair-left from its start, each in the bg2 of the theme with its line2 edge and the theme-card-r corner; the first card holds
 /// the dot of theme-dot in the rail, theme-dot-inset from its end and its bottom. The name is the UI mono font at set-text-xs in fg2.
-/// The swatch of the shown theme has the rail edge on acc-soft, and its name is fg at weight 600.
+/// The swatch of the shown theme has the rail edge on acc-soft, and its name is fg at weight 600. The colors are those of swatch_colors.
 fn theme_swatch(
     binder: &Rc<Binder>,
     look: &Look,
@@ -3403,7 +3433,7 @@ fn theme_swatch(
 ) -> impl IntoElement {
     let d = chrome();
     let p = look.palette;
-    let theme = swatch.palette;
+    let colors = swatch_colors(&p, &swatch.palette);
     let line = d.length("theme-box-border");
     let card = |dot: bool| {
         div()
@@ -3411,9 +3441,9 @@ fn theme_swatch(
             .flex_grow(1.)
             .flex_basis(px(0.))
             .border(line)
-            .border_color(theme.line2)
+            .border_color(colors.card_edge)
             .rounded(d.length("theme-card-r"))
-            .bg(theme.bg2)
+            .bg(colors.card)
             .when(dot, |card| {
                 let size = d.length("theme-dot");
                 let inset = d.length("theme-dot-inset");
@@ -3424,7 +3454,7 @@ fn theme_swatch(
                         .bottom(inset)
                         .size(size)
                         .rounded(size / 2.)
-                        .bg(theme.rail),
+                        .bg(colors.dot),
                 )
             })
     };
@@ -3441,10 +3471,14 @@ fn theme_swatch(
     .gap(d.length("theme-swatch-gap"))
     .p(d.length("theme-swatch-pad"))
     .border(p.bw)
-    .border_color(if swatch.on { p.rail } else { transparent() })
+    .border_color(if swatch.on {
+        colors.chosen_edge
+    } else {
+        transparent()
+    })
     .rounded(d.length("theme-swatch-r"))
     .cursor_pointer()
-    .when(swatch.on, |radio| radio.bg(p.acc_soft))
+    .when(swatch.on, |radio| radio.bg(colors.chosen_fill))
     .when(!swatch.on, |radio| {
         radio.hover(move |style| style.bg(p.bg4))
     })
@@ -3462,9 +3496,9 @@ fn theme_swatch(
             .pl(d.length("theme-pair-left"))
             .overflow_hidden()
             .border(line)
-            .border_color(theme.line)
+            .border_color(colors.preview_edge)
             .rounded(d.length("theme-box-r"))
-            .bg(theme.bg1)
+            .bg(colors.preview)
             .child(
                 div()
                     .absolute()
@@ -3472,7 +3506,7 @@ fn theme_swatch(
                     .top(px(0.))
                     .bottom(px(0.))
                     .w(d.length("theme-rail-w"))
-                    .bg(theme.rail),
+                    .bg(colors.rail),
             )
             .child(card(true))
             .child(card(false)),

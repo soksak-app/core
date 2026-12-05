@@ -1811,7 +1811,7 @@
 
 .set-theme[aria-checked="true"] {
   border-color: var(--rail);
-  background: var(--chip-on);
+  background: var(--acc-soft);
 }
 
 .set-theme__pv {

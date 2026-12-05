@@ -404,40 +404,57 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 	})
 }
 
-// drawSwatch draws a theme with its own colors, the .set-theme of the Theme of the component set (packages/workbench/settings.css): its
-// background, rail, focus, and two cards on the geometry of the theme tokens.
-func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane settingsPane) {
-	theme := control.theme
-	colors := theme.Dark
-	if s.settings.SchemeOf(s.value("mode")) == "light" {
-		colors = theme.Light
+// SwatchColors is the color of each part of a theme swatch, the .set-theme of the Theme of the component set
+// (docs/spec/settings.md#theme, docs/spec/cases/settings-theme-swatch-tokens.json): the preview box in bg1 with the line edge, the rail
+// bar, the two cards in bg2 with the line2 edge and the dot in rail, from the theme of the swatch, and the edge rail and the fill acc-soft
+// of the chosen swatch, from the theme of the window.
+type SwatchColors struct {
+	Preview, PreviewEdge, Rail, Card, CardEdge, Dot, ChosenEdge, ChosenFill ui.Color
+}
+
+// NewSwatchColors gives the colors of a swatch whose theme has the palette theme in the shown scheme, in a window of the palette window.
+func NewSwatchColors(window, theme Palette) SwatchColors {
+	return SwatchColors{
+		Preview: theme.Bg1, PreviewEdge: theme.Line, Rail: theme.Rail, Card: theme.Bg2, CardEdge: theme.Line2, Dot: theme.Rail,
+		ChosenEdge: window.Rail, ChosenFill: window.AccSoft,
 	}
-	// The preview has the geometry of the design's theme tokens, the same for every theme: its cards stand theme-pair-gap apart on the bg.
-	slit, between := pane.themePairGap, ui.Hex(colors["bg"])
+}
+
+// drawSwatch draws a theme with its own colors, the .set-theme of the Theme of the component set (packages/workbench/settings.css): its
+// preview box, rail, and two cards with the dot on the geometry of the theme tokens, in the colors of NewSwatchColors.
+func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	// The catalog declares every token of every theme in both schemes (TestTheThemeOfTheViewsHoldsEveryDeclaredThemeToken), so a theme
+	// without a palette is a broken declaration, and the draw stops with its error as SchemeOf does.
+	palette, err := s.options.Declared.PaletteOf(*control.theme, s.settings.SchemeOf(s.value("mode")), 0, 0)
+	if err != nil {
+		panic(err)
+	}
+	colors := NewSwatchColors(s.palette, palette)
 	on := control.On != nil && *control.On
 	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
 	// The name is fg2 and the chosen name fg; the design gives the name no hover color (.c-theme-n).
 	name, frame := s.palette.Fg2, ui.Transparent
 	if on {
-		name, frame = s.palette.Fg, s.palette.Rail
+		name, frame = s.palette.Fg, colors.ChosenEdge
 	}
 	card := func(children func()) {
-		ui.Box(c).Grow(1).FillHeight().Background(ui.Hex(colors["card"])).Border(pane.boxBorder, ui.Hex(colors["edge"])).Radius(pane.themeCardR).Children(children)
+		ui.Box(c).Grow(1).FillHeight().Background(colors.Card).Border(pane.boxBorder, colors.CardEdge).Radius(pane.themeCardR).Children(children)
 	}
 	if on {
-		// The chosen swatch has the chip-on fill of the rail (.set-theme[aria-checked="true"] background chip-on).
-		button.Background(faded(s.palette.Rail, s.metrics.chipOnMix))
+		// The chosen swatch has the acc-soft fill (.set-theme[aria-checked="true"] background acc-soft).
+		button.Background(colors.ChosenFill)
 	} else if button.Hovered() {
 		// A hovered swatch takes the bg4 of the theme (.set-theme:hover background bg4).
 		button.Background(s.palette.Bg4)
 	}
 	// The swatch holds the size of its name, because the element tree folds the name into it.
 	button.Column().Gap(pane.swatchGap).Padding(pane.swatchPad).Border(s.palette.BorderWidth, frame).Radius(pane.themeSwatchR).Label(control.Label).FontSize(s.settingsText("set-text-xs")).Children(func() {
-		ui.Box(c).FillWidth().Height(pane.boxH).Background(ui.Hex(colors["bg"])).Border(pane.boxBorder, ui.Hex(colors["edge"])).Radius(pane.themeBoxR).Clip().Children(func() {
-			ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(pane.railW).Background(ui.Hex(colors["rail"]))
-			ui.Row(c).Absolute().Left(pane.pairLeft).Top(pane.pairInset).Right(pane.pairInset).Bottom(pane.pairInset).Gap(slit).Background(between).Children(func() {
+		ui.Box(c).FillWidth().Height(pane.boxH).Background(colors.Preview).Border(pane.boxBorder, colors.PreviewEdge).Radius(pane.themeBoxR).Clip().Children(func() {
+			ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(pane.railW).Background(colors.Rail)
+			// The cards stand theme-pair-gap apart on the preview box, the same for every theme.
+			ui.Row(c).Absolute().Left(pane.pairLeft).Top(pane.pairInset).Right(pane.pairInset).Bottom(pane.pairInset).Gap(pane.themePairGap).Background(colors.Preview).Children(func() {
 				card(func() {
-					ui.Box(c).Absolute().Right(pane.dotInset).Bottom(pane.dotInset).Size(pane.dot, pane.dot).Radius(pane.dot / 2).Background(ui.Hex(colors["focus"]))
+					ui.Box(c).Absolute().Right(pane.dotInset).Bottom(pane.dotInset).Size(pane.dot, pane.dot).Radius(pane.dot / 2).Background(colors.Dot)
 				})
 				card(func() {})
 			})

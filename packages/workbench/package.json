@@ -210,6 +210,7 @@
     "docs/spec/cases/look-settings.json",
     "docs/spec/cases/settings-theme.json",
     "docs/spec/cases/settings-theme-swatches.json",
+    "docs/spec/cases/settings-theme-swatch-tokens.json",
     "docs/spec/cases/home-search.json",
     "docs/spec/cases/home-select.json",
     "docs/spec/cases/home-confirm.json",
