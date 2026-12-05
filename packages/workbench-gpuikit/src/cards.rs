@@ -103,7 +103,7 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
 /// or the border width at the seam, each card at its rectangle, and at the seam the rules where the cards break on a line.
 fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl IntoElement {
     let p = draw.palette();
-    let gap = theme_gap(&draw.model.theme);
+    let gap = theme_gap(&draw.applied.theme);
     let seam = gap == 0.;
     let inset = if seam { f32::from(p.bw) } else { gap };
     let plane = Size {

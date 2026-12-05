@@ -51,8 +51,8 @@ fn main() {
     libtest_mimic::run(&arguments, trials).exit();
 }
 
-/// host returns the calls of a host that decodes each argument with the request types of the host library, answers a folder with
-/// its root and an identity, stores the project of a workspace add in
+/// host returns the calls of a host that decodes each argument with the request types of the host library, answers the appearance
+/// of the system dark, answers a folder with its root and an identity, stores the project of a workspace add in
 /// added and answers it, gives it in the snapshot with the settings of its folder, and opens it in this window.
 fn host(added: Arc<Mutex<Vec<Value>>>) -> Calls {
     Arc::new(move |name, argument| {
@@ -74,6 +74,7 @@ fn host(added: Arc<Mutex<Vec<Value>>>) -> Calls {
             }
             ("workspace", Some("snapshot")) => Ok(json!({"projects": *stored, "common": {}})),
             ("workspace", Some("patch")) | ("projectShown", _) => Ok(Value::Null),
+            ("appearance", _) if argument.is_null() => Ok(json!({"mode": "dark"})),
             ("projectOpen", _) => Ok(json!({"local": true, "staged": true})),
             _ => Err(format!("the add calls no host call {name} {argument}")),
         }

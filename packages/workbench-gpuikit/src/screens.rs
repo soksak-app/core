@@ -102,8 +102,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
 /// debug draws the debug view over the window with its head and its close control, and a pane that names the diagnostic files that
 /// the gpuikit workbench does not read yet.
 pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement {
-    let model = draw.model;
-    let style = DebugStyle::declared(&model.theme, &model.mode, draw.look.size)
+    let style = DebugStyle::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
         .unwrap_or_else(|error| panic!("the debug view: {error}"));
     let close = draw.press("core.debug.close", json!({}));
     let head = debug_head(

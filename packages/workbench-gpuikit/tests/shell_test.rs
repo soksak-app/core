@@ -16,7 +16,7 @@ use soksak_workbench_gpuikit::{
     declarations::declarations,
     host_calls::{Calls, HOST_CALLS},
     registry::answer,
-    shell::{Model, Project, Screen, Shell},
+    shell::{Applied, Model, Project, Screen, Shell},
 };
 
 /// project returns a project of two spaces whose first space holds the cards a, with the tabs a1 and a2, and b beside it.
@@ -64,6 +64,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "projectShown" => decode::<windows::ProjectShown>("request", argument).map(drop),
         "projectRelease" => decode::<String>("id", argument).map(drop),
         "folderChoose" if argument.is_null() => Ok(()),
+        "appearance" if argument.is_null() => Ok(()),
         "folderSave" => decode::<file_place::FolderSaveRequest>("request", argument).map(drop),
         "projectCreate" => decode::<projects::CreateProject>("request", argument).map(drop),
         "projectClone" => decode::<projects::CloneProject>("request", argument).map(drop),
@@ -75,7 +76,8 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
 
 /// Host stands in for the host of a window: it records each host call of the shell with its argument, and answers a call that the
 /// table HOST_CALLS names with the answer that `answers` holds for its name or null, or with the error that `refused` holds for its
-/// name, and another name with the refusal of the table. `projectOpen` answers that this window owns the project and staged it. A
+/// name, and another name with the refusal of the table. `projectOpen` answers that this window owns the project and staged it, and
+/// `appearance` answers the dark appearance of the system. A
 /// `workspace add` stores its project in `stored`, or answers the stored project of the same root, and the snapshot of `workspace`
 /// gives the stored projects.
 #[derive(Clone)]
@@ -95,6 +97,7 @@ impl Default for Host {
             stored: Arc::default(),
         };
         host.answer("projectOpen", json!({"local": true, "staged": true}));
+        host.answer("appearance", json!({"mode": "dark"}));
         host
     }
 }
@@ -152,8 +155,17 @@ impl Host {
             .collect()
     }
 
-    /// made returns the host calls that the shell made, in their order.
+    /// made returns the host calls that the shell made for its commands, in their order: every call but the read of the appearance
+    /// of the system that the shell makes when the window opens.
     fn made(&self) -> Vec<(String, Value)> {
+        self.all()
+            .into_iter()
+            .filter(|(name, _)| name != "appearance")
+            .collect()
+    }
+
+    /// all returns every host call that the shell made, in their order.
+    fn all(&self) -> Vec<(String, Value)> {
         self.calls.lock().expect("the calls of the host").clone()
     }
 
@@ -1050,4 +1062,178 @@ fn a_setting_change_converts_the_text_of_a_control_and_refuses_another_form() {
     );
     let left = cx.update(|_, cx| shell.read(cx).model().common.get("left").cloned());
     assert_eq!(left, Some(json!(false)), "a refused write changes nothing");
+}
+
+/// chrome_height returns the height of the chrome bar of the last frame.
+fn chrome_height(binder: &Binder) -> f32 {
+    let bar = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.chrome.bar")
+        .and_then(|element| element.bounds)
+        .expect("the chrome bar of the last frame");
+    f32::from(bar.size.height)
+}
+
+/// A change of `textSize` scales the frame chrome of the window at once, as the text size scales the frame chrome and every card
+/// ([text size](../../../docs/spec/text-size.md)).
+#[test]
+fn a_change_of_the_text_size_scales_the_chrome_of_the_window() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    let before = chrome_height(&binder);
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "textSize", "value": "2"}),
+    );
+    assert_eq!(failures(&shell, cx), []);
+    let after = chrome_height(&binder);
+    assert!(
+        after > before,
+        "the chrome bar is {after} high at the text size 2 and {before} at 1"
+    );
+}
+
+/// The shell reads the appearance of the system through the host call `appearance` when the window opens, as the page reads it when
+/// its settings connect ([theme](../../../docs/spec/settings.md#theme)).
+#[test]
+fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(
+        host.all(),
+        [("appearance".to_string(), Value::Null)],
+        "the host calls of the shell of an opened window"
+    );
+}
+
+/// look returns the look that the applied settings give the window of shell.
+fn look(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Option<Applied> {
+    cx.update(|_, cx| shell.read(cx).model().look())
+        .expect("the look of the applied settings")
+}
+
+/// applied returns the look of theme, mode, scheme and text size.
+fn applied(theme: &str, mode: &str, scheme: &str, text_size: f32) -> Option<Applied> {
+    Some(Applied {
+        theme: theme.to_string(),
+        mode: mode.to_string(),
+        scheme: scheme.to_string(),
+        text_size,
+    })
+}
+
+/// A change of `theme`, `mode` and `textSize` changes the look of the window: the project value while the window shows the project,
+/// also behind its settings tab, and the common value on the project home ([theme](../../../docs/spec/settings.md#theme),
+/// [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+#[test]
+fn the_look_follows_the_applied_theme_mode_and_text_size() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    assert_eq!(look(&shell, cx), applied("midnight", "dark", "dark", 1.));
+    press(&binder, cx, "core.home.open", 0);
+    for params in [
+        json!({"key": "theme", "value": "nord"}),
+        json!({"key": "mode", "value": "light", "scope": "project"}),
+        json!({"key": "textSize", "value": 1.5}),
+    ] {
+        perform(&shell, cx, "core.settings.change", params);
+    }
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(look(&shell, cx), applied("nord", "light", "light", 1.5));
+    perform(&shell, cx, "core.settings.open", json!({}));
+    assert_eq!(
+        look(&shell, cx),
+        applied("nord", "light", "light", 1.5),
+        "the settings tab of a project window has the project of its window"
+    );
+    perform(&shell, cx, "core.projects.browse", json!({}));
+    assert_eq!(
+        look(&shell, cx),
+        applied("nord", "dark", "dark", 1.5),
+        "the project home applies the common settings"
+    );
+}
+
+/// The mode `system` takes the appearance that the host reported, and each appearance that the host publishes while it is the
+/// applied mode; a published appearance of another form shows as an error and changes nothing
+/// ([theme](../../../docs/spec/settings.md#theme)).
+#[test]
+fn the_mode_system_takes_the_reported_and_each_published_appearance() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer("appearance", json!({"mode": "light"}));
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(look(&shell, cx), applied("midnight", "dark", "dark", 1.));
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "mode", "value": "system"}),
+    );
+    assert_eq!(look(&shell, cx), applied("midnight", "system", "light", 1.));
+    let publish = |cx: &mut VisualTestContext, published: Value| {
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.appearance(&published, cx)));
+        redraw(cx);
+    };
+    publish(cx, json!({"mode": "dark"}));
+    assert_eq!(look(&shell, cx), applied("midnight", "system", "dark", 1.));
+    publish(cx, json!({"mode": "dim"}));
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "appearance".to_string(),
+            "the system appearance is not dark or light: {\"mode\":\"dim\"}".to_string()
+        )]
+    );
+    assert_eq!(look(&shell, cx), applied("midnight", "system", "dark", 1.));
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "mode", "value": "light"}),
+    );
+    publish(cx, json!({"mode": "dark"}));
+    assert_eq!(
+        look(&shell, cx),
+        applied("midnight", "light", "light", 1.),
+        "a published appearance changes no stored mode"
+    );
+}
+
+/// A window whose applied mode is `system` draws nothing while the appearance of the system is not known, and the refusal of the
+/// read is an error of the window ([theme](../../../docs/spec/settings.md#theme)).
+#[test]
+fn a_window_of_the_mode_system_draws_nothing_before_the_appearance_is_known() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.refuse("appearance", "appearance: the application is not started");
+    let mut model = workspace();
+    model.common.insert("mode".into(), json!("system"));
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    assert_eq!(look(&shell, cx), None);
+    assert_eq!(
+        count(&binder, "core.chrome.bar"),
+        0,
+        "the window drew its chrome"
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "appearance".to_string(),
+            "appearance: the application is not started".to_string()
+        )]
+    );
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.appearance(&json!({"mode": "light"}), cx)
+        })
+    });
+    redraw(cx);
+    assert_eq!(look(&shell, cx), applied("midnight", "system", "light", 1.));
+    assert_eq!(count(&binder, "core.chrome.bar"), 1);
 }

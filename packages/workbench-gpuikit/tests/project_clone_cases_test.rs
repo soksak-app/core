@@ -51,7 +51,8 @@ fn main() {
     libtest_mimic::run(&arguments, trials).exit();
 }
 
-/// host returns the calls of a host that decodes each argument with the request types of the host library, chooses destination in
+/// host returns the calls of a host that decodes each argument with the request types of the host library, answers the appearance
+/// of the system dark, chooses destination in
 /// the folder dialog, keeps the argument of each `projectClone` in clones and answers the target with an identity, stores the
 /// project of a workspace add, and opens it in this window.
 fn host(destination: Value, clones: Arc<Mutex<Vec<Value>>>) -> Calls {
@@ -80,6 +81,7 @@ fn host(destination: Value, clones: Arc<Mutex<Vec<Value>>>) -> Calls {
             }
             ("workspace", Some("snapshot")) => Ok(json!({"projects": *stored, "common": {}})),
             ("workspace", Some("patch")) | ("projectShown", _) => Ok(Value::Null),
+            ("appearance", _) if argument.is_null() => Ok(json!({"mode": "dark"})),
             ("projectOpen", _) => Ok(json!({"local": true, "staged": true})),
             _ => Err(format!("the clone calls no host call {name} {argument}")),
         }

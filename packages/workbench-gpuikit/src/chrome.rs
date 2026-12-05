@@ -37,7 +37,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
         Brand::new(
             draw.binder,
             "core.chrome.projects",
-            model.mode.clone(),
+            draw.applied.scheme.clone(),
             look,
         )
         .on_press(draw.press("core.projects.browse", json!({}))),
@@ -187,8 +187,12 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
                         .named(draw.binder, "core.statusbar.cards"),
                 )
                 .part(
-                    StatusText::new(format!("{} · {}", model.theme, model.mode), p.fg3, look)
-                        .named(draw.binder, "core.statusbar.theme"),
+                    StatusText::new(
+                        format!("{} · {}", draw.applied.theme, draw.applied.mode),
+                        p.fg3,
+                        look,
+                    )
+                    .named(draw.binder, "core.statusbar.theme"),
                 )
                 .part(StatusSpacer)
         }

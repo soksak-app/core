@@ -20,7 +20,7 @@ use crate::{
 /// settings_tab draws the settings tab with the page of the model in its pane.
 pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
-    let look = SettingsPane::declared(&model.theme, &model.mode, draw.look.size)
+    let look = SettingsPane::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
         .unwrap_or_else(|error| panic!("the settings pane: {error}"));
     let page = declared_page(&model.settings.page);
     let groups = declarations()
@@ -206,7 +206,7 @@ fn default_value(draw: &Draw, item: &Value) -> Option<Value> {
         return Some(default.clone());
     };
     declarations()
-        .theme_shape_value(&draw.model.theme, shape)
+        .theme_shape_value(&draw.applied.theme, shape)
         .ok()
         .cloned()
 }

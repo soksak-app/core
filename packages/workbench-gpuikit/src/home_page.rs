@@ -26,7 +26,7 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     let look = HomeLook::declared(&draw.look);
     let d = declarations();
     let binder = draw.binder;
-    let logo = Logo::new(draw.model.mode.clone(), d.length("home-brand-mark"));
+    let logo = Logo::new(draw.applied.scheme.clone(), d.length("home-brand-mark"));
     let search = HomeSearch::new(binder, draw.fields.home_search.state(), draw.look)
         .key(shortcut_hint("core.home.search.focus"))
         .on_query(draw.input("core.home.search", "query"));

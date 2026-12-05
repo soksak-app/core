@@ -96,15 +96,25 @@ impl SettingChange {
     }
 }
 
-/// Model is what a window of the workbench shows: the applied theme, mode and text size, the stored common settings, the projects of
-/// the workspace, the projects that the window holds as project tabs, the shown project, whether the project home is in front, the
-/// query of the project home search, the settings tab, the notice center, the debug view and the errors that the window shows.
+/// Applied is the look that the settings give a window: the applied theme, the applied mode, `dark`, `light` or `system`, its
+/// palette mode, `dark` or `light`, and the text size, the factor of the text and of the frame chrome
+/// ([theme](../../../docs/spec/settings.md#theme)).
 #[derive(Clone, Debug, PartialEq)]
-pub struct Model {
+pub struct Applied {
     pub theme: String,
     pub mode: String,
-    /// text_size is the common setting textSize, the factor of the text and of the frame chrome.
+    pub scheme: String,
     pub text_size: f32,
+}
+
+/// Model is what a window of the workbench shows: the appearance of the system, the stored common settings, the projects of the
+/// workspace, the projects that the window holds as project tabs, the shown project, whether the project home is in front, the query
+/// of the project home search, the settings tab, the notice center, the debug view and the errors that the window shows.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Model {
+    /// appearance is the appearance of the system, `dark` or `light`, that the host reported, from which the mode `system` takes its
+    /// palette; None until the host answers the read of the shell or publishes a change.
+    pub appearance: Option<String>,
     /// controls_width is the width that the window controls keep at the start of the chrome bar.
     pub controls_width: f32,
     /// common holds the stored common settings, the members of `settings.json`; a key that it does not hold takes its declared
@@ -128,8 +138,8 @@ pub struct Model {
 
 impl Model {
     /// declared returns the model of a window without projects of the environment declaration environment at the declared
-    /// default settings: the default theme, mode and text size of `workbench.json`, with the settings tab on its first page. An
-    /// environment without the object `workspace.grid` fails.
+    /// default settings of `workbench.json`, with the settings tab on its first page. An environment without the object
+    /// `workspace.grid` fails.
     pub fn declared(environment: &Value) -> Result<Self, String> {
         let grid = environment["workspace"]["grid"].clone();
         if !grid.is_object() {
@@ -137,27 +147,13 @@ impl Model {
                 "environment.json: workspace.grid is {grid}, not an object"
             ));
         }
-        let declared = declarations();
-        let text = |key: &str| {
-            declared
-                .default(key)
-                .as_str()
-                .map(str::to_string)
-                .ok_or_else(|| format!("workbench.json: settings.defaults.{key} is no text"))
-        };
-        let text_size = declared
-            .default("textSize")
-            .as_f64()
-            .ok_or("workbench.json: settings.defaults.textSize is no number")?;
-        let page = declared
+        let page = declarations()
             .settings_menu()
             .first()
             .and_then(|group| group["pages"][0].as_str())
             .ok_or("workbench.json: the settings menu names no first page")?;
         Ok(Self {
-            theme: text("theme")?,
-            mode: text("mode")?,
-            text_size: text_size as f32,
+            appearance: None,
             controls_width: 0.,
             common: Map::new(),
             projects: Vec::new(),
@@ -268,13 +264,14 @@ impl Model {
     }
 
     /// applied returns the applied value of the setting key and the scope that it comes from: the value of the shown project while
-    /// the work screen is in front and the project overrides the key, with the scope `project`, else the stored common value or the
-    /// declared default, with the scope `common`, as the project home applies only the common settings
-    /// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+    /// the project home is not in front and the project overrides the key, with the scope `project`, else the stored common value or
+    /// the declared default, with the scope `common`, as the project home applies only the common settings and the settings tab of a
+    /// project window has the project of its window ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control),
+    /// [opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
     pub fn applied(&self, key: &str) -> (Value, &'static str) {
         let overridden = self
             .opened()
-            .filter(|_| self.screen() == Screen::Work)
+            .filter(|_| !self.browsing)
             .and_then(|project| project.settings.get(key));
         match overridden {
             Some(value) => (value.clone(), "project"),
@@ -285,6 +282,61 @@ impl Model {
                     .clone(),
                 "common",
             ),
+        }
+    }
+
+    /// look returns the look that the applied settings `theme`, `mode` and `textSize` give the window, or None while the applied mode
+    /// is `system` and the host has not reported the appearance of the system, whose palette that mode takes
+    /// ([theme](../../../docs/spec/settings.md#theme)). An applied value of another form fails with its key and value.
+    pub fn look(&self) -> Result<Option<Applied>, String> {
+        let text = |key: &str| {
+            let (value, _) = self.applied(key);
+            value
+                .as_str()
+                .map(str::to_string)
+                .ok_or_else(|| format!("the applied setting {key} is {value}, not a text"))
+        };
+        let theme = text("theme")?;
+        let mode = text("mode")?;
+        let scheme = match mode.as_str() {
+            "system" => match &self.appearance {
+                Some(appearance) => appearance.clone(),
+                None => return Ok(None),
+            },
+            mode @ ("dark" | "light") => mode.to_string(),
+            mode => {
+                return Err(format!(
+                    "the applied setting mode is the unknown mode {mode}"
+                ));
+            }
+        };
+        let (size, _) = self.applied("textSize");
+        let text_size = size
+            .as_f64()
+            .ok_or_else(|| format!("the applied setting textSize is {size}, not a number"))?;
+        Ok(Some(Applied {
+            theme,
+            mode,
+            scheme,
+            text_size: text_size as f32,
+        }))
+    }
+
+    /// take_appearance takes the appearance of the system that the host reports as `{mode}`, `dark` or `light`, and refuses a value of
+    /// another form with that value.
+    pub fn take_appearance(&mut self, reported: &Value) -> Result<(), String> {
+        match reported["mode"].as_str() {
+            Some(mode @ ("dark" | "light"))
+                if reported
+                    .as_object()
+                    .is_some_and(|members| members.len() == 1) =>
+            {
+                self.appearance = Some(mode.to_string());
+                Ok(())
+            }
+            _ => Err(format!(
+                "the system appearance is not dark or light: {reported}"
+            )),
         }
     }
 
@@ -561,11 +613,13 @@ pub struct Fields {
     pub debug_scroll: ScrollHandle,
 }
 
-/// Draw is what the pages of a frame draw with: the binder of the window, the model, the looks of the frame and chrome and of the
-/// content at the applied theme, and the shell whose commands the elements run.
+/// Draw is what the pages of a frame draw with: the binder of the window, the model, the look that the applied settings give, the
+/// looks of the frame and chrome and of the content at the applied theme, and the shell whose commands the elements run.
 pub struct Draw<'a> {
     pub binder: &'a Rc<Binder>,
     pub model: &'a Model,
+    /// applied is the look that the applied settings give the window.
+    pub applied: &'a Applied,
     pub fields: &'a Fields,
     pub frame: FrameLook,
     pub look: Look,
@@ -623,16 +677,18 @@ pub struct Shell {
 impl Shell {
     /// new returns the shell of a window that shows model, whose elements record into binder and whose commands call the host through
     /// calls. It reads the font families of the text system on the thread of the window, from which the components choose the family
-    /// of each font stack when they draw.
+    /// of each font stack when they draw, and reads the appearance of the system through the host call `appearance`, as the page
+    /// reads it when its settings connect; an appearance that the host published before the answer is newer and stays
+    /// ([theme](../../../docs/spec/settings.md#theme)).
     pub fn new(
         binder: Rc<Binder>,
         model: Model,
         calls: Calls,
         window: &mut Window,
-        cx: &mut App,
+        cx: &mut Context<Self>,
     ) -> Self {
         read_font_families(cx);
-        Self {
+        let mut shell = Self {
             binder,
             model,
             calls,
@@ -643,7 +699,27 @@ impl Shell {
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
             },
+        };
+        shell.call_in_order(
+            "appearance",
+            "appearance",
+            |calls| calls("appearance", Value::Null),
+            |model, answer| match model.appearance {
+                Some(_) => answer.map(drop),
+                None => answer.and_then(|reported| model.take_appearance(&reported)),
+            },
+            cx,
+        );
+        shell
+    }
+
+    /// appearance takes the appearance of the system that the host published with the event `appearance`, `{mode}`, and draws the
+    /// window again; a value of another form shows as an error of the window.
+    pub fn appearance(&mut self, published: &Value, cx: &mut Context<Self>) {
+        if let Err(error) = self.model.take_appearance(published) {
+            self.model.fail("appearance", error);
         }
+        cx.notify();
     }
 
     /// model returns what the window shows.
@@ -821,17 +897,26 @@ impl Shell {
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let model = &self.model;
-        let palette = Palette::declared(&model.theme, &model.mode)
+        // A window whose look is not known yet, because its mode is system and the host has not reported the appearance yet, draws
+        // nothing, as the page applies no theme before the appearance read.
+        let Some(applied) = model
+            .look()
+            .unwrap_or_else(|error| panic!("the applied look: {error}"))
+        else {
+            return Root::new(self.binder.clone());
+        };
+        let palette = Palette::declared(&applied.theme, &applied.scheme)
             .unwrap_or_else(|error| panic!("the applied theme: {error}"));
-        let size = declarations().number("text-base") * model.text_size;
+        let size = declarations().number("text-base") * applied.text_size;
         let frame = FrameLook {
             palette,
             size,
-            frame: model.text_size,
+            frame: applied.text_size,
         };
         let draw = Draw {
             binder: &self.binder,
             model,
+            applied: &applied,
             fields: &self.fields,
             frame,
             look: Look { palette, size },

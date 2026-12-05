@@ -95,7 +95,11 @@ fn rows_and_line(file: &CaseFile, case: &Case) -> Result<(), String> {
     let mut app = TestAppContext::single();
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
-    let calls: Calls = Arc::new(|name, _| Err(format!("the home search calls no host: {name}")));
+    // The home search calls no host; the shell reads the appearance of the system, which the host answers dark.
+    let calls: Calls = Arc::new(|name, argument| match name {
+        "appearance" if argument.is_null() => Ok(json!({"mode": "dark"})),
+        _ => Err(format!("the home search calls no host: {name} {argument}")),
+    });
     let (_, cx) = app.add_window_view({
         let binder = binder.clone();
         move |window, cx| Shell::new(binder, model, calls, window, cx)
