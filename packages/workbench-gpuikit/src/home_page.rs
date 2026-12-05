@@ -130,7 +130,7 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
 }
 
 /// row draws the row of project in its state: whether it is the selected row and whether it follows another row. A row in its
-/// removal confirm state shows the question with the buttons 취소 and 빼기, which answer `core.home.confirm` no and yes for the
+/// removal confirm state shows the question with the cancel and remove buttons, which answer `core.home.confirm` no and yes for the
 /// project ([project home](../../../docs/spec/projects.md#project-home)).
 fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> impl IntoElement {
     if draw.model.confirming.as_deref() == Some(project.id.as_str()) {

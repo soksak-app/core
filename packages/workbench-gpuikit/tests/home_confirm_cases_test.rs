@@ -143,7 +143,7 @@ fn ask_and_no(file: &CaseFile, case: &Case) -> Result<(), String> {
             file.shared["rows"]
         ));
     }
-    // A row in the confirm state draws the buttons 취소 and 빼기 in place of its × button.
+    // A row in the confirm state draws the cancel and remove buttons in place of its × button.
     let count = |name: &str| {
         binder
             .tree()

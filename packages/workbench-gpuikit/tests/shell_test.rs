@@ -1713,7 +1713,7 @@ fn confirming(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Option<Strin
 }
 
 /// The × button of a row runs `core.home.confirm {project, answer: ask}` with the declared parameter project, so the row shows its
-/// confirm state with the buttons 취소 and 빼기 in place of its × button, and 취소 restores the row and removes nothing
+/// confirm state with the cancel and remove buttons in place of its × button, and cancel restores the row and removes nothing
 /// ([project home](../../../docs/spec/projects.md#project-home)).
 #[test]
 fn the_remove_button_of_a_row_asks_and_its_cancel_restores_the_row() {
@@ -1737,7 +1737,7 @@ fn the_remove_button_of_a_row_asks_and_its_cancel_restores_the_row() {
     assert_eq!(host.made(), [], "the answers ask and no call no host call");
 }
 
-/// 빼기 of a row in its confirm state runs `core.home.confirm {project, answer: yes}`, which removes the project through the host
+/// The remove button of a row in its confirm state runs `core.home.confirm {project, answer: yes}`, which removes the project through the host
 /// as `core.home.remove` does: `projectRemoveAsk`, `projectRelease` and `workspace remove`, which deletes the record and leaves the
 /// folder; a kept tab keeps the project ([settings](../../../docs/spec/projects.md#settings)).
 #[test]

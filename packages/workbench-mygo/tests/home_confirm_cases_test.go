@@ -69,7 +69,7 @@ func TestEachSharedHomeConfirmCaseShowsTheConfirmStateOnItsRow(t *testing.T) {
 			if rows := status[homeRead](t, f, "core.home").Rows; !slices.Equal(rows, file.Rows) {
 				t.Fatalf("the home shows the rows %q, want %q", rows, file.Rows)
 			}
-			// A row in the confirm state draws the buttons 취소 and 빼기 in place of its × button.
+			// A row in the confirm state draws the cancel and remove buttons in place of its × button.
 			for _, row := range file.Rows {
 				confirming := item.Confirming != nil && *item.Confirming == row
 				if f.has("core.home.confirm", row) != confirming || f.has("core.home.confirm", row+":yes") != confirming {
