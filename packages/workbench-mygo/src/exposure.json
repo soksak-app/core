@@ -4720,6 +4720,32 @@
         }
       },
       {
+        "name": "core.tab.read",
+        "description": "Reads the screen of the background session of a tab whose surface is not mounted: {rows, cursor}, where rows are the visible rows as text, top row first, and cursor is the zero-based {row, column} of the cursor in rows. Any surface may call it; a tab that is not open, or that holds no background session, is refused (docs/spec/plugins.md#background-sessions).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": { "type": "string" }
+          },
+          "required": ["tab"]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "rows": { "type": "array", "items": { "type": "string" } },
+            "cursor": {
+              "type": "object",
+              "properties": {
+                "row": { "type": "integer" },
+                "column": { "type": "integer" }
+              },
+              "required": ["row", "column"]
+            }
+          },
+          "required": ["rows", "cursor"]
+        }
+      },
+      {
         "name": "core.layout.open",
         "description": "Opens a tab of plugin with params, or of the plugin that opens the extension of path with params {path} in the normal form of the path, in card, or with side in the neighbour of card toward side: selects the first tab of the plugin whose params equal the given ones as JSON values, else adds the tab to card or splits card toward side into a new card with the tab. card is a card identifier or current, the focused card. The result names the card and the tab, selected and its card focused; the same operation applied again answers the same. With neighbour true and side, a new tab joins the neighbour of card toward side when there is one, and card splits only when there is none. presentation modal opens the surface of plugin as a modal over the window instead, which plugin must declare in surface.presentations, and answers {card: null, tab} with the surface id of the modal; card, side and neighbour then name the place where the modal becomes a tab.",
         "params": {

@@ -23,6 +23,9 @@ type SurfaceLinks struct {
 	Preferred func() []string
 	// Unloaded tells whether the memory saver released the tab of a surface.
 	Unloaded func(surface string) bool
+	// Background tells whether the tab of a surface holds a background session without a mounted surface
+	// (docs/spec/plugins.md#background-sessions).
+	Background func(surface string) bool
 	// Frame returns the origin of a surface in its window, and false when it has no applied frame.
 	Frame func(surface string) (x, y float64, ok bool)
 	// BehindDialog tells whether an open dialog stands over the document of a surface (docs/spec/exposure.md).
@@ -292,6 +295,10 @@ func (r *Registry) pick(kind, name string, requested json.RawMessage) (string, e
 		}
 		if links.Unloaded(*surface) {
 			return "", Refuse(Unregistered, "tab %s is unloaded", *surface)
+		}
+		// A tab that holds a background session has no mounted surface, so nothing of its plugin answers until the tab is shown.
+		if links.Background != nil && links.Background(*surface) {
+			return "", Refuse(Unregistered, "tab %s holds a background session and has no mounted surface: show the tab to use %s %s", *surface, kind, name)
 		}
 		return "", Refuse(Unregistered, "surface %s has not registered %s %s", *surface, kind, name)
 	}

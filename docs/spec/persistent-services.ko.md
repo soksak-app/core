@@ -58,6 +58,10 @@ host bridge 연산은 `sidecarSend {sidecar, surface, body, cids, answer}`와 `s
 
 retain은 [서비스 전송](#서비스-전송)에 소유 세션 형식을 따로 두지 않는다. 소유 세션의 `surface`는 소유자이므로, 소유자가 목록에 없으면 retain이 그 세션을 닫는다.
 
+### Background session messages
+
+[background session](plugins.ko.md#background-sessions)은 workbench가 선언된 동작으로 image region 없이 여는 숨은 tab surface의 session이다. sidecar는 그 surface에 screen message와 page의 event를 보내지 않으므로, session의 program을 자기 event 하나로 보고한다. `{"surface": tab, "body": {"event": "program.state", "program": value}}`이고, `value`는 [프로그램 상태](program-state.ko.md#값) 형식의 session 프로그램 상태 값, 즉 같은 session의 mount된 surface에 대해 plugin이 선언한 program status가 보고하는 값이다. sidecar는 실행 중이거나 끝난 session을 가진 surface를 image 없이 열 때마다 이 event를 보내고, 그 뒤 surface에 image가 없는 동안 값이 바뀔 때마다 보낸다. image region을 가진 surface는 이 event를 받지 않는다. workbench는 tab의 background session이 이어지는 동안에만 event를 읽는다. `core.tab.read`는 background session의 surface에 [화면 메시지](#화면-메시지)의 parameter 없는 요청 `screen.read`를 자기 correlation identifier와 함께 보내고, sidecar는 화면 메시지의 full form으로 답한다. workbench는 background session에 입력을 보내지 않는다.
+
 ## 종료와 복구
 
 ### 서비스 전송

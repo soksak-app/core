@@ -11,6 +11,7 @@
     "index.html",
     "overlay.html",
     "background.js",
+    "background-read.js",
     "diagnostic-fixture.js",
     "app.css",
     "card.js",

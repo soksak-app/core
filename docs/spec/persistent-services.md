@@ -58,6 +58,10 @@ The host bridge operations are `sidecarSend {sidecar, surface, body, cids, answe
 
 The retain of [service transport](#service-transport) needs no owned-session form: an owned session has its owner as its `surface`, so a retain closes it when its owner is not listed.
 
+### Background session messages
+
+A [background session](plugins.md#background-sessions) is the session of the surface of a hidden tab that the workbench opens with the declared operation, without an image region. Its sidecar sends no screen message and no event of a page for it, so it reports the program of the session in one event of its own: `{"surface": tab, "body": {"event": "program.state", "program": value}}`, where `value` is the program state value of the session in the form of [program state](program-state.md#value), the value that the declared program status of the plugin reports for a mounted surface of the same session. The sidecar sends it at each open without image of a surface that holds a session, a session that runs or that ended, and after that each time the value changes while the surface holds no image; a surface with an image region receives none. The workbench reads the event only while the background session of the tab lasts. `core.tab.read` sends the request `screen.read` without parameters of the [screen message](#screen-message) to the surface of a background session, with a correlation identifier of its own, and the sidecar answers with the full form of the screen message. The workbench sends no input to a background session.
+
 ## Closing and recovery
 
 ### Service transport

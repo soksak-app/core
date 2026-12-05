@@ -5,7 +5,7 @@
 // A change of a status is announced by calling coreChanged(). The document calls it after the render of the
 // plane, after changes of projects and settings, and after the drawing of modals and the project home; the
 // registry sends only the watched values that changed to the host.
-import { createActivity } from "./activity.js";
+import { createActivity, programValue } from "./activity.js";
 import { contributionsState, onContributionsChange } from "./contributions.js";
 import { checkOpenPath } from "./file-open.js";
 import { registry, connectExposure, revisitRegistrations, whenRepliesSent } from "./exposure.js";
@@ -31,7 +31,7 @@ import {
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
   openInLayout, openUrlInLayout, placeModalInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
-  cardSizeOf, onCardFrames,
+  cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -167,9 +167,44 @@ export function onProgramError(receiver) {
   programFailed = receiver;
 }
 
+/* The program state of each tab that holds a background session, by tab id, from the event program.state of its sidecar
+   (docs/spec/program-state.md#background-sessions); a tab without an event or with an invalid value has none. */
+const backgroundPrograms = new Map();
+/* The tabs whose background program error is shown, with its text. */
+const backgroundProgramErrors = new Map();
+
+/**
+ * Keeps the value of the event program.state that the sidecar of the background session of tab sent, and shows or withdraws the error of
+ * an invalid value (docs/spec/program-state.md#background-sessions).
+ */
+export function setBackgroundProgram(tab, sidecar, value) {
+  const { program, problem } = programValue(value);
+  const error = problem === null ? null : `${sidecar} reports program.state on tab ${tab}: ${problem}`;
+  // default: a tab without a kept value has no program state, which is null as core.grid reports it.
+  const before = JSON.stringify(backgroundPrograms.get(tab) ?? null);
+  if (program === null) backgroundPrograms.delete(tab);
+  else backgroundPrograms.set(tab, program);
+  // default: a tab without a shown error has the error null.
+  if (error !== (backgroundProgramErrors.get(tab) ?? null)) {
+    if (error === null) backgroundProgramErrors.delete(tab);
+    else backgroundProgramErrors.set(tab, error);
+    programFailed(tab, error);
+  }
+  if (JSON.stringify(program) !== before) activityChanged();
+}
+
+/** Ends the program state of the background session of tab, which ended because its surface mounted or the tab left the window. */
+export function endBackgroundProgram(tab) {
+  const held = backgroundPrograms.delete(tab);
+  if (backgroundProgramErrors.delete(tab)) programFailed(tab, null);
+  if (held) activityChanged();
+}
+
 /** The program state of a tab for core.grid, or null when the tab has none (docs/spec/program-state.md#status). */
-// default: a tab without a reported program state has program null in core.grid (docs/spec/program-state.md#status).
-const programOf = (tab) => activity.programs()[tab] ?? null;
+// default: a tab without a reported program state has program null in core.grid (docs/spec/program-state.md#status). A tab with a background
+// session has no mounted surface, so its program comes from its sidecar (docs/spec/program-state.md#background-sessions).
+const programOf = (tab) => activity.programs()[tab] ?? backgroundPrograms.get(tab) ?? null;
+setBackgroundProgramReceiver({ set: setBackgroundProgram, end: endBackgroundProgram });
 
 /**
  * The overlays of the tab tab of plugin, [{overlay, label, shown}]: the declared overlays of the loaded plugins that match the categories of
@@ -1031,6 +1066,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.session.input", (params, { surface }) => inputOwnedSession(params, surface));
   registry.command("core.session.submit", (params, { surface }) => submitOwnedSession(params, surface));
   registry.command("core.session.read", (params, { surface }) => readOwnedSession(params, surface));
+  registry.command("core.tab.read", ({ tab }) => readBackgroundTab(tab));
   registry.command("core.layout.select", (params) => selectInLayout(params));
   registry.command("core.layout.move", (params) => moveInLayout(params));
   registry.command("core.layout.close", (params) => closeInLayout(params));
@@ -1202,7 +1238,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
       const record = seated()?.surfaces.find((entry) => entry.id === surface);
       return record ? shift(record.applied, planeOrigin()) : null;
     },
-    elementPlace: overlayElementRect, elementInert: behindDialog, unloaded: (surface) => memory.unloaded(surface), leftOut: surfaceLeftOut,
+    elementPlace: overlayElementRect, elementInert: behindDialog, unloaded: (surface) => memory.unloaded(surface), background: holdsBackgroundSession, leftOut: surfaceLeftOut,
     // The store of the workspace refreshes the core watches of a surface, because a role change of any window notifies it.
     onStoredChange: projects.onStoredWorkspaceChange,
     snapshotParts: () => ({

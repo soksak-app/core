@@ -260,29 +260,40 @@ var programStates = []string{"idle", "working", "blocked"}
 // characters or null, gives that state, pid and app, and null gives none. Another value gives an error with the text of docs/spec/program-state.md#value, where the JSON text of the value has
 // its members in code point order.
 func TabProgram(plugin, status, tab string, value any) (*ProgramState, error) {
+	program, problem := ProgramValue(value)
+	if problem != "" {
+		return nil, fmt.Errorf("%s exposes %s on tab %s: %s", plugin, status, tab, problem)
+	}
+	return program, nil
+}
+
+// ProgramValue checks a program state value (docs/spec/program-state.md#value): the state, pid and app of a valid object, nil for null,
+// and for another value the text of the problem after the source of the error, where the JSON text of the value has its members in code
+// point order. A background session reports the same value (docs/spec/program-state.md#background-sessions).
+func ProgramValue(value any) (*ProgramState, string) {
 	if value == nil {
-		return nil, nil
+		return nil, ""
 	}
 	if object, ok := value.(map[string]any); ok && len(object) == 3 {
 		state, isText := object["state"].(string)
 		app, appValid := programApp(object)
 		if pid, hasPid := object["pid"]; hasPid && isText && appValid && slices.Contains(programStates, state) {
 			if pid == nil {
-				return &ProgramState{State: state, App: app}, nil
+				return &ProgramState{State: state, App: app}, ""
 			}
 			// default: JSON numbers decode as float64, so a whole number that fits the safe integer range is a process id.
 			if number, isNumber := pid.(float64); isNumber && number >= 1 && number <= 1<<53 && number == math.Trunc(number) {
 				id := int64(number)
-				return &ProgramState{State: state, Pid: &id, App: app}, nil
+				return &ProgramState{State: state, Pid: &id, App: app}, ""
 			}
 		}
 	}
 	text, err := json.Marshal(value)
 	if err != nil {
-		return nil, fmt.Errorf("%s exposes %s on tab %s: program value: %w", plugin, status, tab, err)
+		return nil, fmt.Sprintf("program value: %s", err)
 	}
-	return nil, fmt.Errorf("%s exposes %s on tab %s: program value %s is not null or an object with only the members state, pid and app, where state is one of %s, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
-		plugin, status, tab, text, strings.Join(programStates, ", "))
+	return nil, fmt.Sprintf("program value %s is not null or an object with only the members state, pid and app, where state is one of %s, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
+		text, strings.Join(programStates, ", "))
 }
 
 // ActivityFollow follows the statuses that declare activity on the surface of each tab of the projects of a window by a watch of each

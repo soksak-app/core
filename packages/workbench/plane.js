@@ -35,6 +35,7 @@ import { native, onSurfaceInput, overlay, report, shapes, windowSidecar } from "
 import { declaredIcons } from "./icons.js";
 import { issueId } from "./ids.js";
 import { drawActivity } from "./activity.js";
+import { screenRead } from "./background-read.js";
 import { bind, delegate, mark, run, runOn } from "./commands.js";
 import { fillPicker, pickerAnswer, pickerColumns, pickerGroups, pickerItems } from "./picker-layer.js";
 import { isOverlaySurface, overlaySurfaceId } from "./tab-overlays.js";
@@ -1383,6 +1384,14 @@ let backgroundContextWait = null;
 // The last decision recorded for each tab with a background declaration, so a settle that changes nothing records nothing.
 const backgroundDecisions = new Map();
 
+/* The receiver of the program state of the background sessions, which core.grid reports (docs/spec/program-state.md#background-sessions):
+   set(tab, sidecar, value) for each event program.state of the sidecar of a session, end(tab) when the session of the tab ends. */
+let backgroundPrograms = { set: () => {}, end: () => {} };
+/** Sets the receiver of the program state of the background sessions. */
+export function setBackgroundProgramReceiver(receiver) {
+  backgroundPrograms = receiver;
+}
+
 /**
  * Records a decision of the background session of a tab (F192): `open` and `reopen` send the declared operation, `skip` sends
  * nothing for a tab whose surface is mounted, `stop` ends the session of a tab whose surface mounted. `surface` is `mounted`
@@ -1426,7 +1435,7 @@ function syncBackgroundSessions() {
     if (tab.params?.session !== undefined) {
       const session = backgroundSessions.get(tab.id);
       if (session) {
-        stopBackground(session);
+        stopBackground(tab.id, session);
         backgroundSessions.delete(tab.id);
       }
       recordBackground(tab, descriptor, "owned", surface);
@@ -1438,7 +1447,7 @@ function syncBackgroundSessions() {
     if (active || surface === "mounted") {
       const session = backgroundSessions.get(tab.id);
       if (session) {
-        stopBackground(session);
+        stopBackground(tab.id, session);
         backgroundSessions.delete(tab.id);
         recordBackground(tab, descriptor, "stop", surface);
       } else if (!active) {
@@ -1450,7 +1459,7 @@ function syncBackgroundSessions() {
     recordBackground(tab, descriptor, "open", surface);
     const port = windowSidecar(descriptor.sidecar);
     if (!port) throw new Error(`background sidecar unavailable: ${descriptor.sidecar}`);
-    const state = { stop: null, stopped: false };
+    const state = { stop: null, stopped: false, sidecar: descriptor.sidecar, opened: false };
     backgroundSessions.set(tab.id, state);
     // The manifest states the operation. The sidecar transport keeps the existing wire field `op`, and this location is the
     // only protocol conversion point.
@@ -1487,6 +1496,14 @@ function syncBackgroundSessions() {
         }
         return;
       }
+      // The sidecar reports the program of the session, which no page reports for a tab without a mounted surface
+      // (docs/spec/persistent-services.md#background-session-messages).
+      if (body?.event === "program.state") {
+        backgroundPrograms.set(tab.id, descriptor.sidecar, body.program);
+        return;
+      }
+      // A read of core.tab.read answers its own request, which waits for it by its correlation identifier.
+      if (body?.event === "screen") return;
       if (body?.error || body?.body?.error) {
         const reply = body.error ? body : body.body;
         report(`background session ${tab.id}: ${reply.error}${typeof reply.reason === "string" ? `: ${reply.reason}` : ""}`);
@@ -1500,7 +1517,9 @@ function syncBackgroundSessions() {
       state.stop = stop;
       // The host delivers the reply of the open only to a registered listener, so the open follows the subscription
       // (docs/spec/sidecars.md#page-interface).
-      open().catch((error) => {
+      open().then(() => {
+        state.opened = true;
+      }, (error) => {
         if (backgroundSessions.get(tab.id) === state) backgroundSessions.delete(tab.id);
         report(`background session ${tab.id} open failed: ${error.message}`);
       });
@@ -1511,19 +1530,46 @@ function syncBackgroundSessions() {
   }
   for (const [tabId, state] of backgroundSessions) {
     if (tabs.has(tabId)) continue;
-    stopBackground(state);
+    stopBackground(tabId, state);
     backgroundSessions.delete(tabId);
   }
   for (const tabId of backgroundDecisions.keys()) if (!tabs.has(tabId)) backgroundDecisions.delete(tabId);
 }
 
-/** Ends a background session: its listener stops now, or when its subscription finishes if that has not happened yet. */
-function stopBackground(state) {
+/**
+ * Ends the background session of tab: its listener stops now, or when its subscription finishes if that has not happened yet, and its
+ * program state ends, because the surface of a mounted tab reports it again (docs/spec/program-state.md#background-sessions).
+ */
+function stopBackground(tab, state) {
   state.stopped = true;
+  backgroundPrograms.end(tab);
   // default: the subscription finishes asynchronously, so before that there is no function to stop yet; the subscription
   // stops itself when it finishes, because the session is marked stopped.
   state.stop?.();
 }
+
+/**
+ * core.tab.read: the visible rows of the screen of the background session of tab as text, top row first, and the zero-based cursor in them,
+ * {rows, cursor: {row, column}} (docs/spec/plugins.md#background-sessions). The sidecar answers screen.read with the full form of the
+ * screen message (docs/spec/persistent-services.md#screen-message).
+ */
+export async function readBackgroundTab(tab) {
+  if (typeof tab !== "string" || !grid?.cards.some((card) => tabsOf(card).some((item) => item.id === tab))) {
+    throw new Error(`core.tab.read: tab ${tab} is not open`);
+  }
+  const state = backgroundSessions.get(tab);
+  if (!state || state.stopped || !state.opened || mountedSurface(tab)) throw new Error(`core.tab.read: tab ${tab} has no background session`);
+  const port = windowSidecar(state.sidecar);
+  if (!port) throw new Error(`core.tab.read: background sidecar unavailable: ${state.sidecar}`);
+  const reply = await port.ask(tab, { operation: "screen.read" }, [crypto.randomUUID()]);
+  if (reply?.error !== undefined) {
+    throw new Error(`core.tab.read: ${[reply.error, reply.rule, reply.reason].filter((part) => part !== undefined && part !== "").join(": ")}`);
+  }
+  return screenRead(reply);
+}
+
+/** Whether the tab holds a background session, so its surface registers nothing until the tab is shown. */
+export const holdsBackgroundSession = (tab) => backgroundSessions.has(tab) && !mountedSurface(tab);
 
 /**
  * Scrolls the active tab to the center of the tab list.

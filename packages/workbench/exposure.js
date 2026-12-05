@@ -102,6 +102,8 @@ const viewSurfaces = new Map();
  *   preferred()             order to choose from when several surfaces registered a name: an array of surface ids
  *   registrationChanged()   called after the registration of a surface changed
  *   unloaded(surface)       whether the memory saver unloaded the tab of the surface (docs/spec/plugins.md#memory-saver)
+ *   background(surface)     whether the tab of the surface holds a background session without a mounted surface
+ *                           (docs/spec/plugins.md#background-sessions)
  */
 export function createRegistry({ call = null, report = null } = {}) {
   if (call && typeof report !== "function") throw new TypeError("a registry with a host call needs report(error)");
@@ -122,7 +124,7 @@ export function createRegistry({ call = null, report = null } = {}) {
   /* Surface statuses being watched: for each watch key, the followed surface, the requested surface and the last delivered version. */
   const following = new Map();
   let options = {
-    surfacePlugin: () => null, preferred: () => [], registrationChanged: () => {}, unloaded: () => false, leftOut: () => false,
+    surfacePlugin: () => null, preferred: () => [], registrationChanged: () => {}, unloaded: () => false, background: () => false, leftOut: () => false,
     // Work to wait for after a core command ran. The document passes the drawing of the plane, so a command that changed the layout replies after it is drawn.
     settled: () => undefined,
     // default: without a composition source no applied frame is known, and a view rectangle is refused by forward.
@@ -220,6 +222,11 @@ export function createRegistry({ call = null, report = null } = {}) {
       if (!owners?.has(requested)) {
         // The surface of an unloaded tab is released, so it registers nothing until the tab is restored.
         if (options.unloaded(requested)) throw new ExposureError(EXPOSURE_ERRORS.unregistered, `tab ${requested} is unloaded`);
+        // A tab that holds a background session has no mounted surface, so nothing of its plugin answers until the tab is shown
+        // (docs/spec/plugins.md#background-sessions).
+        if (options.background(requested)) {
+          throw new ExposureError(EXPOSURE_ERRORS.unregistered, `tab ${requested} holds a background session and has no mounted surface: show the tab to use ${kind} ${name}`);
+        }
         throw new ExposureError(EXPOSURE_ERRORS.unregistered, `surface ${requested} has not registered ${kind} ${name}`);
       }
       return requested;

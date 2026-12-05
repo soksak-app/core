@@ -548,6 +548,8 @@ func (record *projectRecord) take(members map[string]any) error {
 
 // Shell is the workbench of one window.
 type Shell struct {
+	// background holds the program states of the tabs that hold a background session (background_programs_shell.go).
+	background backgroundPrograms
 	// toastStackHovered states whether the pointer or the focus was on a toast of the last draw, which spreads the deck form.
 	toastStackHovered bool
 	// roles holds the last role status of each tab as the JSON value of the answer of the host, rolesReading the tabs whose first read

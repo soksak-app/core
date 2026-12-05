@@ -21131,6 +21131,24 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1869",
+    implementation: [
+      { file: "packages/workbench/plane.js", symbol: "export async function readBackgroundTab(tab) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "export function setBackgroundProgram(tab, sidecar, value) {" },
+      { file: "packages/workbench/background-read.js", symbol: "export function screenRead(reply) {" },
+      { file: "packages/workbench-mygo/src/background_sessions.go", symbol: "func (s *BackgroundSessions) Read(tab string, answer func(result any, err error)) {" },
+      { file: "packages/workbench-mygo/src/background_programs_shell.go", symbol: "func (s *Shell) tabProgram(tab string) *ProgramState {" },
+      { file: "packages/workbench-mygo/src/background_read.go", symbol: "func ScreenRead(reply json.RawMessage) (*BackgroundRead, error) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/background-program.test.mjs", id: "a background session gives the program and the screen of a hidden tab, and its surface refuses the requests of its plugin" },
+      { file: "packages/workbench-mygo/tests/background_program_test.go", id: "TestABackgroundSessionGivesTheProgramAndTheScreenOfAHiddenTab" },
+      { file: "packages/workbench-mygo/tests/background_program_test.go", id: "TestTheScreenReadOfABackgroundSessionRefusesAMessageAsThePageDoes" },
+    ],
+    expected: "A hidden tab with a background session has the program state that its sidecar reports in core.grid until its surface mounts, core.tab.read answers the visible rows of its screen, and a request of its plugin on its surface names the background session.",
+    levels: ["unit"],
+  },
+  {
     id: "F1867",
     implementation: [
       { file: "packages/workbench/theme-tokens.js", symbol: "export function tokensOf({ theme, mode, radius, gap, font, size }) {" },

@@ -154,6 +154,7 @@
     "core.session.input",
     "core.session.submit",
     "core.session.read",
+    "core.tab.read",
     "core.layout.open",
     "core.layout.select",
     "core.layout.move",

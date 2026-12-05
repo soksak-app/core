@@ -222,7 +222,7 @@ func (s *Shell) tabOverlayMatches(overlay TabOverlay, owner *LoadedPlugin, id st
 	if overlay.On.Apps == nil {
 		return true
 	}
-	program := s.activity.Programs()[id]
+	program := s.tabProgram(id)
 	return program != nil && program.App != nil && slices.Contains(overlay.On.Apps, *program.App)
 }
 

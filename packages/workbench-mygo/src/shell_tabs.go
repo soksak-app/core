@@ -152,13 +152,19 @@ func (s *Shell) connectTabs(ports TabPorts) {
 			}
 			return nil
 		},
-		Held:     ports.Surfaces.DetachHeld,
-		Mounted:  ports.Surfaces.Mounted,
-		Sidecar:  tabs.sidecars.Port,
-		Settings: ports.PluginSettings,
-		Report:   s.options.Report,
-		Emit:     ports.Emit,
+		Held:       ports.Surfaces.DetachHeld,
+		Mounted:    ports.Surfaces.Mounted,
+		Sidecar:    tabs.sidecars.Port,
+		Settings:   ports.PluginSettings,
+		Report:     s.options.Report,
+		Emit:       ports.Emit,
+		Program:    s.backgroundProgram,
+		ProgramEnd: s.backgroundProgramEnd,
+		Correlation: func() string {
+			return issueID(s.options.Random, "bg-", func(string) bool { return false })
+		},
 	})
+	s.registerBackgroundRead()
 	RegisterFileCommands(s.registry, shellFiles{s}, s.calls)
 	s.registerLayout()
 	s.registerTabOverlays()

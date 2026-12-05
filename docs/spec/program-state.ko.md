@@ -41,3 +41,7 @@ status의 값은 탭에 프로그램 상태가 없을 때 `null`이고, 그렇�
 ## 보고
 
 `core.grid`는 내용 카드의 각 탭에 대해 `cards[].tabs[]`의 `program`을 보고한다([group](groups.ko.md#모델)). 값은 탭의 status 값과 같은 `{state, pid, app}`이거나, 탭에 프로그램 상태가 없으면 `null`이다. 두 워크벤치에서 이 member의 뜻은 같다. plugin은 core status인 `core.grid`에서 어느 plugin 탭의 프로그램 상태든 읽으며, view는 그것을 읽으려고 선언을 두지 않는다.
+
+## Background sessions
+
+plugin이 `background`를 선언하고 surface가 mount되지 않은 tab은 [background session](plugins.ko.md#background-sessions)에서 program을 실행하고, 그 tab의 선언된 status를 보고하는 surface가 없다. 이때 workbench는 session의 sidecar가 보내는 event `program.state`에서 tab의 프로그램 상태를 가져오고([background session messages](persistent-services.ko.md#background-session-messages)), `core.grid`는 마지막 값을 tab의 `program`으로 보고한다. 값은 [값](#값)의 형식이고, workbench는 status 값을 확인하는 것과 같이 확인한다. 다른 형식의 값이면 tab에 프로그램 상태가 없고, error display 경로로 source `program <tab>`과 함께 text `<sidecar> reports program.state on tab <tab>: program value <value> is not null or an object with only the members state, pid and app, where state is one of idle, working, blocked, pid is a positive integer or null and app is a text of 1 to 64 characters or null`을 보인다. 이후의 올바른 값이나 background session의 끝이 그 오류를 거둔다. 첫 event 전까지 tab의 값은 `null`이고, 값은 tab의 surface가 mount되거나 tab이 창을 떠나 background session이 끝날 때 함께 끝난다. 그 뒤에는 mount된 surface의 status가 source다.
