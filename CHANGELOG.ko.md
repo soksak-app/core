@@ -7,7 +7,8 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
-- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867, F1870, F1774-108-4를 담는다. view 페이지의 view component kit, 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867, F1870, F1875, F1774-108-4를 담는다. view 페이지의 view component kit, 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1875: boundary audit test 둘은 한 제한을 함께 쓰고, save-close, layout-probe, raster-probe의 view test는 다른 view test의 5000 ms 제한을 가지므로, check의 부하가 그중 어느 것도 실패시키지 않는다.
 - F1870: test runner의 signal 기록은 다른 프로그램의 명령줄을 쓰지 않는다. runner tree 밖의 process는 pid, resident size, 실행 파일 이름으로 쓰고, 비밀일 수 있는 인자는 `<redacted>`로 쓴다.
 - F1774-108-4: check는 실행하는 sok와 test binary를 hard link가 아닌 자기 파일로 놓으므로, 다른 check가 폴더를 지워도 Gatekeeper가 check의 process를 끝내지 않는다.
 - F1877: background session을 가진 숨은 tab은 activity를 가진다. sidecar는 event `activity`로 session의 activity를 보고하고, `core.activity`는 tab의 surface가 mount될 때까지 그것을 tab, card, space, project에 준다.

@@ -18486,6 +18486,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1875",
+    implementation: [
+      { file: "scripts/test/soksak-scripts.test.mjs", symbol: "const TREE_AUDIT_LIMIT_MS = 30000;" },
+      { file: "e2e/test/save-close-fixture.test.mjs", symbol: "const TEST_LIMIT_MS = 5000;" },
+    ],
+    tests: [
+      { file: "scripts/test/soksak-scripts.test.mjs", id: "boundary audit reports a check that names a plugin other than a fixture plugin, and knows no plugin of another repository" },
+      { file: "e2e/test/save-close-fixture.test.mjs", id: "the save close probe serves its declared status and keeps the modified state that each save chooses" },
+    ],
+    expected: "A limit of a test ends a stopped test and does not judge its speed, so the load of the checks fails no correct test.",
+    levels: ["unit"],
+  },
+  {
     id: "F1870",
     implementation: [
       { file: "scripts/signal-observation.mjs", symbol: "export function redactArguments(command) {" },
