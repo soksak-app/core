@@ -9,8 +9,10 @@
 // web view sends that state to its page, so the library gives the toplevel such an event made in the process through
 // gtk_main_do_event and asks the X server for nothing (docs/spec/hosts.md#x11-display).
 //
-// The application is really active when a toplevel of it is active and is not the virtual key window: GTK sets that state only
-// at a focus change that the X server sent. Real state wins: the first focus change of the X server ends the virtual key window.
+// The application is really active when a toplevel of it is active and is not the virtual key window: GTK sets that state at a
+// focus change that the X server sent, and the library sets it for a composition window at a focus change of the X server in its
+// GPUI window, with a focus change made in the process (composition_window.h). Real state wins: the first focus change of the X
+// server that makes a toplevel of the application active ends the virtual key window.
 
 // Makes window the virtual key window and reports whether it is. A window that is already active, really or virtually, answers
 // true without a change. The application that is really active answers false. Another virtual key window ends first. A window

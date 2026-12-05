@@ -1114,6 +1114,7 @@ struct activation {
     int references; // the activation itself and each round trip that has not returned
     bool focusAsked; // the window waits for the focus of the X server
     GdkWindow *top;  // the top-level window of a composition window, whose focus changes the activation reads
+    guint32 askedTime; // the X time with which the activation of a composition window asked for the focus
     bool finished;
     sp_activate_done done;
     void *context;
@@ -1236,28 +1237,9 @@ static void startRoundTrips(activation *wait) {
     }
 }
 
-static void activeChanged(GObject *object, GParamSpec *spec, activation *wait) {
-    (void)object;
-    (void)spec;
-    if (gtk_window_is_active(wait->window)) {
-        if (!wait->focusAsked) return;
-        wait->focusAsked = false;
-        startRoundTrips(wait);
-        return;
-    }
-    if (!wait->focusAsked) finishActivation(wait, SP_ACTIVATE_LOST);
-}
-
-// A focus change of the GPUI window of a composition window, whose focus the activation asked for or whose loss ends it. GDK
-// selects GDK_FOCUS_CHANGE_MASK of a foreign window as XI_FocusIn and XI_FocusOut of XInput 2; the input focus decides, because
-// the window receives focus events also for the moves between the window, the focus proxy and the composition window.
-static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
-    (void)event;
-    activation *wait = data;
-    const XEvent *x = xevent;
-    if (wait->finished || x->type != GenericEvent || !x->xcookie.data) return GDK_FILTER_CONTINUE;
-    int type = x->xcookie.evtype;
-    if (type != XI_FocusIn && type != XI_FocusOut) return GDK_FILTER_CONTINUE;
+// Follows the key state of the window of wait: the window that becomes the key window while the activation waits for the focus
+// starts the round trips, and a window that stops being the key window after it got the focus ends the activation as lost.
+static void followKey(activation *wait) {
     bool key = activationKey(wait);
     if (key && wait->focusAsked) {
         wait->focusAsked = false;
@@ -1265,6 +1247,40 @@ static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpoin
     } else if (!key && !wait->focusAsked) {
         finishActivation(wait, SP_ACTIVATE_LOST);
     }
+}
+
+// The active state of the window changed. A composition window is the key window only while it is active and the focus lies in
+// its GPUI window, and the library makes it active at the focus change of the GPUI window (composition_window.h), so the
+// activation reads both the active state and the focus changes and decides at whichever arrives last.
+static void activeChanged(GObject *object, GParamSpec *spec, activation *wait) {
+    (void)object;
+    (void)spec;
+    followKey(wait);
+}
+
+// Whether the X time a is earlier than b; the X server counts its time in 32 bits, which wrap.
+static bool timeEarlier(Time a, Time b) { return (int32_t)(uint32_t)(a - b) < 0; }
+
+// A focus change of the GPUI window of a composition window, whose focus the activation asked for or whose loss ends it. GDK
+// selects GDK_FOCUS_CHANGE_MASK of a foreign window as XI_FocusIn and XI_FocusOut of XInput 2; the input focus decides, because
+// the window receives focus events also for the moves between the window, the focus proxy and the composition window. While the
+// activation waits for the focus, a focus change out of the GPUI window no earlier than the request ends it as lost when the
+// window is not the key window: a window manager that refuses the change returns the focus, as KWin does at a FocusIn that its
+// focus stealing prevention does not allow, possibly before GDK reads the focus changes, so no later change makes the window key.
+// A change out that precedes the request belongs to a focus that left before the activation.
+static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
+    (void)event;
+    activation *wait = data;
+    const XEvent *x = xevent;
+    if (wait->finished || x->type != GenericEvent || !x->xcookie.data) return GDK_FILTER_CONTINUE;
+    int type = x->xcookie.evtype;
+    if (type != XI_FocusIn && type != XI_FocusOut) return GDK_FILTER_CONTINUE;
+    const XIFocusOutEvent *focus = x->xcookie.data;
+    if (type == XI_FocusOut && wait->focusAsked && !timeEarlier(focus->time, wait->askedTime) && !activationKey(wait)) {
+        finishActivation(wait, SP_ACTIVATE_LOST);
+        return GDK_FILTER_CONTINUE;
+    }
+    followKey(wait);
     return GDK_FILTER_CONTINUE;
 }
 
@@ -1298,6 +1314,9 @@ static void activateComposition(activation *wait) {
     gdk_window_set_events(surface, gdk_window_get_events(surface) | GDK_FOCUS_CHANGE_MASK | GDK_STRUCTURE_MASK);
     gdk_window_add_filter(surface, topFocusChanged, wait);
     wait->top = surface;
+    // The library makes the composition window active in its own filter of the focus changes of the GPUI window, which GDK may run
+    // before or after this one, so the activation also follows the active state of the window.
+    wait->activeChanged = g_signal_connect(window, "notify::is-active", G_CALLBACK(activeChanged), wait);
     if (activationKey(wait)) {
         startRoundTrips(wait);
         return;
@@ -1307,7 +1326,8 @@ static void activateComposition(activation *wait) {
     // with SetInputFocus and raises no window, with or without a window manager (sp_window_focus_foreign_top). The request carries
     // the current time of the X server, as the activation of any other window does: the X server ignores a request that precedes
     // its last focus change, which neither GDK nor GPUI reads.
-    if (!sp_window_focus_foreign_top(window, gdk_x11_get_server_time(gtk_widget_get_window(GTK_WIDGET(window))), &failure)) {
+    wait->askedTime = gdk_x11_get_server_time(gtk_widget_get_window(GTK_WIDGET(window)));
+    if (!sp_window_focus_foreign_top(window, wait->askedTime, &failure)) {
         sp_log_error("input inject", failure);
         free(failure);
         finishActivation(wait, SP_ACTIVATE_NOT_KEY);

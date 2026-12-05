@@ -553,6 +553,37 @@ int main(int argc, char **argv) {
     eventWait("the proxy receives the key typed over the workbench", gpuiHas, "ab");
     check(true, "a key typed over the workbench while the workbench holds the keyboard goes to the proxy of GPUI");
 
+    // A keyboard grab of another client takes the keyboard while the focus stays in the GPUI window, on the proxy and then on the
+    // composition window: the composition window is inactive while the grab lasts, as GDK makes a toplevel inactive, and active
+    // again after it.
+    check(XGrabKeyboard(manager, other, False, GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess,
+          "another client grabs the keyboard while the focus lies on the proxy");
+    XSync(manager, False);
+    settle();
+    check(focusOf() == proxy && !gtk_window_is_active(window),
+          "the composition window is inactive while a keyboard grab of another client lasts and the focus lies on the proxy");
+    XUngrabKeyboard(manager, CurrentTime);
+    XSync(manager, False);
+    settle();
+    check(gtk_window_is_active(window), "the composition window is active again after the keyboard grab with the focus on the proxy");
+    gtk_widget_grab_focus(entry);
+    waitFocus(own, "a view takes the keyboard before a keyboard grab of another client");
+    check(XGrabKeyboard(manager, other, False, GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess,
+          "another client grabs the keyboard while the focus lies on the composition window");
+    XSync(manager, False);
+    settle();
+    check(focusOf() == own && !gtk_window_is_active(window),
+          "the composition window is inactive while a keyboard grab of another client lasts and the focus lies on it");
+    XUngrabKeyboard(manager, CurrentTime);
+    XSync(manager, False);
+    settle();
+    check(gtk_window_is_active(window),
+          "the composition window is active again after the keyboard grab with the focus on the composition window");
+    sp_window_focus_workbench(window);
+    waitFocus(proxy, "the workbench takes the keyboard again after the keyboard grabs");
+    settle();
+    activeChanges = 0;
+
     // GDK has read no press and no key, which went to GPUI, so its user time is 0, which stands for no time: the show asks with the
     // user time of the GPUI window alone, here a time in the second half of the 32 bits of the X time, which 0 would follow.
     const guint32 lateGpuiTime = 0x80000010u;
@@ -726,6 +757,19 @@ int main(int argc, char **argv) {
         check(activated == SP_ACTIVATE_DONE, "the activation of a composition window after a focus change makes it the key window");
     }
 
+    // A window manager that refuses the focus change returns the focus before GDK reads the focus changes, as KWin restores the
+    // focus at a FocusIn that its focus stealing prevention does not allow: the activation ends as lost.
+    activate(plainWindow);
+    eventWait("the other window of the application becomes active before a refused activation", active, plain);
+    settle();
+    activated = -1;
+    sp_input_activate(window, activationDone, NULL);
+    XSetInputFocus(manager, plainWindow, RevertToParent, CurrentTime);
+    XSync(manager, False);
+    settle();
+    check(activated == SP_ACTIVATE_LOST && focusOf() == plainWindow && !gtk_window_is_active(window),
+          "the activation of a composition window whose focus a window manager returns before GDK reads it ends as lost");
+
     // An application that is not really active: another client holds the focus. The activation moves no focus of the X server,
     // takes the keyboard from no other client and makes the composition window the virtual key window, as for any other window.
     activate(other);
@@ -741,9 +785,30 @@ int main(int argc, char **argv) {
           "the activation of a composition window of an application that is not active moves no focus of the X server");
     check(activated == SP_ACTIVATE_DONE && sp_input_virtual_is(window),
           "the activation of a composition window of an application that is not active makes it the virtual key window");
-    sp_input_virtual_end("the check ends the virtual key window");
+    // The focus of the X server in the GPUI window ends the virtual key window, and the composition window stays active without a
+    // change.
+    activeChanges = 0;
     activate(top);
     waitFocus(proxy, "the GPUI window takes the focus again after the activation of an application that is not active");
+    settle();
+    const char *reason = sp_input_virtual_end_reason();
+    check(!sp_input_virtual_any() && reason && strcmp(reason, "the X server focused a window of the application") == 0,
+          "the focus of the X server in the GPUI window ends the virtual key window of the composition window");
+    check(gtk_window_is_active(window) && activeChanges == 0,
+          "the composition window stays active without a change when the focus of the X server ends its virtual key window");
+
+    // The virtual key window is another toplevel of the application: the focus of the X server in the GPUI window ends it, gives it
+    // the focus change out and makes the composition window active.
+    activate(other);
+    waitFocus(other, "another client takes the focus before another toplevel becomes the virtual key window");
+    settle();
+    check(sp_input_virtual_enter(GTK_WINDOW(plain)) && !gtk_window_is_active(window),
+          "another toplevel of the application becomes the virtual key window");
+    activate(top);
+    waitFocus(proxy, "the GPUI window takes the focus while another toplevel is the virtual key window");
+    settle();
+    check(!sp_input_virtual_any() && !gtk_window_is_active(GTK_WINDOW(plain)) && gtk_window_is_active(window),
+          "the focus of the X server in the GPUI window ends the virtual key window of another toplevel, which becomes inactive");
 
     // A GPUI window without _NET_WM_USER_TIME: the show asks with the user time of GDK, here a time in the second half of the 32
     // bits of the X time, which a missing user time of 0 would precede.
