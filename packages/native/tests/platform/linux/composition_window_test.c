@@ -448,6 +448,16 @@ int main(int argc, char **argv) {
         fprintf(stderr, "FAIL: the X server has no XInput 2\n");
         return 1;
     }
+    // The focus and the place of the pointer at the start, which the check restores at its end.
+    Window startFocus = None, pointerRoot = None, pointerChild = None;
+    int startRevert = RevertToPointerRoot, startPointerX = 0, startPointerY = 0, pointerX = 0, pointerY = 0;
+    unsigned int pointerMask = 0;
+    XGetInputFocus(manager, &startFocus, &startRevert);
+    if (!XQueryPointer(manager, DefaultRootWindow(manager), &pointerRoot, &pointerChild, &startPointerX, &startPointerY, &pointerX,
+            &pointerY, &pointerMask)) {
+        fprintf(stderr, "FAIL: the pointer lies on another screen at the start\n");
+        return 1;
+    }
     startManager();
     mainWindowStart(&argc, &argv);
     gpuiKeys = g_string_new(NULL);
@@ -1029,6 +1039,11 @@ int main(int argc, char **argv) {
 
     XDestroyWindow(gpui, top);
     XDestroyWindow(manager, other);
+    // The check ends the focus and the pointer that it moved: the focus and the place of the pointer return to those at its start,
+    // so no window of a later check in the display session takes the keys of the pointer focus.
+    XWarpPointer(manager, None, DefaultRootWindow(manager), 0, 0, 0, 0, startPointerX, startPointerY);
+    XSetInputFocus(manager, startFocus, startRevert, CurrentTime);
+    XSync(manager, False);
     XCloseDisplay(gpui);
     XCloseDisplay(manager);
     mainWindowEnd();
