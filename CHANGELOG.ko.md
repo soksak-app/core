@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1798-234: host가 dock 새 창 항목의 제목을 menu 표에서 넘기고, platform source에는 Hangul이 없다.
 - F1798-259-1, F1798-259-2, F1798-299: contract case scope가 platform을 이름하고, 공유 Go test, Rust host library test, gpuikit adapter test, Go Linux platform test가 contract case를 선언한다.
 - F1798-295: gpuikit workbench가 host를 통해 project를 열고 추가하고 clone하며, host call이 host가 decode하는 형태로 인자를 보낸다.
 - F1798-1-11, F1798-1-12: native library가 gpuikit의 Linux composition window를 만들고, GDK가 toplevel focus를 세는 방식으로 그 focus를 유지하며, X server 시각으로 GPUI window를 활성화하고 lost 활성화를 요청 serial로 정한다. workbench의 key down은 GPUI focus proxy의 `KeyPress`다.
