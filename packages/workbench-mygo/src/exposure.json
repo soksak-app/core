@@ -6528,6 +6528,19 @@
         "many": true
       },
       {
+        "name": "core.modal.place",
+        "description": "The button 탭으로 열기 of the head of a shown modal, which its view draws and registers; it runs core.modal.place with the tab of the modal."
+      },
+      {
+        "name": "core.modal.places",
+        "description": "The buttons of the row of the other places of a shown modal in order: 같은 카드, the four sides of the card of its place and each other card; each runs core.modal.place with the tab of the modal and its card and side.",
+        "many": true
+      },
+      {
+        "name": "core.modal.close",
+        "description": "The button 닫기 of the head of a shown modal, which its view draws and registers; it runs core.modal.close with the tab of the modal."
+      },
+      {
         "name": "core.tab.overlay",
         "description": "The toggles of the tab overlays of the shown tab of each card head, after the tab strip and before the card tools, in card order and overlay order; each is pressed while its overlay is shown and runs core.tab.overlay with its tab, its overlay and the opposite of its shown state.",
         "many": true

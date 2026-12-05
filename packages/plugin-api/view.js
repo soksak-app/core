@@ -487,7 +487,10 @@ export function createViewBridge({ handler, report }) {
       window.requestAnimationFrame(() => {});
       return;
     }
-    if (message.event === "exposure-request" && surfaceDocumentEntry(message.data?.params?.name)) {
+    // A request for a command goes to the page of the plugin, an element request for an element of the frame to the core exposure.
+    const method = message.data?.method;
+    const requestKind = typeof method === "string" && method.startsWith("element.") ? "element" : method === "command.run" ? "command" : "status";
+    if (message.event === "exposure-request" && surfaceDocumentEntry(message.data?.params?.name, requestKind)) {
       // Each forwarded request gets its answer, so a request without the handler is answered with the refusal
       // (docs/spec/plugin-processes.md, rule 4).
       if (!onCoreExposure) {
@@ -601,11 +604,13 @@ export function createViewBridge({ handler, report }) {
       return createSurfaceCompositionController(port, declaration, { regions, overlays, input }, window);
     },
   };
+  // The exposure of the core entries of the surface document, which the frame of a modal registers its elements in.
+  let coreExpose = null;
   // Only a surface document, which has window.sokSurface, owns these entries.
   if (window.sokSurface !== undefined) {
     const view = window;
     const state = observeSurfaceDocument(view);
-    const expose = createExpose({
+    const expose = coreExpose = createExpose({
       register: exposure.register,
       reply: exposure.reply,
       changed: exposure.changed,
@@ -666,6 +671,6 @@ export function createViewBridge({ handler, report }) {
   }
   const bridge = { calls, runtime, commands, exposure, contributions, composition };
   // A modal shows the page of a tab over the window, and the bridge draws its frame (docs/spec/plugins.md#presentations).
-  if (isModalStart(window.sokSurface)) installModalFrame(bridge, { window, report: recordError("modal frame") });
+  if (isModalStart(window.sokSurface)) installModalFrame(bridge, { window, report: recordError("modal frame"), expose: coreExpose });
   return bridge;
 }

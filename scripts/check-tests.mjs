@@ -3775,7 +3775,7 @@ const FEATURE_LINKS = [
   {
     id: "F1192",
     implementation: [
-      { file: "packages/workbench-mygo/src/keyboard.go", symbol: "owed := !registeredBySurface(name)" },
+      { file: "packages/workbench-mygo/src/keyboard.go", symbol: "owed := !registeredBySurface(\"command\", name)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/page_end_test.go", id: "TestTheCloseOfAWindowWaitsForNoCommandThatASurfaceServes" },

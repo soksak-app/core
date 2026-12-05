@@ -35,7 +35,9 @@ const CORE_DECLARATIONS = {
     { name: "core.surface.hit", description: "Hits the document.", params: { type: "object" }, result: { type: "boolean" } },
     { name: "core.surface.clock", description: "Reads the document clock.", params: { type: "object" }, result: { type: "object" } },
   ],
-  element: [],
+  // The controls of the frame of a modal, which the view bridge draws in the view of a modal (docs/spec/plugins.md#presentations).
+  element: [{ name: "core.modal.place", description: "place" }, { name: "core.modal.places", description: "places", many: true },
+    { name: "core.modal.close", description: "close" }],
 };
 const START = readFileSync(new URL("./view-start.js", import.meta.url), "utf8");
 // The loads of page modules in this process: each load gets a URL that no earlier load has, so Node imports the module anew.

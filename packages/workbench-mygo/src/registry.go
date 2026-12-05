@@ -792,7 +792,7 @@ func (r *Registry) list() (map[string][]map[string]any, error) {
 		}
 		for _, row := range listed {
 			name := row["name"].(string)
-			if registeredBySurface(name) {
+			if registeredBySurface(exposeKinds[key], name) {
 				row["registered"] = len(r.surfaces.owners[declarationKey(exposeKinds[key], name)]) > 0
 			} else {
 				row["registered"] = registered[key](name)

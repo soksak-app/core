@@ -281,6 +281,7 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 - Command `core.modal.place {tab, card?, side?}`는 모달 `tab`을 그 params와 마지막 tab state를 가진 plugin의 탭으로 바꾼다. `card`가 없으면 그 자리에, 있으면 `card`에, 또는 `card`의 `side` 쪽 이웃에 놓으며 이웃이 없으면 `card`를 나누어 만든다. 모달을 끝내고 새 탭으로 `{card, tab}`을 답한다. 창의 모달이 아닌 `tab`은 `tab <tab> is no modal of window <name>`으로 거부된다.
 - Command `core.modal.close {tab}`은 보이거나 기다리는 모달 `tab`을 끝내고 `{closed: true}`로 답하며, 이미 끝난 모달에도 그렇게 답한다. 창의 모달이었던 적이 없는 `tab`은 `tab <tab> is no modal of window <name>`으로 거부된다.
 - Status `core.modals`: `[{tab, plugin, params, title, place: {card, side, neighbour}, opener, shown}]`. 보이는 모달이 먼저, 그 다음 기다리는 모달이 열린 순서로 오며, 없으면 `[]`이다.
+- Element `core.modal.place`, `core.modal.places`(여럿), `core.modal.close`: 보이는 모달 틀의 탭으로 열기, 다른 자리 줄의 버튼, 닫기이며 view bridge가 모달 문서에 등록한다. 요청은 `surface`로 모달을 지정한다.
 - Status `core.surfaces`는 보이는 모달을 `kind` `modal`로 나열한다.
 
 ## Plugin processes

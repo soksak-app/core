@@ -107,7 +107,9 @@ func ownerOf(name string) string {
 }
 
 // registeredBySurface tells whether a surface document registers the name: a plugin name or one of the core document entries.
-func registeredBySurface(name string) bool { return ownerOf(name) != "core" || surfaceNames[name] }
+func registeredBySurface(kind, name string) bool {
+	return ownerOf(name) != "core" || surfaceNames[name] || (kind == "element" && frameElements[name])
+}
 
 // sectionSurface tells whether a surface id names a section, `<space id>/<sidebar id>/<section id>`. A tab id has no "/", and a tab
 // overlay starts with overlay/, which no space id is.
@@ -237,7 +239,7 @@ func (r *Registry) applyRegistration(event SurfaceRegistered) error {
 		}
 		return nil
 	}
-	if !r.isDeclared(event.Kind, event.Name) || !registeredBySurface(event.Name) {
+	if !r.isDeclared(event.Kind, event.Name) || !registeredBySurface(event.Kind, event.Name) {
 		return fmt.Errorf("surface %s registered undeclared %s %s", event.Surface, event.Kind, event.Name)
 	}
 	plugin := table.links.Plugin(event.Surface)
@@ -325,7 +327,7 @@ func (r *Registry) replySurface(origin uint64, method string, params json.RawMes
 	if json.Unmarshal(params, &fields) != nil || json.Unmarshal(fields["name"], &name) != nil || name == nil {
 		return false
 	}
-	if !r.isDeclared(kind, *name) || !registeredBySurface(*name) {
+	if !r.isDeclared(kind, *name) || !registeredBySurface(kind, *name) {
 		return false
 	}
 	requested := fields["surface"]

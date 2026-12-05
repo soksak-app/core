@@ -332,3 +332,33 @@ func TestTheViewOfAModalReadsTheFrameTextSize(t *testing.T) {
 		t.Fatalf("runtime.textSize.read of the modal replied %v", reply)
 	}
 }
+
+// The controls of the frame of a modal are elements of the window (docs/spec/plugins.md#presentations): the view of the modal registers
+// core.modal.place, core.modal.places and core.modal.close, and an element request of the window goes to that view.
+func TestTheControlsOfTheFrameOfAModalAreElementsOfTheWindow(t *testing.T) {
+	f := modalApp(t)
+	id := f.openModal(outside, "https://sign.test/a", nil)
+	f.viewCall(id, 5, "runtime.native.on", map[string]any{"name": "exposure-request"})
+	for index, name := range []string{"core.modal.place", "core.modal.places", "core.modal.close"} {
+		reply := f.viewCall(id, 6+index, "runtime.native.call", map[string]any{"name": "registered", "payload": map[string]any{"kind": "element", "name": name}})
+		if reply == nil || reply["error"] != nil {
+			t.Fatalf("the registration of %s replied %v", name, reply)
+		}
+	}
+	// The surface of a dialog has a "/", so a request names it, as a request to a dialog does (docs/spec/exposure.md#choosing-a-surface).
+	f.app.Emit(f.window, "exposure-request", map[string]any{"id": 77, "method": "element.act", "params": map[string]any{"name": "core.modal.close", "action": "click", "surface": id}})
+	f.settle()
+	// The host of the test answers the forward to the view with null, so a reply without an error is the answer of the view of the modal;
+	// before, the workbench refused the registration and then answered that the element is behind the open dialog.
+	select {
+	case reply := <-f.replies:
+		if reply["error"] != nil {
+			t.Fatalf("the element request of the modal was refused: %v", reply["error"])
+		}
+	default:
+		t.Fatal("the element request of the modal has no reply")
+	}
+	if !strings.Contains(f.statusOf("core.surfaces"), `"element core.modal.close","element core.modal.place","element core.modal.places"`) {
+		t.Fatalf("core.surfaces does not list the elements of the modal: %s", f.statusOf("core.surfaces"))
+	}
+}

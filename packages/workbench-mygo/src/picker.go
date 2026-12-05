@@ -599,9 +599,10 @@ func (s *Shell) dialogOpen() bool {
 	return s.debugView.open || s.dialog != nil
 }
 
-// surfaceBehindDialog tells whether an open dialog stands over the document of a surface.
-func (s *Shell) surfaceBehindDialog(string) bool {
-	return s.dialogOpen()
+// surfaceBehindDialog tells whether an open dialog stands over the document of a surface: every surface but the open dialog surface, a
+// shown modal included, whose own elements stay operable (docs/spec/exposure.md).
+func (s *Shell) surfaceBehindDialog(surface string) bool {
+	return s.debugView.open || (s.dialog != nil && s.dialog.id() != surface)
 }
 
 // tellBackground tells the host when a dialog opened or closed, so the host blurs the documents of the window.

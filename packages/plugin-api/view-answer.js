@@ -237,7 +237,7 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
         if (payload.kind === "element" && isServiceSurface(surface)) {
           throw new Error(`view call ${fields.name} element ${payload.name} is not served to a service`);
         }
-        if (payload.kind === "command" && !surfaceDocumentEntry(payload.name)) {
+        if (payload.kind === "command" && !surfaceDocumentEntry(payload.name, "command")) {
           throw new Error(`view call ${fields.name}: command ${payload.name} is registered through runtime.command.register`);
         }
         return runtime.exposure.registered(payload);

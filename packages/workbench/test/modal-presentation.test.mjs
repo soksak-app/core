@@ -286,3 +286,19 @@ test("the view of a shown modal reads the frame text size, because it is in no c
   const { surfaceTextSize } = await import("../text-size.js");
   assert.equal(typeof surfaceTextSize(tab), "number", "the modal has no text size");
 });
+
+// The controls of the frame of a modal are elements of the window (docs/spec/plugins.md#presentations): the view of a modal starts with
+// their declarations and registers them, and core.modal.place and core.modal.close stay commands of the main page that no view registers.
+test("the view of a modal registers the elements of its frame, and no view registers the commands of the modals", { timeout: 5000 }, async () => {
+  await noModals();
+  single([view("tab-aaaaa1", PLAIN)]);
+  const { tab } = await openModal("https://sign.test/elements");
+  opened += 1;
+  const declarations = registry.surfaceDeclarations();
+  assert.deepEqual(declarations.element.map(({ name }) => name).filter((name) => name.startsWith("core.modal.")),
+    ["core.modal.place", "core.modal.places", "core.modal.close"]);
+  assert.equal(declarations.commands.some(({ name }) => name.startsWith("core.modal.")), false, "a view starts with a command of the modals");
+  for (const name of ["core.modal.place", "core.modal.places", "core.modal.close"]) registry.registered({ surface: tab, kind: "element", name });
+  assert.throws(() => registry.registered({ surface: tab, kind: "command", name: "core.modal.place" }),
+    { message: `surface ${tab} registered undeclared command core.modal.place` });
+});

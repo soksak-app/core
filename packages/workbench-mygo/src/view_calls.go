@@ -739,7 +739,7 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		if fields.Surface == nil && call.Command == "runtime.status.watch" && s.registry.ReadsSurface(fields.Name) {
 			return fmt.Errorf("status.watch for %s requires a surface", fields.Name)
 		}
-		if fields.Surface != nil || registeredBySurface(fields.Name) {
+		if fields.Surface != nil || registeredBySurface("status", fields.Name) {
 			return s.observeForView(call, view, fields.Name, fields.Surface, answer)
 		}
 		if call.Command == "runtime.status.unwatch" {

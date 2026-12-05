@@ -2,7 +2,7 @@
 // surface, so the page of the plugin draws no frame of its own: the view bridge draws it in the document of the view, on every host, when
 // the start value dialog has the name @modal. The frame is the backdrop of a dialog on the root, the body of the page as a card inset from
 // the edges of the window, and above the card the head of the modal: the title that the view reports, the count of the modals that wait
-// after it, 탭으로 열기 and 닫기, and below it the row of the other places, each bound to its core command. The module imports only modules of this
+// after it, 탭으로 열기 and 닫기, and below it the row of the other places, each bound to its core command and registered as an element of the window. The module imports only modules of this
 // package, so the core root serves it to a view.
 import { createBinder } from "./binder.js";
 import { createUi } from "./ui.js";
@@ -70,8 +70,9 @@ function cardText(card) {
  * Draws the frame of the modal of the view in its document and keeps it current with core.modals and core.grid. bridge is the view bridge
  * (createViewBridge); report receives the error of a refused press. Returns a function that removes the frame.
  */
-export function installModalFrame(bridge, { window: win = globalThis.window, report }) {
+export function installModalFrame(bridge, { window: win = globalThis.window, report, expose }) {
   if (typeof report !== "function") throw new TypeError("installModalFrame requires the report function");
+  if (typeof expose?.element !== "function") throw new TypeError("installModalFrame requires the core exposure of the view document");
   const start = win.sokSurface;
   if (!isModalStart(start)) throw new Error(`view ${start?.surface} is no modal`);
   const doc = win.document;
@@ -149,6 +150,11 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
     return;
   };
 
+  // Each control of the frame is an element of the window, as every operable element of core is: the core exposure of the view answers
+  // the element requests that the main page forwards for these names with the buttons that the frame draws now.
+  for (const name of ["core.modal.place", "core.modal.places", "core.modal.close"]) {
+    expose.element(name, () => [...shadow.querySelectorAll(`[data-expose="${name}"]`)]).catch(report);
+  }
   const stops = [];
   stops.push(bridge.runtime.status.watch("core.modals", (value) => {
     // default: a window without modals reports none, and this view then shows its last state until the page removes it.

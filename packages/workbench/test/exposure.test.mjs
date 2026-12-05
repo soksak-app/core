@@ -197,13 +197,13 @@ test("the core declaration file is valid and every main-page entry is registered
   // Reads every owning module of the staging declaration: core-exposure.js and the separated modules that register their own entries.
   const modules = JSON.parse(source("package.json")).files.filter((name) => name.endsWith(".js"));
   const code = modules.map(source).join("\n");
-  // The core view bridge registers only the three common document entries.
-  const main = (list) => list.filter(({ name }) => !surfaceDocumentEntry(name));
-  assert.ok(file.exposes.status.some(({ name }) => surfaceDocumentEntry(name)), "surface document entries are declared");
-  for (const { name } of main(file.exposes.status)) assert.match(code, new RegExp(`status\\("${name}"`), name);
-  for (const { name } of main(file.exposes.commands)) assert.match(code, new RegExp(`command\\("${name}"`), name);
+  // The core view bridge registers the common document entries and the elements of the frame of a modal in the document of a view.
+  const main = (list, kind) => list.filter(({ name }) => !surfaceDocumentEntry(name, kind));
+  assert.ok(file.exposes.status.some(({ name }) => surfaceDocumentEntry(name, "status")), "surface document entries are declared");
+  for (const { name } of main(file.exposes.status, "status")) assert.match(code, new RegExp(`status\\("${name}"`), name);
+  for (const { name } of main(file.exposes.commands, "command")) assert.match(code, new RegExp(`command\\("${name}"`), name);
   const markup = ["index.html", ...modules].map(source).join("\n");
-  for (const { name } of file.exposes.element) {
+  for (const { name } of main(file.exposes.element, "element")) {
     assert.ok(markup.includes(`"${name}"`) || markup.includes(`'${name}'`), `${name} has no data-expose in the markup`);
   }});
 

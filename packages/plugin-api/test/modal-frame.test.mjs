@@ -87,3 +87,25 @@ test("the view of a tab gets no frame of a modal", { timeout: 5000 }, async () =
   assert.equal(frameOf(view), null);
   await view.close();
 });
+
+// Every control of the frame is an element of the window (docs/spec/plugins.md#presentations): the view registers core.modal.place,
+// core.modal.places and core.modal.close, and an element request of the window that the host forwards acts on the button of the frame.
+test("the view of a modal registers the controls of its frame as elements and an element request presses them", { timeout: 5000 }, async () => {
+  const ran = [];
+  // The host takes the reply of each element request that it forwarded.
+  const view = await openView("probe", { start: modalStart("probe", { url: "https://example.com/" }, { opener: "tab-a" }),
+    host: fixtures(ran, { native: { exposureReply: () => null } }) });
+  assert.ok(view.bridge);
+  await view.settled();
+  const registered = view.calls.filter(({ command, params }) => command === "runtime.native.call" && params.name === "registered"
+    && params.payload.kind === "element").map(({ params }) => params.payload.name);
+  for (const name of ["core.modal.place", "core.modal.places", "core.modal.close"]) assert.ok(registered.includes(name), `${name} is not registered: ${registered.join(", ")}`);
+  await view.push("exposure-request", { id: 41, surface: SURFACE, method: "element.act", params: { name: "core.modal.places", index: 2, action: "click" } });
+  await view.push("exposure-request", { id: 42, surface: SURFACE, method: "element.act", params: { name: "core.modal.close", action: "click" } });
+  await turn();
+  await view.settled();
+  assert.deepEqual(ran, [["core.modal.place", { tab: SURFACE, card: "card-1", side: "left" }], ["core.modal.close", { tab: SURFACE }]]);
+  const replies = view.calls.filter(({ command, params }) => command === "runtime.native.call" && params.name === "exposureReply").map(({ params }) => params.payload);
+  assert.deepEqual(replies.filter(({ id }) => id === 41 || id === 42).map(({ id, error }) => ({ id, error: error ?? null })), [{ id: 41, error: null }, { id: 42, error: null }]);
+  await view.close();
+});

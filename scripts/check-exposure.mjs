@@ -164,7 +164,10 @@ if (process.argv[1]?.endsWith("check-exposure.mjs")) {
   errors.push(...auditDeclarationCopies(DECLARATION_COPIES, (path) => readFileSync(join(ROOT, path), "utf8")));
   const jsonFiles = [...new Set(DECLARATION_COPIES.flatMap(({ source, copy }) => [source, copy]))].filter((path) => path.endsWith(".json"));
   errors.push(...auditDuplicateKeys(jsonFiles.map((path) => ({ path, text: readFileSync(join(ROOT, path), "utf8") }))));
-  const sources = [...sourceFiles(WORKBENCH, (name) => /\.(js|html)$/.test(name) && !name.endsWith(".mjs"))]
+  // The frame of a modal is core: the view bridge draws it in the view of a modal and registers its elements there
+  // (docs/spec/plugins.md#presentations).
+  const sources = [...sourceFiles(WORKBENCH, (name) => /\.(js|html)$/.test(name) && !name.endsWith(".mjs")),
+    join(ROOT, "packages/plugin-api/modal-frame.js")]
     .map((path) => ({ path: relative(ROOT, path), text: readFileSync(path, "utf8") }));
   errors.push(...auditExposure({
     owner: "core",

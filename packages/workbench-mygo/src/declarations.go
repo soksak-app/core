@@ -464,7 +464,8 @@ func ReadDeclarations() (*Declarations, error) {
 	surface := map[string][]map[string]any{}
 	for key, entries := range exposes {
 		for _, entry := range entries {
-			if surfaceNames[entry["name"].(string)] {
+			// The elements of the frame of a modal are entries of the document of the view of the modal too.
+			if name := entry["name"].(string); surfaceNames[name] || (key == "element" && frameElements[name]) {
 				surface[key] = append(surface[key], entry)
 			}
 		}
