@@ -5,6 +5,7 @@
 
 ## 2026-12-06
 - F1886: main push는 `ci.yml`의 검사만 실행한다. 사람이 `gh workflow run release.yml -R soksak-app/core --ref main`으로 release를 시작하고, 그 run은 모든 검사와 build가 통과한 뒤에만 tag가 없는 version을 release한다.
+- F1871-1: docs/spec/file-watch.md 가 core 의 file watch library 를 정의한다. docs/spec/cases/file-watch/cases.json 의 case 를 지키는 Go package 하나와 Rust crate 하나다. watch 는 system 이 모든 경로를 잡은 뒤 답하고, 같은 경로와 recursion 은 watch 하나를 주며, 경로의 system watch 는 reference count 로 공유되고, event 는 watch 만 밝히며, 없는 경로는 나타날 때 넘겨받고, 지워지거나 교체된 file 은 다시 감시되며, 각 언어와 platform 의 backend 는 case 가 고른다.
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
