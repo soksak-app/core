@@ -1,13 +1,32 @@
 package tests
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 )
+
+// userPathRecord is the setup record of the user PATH registration in the user configuration folder that the platform gives for
+// the environment; the platform tests check that folder.
+func userPathRecord(t *testing.T, environment sok.AgentEnvironment) string {
+	t.Helper()
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder, err := system.UserConfigFolder(*environment.Home, environment.Variables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(folder, "app.soksak", "agent-setup.json")
+}
 
 // contract: cli.setup.user-path-registration
 func TestUserPathRegistrationInstallsOnceAndStaysDisabled(t *testing.T) {
@@ -20,7 +39,7 @@ func TestUserPathRegistrationInstallsOnceAndStaysDisabled(t *testing.T) {
 	paths := "/usr/bin"
 	environment := sok.AgentEnvironment{Home: &home, Path: &paths}
 	link := filepath.Join(home, ".local", "bin", "sok")
-	record := filepath.Join(home, "Library", "Application Support", "app.soksak", "agent-setup.json")
+	record := userPathRecord(t, environment)
 
 	if part, err := sok.UserPathState(environment); err != nil || part.Enabled == nil || !*part.Enabled || part.State != "missing" || part.Step != "" {
 		t.Fatalf("state before registration: %+v, %v", part, err)
@@ -107,5 +126,98 @@ func TestUserPathRegistrationPreservesAnotherBundleAndReportsAConflict(t *testin
 	}
 	if content := fileText(t, link); content != "mine\n" {
 		t.Fatalf("conflicting public file changed: %q", content)
+	}
+}
+
+// contract: cli.setup.user-path-registration
+func TestUserPathEditsTheStartupFilesOfTheLoginShell(t *testing.T) {
+	const original = "# settings owned by the person\n"
+	for _, test := range []struct {
+		shell    string
+		existing []string
+		xdg      bool
+		edited   []string
+	}{
+		{"/bin/bash", nil, false, []string{".bash_profile", ".bashrc"}},
+		{"/bin/bash", []string{".profile"}, false, []string{".profile", ".bashrc"}},
+		{"/bin/sh", nil, false, []string{".profile"}},
+		{"/usr/bin/ksh", []string{".profile"}, false, []string{".profile"}},
+		{"/usr/bin/fish", nil, true, []string{"xdg/fish/conf.d/soksak-path.fish"}},
+	} {
+		home := newAgentHome(t).home
+		executable := copyExecutable(t, repositoryFile(t, "docs/spec/cases/setup/fixture.sh"),
+			filepath.Join(home, "Applications", "Test.app", "Contents", "MacOS", "sok"))
+		for _, name := range test.existing {
+			writeText(t, filepath.Join(home, name), original)
+		}
+		paths := "/usr/bin:/bin"
+		environment := sok.AgentEnvironment{Home: &home, Path: &paths, Variables: map[string]string{}}
+		if test.xdg {
+			environment.Variables["XDG_CONFIG_HOME"] = filepath.Join(home, "xdg")
+		}
+		if changed, err := sok.ConfigureUserPath(environment, test.shell, executable, nil); err != nil || !changed {
+			t.Fatalf("%s: changed=%v, %v", test.shell, changed, err)
+		}
+		edited := []string{}
+		for _, name := range test.edited {
+			file := filepath.Join(home, name)
+			edited = append(edited, file)
+			if content := fileText(t, file); strings.Count(content, "# >>> soksak PATH >>>") != 1 {
+				t.Fatalf("%s %s: %q", test.shell, file, content)
+			}
+		}
+		var record struct {
+			Path struct {
+				Profiles []string `json:"profiles"`
+			} `json:"path"`
+		}
+		if err := json.Unmarshal([]byte(fileText(t, userPathRecord(t, environment))), &record); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(record.Path.Profiles, edited) {
+			t.Fatalf("%s: the record owns %q, not %q", test.shell, record.Path.Profiles, edited)
+		}
+		disabled := false
+		if changed, err := sok.ConfigureUserPath(environment, test.shell, executable, &disabled); err != nil || !changed {
+			t.Fatalf("%s: disable changed=%v, %v", test.shell, changed, err)
+		}
+		for i, name := range test.edited {
+			if slices.Contains(test.existing, name) {
+				if content := fileText(t, edited[i]); content != original {
+					t.Fatalf("%s %s after disable: %q", test.shell, edited[i], content)
+				}
+			} else if _, err := os.Lstat(edited[i]); !os.IsNotExist(err) {
+				t.Fatalf("%s %s remains: %v", test.shell, edited[i], err)
+			}
+		}
+	}
+	home := newAgentHome(t).home
+	executable := copyExecutable(t, repositoryFile(t, "docs/spec/cases/setup/fixture.sh"),
+		filepath.Join(home, "Applications", "Test.app", "Contents", "MacOS", "sok"))
+	paths := "/usr/bin:/bin"
+	environment := sok.AgentEnvironment{Home: &home, Path: &paths}
+	_, err := sok.ConfigureUserPath(environment, "/bin/tcsh", executable, nil)
+	if want := "the login shell /bin/tcsh does not support soksak PATH registration"; err == nil || err.Error() != want {
+		t.Fatalf("the login shell tcsh: %v, want %s", err, want)
+	}
+}
+
+// contract: cli.setup.user-path-registration
+func TestUserPathRegistrationRefusesAHomeOfAnotherUser(t *testing.T) {
+	parent := newAgentHome(t).home
+	executable := copyExecutable(t, repositoryFile(t, "docs/spec/cases/setup/fixture.sh"),
+		filepath.Join(parent, "Applications", "Test.app", "Contents", "MacOS", "sok"))
+	home, err := testplatform.ForeignOwnerDirectory(parent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := "/usr/bin:/bin"
+	environment := sok.AgentEnvironment{Home: &home, Path: &paths}
+	_, err = sok.ConfigureUserPath(environment, "/bin/zsh", executable, nil)
+	if want := home + ": the home belongs to another user than this process"; err == nil || err.Error() != want {
+		t.Fatalf("the home of another user: %v, want %s", err, want)
+	}
+	if _, err := os.Lstat(filepath.Join(home, ".local")); !os.IsNotExist(err) {
+		t.Fatalf("the refused registration created %s: %v", filepath.Join(home, ".local"), err)
 	}
 }

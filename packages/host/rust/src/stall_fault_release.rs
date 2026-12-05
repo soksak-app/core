@@ -4,3 +4,7 @@
 pub(super) fn sample_fault() -> Result<(), String> {
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "stall_fault_release_test.rs"]
+mod stall_fault_release_test;

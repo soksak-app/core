@@ -1,0 +1,22 @@
+{
+  "description": "The system packages that the Linux test targets need at run time, by their Debian and Ubuntu names: the commands that the display session and the tests start, found through PATH, the session bus services that the bus of the display session activates, found through their service files, and the IBus engines that the IBus daemon of the display session lists (docs/operations/examples.md#linux-system-packages).",
+  "commands": {
+    "Xvfb": "xvfb",
+    "dbus-daemon": "dbus-daemon",
+    "gdbus": "libglib2.0-bin",
+    "getent": "libc-bin",
+    "gnome-keyring-daemon": "gnome-keyring",
+    "ibus-daemon": "ibus",
+    "setpriv": "util-linux",
+    "xfsettingsd": "xfce4-settings"
+  },
+  "sessionServices": {
+    "org.freedesktop.portal.Desktop": "xdg-desktop-portal",
+    "org.freedesktop.impl.portal.desktop.gtk": "xdg-desktop-portal-gtk"
+  },
+  "ibusEngines": {
+    "xkb:us::eng": "ibus",
+    "hangul": "ibus-hangul",
+    "mozc-jp": "ibus-mozc"
+  }
+}

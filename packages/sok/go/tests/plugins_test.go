@@ -638,15 +638,21 @@ func TestFileErrorsNameThePathAndTheReason(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(installed, state, 0o000); err != nil {
+	if err := os.WriteFile(installed, state, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err = sok.ReadPluginsState(config, sok.CoreVersion)
-	if chmodErr := os.Chmod(installed, 0o644); chmodErr != nil {
-		t.Fatal(chmodErr)
+	// The reader is a process of the built sok, because the mode cannot stop a read of this process when it overrides the
+	// permissions.
+	reader, err := support.LockFile(installed, builtSok(t))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err == nil || err.Error() != installed+": permission denied" {
-		t.Fatalf("unreadable installed state error = %v", err)
+	code, stdout, stderr := runCommand(t, reader, nil, "plugin", "list", "--config-dir", config)
+	if err := support.UnlockFile(installed); err != nil {
+		t.Fatal(err)
+	}
+	if code != 1 || stdout != "" || stderr != "sok: "+installed+": permission denied\n" {
+		t.Fatalf("unreadable installed state: status %d stdout %q stderr %q", code, stdout, stderr)
 	}
 }
 

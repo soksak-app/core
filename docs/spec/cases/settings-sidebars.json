@@ -1,0 +1,56 @@
+{
+  "description": "The check of the settings sets and links (docs/spec/settings.md#stored-sets-and-links). The window loaded the plugins of plugins, the plugin.json of each, and the sidebars of its environment declaration are sidebars, which are the defaults of sets and links; the settings store nothing. Each case runs core.settings.change {key, value} in the common scope, which checks the effective sets and links after the change with the rules and the messages of validateSidebars and checkSidebarReferences of @soksak/plugin-api: error is the text of the refusal, which stores nothing, or null for a change that is stored. A set that names a section of a plugin that is not loaded and a link of such a plugin to a set that the settings do not hold are kept.",
+  "plugins": [
+    {
+      "maker": "acme",
+      "id": "acme",
+      "name": "Acme",
+      "description": "A plugin with a surface and the section acme.tree.",
+      "surface": { "composition": { "kind": "view", "page": "ui/page.html" } },
+      "sections": [{ "id": "acme.tree", "name": "Tree", "composition": { "kind": "view", "page": "ui/tree.html" }, "height": "fill" }],
+      "mark": "A",
+      "icon": "<path d=\"M1 1h14\"/>"
+    },
+    {
+      "maker": "acme",
+      "id": "solo",
+      "name": "Solo",
+      "description": "A plugin without a surface and without sections.",
+      "mark": "S",
+      "icon": "<path d=\"M1 1h14\"/>"
+    }
+  ],
+  "sidebars": {
+    "sets": [{ "id": "a", "title": "a", "sections": ["acme.tree"], "layout": "list" }],
+    "links": [{ "place": "left", "plugin": null, "set": "a" }]
+  },
+  "cases": [
+    { "name": "sets that are no list are refused", "key": "sets", "value": {}, "error": "settings: sidebars requires sets and links" },
+    { "name": "a set without a title is refused", "key": "sets", "value": [{ "id": "a", "sections": [], "layout": "list" }], "error": "settings: every set requires id, title, and sections" },
+    { "name": "a set with an empty id is refused", "key": "sets", "value": [{ "id": "", "title": "a", "sections": [], "layout": "list" }], "error": "settings: every set requires id, title, and sections" },
+    { "name": "a set with an unknown field is refused", "key": "sets", "value": [{ "id": "a", "title": "a", "sections": [], "layout": "list", "color": "red" }], "error": "settings set a: unknown field color" },
+    { "name": "an empty title is refused", "key": "sets", "value": [{ "id": "a", "title": "", "sections": [], "layout": "list" }], "error": "settings: set a title must be 1 to 40 characters" },
+    { "name": "a title of 41 characters is refused", "key": "sets", "value": [{ "id": "a", "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가", "sections": [], "layout": "list" }], "error": "settings: set a title must be 1 to 40 characters" },
+    { "name": "a title of 40 characters is stored", "key": "sets", "value": [{ "id": "a", "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가", "sections": [], "layout": "list" }], "error": null },
+    { "name": "an empty section id is refused", "key": "sets", "value": [{ "id": "a", "title": "a", "sections": [""], "layout": "list" }], "error": "settings: set a sections must be section ids" },
+    { "name": "a section listed twice is refused", "key": "sets", "value": [{ "id": "a", "title": "a", "sections": ["acme.tree", "acme.tree"], "layout": "list" }], "error": "settings: set a lists section acme.tree twice" },
+    { "name": "a layout other than list and tabs is refused", "key": "sets", "value": [{ "id": "a", "title": "a", "sections": [], "layout": "grid" }], "error": "settings: set a layout must be list or tabs" },
+    { "name": "the set id off is reserved", "key": "sets", "value": [{ "id": "off", "title": "a", "sections": [], "layout": "list" }], "error": "settings: set id off is reserved" },
+    { "name": "the set id inherit is reserved", "key": "sets", "value": [{ "id": "inherit", "title": "a", "sections": [], "layout": "list" }], "error": "settings: set id inherit is reserved" },
+    { "name": "a set id twice is refused", "key": "sets", "value": [{ "id": "a", "title": "a", "sections": [], "layout": "list" }, { "id": "a", "title": "b", "sections": [], "layout": "tabs" }], "error": "settings: duplicate set a" },
+    { "name": "a section that a loaded plugin does not declare is refused", "key": "sets", "value": [{ "id": "a", "title": "a", "sections": ["acme.gone"], "layout": "list" }], "error": "settings: set a names unknown section acme.gone" },
+    { "name": "a section of a plugin that is not loaded is kept", "key": "sets", "value": [{ "id": "a", "title": "a", "sections": ["acme.tree", "other.view"], "layout": "tabs" }], "error": null },
+    { "name": "sets without the set of a stored link are refused", "key": "sets", "value": [], "error": "settings: a left link requires a known set" },
+    { "name": "an unknown place is refused", "key": "links", "value": [{ "place": "middle", "plugin": null, "set": "a" }], "error": "settings: every link requires a place (left, right, top, bottom, window-left, window-right, window-top, window-bottom, card-left, card-right, card-top, card-bottom) and a known set" },
+    { "name": "a link with an unknown field is refused", "key": "links", "value": [{ "place": "left", "plugin": null, "set": "a", "x": 1 }], "error": "settings link: unknown field x" },
+    { "name": "an empty plugin of a link is refused", "key": "links", "value": [{ "place": "card-left", "plugin": "", "set": "a" }], "error": "settings: a link plugin is null or a plugin id" },
+    { "name": "a side link that names a plugin is refused", "key": "links", "value": [{ "place": "left", "plugin": "acme", "set": "a" }], "error": "settings: a general window link requires plugin null" },
+    { "name": "a card link without a plugin is refused", "key": "links", "value": [{ "place": "card-left", "plugin": null, "set": "a" }], "error": "settings: a card-left link names a plugin" },
+    { "name": "a link of a loaded plugin to an unknown set is refused", "key": "links", "value": [{ "place": "card-left", "plugin": "acme", "set": "b" }], "error": "settings: a card-left link requires a known set" },
+    { "name": "a side link to an unknown set is refused", "key": "links", "value": [{ "place": "right", "plugin": null, "set": "b" }], "error": "settings: a right link requires a known set" },
+    { "name": "a place and plugin twice is refused", "key": "links", "value": [{ "place": "left", "plugin": null, "set": "a" }, { "place": "left", "plugin": null, "set": "a" }], "error": "settings: link left general appears twice" },
+    { "name": "a card link of a loaded plugin without a surface is refused", "key": "links", "value": [{ "place": "card-left", "plugin": "solo", "set": "a" }], "error": "settings: link names plugin solo without a surface" },
+    { "name": "a window link of a loaded plugin without a surface is stored", "key": "links", "value": [{ "place": "window-left", "plugin": "solo", "set": "a" }], "error": null },
+    { "name": "a link of a plugin that is not loaded keeps a set that the settings do not hold", "key": "links", "value": [{ "place": "card-left", "plugin": "other", "set": "other.side" }, { "place": "left", "plugin": null, "set": "a" }], "error": null }
+  ]
+}

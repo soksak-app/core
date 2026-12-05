@@ -4,8 +4,8 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { applicationArtifact, applicationExecutables, crashReports, listProcesses, openApplication, PlatformOperationNotImplemented, processExecutable,
-  processFolderRoot, processServices, processStacks, quitApplication, releaseKey, releasePlatform, runNativeTests, waitForLockRelease } from '../platform/platform.js';
+import { applicationArtifact, applicationExecutables, crashReports, currentSystem, listProcesses, openApplication, openDisplaySession, PlatformOperationNotImplemented,
+  processExecutable, processFolderRoot, processServices, processStacks, quitApplication, releaseKey, releasePlatform, runNativeTests, waitForLockRelease } from '../platform/platform.js';
 import { processExecutable as linuxProcessExecutable } from '../platform/linux/process-executable.mjs';
 
 const notImplemented = (operation, platform) => ({ name: 'PlatformOperationNotImplemented', message: `${operation} is not implemented on ${platform}` });
@@ -22,7 +22,14 @@ const OPERATIONS = [
   ['openApplication', (platform) => openApplication('/work/sok-mygo', { platform })],
   ['processStacks', (platform) => processStacks(1, '/work/stacks.txt', { platform })],
   ['processServices', (platform) => processServices(1, { platform })],
+  ['openDisplaySession', (platform) => openDisplaySession('/work/session', { platform })],
 ];
+
+/** The operations of OPERATIONS that the Linux implementation provides; the others reject on Linux with their named error. */
+const LINUX_OPERATIONS = new Set(['applicationArtifact', 'applicationExecutables', 'quitApplication', 'waitForLockRelease', 'listProcesses',
+  'openDisplaySession']);
+/** The operations of OPERATIONS that `platform` does not implement. */
+const unimplemented = (platform) => OPERATIONS.filter(([operation]) => platform !== 'linux' || !LINUX_OPERATIONS.has(operation));
 
 test('application update registry fixtures select the declared release platform without architecture fallback', { timeout: 10000 }, () => {
   for (const fixture of ['operation-chains.test.mjs', 'app-update.test.mjs']) {
@@ -63,6 +70,11 @@ test('release platform keys match declared operating systems and architectures',
   assert.throws(() => releasePlatform({ platform: 'darwin', arch: 'unknown' }), /unavailable/);
 });
 
+test('the current system is the process platform that the selector receives', { timeout: 10000 }, () => {
+  for (const platform of ['darwin', 'linux', 'win32']) assert.equal(currentSystem({ platform }), platform);
+  assert.ok(['darwin', 'linux', 'win32'].includes(currentSystem()));
+});
+
 test('the macOS application artifact gives neutral executables and its release key', { timeout: 10000 }, async () => {
   const artifact = await applicationArtifact('/work/target/debug', 'mygo', { platform: 'darwin' });
   assert.equal(artifact, '/work/target/debug/sok-mygo.app');
@@ -70,6 +82,30 @@ test('the macOS application artifact gives neutral executables and its release k
     { application: '/work/target/debug/sok-mygo.app/Contents/MacOS/sok-mygo', sok: '/work/target/debug/sok-mygo.app/Contents/MacOS/sok' });
   assert.equal(releaseKey('wailsv3', { platform: 'darwin', arch: 'arm64' }), 'darwin-arm64-wailsv3');
   assert.deepEqual(await crashReports('mygo', 0, { platform: 'darwin', folder: '/nonexistent/soksak-crash-reports' }), []);
+});
+
+test('the Linux application artifact is the application folder of the build output, which holds the application and sok', { timeout: 10000 }, async () => {
+  const artifact = await applicationArtifact('/work/target/debug', 'tauriv2', { platform: 'linux' });
+  assert.equal(artifact, '/work/target/debug/tauriv2/soksak');
+  assert.deepEqual(await applicationExecutables(artifact, 'tauriv2', { platform: 'linux' }),
+    { application: '/work/target/debug/tauriv2/soksak/sok-tauriv2', sok: '/work/target/debug/tauriv2/soksak/sok' });
+  assert.equal(releaseKey('tauriv2', { platform: 'linux', arch: 'x64' }), 'linux-x64-tauriv2');
+});
+
+test('on Linux a quit by the key sends Control+Q, and a quit by the menu selects the item whose key equivalent is cmd+q', { timeout: 10000 }, async () => {
+  const requests = [];
+  const client = { async request(method, params) {
+    requests.push([method, params]);
+    if (method === 'status.get') return { menus: [{ title: 'soksak', items: [{ title: 'Quit soksak', key: 'cmd+q' }] }] };
+    if (method === 'windows.list') return [{ window: 'main' }];
+    return null;
+  } };
+  assert.equal(await quitApplication(client, 'key', { platform: 'linux' }), 'Control+Q');
+  assert.deepEqual(requests.slice(1).map(([, params]) => params), [
+    { window: 'main', key: 'q', text: 'q', modifiers: ['control'], phase: 'down' },
+    { window: 'main', key: 'q', text: 'q', modifiers: ['control'], phase: 'up' }]);
+  assert.equal(await quitApplication(client, 'menu', { platform: 'linux' }), 'the item Quit soksak');
+  assert.deepEqual(requests.at(-1), ['command.run', { window: 'main', name: 'host.menu.select', params: { menu: 'soksak', title: 'Quit soksak' } }]);
 });
 
 test('a quit asks the application through the endpoint and returns the name of the action, on the menu and on the key', { timeout: 10000 }, async () => {
@@ -125,23 +161,26 @@ const calls = {
   openApplication: () => selected.openApplication('/work/sok-mygo'),
   processStacks: () => selected.processStacks(1, '/work/stacks.txt'),
   processServices: () => selected.processServices(1),
+  openDisplaySession: () => selected.openDisplaySession('/work/session'),
 };
+const names = ${JSON.stringify(unimplemented(platform).map(([operation]) => operation))};
 const results = {};
-for (const [name, call] of Object.entries(calls)) {
+for (const name of names) {
+  const call = calls[name];
   try { await call(); results[name] = 'passed'; }
   catch (error) { results[name] = (error instanceof selected.PlatformOperationNotImplemented ? 'named ' : 'other ') + error.message; }
 }
 process.stdout.write(JSON.stringify(results));`;
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 10000 });
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout), Object.fromEntries(OPERATIONS.map(([operation]) =>
+    assert.deepEqual(JSON.parse(result.stdout), Object.fromEntries(unimplemented(platform).map(([operation]) =>
       [operation, `named ${operation} is not implemented on ${platform}`])));
   });
 }
 
 test('an unimplemented platform operation rejects with its named error when it is called', { timeout: 10000 }, async () => {
   for (const platform of ['linux', 'win32', 'unknown', '__proto__']) {
-    for (const [operation, call] of OPERATIONS) {
+    for (const [operation, call] of unimplemented(platform)) {
       await assert.rejects(() => call(platform), notImplemented(operation, platform), `${operation} on ${platform}`);
       await assert.rejects(() => call(platform), PlatformOperationNotImplemented);
     }
@@ -155,7 +194,7 @@ test('the temporary folders of a test run lie in /tmp on a unix system and in th
 });
 
 test('the common platform modules name no macOS mechanism', { timeout: 10000 }, () => {
-  const forbidden = /bundle|shortcut|\bcmd\b|command\+|lockf|\bps\b|Library|\.app\b|keylayout|inputmethod|\bTIS|Contents\/MacOS|Command\+Q/;
+  const forbidden = /bundle|shortcut|\bcmd\b|command\+|lockf|flock|Xvfb|dbus|\bps\b|Library|\.app\b|keylayout|inputmethod|\bTIS|Contents\/MacOS|Command\+Q|Control\+Q/;
   for (const path of ['../platform/platform.js', '../../e2e/platform/platform.js', '../test-app.mjs']) {
     const lines = readFileSync(new URL(path, import.meta.url), 'utf8').split('\n')
       // `item.app` and `host.app` are the application name of a step and of a host entry, not an application bundle.

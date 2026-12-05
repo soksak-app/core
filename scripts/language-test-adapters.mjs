@@ -7,11 +7,17 @@ import { processWarnings } from './node-warnings.mjs';
 import { runCommand } from './test-command.mjs';
 import { runWithEvidence, persistEvidence } from './test-evidence.mjs';
 import { readNodeTestEvidence, testExecutionErrors, withNodeTestReporters } from './node-test-evidence.mjs';
+import { currentSystem } from './platform/platform.js';
 
 // The languages that a case may name. Each case declares its own timeoutMs in the manifest. A case of a compiled language also
 // declares its build, which runs before the test command under a limit of its own, so the limit of the case measures only the
 // tests and a cold build cache does not fail them.
-export const SUPPORTED_LANGUAGES = Object.freeze(['js-ts', 'rust', 'go', 'objective-c', 'shell', 'application']);
+export const SUPPORTED_LANGUAGES = Object.freeze(['js-ts', 'rust', 'go', 'objective-c', 'c', 'shell', 'application']);
+
+// The systems that a case may name in `system` (the values of currentSystem). A case with a system runs only on that system,
+// because its code is the implementation of that system, such as the Linux implementation of packages/native in C; on another
+// system its result is `not-run` with the reason.
+const SYSTEMS = Object.freeze(['darwin', 'linux', 'win32']);
 
 const supportedLanguages = new Set(SUPPORTED_LANGUAGES);
 
@@ -55,6 +61,9 @@ export function discoverLanguageCases(manifest) {
     requireString(entry.command, `case ${entry.id}.command`);
     if (!Array.isArray(entry.args) || entry.args.some((arg) => typeof arg !== 'string')) throw invalid(`case ${entry.id}.args must be an array of strings`);
     if (entry.cwd !== undefined) requireString(entry.cwd, `case ${entry.id}.cwd`);
+    if (entry.system !== undefined && !SYSTEMS.includes(entry.system)) {
+      throw invalid(`case ${entry.id}.system must be one of ${SYSTEMS.join(', ')}`);
+    }
     const expectedStatus = entry.expectedStatus ?? 'pass';
     if (expectedStatus !== 'pass') throw invalid(`case ${entry.id}.expectedStatus must be pass`);
     return {
@@ -63,6 +72,7 @@ export function discoverLanguageCases(manifest) {
       command: entry.command,
       args: entry.args,
       ...(entry.cwd === undefined ? {} : { cwd: entry.cwd }),
+      ...(entry.system === undefined ? {} : { system: entry.system }),
       timeoutMs: validateTimeout(entry.timeoutMs, entry.id),
       ...(entry.build === undefined ? {} : { build: validateBuild(entry.build, entry.id) }),
       expectedTests: entry.expectedTests,
@@ -103,7 +113,8 @@ function parseGo(output) {
   return { tests, failed, skipped, cancelled: 0, todo: 0 };
 }
 
-function parseObjectiveC(output) {
+// An Objective-C or C test writes a `PASS:` or `FAIL:` line for each of its cases.
+function parseResultLines(output) {
   const passed = output.match(/\bPASS:/g) ?? [];
   const failed = output.match(/\bFAIL:/g) ?? [];
   return { tests: passed.length + failed.length, failed: failed.length, skipped: 0, cancelled: 0, todo: 0 };
@@ -130,7 +141,7 @@ export function parseLanguageResult(language, stdout, stderr) {
   if (language === 'js-ts') return readNodeTestEvidence(output).actual;
   if (language === 'rust') return parseRust(output);
   if (language === 'go') return parseGo(output);
-  if (language === 'objective-c') return parseObjectiveC(output);
+  if (language === 'objective-c' || language === 'c') return parseResultLines(output);
   if (language === 'shell') return parseShell(output);
   throw invalid(`unsupported language: ${language}`);
 }
@@ -150,6 +161,23 @@ function buildResult(commandResult) {
     signal: commandResult.signal,
     elapsedMs: commandResult.elapsedMs,
     errors,
+  };
+}
+
+/** The result of a case of another system: neither its build nor its test command runs, and the reason names both systems. */
+function otherSystemResult(caseSpec, system) {
+  return {
+    id: caseSpec.id,
+    language: caseSpec.language,
+    status: 'not-run',
+    expected: { status: 'pass', ...(caseSpec.expectedTests === undefined ? {} : { tests: caseSpec.expectedTests }) },
+    build: null,
+    actual: { status: 'not-run', signal: null, tests: 0, failed: 0, skipped: 0, cancelled: 0, todo: 0 },
+    elapsedMs: 0,
+    stdout: '',
+    stderr: '',
+    errors: [],
+    reason: `the case runs on ${caseSpec.system}, not on ${system}`,
   };
 }
 
@@ -196,10 +224,14 @@ function caseResult(caseSpec, build, commandResult) {
   };
 }
 
-export async function runLanguageCases(cases, { onEvent, evidence = false, root } = {}) {
+export async function runLanguageCases(cases, { onEvent, evidence = false, root, system = currentSystem() } = {}) {
   if (!Array.isArray(cases) || cases.length === 0) throw invalid('at least one discovered case is required');
   const results = [];
   for (const caseSpec of cases) {
+    if (caseSpec.system !== undefined && caseSpec.system !== system) {
+      results.push(otherSystemResult(caseSpec, system));
+      continue;
+    }
     const report = (phase) => (event) => onEvent?.({ ...event, phase, language: caseSpec.language, caseId: caseSpec.id });
     const execute = async () => {
       let build = null;
@@ -231,8 +263,10 @@ export async function runLanguageCases(cases, { onEvent, evidence = false, root 
       }, execute) : await execute();
     results.push(result);
   }
+  // The run passes when each case of this system passed; a run in which no case ran proves nothing and fails.
+  const ran = results.filter((result) => result.status !== 'not-run');
   return {
-    status: results.every((result) => result.status === 'pass') ? 'pass' : 'fail',
+    status: ran.length > 0 && ran.every((result) => result.status === 'pass') ? 'pass' : 'fail',
     cases: results,
   };
 }
@@ -268,7 +302,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
       const cases = await readLanguageCaseManifest(manifestPath);
       const result = await runLanguageCases(cases, { evidence: true, onEvent: (event) => process.stdout.write(`${JSON.stringify(event)}\n`) });
       if (evidenceFile) await persistEvidence(evidenceFile, result.cases.map(({ evidence: record }) => record));
-      process.stdout.write(`${JSON.stringify({ type: 'suite-final', status: result.status, evidenceFile: evidenceFile ?? null, cases: result.cases.map(({ id, language, status, expected, build, actual, elapsedMs, errors, evidence: record }) => ({ id, language, status, expected, build, actual, elapsedMs, errors, evidence: record ? { git: record.git, implementation: record.implementation, tests: record.tests, dependencies: record.dependencies, buildFlags: record.buildFlags, processes: record.processes, attempts: record.attempts } : null })) })}\n`);
+      process.stdout.write(`${JSON.stringify({ type: 'suite-final', status: result.status, evidenceFile: evidenceFile ?? null, cases: result.cases.map(({ id, language, status, expected, build, actual, elapsedMs, errors, reason, evidence: record }) => ({ id, language, status, expected, build, actual, elapsedMs, errors, ...(reason === undefined ? {} : { reason }), evidence: record ? { git: record.git, implementation: record.implementation, tests: record.tests, dependencies: record.dependencies, buildFlags: record.buildFlags, processes: record.processes, attempts: record.attempts } : null })) })}\n`);
       process.exitCode = result.status === 'pass' ? 0 : 1;
   } catch (error) {
     process.stderr.write(`${error.code ?? 'LANGUAGE_TEST_ERROR'}: ${error.message}\n`);

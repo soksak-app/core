@@ -185,11 +185,11 @@ func (implementation) MoveWindow(platform.Window, float64, float64) error {
 }
 
 func (implementation) RaiseWindow(platform.Window) error {
-	return fmt.Errorf("host.window.raise is not implemented on this platform")
+	return fmt.Errorf("host.window.raise is not implemented on windows")
 }
 
 func (implementation) LowerWindow(platform.Window) error {
-	return fmt.Errorf("host.window.lower is not implemented on this platform")
+	return fmt.Errorf("host.window.lower is not implemented on windows")
 }
 
 func (implementation) Screens() (string, error) {
@@ -200,15 +200,11 @@ func (implementation) BlockAsyncSignals() error {
 	return unsupported("the asynchronous signal mask")
 }
 
-func (implementation) OnTermination(func(os.Signal, int)) error {
-	return unsupported("termination requests")
-}
-
 func (implementation) OnQuitRequest(func(int, string)) error {
 	return unsupported("quit requests")
 }
 
-// QuitEventType has no current event: the application does not run on this platform.
+// QuitEventType has no current event: OnQuitRequest delivers no quit request of the system on this platform.
 func (implementation) QuitEventType() int { return -1 }
 
 // AnswerQuitRequests has nothing to answer because no termination request was received. When OnQuitRequest fails, the application does not start.
@@ -225,41 +221,12 @@ func (implementation) InjectMemoryPressure(string) error {
 	return unsupported("memory pressure reports")
 }
 
-func (implementation) RequireMainThread() error {
-	return unsupported("main-thread functions")
-}
+// SelectDisplayBackend selects nothing: Windows has one window system, so there is no display backend to select.
+func (implementation) SelectDisplayBackend() error { return nil }
 
-func (implementation) InstantWindowResize() error {
-	return unsupported("window resize animation")
-}
-
-func (implementation) PullNativeEvents([]byte) (int, error) {
-	return 0, unsupported("native event pull")
-}
-
-func (implementation) NativeEventWake() (int, error) {
-	return 0, unsupported("native event wake")
-}
-
-func (implementation) TakeNativeEventLoss(uint8) (uint64, uint64, error) {
-	return 0, 0, unsupported("native event loss")
-}
-
-func (implementation) SetNativeEventPolicy([5]int8) error {
-	return unsupported("native event policy")
-}
-
-func (implementation) MonotonicNanos() (uint64, error) {
-	return 0, unsupported("monotonic clock")
-}
-
-func (implementation) SetEventBoot(string) error {
-	return unsupported("event boot identifier")
-}
-
-func (implementation) FlushNativeObservers() error {
-	return unsupported("native observer flush")
-}
+// CheckDisplay checks nothing: Windows has one window system, so the display that the framework opened is the one that the host
+// needs.
+func (implementation) CheckDisplay() error { return nil }
 
 func (implementation) ObserveActivity() error {
 	return unsupported("activity observers")
@@ -413,8 +380,8 @@ func (implementation) BoxDocument(unsafe.Pointer, string, string, func(string)) 
 	unreachable("document boxes")
 }
 
-func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(string)) {
-	unreachable("document capture")
+func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(string)) error {
+	return unsupported("document capture")
 }
 
 func (implementation) DocumentInteractionState(unsafe.Pointer) (string, bool) {
@@ -726,7 +693,7 @@ func (implementation) PrivateDirectory(string) error {
 	return unsupported("private directory")
 }
 
-func (implementation) InstallDock(func()) error {
+func (implementation) InstallDock(string, string, func(), func(string)) error {
 	return unsupported("Dock menu")
 }
 
@@ -777,4 +744,14 @@ func (implementation) CloseImage(unsafe.Pointer) {
 
 func (implementation) WantImageFrame(unsafe.Pointer) error {
 	return unsupported("image frame request")
+}
+
+// ImageTokenKind is empty: Windows has no image regions, so a frame names a region that does not exist and is answered
+// notAttached (docs/spec/sidecars.md#image-envelope).
+func (implementation) ImageTokenKind() string { return "" }
+
+// ReceiveService reads the bytes of the connection alone, because Windows presents no image that a line could carry.
+func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error) {
+	read, err := conn.Read(buffer)
+	return read, nil, err
 }

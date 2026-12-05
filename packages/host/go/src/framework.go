@@ -23,8 +23,9 @@ type Framework interface {
 	MainPage() bool
 	// RecordSteps has the main thread record its steps until stop returns, when the framework hands the callbacks of the
 	// main thread to a worker; otherwise it returns nil for both. report and lost run on a goroutine of the framework, and flush
-	// returns after report ran for each step that returned before flush was called.
-	RecordSteps(report func(StepRecord), lost func(uint64)) (flush, stop func())
+	// returns after report ran for each step that returned before flush was called. It returns the error when it cannot record
+	// the steps, and then no recording runs.
+	RecordSteps(report func(StepRecord), lost func(uint64)) (flush, stop func(), err error)
 	// RegisteredCallbacks is how many callbacks the framework registered with the native side and never frees, 0 for a
 	// framework without such a limit.
 	RegisteredCallbacks() int64
@@ -41,8 +42,10 @@ type Framework interface {
 	SaveFile(window Frontend, name, directory string) (string, error)
 	// SetMenu installs the application menu.
 	SetMenu(menus []Menu) error
-	// InstallDock installs the Dock menu, whose new window item runs newWindow. Call it on the main thread.
-	InstallDock(newWindow func()) error
+	// InstallDock installs the Dock menu, whose new window item has the title newWindowTitle and runs newWindow. On Linux the
+	// installation also passes the address of each deep link of the desktop to openLink (docs/spec/hosts.md#linux-deep-links). Call
+	// it on the main thread.
+	InstallDock(newWindowTitle string, newWindow func(), openLink func(string)) error
 	// NewWindow creates a window with its title bar. Windows returns the windows that are open.
 	NewWindow(options WindowOptions) Frontend
 	Windows() []Frontend
@@ -66,6 +69,8 @@ const (
 	WindowMove
 	WindowFocus
 	WindowFocusLost
+	// WindowShow reports that the occlusion state of the window changed to visible, and WindowHide that the window became completely
+	// covered.
 	WindowShow
 	WindowHide
 	// WindowScaleChanged reports that the backing scale of the window changed.

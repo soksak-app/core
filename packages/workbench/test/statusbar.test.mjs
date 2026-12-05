@@ -5,6 +5,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 
 import { createStatusBar } from "../statusbar.js";
+import { platformKey } from "./support/platform-keys.mjs";
 
 function build(values) {
   const { document } = new JSDOM('<div id="bar" hidden></div>').window;
@@ -28,7 +29,8 @@ test("the status bar shows the project, the card count, the theme and the mode o
   assert.equal(root.querySelector('[data-expose="core.statusbar.project"]').textContent, "project1");
   assert.equal(root.querySelector('[data-expose="core.statusbar.cards"]').textContent, "카드 2");
   assert.equal(root.querySelector('[data-expose="core.statusbar.theme"]').textContent, "midnight · dark");
-  assert.equal(root.querySelector(".statusbar__key").textContent, "⌘, 설정", "the key hint of the settings is missing");
+  // The key hint is the key of core.settings.open in the key text of the platform (docs/spec/exposure.md#keyboard-shortcuts).
+  assert.equal(root.querySelector(".statusbar__key").textContent, `${platformKey("⌘,", "Ctrl+,")} 설정`, "the key hint of the settings is missing");
 });
 
 test("the status bar follows each change of its statuses on the next draw", () => {

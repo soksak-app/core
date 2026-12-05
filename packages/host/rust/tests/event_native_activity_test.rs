@@ -1,7 +1,11 @@
 //! The registration of the activity observers at the start of a host (docs/spec/logging.md#policy). The observers belong to the
-//! process and are installed once, so this file holds one test: its process installs them only through the start below.
+//! process and are installed once, so this file holds one test: its process installs them only through the start below. The
+//! native library of Linux installs them on the thread that runs the default GLib main context, so the main thread of the process
+//! runs the main loop of the system as a host runs it, and the start runs on another thread (`harness = false` in Cargo.toml).
 
 use soksak_host_test_support::folder;
+use soksak_host_test_support::main_thread;
+use soksak_host_test_support::platform::host_start;
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -9,31 +13,47 @@ use std::sync::Arc;
 use serde_json::Value;
 use soksak_host::event_log;
 
+fn main() {
+    main_thread::run(&[(
+        "the_activity_observers_register_under_the_policy_of_the_host_start",
+        || host_start::run(the_activity_observers_register_under_the_policy_of_the_host_start),
+    )]);
+}
+
 // contract: log.native.activity-observers-register-under-the-policy
 // The start of a host installs the activity observers after it applied the policy file, so a policy that stores the class
-// lifecycle at the level info stores the registration of each activity observer.
-#[test]
-fn the_activity_observers_register_under_the_policy_of_the_host_start() {
+// lifecycle at the level info stores the registration of each activity observer that the platform declares.
+fn the_activity_observers_register_under_the_policy_of_the_host_start() -> Result<(), String> {
     let directory = folder::Folder::new();
     std::fs::write(
         directory.path().join("log-policy.json"),
         r#"{"schema":1,"classes":{"lifecycle":"info","input":"error","call":"error","io":"error","frame":"error"}}"#,
     )
-    .unwrap();
-    let log = Arc::new(event_log::start_host(directory.path()).unwrap());
-    let _watch = event_log::start_host_log_policy(&log, None).unwrap();
-    log.flush().unwrap();
-    let registered: BTreeSet<String> = std::fs::read_to_string(log.path())
-        .unwrap()
-        .lines()
-        .map(|line| serde_json::from_str::<Value>(line).unwrap())
-        .filter(|event| event["event"] == "native.observe.registered")
-        .filter_map(|event| event["fields"]["source"].as_str().map(str::to_string))
-        .collect();
-    for source in ["activity.window", "activity.occlusion"] {
-        assert!(
-            registered.contains(source),
-            "the log holds no native.observe.registered of {source} under a policy that stores it; registered {registered:?}"
-        );
+    .map_err(|error| format!("write the policy file: {error}"))?;
+    let log = Arc::new(event_log::start_host(directory.path())?);
+    let _watch = event_log::start_host_log_policy(&log, None)?;
+    log.flush()?;
+    let text = std::fs::read_to_string(log.path())
+        .map_err(|error| format!("read {}: {error}", log.path().display()))?;
+    let mut registered = BTreeSet::new();
+    for line in text.lines() {
+        let event: Value = serde_json::from_str(line)
+            .map_err(|error| format!("{}: line {line}: {error}", log.path().display()))?;
+        if event["event"] == "native.observe.registered"
+            && let Some(source) = event["fields"]["source"].as_str()
+        {
+            registered.insert(source.to_string());
+        }
     }
+    let missing: Vec<&str> = host_start::ACTIVITY_SOURCES
+        .iter()
+        .copied()
+        .filter(|source| !registered.contains(*source))
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "the log holds no native.observe.registered of {missing:?} under a policy that stores it; registered {registered:?}"
+        ));
+    }
+    Ok(())
 }

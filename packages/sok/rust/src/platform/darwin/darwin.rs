@@ -9,15 +9,17 @@ use super::Connection;
 #[path = "process.rs"]
 mod process;
 
-#[path = "user_path.rs"]
-mod user_path;
-
 #[cfg(test)]
 #[path = "process_wait_signal_test.rs"]
 mod process_wait_signal_test;
 
 /// The macOS implementation.
 pub struct Darwin;
+
+/// Returns the macOS implementation.
+pub(crate) fn native() -> std::sync::Arc<dyn super::Platform + Send + Sync> {
+    std::sync::Arc::new(Darwin)
+}
 
 impl Connection for UnixStream {
     fn try_clone(&self) -> Result<Box<dyn Connection>, String> {

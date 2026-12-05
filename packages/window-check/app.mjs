@@ -884,7 +884,7 @@ export class Session {
     let asked;
     let started;
     try {
-      asked = await recordingOf(this, params);
+      asked = recordingOf(params);
       if (params.newWindow !== true) {
         const end = await holdCovered(this);
         // The end of the hold belongs to the recording, so an end that fails is told with it.
@@ -1505,27 +1505,21 @@ const paced = ({ took, asked }) => took <= asked * MARGIN && took >= asked / MAR
 const MOST_STILLS = 4096;
 
 /**
- * The start arguments of a recording of session `s` asked for with `params`: a recording takes a still each refresh of the
- * display of its window, read from host.window when it starts, unless `params` asks for its own `gap`, and plans as many stills
- * as a recording holds unless `params` asks for its own `seconds` or `frames`, so it records until the check stops it. The
- * refresh rate sets only the gap: the judgments read the refresh period of each time from the display link of the recording.
+ * The start arguments of a recording asked for with `params`: a recording without its own `gap` takes a still at each frame of
+ * its window (docs/spec/endpoint.md, diagnostics.capture.start), so it follows the frames that the display delivers and assumes
+ * no refresh rate, and it plans as many stills as a recording holds unless `params` asks for its own `seconds` or `frames`, so
+ * it records until the check stops it. The judgments read the refresh period of each time from the display link of the
+ * recording.
  */
-async function recordingOf(s, params) {
+function recordingOf(params) {
   const asked = { ...params };
-  if (asked.gap === undefined) {
-    const { refreshRate } = await s.get("host.window");
-    if (!(Number.isFinite(refreshRate) && refreshRate > 0)) {
-      throw new Error(`a recording takes one still each refresh, and host.window.refreshRate is ${JSON.stringify(refreshRate)}`);
-    }
-    asked.gap = 1000 / refreshRate;
-  }
   if (asked.seconds === undefined && asked.frames === undefined) asked.frames = MOST_STILLS;
   return asked;
 }
 
 /**
- * The number of stills that a recording started with `{gap, seconds}` or `{gap, frames}` plans: `frames`, or one still at each
- * multiple of `gap` (ms) before the end of `seconds`.
+ * The number of stills that a recording started with `{gap, seconds}`, `{gap, frames}` or `{frames}` plans: `frames`, or one
+ * still at each multiple of `gap` (ms) before the end of `seconds`.
  */
 export function plannedStills({ gap, seconds, frames }) {
   return frames ?? Math.ceil(seconds * 1000 / gap);
@@ -1554,10 +1548,11 @@ export function recordedWindow(reply, asked, which) {
 }
 
 /**
- * Checks the still recording that a stop reply `result` of the recording in `frames`, started with `asked` ({gap, seconds} or
- * {gap, frames}), recording the window `window` (recordedWindow) and stopped after the time `after` (ms), names: the recorded
- * window, each written still having taken it in a recording of a window, stills.jsonl in `frames`, with one row for each planned still in
- * the order of the plan, each taken at the gap asked for, a plan that reaches `after`, the written and missed stills of the reply
+ * Checks the still recording that a stop reply `result` of the recording in `frames`, started with `asked` ({gap, seconds},
+ * {gap, frames} or {frames}), recording the window `window` (recordedWindow) and stopped after the time `after` (ms), names: the
+ * recorded window, each written still having taken it in a recording of a window, stills.jsonl in `frames`, with one row for each
+ * planned still in the order of the plan, each taken at the gap asked for or, without a gap, at a frame of the window, a plan that
+ * reaches `after` (a recording without a gap that did not request its last still plans on), the written and missed stills of the reply
  * making the plan, the written stills of the reply being the written rows, and the frame file of each written row. Returns the
  * rows (readStills).
  */
@@ -1579,13 +1574,15 @@ export function requireStillsArtifact(result, frames, asked, after, window) {
   if (misplaced >= 0) {
     throw new Error(`the still recording ${expected} has the row of still ${rows[misplaced].index} at the place of still ${misplaced}`);
   }
-  const regapped = rows.find((row) => row.gap !== asked.gap);
+  const gap = asked.gap ?? null;
+  const regapped = rows.find((row) => row.gap !== gap);
   if (regapped) {
-    throw new Error(`the still recording ${expected} took still ${regapped.index} at a gap of ${regapped.gap}ms, not the ` +
-      `${asked.gap}ms that the recording asked for`);
+    const paced = (value) => value === null ? "at each frame of the window" : `at a gap of ${value}ms`;
+    throw new Error(`the still recording ${expected} took still ${regapped.index} ${paced(regapped.gap)}, not ` +
+      `${paced(gap)} as the recording asked`);
   }
   // A recording stopped after a time that its plan does not reach took no still of the screens up to that time.
-  if (rows.at(-1).planned < after) {
+  if (rows.at(-1).planned !== null && rows.at(-1).planned < after) {
     throw new Error(`the still recording ${expected} planned its last still at ${rows.at(-1).planned.toFixed(1)}ms, before ` +
       `${after.toFixed(1)}ms, the time that it was stopped after`);
   }
@@ -1694,7 +1691,7 @@ async function dragDrawing(s, plan, capture) {
   let recording = null;
   if (capture) {
     try {
-      recording = await recordingOf(s, {});
+      recording = recordingOf({});
     } catch (error) {
       s.recordingNotes.push(`the recording of the drag did not start: ${error.message}`);
     }

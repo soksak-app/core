@@ -1,0 +1,1686 @@
+//! The shell is the root view of a window of the workbench: it composes the screens of the window from the components of the
+//! component set, and its elements run the declared commands on the model of the window
+//! ([gpuikit workbench](../../../docs/spec/hosts.md#gpuikit-workbench)).
+
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
+
+use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
+use serde_json::{Map, Value, json};
+use soksak_host::{arguments::decode, exposure, file_place, projects, windows, workspace};
+use soksak_workbench_gpuikit::{
+    binder::Binder,
+    declarations::declarations,
+    host_calls::{Calls, HOST_CALLS},
+    registry::{
+        Changed, INVALID_PARAMS, Refusal, UNKNOWN_METHOD, UNKNOWN_NAME, UNREGISTERED, answer,
+    },
+    shell::{Applied, Model, Project, Screen, Shell},
+};
+
+/// project returns a project of two spaces whose first space holds the cards a, with the tabs a1 and a2, and b beside it.
+fn project(id: &str, pinned: bool) -> Project {
+    let card = |card: &str, tabs: &[&str]| {
+        json!({
+            "card": card,
+            "data": {
+                "activeId": tabs[0],
+                "tabs": tabs
+                    .iter()
+                    .map(|tab| json!({"id": tab, "plugin": "notes", "title": format!("tab {tab}")}))
+                    .collect::<Vec<Value>>(),
+            },
+        })
+    };
+    let state = json!({"root": {"cut": "x", "kids": [
+        {"share": 0.5, "node": card("a", &["a1", "a2"])},
+        {"share": 0.5, "node": card("b", &["b1"])},
+    ]}});
+    Project {
+        id: id.to_string(),
+        title: format!("project {id}"),
+        root: format!("/projects/{id}"),
+        pinned,
+        settings: Map::new(),
+        record: json!({
+            "activeSpaceId": "s1",
+            "spaces": [
+                {"id": "s1", "title": "space 1", "layout": {"state": state, "leader": "a", "lastCard": 1}},
+                {"id": "s2", "title": "space 2", "layout": {"state": {"root": card("c", &["c1"])}, "leader": "c", "lastCard": 1}},
+            ],
+        }),
+    }
+}
+
+/// decoded decodes the argument of the host call name as the handler of the table HOST_CALLS decodes it, with the request types of
+/// the host library, and refuses an argument of another form with the wording of the host library, so that a call that the test
+/// host answers is a call that the host takes ([workbench](../../../docs/spec/hosts.md#workbench)).
+fn decoded(name: &str, argument: &Value) -> Result<(), String> {
+    match name {
+        "workspace" => decode::<workspace::Request>("request", argument).map(drop),
+        "projectFolder" => decode::<String>("root", argument).map(drop),
+        "projectOpen" => decode::<windows::OpenProject>("request", argument).map(drop),
+        "projectShown" => decode::<windows::ProjectShown>("request", argument).map(drop),
+        "projectRelease" => decode::<String>("id", argument).map(drop),
+        "folderChoose" if argument.is_null() => Ok(()),
+        "appearance" if argument.is_null() => Ok(()),
+        "folderSave" => decode::<file_place::FolderSaveRequest>("request", argument).map(drop),
+        "projectCreate" => decode::<projects::CreateProject>("request", argument).map(drop),
+        "projectClone" => decode::<projects::CloneProject>("request", argument).map(drop),
+        "exposureReply" => decode::<String>("request", argument).map(drop),
+        "exposureChanged" => decode::<exposure::Changed>("request", argument).map(drop),
+        _ => Err(format!(
+            "the test host decodes no argument {argument} of {name}"
+        )),
+    }
+}
+
+/// Host stands in for the host of a window: it records each host call of the shell with its argument, and answers a call that the
+/// table HOST_CALLS names with the answer that `answers` holds for its name or null, or with the error that `refused` holds for its
+/// name, and another name with the refusal of the table. `projectOpen` answers that this window owns the project and staged it, and
+/// `appearance` answers the dark appearance of the system. A
+/// `workspace add` stores its project in `stored`, or answers the stored project of the same root, and the snapshot of `workspace`
+/// gives the stored projects.
+#[derive(Clone)]
+struct Host {
+    calls: Arc<Mutex<Vec<(String, Value)>>>,
+    refused: Arc<Mutex<HashMap<String, String>>>,
+    answers: Arc<Mutex<HashMap<String, Value>>>,
+    stored: Arc<Mutex<Vec<Value>>>,
+}
+
+impl Default for Host {
+    fn default() -> Self {
+        let host = Self {
+            calls: Arc::default(),
+            refused: Arc::default(),
+            answers: Arc::default(),
+            stored: Arc::default(),
+        };
+        host.answer("projectOpen", json!({"local": true, "staged": true}));
+        host.answer("appearance", json!({"mode": "dark"}));
+        host
+    }
+}
+
+impl Host {
+    /// calls returns the calls of a shell that this host answers.
+    fn calls(&self) -> Calls {
+        let host = self.clone();
+        Arc::new(move |name, argument| {
+            host.calls
+                .lock()
+                .expect("the calls of the host")
+                .push((name.to_string(), argument.clone()));
+            if !HOST_CALLS.iter().any(|(entry, _)| *entry == name) {
+                return Err(format!("unknown host call: {name}"));
+            }
+            decoded(name, &argument)?;
+            if let Some(error) = host.refused.lock().expect("the refusals").get(name) {
+                return Err(error.clone());
+            }
+            let mut stored = host.stored.lock().expect("the stored projects");
+            match (name, argument["kind"].as_str()) {
+                ("workspace", Some("add")) => {
+                    let project = argument["project"].clone();
+                    let known = stored.iter().find(|known| known["root"] == project["root"]);
+                    if let Some(known) = known {
+                        return Ok(known.clone());
+                    }
+                    stored.push(project.clone());
+                    return Ok(project);
+                }
+                ("workspace", Some("snapshot")) => {
+                    return Ok(json!({"projects": *stored, "common": {}}));
+                }
+                _ => {}
+            }
+            let answers = host.answers.lock().expect("the answers");
+            Ok(answers.get(name).cloned().unwrap_or(Value::Null))
+        })
+    }
+
+    /// answer makes the host answer each later call name with value.
+    fn answer(&self, name: &str, value: Value) {
+        self.answers
+            .lock()
+            .expect("the answers")
+            .insert(name.to_string(), value);
+    }
+
+    /// settings returns the host calls that wrote the settings, in their order.
+    fn settings(&self) -> Vec<(String, Value)> {
+        self.made()
+            .into_iter()
+            .filter(|(name, argument)| name == "workspace" && argument["kind"] == "settings")
+            .collect()
+    }
+
+    /// made returns the host calls that the shell made for its commands, in their order: every call but the read of the appearance
+    /// of the system that the shell makes when the window opens.
+    fn made(&self) -> Vec<(String, Value)> {
+        self.all()
+            .into_iter()
+            .filter(|(name, _)| name != "appearance")
+            .collect()
+    }
+
+    /// all returns every host call that the shell made, in their order.
+    fn all(&self) -> Vec<(String, Value)> {
+        self.calls.lock().expect("the calls of the host").clone()
+    }
+
+    /// refuse makes the host refuse each later call name with error.
+    fn refuse(&self, name: &str, error: &str) {
+        self.refused
+            .lock()
+            .expect("the refusals")
+            .insert(name.to_string(), error.to_string());
+    }
+}
+
+/// open opens a window of 1200 by 800 whose shell shows model and calls a host that answers each call with null, draws a frame and
+/// returns the binder, the shell and the window.
+fn open(
+    app: &mut TestAppContext,
+    model: Model,
+) -> (Rc<Binder>, Entity<Shell>, &mut VisualTestContext) {
+    open_on(app, model, &Host::default())
+}
+
+/// open_on opens the window of open whose shell calls host.
+fn open_on<'a>(
+    app: &'a mut TestAppContext,
+    model: Model,
+    host: &Host,
+) -> (Rc<Binder>, Entity<Shell>, &'a mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let calls = host.calls();
+    let (shell, cx) = app.add_window_view({
+        let binder = binder.clone();
+        move |window, cx| Shell::new(binder, model, calls, window, cx)
+    });
+    cx.simulate_resize(size(gpui_kit::px(1200.), gpui_kit::px(800.)));
+    redraw(cx);
+    (binder, shell, cx)
+}
+
+/// redraw runs the pending work of the window and draws the next frame.
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+}
+
+/// count returns the number of the elements of name in the last frame.
+fn count(binder: &Binder, name: &str) -> usize {
+    binder
+        .tree()
+        .iter()
+        .filter(|element| element.name == name)
+        .count()
+}
+
+/// press clicks the element of name at index in the last frame through the binder and draws the next frame.
+fn press(binder: &Binder, cx: &mut VisualTestContext, name: &str, index: usize) {
+    let pressed = cx.update(|window, cx| {
+        answer(
+            binder,
+            "element.act",
+            &json!({"name": name, "index": index, "action": "click"}),
+            window,
+            cx,
+        )
+    });
+    assert!(pressed.is_ok(), "{name} {index}: {pressed:?}");
+    redraw(cx);
+}
+
+/// declared returns the declared model of an environment whose new space holds the card main with one tab of notes.
+fn declared() -> Model {
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    Model::declared(&environment, &[]).expect("the declared model")
+}
+
+/// workspace returns the declared model with the projects p and q, p pinned, and p shown.
+fn workspace() -> Model {
+    let mut model = declared();
+    model.projects = vec![project("p", true), project("q", false)];
+    model
+}
+
+#[test]
+fn a_frame_of_the_shell_commits_the_tree_of_that_frame() {
+    let mut app = TestAppContext::single();
+    let (binder, _, cx) = open(&mut app, declared());
+    binder.begin();
+    binder.record("core.card.tab".into(), None, None, None, None, None);
+    binder.commit();
+    redraw(cx);
+    assert_eq!(
+        count(&binder, "core.tab"),
+        0,
+        "the shell kept the tree of an earlier frame"
+    );
+}
+
+#[test]
+fn a_window_without_a_shown_project_shows_the_project_home_with_its_projects() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().screen()),
+        Screen::Home
+    );
+    for name in [
+        "core.chrome.bar",
+        "core.chrome.projects",
+        "core.chrome.settings",
+        "core.chrome.notices",
+        "core.home.search",
+        "core.home.add",
+        "core.home.status.projects",
+    ] {
+        assert_eq!(count(&binder, name), 1, "{name}");
+    }
+    assert_eq!(
+        count(&binder, "core.home.open"),
+        2,
+        "a row for each project"
+    );
+    assert_eq!(
+        count(&binder, "core.card"),
+        0,
+        "the project home shows no card"
+    );
+}
+
+#[test]
+fn opening_a_project_shows_its_tab_its_spaces_and_the_cards_of_its_active_space() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().screen()),
+        Screen::Work
+    );
+    assert_eq!(
+        count(&binder, "core.project-tab"),
+        1,
+        "the tab of the opened project"
+    );
+    assert_eq!(count(&binder, "core.space-tab"), 2, "a tab for each space");
+    assert_eq!(
+        count(&binder, "core.space-tab.close"),
+        2,
+        "two spaces can close"
+    );
+    assert_eq!(count(&binder, "core.card"), 2, "the cards a and b");
+    assert_eq!(count(&binder, "core.card.tab"), 3, "the tabs a1, a2 and b1");
+    assert_eq!(
+        count(&binder, "core.chrome.left"),
+        1,
+        "the switches of the window sidebars"
+    );
+    assert_eq!(count(&binder, "core.statusbar.cards"), 1);
+}
+
+#[test]
+fn the_head_of_each_card_reports_its_tools_from_the_layout_of_its_space() {
+    let mut app = TestAppContext::single();
+    let (binder, _, cx) = open(&mut app, workspace());
+    press(&binder, cx, "core.home.open", 0);
+    let names = |card: &str| {
+        let acts = binder
+            .reported("core.card.header", card)
+            .unwrap_or_else(|| panic!("the head of the card {card} reported its acts"));
+        let tools = |member: &str| {
+            (
+                acts[member]["enabled"].clone(),
+                acts[member]["title"].clone(),
+            )
+        };
+        (
+            acts.as_object()
+                .map(|acts| acts.keys().cloned().collect::<Vec<_>>()),
+            tools("close"),
+            tools("leader"),
+        )
+    };
+    let declared = declarations();
+    let members = |leader: bool| {
+        let mut members = vec!["add", "split-x", "split-y", "group-x", "group-y"];
+        members.extend(leader.then_some("leader"));
+        members.extend(["fullscreen", "close", "fit", "tools", "overlays"]);
+        Some(members.into_iter().map(str::to_string).collect::<Vec<_>>())
+    };
+    let (keys, close, leader) = names("a");
+    assert_eq!(keys, members(true), "the root level of a and b leads");
+    assert_eq!(close, (json!(true), json!(declared.card_tool("close"))));
+    assert_eq!(leader, (json!(true), json!(declared.card_tool("leader"))));
+    assert_eq!(
+        count(&binder, "core.card.leader"),
+        2,
+        "the leader tools of a and b"
+    );
+    press(&binder, cx, "core.space-tab", 1);
+    let (keys, close, _) = names("c");
+    assert_eq!(
+        keys,
+        members(false),
+        "a level of one card has no leader tool"
+    );
+    assert_eq!(
+        close,
+        (json!(false), json!(declared.card_tool("close-refused"))),
+        "the one card of the space cannot close"
+    );
+}
+
+#[test]
+fn pressing_a_space_tab_and_a_card_tab_changes_the_shown_space_and_the_active_tab() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    press(&binder, cx, "core.home.open", 0);
+    press(&binder, cx, "core.card.tab", 1);
+    let active = cx.update(|_, cx| {
+        shell.read(cx).model().projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]
+            ["node"]["data"]["activeId"]
+            .clone()
+    });
+    assert_eq!(active, json!("a2"));
+    press(&binder, cx, "core.space-tab", 1);
+    assert_eq!(count(&binder, "core.card"), 1, "the card c of the space s2");
+}
+
+#[test]
+fn the_settings_tab_shows_its_menu_and_the_page_that_its_menu_chooses() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    press(&binder, cx, "core.chrome.settings", 0);
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().screen()),
+        Screen::Settings
+    );
+    for name in [
+        "core.settings-tab.pane",
+        "core.settings-tab.find",
+        "core.settings-tab.chip",
+    ] {
+        assert_eq!(count(&binder, name), 1, "{name}");
+    }
+    assert_eq!(
+        count(&binder, "core.chrome.settings"),
+        0,
+        "the tab shows no settings button"
+    );
+    let pages = declarations().settings_pages().len();
+    assert_eq!(
+        count(&binder, "core.settings-tab.nav"),
+        pages,
+        "an item for each page"
+    );
+    let last = declarations()
+        .settings_menu()
+        .last()
+        .and_then(|group| group["pages"].as_array())
+        .and_then(|pages| pages.last())
+        .and_then(Value::as_str)
+        .expect("the last page of the menu")
+        .to_string();
+    press(&binder, cx, "core.settings-tab.nav", pages - 1);
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().settings.page.clone()),
+        last
+    );
+}
+
+#[test]
+fn a_command_without_a_handler_shows_its_error_as_a_toast_that_closes() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    assert_eq!(
+        count(&binder, "core.notices.close"),
+        0,
+        "no toast without an error"
+    );
+    press(&binder, cx, "core.home.pin", 0);
+    let failures = cx.update(|_, cx| shell.read(cx).model().failures.clone());
+    assert_eq!(failures.len(), 1);
+    assert_eq!(failures[0].place, "core.home.pin");
+    assert_eq!(
+        count(&binder, "core.notices.close"),
+        1,
+        "the toast of the error"
+    );
+    press(&binder, cx, "core.notices.close", 0);
+    assert_eq!(count(&binder, "core.notices.close"), 0, "the closed toast");
+}
+
+#[test]
+fn the_bell_opens_the_notice_center_and_the_debug_view_opens_over_the_window() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    press(&binder, cx, "core.chrome.notices", 0);
+    assert_eq!(count(&binder, "core.notices.panel"), 1);
+    press(&binder, cx, "core.notices.toggle", 0);
+    assert_eq!(count(&binder, "core.notices.panel"), 0);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    assert_eq!(count(&binder, "core.debug.card"), 1);
+    press(&binder, cx, "core.debug.close", 0);
+    assert_eq!(count(&binder, "core.debug.card"), 0);
+}
+
+/// type_into enters text into the element name, as typing the text does, and draws the next frame.
+fn type_into(binder: &Binder, cx: &mut VisualTestContext, name: &str, text: &str) {
+    let typed = cx.update(|window, cx| {
+        answer(
+            binder,
+            "element.act",
+            &json!({"name": name, "action": "input", "value": text}),
+            window,
+            cx,
+        )
+    });
+    assert!(typed.is_ok(), "{name} {text}: {typed:?}");
+    redraw(cx);
+}
+
+/// The home search runs `core.home.search {query}` with the typed text, and the list keeps each project whose name or path holds
+/// the query without its surrounding spaces, in any letter case; a query that matches no project shows the line of its form
+/// ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn typing_in_the_home_search_filters_the_home_by_name_and_path() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    type_into(&binder, cx, "core.home.search", " Project Q ");
+    assert_eq!(count(&binder, "core.home.open"), 1, "the row of q");
+    type_into(&binder, cx, "core.home.search", "/PROJECTS/P");
+    assert_eq!(count(&binder, "core.home.open"), 1, "the row of p");
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().shown.clone()),
+        Some("p".to_string()),
+        "the path matched the row of p"
+    );
+    press(&binder, cx, "core.statusbar.home", 0);
+    for (query, line) in [
+        ("zeta", "core.home.no-results"),
+        ("~/elsewhere", "core.home.path"),
+        ("git@host:repo.git", "core.home.clone"),
+    ] {
+        type_into(&binder, cx, "core.home.search", query);
+        assert_eq!(count(&binder, "core.home.open"), 0, "{query}: no row");
+        assert_eq!(count(&binder, line), 1, "{query}: the line {line}");
+    }
+    type_into(&binder, cx, "core.home.search", "");
+    assert_eq!(
+        count(&binder, "core.home.open"),
+        2,
+        "an empty query keeps every row"
+    );
+    assert_eq!(count(&binder, "core.home.no-results"), 0);
+}
+
+/// switches returns the on state of each window sidebar switch of the last frame from the accessibility tree, in the order of the
+/// sides.
+fn switches(cx: &mut VisualTestContext) -> Vec<Option<bool>> {
+    let buttons = cx.update(|window, _| {
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(Role::Button))
+            .map(|snapshot| (snapshot.label().map(str::to_string), snapshot.checked()))
+            .collect::<Vec<_>>()
+    });
+    ["왼쪽", "오른쪽", "위", "아래"]
+        .iter()
+        .map(|side| {
+            let label = format!("{side} 사이드바 보이기");
+            let found = buttons
+                .iter()
+                .find(|(text, _)| text.as_deref() == Some(label.as_str()))
+                .unwrap_or_else(|| panic!("no switch {label} in {buttons:?}"));
+            found.1
+        })
+        .collect()
+}
+
+/// A window sidebar switch shows the applied value of its side: the project value while the shown project overrides the side, else
+/// the stored common value, else the declared default; so each switch is on exactly when its sidebar shows
+/// ([window tools](../../../docs/spec/external-sidebars.md#window-tools)).
+#[test]
+fn each_sidebar_switch_is_on_exactly_when_its_applied_setting_shows_the_sidebar() {
+    let mut app = TestAppContext::single();
+    let mut model = workspace();
+    model.common.insert("left".into(), json!(false));
+    model.common.insert("top".into(), json!(true));
+    model.projects[0]
+        .settings
+        .insert("right".into(), json!(false));
+    model.projects[0]
+        .settings
+        .insert("bottom".into(), json!(true));
+    let (binder, _, cx) = open(&mut app, model);
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(
+        switches(cx),
+        [Some(false), Some(false), Some(true), Some(true)],
+        "the switches of p, which overrides right and bottom"
+    );
+    press(&binder, cx, "core.statusbar.home", 0);
+    press(&binder, cx, "core.home.open", 1);
+    assert_eq!(
+        switches(cx),
+        [Some(false), Some(true), Some(true), Some(false)],
+        "the switches of q, which overrides no side"
+    );
+}
+
+/// screen returns the screen in front and the project that the window shows.
+fn screen(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> (Screen, Option<String>) {
+    cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        (model.screen(), model.shown.clone())
+    })
+}
+
+/// `core.home.open` opens the project through the host ([project opening](../../../docs/spec/projects.md#project-opening)):
+/// `projectOpen` records the ownership of the project, `projectShown` commits it as the shown project of this window, and the
+/// open stores its time as the last-opened time of the project.
+#[test]
+fn opening_a_project_runs_project_open_and_project_shown_and_stores_its_open_time() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let mut model = workspace();
+    model.common.insert("projectOpening".into(), json!("tabs"));
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(screen(&shell, cx), (Screen::Work, Some("p".to_string())));
+    let made = host.made();
+    assert_eq!(
+        made[..2],
+        [
+            (
+                "projectOpen".to_string(),
+                json!({"id": "p", "root": "/projects/p", "separate": false, "geometry": null})
+            ),
+            (
+                "projectShown".to_string(),
+                json!({"project": {"id": "p", "root": "/projects/p", "title": "project p"}})
+            ),
+        ]
+    );
+    assert_eq!(made.len(), 3, "{made:?}");
+    let (name, stamp) = &made[2];
+    assert_eq!(name, "workspace");
+    assert_eq!(stamp["kind"], "patch");
+    assert_eq!(stamp["id"], "p");
+    let at = stamp["patch"]["lastOpened"].clone();
+    assert!(at.is_number(), "{stamp}");
+    let stored = cx.update(|_, cx| shell.read(cx).model().projects[0].record["lastOpened"].clone());
+    assert_eq!(stored, at, "the model holds the stored open time");
+}
+
+/// An open in the opening mode `windows`, the declared default, asks for a separate window, and an open that another window takes
+/// leaves this window on the project home ([settings](../../../docs/spec/projects.md#settings)).
+#[test]
+fn an_open_that_another_window_takes_keeps_the_project_home() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer("projectOpen", json!({"local": false, "staged": false}));
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(screen(&shell, cx), (Screen::Home, None));
+    let made = host.made();
+    assert_eq!(made[0].1["separate"], json!(true));
+    assert_eq!(
+        made.iter()
+            .map(|(name, _)| name.as_str())
+            .collect::<Vec<_>>(),
+        ["projectOpen", "workspace"],
+        "no projectShown for a project of another window"
+    );
+}
+
+/// A refused open, a refused commit and a project whose settings file the host refused show their error and leave the window on
+/// the project home; a refused commit releases the owner that the open staged.
+#[test]
+fn a_refused_open_shows_its_error_and_keeps_the_project_home() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let mut model = workspace();
+    model.projects[1].record["settingsError"] =
+        json!("/projects/q/.soksak/settings.json: projectOpening is global");
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    host.refuse(
+        "projectOpen",
+        "project directory does not exist: /projects/p",
+    );
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.home.open".to_string(),
+            "project directory does not exist: /projects/p".to_string()
+        )]
+    );
+    press(&binder, cx, "core.notices.close", 0);
+    press(&binder, cx, "core.home.open", 1);
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.home.open".to_string(),
+            "/projects/q/.soksak/settings.json: projectOpening is global".to_string()
+        )]
+    );
+    press(&binder, cx, "core.notices.close", 0);
+    assert_eq!(host.made().len(), 1, "the refused settings call no host");
+    host.refused.lock().expect("the refusals").clear();
+    host.refuse("projectShown", "the window has closed");
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.home.open".to_string(),
+            "the window has closed".to_string()
+        )]
+    );
+    assert_eq!(screen(&shell, cx), (Screen::Home, None));
+    let made = host.made();
+    assert_eq!(
+        made.last(),
+        Some(&("projectRelease".to_string(), json!("p")))
+    );
+}
+
+/// `core.home.open-path {path}` checks the folder through the host, stores it with `workspace add` as a project of issued ids whose
+/// title is the last element of its root, with one space SPACE1 and no settings, reads it back from the snapshot of the workspace and
+/// opens it; the same folder again opens the stored project and adds none
+/// ([project folder](../../../docs/spec/projects.md#project-folder)).
+#[test]
+fn opening_a_path_adds_its_folder_as_a_project_and_opens_it() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer(
+        "projectFolder",
+        json!({"root": "/work/zeta", "identity": "7:7"}),
+    );
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    perform(
+        &shell,
+        cx,
+        "core.home.open-path",
+        json!({"path": " ~/zeta "}),
+    );
+    assert_eq!(failures(&shell, cx), []);
+    let made = host.made();
+    assert_eq!(made[0], ("projectFolder".to_string(), json!("~/zeta")));
+    let record = made[1].1["project"].clone();
+    assert_eq!(made[1].1["kind"], "add");
+    let id = record["id"].as_str().expect("the project id").to_string();
+    let space = record["activeSpaceId"].as_str().expect("the space id");
+    let issued = |id: &str, prefix: &str| {
+        id.strip_prefix(prefix).is_some_and(|body| {
+            body.len() == 6
+                && body
+                    .bytes()
+                    .all(|byte| byte.is_ascii_lowercase() || (b'2'..=b'7').contains(&byte))
+        })
+    };
+    assert!(issued(&id, "prj-") && issued(space, "spc-"), "{record}");
+    assert_eq!(
+        (
+            &record["root"],
+            &record["identity"],
+            &record["title"],
+            &record["color"],
+            &record["named"],
+            &record["settings"]
+        ),
+        (
+            &json!("/work/zeta"),
+            &json!("7:7"),
+            &json!("zeta"),
+            &json!("#ffb36b"),
+            &json!(1),
+            &json!({})
+        )
+    );
+    assert_eq!(record["spaces"][0]["id"], json!(space));
+    assert_eq!(record["spaces"][0]["title"], "SPACE1");
+    assert_eq!(
+        made[2],
+        ("workspace".to_string(), json!({"kind": "snapshot"}))
+    );
+    assert_eq!(made[3].0, "projectOpen");
+    assert_eq!(screen(&shell, cx), (Screen::Work, Some(id.clone())));
+    let titles = cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        model
+            .projects
+            .iter()
+            .map(|project| project.title.clone())
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(titles, ["project p", "project q", "zeta"]);
+    perform(
+        &shell,
+        cx,
+        "core.home.open-path",
+        json!({"path": "/work/zeta"}),
+    );
+    assert_eq!(failures(&shell, cx), []);
+    let count = cx.update(|_, cx| shell.read(cx).model().projects.len());
+    assert_eq!(count, 3, "the same folder adds no project");
+    assert_eq!(host.stored.lock().expect("the stored projects").len(), 1);
+}
+
+/// An empty path and a folder that the host refuses add nothing and show their error.
+#[test]
+fn a_refused_path_shows_its_error_and_adds_nothing() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    perform(&shell, cx, "core.home.open-path", json!({"path": "  "}));
+    host.refuse(
+        "projectFolder",
+        "project directory does not exist: /work/none",
+    );
+    perform(
+        &shell,
+        cx,
+        "core.home.open-path",
+        json!({"path": "/work/none"}),
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        [
+            (
+                "core.home.open-path".to_string(),
+                "core.home.open-path: the parameter path is no path".to_string()
+            ),
+            (
+                "core.home.open-path".to_string(),
+                "project directory does not exist: /work/none".to_string()
+            ),
+        ]
+    );
+    assert_eq!(
+        host.made(),
+        [("projectFolder".to_string(), json!("/work/none"))]
+    );
+    assert_eq!(screen(&shell, cx), (Screen::Home, None));
+}
+
+/// names returns the names of the host calls that host took, in their order.
+fn names(host: &Host) -> Vec<String> {
+    host.made().into_iter().map(|(name, _)| name).collect()
+}
+
+/// `core.home.open-folder` adds the folder that the system folder dialog chooses as a project and opens it, and a cancelled dialog
+/// adds nothing ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn opening_a_folder_adds_the_chosen_folder_as_a_project() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open-folder", 0);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(names(&host), ["folderChoose"], "a cancelled dialog");
+    host.answer("folderChoose", json!("/work/omega"));
+    host.answer(
+        "projectFolder",
+        json!({"root": "/work/omega", "identity": "8:8"}),
+    );
+    press(&binder, cx, "core.home.open-folder", 0);
+    assert_eq!(failures(&shell, cx), []);
+    let made = host.made();
+    assert_eq!(made[1], ("folderChoose".to_string(), Value::Null));
+    assert_eq!(made[2], ("projectFolder".to_string(), json!("/work/omega")));
+    assert_eq!(made[3].1["project"]["root"], "/work/omega");
+    let shown = cx.update(|_, cx| shell.read(cx).model().opened().map(|p| p.title.clone()));
+    assert_eq!(shown.as_deref(), Some("omega"));
+}
+
+/// `core.home.add` asks the save panel of the host for the full path of a new folder, creates the folder with `projectCreate` in
+/// its parent and opens it as a project; a cancelled panel creates nothing, and a refused folder shows its error and adds nothing
+/// ([project folder](../../../docs/spec/projects.md#project-folder)).
+#[test]
+fn a_new_project_creates_the_folder_that_the_save_panel_names_and_opens_it() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.add", 0);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(
+        host.made(),
+        [(
+            "folderSave".to_string(),
+            json!({"suggestedName": "my-project"})
+        )],
+        "a cancelled panel"
+    );
+    host.answer("folderSave", json!("/home/someone/Projects/new one"));
+    host.refuse("projectCreate", "File exists (os error 17)");
+    press(&binder, cx, "core.home.add", 0);
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.home.add".to_string(),
+            "File exists (os error 17)".to_string()
+        )]
+    );
+    assert_eq!(names(&host), ["folderSave", "folderSave", "projectCreate"]);
+    press(&binder, cx, "core.notices.close", 0);
+    host.refused.lock().expect("the refusals").clear();
+    host.answer(
+        "projectCreate",
+        json!({"root": "/home/someone/Projects/new one", "identity": "9:9"}),
+    );
+    press(&binder, cx, "core.home.add", 0);
+    assert_eq!(failures(&shell, cx), []);
+    let made = host.made();
+    assert_eq!(
+        made[4],
+        (
+            "projectCreate".to_string(),
+            json!({"parent": "/home/someone/Projects", "name": "new one"})
+        )
+    );
+    assert_eq!(made[5].1["kind"], "add");
+    let shown = cx.update(|_, cx| shell.read(cx).model().opened().map(|p| p.title.clone()));
+    assert_eq!(shown.as_deref(), Some("new one"));
+}
+
+/// `core.home.clone {address}` clones nothing when the folder dialog is cancelled, and a clone that the host refuses shows its
+/// error and adds no project ([project folder](../../../docs/spec/projects.md#project-folder)).
+#[test]
+fn a_cancelled_or_refused_clone_adds_nothing() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    let address = json!({"address": "https://example.com/acme/widget.git"});
+    perform(&shell, cx, "core.home.clone", address.clone());
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(names(&host), ["folderChoose"], "a cancelled dialog");
+    host.answer("folderChoose", json!("/chosen/"));
+    host.refuse("projectClone", "/chosen/widget already exists");
+    perform(&shell, cx, "core.home.clone", address);
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.home.clone".to_string(),
+            "/chosen/widget already exists".to_string()
+        )]
+    );
+    assert_eq!(
+        host.made()[2],
+        (
+            "projectClone".to_string(),
+            json!({"address": "https://example.com/acme/widget.git", "target": "/chosen/widget"})
+        )
+    );
+    assert_eq!(host.made().len(), 3, "no add after a refused clone");
+    perform(&shell, cx, "core.home.clone", json!({"address": 5}));
+    assert_eq!(
+        failures(&shell, cx)[1],
+        (
+            "core.home.clone".to_string(),
+            "core.home.clone: the parameter address is no text".to_string()
+        )
+    );
+}
+
+/// perform runs the declared command command with params on the shell, as a request runs it, and draws the next frame after the host
+/// calls of the command have answered.
+fn perform(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, params: Value) {
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.perform(command, &params, cx);
+            cx.notify();
+        })
+    });
+    redraw(cx);
+}
+
+/// failures returns the place and the text of each error that the window shows.
+fn failures(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<(String, String)> {
+    cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .failures
+            .iter()
+            .map(|failure| (failure.place.clone(), failure.text.clone()))
+            .collect()
+    })
+}
+
+/// A sidebar switch runs `core.settings.change` with the negated applied value of its side and the scope that the value comes from;
+/// the change writes the value to that scope through the host call `workspace`, and the switch then shows it
+/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+#[test]
+fn a_sidebar_switch_writes_the_negated_value_to_the_scope_of_its_applied_value() {
+    let mut app = TestAppContext::single();
+    let mut model = workspace();
+    model.projects[0]
+        .settings
+        .insert("right".into(), json!(false));
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    press(&binder, cx, "core.chrome.left", 0);
+    press(&binder, cx, "core.chrome.right", 0);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(
+        host.settings(),
+        [
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "patch": {"left": false}})
+            ),
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "id": "p", "patch": {"right": true}})
+            ),
+        ]
+    );
+    assert_eq!(
+        switches(cx),
+        [Some(false), Some(true), Some(false), Some(false)],
+        "the switches after the two changes"
+    );
+    let (common, project) = cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        (model.common.clone(), model.projects[0].settings.clone())
+    });
+    assert_eq!(common.get("left"), Some(&json!(false)));
+    assert_eq!(project.get("right"), Some(&json!(true)));
+}
+
+/// `core.settings.change` takes a value of the form of its setting, or the text of a control, which becomes the boolean or the number
+/// that the setting declares; a value of another form, an unknown key and a global key in the project scope fail with their error and
+/// change nothing, and so does a write that the host refuses ([values](../../../docs/spec/settings.md#values)).
+#[test]
+fn a_setting_change_converts_the_text_of_a_control_and_refuses_another_form() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open", 0);
+    for (params, error) in [
+        (
+            json!({"key": "left", "value": "yes"}),
+            "Invalid setting left: \"yes\" is not a boolean",
+        ),
+        (
+            json!({"key": "gap", "value": "40"}),
+            "Invalid setting gap: 40 is not an integer from 0 to 32",
+        ),
+        (
+            json!({"key": "radius", "value": 2.5}),
+            "Invalid setting radius: 2.5 is not an integer from 0 to 20",
+        ),
+        (
+            json!({"key": "mode", "value": "dim"}),
+            "Invalid setting mode: \"dim\" is not one of \"dark\", \"light\", \"system\"",
+        ),
+        (
+            json!({"key": "textSize", "value": 1.3}),
+            "Invalid setting textSize: 1.3 is not one of 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3",
+        ),
+        (
+            json!({"key": "sidebarOrder", "value": ["left", "left", "top", "bottom"]}),
+            "Invalid setting sidebarOrder: [\"left\",\"left\",\"top\",\"bottom\"] is not an order of \"left\", \"right\", \"top\", \"bottom\"",
+        ),
+        (
+            json!({"key": "projectsFolder", "value": "Projects"}),
+            "Invalid setting projectsFolder: \"Projects\" is not an absolute path or a path that starts with ~/",
+        ),
+        (
+            json!({"key": "memorySaverDelay", "value": 4}),
+            "Invalid setting memorySaverDelay: 4",
+        ),
+        (
+            json!({"key": "diagnostics.log", "value": {"call": "loud"}}),
+            "Invalid setting diagnostics.log: the level \"loud\" of the class call is not one of off, error, warn, info, debug, trace",
+        ),
+        (
+            json!({"key": "nowhere", "value": true}),
+            "Unknown setting: nowhere",
+        ),
+        (
+            json!({"key": "projectOpening", "value": "tabs", "scope": "project"}),
+            "projectOpening is global",
+        ),
+        (
+            json!({"key": "left", "value": true, "scope": "window"}),
+            "core.settings.change: the scope \"window\" is not common or project",
+        ),
+    ] {
+        perform(&shell, cx, "core.settings.change", params.clone());
+        assert_eq!(
+            failures(&shell, cx),
+            [("core.settings.change".to_string(), error.to_string())],
+            "{params}"
+        );
+        press(&binder, cx, "core.notices.close", 0);
+    }
+    assert_eq!(host.settings(), [], "no refused change calls the host");
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "left", "value": "false"}),
+    );
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "gap", "value": " 8 ", "scope": "project"}),
+    );
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(
+        host.settings(),
+        [
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "patch": {"left": false}})
+            ),
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "id": "p", "patch": {"gap": 8}})
+            ),
+        ]
+    );
+    host.refuse("workspace", "settings.json: no store");
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "left", "value": true}),
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.settings.change".to_string(),
+            "settings.json: no store".to_string()
+        )]
+    );
+    let left = cx.update(|_, cx| shell.read(cx).model().common.get("left").cloned());
+    assert_eq!(left, Some(json!(false)), "a refused write changes nothing");
+}
+
+/// chrome_height returns the height of the chrome bar of the last frame.
+fn chrome_height(binder: &Binder) -> f32 {
+    let bar = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.chrome.bar")
+        .and_then(|element| element.bounds)
+        .expect("the chrome bar of the last frame");
+    f32::from(bar.size.height)
+}
+
+/// A change of `textSize` scales the frame chrome of the window at once, as the text size scales the frame chrome and every card
+/// ([text size](../../../docs/spec/text-size.md)).
+#[test]
+fn a_change_of_the_text_size_scales_the_chrome_of_the_window() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    let before = chrome_height(&binder);
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "textSize", "value": "2"}),
+    );
+    assert_eq!(failures(&shell, cx), []);
+    let after = chrome_height(&binder);
+    assert!(
+        after > before,
+        "the chrome bar is {after} high at the text size 2 and {before} at 1"
+    );
+}
+
+/// The shell reads the appearance of the system through the host call `appearance` when the window opens, as the page reads it when
+/// its settings connect ([theme](../../../docs/spec/settings.md#theme)).
+#[test]
+fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(
+        host.all(),
+        [("appearance".to_string(), Value::Null)],
+        "the host calls of the shell of an opened window"
+    );
+}
+
+/// look returns the look that the applied settings give the window of shell.
+fn look(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Option<Applied> {
+    cx.update(|_, cx| shell.read(cx).model().look())
+        .expect("the look of the applied settings")
+}
+
+/// applied returns the look of theme, mode, scheme and text size.
+fn applied(theme: &str, mode: &str, scheme: &str, text_size: f32) -> Option<Applied> {
+    Some(Applied {
+        theme: theme.to_string(),
+        mode: mode.to_string(),
+        scheme: scheme.to_string(),
+        text_size,
+    })
+}
+
+/// A change of `theme`, `mode` and `textSize` changes the look of the window: the project value while the window shows the project,
+/// also behind its settings tab, and the common value on the project home ([theme](../../../docs/spec/settings.md#theme),
+/// [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+#[test]
+fn the_look_follows_the_applied_theme_mode_and_text_size() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    assert_eq!(look(&shell, cx), applied("midnight", "dark", "dark", 1.));
+    press(&binder, cx, "core.home.open", 0);
+    for params in [
+        json!({"key": "theme", "value": "nord"}),
+        json!({"key": "mode", "value": "light", "scope": "project"}),
+        json!({"key": "textSize", "value": 1.5}),
+    ] {
+        perform(&shell, cx, "core.settings.change", params);
+    }
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(look(&shell, cx), applied("nord", "light", "light", 1.5));
+    perform(&shell, cx, "core.settings.open", json!({}));
+    assert_eq!(
+        look(&shell, cx),
+        applied("nord", "light", "light", 1.5),
+        "the settings tab of a project window has the project of its window"
+    );
+    perform(&shell, cx, "core.projects.browse", json!({}));
+    assert_eq!(
+        look(&shell, cx),
+        applied("nord", "dark", "dark", 1.5),
+        "the project home applies the common settings"
+    );
+}
+
+/// The mode `system` takes the appearance that the host reported, and each appearance that the host publishes while it is the
+/// applied mode; a published appearance of another form shows as an error and changes nothing
+/// ([theme](../../../docs/spec/settings.md#theme)).
+#[test]
+fn the_mode_system_takes_the_reported_and_each_published_appearance() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer("appearance", json!({"mode": "light"}));
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(look(&shell, cx), applied("midnight", "dark", "dark", 1.));
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "mode", "value": "system"}),
+    );
+    assert_eq!(look(&shell, cx), applied("midnight", "system", "light", 1.));
+    let publish = |cx: &mut VisualTestContext, published: Value| {
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.appearance(&published, cx)));
+        redraw(cx);
+    };
+    publish(cx, json!({"mode": "dark"}));
+    assert_eq!(look(&shell, cx), applied("midnight", "system", "dark", 1.));
+    publish(cx, json!({"mode": "dim"}));
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "appearance".to_string(),
+            "the system appearance is not dark or light: {\"mode\":\"dim\"}".to_string()
+        )]
+    );
+    assert_eq!(look(&shell, cx), applied("midnight", "system", "dark", 1.));
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "mode", "value": "light"}),
+    );
+    publish(cx, json!({"mode": "dark"}));
+    assert_eq!(
+        look(&shell, cx),
+        applied("midnight", "light", "light", 1.),
+        "a published appearance changes no stored mode"
+    );
+}
+
+/// A window whose applied mode is `system` draws nothing while the appearance of the system is not known, and the refusal of the
+/// read is an error of the window ([theme](../../../docs/spec/settings.md#theme)).
+#[test]
+fn a_window_of_the_mode_system_draws_nothing_before_the_appearance_is_known() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.refuse("appearance", "appearance: the application is not started");
+    let mut model = workspace();
+    model.common.insert("mode".into(), json!("system"));
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    assert_eq!(look(&shell, cx), None);
+    assert_eq!(
+        count(&binder, "core.chrome.bar"),
+        0,
+        "the window drew its chrome"
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "appearance".to_string(),
+            "appearance: the application is not started".to_string()
+        )]
+    );
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.appearance(&json!({"mode": "light"}), cx)
+        })
+    });
+    redraw(cx);
+    assert_eq!(look(&shell, cx), applied("midnight", "system", "light", 1.));
+    assert_eq!(count(&binder, "core.chrome.bar"), 1);
+}
+
+/// Received holds the values that a receiver of watched statuses received, with their status names, in their order.
+type Received = Rc<RefCell<Vec<(String, Value)>>>;
+
+/// receiver returns a receiver of watched statuses and what it receives.
+fn receiver() -> (Changed, Received) {
+    let received: Received = Rc::default();
+    let changed: Changed = {
+        let received = received.clone();
+        Rc::new(move |name, value| {
+            received
+                .borrow_mut()
+                .push((name.to_string(), value.clone()))
+        })
+    };
+    (changed, received)
+}
+
+/// request answers the status request method with params on the shell, with changed as the receiver of a watch.
+fn request(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    method: &str,
+    params: Value,
+    changed: &Changed,
+) -> Result<Value, Refusal> {
+    cx.update(|_, cx| shell.update(cx, |shell, _| shell.status(method, &params, changed)))
+}
+
+/// grid reads the status `core.grid` of the window.
+fn grid(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    let (changed, _) = receiver();
+    request(
+        shell,
+        cx,
+        "status.get",
+        json!({"name": "core.grid"}),
+        &changed,
+    )
+    .expect("the status core.grid")
+}
+
+/// bounds returns the rectangle of the element of name at index in the last frame as `{x, y, w, h}` in window points.
+fn bounds(binder: &Binder, name: &str, index: usize) -> (f64, f64, f64, f64) {
+    let element = binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == name)
+        .nth(index)
+        .unwrap_or_else(|| panic!("the element {name} {index}"));
+    let bounds = element
+        .bounds
+        .unwrap_or_else(|| panic!("the element {name} {index} has no bounds"));
+    let number = |pixels: gpui_kit::Pixels| f64::from(f32::from(pixels));
+    (
+        number(bounds.origin.x),
+        number(bounds.origin.y),
+        number(bounds.size.width),
+        number(bounds.size.height),
+    )
+}
+
+/// rect returns the members x, y, w and h of value.
+fn rect(value: &Value) -> (f64, f64, f64, f64) {
+    let number = |key: &str| {
+        value[key]
+            .as_f64()
+            .unwrap_or_else(|| panic!("{key} of {value} is no number"))
+    };
+    (number("x"), number("y"), number("w"), number("h"))
+}
+
+/// tab returns the entry of `core.grid` of the tab id of a project of `project`, active or not, of which no surface reported
+/// anything.
+fn tab(id: &str, active: bool) -> Value {
+    json!({
+        "tab": id, "plugin": "notes", "title": format!("tab {id}"), "active": active, "params": null,
+        "label": null, "footer": null, "modified": false, "error": null, "program": null,
+    })
+}
+
+/// `core.grid` reports the cards of the shown space at the rectangles that the window draws them, each with its tabs, its active
+/// tab, the text of its status line, its place in its level and the `acts` that its head reported, which give it its pane
+/// ([card tools](../../../docs/spec/example-model.md#card-tools), [status and queries](../../../docs/spec/groups.md#status-and-queries)).
+#[test]
+fn core_grid_reports_the_cards_of_the_shown_space_with_their_tabs_and_acts() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    assert_eq!(grid(&shell, cx), Value::Null, "the window shows no project");
+    press(&binder, cx, "core.home.open", 0);
+    let value = grid(&shell, cx);
+    let plane = bounds(&binder, "core.plane", 0);
+    assert_eq!(rect(&value["plane"]), plane, "the plane in the window");
+    assert_eq!(
+        (value["width"].as_f64(), value["height"].as_f64()),
+        (Some(plane.2), Some(plane.3))
+    );
+    assert_eq!(
+        (&value["fullscreen"], &value["groups"]),
+        (&Value::Null, &json!([]))
+    );
+    let lines = |axis: &str| {
+        value["lines"][axis]
+            .as_array()
+            .map(|lines| lines.iter().filter_map(Value::as_f64).collect::<Vec<_>>())
+    };
+    assert_eq!(lines("y"), Some(vec![0., plane.3]));
+    let x = lines("x").expect("the lines of x");
+    assert_eq!(
+        (x.len(), x[0], x[2]),
+        (3, 0., plane.2),
+        "a line between a and b"
+    );
+    let cards = value["cards"].as_array().expect("the cards");
+    assert_eq!(cards.len(), 2, "the cards a and b: {value}");
+    for (index, (card, tabs, active)) in [
+        ("a", json!([tab("a1", true), tab("a2", false)]), "a1"),
+        ("b", json!([tab("b1", true)]), "b1"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let entry = &cards[index];
+        assert_eq!(entry["id"], card);
+        assert_eq!(entry["tabs"], tabs, "the tabs of {card}");
+        assert_eq!(
+            (&entry["active"], &entry["status"], &entry["notice"]),
+            (&json!(active), &json!("notes"), &Value::Null),
+            "the active tab of {card} and the plugin that its status line shows"
+        );
+        let acts = binder
+            .reported("core.card.header", card)
+            .unwrap_or_else(|| panic!("the head of {card} reported its acts"));
+        assert_eq!(entry["acts"], acts, "the acts of {card}");
+        assert_eq!(entry["pane"], json!(index), "the pane of {card}");
+        assert_eq!(
+            (&entry["parent"], &entry["leader"], &entry["fullscreen"]),
+            (&Value::Null, &json!(card == "a"), &json!(false)),
+            "the level of {card}"
+        );
+        let (x, y, w, h) = rect(entry);
+        assert_eq!(
+            (x + plane.0, y + plane.1, w, h),
+            bounds(&binder, "core.card", index),
+            "the drawn rectangle of {card}"
+        );
+    }
+}
+
+/// A watch of `core.grid` receives the current value, then the value after each frame that changed it, and nothing after its end;
+/// while the project home stands in front of the plane, the plane is empty and no card has a pane or acts.
+#[test]
+fn a_watch_of_core_grid_receives_each_change_after_the_frame_that_draws_it() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    press(&binder, cx, "core.home.open", 0);
+    let (changed, received) = receiver();
+    let watch = |cx: &mut VisualTestContext, method: &str| {
+        request(&shell, cx, method, json!({"name": "core.grid"}), &changed)
+    };
+    assert_eq!(watch(cx, "status.watch"), Ok(Value::Null));
+    assert_eq!(received.borrow().len(), 1, "the current value");
+    assert_eq!(received.borrow()[0], ("core.grid".into(), grid(&shell, cx)));
+    redraw(cx);
+    assert_eq!(received.borrow().len(), 1, "a frame that changed nothing");
+    press(&binder, cx, "core.card.tab", 1);
+    assert_eq!(received.borrow().len(), 2, "the selected tab a2");
+    assert_eq!(received.borrow()[1].1["cards"][0]["active"], "a2");
+    perform(&shell, cx, "core.home.show", json!({}));
+    let home = received.borrow().last().cloned().expect("a value").1;
+    assert_eq!(received.borrow().len(), 3, "the project home in front");
+    assert_eq!(rect(&home["plane"]), (0., 0., 0., 0.));
+    for card in home["cards"].as_array().expect("the cards") {
+        assert_eq!((&card["pane"], &card["acts"]), (&Value::Null, &Value::Null));
+    }
+    assert_eq!(
+        home["width"],
+        received.borrow()[1].1["width"],
+        "the plane keeps its size"
+    );
+    assert_eq!(watch(cx, "status.unwatch"), Ok(Value::Null));
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(received.borrow().len(), 3, "an ended watch");
+}
+
+/// A status request is refused as the page refuses it: an unknown method, a request without a name, an undeclared status, a
+/// declared status that the gpuikit workbench does not register, a surface, which registers no status of the workbench, and a
+/// surface that is no text; a refused watch keeps no receiver ([errors](../../../docs/spec/exposure.md#errors)).
+#[test]
+fn a_status_request_is_refused_as_the_page_refuses_it() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, workspace());
+    let (changed, received) = receiver();
+    let mut refused = |method: &str, params: Value| {
+        request(&shell, cx, method, params, &changed)
+            .map_err(|refusal| (refusal.code, refusal.message))
+    };
+    assert_eq!(
+        refused("status.list", json!({"name": "core.grid"})),
+        Err((UNKNOWN_METHOD, "unknown method status.list".into()))
+    );
+    assert_eq!(
+        refused("status.get", json!({})),
+        Err((INVALID_PARAMS, "status.get requires name".into()))
+    );
+    assert_eq!(
+        refused("status.get", json!({"name": "core.nothing"})),
+        Err((UNKNOWN_NAME, "unknown status core.nothing".into()))
+    );
+    assert_eq!(
+        refused("status.watch", json!({"name": "core.layout"})),
+        Err((UNREGISTERED, "status core.layout is not registered".into()))
+    );
+    assert_eq!(
+        refused("status.get", json!({"name": "core.grid", "surface": "t1"})),
+        Err((
+            UNREGISTERED,
+            "surface t1 has not registered status core.grid".into()
+        ))
+    );
+    assert_eq!(
+        refused("status.get", json!({"name": "core.grid", "surface": 1})),
+        Err((INVALID_PARAMS, "surface must be a string".into()))
+    );
+    assert!(received.borrow().is_empty(), "a refused watch");
+}
+
+/// deliver gives the shell request, the value of the event `exposure-request` of the host, and runs the work that it starts.
+fn deliver(shell: &Entity<Shell>, cx: &mut VisualTestContext, request: Value) {
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| shell.exposure_request(&request, window, cx))
+    });
+    cx.run_until_parked();
+}
+
+/// sent returns the host calls `exposureChanged` and `exposureReply` of the shell in their order, each with the value that its text
+/// holds: `{name, value}` of a change and `{id, result}` or `{id, error}` of a reply.
+fn sent(host: &Host) -> Vec<(String, Value)> {
+    let parsed = |text: &Value| -> Value {
+        serde_json::from_str(text.as_str().expect("the text of a value")).expect("JSON text")
+    };
+    host.made()
+        .into_iter()
+        .filter_map(|(name, argument)| match name.as_str() {
+            "exposureReply" => Some((name, parsed(&argument))),
+            "exposureChanged" => Some((
+                name,
+                json!({"name": argument["name"], "value": parsed(&argument["value"])}),
+            )),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The host sends the status requests of a window to its shell as the event `exposure-request`, and the shell answers each through
+/// the host call `exposureReply` with the value of the status or the refusal of the page; a watch sends the current value through
+/// the host call `exposureChanged` before its reply, then the value after each frame that changed it, and nothing after its end
+/// ([relay](../../../docs/spec/exposure.md#relay), [gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)).
+#[test]
+fn the_shell_answers_the_status_requests_of_the_host_through_the_host_calls() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open", 0);
+    let request = |id: u64, method: &str, name: &str| json!({"id": id, "method": method, "params": {"name": name}});
+    deliver(&shell, cx, request(1, "status.get", "core.grid"));
+    let value = grid(&shell, cx);
+    assert_eq!(
+        sent(&host),
+        vec![("exposureReply".into(), json!({"id": 1, "result": value}))]
+    );
+    deliver(&shell, cx, request(2, "status.get", "core.nothing"));
+    assert_eq!(
+        sent(&host)[1],
+        (
+            "exposureReply".into(),
+            json!({"id": 2, "error": {"code": UNKNOWN_NAME, "message": "unknown status core.nothing"}})
+        )
+    );
+    deliver(&shell, cx, request(3, "status.watch", "core.grid"));
+    assert_eq!(
+        sent(&host)[2..],
+        [
+            (
+                "exposureChanged".into(),
+                json!({"name": "core.grid", "value": value})
+            ),
+            ("exposureReply".into(), json!({"id": 3, "result": null})),
+        ],
+        "the current value before the reply"
+    );
+    redraw(cx);
+    assert_eq!(sent(&host).len(), 4, "a frame that changed nothing");
+    press(&binder, cx, "core.card.tab", 1);
+    let changes = sent(&host);
+    assert_eq!(changes.len(), 5, "the selected tab a2");
+    assert_eq!(changes[4].0, "exposureChanged");
+    assert_eq!(changes[4].1["value"], grid(&shell, cx));
+    assert_eq!(changes[4].1["value"]["cards"][0]["active"], "a2");
+    deliver(&shell, cx, request(4, "status.unwatch", "core.grid"));
+    press(&binder, cx, "core.card.tab", 0);
+    assert_eq!(
+        sent(&host)[5..],
+        [("exposureReply".into(), json!({"id": 4, "result": null}))],
+        "an ended watch"
+    );
+    assert!(
+        failures(&shell, cx).is_empty(),
+        "{:?}",
+        failures(&shell, cx)
+    );
+}
+
+/// The shell answers the element requests of the host through the registry of the last frame and the host call `exposureReply`:
+/// `element.rect` with the rectangle of the element, `element.act` with null after its action ran on the window, and a refusal with
+/// its code and its message ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)).
+#[test]
+fn the_shell_answers_the_element_requests_of_the_host_through_the_host_calls() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open", 0);
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 5, "method": "element.rect", "params": {"name": "core.plane"}}),
+    );
+    let (x, y, width, height) = bounds(&binder, "core.plane", 0);
+    let replies = sent(&host);
+    assert_eq!(replies.len(), 1, "{replies:?}");
+    let result = &replies[0].1["result"];
+    assert_eq!(replies[0].1["id"], 5);
+    assert_eq!(
+        (
+            &result["x"],
+            &result["y"],
+            &result["width"],
+            &result["height"]
+        ),
+        (&json!(x), &json!(y), &json!(width), &json!(height))
+    );
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 6, "method": "element.act",
+            "params": {"name": "core.card.tab", "index": 1, "action": "click"}}),
+    );
+    redraw(cx);
+    assert_eq!(
+        sent(&host)[1],
+        ("exposureReply".into(), json!({"id": 6, "result": null}))
+    );
+    assert_eq!(grid(&shell, cx)["cards"][0]["active"], "a2");
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 7, "method": "element.rect", "params": {"name": "core.nothing"}}),
+    );
+    assert_eq!(
+        sent(&host)[2].1,
+        json!({"id": 7, "error": {"code": UNKNOWN_NAME, "message": "unknown element core.nothing"}})
+    );
+}
+
+/// A request of another method is refused as an unknown method, and a value that is no request, which names no request to answer,
+/// shows as an error of the window.
+#[test]
+fn the_shell_refuses_another_method_and_shows_a_value_that_is_no_request() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 8, "method": "status.list", "params": {"name": "core.grid"}}),
+    );
+    assert_eq!(
+        sent(&host),
+        vec![(
+            "exposureReply".into(),
+            json!({"id": 8, "error": {"code": UNKNOWN_METHOD, "message": "unknown method status.list"}})
+        )]
+    );
+    deliver(&shell, cx, json!({"method": "status.get", "params": {}}));
+    assert_eq!(sent(&host).len(), 1, "no reply without an id");
+    let shown = failures(&shell, cx);
+    assert_eq!(shown.len(), 1, "{shown:?}");
+    assert_eq!(shown[0].0, "exposure request");
+    assert!(shown[0].1.contains("missing field `id`"), "{shown:?}");
+}

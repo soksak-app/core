@@ -12,21 +12,21 @@ const scan = (files) => findUnownedWindows(Object.keys(files), (file) => files[f
 
 test("a window whose next statement does not keep it from releasing itself on close is found", () => {
   assert.deepEqual(scan({
-    "native/darwin/tests/a_test.m": "NSWindow *window = [[[NSWindow alloc]\n    initWithContentRect:r styleMask:0 backing:0 defer:NO] autorelease];\n[window close];\n",
-    "native/darwin/tests/b_test.m": "NSWindow *window = [[NSWindow alloc] initWithContentRect:r styleMask:0 backing:0 defer:NO];\nnumber = window.windowNumber;\n[window setReleasedWhenClosed:NO];\n",
-    "native/darwin/tests/c_test.m": "return [[NSWindow alloc] initWithContentRect:r styleMask:0 backing:0 defer:NO];\n",
+    "packages/native/tests/platform/darwin/a_test.m": "NSWindow *window = [[[NSWindow alloc]\n    initWithContentRect:r styleMask:0 backing:0 defer:NO] autorelease];\n[window close];\n",
+    "packages/native/tests/platform/darwin/b_test.m": "NSWindow *window = [[NSWindow alloc] initWithContentRect:r styleMask:0 backing:0 defer:NO];\nnumber = window.windowNumber;\n[window setReleasedWhenClosed:NO];\n",
+    "packages/native/tests/platform/darwin/c_test.m": "return [[NSWindow alloc] initWithContentRect:r styleMask:0 backing:0 defer:NO];\n",
   }), [
-    "native/darwin/tests/a_test.m:1 the next statement does not set window.releasedWhenClosed = NO",
-    "native/darwin/tests/b_test.m:1 the next statement does not set window.releasedWhenClosed = NO",
-    "native/darwin/tests/c_test.m:1 the window is not assigned to a name",
+    "packages/native/tests/platform/darwin/a_test.m:1 the next statement does not set window.releasedWhenClosed = NO",
+    "packages/native/tests/platform/darwin/b_test.m:1 the next statement does not set window.releasedWhenClosed = NO",
+    "packages/native/tests/platform/darwin/c_test.m:1 the window is not assigned to a name",
   ]);
 });
 
 test("a window whose next statement sets releasedWhenClosed to NO is owned by its creator", () => {
   assert.deepEqual(scan({
-    "native/darwin/tests/a_test.m": "NSWindow *window = [[[NSWindow alloc] initWithContentRect:r styleMask:0 backing:0 defer:NO] autorelease];\n[window setReleasedWhenClosed:NO];\n",
-    "native/darwin/tests/b_test.m": "windows[j] = [[NSWindow alloc] initWithContentRect:r styleMask:0 backing:0 defer:NO];\nwindows[j].releasedWhenClosed = NO;\n",
-    "native/darwin/tests/c_test.js": "const w = '[NSWindow alloc]';\n",
+    "packages/native/tests/platform/darwin/a_test.m": "NSWindow *window = [[[NSWindow alloc] initWithContentRect:r styleMask:0 backing:0 defer:NO] autorelease];\n[window setReleasedWhenClosed:NO];\n",
+    "packages/native/tests/platform/darwin/b_test.m": "windows[j] = [[NSWindow alloc] initWithContentRect:r styleMask:0 backing:0 defer:NO];\nwindows[j].releasedWhenClosed = NO;\n",
+    "packages/native/tests/platform/darwin/c_test.js": "const w = '[NSWindow alloc]';\n",
   }), []);
 });
 

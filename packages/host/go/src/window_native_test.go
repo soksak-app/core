@@ -6,12 +6,12 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // contract: verification.native-test-facade.window-is-real-native-window
 func TestTheNativeTestWindowIsAWindowOfTheRealPlatform(t *testing.T) {
-	window := support.Window(t, runOnMainThread, 320, 200)
+	window := testplatform.Window(t, runOnMainThread, 320, 200)
 	system, err := platform.Current()
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +36,7 @@ func TestTheNativeTestWindowIsAWindowOfTheRealPlatform(t *testing.T) {
 
 // contract: verification.native-test-facade.window-main-page-is-real-main-web-view
 func TestTheNativeTestWindowWithAMainPageHasTheMainWebViewOfTheRealPlatform(t *testing.T) {
-	window := support.WindowWithMainPage(t, runOnMainThread, 320, 200, "main-page.html")
+	window := testplatform.WindowWithMainPage(t, runOnMainThread, 320, 200, "main-page.html")
 	system, err := platform.Current()
 	if err != nil {
 		t.Fatal(err)
@@ -76,7 +76,7 @@ func TestTheNativeTestWindowWithAMainPageHasTheMainWebViewOfTheRealPlatform(t *t
 
 // contract: verification.native-test-facade.titled-window-has-title-bar-controls
 func TestTheNativeTitledTestWindowHasTheTitleBarControlsOfTheRealPlatform(t *testing.T) {
-	window := support.TitledWindow(t, runOnMainThread, 320, 200)
+	window := testplatform.TitledWindow(t, runOnMainThread, 320, 200)
 	system, err := platform.Current()
 	if err != nil {
 		t.Fatal(err)
@@ -92,6 +92,13 @@ func TestTheNativeTitledTestWindowHasTheTitleBarControlsOfTheRealPlatform(t *tes
 	if setErr != nil || rowErr != nil || controlsErr != nil {
 		t.Fatalf("title bar set: %v; title bar read: %v; window controls: %v", setErr, rowErr, controlsErr)
 	}
+	if !testplatform.TitlebarInPage(t) {
+		// The title bar and the window buttons lie outside the page, so the row stays 0 and the controls occupy no region.
+		if row != 0 || controls != (platform.Rect{}) {
+			t.Fatalf("the window has the title bar %v and the window controls %+v after the title bar was set to 72, want 0 and no region", row, controls)
+		}
+		return
+	}
 	if row != 72 {
 		t.Fatalf("the title bar of the window is %v after it was set to 72", row)
 	}
@@ -103,19 +110,19 @@ func TestTheNativeTitledTestWindowHasTheTitleBarControlsOfTheRealPlatform(t *tes
 // contract: verification.native-test-facade.window-reads-of-the-native-library
 func TestTheNativeTestInterfaceReadsTheImageRegionsAndTheKeyWaitOfAWindow(t *testing.T) {
 	probe := newRegionsProbe(t)
-	if got := support.ImageRegions(t, runOnMainThread, probe.window); got != 1 {
+	if got := testplatform.ImageRegions(t, runOnMainThread, probe.window); got != 1 {
 		t.Fatalf("the window holds %d image regions, want the one that the test created", got)
 	}
-	if waiting, decision, modal := support.KeysWait(t, runOnMainThread, probe.window); waiting || decision || modal {
+	if waiting, decision, modal := testplatform.KeysWait(t, runOnMainThread, probe.window); waiting || decision || modal {
 		t.Fatalf("a window that holds no modal reports the key wait %v %v %v", waiting, decision, modal)
 	}
 	runOnMainThread(func() { system.ModalHold(probe.window) })
-	waiting, decision, modal := support.KeysWait(t, runOnMainThread, probe.window)
+	waiting, decision, modal := testplatform.KeysWait(t, runOnMainThread, probe.window)
 	runOnMainThread(func() { system.ModalHoldEnd(probe.window) })
 	if !waiting || decision || !modal {
 		t.Fatalf("a window whose modal holds the keys reports the key wait %v %v %v, want waiting for a modal", waiting, decision, modal)
 	}
-	if waiting, _, _ := support.KeysWait(t, runOnMainThread, probe.window); waiting {
+	if waiting, _, _ := testplatform.KeysWait(t, runOnMainThread, probe.window); waiting {
 		t.Fatal("the end of the hold left the keys waiting")
 	}
 }

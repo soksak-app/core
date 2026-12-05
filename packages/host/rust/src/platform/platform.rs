@@ -16,6 +16,11 @@ use crate::framework::Window;
 /// An authenticated persistent sidecar stream that the active platform provides.
 pub trait PersistentStream: Read + Write + Send {
     fn try_clone(&self) -> Result<Box<dyn PersistentStream>, String>;
+    /// Reads the next bytes of the connection into buffer, with the transfer image that came with them. A transport that carries
+    /// no transfer image reads the bytes alone (docs/spec/native-surfaces.md#image-frames-on-linux).
+    fn receive(&mut self, buffer: &mut [u8]) -> std::io::Result<(usize, Option<TransferImage>)> {
+        self.read(buffer).map(|read| (read, None))
+    }
     /// Closes both directions of the connection. The io error is returned as it is so that the caller can tell an
     /// unconnected socket (ENOTCONN).
     fn shutdown(&self) -> std::io::Result<()>;
@@ -105,16 +110,16 @@ impl Drop for StopWatch {
 /// window_facts_finish reads from the window server after the step. read is the address of the native facts and order the
 /// number of the window whose order the window server holds, 0 for a window that the system does not show. A read that is
 /// dropped unfinished releases its native facts.
+#[cfg_attr(
+    windows,
+    expect(
+        dead_code,
+        reason = "only the macOS and Linux implementations read the window facts"
+    )
+)]
 pub struct WindowFactsRead {
     pub(crate) read: usize,
     pub(crate) order: i64,
-}
-
-#[cfg(target_os = "macos")]
-impl Drop for WindowFactsRead {
-    fn drop(&mut self) {
-        darwin::release_window_facts(self);
-    }
 }
 
 #[cfg(target_os = "macos")]
@@ -125,8 +130,44 @@ mod darwin;
 #[path = "windows/windows.rs"]
 mod windows;
 
+#[cfg(target_os = "linux")]
+#[path = "linux/linux.rs"]
+mod linux;
+
+// `current` returns the implementation of the current operating system. `end_on_exception` runs body where a thread, a
+// main-thread step or a blocking task of the host starts; on macOS an Objective-C exception that leaves body ends the process
+// with the record of an uncaught exception (docs/spec/diagnostics.md), and the other platforms throw no such exception.
+#[cfg(target_os = "macos")]
+pub use darwin::{current, end_on_exception};
+
+#[cfg(windows)]
+pub use windows::{current, end_on_exception};
+
+#[cfg(target_os = "linux")]
+pub use linux::{current, end_on_exception};
+
+// The transfer image that a persistent connection carries with the line of an image envelope, and the token kind of the images
+// that the platform presents (docs/spec/sidecars.md#image-envelope).
+#[cfg(target_os = "macos")]
+pub use darwin::{IMAGE_TOKEN_KIND, TransferImage};
+
+#[cfg(windows)]
+pub use windows::{IMAGE_TOKEN_KIND, TransferImage};
+
+#[cfg(target_os = "linux")]
+pub use linux::{IMAGE_TOKEN_KIND, TransferImage};
+
 #[cfg(windows)]
 pub use windows::keep_front_on_show;
+
+// The framework adapter checks after the start of GTK that the display is an X11 display (docs/spec/hosts.md#x11-display).
+#[cfg(target_os = "linux")]
+pub use linux::check_display;
+
+// The framework adapter observes the end of the web process of each web view that it creates, because no framework on Linux
+// reports it (docs/spec/hosts.md#linux-state).
+#[cfg(target_os = "linux")]
+pub use linux::observe_web_process_end;
 
 #[cfg(any(windows, test))]
 #[path = "windows/devtools_input.rs"]
@@ -343,7 +384,8 @@ pub struct FrontmostApplication {
     pub pid: i32,
 }
 
-/// How a full screen change ended. The values are those of native/darwin/src/window_fullscreen.h.
+/// How a full screen change ended. The values are those of window_fullscreen.h in packages/native/src/platform/darwin/ and
+/// packages/native/src/platform/linux/.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FullscreenResult {
     /// The transition ended in the asked state, or the window was already in it.
@@ -422,7 +464,8 @@ pub struct Key {
 
 /// The view at a point in window coordinates. chain is the addresses from the leaf view to the content view, and
 /// identifier is the identifier of the leaf view. view_class and view_frame are the actual class and the
-/// content-coordinate frame of that leaf.
+/// content-coordinate frame of that leaf. On macOS and Linux chain holds only the web view that contains the point, the view that the host
+/// looks for in it, because the hit result of the native library names that web view and the leaf, not the widgets between them.
 pub struct Hit {
     pub chain: Vec<Handle>,
     pub identifier: String,
@@ -611,10 +654,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn set_main_webview(&self, window: Handle, main: Handle) -> Result<(), String>;
     /// Keeps the window transparent, and makes it opaque when the next presentation ends after the first load of the
     /// main webview ended. The caller puts the window on the screen after this call
-    /// (native/darwin/src/window_reveal.h). Call it on the UI thread.
+    /// (packages/native/src/platform/darwin/window_reveal.h). Call it on the UI thread.
     fn reveal_after_load(&self, window: Handle) -> Result<(), String>;
     /// Centers a new window, before it shows, in the work area of the display of the frontmost window of the application,
-    /// or of the main screen when the application shows no other window (native/darwin/src/window_reveal.h). Call it on
+    /// or of the main screen when the application shows no other window (packages/native/src/platform/darwin/window_reveal.h). Call it on
     /// the UI thread.
     fn place_new_window(&self, window: Handle) -> Result<(), String>;
     /// Puts the window on the screen without taking the front from another application: it comes to the front of an
@@ -688,19 +731,19 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn window_numbers(&self, window: &Window) -> Result<Vec<isize>, String>;
     /// Returns the view at a point in window coordinates. Call it on the main thread.
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String>;
-    /// Reads the facts of the window but its order, as sp_window_facts_begin of native/darwin/src/window_facts.h. Call it on
+    /// Reads the facts of the window but its order, as sp_window_facts_begin of packages/native/include/window_facts.h. Call it on
     /// the main thread, and window_facts_finish with its read after the main-thread step.
     fn window_facts_begin(&self, window: Handle) -> Result<WindowFactsRead, String>;
     /// Reads the order of the window from the window server on the calling thread and returns the frame, the active state,
     /// the window buttons and the webviews of the window as JSON, the form of sp_window_facts of
-    /// native/darwin/src/window_facts.h. Call it outside a main-thread step, so the main thread does not wait for the window
+    /// packages/native/include/window_facts.h. Call it outside a main-thread step, so the main thread does not wait for the window
     /// server.
     fn window_facts_finish(&self, read: WindowFactsRead) -> Result<Value, String>;
     /// Returns whether some part of the window is visible on screen, the same as sp_window_on_screen of
-    /// native/darwin/src/window_facts.h. Call it on the main thread.
+    /// packages/native/include/window_facts.h. Call it on the main thread.
     fn window_on_screen(&self, window: Handle) -> Result<bool, String>;
     /// Returns the maximum frame rate of the screen that holds the window, the refreshRate of window_facts, or None when the
-    /// window is on no screen; the same as sp_window_refresh_rate of native/darwin/src/window_facts.h, which asks the window server
+    /// window is on no screen; the same as sp_window_refresh_rate of packages/native/include/window_facts.h, which asks the window server
     /// nothing. Call it on the main thread.
     fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String>;
     /// Reads the AppKit backing color space and ICC fingerprint for one diagnostic query.
@@ -815,8 +858,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn raise_webview(&self, view: &PlatformWebview) -> Result<(), String>;
     /// Clips the corners of the webview so that they are rounded by radius logical pixels.
     fn round_corners(&self, view: &PlatformWebview, radius: f64) -> Result<(), String>;
-    /// Makes the webview the first responder of the window so that it receives keyboard input. It returns an error when
-    /// the window refuses.
+    /// Makes the webview the first responder of the window so that it receives keyboard input. On Linux it returns an error
+    /// when the window refuses; on macOS the native library writes that refusal to the application log, as it does for the Go
+    /// host.
     fn focus_webview(&self, view: &PlatformWebview) -> Result<(), String>;
 
     // Document region
@@ -1023,8 +1067,18 @@ pub trait Platform: CoreRootHost + Send + Sync {
         presented: Box<dyn FnOnce() + Send>,
         ended: Box<dyn FnOnce(&str) + Send>,
     ) -> Result<Option<ViewAbandon>, String>;
-    /// Calls ended on the UI thread with the window each time a layout transaction of a window ends, so a wait inside a
-    /// presentation request ends with the transaction it belongs to. Call it once, on the UI thread.
+    /// Registers the observer of the layout transactions of the process in place of the earlier one: started runs on the UI
+    /// thread with the window when a preparation of the window starts, and ended when the transaction of the window ends. A
+    /// framework adapter whose frames join the transactions registers it, because the library keeps one observer of the
+    /// process (`surfaceLayoutObserve`). Call it on the UI thread.
+    fn observe_layout(
+        &self,
+        started: Box<dyn Fn(Handle) + Send + Sync>,
+        ended: Box<dyn Fn(Handle) + Send + Sync>,
+    ) -> Result<(), String>;
+    /// Calls ended on the UI thread with the window each time a layout transaction of a window ends, beside the observer of
+    /// observe_layout, so a wait inside a presentation request ends with the transaction it belongs to. Call it once, on the UI
+    /// thread.
     fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String>;
     /// Sets the title bar of the window to height (pt) when a new page starts. A visible window is set inside the start
     /// transaction of ticket and committed together with the first presentation of the new page
@@ -1073,10 +1127,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
 
     // Shape
 
-    /// Creates a shape view in the window content view and returns the address. It returns 0 when it could not create
-    /// it.
+    /// Creates a shape view over the content of the window and returns the address, or the reason it could not create
+    /// it. The frame is in the coordinates of the page of the main webview, from the top left of the content.
     fn create_shape(&self, window: Handle, frame: Frame) -> Result<Handle, String>;
-    /// Places the shape view and raises it above its sibling views.
+    /// Places the shape view and raises it above its sibling views. The frame is in the coordinates of create_shape.
     fn place_shape(&self, shape: Handle, frame: Frame) -> Result<(), String>;
     /// Sets the corner radius, line width, fill color and line color of the shape. The colors are RGBA in the range
     /// 0-1.
@@ -1103,9 +1157,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn ignore_page_focus(&self, view: &PlatformWebview) -> Result<bool, String>;
     /// Watches the input of the window and returns the address of the monitor.
     ///
-    /// pressed receives the list of addresses from the view that received the input to the content view, and returns
-    /// true when the input is in a view of this application. pointed receives the phases of a left-button drag that
-    /// started in that view (0 press, 1 move, 2 release) and the coordinates relative to the top of the content view.
+    /// pressed receives a list of view addresses and returns true when the input is in a view of this application: on macOS
+    /// and Linux the native library reports only a press of the left button over a surface host, and the list holds that
+    /// surface host. pointed receives the phases of a left-button drag that started in that view (0 press, 1 move, 2 release)
+    /// and the coordinates relative to the top of the content view.
     fn watch_input(
         &self,
         window: Handle,
@@ -1183,15 +1238,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Holds the next show of a window that is not on screen, for the recording of a new window from its first frame
     /// (docs/spec/endpoint.md, diagnostics.capture.start newWindow); the start of the recording of that window puts it on
     /// screen. It fails while a recording runs or a hold is set. Call it on the main thread.
-    fn capture_hold_new_window(&self) -> Result<(), String> {
-        Err("the recording of a new window is not implemented on this platform".into())
-    }
+    fn capture_hold_new_window(&self) -> Result<(), String>;
     #[cfg(feature = "diagnostics")]
     /// Waits until a show was held and returns the window server number of that window. The end of the wait of token
     /// (`capture_end_wait`) ends the hold, shows a held window and fails with `no new window was shown before <reason>`.
-    fn capture_wait_new_window(&self, _token: u64) -> Result<isize, String> {
-        Err("the recording of a new window is not implemented on this platform".into())
-    }
+    fn capture_wait_new_window(&self, token: u64) -> Result<isize, String>;
     #[cfg(feature = "diagnostics")]
     /// Ends the hold of a new window at once, from any thread: a held window goes on screen.
     fn capture_release_new_window(&self) {}
@@ -1393,8 +1444,18 @@ pub trait Platform: CoreRootHost + Send + Sync {
 
     // Dock
 
-    /// Installs the new window item in the Dock menu. When the item is selected, new_window is called.
-    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String>;
+    /// Installs the new window item in the Dock menu of the application identifier, with the title new_window_title that the host
+    /// takes from its menu table. When the item is selected, new_window is called. On macOS the Dock menu belongs to the bundle that runs, which the system knows by its identifier; on Linux the
+    /// identifier names the desktop entry and the name on the session bus of the launcher actions
+    /// (docs/spec/hosts.md#linux-state), whose application passes the address of each deep link of the desktop to open_link
+    /// (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links, and open_link is not read.
+    fn install_dock_menu(
+        &self,
+        identifier: &str,
+        new_window_title: &str,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String>;
 
     // Clipboard. The implementations follow the contract that the caller calls them on the main thread.
     fn clipboard_read(&self, kind: &str) -> Result<ClipboardValue, String>;
@@ -1423,9 +1484,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
 
     /// The main tag of the system preferred language. The table of the caller decides whether it is supported.
     fn preferred_language(&self) -> Result<String, String>;
-    /// The product version of the operating system, such as "26.6.2" (docs/spec/debug.md).
+    /// The version of the operating system: the product version of macOS, such as "26.6.2", and on Linux PRETTY_NAME of
+    /// os-release, such as "Ubuntu 24.04.5 LTS" (docs/spec/debug.md).
     fn os_version(&self) -> Result<String, String>;
-    /// Whether the application is the active application (NSApplication isActive on macOS). Call it on the main thread.
+    /// Whether the application is the active application of the system (sp_application_active of the native library on macOS
+    /// and Linux), which the virtual key window of the application does not change. Call it on the main thread.
     fn application_active(&self) -> Result<bool, String>;
     /// Runs the item with the title title in the submenu with the title menu. Call it on the main thread.
     fn menu_select(&self, window: Handle, menu: &str, title: &str) -> Result<(), String>;
@@ -1461,6 +1524,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String>;
     /// The options that create a file for the current user only. The caller adds how it opens the file.
     fn private_file_options(&self) -> std::fs::OpenOptions;
+    /// The permission bits of the file that metadata describes, in the form of the Unix mode (`0o7777`).
+    fn file_mode(&self, metadata: &Metadata) -> Result<u32, String>;
+    /// Sets the permission bits of the file or directory at path to mode, in the form of the Unix mode (`0o7777`). It
+    /// changes an existing file or directory as well.
+    fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String>;
     #[cfg(feature = "diagnostics")]
     /// Creates a directory that only the current user can access, together with its parent directories.
     fn private_directory(&self, path: &Path) -> Result<(), String>;
@@ -1490,6 +1558,16 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Makes command start as the leader of a new process group, so the processes that it starts belong to that group
     /// unless they leave it (docs/spec/sidecars.md#declaration-and-startup). Call it before command starts.
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String>;
+    /// Makes command start with name as the first argument that its program receives, the name by which the program
+    /// knows itself. Call it before command starts.
+    fn set_program_name(
+        &self,
+        command: &mut std::process::Command,
+        name: &str,
+    ) -> Result<(), String>;
+    /// The number of the signal that ended an ended process, or None when the process exited with a code. A system
+    /// without signals ends no process by a signal, so it answers None for every process.
+    fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32>;
     /// Sends the force-kill signal to the process group whose leader is `pid`. A group without a process has ended.
     fn end_process_group(&self, pid: u32) -> Result<(), String>;
     /// Sends the terminate signal to the process group whose leader is `pid`, the stop of a sidecar
@@ -1515,23 +1593,3 @@ pub type OutputEnd = Box<dyn Fn() + Send + Sync>;
 
 /// What `native_event_wake` returns.
 pub type NativeEventWait = Box<dyn FnMut() -> Result<(), String> + Send>;
-
-/// Runs body where a thread, a main-thread step or a blocking task of the host starts. On macOS an Objective-C exception that
-/// leaves body ends the process with the record of an uncaught exception (docs/spec/diagnostics.md); the other platforms throw
-/// no such exception.
-pub fn end_on_exception<T>(body: impl FnOnce() -> T) -> T {
-    #[cfg(target_os = "macos")]
-    return darwin::end_on_exception(body);
-    #[cfg(not(target_os = "macos"))]
-    body()
-}
-
-/// Returns the implementation of the current operating system.
-pub fn current() -> Result<&'static dyn Platform, String> {
-    #[cfg(target_os = "macos")]
-    return Ok(&darwin::Darwin);
-    #[cfg(windows)]
-    return Ok(&windows::Windows);
-    #[cfg(not(any(target_os = "macos", windows)))]
-    Err("no platform implementation is registered".into())
-}

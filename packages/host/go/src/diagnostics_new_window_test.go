@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // newWindowCapture returns the recording device of the real platform, whose steps run on the main thread, and a function that creates a
@@ -29,7 +29,7 @@ func newWindowCapture(t *testing.T) (platformCapture, func() platform.Window) {
 	// A hold that a test leaves set would hold the show of a window of a later test.
 	t.Cleanup(func() { runOnMainThread(capture.ReleaseNewWindow) })
 	return capture, func() platform.Window {
-		return support.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+		return testplatform.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	}
 }
 

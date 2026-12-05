@@ -23,6 +23,15 @@ export function testNames(listing) {
   return listing.split('\n').map((line) => /^(.+): test$/.exec(line)?.[1]).filter((name) => name !== undefined);
 }
 
+/**
+ * The tests of `<executable> --list` without those of `<executable> --list --ignored`: cargo test runs no test that `#[ignore]` marks,
+ * and such a test, run alone with --exact, reports no passed test, because the harness skips it.
+ */
+export function runnableTestNames(listing, ignoredListing) {
+  const ignored = new Set(testNames(ignoredListing));
+  return testNames(listing).filter((name) => !ignored.has(name));
+}
+
 /** The test executables and their target names in the JSON messages of `cargo test --no-run --message-format=json`. */
 export function testExecutables(messages) {
   const found = new Map();
@@ -91,9 +100,9 @@ export async function runRustTests({ manifest: manifestPath, package: pkg, featu
   const executables = testExecutables(await cargo([...cargoArgs, '--no-run', '--message-format=json']));
   const { folder: cwd, doctests } = await packageOf(manifest, pkg);
   if (executables.length === 0 && (!doctests || testTarget !== undefined)) throw new Error(`${pkg} has no test executables`);
-  const listed = executables.flatMap(({ path, target }) => testNames(execFileSync(path, ['--list'], {
-    cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'],
-  })).map((name) => ({ path, target, name })));
+  const list = (path, args) => execFileSync(path, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  const listed = executables.flatMap(({ path, target }) => runnableTestNames(list(path, ['--list']), list(path, ['--list', '--ignored']))
+    .map((name) => ({ path, target, name })));
   // A named test that an executable holds needs no listing of the documentation tests.
   if (doctests && testTarget === undefined && !(test !== undefined && listed.some((item) => item.name === test))) {
     // Cargo builds the documentation tests while it lists them; a library with none lists nothing.

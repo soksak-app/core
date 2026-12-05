@@ -70,7 +70,7 @@ body{margin:0;background:transparent;color:var(--fg);word-break:keep-all;
    inline style cuts out only the native surface rectangles, so composited ancestors reveal the native pixels and the whole
    application background is kept. It is absolute in the body, which fills the window and hides its overflow: a fixed background is
    a composited layer of its own, so the rail drawn over it took another window-sized layer
-   (`make -C native/darwin benchmark-page-layers`, variants D and H). */
+   (`make -C packages/native benchmark-page-layers`, variants D and H). */
 body{position:relative}
 .app-background{position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--bg)}
 
@@ -156,7 +156,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .act--text{width:auto;padding:0 var(--space-2);font-size:var(--text-control)}
 .act:hover{color:var(--fg);background:var(--inset)}
 .act[data-on=true]{color:var(--focus)}
-/* The side switches of the title bar are the design .tb-tg of .c-btn.ghost: fg2 at rest and when on, and fg when hovered (settings-36 11.html). */
+/* The side switches of the title bar are the design .tb-tg of .c-btn.ghost: fg2 at rest and when on, and fg when hovered (docs/design/settings-projects-plugins.html). */
 .act.tb-tg{color:var(--fg2)}
 .act.tb-tg[data-on=true]{color:var(--fg2)}
 .act.tb-tg:hover{color:var(--fg)}
@@ -195,7 +195,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .statusbar button:hover{color:var(--fg);text-decoration:underline}
 
 /* Plane */
-/* The stage holds the gutter around the plane with its border, as .cards of settings-36 11.html pads the cards by --gut, and pads it
+/* The stage holds the gutter around the plane with its border, as .cards of docs/design/settings-projects-plugins.html pads the cards by --gut, and pads it
    by the insets that put the plane on the device pixel grid (alignPlane of device-grid.js). At the seam the inset is the border. */
 .stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));--plane-grid-top:0px;--plane-grid-right:0px;--plane-grid-bottom:0px;--plane-grid-left:0px;
   position:relative;flex:1 1 auto;min-height:0;
@@ -276,7 +276,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    border of two cards. A card has no border or radius of its own, and only the one line that divides the plane remains.
    The border of the plane closes the outside.
 
-   The line above the status line has the color of the seam. The rule under the head has the line color in every seam mode, as the design .card-h does (settings-36 11.html).
+   The line above the status line has the color of the seam. The rule under the head has the line color in every seam mode, as the design .card-h does (docs/design/settings-projects-plugins.html).
 
    Focus paints the seam itself in its own color. The outline is drawn outside the card rect, and that outside
    is the seam. Painting the line of the head or the status line would paint another line 22px or
@@ -798,7 +798,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .set__head{width:var(--fill);height:auto;flex:0 0 auto;padding:var(--sidebar-section-mt) var(--section-head-pad) var(--sidebar-section-mb);background:none;box-shadow:none;cursor:default;font-family:var(--sidebar-section-font-stack);font-size:var(--sidebar-section-font-size);font-weight:var(--sidebar-section-weight);line-height:var(--sidebar-section-line);color:var(--fg3)}
 .set__tab:hover{background:color-mix(in srgb,var(--fg) var(--section-head-hover-mix),var(--card))}
 .set__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* The tab strip of a tab layout is a row of chips that wraps; each chip keeps the design metrics of the sidebar tabs (settings-36 11,
+/* The tab strip of a tab layout is a row of chips that wraps; each chip keeps the design metrics of the sidebar tabs (docs/design/settings-projects-plugins.html,
    .sb-tabs and .sb-tab). */
 .set__tabs{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-bottom:var(--sidebar-tabs-mb)}
 .set__tab{flex:0 0 auto;height:auto;padding:var(--sidebar-tab-pad-y) var(--sidebar-tab-pad-x);border:0;border-radius:var(--sidebar-tab-r);

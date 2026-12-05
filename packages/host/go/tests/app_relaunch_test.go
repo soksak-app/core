@@ -11,29 +11,27 @@ import (
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
-// relaunchBundle writes a bundle with the executables of the application and of sok and returns the bundle and the
+// relaunchApplication writes an application of the platform with the executable of sok and returns the application and the
 // executable of the application.
-func relaunchBundle(t *testing.T) (string, string) {
+func relaunchApplication(t *testing.T) (string, string) {
 	t.Helper()
-	running := filepath.Join(t.TempDir(), "soksak.app")
-	if err := os.MkdirAll(filepath.Join(running, "Contents", "MacOS"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	support.Fixture(t, filepath.Join(running, "Contents", "MacOS"), "sok", "exit 0\n")
-	return running, filepath.Join(running, "Contents", "MacOS", "soksak-fixture")
+	running := applicationFixture(t, filepath.Join(t.TempDir(), testplatform.Application))
+	support.Fixture(t, testplatform.ExecutableFolder(running), "sok", "exit 0\n")
+	return running, filepath.Join(testplatform.ExecutableFolder(running), "sok-fixture")
 }
 
 // contract: app-relaunch.host.starts-sok-of-the-running-bundle
 func TestTheRelaunchStartsSokOfTheRunningBundleWithTheArgumentsOfTheApplication(t *testing.T) {
-	running, executable := relaunchBundle(t)
+	running, executable := relaunchApplication(t)
 	command, err := host.PrepareAppRelaunch(executable, 4321, []string{"--config-dir", "/config"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	sok := filepath.Join(running, "Contents", "MacOS", "sok")
+	sok := filepath.Join(testplatform.ExecutableFolder(running), "sok")
 	want := []string{sok, "app", "relaunch", "--wait", "4321", "--target", running, "--", "--config-dir", "/config"}
 	if command.Path != sok || !slices.Equal(command.Args[1:], want[1:]) {
 		t.Fatalf("the command is %v, want %v", command.Args, want)

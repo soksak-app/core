@@ -68,6 +68,16 @@ impl Platform for Windows {
         ))
     }
 
+    fn create_replacement_file(
+        &self,
+        path: &std::path::Path,
+    ) -> Result<(std::fs::File, PathBuf), String> {
+        Err(format!(
+            "replacement file {} is not implemented on windows",
+            path.display()
+        ))
+    }
+
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
         Err(format!(
             "process lock file {} is not implemented on windows",
@@ -76,24 +86,47 @@ impl Platform for Windows {
     }
 
     fn user_path(&self) -> Result<(), String> {
-        Err("the user PATH registration is not implemented on windows".into())
-    }
-
-    fn user_path_state(
-        &self,
-        _environment: &crate::setup::Environment,
-    ) -> Result<crate::setup::Part, String> {
         Err("user PATH registration is not implemented on windows".into())
     }
 
-    fn configure_user_path(
+    fn user_config_folder(
         &self,
-        _environment: &crate::setup::Environment,
-        _shell: &str,
-        _executable: &std::path::Path,
-        _enabled: Option<bool>,
-    ) -> Result<bool, String> {
+        _home: &std::path::Path,
+        _variables: &std::collections::BTreeMap<String, String>,
+    ) -> Result<PathBuf, String> {
         Err("user PATH registration is not implemented on windows".into())
+    }
+
+    fn open_agent_setup_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
+        Err(format!(
+            "user setup lock file {} is not implemented on windows",
+            path.display()
+        ))
+    }
+
+    fn create_private_folders(&self, path: &std::path::Path) -> Result<(), String> {
+        Err(format!(
+            "private folder {} is not implemented on windows",
+            path.display()
+        ))
+    }
+
+    fn create_symlink(
+        &self,
+        _target: &std::path::Path,
+        _link: &std::path::Path,
+    ) -> std::io::Result<()> {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "symbolic links are not implemented on windows",
+        ))
+    }
+
+    fn owns_folder(&self, path: &std::path::Path) -> Result<bool, String> {
+        Err(format!(
+            "the owner of {} is not implemented on windows",
+            path.display()
+        ))
     }
 
     fn extract_bundle(
@@ -134,6 +167,17 @@ impl Platform for Windows {
     }
 
     fn bundle_version(&self, _bundle: &std::path::Path) -> Result<String, String> {
+        Err("application bundles are not implemented on windows".into())
+    }
+
+    fn is_bundle(&self, _path: &std::path::Path) -> Result<bool, String> {
+        Err("application bundles are not implemented on windows".into())
+    }
+
+    fn executable_bundle(
+        &self,
+        _executable: &std::path::Path,
+    ) -> Result<Option<std::path::PathBuf>, String> {
         Err("application bundles are not implemented on windows".into())
     }
 

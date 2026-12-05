@@ -1,5 +1,6 @@
-//! The macOS implementation of the GPUI framework adapter: the NSWindow operations of the port, the wry web views
-//! with the soksak and app schemes, the window notifications and the Apple event deep links.
+//! The macOS implementation of the platform interface of the GPUI framework adapter: the NSWindow operations of the port, the
+//! wry web views with the soksak and app schemes in the content view of an NSWindow, the window notifications, the
+//! application menu, the panels and the Apple event deep links.
 
 use std::ffi::c_void;
 
@@ -12,7 +13,22 @@ use raw_window_handle::{AppKitWindowHandle, HasWindowHandle, RawWindowHandle};
 use soksak_host::framework::{
     self as port, LogicalPosition, LogicalSize, PlatformWebview, WindowEvent,
 };
-use wry::{Rect, WebView, WebViewBuilder, WebViewBuilderExtMacos, WebViewExtMacOS};
+use soksak_host::menu::Menu;
+use wry::{Rect, WebView, WebViewBuilderExtMacos, WebViewExtMacOS};
+
+use super::{Platform, WindowListener};
+
+#[path = "menu.rs"]
+mod menu;
+pub use menu::key_equivalent;
+
+/// The macOS implementation of the platform interface.
+pub(crate) struct Darwin;
+
+/// Returns the macOS implementation.
+pub(crate) fn current() -> &'static dyn Platform {
+    &Darwin
+}
 
 /// The parent view of a web view of the adapter, which gives the raw window handle of wry.
 struct ParentView(*mut c_void);
@@ -35,7 +51,7 @@ fn ns_window(handle: *mut c_void) -> &'static NSWindow {
 }
 
 /// The raw NSWindow of a GPUI window, whose content view holds the web views of the host.
-pub(crate) fn ns_window_of(window: &gpui::Window) -> Result<*mut c_void, String> {
+fn ns_window_of(window: &gpui::Window) -> Result<*mut c_void, String> {
     unsafe {
         let handle =
             HasWindowHandle::window_handle(window).expect("the GPUI window has a raw handle");
@@ -63,160 +79,27 @@ pub fn window_pointer_for_test(view: &objc2_app_kit::NSView) -> Result<*mut c_vo
     window_pointer(view)
 }
 
-// The window operations of the port.
-
-pub(crate) fn title(window: *mut c_void) -> String {
-    ns_window(window).title().to_string()
-}
-
-pub(crate) fn set_title(window: *mut c_void, title: &str) {
-    ns_window(window).setTitle(&NSString::from_str(title));
-}
-
-/// Makes the window the key window and activates the application, which is what a person's request to focus the
-/// window asks for.
-pub(crate) fn focus_window(window: *mut c_void) {
-    let mtm = MainThreadMarker::new().expect("the adapter runs window work on the main thread");
-    ns_window(window).makeKeyAndOrderFront(None);
-    let app = NSApp(mtm);
-    if !app.isActive() {
-        app.activate();
-    }
-}
-
-pub(crate) fn is_focused(window: *mut c_void) -> bool {
-    ns_window(window).isKeyWindow()
-}
-
-pub(crate) fn close_window(window: *mut c_void) {
-    ns_window(window).performClose(None);
-}
-
-pub(crate) fn scale_factor(window: *mut c_void) -> f64 {
-    ns_window(window).backingScaleFactor()
-}
-
-/// The size of the content of the window, in points.
-pub(crate) fn size(window: *mut c_void) -> LogicalSize {
-    let frame = ns_window(window)
-        .contentView()
-        .expect("the window has a content view")
-        .frame();
-    LogicalSize::new(frame.size.width, frame.size.height)
-}
-
-/// The top left of the window in screen coordinates whose origin is the top left of the screen of the window.
-pub(crate) fn position(window: *mut c_void) -> LogicalPosition {
-    let frame = ns_window(window).frame();
-    let visible = screen(window).frame();
-    LogicalPosition::new(
-        frame.origin.x,
-        visible.origin.y + visible.size.height - frame.origin.y - frame.size.height,
-    )
-}
-
-pub(crate) fn set_size(window: *mut c_void, size: LogicalSize) {
-    let frame = ns_window(window).frame();
-    let size = objc2_foundation::NSSize::new(size.width, size.height);
-    let rect = objc2_foundation::NSRect::new(frame.origin, size);
-    ns_window(window).setFrame_display(rect, true);
-}
-
-pub(crate) fn set_position(window: *mut c_void, position: LogicalPosition) {
-    let frame = ns_window(window).frame();
-    let visible = screen(window).frame();
-    let origin = objc2_foundation::NSPoint::new(
-        position.x,
-        (visible.origin.y + visible.size.height) - position.y - frame.size.height,
-    );
-    ns_window(window).setFrameOrigin(origin);
-}
-
-pub(crate) fn maximize(window: *mut c_void) {
-    if !ns_window(window).isZoomed() {
-        ns_window(window).zoom(None);
-    }
-}
-
-pub(crate) fn unmaximize(window: *mut c_void) {
-    if ns_window(window).isZoomed() {
-        ns_window(window).zoom(None);
-    }
-}
-
-pub(crate) fn is_maximized(window: *mut c_void) -> bool {
-    ns_window(window).isZoomed()
-}
-
-pub(crate) fn is_fullscreen(window: *mut c_void) -> bool {
-    ns_window(window)
-        .styleMask()
-        .contains(NSWindowStyleMask::FullScreen)
-}
-
-pub(crate) fn is_minimized(window: *mut c_void) -> bool {
-    ns_window(window).isMiniaturized()
-}
-
 /// The screen of the window, or the main screen of a window that no screen holds.
-fn screen(window: *mut c_void) -> Retained<objc2_app_kit::NSScreen> {
-    let mtm = MainThreadMarker::new().expect("the adapter reads screens on the main thread");
+fn screen(window: *mut c_void) -> Result<Retained<objc2_app_kit::NSScreen>, String> {
+    let mtm = MainThreadMarker::new().ok_or("the adapter reads screens on the main thread")?;
     ns_window(window)
         .screen()
         .or(objc2_app_kit::NSScreen::mainScreen(mtm))
-        .expect("the window has a screen")
+        .ok_or_else(|| "the window has no screen and the system has no main screen".to_string())
+}
+
+/// The size of the content of the window, in points.
+fn content_size(window: *mut c_void) -> Result<LogicalSize, String> {
+    let frame = ns_window(window)
+        .contentView()
+        .ok_or("the window has no content view")?
+        .frame();
+    Ok(LogicalSize::new(frame.size.width, frame.size.height))
 }
 
 // The web view operations of the port.
 
-/// Sets the background colour of a web view that is already open, the same colour that a new web view takes at its creation.
-pub(crate) fn set_webview_background(
-    view: *mut WebView,
-    background: port::Color,
-) -> Result<(), String> {
-    let port::Color(red, green, blue, alpha) = background;
-    unsafe { (*view).set_background_color((red, green, blue, alpha)) }
-        .map_err(|error| error.to_string())
-}
-
-pub(crate) fn evaluate_webview(view: *mut WebView, script: &str) {
-    // A script that the view refuses is an error record: the page waits for its delivery.
-    if let Err(error) = unsafe { (*view).evaluate_script(script) } {
-        soksak_host::application_log::log_error("page delivery", format!("script: {error}"));
-    }
-}
-
-pub(crate) fn navigate(view: *mut WebView, url: &str) {
-    // default: a URL that the view cannot load reports nothing to a caller that reads no completion.
-    let _ = unsafe { (*view).load_url(url) };
-}
-
-pub(crate) fn webview_url(view: *mut WebView) -> port::Result<url::Url> {
-    let address = unsafe { (*view).url() }.map_err(|error| port::Error::from(error.to_string()))?;
-    url::Url::parse(&address).map_err(|error| port::Error::from(format!("webview url: {error}")))
-}
-
-pub(crate) fn reload(view: *mut WebView) {
-    // default: a reload that the view refuses reports nothing to a caller that reads no completion.
-    let _ = unsafe { (*view).reload() };
-}
-
-/// Drops the wry web view, which removes its view from the window.
-pub(crate) fn close_webview(view: *mut WebView) {
-    drop(unsafe { Box::from_raw(view) });
-}
-
-pub(crate) fn set_webview_visible(view: *mut WebView, visible: bool) {
-    // default: a visibility change that the view refuses reports nothing to a caller that reads no completion.
-    let _ = unsafe { (*view).set_visible(visible) };
-}
-
-pub(crate) fn focus_webview(view: *mut WebView) {
-    // default: a focus that the view refuses reports nothing to a caller that reads no completion.
-    let _ = unsafe { (*view).focus() };
-}
-
-pub(crate) fn set_webview_auto_resize(view: *mut WebView, auto_resize: bool) {
+fn set_webview_auto_resize(view: *mut WebView, auto_resize: bool) {
     use objc2_app_kit::NSAutoresizingMaskOptions;
     unsafe {
         let view = (*view).webview();
@@ -231,7 +114,7 @@ pub(crate) fn set_webview_auto_resize(view: *mut WebView, auto_resize: bool) {
 }
 
 /// The native handles of a wry web view.
-pub(crate) fn platform_webview(view: *mut WebView) -> PlatformWebview {
+fn platform_webview(view: *mut WebView) -> PlatformWebview {
     unsafe {
         PlatformWebview {
             webview: Retained::into_raw((*view).webview()) as *mut c_void,
@@ -247,17 +130,19 @@ fn shared_configuration(main: *mut WebView) -> Retained<objc2_web_kit::WKWebView
     unsafe { (*main).webview().configuration() }
 }
 
-/// Creates the main web view of the window in the GPUI window and registers it as the main web view of the native
-/// window.
-pub(crate) fn main_webview(
+/// Creates the main web view of the window in the GPUI window at the page address address and registers it as the main web
+/// view of the native window.
+fn main_webview(
     window: &gpui::Window,
     app: port::AppHandle,
     label: &str,
+    address: String,
     background: Option<port::Color>,
 ) -> Result<*mut WebView, String> {
     let ns_window = ns_window_of(window)?;
     let parent = ParentView(content_view(ns_window)?);
-    let view = build_webview(parent, app, label, None, background, true, None)?;
+    let content = content_size(ns_window)?;
+    let view = build_webview(parent, app, label, address, background, true, None)?;
     let platform = soksak_host::platform::current()?;
     platform
         .set_main_webview(ns_window as usize, raw_wk(view) as usize)
@@ -266,8 +151,8 @@ pub(crate) fn main_webview(
         (*view).set_bounds(Rect {
             position: wry::dpi::Position::Logical(wry::dpi::LogicalPosition::new(0.0, 0.0)),
             size: wry::dpi::Size::Logical(wry::dpi::LogicalSize::new(
-                size(ns_window).width,
-                size(ns_window).height,
+                content.width,
+                content.height,
             )),
         })
     }
@@ -277,7 +162,7 @@ pub(crate) fn main_webview(
 
 /// Adds a child web view to the window of the main web view main, with the configuration that the main web view
 /// built.
-pub(crate) fn add_child(
+fn add_child(
     main: *mut WebView,
     label: String,
     url: url::Url,
@@ -293,7 +178,7 @@ pub(crate) fn add_child(
         parent,
         app,
         &label,
-        Some(url.to_string()),
+        url.to_string(),
         background,
         focused,
         Some(shared_configuration(main)),
@@ -323,73 +208,35 @@ fn content_view(window: *mut c_void) -> Result<*mut c_void, String> {
     Ok(Retained::as_ptr(&view) as *mut c_void)
 }
 
-/// Builds one web view of the host with the soksak scheme of the start documents, the app scheme of the page files
-/// and the call channel of the runtime.
+/// Builds one web view of the host in the parent view: the web view of the shared builder, which takes the first mouse click
+/// of an inactive window and, for a child, the configuration of the main web view.
 #[allow(clippy::too_many_arguments)]
 fn build_webview(
     parent: ParentView,
     app: port::AppHandle,
     label: &str,
-    url: Option<String>,
+    url: String,
     background: Option<port::Color>,
     focused: bool,
     shared: Option<Retained<objc2_web_kit::WKWebViewConfiguration>>,
 ) -> Result<*mut WebView, String> {
-    let scheme_app = app.clone();
-    let page_app = app.clone();
-    let label_text = label.to_string();
-    let mut builder = WebViewBuilder::new()
-        .with_id(label)
-        .with_initialization_script(crate::BOOTSTRAP)
-        .with_accept_first_mouse(true)
-        .with_asynchronous_custom_protocol("soksak".into(), move |id, request, responder| {
-            let app = scheme_app.clone();
-            crate::answer_start(
-                request.uri(),
-                id.to_string(),
-                move |webview| soksak_host::start::start_page(&app, webview),
-                move |response| {
-                    // default: a responder of an ended task drops its response, which wry reports to WebKit.
-                    responder.respond(response);
-                },
-            );
-        })
-        .with_asynchronous_custom_protocol("app".into(), move |_id, request, responder| {
-            let path = request.uri().path().to_string();
-            // WebKit asks the scheme task on the main thread, so the file is read and answered on a
-            // thread of its own, as the start document is (docs/spec/hosts.md#mygo-host).
-            soksak_host::routine::spawn_named("page-file", move || {
-                responder.respond(crate::page_file(crate::page_assets(), &path));
-            });
-        })
-        .with_ipc_handler(move |request| {
-            crate::bindings::route(&page_app, &label_text, request.body().to_string());
-        });
-    if let Some(url) = url {
-        builder = builder.with_url(url);
-    } else {
-        builder = builder.with_url(format!("{}/", crate::PAGE_APP_ORIGIN));
-    }
+    let base = crate::frontend::with_schemes(wry::WebViewBuilder::new(), app.clone());
+    let mut builder = crate::frontend::webview_builder(base, app, label, url, background)
+        .with_accept_first_mouse(true);
     if let Some(configuration) = shared {
         builder = builder.with_webview_configuration(configuration);
-    }
-    if let Some(port::Color(red, green, blue, alpha)) = background {
-        builder = builder.with_background_color((red, green, blue, alpha));
     }
     let view = builder
         .build_as_child(&parent)
         .map_err(|error| format!("webview {label}: {error}"))?;
-    let view = Box::into_raw(Box::new(view));
     if !focused {
-        focus_webview(view);
+        view.focus()
+            .map_err(|error| format!("webview {label}: focus: {error}"))?;
     }
-    Ok(view)
+    Ok(Box::into_raw(Box::new(view)))
 }
 
 // The window notifications of the port.
-
-/// A listener of the window events of one window.
-type WindowListener = Box<dyn Fn(&WindowEvent) + Send + Sync>;
 
 /// The listeners of the window events of each window, by the address of its NSWindow.
 static LISTENERS: std::sync::OnceLock<
@@ -431,10 +278,7 @@ pub fn window_notifications() -> Vec<(&'static objc2_foundation::NSString, Windo
 
 /// Observes the resize, move, key and close notifications of the window and reports them as port events. The
 /// observations live as long as the window; a listener that ends leaves its calls unused.
-pub(crate) fn observe_window(
-    window: *mut c_void,
-    listener: Box<dyn Fn(&WindowEvent) + Send + Sync>,
-) {
+fn observe_window(window: *mut c_void, listener: WindowListener) {
     let key = window as usize;
     crate::frontend::locked(LISTENERS.get_or_init(Default::default), "window listeners")
         .entry(key)
@@ -506,7 +350,7 @@ static LINK_HANDLER: std::sync::OnceLock<Retained<LinkHandler>> = std::sync::Onc
 
 /// Registers the Apple event handler of the GURL deep links, which the system sends for the link that launched the
 /// application and for every link that arrives while it runs.
-pub(crate) fn register_deep_links(app: port::AppHandle) {
+fn register_deep_links(app: port::AppHandle) {
     let handler = LINK_HANDLER.get_or_init(|| {
         let allocated = LinkHandler::alloc().set_ivars(app.clone());
         // default: the init of NSObject is the designated initializer of the handler.
@@ -526,10 +370,7 @@ pub(crate) fn register_deep_links(app: port::AppHandle) {
 // The panels and the directories.
 
 /// Shows the folder panel attached to the window and returns the chosen path.
-pub(crate) fn choose_folder(
-    window: *mut c_void,
-    title: &str,
-) -> Result<Option<std::path::PathBuf>, String> {
+fn choose_folder(window: *mut c_void, title: &str) -> Result<Option<std::path::PathBuf>, String> {
     let mtm = MainThreadMarker::new().ok_or("the panel runs on the main thread")?;
     let panel = objc2_app_kit::NSOpenPanel::openPanel(mtm);
     panel.setTitle(Some(&*NSString::from_str(title)));
@@ -559,7 +400,7 @@ fn chosen_path(url: &objc2_foundation::NSURL) -> Result<std::path::PathBuf, Stri
 }
 
 /// Shows the save panel attached to the window and returns the chosen path.
-pub(crate) fn save_file(
+fn save_file(
     window: *mut c_void,
     name: &str,
     directory: Option<std::path::PathBuf>,
@@ -588,15 +429,213 @@ pub(crate) fn save_file(
     }
 }
 
-/// The user configuration directory of the operating system.
-pub(crate) fn config_dir() -> Result<std::path::PathBuf, String> {
-    let home = home_dir()?;
-    Ok(home.join("Library").join("Application Support"))
-}
+impl Platform for Darwin {
+    fn application(&self) -> Result<gpui::Application, String> {
+        Ok(gpui::application())
+    }
 
-/// The home directory of the user.
-pub(crate) fn home_dir() -> Result<std::path::PathBuf, String> {
-    std::env::var_os("HOME")
-        .map(std::path::PathBuf::from)
-        .ok_or_else(|| "the home directory of the user is not set".to_string())
+    /// AppKit runs the run loop of WebKit, which is the event loop of GPUI.
+    fn start_main_context(&self, _cx: &mut gpui::App) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// The run loop of AppKit wakes for each source that any thread adds.
+    fn wake_main_context(&self) {}
+
+    fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
+        ns_window_of(window)
+    }
+
+    fn title(&self, window: *mut c_void) -> Result<String, String> {
+        Ok(ns_window(window).title().to_string())
+    }
+
+    fn set_title(&self, window: *mut c_void, title: &str) -> Result<(), String> {
+        ns_window(window).setTitle(&NSString::from_str(title));
+        Ok(())
+    }
+
+    fn focus_window(&self, window: *mut c_void) -> Result<(), String> {
+        let mtm =
+            MainThreadMarker::new().ok_or("the adapter runs window work on the main thread")?;
+        ns_window(window).makeKeyAndOrderFront(None);
+        let app = NSApp(mtm);
+        if !app.isActive() {
+            app.activate();
+        }
+        Ok(())
+    }
+
+    fn is_focused(&self, window: *mut c_void) -> Result<bool, String> {
+        Ok(ns_window(window).isKeyWindow())
+    }
+
+    fn close_window(&self, window: *mut c_void) -> Result<(), String> {
+        ns_window(window).performClose(None);
+        Ok(())
+    }
+
+    /// AppKit reports the close of the window (`NSWindowWillCloseNotification`) before it closes the window, and the web
+    /// views close with their window, so GPUI closes the window now.
+    fn end_window(
+        &self,
+        _window: *mut c_void,
+        _views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
+        _remove: Box<dyn FnOnce() + Send>,
+    ) -> bool {
+        true
+    }
+
+    fn scale_factor(&self, window: *mut c_void) -> Result<f64, String> {
+        Ok(ns_window(window).backingScaleFactor())
+    }
+
+    /// AppKit gives the size of the content in points, which are the logical pixels of the port.
+    fn size(&self, window: *mut c_void) -> Result<LogicalSize, String> {
+        content_size(window)
+    }
+
+    fn position(&self, window: *mut c_void) -> Result<LogicalPosition, String> {
+        let frame = ns_window(window).frame();
+        let visible = screen(window)?.frame();
+        Ok(LogicalPosition::new(
+            frame.origin.x,
+            visible.origin.y + visible.size.height - frame.origin.y - frame.size.height,
+        ))
+    }
+
+    fn set_size(&self, window: *mut c_void, size: LogicalSize) -> Result<(), String> {
+        let frame = ns_window(window).frame();
+        let size = objc2_foundation::NSSize::new(size.width, size.height);
+        let rect = objc2_foundation::NSRect::new(frame.origin, size);
+        ns_window(window).setFrame_display(rect, true);
+        Ok(())
+    }
+
+    fn set_position(&self, window: *mut c_void, position: LogicalPosition) -> Result<(), String> {
+        let frame = ns_window(window).frame();
+        let visible = screen(window)?.frame();
+        let origin = objc2_foundation::NSPoint::new(
+            position.x,
+            (visible.origin.y + visible.size.height) - position.y - frame.size.height,
+        );
+        ns_window(window).setFrameOrigin(origin);
+        Ok(())
+    }
+
+    fn maximize(&self, window: *mut c_void) -> Result<(), String> {
+        if !ns_window(window).isZoomed() {
+            ns_window(window).zoom(None);
+        }
+        Ok(())
+    }
+
+    fn unmaximize(&self, window: *mut c_void) -> Result<(), String> {
+        if ns_window(window).isZoomed() {
+            ns_window(window).zoom(None);
+        }
+        Ok(())
+    }
+
+    fn is_maximized(&self, window: *mut c_void) -> Result<bool, String> {
+        Ok(ns_window(window).isZoomed())
+    }
+
+    fn is_fullscreen(&self, window: *mut c_void) -> Result<bool, String> {
+        Ok(ns_window(window)
+            .styleMask()
+            .contains(NSWindowStyleMask::FullScreen))
+    }
+
+    fn is_minimized(&self, window: *mut c_void) -> Result<bool, String> {
+        Ok(ns_window(window).isMiniaturized())
+    }
+
+    fn observe_window(&self, window: *mut c_void, listener: WindowListener) -> Result<(), String> {
+        observe_window(window, listener);
+        Ok(())
+    }
+
+    fn main_webview(
+        &self,
+        window: &gpui::Window,
+        app: port::AppHandle,
+        label: &str,
+        address: String,
+        background: Option<port::Color>,
+    ) -> Result<*mut WebView, String> {
+        main_webview(window, app, label, address, background)
+    }
+
+    fn add_child(
+        &self,
+        main: *mut WebView,
+        label: String,
+        url: url::Url,
+        background: Option<port::Color>,
+        focused: bool,
+        position: LogicalPosition,
+        size: LogicalSize,
+    ) -> Result<*mut WebView, String> {
+        add_child(main, label, url, background, focused, position, size)
+    }
+
+    fn close_webview(&self, view: *mut WebView) {
+        drop(unsafe { Box::from_raw(view) });
+    }
+
+    fn platform_webview(&self, view: *mut WebView) -> Result<PlatformWebview, String> {
+        Ok(platform_webview(view))
+    }
+
+    fn set_webview_auto_resize(&self, view: *mut WebView, auto_resize: bool) -> Result<(), String> {
+        set_webview_auto_resize(view, auto_resize);
+        Ok(())
+    }
+
+    fn set_menu(&self, app: &port::AppHandle, menus: Vec<Menu>) -> Result<(), String> {
+        menu::set_menu(app, menus)
+    }
+
+    fn register_deep_links(&self, app: port::AppHandle) -> Result<(), String> {
+        register_deep_links(app);
+        Ok(())
+    }
+
+    fn install_dock(
+        &self,
+        new_window_title: &str,
+        new_window: Box<dyn Fn()>,
+        _open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
+        // The application delegate of GPUI answers the dock menu request, so the menu goes through the
+        // dock menu of GPUI and its action runs the new window item.
+        crate::framework::DOCK_NEW_WINDOW.with(|item| *item.borrow_mut() = Some(new_window));
+        let name = gpui::SharedString::from(new_window_title.to_owned());
+        crate::service::post(Box::new(move |cx: &mut gpui::App| {
+            cx.set_dock_menu(vec![gpui::MenuItem::Action {
+                name,
+                action: Box::new(crate::framework::DockNewWindow),
+                os_action: None,
+                checked: false,
+                disabled: false,
+            }]);
+        }))
+    }
+
+    /// The panel runs modal through runModal, which answers before the call returns.
+    fn choose_folder(&self, window: *mut c_void, title: &str, answer: super::PanelAnswer) {
+        answer(choose_folder(window, title));
+    }
+
+    /// The panel runs modal through runModal, which answers before the call returns.
+    fn save_file(
+        &self,
+        window: *mut c_void,
+        name: &str,
+        directory: Option<std::path::PathBuf>,
+        answer: super::PanelAnswer,
+    ) {
+        answer(save_file(window, name, directory));
+    }
 }

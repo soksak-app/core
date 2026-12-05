@@ -1,4 +1,4 @@
-// The project home draws the values of the design launcher (settings-36 11.html, renderLauncher and the .ln rules), with the soksak
+// The project home draws the values of the design launcher (docs/design/settings-projects-plugins.html, renderLauncher and the .ln rules), with the soksak
 // logo in place of the mark of the design (docs/spec/projects.md#project-home): the column on the bg1 background, the list and the row lines in the rule token, the selected row in
 // the acc-soft tint, the hover of an unselected row in bg4, the notes in fg2, and the open badge as the shared Badge.
 import assert from "node:assert/strict";

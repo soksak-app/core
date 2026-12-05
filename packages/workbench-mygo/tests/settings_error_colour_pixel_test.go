@@ -24,13 +24,15 @@ func blankSetName(t *testing.T) *shellFixture {
 	return f
 }
 
-// nodeHasColor reports whether a pixel inside the bounds of node has the color want.
+// nodeHasColor reports whether a device pixel inside the bounds of node has the color want.
 func (f *shellFixture) nodeHasColor(node ui.ElementNode, want color.RGBA) bool {
 	f.t.Helper()
+	image := f.tester.Image()
+	scale := float32(image.Bounds().Dx()) / f.tester.ElementTree()[0].Bounds.W
 	box := node.Bounds
-	for y := box.Y; y < box.Y+box.H; y++ {
-		for x := box.X; x < box.X+box.W; x++ {
-			if f.pixelOf(x, y) == want {
+	for y := int(box.Y * scale); y < int((box.Y+box.H)*scale); y++ {
+		for x := int(box.X * scale); x < int((box.X+box.W)*scale); x++ {
+			if image.RGBAAt(x, y) == want {
 				return true
 			}
 		}
@@ -39,7 +41,7 @@ func (f *shellFixture) nodeHasColor(node ui.ElementNode, want color.RGBA) bool {
 }
 
 // The help error under an empty name is drawn in the error token of the palette, as the design draws .set-help--err
-// (settings-36 11.html, docs/spec/settings.md#controls).
+// (docs/design/settings-projects-plugins.html, docs/spec/settings.md#controls).
 func TestTheBlankSetNameHelpErrorIsDrawnInTheErrorToken(t *testing.T) {
 	f := blankSetName(t)
 	lines := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.text-error")
@@ -47,13 +49,14 @@ func TestTheBlankSetNameHelpErrorIsDrawnInTheErrorToken(t *testing.T) {
 		t.Fatalf("the empty name has %d core.settings-tab.text-error elements, want 1; the texts are %q", len(lines), f.tester.Texts())
 	}
 	want := f.palette().No
+	f.tester.SetScale(tokenScale)
 	if !f.nodeHasColor(lines[0], color.RGBA{want.R, want.G, want.B, 255}) {
 		t.Fatalf("the help error %v has no pixel of the error token %v", lines[0].Bounds, want)
 	}
 }
 
 // The border of an invalid field is the error token of the palette, as the design draws .set-input--invalid
-// (settings-36 11.html, docs/spec/settings.md#controls).
+// (docs/design/settings-projects-plugins.html, docs/spec/settings.md#controls).
 func TestTheInvalidSetNameBorderIsDrawnInTheErrorToken(t *testing.T) {
 	f := blankSetName(t)
 	lines := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.text-error")

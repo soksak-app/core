@@ -1,6 +1,28 @@
-//! The Japanese titles of the application menu (docs/spec/host-contract.md, the "Application menu" table).
+//! The Japanese titles of the application menu and the title of the new window item of the Dock menu
+//! (docs/spec/host-contract.md, the "Application menu" table).
 
-use soksak_host::menu::{MenuItem, build};
+use soksak_host::menu::{MenuItem, build, dock_new_window_title};
+
+// contract: menu.dock.new-window-title-is-the-table-title
+#[test]
+fn the_dock_new_window_title_is_the_table_title() {
+    for (language, want) in [
+        ("ko", "새 창"),
+        ("en", "New Window"),
+        ("ja", "新規ウインドウ"),
+    ] {
+        assert_eq!(
+            dock_new_window_title(language).as_deref(),
+            Ok(want),
+            "the title of {language}"
+        );
+    }
+    assert_eq!(
+        dock_new_window_title("fr"),
+        Err("the menu table has no language \"fr\"".to_string()),
+        "a language outside the table"
+    );
+}
 
 // contract: menu.application.japanese-titles
 #[test]

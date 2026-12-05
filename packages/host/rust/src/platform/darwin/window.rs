@@ -5,14 +5,9 @@ use std::ffi::{CStr, CString, c_char, c_void};
 use block2::{Block, RcBlock};
 
 use crate::framework::Window;
-#[cfg(feature = "diagnostics")]
-use objc2::msg_send;
-#[cfg(feature = "diagnostics")]
-use objc2::runtime::AnyObject;
-use objc2::runtime::Bool;
 use serde_json::Value;
 
-use super::super::{Frame, FullscreenResult, Handle, WindowFactsRead};
+use super::super::{Frame, FullscreenResult, Handle, Hit, WindowFactsRead};
 
 /// Returns the NSWindow address of the window.
 pub fn handle(window: &Window) -> Result<Handle, String> {
@@ -96,7 +91,7 @@ pub fn controls(window: Handle) -> Frame {
 }
 
 /// Changes the window to full screen or back, and calls done once with the result of the change and its native message
-/// (native/darwin/src/window_fullscreen.h).
+/// (packages/native/src/platform/darwin/window_fullscreen.h).
 pub fn fullscreen(
     window: Handle,
     on: bool,
@@ -165,9 +160,10 @@ pub fn on_screen(window: Handle) -> Result<bool, String> {
 /// Calls changed with whether the window is on screen whenever the occlusion state of the window changes (NSWindowDidChangeOcclusionStateNotification).
 pub fn observe_occlusion(window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
     unsafe extern "C" {
-        fn sp_window_observe_occlusion(window: *mut c_void, changed: &Block<dyn Fn(Bool)>) -> bool;
+        // The block argument is the one-byte C bool; block2 encodes Rust bool arguments as no type, so the flag arrives as u8.
+        fn sp_window_observe_occlusion(window: *mut c_void, changed: &Block<dyn Fn(u8)>) -> bool;
     }
-    let changed = RcBlock::new(move |on_screen: Bool| changed(on_screen.as_bool()));
+    let changed = RcBlock::new(move |on_screen: u8| changed(on_screen != 0));
     if unsafe { sp_window_observe_occlusion(window as *mut c_void, &changed) } {
         Ok(())
     } else {
@@ -340,32 +336,104 @@ pub fn set_titlebar_height(window: Handle, height: f64) -> Result<(), String> {
     Err(message)
 }
 
-#[cfg(feature = "diagnostics")]
-/// Returns the number that the window server assigned to this window and the windows attached to it.
+/// Returns the number that the window server assigned to this window and the windows attached to it, the window first
+/// (windowNumbers of host_api_capture.h), as the Go host of macOS reads them.
 ///
 /// The capture tool reads the composition result of the window server (page, surfaces, modals) by window number. It
 /// does not bring the window to the front and does not take the focus from another window. A screen region capture
-/// records the frontmost window, and bringing a window to the front changes the state under measurement.
-pub fn numbers(window: Handle) -> Vec<isize> {
-    unsafe {
-        let window = window as *mut AnyObject;
-        if window.is_null() {
-            return Vec::new();
+/// records the frontmost window, and bringing a window to the front changes the state under measurement. A handle without a
+/// window has no number, which is an error.
+#[cfg(feature = "diagnostics")]
+pub fn numbers(window: Handle) -> Result<Vec<isize>, String> {
+    unsafe extern "C" {
+        fn windowNumbers(window: usize, out: *mut std::ffi::c_long, max: i32) -> i32;
+    }
+    // The library records at most the capacity, so a list that fills it is read again with a larger capacity until it ends
+    // below the capacity.
+    let mut capacity = 8;
+    loop {
+        let mut out: Vec<std::ffi::c_long> = vec![0; capacity];
+        // SAFETY: window is the address of an NSWindow, and out holds capacity numbers.
+        let count = unsafe { windowNumbers(window, out.as_mut_ptr(), capacity as i32) };
+        let count = usize::try_from(count).map_err(|_| {
+            format!("window numbers: the native library answered the count {count}")
+        })?;
+        if count == 0 {
+            return Err("window numbers: the handle names no window".into());
         }
-        let mut out = vec![msg_send![window, windowNumber]];
-        let children: *mut AnyObject = msg_send![window, childWindows];
-        if !children.is_null() {
-            let count: usize = msg_send![children, count];
-            for i in 0..count {
-                let child: *mut AnyObject = msg_send![children, objectAtIndex: i];
-                out.push(msg_send![child, windowNumber]);
-            }
+        if count < capacity {
+            out.truncate(count);
+            return Ok(out.into_iter().map(|number| number as isize).collect());
         }
-        out
+        capacity *= 2;
     }
 }
 
-/// Reads and releases the JSON string that native/darwin returned.
+/// The view at window coordinates (x, y) from the top left of the content view (sp_window_hit of window_facts.h), as the Go host
+/// of macOS reads it. The host looks for a web view in chain, so chain holds the web view that contains the point, which the
+/// library answers as view, and is empty when no web view contains it; the leaf is the view that hitTest: of the content view
+/// answers.
+pub fn hit(window: Handle, x: f64, y: f64) -> Result<Hit, String> {
+    unsafe extern "C" {
+        fn main_sp_window_hit(window: usize, x: f64, y: f64) -> *mut c_char;
+    }
+    // SAFETY: window is the address of an NSWindow; the library checks it on the main thread.
+    let text = unsafe { main_sp_window_hit(window, x, y) };
+    if text.is_null() {
+        return Err(
+            "window hit testing: the native library read no facts and wrote the reason to the application log".into(),
+        );
+    }
+    let facts = facts_value(text, "window hit testing")?;
+    let malformed = || format!("window hit testing: the library answered {facts}");
+    let view = facts
+        .get("view")
+        .and_then(Value::as_u64)
+        .ok_or_else(malformed)?;
+    let identifier = facts
+        .get("identifier")
+        .and_then(Value::as_str)
+        .ok_or_else(malformed)?
+        .to_string();
+    let (view_class, view_frame) = match facts.get("hit") {
+        Some(Value::Null) => (None, None),
+        Some(leaf) => {
+            let class = leaf
+                .get("class")
+                .and_then(Value::as_str)
+                .ok_or_else(malformed)?;
+            let frame = leaf.get("frame").ok_or_else(malformed)?;
+            let number = |name: &str| {
+                frame
+                    .get(name)
+                    .and_then(Value::as_f64)
+                    .ok_or_else(malformed)
+            };
+            (
+                Some(class.to_string()),
+                Some((
+                    number("x")?,
+                    number("y")?,
+                    number("width")?,
+                    number("height")?,
+                )),
+            )
+        }
+        None => return Err(malformed()),
+    };
+    Ok(Hit {
+        chain: if view == 0 {
+            Vec::new()
+        } else {
+            vec![view as Handle]
+        },
+        identifier,
+        view_class,
+        view_frame,
+    })
+}
+
+/// Reads and releases the JSON string that packages/native returned.
 pub(super) fn facts_value(text: *mut c_char, what: &str) -> Result<Value, String> {
     unsafe extern "C" {
         fn sp_facts_free(text: *mut c_char);
@@ -383,7 +451,21 @@ unsafe extern "C" {
     fn sp_window_facts_finish(
         facts: *mut c_void,
         order_window: std::os::raw::c_long,
+        error: *mut *mut c_char,
     ) -> *mut c_char;
+    fn free(pointer: *mut c_void);
+}
+
+/// Takes the error text of a failed read of the facts, which the library allocated and the caller frees with free.
+fn facts_error(error: *mut c_char) -> String {
+    if error.is_null() {
+        return "the native library reported a failure without its error text".into();
+    }
+    let message = unsafe { CStr::from_ptr(error) }
+        .to_string_lossy()
+        .into_owned();
+    unsafe { free(error.cast()) };
+    message
 }
 
 /// The facts of the window but its order, read on the main thread.
@@ -394,15 +476,22 @@ pub fn facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
             window: *mut c_void,
             view: *mut c_void,
             order_window: *mut std::os::raw::c_long,
+            error: *mut *mut c_char,
         ) -> *mut c_void;
     }
     let mut order: std::os::raw::c_long = 0;
+    let mut error = std::ptr::null_mut();
     let read = unsafe {
         let window = window as *mut c_void;
-        sp_window_facts_begin(window, sp_window_composition(window), &mut order)
+        sp_window_facts_begin(
+            window,
+            sp_window_composition(window),
+            &mut order,
+            &mut error,
+        )
     };
     if read.is_null() {
-        return Err("window state: the window is gone".to_string());
+        return Err(format!("window state: {}", facts_error(error)));
     }
     Ok(WindowFactsRead {
         read: read as usize,
@@ -414,10 +503,13 @@ pub fn facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
 /// the order of the window, which the window server answers on the calling thread.
 pub fn facts_finish(mut read: WindowFactsRead) -> Result<Value, String> {
     let facts = std::mem::replace(&mut read.read, 0) as *mut c_void;
-    facts_value(
-        unsafe { sp_window_facts_finish(facts, read.order as std::os::raw::c_long) },
-        "window state",
-    )
+    let mut error = std::ptr::null_mut();
+    let text =
+        unsafe { sp_window_facts_finish(facts, read.order as std::os::raw::c_long, &mut error) };
+    if text.is_null() {
+        return Err(format!("window state: {}", facts_error(error)));
+    }
+    facts_value(text, "window state")
 }
 
 /// Releases the native facts of a read that was not finished. The order 0 asks the window server nothing.
@@ -429,9 +521,14 @@ pub fn release_facts(read: &mut WindowFactsRead) {
     unsafe extern "C" {
         fn sp_facts_free(text: *mut c_char);
     }
-    let text = unsafe { sp_window_facts_finish(facts, 0) };
+    let mut error = std::ptr::null_mut();
+    let text = unsafe { sp_window_facts_finish(facts, 0, &mut error) };
     if !text.is_null() {
         unsafe { sp_facts_free(text) };
+    }
+    // The order 0 asks the window server nothing, so the release fails only through a defect of the library, which the text names.
+    if !error.is_null() {
+        crate::application_log::log_error("window facts release", facts_error(error));
     }
 }
 

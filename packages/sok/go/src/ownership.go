@@ -74,6 +74,19 @@ func namedFile(file *os.File, path string) (bool, error) {
 	return os.SameFile(opened, named), nil
 }
 
+// heldLockContents reads the lock file at path, which another process holds. It reports false when the file is gone: its owner
+// removes it before it unlocks. A failed read names the file and the reason, as the Rust command line words it.
+func heldLockContents(path string) ([]byte, bool, error) {
+	contents, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, fileError(path, err)
+	}
+	return contents, true, nil
+}
+
 // ownConfiguration acquires the process lock of the configuration directory for the duration of a write. The lock is the advisory
 // lock (flock) on process.lock, the lock that the host takes, and it is held until the returned release runs: a held lock refuses
 // the command with the owner's pid, and a free lock file is taken over and rewritten with the owner of this command. The release
@@ -90,7 +103,7 @@ func ownConfiguration(configDir string) (func(), error) {
 	for attempt := 0; attempt < lockAttempts; attempt++ {
 		file, err := system.OpenProcessLockFile(path)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", path, err)
+			return nil, fileError(path, err)
 		}
 		locked, err := system.TryLockFile(file)
 		if err != nil {
@@ -98,15 +111,15 @@ func ownConfiguration(configDir string) (func(), error) {
 		}
 		if !locked {
 			// The owner removes the file before it unlocks, so a file that is gone now was released.
-			contents, readErr := os.ReadFile(path)
-			if errors.Is(readErr, os.ErrNotExist) {
+			contents, present, readErr := heldLockContents(path)
+			if readErr != nil {
+				return nil, errors.Join(readErr, file.Close())
+			}
+			if !present {
 				if err := file.Close(); err != nil {
 					return nil, err
 				}
 				continue
-			}
-			if readErr != nil {
-				return nil, errors.Join(readErr, file.Close())
 			}
 			return nil, errors.Join(heldRefusal(configDir, contents), file.Close())
 		}

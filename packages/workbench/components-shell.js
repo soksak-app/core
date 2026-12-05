@@ -95,9 +95,9 @@ export function workArea(doc = document) {
 /** The status bar of the window (the project, the cards, the theme and the mode) and the status of the home. Each is a child of the body
  * after the work area, so it stays visible while the settings tab is in front. */
 export function statusBars(doc = document) {
-  const bar = part("div", "statusBar", "", {}, doc);
+  const bar = part("div", "statusBar", "", { "data-expose": "core.statusbar" }, doc);
   bar.hidden = true;
-  const home = part("div", "homeStatus", "", {}, doc);
+  const home = part("div", "homeStatus", "", { "data-expose": "core.home.status" }, doc);
   home.hidden = true;
   return [bar, home];
 }

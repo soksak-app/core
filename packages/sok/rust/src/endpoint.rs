@@ -314,3 +314,7 @@ pub fn parse_frame(body: &[u8]) -> Result<Message, String> {
         error,
     })
 }
+
+#[cfg(test)]
+#[path = "endpoint_test.rs"]
+mod tests;

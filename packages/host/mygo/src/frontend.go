@@ -88,9 +88,9 @@ func (f *Frontend) placeNativeView() {
 }
 
 // placeSurfaces sets the frame of each surface host that the frame shows, in the Core Animation transaction of the frame. The frame
-// is in the content coordinates of the window as on the other hosts, and native/darwin converts it into the container of the surface
+// is in the content coordinates of the window as on the other hosts, and packages/native converts it into the container of the surface
 // hosts, so the elements alone place the hosts (docs/spec/hosts.md#native-views). A surface that the frame no longer shows hides here,
-// before the framework takes the keyboard from the views that left: native/darwin notes what held the keyboard when a surface hides,
+// before the framework takes the keyboard from the views that left: packages/native notes what held the keyboard when a surface hides,
 // and gives it back when the surface shows. surface gives the surface host of the element that a view names.
 func (f *Frontend) placeSurfaces(system platform.Platform, surface func(view uintptr) (unsafe.Pointer, bool), views []mygo.NativePlacement) {
 	f.frames.SetNativeViews(int64(len(views)))

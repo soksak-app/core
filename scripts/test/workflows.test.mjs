@@ -69,8 +69,19 @@ test('release builds audited candidate packages and publication consumes their i
     assert.ok(build >= 0, `${host}: no offline build step`);
     assert.match(list[build].text, /npm_config_offline: 'true'/);
   }
+  // The Linux jobs build the application folder of each host and publish its gzip tar (docs/spec/installation.md#application-forms).
+  for (const [host, label] of [['wailsv3', 'Wails'], ['tauriv2', 'Tauri'], ['mygo', 'mygo']]) {
+    const list = steps(job(`release-linux-${host}`));
+    const libraries = list.findIndex((step) => step.name === 'Install the system libraries of the Linux build');
+    const build = list.findIndex((step) => step.name === `Build the ${label} release folder offline`);
+    const packaging = list.findIndex((step) => step.name === `Package the ${label} release folder`);
+    assert.ok(libraries >= 0 && build > libraries && packaging > build, `release-linux-${host}: the steps are ${list.map((step) => step.name)}`);
+    assert.match(list[build].text, new RegExp(`run: make build-${host}-release$`, 'm'));
+    assert.match(list[build].text, /npm_config_offline: 'true'/);
+    assert.match(list[packaging].text, new RegExp(`tar -C target/release/${host} -czf "dist/soksak-\\$version-linux-arm64-${host}\\.tar\\.gz" soksak`));
+  }
   const publish = job('publish');
-  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo\]/, 'publication waits for every check and build of its run');
+  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo\]/, 'publication waits for every check and build of its run');
   assert.match(publish, /if: needs\.gate\.outputs\.release == 'true'/);
   assert.match(publish, /pattern: release-\*\n\s+merge-multiple: true/, 'publication downloads the release files of its own run');
   assert.match(publish, /run: node scripts\/candidate-acceptance\.mjs files "\$RUNNER_TEMP\/release-files"/);
@@ -139,7 +150,7 @@ test('ci keeps language host checks independent and gates release on every requi
   assert.match(job('macos-tauriv2'), /test-tauriv2/);
   assert.match(steps(job('macos-mygo')).find((step) => step.name === 'mygo host tests')?.text ?? '', /make -C core test-mygo/);
   assert.match(steps(job('macos-gpuikit')).find((step) => step.name === 'gpuikit host tests')?.text ?? '', /make -C core test-gpuikit/);
-  assert.match(job('core-node'), /node core\/scripts\/node-tests\.mjs --exclude scripts\/ --exclude native\//);
+  assert.match(job('core-node'), /node core\/scripts\/node-tests\.mjs --exclude scripts\/ --exclude packages\/process-identity\//);
   assert.match(job('equivalence'), /node core\/scripts\/node-tests\.mjs --only scripts\//);
   assert.doesNotMatch(job('equivalence'), /needs:/, 'equivalence installs and builds its own inputs');
   assert.match(job('build-native'), /uses: \.\/core\/\.github\/actions\/setup-node[\s\S]*?root: core/,
@@ -186,7 +197,7 @@ test('ci keeps language host checks independent and gates release on every requi
   const processIdentityTest = native.findIndex((step) => step.name === 'Native process identity package tests');
   assert.ok(nativeBuild >= 0 && nativeTest > nativeBuild && processIdentityTest > nativeBuild,
     'the native build and tests are not ordered');
-  assert.match(native[processIdentityTest].text, /pnpm -C core\/native\/darwin\/process-identity test/);
+  assert.match(native[processIdentityTest].text, /pnpm -C core\/packages\/process-identity test/);
   const equivalence = steps(job('equivalence'));
   assert.ok(equivalence.some((step) => step.name === 'Structure checks'), 'equivalence has no structure checks');
   // A hosted runner serves one job, so its Rust builds use every processor; a one-job limit builds each crate on one processor.
@@ -206,7 +217,7 @@ test('the linux-node job runs the headless owner tests on Linux after the locked
   const job = ciJob('linux-node');
   assert.match(job, /^ {4}runs-on: ubuntu-26\.04-arm$/m, 'linux-node does not run on the hosted Linux runner');
   const list = steps(job);
-  const install = list.findIndex((step) => /run: node core\/scripts\/install-platform\.mjs linux$/m.test(step.text));
+  const install = list.findIndex((step) => /run: pnpm -C core install --frozen-lockfile$/m.test(step.text));
   const owners = list.findIndex((step) => step.name === 'Headless owner tests');
   assert.ok(install >= 0 && owners > install, 'linux-node does not install the locked dependencies before the headless owner tests');
   assert.match(list[owners].text, /run: make -C core test-headless-owners$/m);
@@ -237,10 +248,10 @@ test('every system owner under platform/darwin/system runs in a macOS job of CI 
   const system = tests.filter(({ name }) => name.includes('/platform/darwin/system/')).map(({ name }) => name).sort();
   assert.ok(system.length > 0, 'no discovered test file is a system owner under platform/darwin/system');
   // The scopes of the macOS jobs core-node and equivalence, and the selection of linux-node, as ci.yml and the Makefile state them.
-  assert.match(ciJob('core-node'), /node core\/scripts\/node-tests\.mjs --exclude scripts\/ --exclude native\//);
+  assert.match(ciJob('core-node'), /node core\/scripts\/node-tests\.mjs --exclude scripts\/ --exclude packages\/process-identity\//);
   assert.match(ciJob('equivalence'), /node core\/scripts\/node-tests\.mjs --only scripts\//);
   assert.match(ciJob('linux-node'), /make -C core test-headless-owners/);
-  const macos = [...selectNodeTests(tests, { exclude: ['scripts/', 'native/'] }), ...selectNodeTests(tests, { only: 'scripts/' })]
+  const macos = [...selectNodeTests(tests, { exclude: ['scripts/', 'packages/process-identity/'] }), ...selectNodeTests(tests, { only: 'scripts/' })]
     .map(({ name }) => name);
   assert.deepEqual(system.filter((name) => !macos.includes(name)), [], 'a system owner runs in no macOS job');
   const linux = selectNodeTests(tests, { only: ['scripts/test/', 'e2e/test/', 'packages/window-check/test/'],
@@ -248,6 +259,29 @@ test('every system owner under platform/darwin/system runs in a macOS job of CI 
   assert.deepEqual(system.filter((name) => linux.includes(name)), [], 'a system owner runs in the Linux job');
   assert.deepEqual(linux.filter((name) => /\bspawnSync\(["']codesign["'],/.test(read(name))), [],
     'a test that calls the macOS signing tool is selected by the Linux job');
+});
+
+test('the linux-node job checks the Linux build after it installs the system libraries of that build', { timeout: 1000 }, () => {
+  const list = steps(ciJob('linux-node'));
+  const libraries = list.findIndex((step) => step.name === 'Install the system libraries of the Linux build');
+  const build = list.findIndex((step) => step.name === 'Check the Linux build');
+  assert.ok(libraries >= 0, 'linux-node does not install the system libraries of the Linux build');
+  // The shared native library links the pkg-config packages of LINUX_PACKAGES in packages/native/Makefile; each needs its development package.
+  for (const name of ['libgtk-3-dev', 'libwebkit2gtk-4.1-dev', 'libsoup-3.0-dev', 'libx11-dev', 'libxi-dev', 'libxrandr-dev', 'libx11-xcb-dev', 'libxcb1-dev',
+    'libxcb-composite0-dev', 'libxcb-res0-dev', 'libjson-glib-dev', 'liblz4-dev', 'zlib1g-dev', 'liblcms2-dev',
+    'libsecret-1-dev', 'libdw-dev']) {
+    assert.match(list[libraries].text, new RegExp(`\\b${name.replaceAll('.', '\\.')}\\b`), `linux-node does not install ${name}`);
+  }
+  assert.ok(build > libraries, 'linux-node does not check the Linux build after it installs the system libraries');
+  assert.match(list[build].text, /run: make -C core check-linux-build$/m);
+});
+
+test('make check-linux-build builds the shared native library before the Rust host library reads soksak-linux.pc', { timeout: 10_000 }, () => {
+  const output = execFileSync('make', ['-n', 'check-linux-build'], { cwd: ROOT, encoding: 'utf8' });
+  const native = output.search(/make[^\n]* -C packages\/native( |$)/m);
+  const cargo = output.search(/ check --locked --all-targets -p soksak-host /);
+  assert.ok(native >= 0, `check-linux-build does not build packages/native:\n${output}`);
+  assert.ok(cargo > native, `check-linux-build checks the Rust host library before it builds packages/native:\n${output}`);
 });
 
 test('make check-windows-rust checks the Rust host library for x86_64-pc-windows-msvc with and without diagnostics without installing the target', { timeout: 10_000 }, () => {
@@ -288,10 +322,10 @@ test('CI JavaScript scopes cover every discovered test file exactly once', { tim
     .map((item) => relative(ROOT, item.path) || '.')
     .sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
   const { tests } = discoverNodeTests({ root: ROOT, packages });
-  const core = selectNodeTests(tests, { exclude: ['scripts/', 'native/'] });
+  const core = selectNodeTests(tests, { exclude: ['scripts/', 'packages/process-identity/'] });
   const scripts = selectNodeTests(tests, { only: 'scripts/' });
-  const native = selectNodeTests(tests, { only: 'native/darwin/process-identity/' });
-  assert.deepEqual(native.map(({ name }) => name), ['native/darwin/process-identity/tests/package.test.mjs']);
+  const native = selectNodeTests(tests, { only: 'packages/process-identity/' });
+  assert.deepEqual(native.map(({ name }) => name), ['packages/process-identity/tests/package.test.mjs']);
   const assigned = [...core, ...scripts, ...native].map(({ name }) => name);
   assert.deepEqual([...assigned].sort(), tests.map(({ name }) => name).sort(), 'the three CI scopes do not cover the complete discovered inventory');
   assert.equal(new Set(assigned).size, tests.length, 'a Node test file is assigned to both CI scopes');
@@ -317,9 +351,7 @@ test('the build-native job records the display session before the native tests',
 test('every CI job installs the locked workspace dependencies before its first core command', { timeout: 1000 }, () => {
   const jobs = read('.github/workflows/ci.yml').split(/^ {2}(?=[a-z-]+:$)/m).filter((part) => /^[a-z-]+:\n/.test(part));
   assert.ok(jobs.length > 0, 'ci.yml has no job');
-  // A job of another operating system installs through scripts/install-platform.mjs, which leaves out the projects whose os
-  // field excludes that system and runs the same locked install.
-  const install = /run: (?:pnpm -C core install --frozen-lockfile|node core\/scripts\/install-platform\.mjs [a-z0-9]+)$/m;
+  const install = /run: pnpm -C core install --frozen-lockfile$/m;
   const core = /run: (?:make -C core|node core\/|pnpm -C core(?! install))/m;
   for (const job of jobs) {
     const name = job.split(':')[0];
@@ -327,8 +359,7 @@ test('every CI job installs the locked workspace dependencies before its first c
     const first = list.findIndex((step) => core.test(step.text));
     if (first < 0) continue;
     const installed = list.findIndex((step) => install.test(step.text));
-    // The install through scripts/install-platform.mjs is itself the first core command of its job.
-    assert.ok(installed >= 0 && installed <= first,
+    assert.ok(installed >= 0 && installed < first,
       `${name}: the step ${list[first].name} runs a core command before the locked workspace dependencies are installed`);
   }
 });
@@ -338,18 +369,18 @@ test('the hosted native job runs the native unit tests', () => {
   assert.ok(job, 'ci.yml has no build-native job');
   const hosted = steps(job).find((step) => step.name === 'Native Darwin tests');
   assert.ok(hosted, 'the build-native job has no step named Native Darwin tests');
-  assert.match(hosted.text, /run: make -C core\/native\/darwin test$/m);
+  assert.match(hosted.text, /run: make -C core\/packages\/native test$/m);
 });
 
 test('release bundles build beside checks and publication waits for every check and build of the run', () => {
   const release = read('.github/workflows/release.yml');
   // The gate and the bundle builds do not wait for the checks; publication waits for the checks and every build.
   assert.match(release, /^ {2}gate:\n {4}runs-on: /m, 'gate waits for no job');
-  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo']) {
+  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo', 'release-linux-wailsv3', 'release-linux-tauriv2', 'release-linux-mygo']) {
     assert.match(release, new RegExp(`^ {2}${job}:\\n {4}needs: gate\\n`, 'm'), `${job} waits for a job other than gate`);
   }
   const publish = release.slice(release.indexOf('  publish:'));
-  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo\]/);
+  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo\]/);
   assert.doesNotMatch(publish, /make .*build|check-release-(wailsv3|tauriv2|mygo)/, 'publication must reuse the built files');
 });
 
@@ -360,7 +391,7 @@ test('a push builds the release files and its run publishes exactly those files'
   assert.doesNotMatch(release, /tags: \['v\*'\]/, 'release.yml does not start on a tag push');
   assert.match(release, /^concurrency:\n {2}group: release\n {2}cancel-in-progress: false$/m);
   assert.match(release, /run: pnpm exec sok-check release packages\/plugin-api\/package\.json docs\/features\.md/);
-  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo']) {
+  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo', 'release-linux-wailsv3', 'release-linux-tauriv2', 'release-linux-mygo']) {
     assert.match(release, new RegExp(`  ${job}:\\n {4}needs: gate\\n {4}if: needs\\.gate\\.outputs\\.release == 'true'\\n`), `${job} runs only on a release`);
   }
   assert.match(release, /git ls-remote origin refs\/heads\/main/, 'publication requires the commit to be the head of main');
@@ -394,9 +425,9 @@ test('the release publishes the packed releases that plugins and sidecars build 
   assert.ok(pack, 'release-wailsv3 has no step that packages the packed releases');
   // Each application zip holds the sok of its host, so the release publishes no second copy of sok.
   assert.doesNotMatch(text, /dist\/sok-/, 'the release publishes sok outside the application bundles');
-  assert.match(pack.text, /make -C native\/darwin\/process-identity\n/);
+  assert.match(pack.text, /make -C packages\/process-identity\n/);
   // The script packs every release package and names their workspace dependencies by their release files.
-  assert.match(pack.text, /make -C native\/darwin\/process-identity\n\s+node scripts\/pack-release-packages\.mjs dist\n/,
+  assert.match(pack.text, /make -C packages\/process-identity\n\s+node scripts\/pack-release-packages\.mjs dist\n/,
     'the release packages are not packed into dist after the process identity library is built');
   assert.doesNotMatch(pack.text, /pnpm -C \S+ pack/, 'a release package is packed without the release addresses of its workspace dependencies');
   const upload = list.find((step) => /upload-artifact/.test(step.text));
@@ -412,7 +443,7 @@ test('repeat.yml starts on a dispatch and runs only the tracked repeat targets',
   const commands = steps(text).flatMap((step) => [...step.text.matchAll(/^\s*run:\s*(.+)$/gm)].map((match) => match[1]));
   const repeats = commands.filter((command) => /\brepeat\b/.test(command));
   assert.deepEqual(repeats, [
-    'make -C core/native/darwin repeat TEST="$TEST" COUNT="$COUNT"',
+    'make -C core/packages/native repeat TEST="$TEST" COUNT="$COUNT"',
     'make -C core repeat-rust PACKAGE="$PACKAGE" TEST_TARGET="$TEST_TARGET" TEST="$TEST" COUNT="$COUNT"',
   ], `repeat.yml runs ${repeats.join(' | ')}`);
   // The dispatched values reach the commands through the environment, so no value is spliced into a shell line.

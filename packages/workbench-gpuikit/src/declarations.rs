@@ -1,0 +1,551 @@
+//! The declarations of the workbench: the copies of `exposure.json`, `shortcuts.json` and `workbench.json` that the crate embeds, which
+//! `make check-exposure` holds equal to their source ([workbench conformance](../../../docs/spec/host-parity.md#workbench-conformance),
+//! rule 1). The reader keeps the declared statuses, commands and element names, the shortcut table and the values of `workbench.json`
+//! that the components read. A declaration is part of the build, so a copy that does not parse or lacks a part is a defect of the build,
+//! and the first read stops with the file and what it found; a value that a component reads and the declaration does not hold stops
+//! with its name in the same way.
+
+use std::{
+    collections::{HashMap, HashSet},
+    sync::OnceLock,
+};
+
+use gpui_kit::{Pixels, px};
+use serde_json::{Map, Value};
+
+/// The copy of the exposure declaration.
+const EXPOSURE: &str = include_str!("exposure.json");
+
+/// The copy of the shortcut table.
+const SHORTCUTS: &str = include_str!("shortcuts.json");
+
+/// The copy of the declaration of the workbench.
+const WORKBENCH: &str = include_str!("workbench.json");
+
+/// Shortcut is one row of the shortcut table.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shortcut {
+    pub key: String,
+    pub owner: String,
+    pub command: String,
+    /// menu is the menu item of the row, or None for a key without a menu item.
+    pub menu: Option<String>,
+    pub when: String,
+    /// params are the parameters that the command of a workbench row gets, or None.
+    pub params: Option<Map<String, Value>>,
+}
+
+/// Shadow is a declared shadow: its offset across and down, its blur in points and the alpha of its black.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shadow {
+    pub x: Pixels,
+    pub y: Pixels,
+    pub blur: Pixels,
+    pub alpha: f32,
+}
+
+/// Declarations are the names and the values that the workbench reads from its declaration copies.
+pub struct Declarations {
+    statuses: HashSet<String>,
+    commands: HashSet<String>,
+    elements: HashSet<String>,
+    many: HashSet<String>,
+    shortcuts: Vec<Shortcut>,
+    chrome: Map<String, Value>,
+    themes: Vec<Value>,
+    icons: Map<String, Value>,
+    /// card_tools holds the names of the card tools and the reasons of their refusals (`cardTools`).
+    card_tools: Map<String, Value>,
+    fonts: HashMap<String, String>,
+    defaults: Map<String, Value>,
+    /// settings holds the tables of the setting forms (`settings` without `defaults`): the choices, the switches, the orders, the
+    /// ranges and the text size steps.
+    settings: Map<String, Value>,
+    /// languages are the ids of the languages of the application menu (`menuLanguages`).
+    languages: Vec<String>,
+    /// setting_keys are the keys of the core settings: the keys of the defaults and of the items of the settings pages.
+    setting_keys: HashSet<String>,
+    /// global are the keys of the setting items with the scope `global`, which a project does not override.
+    global: HashSet<String>,
+    settings_pages: Vec<Value>,
+    settings_menu: Vec<Value>,
+}
+
+/// declarations returns the declarations of the embedded copies.
+pub fn declarations() -> &'static Declarations {
+    static DECLARATIONS: OnceLock<Declarations> = OnceLock::new();
+    DECLARATIONS.get_or_init(|| {
+        Declarations::parse(EXPOSURE, SHORTCUTS, WORKBENCH)
+            .unwrap_or_else(|error| panic!("{error}"))
+    })
+}
+
+/// object returns the member name of the object of file as an object.
+fn object(
+    file: &str,
+    root: &mut Map<String, Value>,
+    name: &str,
+) -> Result<Map<String, Value>, String> {
+    match root.remove(name) {
+        Some(Value::Object(object)) => Ok(object),
+        Some(other) => Err(format!("{file}: {name} is {other}, not an object")),
+        None => Err(format!("{file} declares no {name}")),
+    }
+}
+
+/// list returns the member name of the object of file as a list.
+fn list(file: &str, root: &mut Map<String, Value>, name: &str) -> Result<Vec<Value>, String> {
+    match root.remove(name) {
+        Some(Value::Array(list)) => Ok(list),
+        Some(other) => Err(format!("{file}: {name} is {other}, not a list")),
+        None => Err(format!("{file} declares no {name}")),
+    }
+}
+
+/// text returns the member name of entry, an entry of the list where of file, as a text.
+fn text(file: &str, where_: &str, entry: &Value, name: &str) -> Result<String, String> {
+    match entry.get(name) {
+        Some(Value::String(text)) => Ok(text.clone()),
+        Some(other) => Err(format!(
+            "{file}: {name} of an entry of {where_} is {other}, not a text"
+        )),
+        None => Err(format!(
+            "{file}: an entry of {where_} has no {name}: {entry}"
+        )),
+    }
+}
+
+/// root returns the text of file as an object.
+fn root(file: &str, source: &str) -> Result<Map<String, Value>, String> {
+    match serde_json::from_str(source).map_err(|error| format!("{file}: {error}"))? {
+        Value::Object(root) => Ok(root),
+        other => Err(format!("{file} is {other}, not an object")),
+    }
+}
+
+impl Declarations {
+    /// parse reads the texts of the three declaration files.
+    pub fn parse(exposure: &str, shortcuts: &str, workbench: &str) -> Result<Self, String> {
+        let mut exposes = object(
+            "exposure.json",
+            &mut root("exposure.json", exposure)?,
+            "exposes",
+        )?;
+        let mut names = |kind: &str| -> Result<(HashSet<String>, HashSet<String>), String> {
+            let entries = list("exposure.json", &mut exposes, kind)?;
+            let mut names = HashSet::new();
+            let mut many = HashSet::new();
+            for entry in &entries {
+                let name = text("exposure.json", kind, entry, "name")?;
+                match entry.get("many") {
+                    None | Some(Value::Bool(false)) => {}
+                    Some(Value::Bool(true)) => {
+                        many.insert(name.clone());
+                    }
+                    Some(other) => {
+                        return Err(format!(
+                            "exposure.json: many of {kind} {name} is {other}, not a boolean"
+                        ));
+                    }
+                }
+                if !names.insert(name.clone()) {
+                    return Err(format!("exposure.json declares {kind} {name} twice"));
+                }
+            }
+            Ok((names, many))
+        };
+        let (statuses, _) = names("status")?;
+        let (commands, _) = names("commands")?;
+        let (elements, many) = names("element")?;
+        let shortcuts = list(
+            "shortcuts.json",
+            &mut root("shortcuts.json", shortcuts)?,
+            "shortcuts",
+        )?
+        .iter()
+        .map(|row| {
+            let field = |name: &str| text("shortcuts.json", "shortcuts", row, name);
+            let params = match row.get("params") {
+                None => None,
+                Some(Value::Object(params)) => Some(params.clone()),
+                Some(other) => {
+                    return Err(format!(
+                        "shortcuts.json: params of the key {} is {other}, not an object",
+                        field("key")?
+                    ));
+                }
+            };
+            Ok(Shortcut {
+                key: field("key")?,
+                owner: field("owner")?,
+                command: field("command")?,
+                menu: match row.get("menu") {
+                    Some(Value::Null) => None,
+                    _ => Some(field("menu")?),
+                },
+                when: field("when")?,
+                params,
+            })
+        })
+        .collect::<Result<_, String>>()?;
+        let mut workbench = root("workbench.json", workbench)?;
+        let fonts = list("workbench.json", &mut workbench, "fonts")?
+            .iter()
+            .map(|font| {
+                Ok((
+                    text("workbench.json", "fonts", font, "id")?,
+                    text("workbench.json", "fonts", font, "stack")?,
+                ))
+            })
+            .collect::<Result<_, String>>()?;
+        let chrome = object("workbench.json", &mut workbench, "chrome")?;
+        let themes = list("workbench.json", &mut workbench, "themes")?;
+        let icons = object("workbench.json", &mut workbench, "icons")?;
+        let card_tools = object("workbench.json", &mut workbench, "cardTools")?;
+        let mut settings = object("workbench.json", &mut workbench, "settings")?;
+        let defaults = object("workbench.json", &mut settings, "defaults")?;
+        let languages = list("workbench.json", &mut workbench, "menuLanguages")?
+            .iter()
+            .map(|language| text("workbench.json", "menuLanguages", language, "id"))
+            .collect::<Result<_, String>>()?;
+        let settings_pages = list("workbench.json", &mut workbench, "settingsPages")?;
+        let mut setting_keys: HashSet<String> = defaults.keys().cloned().collect();
+        let mut global = HashSet::new();
+        for item in settings_pages
+            .iter()
+            .flat_map(|page| page["sections"].as_array().into_iter().flatten())
+            .flat_map(|section| section["items"].as_array().into_iter().flatten())
+        {
+            let Some(key) = item.get("key").and_then(Value::as_str) else {
+                continue;
+            };
+            setting_keys.insert(key.to_string());
+            if item.get("scope").and_then(Value::as_str) == Some("global") {
+                global.insert(key.to_string());
+            }
+        }
+        Ok(Self {
+            statuses,
+            commands,
+            elements,
+            many,
+            shortcuts,
+            chrome,
+            themes,
+            icons,
+            card_tools,
+            fonts,
+            defaults,
+            settings,
+            languages,
+            setting_keys,
+            global,
+            settings_pages,
+            settings_menu: list("workbench.json", &mut workbench, "settingsMenu")?,
+        })
+    }
+
+    /// is_status, is_command and is_element return whether name is a declared status, command or element name.
+    pub fn is_status(&self, name: &str) -> bool {
+        self.statuses.contains(name)
+    }
+
+    pub fn is_command(&self, name: &str) -> bool {
+        self.commands.contains(name)
+    }
+
+    pub fn is_element(&self, name: &str) -> bool {
+        self.elements.contains(name)
+    }
+
+    /// is_many returns whether the element name is declared `many`: a name that several elements of a window carry at once.
+    pub fn is_many(&self, name: &str) -> bool {
+        self.many.contains(name)
+    }
+
+    /// default returns the declared default of the setting key (`settings.defaults`).
+    pub fn default(&self, key: &str) -> &Value {
+        self.defaults
+            .get(key)
+            .unwrap_or_else(|| panic!("workbench.json declares no default of the setting {key}"))
+    }
+
+    /// is_setting returns whether key is a core setting: a key of the defaults or of an item of the settings pages.
+    pub fn is_setting(&self, key: &str) -> bool {
+        self.setting_keys.contains(key)
+    }
+
+    /// is_global returns whether key is a global setting, the key of an item with the scope `global`.
+    pub fn is_global(&self, key: &str) -> bool {
+        self.global.contains(key)
+    }
+
+    /// is_switch returns whether the setting key is a switch, whose value is a boolean (`settings.switches`).
+    pub fn is_switch(&self, key: &str) -> bool {
+        self.settings["switches"]
+            .as_array()
+            .unwrap_or_else(|| panic!("workbench.json: settings.switches is no list"))
+            .iter()
+            .any(|switch| switch == key)
+    }
+
+    /// setting_choices returns the values that the setting key takes when it is one of a list: the declared choices, the text size
+    /// steps of `textSize`, the themes of `theme`, the fonts of `font` and `auto` with the menu languages of `language`.
+    pub fn setting_choices(&self, key: &str) -> Option<Vec<Value>> {
+        let named = |list: &[Value], member: &str| -> Vec<Value> {
+            list.iter().map(|entry| entry[member].clone()).collect()
+        };
+        match key {
+            "textSize" => self.settings["textSteps"].as_array().cloned(),
+            "theme" => Some(named(&self.themes, "name")),
+            "font" => {
+                let mut ids: Vec<&String> = self.fonts.keys().collect();
+                ids.sort();
+                Some(ids.into_iter().map(|id| Value::from(id.as_str())).collect())
+            }
+            "language" => Some(
+                std::iter::once("auto")
+                    .chain(self.languages.iter().map(String::as_str))
+                    .map(Value::from)
+                    .collect(),
+            ),
+            _ => self.settings["choices"]
+                .get(key)
+                .and_then(Value::as_array)
+                .cloned(),
+        }
+    }
+
+    /// setting_order returns the sides of the setting key when it is an order of them (`settings.orders`).
+    pub fn setting_order(&self, key: &str) -> Option<&Vec<Value>> {
+        self.settings["orders"].get(key).and_then(Value::as_array)
+    }
+
+    /// setting_range returns the least and the greatest integer of the setting key when it is an integer of a range: the shape and
+    /// layout ranges, `memorySaverDelay` and `problemToastDismissSeconds`.
+    pub fn setting_range(&self, key: &str) -> Option<(f64, f64)> {
+        let range = self.settings["shapeRanges"]
+            .get(key)
+            .or_else(|| self.settings["layoutRanges"].get(key))
+            .or_else(|| match key {
+                "memorySaverDelay" | "problemToastDismissSeconds" => self.settings.get(key),
+                _ => None,
+            })?;
+        match (range[0].as_f64(), range[1].as_f64()) {
+            (Some(low), Some(high)) => Some((low, high)),
+            _ => {
+                panic!("workbench.json: the range of the setting {key} is {range}, not two numbers")
+            }
+        }
+    }
+
+    /// settings_pages returns the declared pages of the settings tab (`settingsPages`).
+    pub fn settings_pages(&self) -> &[Value] {
+        &self.settings_pages
+    }
+
+    /// settings_menu returns the declared groups of the menu of the settings tab (`settingsMenu`).
+    pub fn settings_menu(&self) -> &[Value] {
+        &self.settings_menu
+    }
+
+    /// shortcuts returns the shortcut table.
+    pub fn shortcuts(&self) -> &[Shortcut] {
+        &self.shortcuts
+    }
+
+    /// token returns the text of the chrome token name.
+    pub fn token(&self, name: &str) -> &str {
+        match self.chrome.get(name) {
+            Some(Value::String(text)) => text,
+            Some(other) => panic!("workbench.json: chrome token {name} is {other}, not a text"),
+            None => panic!("workbench.json declares no chrome token {name}"),
+        }
+    }
+
+    /// number returns the chrome token name as a number: a length in points without its unit `px`, or a plain number such as an
+    /// opacity or a weight.
+    pub fn number(&self, name: &str) -> f32 {
+        let text = self.token(name);
+        text.strip_suffix("px").unwrap_or(text).parse().unwrap_or_else(|_| {
+            panic!("workbench.json: chrome token {name} is {text:?}, not a number or a length in px")
+        })
+    }
+
+    /// unit returns the number of the chrome token name, which ends with the unit unit, such as `vh`.
+    pub fn unit(&self, name: &str, unit: &str) -> f32 {
+        let text = self.token(name);
+        text.strip_suffix(unit)
+            .and_then(|number| number.parse().ok())
+            .unwrap_or_else(|| panic!("workbench.json: chrome token {name} is {text:?}, not a number of the unit {unit}"))
+    }
+
+    /// length returns the chrome token name, a length in points.
+    pub fn length(&self, name: &str) -> Pixels {
+        let text = self.token(name);
+        if !text.ends_with("px") {
+            panic!("workbench.json: chrome token {name} is {text:?}, not a length in px");
+        }
+        px(self.number(name))
+    }
+
+    /// share returns the chrome token name, a percentage such as `28%`, as a share from 0 to 1.
+    pub fn share(&self, name: &str) -> f32 {
+        let text = self.token(name);
+        let percent: f32 = text
+            .strip_suffix('%')
+            .and_then(|number| number.parse().ok())
+            .unwrap_or_else(|| {
+                panic!("workbench.json: chrome token {name} is {text:?}, not a percentage")
+            });
+        percent / 100.
+    }
+
+    /// lengths returns the chrome token name, a CSS box of one to four lengths in px, as its top, right, bottom and left edge.
+    pub fn lengths(&self, name: &str) -> [Pixels; 4] {
+        let text = self.token(name);
+        let lengths: Vec<Pixels> = text
+            .split_whitespace()
+            .map(|length| {
+                length
+                    .strip_suffix("px")
+                    .and_then(|number| number.parse::<f32>().ok())
+                    .map(px)
+                    .unwrap_or_else(|| {
+                        panic!("workbench.json: chrome token {name} is {text:?}, not lengths in px")
+                    })
+            })
+            .collect();
+        match lengths[..] {
+            [all] => [all, all, all, all],
+            [y, x] => [y, x, y, x],
+            [top, x, bottom] => [top, x, bottom, x],
+            [top, right, bottom, left] => [top, right, bottom, left],
+            _ => panic!("workbench.json: chrome token {name} is {text:?}, not one to four lengths"),
+        }
+    }
+
+    /// shadow returns the shadow of the chrome tokens `<prefix>-y`, `<prefix>-blur` and `<prefix>-alpha`, and `<prefix>-x` when across
+    /// is true; a shadow that the design draws straight down declares no x token and has the offset 0 across.
+    pub fn shadow(&self, prefix: &str, across: bool) -> Shadow {
+        Shadow {
+            x: if across {
+                self.length(&format!("{prefix}-x"))
+            } else {
+                px(0.)
+            },
+            y: self.length(&format!("{prefix}-y")),
+            blur: self.length(&format!("{prefix}-blur")),
+            alpha: self.number(&format!("{prefix}-alpha")),
+        }
+    }
+
+    /// rgba returns the chrome token name, a color in the notation `#rrggbb` or `#rrggbbaa`, as its channels red, green, blue and alpha
+    /// in one number.
+    pub fn rgba(&self, name: &str) -> u32 {
+        rgba(self.token(name))
+            .unwrap_or_else(|error| panic!("workbench.json: chrome token {name}: {error}"))
+    }
+
+    /// font_stack returns the font stack of the declared font id.
+    pub fn font_stack(&self, id: &str) -> &str {
+        self.fonts
+            .get(id)
+            .unwrap_or_else(|| panic!("workbench.json declares no font {id}"))
+    }
+
+    /// icon returns the SVG elements of the declared icon name.
+    pub fn icon(&self, name: &str) -> &str {
+        match self.icons.get(name) {
+            Some(Value::String(elements)) => elements,
+            Some(other) => panic!("workbench.json: icon {name} is {other}, not a text"),
+            None => panic!("workbench.json declares no icon {name}"),
+        }
+    }
+
+    /// card_tool returns the text name of `cardTools`: the name of a card tool or the reason of a refusal
+    /// ([card tools](../../../docs/spec/example-model.md#card-tools)).
+    pub fn card_tool(&self, name: &str) -> &str {
+        match self.card_tools.get(name) {
+            Some(Value::String(text)) => text,
+            Some(other) => panic!("workbench.json: cardTools {name} is {other}, not a text"),
+            None => panic!("workbench.json declares no cardTools {name}"),
+        }
+    }
+
+    /// has_icon returns whether name is a declared icon.
+    pub fn has_icon(&self, name: &str) -> bool {
+        self.icons.contains_key(name)
+    }
+
+    /// icon_names returns the names of the declared icons in the order of the declaration.
+    pub fn icon_names(&self) -> impl Iterator<Item = &str> {
+        self.icons.keys().map(String::as_str)
+    }
+
+    /// theme returns the declared theme name.
+    fn theme(&self, name: &str) -> Result<&Value, String> {
+        self.themes
+            .iter()
+            .find(|theme| theme.get("name").and_then(Value::as_str) == Some(name))
+            .ok_or_else(|| format!("workbench.json declares no theme {name}"))
+    }
+
+    /// theme_color returns the color token of the theme theme in the color scheme mode, `dark` or `light`, as its channels red, green,
+    /// blue and alpha in one number.
+    pub fn theme_color(&self, theme: &str, mode: &str, token: &str) -> Result<u32, String> {
+        if mode != "dark" && mode != "light" {
+            return Err(format!(
+                "the color scheme {mode:?} is neither dark nor light"
+            ));
+        }
+        let colors = self
+            .theme(theme)?
+            .get(mode)
+            .and_then(Value::as_object)
+            .ok_or_else(|| format!("workbench.json: theme {theme} declares no mode {mode}"))?;
+        let text = colors.get(token).and_then(Value::as_str).ok_or_else(|| {
+            format!("workbench.json: theme {theme} has no color {token} in {mode} mode")
+        })?;
+        rgba(text).map_err(|error| format!("workbench.json: theme {theme} {mode} {token}: {error}"))
+    }
+
+    /// theme_shape_value returns the declared value name of the shape of the theme theme, a length or a font id.
+    pub fn theme_shape_value(&self, theme: &str, name: &str) -> Result<&Value, String> {
+        self.theme(theme)?
+            .get("shape")
+            .and_then(|shape| shape.get(name))
+            .ok_or_else(|| format!("workbench.json: theme {theme} declares no shape {name}"))
+    }
+
+    /// theme_shape returns the length name of the shape of the theme theme in points.
+    pub fn theme_shape(&self, theme: &str, name: &str) -> Result<f32, String> {
+        let text = self
+            .theme(theme)?
+            .get("shape")
+            .and_then(|shape| shape.get(name))
+            .and_then(Value::as_str)
+            .ok_or_else(|| format!("workbench.json: theme {theme} declares no shape {name}"))?;
+        text.strip_suffix("px")
+            .and_then(|number| number.parse::<f32>().ok())
+            .ok_or_else(|| {
+                format!(
+                    "workbench.json: theme {theme} shape {name} is {text:?}, not a length in px"
+                )
+            })
+    }
+}
+
+/// rgba reads a color in the notation `#rrggbb` or `#rrggbbaa` as its channels red, green, blue and alpha in one number.
+pub fn rgba(text: &str) -> Result<u32, String> {
+    let value = text
+        .strip_prefix('#')
+        .filter(|digits| digits.len() == 6 || digits.len() == 8)
+        .and_then(|digits| u32::from_str_radix(digits, 16).ok())
+        .ok_or_else(|| format!("{text:?} is not a color #rrggbb or #rrggbbaa"))?;
+    Ok(if text.len() == 7 {
+        (value << 8) | 0xff
+    } else {
+        value
+    })
+}

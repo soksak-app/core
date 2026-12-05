@@ -127,6 +127,12 @@ pub fn item_title(menu: &str, id: &str, language: &str) -> Result<String, String
     item_row(menu, id).and_then(|row| column_title(&[row.3, row.4, row.5], column))
 }
 
+/// The title of the new window item of the Dock menu in language: the title of the item new-window of the Window menu of the
+/// contract table, so the Dock menu and the application menu name the item alike (docs/spec/hosts.md#launcher-actions).
+pub fn dock_new_window_title(language: &str) -> Result<String, String> {
+    item_title("window", "new-window", language)
+}
+
 /// The page command that the item of table id runs, or `None` when the item runs none.
 pub fn page_command(id: &str) -> Option<&'static str> {
     PAGE_COMMANDS

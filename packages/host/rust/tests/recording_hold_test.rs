@@ -11,8 +11,6 @@ use soksak_host_test_support::main_thread;
 mod hold {
     use super::main_thread;
     use soksak_host_test_support::folder;
-
-    use std::os::unix::fs::PermissionsExt;
     use std::path::Path;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -86,7 +84,9 @@ mod hold {
             path.join("blocker"),
         )
         .map_err(|e| e.to_string())?;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o000))
+        soksak_host::platform::current()
+            .unwrap()
+            .set_file_mode(path, 0o000)
             .map_err(|e| e.to_string())
     }
 
@@ -99,11 +99,15 @@ mod hold {
         system.capture_hold_new_window()?;
         let recording = Recording::new();
         let recorder = Arc::new(NativeRecorder { platform: system });
-        let error = recording
-            .start_new_window(recorder.clone(), &directory, PLAN, &make_blocked)
-            .expect_err("a second hold was accepted");
+        // A process of uid 0 passes the mode, so the removal of the failed hold runs bound by the file permission bits.
+        let error = soksak_host_test_support::test_system::with_file_permissions(|| {
+            recording.start_new_window(recorder.clone(), &directory, PLAN, &make_blocked)
+        })
+        .expect_err("a second hold was accepted");
         let kept = recording.running();
-        std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o755))
+        soksak_host::platform::current()
+            .unwrap()
+            .set_file_mode(&directory, 0o755)
             .map_err(|e| e.to_string())?;
         let result = (|| {
             if !error.contains("; capture directory cleanup failed: ") {

@@ -12,7 +12,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // contract: modal.ready-visible
@@ -115,9 +115,9 @@ func modalKeyboardSurfaces(t *testing.T, refuse bool) (*Surfaces, *modalCalls) {
 	}
 	var native platform.Window
 	if refuse {
-		native = support.TitledWindow(t, runOnMainThread, 400, 300)
+		native = testplatform.TitledWindow(t, runOnMainThread, 400, 300)
 	} else {
-		native = support.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+		native = testplatform.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	}
 	calls := &modalCalls{Platform: current}
 	savedSystem, savedFramework := system, framework
@@ -134,7 +134,7 @@ func modalKeyboardSurfaces(t *testing.T, refuse bool) (*Surfaces, *modalCalls) {
 func holdFirstPaint(t *testing.T) {
 	t.Helper()
 	t.Setenv("SOKSAK_FAULT_VIEW_PRESENTATION", "hold")
-	t.Cleanup(func() { support.ReleaseHeldPresentations(t) })
+	t.Cleanup(func() { testplatform.ReleaseHeldPresentations(t) })
 }
 
 func showPicker(t *testing.T, s *Surfaces, id string) {
@@ -227,7 +227,7 @@ func TestThePresentedWaitEndsAtThePaintOfTheShownModal(t *testing.T) {
 	}
 	ended := make(chan error, 1)
 	go func() { ended <- s.waitForModalPaint(context.Background()) }()
-	support.ReleaseHeldPresentations(t)
+	testplatform.ReleaseHeldPresentations(t)
 	if err := <-ended; err != nil {
 		t.Fatalf("the first frame of the modal ended the wait with %v", err)
 	}
@@ -298,7 +298,7 @@ func TestAHeldFirstPaintOfTheShownModalEndsByTheRelease(t *testing.T) {
 	}
 	ended := make(chan error, 1)
 	go func() { ended <- s.waitForModalPaint(context.Background()) }()
-	support.ReleaseHeldPresentations(t)
+	testplatform.ReleaseHeldPresentations(t)
 	if err := <-ended; err != nil {
 		t.Fatalf("the release of the first paint ended the wait with %v", err)
 	}

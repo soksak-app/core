@@ -27,5 +27,5 @@ pub fn view_sidecar_send_answered<O: crate::sidecars::Owner>(
 }
 
 #[cfg(test)]
-#[path = "view_sidecar_answer_test.rs"]
-mod view_sidecar_answer_test;
+#[path = "sidecar_view_answer_test.rs"]
+mod sidecar_view_answer_test;

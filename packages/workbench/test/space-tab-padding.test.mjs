@@ -1,4 +1,4 @@
-// The space tab pads its sides by 10px, as the design .ptab padding does (settings-36 11.html, .ptab{padding:0 10px}).
+// The space tab pads its sides by 10px, as the design .ptab padding does (docs/design/settings-projects-plugins.html, .ptab{padding:0 10px}).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

@@ -1,5 +1,5 @@
 {
-  "source": "settings-36 11.html: the CSS rules of the form components (lines 105 to 278) and the rows of the form-component section, the panel function renderCatalog (lines 1625 to 1637), with the factories that draw each row (lines 654 to 706); the token --ctl-h is 28px and --r is 6px (line 8)",
+  "source": "docs/design/settings-projects-plugins.html: the CSS rules of the form components (lines 105 to 278) and the rows of the form-component section, the panel function renderCatalog (lines 1625 to 1637), with the factories that draw each row (lines 654 to 706); the token --ctl-h is 28px and --r is 6px (line 8)",
   "condition": {
     "window": { "width": 1200, "height": 800 },
     "zoom": 1,
@@ -9,184 +9,184 @@
     {
       "name": "Button",
       "measures": [
-        { "name": "height", "value": 28, "unit": "px", "source": "settings-36 11.html:176 .c-btn height var(--ctl-h)" },
-        { "name": "height.sm", "value": 24, "unit": "px", "source": "settings-36 11.html:184 .c-btn.sm height 24px" },
-        { "name": "padding-x", "value": 12, "unit": "px", "source": "settings-36 11.html:176 .c-btn padding 0 12px" },
-        { "name": "padding-x.sm", "value": 8, "unit": "px", "source": "settings-36 11.html:184 .c-btn.sm padding 0 8px" },
-        { "name": "font-size", "value": 12.5, "unit": "px", "source": "settings-36 11.html:176 .c-btn font-size 12.5px" },
-        { "name": "font-size.sm", "value": 12, "unit": "px", "source": "settings-36 11.html:184 .c-btn.sm font-size 12px" },
-        { "name": "radius", "value": 6, "unit": "px", "source": "settings-36 11.html:176 .c-btn border-radius var(--r)" },
-        { "name": "border-width", "value": 1, "unit": "px", "source": "settings-36 11.html:176 .c-btn border 1px solid" },
-        { "name": "icon-width", "value": 28, "unit": "px", "source": "settings-36 11.html:185 .c-btn.icon width var(--ctl-h)" },
-        { "name": "icon-width.sm", "value": 24, "unit": "px", "source": "settings-36 11.html:185 .c-btn.icon.sm width 24px" },
-        { "name": "disabled-opacity", "value": 0.45, "unit": "ratio", "source": "settings-36 11.html:186 .c-btn:disabled opacity .45" }
+        { "name": "height", "value": 28, "unit": "px", "source": "docs/design/settings-projects-plugins.html:176 .c-btn height var(--ctl-h)" },
+        { "name": "height.sm", "value": 24, "unit": "px", "source": "docs/design/settings-projects-plugins.html:184 .c-btn.sm height 24px" },
+        { "name": "padding-x", "value": 12, "unit": "px", "source": "docs/design/settings-projects-plugins.html:176 .c-btn padding 0 12px" },
+        { "name": "padding-x.sm", "value": 8, "unit": "px", "source": "docs/design/settings-projects-plugins.html:184 .c-btn.sm padding 0 8px" },
+        { "name": "font-size", "value": 12.5, "unit": "px", "source": "docs/design/settings-projects-plugins.html:176 .c-btn font-size 12.5px" },
+        { "name": "font-size.sm", "value": 12, "unit": "px", "source": "docs/design/settings-projects-plugins.html:184 .c-btn.sm font-size 12px" },
+        { "name": "radius", "value": 6, "unit": "px", "source": "docs/design/settings-projects-plugins.html:176 .c-btn border-radius var(--r)" },
+        { "name": "border-width", "value": 1, "unit": "px", "source": "docs/design/settings-projects-plugins.html:176 .c-btn border 1px solid" },
+        { "name": "icon-width", "value": 28, "unit": "px", "source": "docs/design/settings-projects-plugins.html:185 .c-btn.icon width var(--ctl-h)" },
+        { "name": "icon-width.sm", "value": 24, "unit": "px", "source": "docs/design/settings-projects-plugins.html:185 .c-btn.icon.sm width 24px" },
+        { "name": "disabled-opacity", "value": 0.45, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:186 .c-btn:disabled opacity .45" }
       ]
     },
     {
       "name": "Toggle",
       "measures": [
-        { "name": "width", "value": 34, "unit": "px", "source": "settings-36 11.html:187 .c-toggle width 34px" },
-        { "name": "height", "value": 20, "unit": "px", "source": "settings-36 11.html:187 .c-toggle height 20px" },
-        { "name": "radius", "value": 10, "unit": "px", "source": "settings-36 11.html:187 .c-toggle border-radius 10px" },
-        { "name": "knob-size", "value": 14, "unit": "px", "source": "settings-36 11.html:188 .c-toggle::after width/height 14px" },
-        { "name": "knob-inset", "value": 3, "unit": "px", "source": "settings-36 11.html:188 .c-toggle::after left/top 3px" },
-        { "name": "knob-travel", "value": 14, "unit": "px", "source": "settings-36 11.html:190 .c-toggle[aria-checked=true]::after translateX(14px)" },
-        { "name": "disabled-opacity", "value": 0.45, "unit": "ratio", "source": "settings-36 11.html:191 .c-toggle:disabled opacity .45" }
+        { "name": "width", "value": 34, "unit": "px", "source": "docs/design/settings-projects-plugins.html:187 .c-toggle width 34px" },
+        { "name": "height", "value": 20, "unit": "px", "source": "docs/design/settings-projects-plugins.html:187 .c-toggle height 20px" },
+        { "name": "radius", "value": 10, "unit": "px", "source": "docs/design/settings-projects-plugins.html:187 .c-toggle border-radius 10px" },
+        { "name": "knob-size", "value": 14, "unit": "px", "source": "docs/design/settings-projects-plugins.html:188 .c-toggle::after width/height 14px" },
+        { "name": "knob-inset", "value": 3, "unit": "px", "source": "docs/design/settings-projects-plugins.html:188 .c-toggle::after left/top 3px" },
+        { "name": "knob-travel", "value": 14, "unit": "px", "source": "docs/design/settings-projects-plugins.html:190 .c-toggle[aria-checked=true]::after translateX(14px)" },
+        { "name": "disabled-opacity", "value": 0.45, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:191 .c-toggle:disabled opacity .45" }
       ]
     },
     {
       "name": "Segmented",
       "measures": [
-        { "name": "height", "value": 28, "unit": "px", "source": "settings-36 11.html:232 .c-seg height var(--ctl-h)" },
-        { "name": "padding", "value": 2, "unit": "px", "source": "settings-36 11.html:232 .c-seg padding 2px" },
-        { "name": "gap", "value": 2, "unit": "px", "source": "settings-36 11.html:232 .c-seg gap 2px" },
-        { "name": "radius", "value": 6, "unit": "px", "source": "settings-36 11.html:232 .c-seg border-radius var(--r)" },
-        { "name": "border-width", "value": 1, "unit": "px", "source": "settings-36 11.html:232 .c-seg border 1px solid" },
-        { "name": "option-padding-x", "value": 10, "unit": "px", "source": "settings-36 11.html:233 .c-seg-b padding 0 10px" },
-        { "name": "option-radius", "value": 4, "unit": "px", "source": "settings-36 11.html:233 .c-seg-b border-radius 4px" },
-        { "name": "option-font-size", "value": 12, "unit": "px", "source": "settings-36 11.html:233 .c-seg-b font-size 12px" },
-        { "name": "disabled-opacity", "value": 0.5, "unit": "ratio", "source": "settings-36 11.html:236 .c-seg-b:disabled opacity .5" }
+        { "name": "height", "value": 28, "unit": "px", "source": "docs/design/settings-projects-plugins.html:232 .c-seg height var(--ctl-h)" },
+        { "name": "padding", "value": 2, "unit": "px", "source": "docs/design/settings-projects-plugins.html:232 .c-seg padding 2px" },
+        { "name": "gap", "value": 2, "unit": "px", "source": "docs/design/settings-projects-plugins.html:232 .c-seg gap 2px" },
+        { "name": "radius", "value": 6, "unit": "px", "source": "docs/design/settings-projects-plugins.html:232 .c-seg border-radius var(--r)" },
+        { "name": "border-width", "value": 1, "unit": "px", "source": "docs/design/settings-projects-plugins.html:232 .c-seg border 1px solid" },
+        { "name": "option-padding-x", "value": 10, "unit": "px", "source": "docs/design/settings-projects-plugins.html:233 .c-seg-b padding 0 10px" },
+        { "name": "option-radius", "value": 4, "unit": "px", "source": "docs/design/settings-projects-plugins.html:233 .c-seg-b border-radius 4px" },
+        { "name": "option-font-size", "value": 12, "unit": "px", "source": "docs/design/settings-projects-plugins.html:233 .c-seg-b font-size 12px" },
+        { "name": "disabled-opacity", "value": 0.5, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:236 .c-seg-b:disabled opacity .5" }
       ]
     },
     {
       "name": "Select",
       "measures": [
-        { "name": "height", "value": 28, "unit": "px", "source": "settings-36 11.html:205 .c-select height var(--ctl-h)" },
-        { "name": "padding-left", "value": 10, "unit": "px", "source": "settings-36 11.html:205 .c-select padding 0 8px 0 10px" },
-        { "name": "padding-right", "value": 8, "unit": "px", "source": "settings-36 11.html:205 .c-select padding 0 8px 0 10px" },
-        { "name": "gap", "value": 8, "unit": "px", "source": "settings-36 11.html:205 .c-select gap 8px" },
-        { "name": "radius", "value": 6, "unit": "px", "source": "settings-36 11.html:205 .c-select border-radius var(--r)" },
-        { "name": "border-width", "value": 1, "unit": "px", "source": "settings-36 11.html:205 .c-select border 1px solid" },
-        { "name": "font-size", "value": 12.5, "unit": "px", "source": "settings-36 11.html:205 .c-select font-size 12.5px" },
-        { "name": "disabled-opacity", "value": 0.5, "unit": "ratio", "source": "settings-36 11.html:211 .c-select:disabled opacity .5" },
-        { "name": "design-width", "value": 200, "unit": "px", "source": "settings-36 11.html:1628 Select row, enabled control wrapper width 200px" },
-        { "name": "design-width.disabled", "value": 150, "unit": "px", "source": "settings-36 11.html:1628 Select row, disabled control wrapper width 150px" }
+        { "name": "height", "value": 28, "unit": "px", "source": "docs/design/settings-projects-plugins.html:205 .c-select height var(--ctl-h)" },
+        { "name": "padding-left", "value": 10, "unit": "px", "source": "docs/design/settings-projects-plugins.html:205 .c-select padding 0 8px 0 10px" },
+        { "name": "padding-right", "value": 8, "unit": "px", "source": "docs/design/settings-projects-plugins.html:205 .c-select padding 0 8px 0 10px" },
+        { "name": "gap", "value": 8, "unit": "px", "source": "docs/design/settings-projects-plugins.html:205 .c-select gap 8px" },
+        { "name": "radius", "value": 6, "unit": "px", "source": "docs/design/settings-projects-plugins.html:205 .c-select border-radius var(--r)" },
+        { "name": "border-width", "value": 1, "unit": "px", "source": "docs/design/settings-projects-plugins.html:205 .c-select border 1px solid" },
+        { "name": "font-size", "value": 12.5, "unit": "px", "source": "docs/design/settings-projects-plugins.html:205 .c-select font-size 12.5px" },
+        { "name": "disabled-opacity", "value": 0.5, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:211 .c-select:disabled opacity .5" },
+        { "name": "design-width", "value": 200, "unit": "px", "source": "docs/design/settings-projects-plugins.html:1628 Select row, enabled control wrapper width 200px" },
+        { "name": "design-width.disabled", "value": 150, "unit": "px", "source": "docs/design/settings-projects-plugins.html:1628 Select row, disabled control wrapper width 150px" }
       ]
     },
     {
       "name": "Text",
       "measures": [
-        { "name": "height", "value": 28, "unit": "px", "source": "settings-36 11.html:192 .c-input height var(--ctl-h)" },
-        { "name": "padding-x", "value": 10, "unit": "px", "source": "settings-36 11.html:192 .c-input padding 0 10px" },
-        { "name": "radius", "value": 6, "unit": "px", "source": "settings-36 11.html:192 .c-input border-radius var(--r)" },
-        { "name": "border-width", "value": 1, "unit": "px", "source": "settings-36 11.html:192 .c-input border 1px solid" },
-        { "name": "font-size", "value": 12.5, "unit": "px", "source": "settings-36 11.html:192 .c-input font-size 12.5px" },
-        { "name": "font-size.mono", "value": 12, "unit": "px", "source": "settings-36 11.html:197 .c-input.mono font-size 12px" },
-        { "name": "disabled-opacity", "value": 0.5, "unit": "ratio", "source": "settings-36 11.html:198 .c-input:disabled opacity .5" },
-        { "name": "design-width", "value": 220, "unit": "px", "source": "settings-36 11.html:1629 Text row, enabled control wrapper width 220px" },
-        { "name": "design-width.disabled", "value": 150, "unit": "px", "source": "settings-36 11.html:1629 Text row, disabled control wrapper width 150px" }
+        { "name": "height", "value": 28, "unit": "px", "source": "docs/design/settings-projects-plugins.html:192 .c-input height var(--ctl-h)" },
+        { "name": "padding-x", "value": 10, "unit": "px", "source": "docs/design/settings-projects-plugins.html:192 .c-input padding 0 10px" },
+        { "name": "radius", "value": 6, "unit": "px", "source": "docs/design/settings-projects-plugins.html:192 .c-input border-radius var(--r)" },
+        { "name": "border-width", "value": 1, "unit": "px", "source": "docs/design/settings-projects-plugins.html:192 .c-input border 1px solid" },
+        { "name": "font-size", "value": 12.5, "unit": "px", "source": "docs/design/settings-projects-plugins.html:192 .c-input font-size 12.5px" },
+        { "name": "font-size.mono", "value": 12, "unit": "px", "source": "docs/design/settings-projects-plugins.html:197 .c-input.mono font-size 12px" },
+        { "name": "disabled-opacity", "value": 0.5, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:198 .c-input:disabled opacity .5" },
+        { "name": "design-width", "value": 220, "unit": "px", "source": "docs/design/settings-projects-plugins.html:1629 Text row, enabled control wrapper width 220px" },
+        { "name": "design-width.disabled", "value": 150, "unit": "px", "source": "docs/design/settings-projects-plugins.html:1629 Text row, disabled control wrapper width 150px" }
       ]
     },
     {
       "name": "Number",
       "measures": [
-        { "name": "height", "value": 28, "unit": "px", "source": "settings-36 11.html:225 .c-stepper height var(--ctl-h)" },
-        { "name": "border-width", "value": 1, "unit": "px", "source": "settings-36 11.html:225 .c-stepper border 1px solid" },
-        { "name": "radius", "value": 6, "unit": "px", "source": "settings-36 11.html:225 .c-stepper border-radius var(--r)" },
-        { "name": "step-width", "value": 26, "unit": "px", "source": "settings-36 11.html:227 .c-step width 26px" },
-        { "name": "step-font-size", "value": 14, "unit": "px", "source": "settings-36 11.html:227 .c-step font-size 14px" },
-        { "name": "num-width", "value": 40, "unit": "px", "source": "settings-36 11.html:229 .c-stepper .c-num width 40px" },
-        { "name": "num-font-size", "value": 12, "unit": "px", "source": "settings-36 11.html:229 .c-stepper .c-num font-size 12px" },
-        { "name": "unit-padding-left", "value": 3, "unit": "px", "source": "settings-36 11.html:230 .c-stepper .c-unit-in padding 0 8px 0 3px" },
-        { "name": "unit-padding-right", "value": 8, "unit": "px", "source": "settings-36 11.html:230 .c-stepper .c-unit-in padding 0 8px 0 3px" },
-        { "name": "unit-font-size", "value": 11, "unit": "px", "source": "settings-36 11.html:230 .c-stepper .c-unit-in font-size 11px" },
-        { "name": "step-disabled-opacity", "value": 0.35, "unit": "ratio", "source": "settings-36 11.html:228 .c-step:disabled opacity .35" },
-        { "name": "disabled-opacity", "value": 0.5, "unit": "ratio", "source": "settings-36 11.html:231 .c-stepper.is-disabled opacity .5" }
+        { "name": "height", "value": 28, "unit": "px", "source": "docs/design/settings-projects-plugins.html:225 .c-stepper height var(--ctl-h)" },
+        { "name": "border-width", "value": 1, "unit": "px", "source": "docs/design/settings-projects-plugins.html:225 .c-stepper border 1px solid" },
+        { "name": "radius", "value": 6, "unit": "px", "source": "docs/design/settings-projects-plugins.html:225 .c-stepper border-radius var(--r)" },
+        { "name": "step-width", "value": 26, "unit": "px", "source": "docs/design/settings-projects-plugins.html:227 .c-step width 26px" },
+        { "name": "step-font-size", "value": 14, "unit": "px", "source": "docs/design/settings-projects-plugins.html:227 .c-step font-size 14px" },
+        { "name": "num-width", "value": 40, "unit": "px", "source": "docs/design/settings-projects-plugins.html:229 .c-stepper .c-num width 40px" },
+        { "name": "num-font-size", "value": 12, "unit": "px", "source": "docs/design/settings-projects-plugins.html:229 .c-stepper .c-num font-size 12px" },
+        { "name": "unit-padding-left", "value": 3, "unit": "px", "source": "docs/design/settings-projects-plugins.html:230 .c-stepper .c-unit-in padding 0 8px 0 3px" },
+        { "name": "unit-padding-right", "value": 8, "unit": "px", "source": "docs/design/settings-projects-plugins.html:230 .c-stepper .c-unit-in padding 0 8px 0 3px" },
+        { "name": "unit-font-size", "value": 11, "unit": "px", "source": "docs/design/settings-projects-plugins.html:230 .c-stepper .c-unit-in font-size 11px" },
+        { "name": "step-disabled-opacity", "value": 0.35, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:228 .c-step:disabled opacity .35" },
+        { "name": "disabled-opacity", "value": 0.5, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:231 .c-stepper.is-disabled opacity .5" }
       ]
     },
     {
       "name": "Slider",
       "measures": [
-        { "name": "gap", "value": 10, "unit": "px", "source": "settings-36 11.html:217 .c-slider gap 10px" },
-        { "name": "track-height", "value": 4, "unit": "px", "source": "settings-36 11.html:218 .c-range height 4px" },
-        { "name": "track-radius", "value": 2, "unit": "px", "source": "settings-36 11.html:218 .c-range border-radius 2px" },
-        { "name": "track-min-width", "value": 60, "unit": "px", "source": "settings-36 11.html:218 .c-range min-width 60px" },
-        { "name": "thumb-size", "value": 14, "unit": "px", "source": "settings-36 11.html:219 .c-range::-webkit-slider-thumb width/height 14px" },
-        { "name": "thumb-size.moz", "value": 11, "unit": "px", "source": "settings-36 11.html:220 .c-range::-moz-range-thumb width/height 11px" },
-        { "name": "thumb-border", "value": 2, "unit": "px", "source": "settings-36 11.html:219 .c-range::-webkit-slider-thumb border 2px" },
-        { "name": "value-box-width", "value": 76, "unit": "px", "source": "settings-36 11.html:222 .c-num-w width 76px" },
-        { "name": "value-box-height", "value": 28, "unit": "px", "source": "settings-36 11.html:192 .c-input height var(--ctl-h) (the value box is a c-input with c-num-box)" },
-        { "name": "value-box-padding-left", "value": 6, "unit": "px", "source": "settings-36 11.html:223 .c-num-box padding 0 30px 0 6px" },
-        { "name": "value-box-padding-right", "value": 30, "unit": "px", "source": "settings-36 11.html:223 .c-num-box padding 0 30px 0 6px" },
-        { "name": "value-box-font-size", "value": 12, "unit": "px", "source": "settings-36 11.html:223 .c-num-box font-size 12px" },
-        { "name": "unit-inset-right", "value": 8, "unit": "px", "source": "settings-36 11.html:224 .c-unit right 8px" },
-        { "name": "unit-font-size", "value": 11, "unit": "px", "source": "settings-36 11.html:224 .c-unit font-size 11px" },
-        { "name": "disabled-opacity", "value": 0.45, "unit": "ratio", "source": "settings-36 11.html:221 .c-range:disabled opacity .45" },
-        { "name": "design-width", "value": 320, "unit": "px", "source": "settings-36 11.html:1631 Slider row, control wrapper width 320px" }
+        { "name": "gap", "value": 10, "unit": "px", "source": "docs/design/settings-projects-plugins.html:217 .c-slider gap 10px" },
+        { "name": "track-height", "value": 4, "unit": "px", "source": "docs/design/settings-projects-plugins.html:218 .c-range height 4px" },
+        { "name": "track-radius", "value": 2, "unit": "px", "source": "docs/design/settings-projects-plugins.html:218 .c-range border-radius 2px" },
+        { "name": "track-min-width", "value": 60, "unit": "px", "source": "docs/design/settings-projects-plugins.html:218 .c-range min-width 60px" },
+        { "name": "thumb-size", "value": 14, "unit": "px", "source": "docs/design/settings-projects-plugins.html:219 .c-range::-webkit-slider-thumb width/height 14px" },
+        { "name": "thumb-size.moz", "value": 11, "unit": "px", "source": "docs/design/settings-projects-plugins.html:220 .c-range::-moz-range-thumb width/height 11px" },
+        { "name": "thumb-border", "value": 2, "unit": "px", "source": "docs/design/settings-projects-plugins.html:219 .c-range::-webkit-slider-thumb border 2px" },
+        { "name": "value-box-width", "value": 76, "unit": "px", "source": "docs/design/settings-projects-plugins.html:222 .c-num-w width 76px" },
+        { "name": "value-box-height", "value": 28, "unit": "px", "source": "docs/design/settings-projects-plugins.html:192 .c-input height var(--ctl-h) (the value box is a c-input with c-num-box)" },
+        { "name": "value-box-padding-left", "value": 6, "unit": "px", "source": "docs/design/settings-projects-plugins.html:223 .c-num-box padding 0 30px 0 6px" },
+        { "name": "value-box-padding-right", "value": 30, "unit": "px", "source": "docs/design/settings-projects-plugins.html:223 .c-num-box padding 0 30px 0 6px" },
+        { "name": "value-box-font-size", "value": 12, "unit": "px", "source": "docs/design/settings-projects-plugins.html:223 .c-num-box font-size 12px" },
+        { "name": "unit-inset-right", "value": 8, "unit": "px", "source": "docs/design/settings-projects-plugins.html:224 .c-unit right 8px" },
+        { "name": "unit-font-size", "value": 11, "unit": "px", "source": "docs/design/settings-projects-plugins.html:224 .c-unit font-size 11px" },
+        { "name": "disabled-opacity", "value": 0.45, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:221 .c-range:disabled opacity .45" },
+        { "name": "design-width", "value": 320, "unit": "px", "source": "docs/design/settings-projects-plugins.html:1631 Slider row, control wrapper width 320px" }
       ]
     },
     {
       "name": "Search",
       "measures": [
-        { "name": "icon-left", "value": 9, "unit": "px", "source": "settings-36 11.html:264 .c-search > .ico left 9px" },
-        { "name": "padding-left", "value": 30, "unit": "px", "source": "settings-36 11.html:265 .c-search .c-input padding-left 30px" },
-        { "name": "padding-right", "value": 44, "unit": "px", "source": "settings-36 11.html:265 .c-search .c-input padding-right 44px" },
-        { "name": "height", "value": 28, "unit": "px", "source": "settings-36 11.html:192 .c-input height var(--ctl-h) (the search field is a c-input, factory line 706)" },
-        { "name": "design-width", "value": 260, "unit": "px", "source": "settings-36 11.html:1632 Search row, control wrapper width 260px" }
+        { "name": "icon-left", "value": 9, "unit": "px", "source": "docs/design/settings-projects-plugins.html:264 .c-search > .ico left 9px" },
+        { "name": "padding-left", "value": 30, "unit": "px", "source": "docs/design/settings-projects-plugins.html:265 .c-search .c-input padding-left 30px" },
+        { "name": "padding-right", "value": 44, "unit": "px", "source": "docs/design/settings-projects-plugins.html:265 .c-search .c-input padding-right 44px" },
+        { "name": "height", "value": 28, "unit": "px", "source": "docs/design/settings-projects-plugins.html:192 .c-input height var(--ctl-h) (the search field is a c-input, factory line 706)" },
+        { "name": "design-width", "value": 260, "unit": "px", "source": "docs/design/settings-projects-plugins.html:1632 Search row, control wrapper width 260px" }
       ]
     },
     {
       "name": "Badge",
       "measures": [
-        { "name": "height", "value": 20, "unit": "px", "source": "settings-36 11.html:255 .c-badge height 20px" },
-        { "name": "padding-x", "value": 7, "unit": "px", "source": "settings-36 11.html:255 .c-badge padding 0 7px" },
-        { "name": "gap", "value": 4, "unit": "px", "source": "settings-36 11.html:255 .c-badge gap 4px" },
-        { "name": "radius", "value": 10, "unit": "px", "source": "settings-36 11.html:255 .c-badge border-radius 10px" },
-        { "name": "font-size", "value": 11, "unit": "px", "source": "settings-36 11.html:255 .c-badge font-size 11px" }
+        { "name": "height", "value": 20, "unit": "px", "source": "docs/design/settings-projects-plugins.html:255 .c-badge height 20px" },
+        { "name": "padding-x", "value": 7, "unit": "px", "source": "docs/design/settings-projects-plugins.html:255 .c-badge padding 0 7px" },
+        { "name": "gap", "value": 4, "unit": "px", "source": "docs/design/settings-projects-plugins.html:255 .c-badge gap 4px" },
+        { "name": "radius", "value": 10, "unit": "px", "source": "docs/design/settings-projects-plugins.html:255 .c-badge border-radius 10px" },
+        { "name": "font-size", "value": 11, "unit": "px", "source": "docs/design/settings-projects-plugins.html:255 .c-badge font-size 11px" }
       ]
     },
     {
       "name": "Chip",
       "measures": [
-        { "name": "height", "value": 24, "unit": "px", "source": "settings-36 11.html:258 .c-chip height 24px" },
-        { "name": "padding-x", "value": 8, "unit": "px", "source": "settings-36 11.html:258 .c-chip padding 0 8px" },
-        { "name": "padding-right.removable", "value": 3, "unit": "px", "source": "settings-36 11.html:259 .c-chip.rm padding-right 3px" },
-        { "name": "gap", "value": 5, "unit": "px", "source": "settings-36 11.html:258 .c-chip gap 5px" },
-        { "name": "radius", "value": 5, "unit": "px", "source": "settings-36 11.html:258 .c-chip border-radius 5px" },
-        { "name": "border-width", "value": 1, "unit": "px", "source": "settings-36 11.html:258 .c-chip border 1px solid" },
-        { "name": "font-size", "value": 11.5, "unit": "px", "source": "settings-36 11.html:258 .c-chip font-size 11.5px" },
-        { "name": "badge-height", "value": 16, "unit": "px", "source": "settings-36 11.html:260 .c-chip .c-badge height 16px" },
-        { "name": "badge-font-size", "value": 10, "unit": "px", "source": "settings-36 11.html:260 .c-chip .c-badge font-size 10px" },
-        { "name": "remove-button", "value": 18, "unit": "px", "source": "settings-36 11.html:261 .c-chip-x width/height 18px" },
-        { "name": "miss-opacity", "value": 0.55, "unit": "ratio", "source": "settings-36 11.html:105 .c-chip.miss opacity .55" }
+        { "name": "height", "value": 24, "unit": "px", "source": "docs/design/settings-projects-plugins.html:258 .c-chip height 24px" },
+        { "name": "padding-x", "value": 8, "unit": "px", "source": "docs/design/settings-projects-plugins.html:258 .c-chip padding 0 8px" },
+        { "name": "padding-right.removable", "value": 3, "unit": "px", "source": "docs/design/settings-projects-plugins.html:259 .c-chip.rm padding-right 3px" },
+        { "name": "gap", "value": 5, "unit": "px", "source": "docs/design/settings-projects-plugins.html:258 .c-chip gap 5px" },
+        { "name": "radius", "value": 5, "unit": "px", "source": "docs/design/settings-projects-plugins.html:258 .c-chip border-radius 5px" },
+        { "name": "border-width", "value": 1, "unit": "px", "source": "docs/design/settings-projects-plugins.html:258 .c-chip border 1px solid" },
+        { "name": "font-size", "value": 11.5, "unit": "px", "source": "docs/design/settings-projects-plugins.html:258 .c-chip font-size 11.5px" },
+        { "name": "badge-height", "value": 16, "unit": "px", "source": "docs/design/settings-projects-plugins.html:260 .c-chip .c-badge height 16px" },
+        { "name": "badge-font-size", "value": 10, "unit": "px", "source": "docs/design/settings-projects-plugins.html:260 .c-chip .c-badge font-size 10px" },
+        { "name": "remove-button", "value": 18, "unit": "px", "source": "docs/design/settings-projects-plugins.html:261 .c-chip-x width/height 18px" },
+        { "name": "miss-opacity", "value": 0.55, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:105 .c-chip.miss opacity .55" }
       ]
     },
     {
       "name": "Order",
       "measures": [
-        { "name": "row-height", "value": 32, "unit": "px", "source": "settings-36 11.html:248 .c-order-row height 32px" },
-        { "name": "row-padding-left", "value": 8, "unit": "px", "source": "settings-36 11.html:248 .c-order-row padding 0 4px 0 8px" },
-        { "name": "row-padding-right", "value": 4, "unit": "px", "source": "settings-36 11.html:248 .c-order-row padding 0 4px 0 8px" },
-        { "name": "row-gap", "value": 8, "unit": "px", "source": "settings-36 11.html:248 .c-order-row gap 8px" },
-        { "name": "row-font-size", "value": 12.5, "unit": "px", "source": "settings-36 11.html:248 .c-order-row font-size 12.5px" },
-        { "name": "number-width", "value": 14, "unit": "px", "source": "settings-36 11.html:251 .c-order-n width 14px" },
-        { "name": "list-radius", "value": 6, "unit": "px", "source": "settings-36 11.html:247 .c-order border-radius var(--r)" },
-        { "name": "list-border-width", "value": 1, "unit": "px", "source": "settings-36 11.html:247 .c-order border 1px solid" },
-        { "name": "design-width", "value": 260, "unit": "px", "source": "settings-36 11.html:1635 Order row, control wrapper width 260px" }
+        { "name": "row-height", "value": 32, "unit": "px", "source": "docs/design/settings-projects-plugins.html:248 .c-order-row height 32px" },
+        { "name": "row-padding-left", "value": 8, "unit": "px", "source": "docs/design/settings-projects-plugins.html:248 .c-order-row padding 0 4px 0 8px" },
+        { "name": "row-padding-right", "value": 4, "unit": "px", "source": "docs/design/settings-projects-plugins.html:248 .c-order-row padding 0 4px 0 8px" },
+        { "name": "row-gap", "value": 8, "unit": "px", "source": "docs/design/settings-projects-plugins.html:248 .c-order-row gap 8px" },
+        { "name": "row-font-size", "value": 12.5, "unit": "px", "source": "docs/design/settings-projects-plugins.html:248 .c-order-row font-size 12.5px" },
+        { "name": "number-width", "value": 14, "unit": "px", "source": "docs/design/settings-projects-plugins.html:251 .c-order-n width 14px" },
+        { "name": "list-radius", "value": 6, "unit": "px", "source": "docs/design/settings-projects-plugins.html:247 .c-order border-radius var(--r)" },
+        { "name": "list-border-width", "value": 1, "unit": "px", "source": "docs/design/settings-projects-plugins.html:247 .c-order border 1px solid" },
+        { "name": "design-width", "value": 260, "unit": "px", "source": "docs/design/settings-projects-plugins.html:1635 Order row, control wrapper width 260px" }
       ]
     },
     {
       "name": "Theme",
       "measures": [
-        { "name": "grid-min-column", "value": 76, "unit": "px", "source": "settings-36 11.html:237 .c-themes minmax(76px, 1fr)" },
-        { "name": "grid-gap", "value": 6, "unit": "px", "source": "settings-36 11.html:237 .c-themes gap 6px" },
-        { "name": "card-padding", "value": 4, "unit": "px", "source": "settings-36 11.html:238 .c-theme padding 4px" },
-        { "name": "card-radius", "value": 8, "unit": "px", "source": "settings-36 11.html:238 .c-theme border-radius 8px" },
-        { "name": "preview-height", "value": 38, "unit": "px", "source": "settings-36 11.html:241 .c-theme-pv height 38px" },
-        { "name": "preview-radius", "value": 5, "unit": "px", "source": "settings-36 11.html:241 .c-theme-pv border-radius 5px" },
-        { "name": "name-font-size", "value": 11, "unit": "px", "source": "settings-36 11.html:245 .c-theme-n font 11px" }
+        { "name": "grid-min-column", "value": 76, "unit": "px", "source": "docs/design/settings-projects-plugins.html:237 .c-themes minmax(76px, 1fr)" },
+        { "name": "grid-gap", "value": 6, "unit": "px", "source": "docs/design/settings-projects-plugins.html:237 .c-themes gap 6px" },
+        { "name": "card-padding", "value": 4, "unit": "px", "source": "docs/design/settings-projects-plugins.html:238 .c-theme padding 4px" },
+        { "name": "card-radius", "value": 8, "unit": "px", "source": "docs/design/settings-projects-plugins.html:238 .c-theme border-radius 8px" },
+        { "name": "preview-height", "value": 38, "unit": "px", "source": "docs/design/settings-projects-plugins.html:241 .c-theme-pv height 38px" },
+        { "name": "preview-radius", "value": 5, "unit": "px", "source": "docs/design/settings-projects-plugins.html:241 .c-theme-pv border-radius 5px" },
+        { "name": "name-font-size", "value": 11, "unit": "px", "source": "docs/design/settings-projects-plugins.html:245 .c-theme-n font 11px" }
       ]
     },
     {
       "name": "Status",
       "measures": [
-        { "name": "column-1", "value": 78, "unit": "px", "source": "settings-36 11.html:275 .integ-row grid-template-columns 78px" },
-        { "name": "gap", "value": 10, "unit": "px", "source": "settings-36 11.html:275 .integ-row gap 10px" },
-        { "name": "padding-y", "value": 7, "unit": "px", "source": "settings-36 11.html:275 .integ-row padding 7px 10px" },
-        { "name": "padding-x", "value": 10, "unit": "px", "source": "settings-36 11.html:275 .integ-row padding 7px 10px" },
-        { "name": "list-radius", "value": 8, "unit": "px", "source": "settings-36 11.html:274 .integ-list border-radius 8px" },
-        { "name": "label-font-size", "value": 12.5, "unit": "px", "source": "settings-36 11.html:277 .integ-l font-size 12.5px" },
-        { "name": "path-font-size", "value": 11, "unit": "px", "source": "settings-36 11.html:278 .integ-p font 11px mono" }
+        { "name": "column-1", "value": 78, "unit": "px", "source": "docs/design/settings-projects-plugins.html:275 .integ-row grid-template-columns 78px" },
+        { "name": "gap", "value": 10, "unit": "px", "source": "docs/design/settings-projects-plugins.html:275 .integ-row gap 10px" },
+        { "name": "padding-y", "value": 7, "unit": "px", "source": "docs/design/settings-projects-plugins.html:275 .integ-row padding 7px 10px" },
+        { "name": "padding-x", "value": 10, "unit": "px", "source": "docs/design/settings-projects-plugins.html:275 .integ-row padding 7px 10px" },
+        { "name": "list-radius", "value": 8, "unit": "px", "source": "docs/design/settings-projects-plugins.html:274 .integ-list border-radius 8px" },
+        { "name": "label-font-size", "value": 12.5, "unit": "px", "source": "docs/design/settings-projects-plugins.html:277 .integ-l font-size 12.5px" },
+        { "name": "path-font-size", "value": 11, "unit": "px", "source": "docs/design/settings-projects-plugins.html:278 .integ-p font 11px mono" }
       ]
     }
   ]

@@ -1,0 +1,99 @@
+//! The host calls of the workbench go through the one table HOST_CALLS, which routes each name to its handler of the Rust language
+//! host library with the argument of the call ([workbench](../../../docs/spec/hosts.md#workbench)).
+
+use std::{collections::HashSet, sync::Arc};
+
+use serde_json::{Value, json};
+use soksak_host::framework::{Manager, Window};
+use soksak_host::windows::{WindowData, Windows, register_records};
+use soksak_host_test_support::test_framework::{FixtureFrontend, application};
+use soksak_workbench_gpuikit::host_calls::{HOST_CALLS, call, window_calls};
+
+/// window returns the window main of an application of the test framework, registered with the records of a new window.
+fn window() -> Window {
+    let app = application();
+    app.manage(Windows::default());
+    register_records(
+        &app.state::<Windows>(),
+        "main",
+        Arc::new(WindowData::default()),
+    );
+    app.window_of(Arc::new(FixtureFrontend::named("main")))
+}
+
+#[test]
+fn each_name_of_the_table_has_one_handler() {
+    let mut names = HashSet::new();
+    for (name, _) in HOST_CALLS {
+        assert!(names.insert(*name), "{name} has two handlers");
+    }
+    assert!(names.contains("motion") && names.contains("appearance"));
+}
+
+#[test]
+fn motion_answers_the_platform_value_of_a_window_without_an_override() {
+    assert_eq!(
+        call(&window(), "motion", Value::Null),
+        Ok(json!({ "reduce": null }))
+    );
+}
+
+#[test]
+fn a_call_decodes_its_argument_and_refuses_an_argument_of_another_type() {
+    let refused = call(&window(), "projectRelease", json!(5));
+    assert!(
+        refused.as_ref().is_err_and(|error| error.contains("id")),
+        "{refused:?}"
+    );
+}
+
+#[test]
+fn the_calls_of_a_window_run_the_handlers_of_the_table_for_it() {
+    let calls = window_calls(window());
+    assert_eq!(calls("motion", Value::Null), Ok(json!({ "reduce": null })));
+    assert_eq!(
+        calls("overlayShow", Value::Null),
+        Err("unknown host call: overlayShow".into())
+    );
+}
+
+#[test]
+fn a_name_outside_the_table_has_no_handler() {
+    assert_eq!(
+        call(&window(), "overlayShow", Value::Null),
+        Err("unknown host call: overlayShow".into())
+    );
+}
+
+/// folderSave runs the folder save of the host with the suggested name of its request, so that the project home names a new
+/// project folder through the save panel of the window ([native host](../../../docs/spec/native-host.md)).
+#[test]
+fn folder_save_runs_the_folder_save_of_the_host_with_its_request() {
+    assert_eq!(
+        call(&window(), "folderSave", json!({"suggestedName": "a/b"})),
+        Err("folder save: name a/b is not a file name".into())
+    );
+}
+
+/// exposureReply and exposureChanged run the window handlers of the exposure of the host, through which a workbench without a main
+/// page answers the requests of its window: each refuses what the host refuses of a main page, a reply of a surface that is no
+/// text and a change of a host status ([relay](../../../docs/spec/exposure.md#relay)).
+#[test]
+fn the_exposure_calls_run_the_window_handlers_of_the_host() {
+    assert_eq!(
+        call(
+            &window(),
+            "exposureReply",
+            json!(json!({"id": 1, "surface": "", "result": null}).to_string())
+        ),
+        Err("exposure reply surface must be a nonempty string".into())
+    );
+    assert_eq!(
+        call(
+            &window(),
+            "exposureChanged",
+            json!({"name": "host.window", "value": "{}"})
+        ),
+        Err("the page cannot change host status host.window".into())
+    );
+}

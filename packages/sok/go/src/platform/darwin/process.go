@@ -5,6 +5,7 @@ package darwin
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"os/exec"
@@ -124,7 +125,7 @@ func (darwin) TryLockFile(file *os.File) (bool, error) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("%s cannot be locked: %w", file.Name(), err)
+		return false, fmt.Errorf("%s: %w", file.Name(), err)
 	}
 	return true, nil
 }
@@ -135,6 +136,32 @@ func (darwin) LockFile(file *os.File) error {
 		return fmt.Errorf("%s cannot be locked: %w", file.Name(), err)
 	}
 	return nil
+}
+
+// IsBundle reports a folder whose name ends in .app and that holds the regular file Contents/Info.plist.
+func (darwin) IsBundle(path string) (bool, error) {
+	if !strings.HasSuffix(path, ".app") {
+		return false, nil
+	}
+	info, err := os.Stat(filepath.Join(path, "Contents", "Info.plist"))
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return info.Mode().IsRegular(), nil
+}
+
+// ExecutableBundle is the bundle `<name>.app` whose Contents/MacOS holds the executable.
+func (darwin) ExecutableBundle(executable string) (string, error) {
+	macos := filepath.Dir(executable)
+	contents := filepath.Dir(macos)
+	bundle := filepath.Dir(contents)
+	if filepath.Base(macos) != "MacOS" || filepath.Base(contents) != "Contents" || !strings.HasSuffix(bundle, ".app") {
+		return "", nil
+	}
+	return bundle, nil
 }
 
 // BundleVersion reads CFBundleShortVersionString of the Info.plist of the bundle.
@@ -162,6 +189,20 @@ func (darwin) CreateLogFile(path string) (*os.File, error) {
 // AppendLogFile opens an event-log file for appending, creating it with private access when absent.
 func (darwin) AppendLogFile(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+}
+
+// CreateReplacementFile creates a new file with a unique name beside path with private access: os.CreateTemp creates it with
+// mode 0600. A failure names path.
+func (darwin) CreateReplacementFile(path string) (*os.File, error) {
+	file, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	if err != nil {
+		var pathErr *fs.PathError
+		if errors.As(err, &pathErr) {
+			err = pathErr.Err
+		}
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return file, nil
 }
 
 // OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600).
@@ -200,6 +241,20 @@ func (darwin) ReplaceProcess(path string, args, env []string) error {
 
 // UserPath is nil: the login shells of macOS read the startup files that the user PATH registration edits.
 func (darwin) UserPath() error { return nil }
+
+// OwnsFolder compares the owner that lstat reads with the effective uid.
+func (darwin) OwnsFolder(path string) (bool, error) {
+	var stat unix.Stat_t
+	if err := unix.Lstat(path, &stat); err != nil {
+		return false, &os.PathError{Op: "lstat", Path: path, Err: err}
+	}
+	return int(stat.Uid) == os.Geteuid(), nil
+}
+
+// UserConfigFolder is the folder of the user configuration of macOS, ~/Library/Application Support.
+func (darwin) UserConfigFolder(home string, _ map[string]string) (string, error) {
+	return filepath.Join(home, "Library", "Application Support"), nil
+}
 
 // ServiceProcessExists checks whether pid is the live process that published the persistent service endpoint whose modification
 // time is published (docs/spec/persistent-services.md#endpoint-publisher). It reads the process from the process table of the

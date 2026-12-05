@@ -12,7 +12,7 @@ import (
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
 )
 
-// contract: platform.private.answers-by-its-implementation
+// contract: platform.private.answers-by-its-implementation, cli.output.replacement-file-is-private
 func TestPrivateFileOperationsFailExplicitlyWithoutCreatingFiles(t *testing.T) {
 	current, err := platform.Current()
 	if err != nil {
@@ -34,6 +34,14 @@ func TestPrivateFileOperationsFailExplicitlyWithoutCreatingFiles(t *testing.T) {
 	}
 	if _, err := current.OpenProcessLockFile(lockFile); err == nil || err.Error() != fmt.Sprintf("process lock file %s is not implemented on windows", lockFile) {
 		t.Fatalf("open process lock error %v", err)
+	}
+	replaced := filepath.Join(root, "state.json")
+	if _, err := current.CreateReplacementFile(replaced); err == nil || err.Error() != fmt.Sprintf("replacement file %s is not implemented on windows", replaced) {
+		t.Fatalf("create replacement file error %v", err)
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("unsupported operations created %v, %v", entries, err)
 	}
 	for _, path := range []string{logs, logFile, lockFile} {
 		if _, err := os.Stat(path); !os.IsNotExist(err) {

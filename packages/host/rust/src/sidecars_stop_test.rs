@@ -99,13 +99,8 @@ fn a_group_ends_before_its_leader_is_reaped() {
     // The signal 0 reaches a process that exists, and a zombie that no one reaped exists; after the reap the pid names no
     // process.
     let exists = || {
-        let id = i32::try_from(pid).unwrap();
-        if unsafe { libc::kill(id, 0) } == 0 {
-            return true;
-        }
-        let error = std::io::Error::last_os_error();
-        assert_eq!(error.raw_os_error(), Some(libc::ESRCH), "signal 0 to {pid}");
-        false
+        crate::test_system::process_probe(i32::try_from(pid).unwrap())
+            .unwrap_or_else(|error| panic!("signal 0 to {pid}: {error}"))
     };
     let exit = ProcessExit::new();
     let status = thread::scope(|scope| {

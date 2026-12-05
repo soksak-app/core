@@ -1,6 +1,7 @@
 # The fixture sidecar of the agent layout window check (docs/spec/cli.md#acting-on-a-layout): a sidecar on standard input and output
 # that starts processes for surfaces (docs/spec/sidecars.md#processes-of-a-surface). It is its own workspace and not a member of the
-# core workspace: the core build does not build it, and it keeps its own Cargo.lock and target/.
+# core workspace: the core build does not build it, and it keeps its own Cargo.lock. Its build script copies the executable from the
+# target folder that cargo metadata reports.
 [workspace]
 
 [package]

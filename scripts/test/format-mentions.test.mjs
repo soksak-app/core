@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
+import { urlPath } from "../url-path.mjs";
 
-const ROOT = new URL("../..", import.meta.url).pathname;
+const ROOT = urlPath(new URL("../..", import.meta.url));
 
 const installedFormat = Number(/const InstalledFormat = (\d+)/.exec(readFileSync(join(ROOT, "packages/sok/go/src/install.go"), "utf8"))[1]);
 const projectsFormat = Number(/\tprojectsFormat = (\d+)/.exec(readFileSync(join(ROOT, "packages/host/go/src/workspace.go"), "utf8"))[1]);

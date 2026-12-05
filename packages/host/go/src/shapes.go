@@ -40,7 +40,7 @@ func (s *Surfaces) SetShape(req ShapeRequest) error {
 		if shape == nil {
 			var handle unsafe.Pointer
 			handle, err = system.CreateShape(win.NativeWindow(), x, y, w, h)
-			if err != nil || handle == nil {
+			if err != nil {
 				return
 			}
 			shape = &nativeShape{handle: handle}

@@ -15,7 +15,7 @@ import { temporaryFolder } from './temporary-folder.mjs';
 /** The folders of the packages that a core release publishes, in the order they are packed. */
 export const RELEASE_PACKAGES = Object.freeze([
   'packages/plugin-api',
-  'native/darwin/process-identity',
+  'packages/process-identity',
   'packages/client',
   'packages/log-contract',
   'packages/window-check',

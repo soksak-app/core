@@ -28,7 +28,7 @@ func statusBarText(f *shellFixture, label string) (ui.ElementNode, bool) {
 }
 
 // TestTheStatusBarProjectNameIsTheFg3Token: the project name of the workspace status bar is a plain text of the bar, which the design
-// draws in the token fg3 (settings-36 11.html, .sbar).
+// draws in the token fg3 (docs/design/settings-projects-plugins.html, .sbar).
 func TestTheStatusBarProjectNameIsTheFg3Token(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
@@ -57,7 +57,7 @@ func TestTheStatusBarProjectNameIsTheFg3Token(t *testing.T) {
 }
 
 // TestTheStatusBarBackLinkIsTheFg2Token: the back link of the home status bar is a button of the bar, which the design draws in the token
-// fg2 (settings-36 11.html, .sbar button).
+// fg2 (docs/design/settings-projects-plugins.html, .sbar button).
 func TestTheStatusBarBackLinkIsTheFg2Token(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
@@ -69,18 +69,8 @@ func TestTheStatusBarBackLinkIsTheFg2Token(t *testing.T) {
 	}
 	fg2 := themeToken(t, "midnight", "dark", "fg2")
 	fg := themeToken(t, "midnight", "dark", "fg")
-	drawnFg2, drawnFg := 0, 0
-	for y := text.Y; y < text.Y+text.H; y++ {
-		for x := text.X; x < text.X+text.W; x++ {
-			pixel := f.pixelOf(x, y)
-			if closeTo(pixel, fg2, 2) {
-				drawnFg2++
-			}
-			if closeTo(pixel, fg, 2) {
-				drawnFg++
-			}
-		}
-	}
+	f.tester.SetScale(tokenScale)
+	drawnFg2, drawnFg := tokenPixels(f, text, fg2), tokenPixels(f, text, fg)
 	if drawnFg2 == 0 || drawnFg > 0 {
 		t.Fatalf("the back link draws fg2 %v: %d pixels, fg %v: %d pixels; want fg2 only", fg2, drawnFg2, fg, drawnFg)
 	}
@@ -104,7 +94,7 @@ func statusBarTextPrefix(f *shellFixture, prefix string) (ui.ElementNode, bool) 
 }
 
 // TestTheStatusBarCardCountAndThemeAreTheFg3Token: the card count and the theme text of the workspace status bar are plain texts of the
-// bar, which the design draws in the token fg3 (settings-36 11.html, .sbar).
+// bar, which the design draws in the token fg3 (docs/design/settings-projects-plugins.html, .sbar).
 func TestTheStatusBarCardCountAndThemeAreTheFg3Token(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
@@ -131,7 +121,7 @@ func TestTheStatusBarCardCountAndThemeAreTheFg3Token(t *testing.T) {
 }
 
 // TestTheStatusBarBackgroundIsTheBg2Token: the workspace status bar fills its row with the token bg2, which the design draws as the
-// background of .sbar (settings-36 11.html).
+// background of .sbar (docs/design/settings-projects-plugins.html).
 func TestTheStatusBarBackgroundIsTheBg2Token(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
@@ -149,7 +139,7 @@ func TestTheStatusBarBackgroundIsTheBg2Token(t *testing.T) {
 }
 
 // TestTheStatusBarTopBorderIsTheLineToken: the top border of the workspace status bar is the token line, which the design draws as the
-// border-top of .sbar (settings-36 11.html).
+// border-top of .sbar (docs/design/settings-projects-plugins.html).
 func TestTheStatusBarTopBorderIsTheLineToken(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
@@ -187,7 +177,7 @@ func TestTheStatusBarTextDoesNotFollowTheSizeSetting(t *testing.T) {
 }
 
 // TestTheStatusBarButtonsAreTheFg2Token: the buttons Home of the workspace status bar and + New window of the home status line are buttons of
-// the bar, which the design draws in the token fg2 (settings-36 11.html, .sbar button).
+// the bar, which the design draws in the token fg2 (docs/design/settings-projects-plugins.html, .sbar button).
 func TestTheStatusBarButtonsAreTheFg2Token(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
@@ -197,15 +187,8 @@ func TestTheStatusBarButtonsAreTheFg2Token(t *testing.T) {
 	if !ok {
 		t.Fatalf("the home button of the status bar is not drawn; texts %q", f.tester.Texts())
 	}
-	drawnFg2 := 0
-	for y := home.Bounds.Y; y < home.Bounds.Y+home.Bounds.H; y++ {
-		for x := home.Bounds.X; x < home.Bounds.X+home.Bounds.W; x++ {
-			if closeTo(f.pixelOf(x, y), fg2, 2) {
-				drawnFg2++
-			}
-		}
-	}
-	if drawnFg2 == 0 {
+	f.tester.SetScale(tokenScale)
+	if tokenPixels(f, home.Bounds, fg2) == 0 {
 		t.Fatalf("the home button of the status bar draws no fg2 %v pixel", fg2)
 	}
 	f.run("core.home.show", nil)
@@ -214,21 +197,13 @@ func TestTheStatusBarButtonsAreTheFg2Token(t *testing.T) {
 	if !ok {
 		t.Fatalf("the new window button of the home status line is not drawn; texts %q", f.tester.Texts())
 	}
-	drawnFg2 = 0
-	for y := newWindow.Y; y < newWindow.Y+newWindow.H; y++ {
-		for x := newWindow.X; x < newWindow.X+newWindow.W; x++ {
-			if closeTo(f.pixelOf(x, y), fg2, 2) {
-				drawnFg2++
-			}
-		}
-	}
-	if drawnFg2 == 0 {
+	if tokenPixels(f, newWindow, fg2) == 0 {
 		t.Fatalf("the new window button of the home status line draws no fg2 %v pixel", fg2)
 	}
 }
 
 // TestTheStatusBarButtonDrawsTheFgTokenOnHover: the pointer over the button Home of the workspace status bar draws its label in the token fg,
-// as the design's hover of a status bar button does (settings-36 11.html, .sbar button:hover).
+// as the design's hover of a status bar button does (docs/design/settings-projects-plugins.html, .sbar button:hover).
 func TestTheStatusBarButtonDrawsTheFgTokenOnHover(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
@@ -271,7 +246,7 @@ func fgPixelsInWidestRow(f *shellFixture, node ui.ElementNode, fg color.RGBA) in
 }
 
 // TestTheHoveredStatusBarButtonIsUnderlined: the label of the hovered button Home of the workspace status bar has an underline, which the
-// design draws for .sbar button:hover (settings-36 11.html). The underline fills one row across the label.
+// design draws for .sbar button:hover (docs/design/settings-projects-plugins.html). The underline fills one row across the label.
 func TestTheHoveredStatusBarButtonIsUnderlined(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})

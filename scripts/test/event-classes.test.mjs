@@ -13,6 +13,12 @@ test('the committed class tables equal what the catalog gives', () => {
   }
 });
 
+test('the Go and Rust tables start with the standard header of generated code of their language', () => {
+  const tables = generatedTables();
+  assert.match(tables['packages/sok/go/src/event_classes.go'].split('\n', 1)[0], /^\/\/ Code generated .* DO NOT EDIT\.$/);
+  assert.match(tables['packages/sok/rust/src/event_classes.rs'].split('\n', 1)[0], /^\/\/ @generated /);
+});
+
 test('the page table gives every declared event and family member its catalog class', () => {
   for (const [name, declared] of Object.entries(catalog.events)) {
     const probe = name.replace(/<[a-z_]+>$/, 'x1_y.z');

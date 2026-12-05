@@ -1,5 +1,5 @@
 // Checks that every Go and Rust command of the make targets compiles and links for the one macOS minimum that `MACOS_MINIMUM`
-// of the Makefile declares, and that the native library reads that declaration (docs/spec/hosts.md#nativedarwin). `make -n`
+// of the Makefile declares, and that the native library reads that declaration (docs/spec/hosts.md#packagesnative). `make -n`
 // expands each target with every other target taken as up to date, so the check reads the commands that the target itself runs,
 // and a minimum given on the command line replaces the declared one, so a command that writes a version of its own is found.
 // Go's selected CGO0 profile needs its public internal-linker -macos minimum;
@@ -29,12 +29,13 @@ function makeTargets() {
 }
 
 /**
- * The commands that `make -n` prints for `target`, each continued line joined. `-i` keeps a recipe line that make runs under -n,
- * a line that calls $(MAKE), from ending the expansion when it fails.
+ * The commands that `make -n` prints for `target` on macOS, each continued line joined. `-i` keeps a recipe line that make runs
+ * under -n, a line that calls $(MAKE), from ending the expansion when it fails. `SYSTEM=Darwin` selects the Go flags of macOS on
+ * every system that runs the check.
  */
 function commandsOf(target, targets, variables) {
   const others = targets.filter((name) => name !== target).flatMap((name) => ["-o", name]);
-  const result = spawnSync("make", ["-n", "-i", ...others, ...variables, target], { cwd: root, encoding: "utf8", timeout: 30000 });
+  const result = spawnSync("make", ["-n", "-i", ...others, "SYSTEM=Darwin", ...variables, target], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.ifError(result.error);
   return result.stdout.replace(/\\\n/g, " ").split("\n");
 }
@@ -51,20 +52,20 @@ function toolchains(line) {
   const rustRunner = /scripts\/(?:rust-tests\.mjs|benchmarks\.mjs cargo )/.test(line)
     || (/scripts\/test-hosts\.mjs/.test(line) && !/--host (?:wailsv3|mygo)/.test(line));
   const languages = /scripts\/language-test-adapters\.mjs/.test(line);
-  // A cross compile for Windows builds no cgo package, so it compiles and links nothing for macOS.
-  const windows = /\bGOOS=windows\b/.test(line);
+  // A Go build whose GOOS names Windows or Linux compiles and links nothing for macOS, so the macOS minimum does not apply to it.
+  const otherSystem = /\bGOOS=(?:windows|linux)\b/.test(line);
   const hostRunner = /scripts\/test-hosts\.mjs/.test(line);
   const mygo = hostRunner && /--host(?:=|\s+)mygo\b/.test(line);
   const wails = hostRunner && /--host(?:=|\s+)wailsv3\b/.test(line);
   const mixed = hostRunner && !/--host(?:=|\s+)(?:wailsv3|mygo|tauriv2|gpuikit)\b/.test(line);
   const cgoFree = /\bCGO_ENABLED=0\b/.test(line) || mygo;
-  const linksGo = !windows && ((go !== null && go[1] !== "vet") || goRunner);
+  const linksGo = !otherSystem && ((go !== null && go[1] !== "vet") || goRunner);
   return {
-    go: !windows && (go !== null || goRunner || languages),
+    go: !otherSystem && (go !== null || goRunner || languages),
     // The Go case of the language test cases is a package without cgo, which the Go linker links itself.
     goLink: linksGo,
     goInternal: linksGo && (mixed || cgoFree && !wails),
-    goCgo: !windows && !languages && (go !== null || goRunner) && (mixed || wails || !cgoFree),
+    goCgo: !otherSystem && !languages && (go !== null || goRunner) && (mixed || wails || !cgoFree),
     rust: RUST_COMMAND.test(line) || rustRunner || languages,
   };
 }
@@ -102,6 +103,14 @@ test("every Go and Rust command of a make target compiles and links for the decl
   assert.deepEqual(failures, [], `commands that do not apply MACOS_MINIMUM=${PROBE}:\n${failures.join("\n")}`);
 });
 
+test("a Go build whose GOOS names another system than macOS needs no macOS minimum", () => {
+  assert.deepEqual(missing("GOOS=linux go build -tags diagnostics ./src/...", PROBE).absent, []);
+  assert.deepEqual(missing("CGO_ENABLED=0 GOOS=linux go build -C apps/mygo -o /dev/null ./src", PROBE).absent, []);
+  assert.deepEqual(missing("GOOS=windows go build ./src/...", PROBE).absent, []);
+  assert.ok(missing("go build -C apps/wailsv3 -o /dev/null ./src", PROBE).absent.includes(`MACOSX_DEPLOYMENT_TARGET=${PROBE}`));
+  assert.ok(missing("GOOS=darwin go build ./src/...", PROBE).absent.includes(`MACOSX_DEPLOYMENT_TARGET=${PROBE}`));
+});
+
 test("CGO0 minimum verification requires the exact internal flag rather than cgo settings or an arbitrary generic flag", () => {
   const command = `CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=${PROBE} go build -ldflags`;
   assert.deepEqual(missing(`${command} "-macos=${PROBE}" ./src`, PROBE).absent, []);
@@ -131,7 +140,8 @@ test("portable repeat-go forwards the explicitly selected internal macOS minimum
 
 test("the native library compiles and declares in its pkg-config file the macOS minimum of the Makefile", { timeout: 60000 }, () => {
   const expand = (variables) => {
-    const result = spawnSync("make", ["-n", "-B", "-C", "native/darwin", ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
+    // SYSTEM=Darwin selects the macOS build target on any system that runs the check.
+    const result = spawnSync("make", ["-n", "-B", "-C", "packages/native", "SYSTEM=Darwin", ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
     return result.stdout.replace(/\\\n/g, " ").split("\n");
@@ -146,9 +156,12 @@ test("the native library compiles and declares in its pkg-config file the macOS 
   }
 });
 
-/** The clang lines and the pkg-config lines that `make -n -B build` prints in `folder`, which must succeed. */
+/**
+ * The clang lines and the pkg-config lines that `make -n -B build` prints in `folder` for macOS, which must succeed. `SYSTEM=Darwin`
+ * selects the macOS build of the package on every system that runs the check.
+ */
 function processIdentityBuild(folder, variables) {
-  const result = spawnSync("make", ["-n", "-B", "-C", folder, ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
+  const result = spawnSync("make", ["-n", "-B", "-C", folder, "SYSTEM=Darwin", ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   const lines = result.stdout.replace(/\\\n/g, " ").split("\n");
@@ -162,31 +175,32 @@ function assertBuildsFor({ clang, pkgconfig }, version) {
   assert.ok(pkgconfig.length === 1 && pkgconfig[0].includes(`-mmacosx-version-min=${version}`), `the pkg-config file does not declare ${version}:\n${pkgconfig.join("\n")}`);
 }
 
-/** A copy of the process identity package in `<folder>/native/darwin/process-identity` below a Makefile of the repository with `makefile`. */
+/** A copy of the process identity package in `<folder>/packages/process-identity` below a Makefile of the repository with `makefile`. */
 function processIdentityCopy(t, makefile) {
   const folder = mkdtempSync(join(tmpdir(), "soksak-process-identity-minimum-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
-  const copy = join(folder, "native/darwin/process-identity");
-  for (const part of ["Makefile", "include", "src"]) cpSync(join(root, "native/darwin/process-identity", part), join(copy, part), { recursive: true });
+  const copy = join(folder, "packages/process-identity");
+  for (const part of ["Makefile", "include", "src"]) cpSync(join(root, "packages/process-identity", part), join(copy, part), { recursive: true });
   writeFileSync(join(folder, "Makefile"), makefile);
   return copy;
 }
 
 test("the process identity package compiles and declares the macOS minimum that its caller passes, and alone the one of the Makefile of the repository", { timeout: 60000 }, (t) => {
-  assertBuildsFor(processIdentityBuild("native/darwin/process-identity", []), macosMinimum(root));
-  assertBuildsFor(processIdentityBuild("native/darwin/process-identity", [`MACOS_MINIMUM=${PROBE}`]), PROBE);
+  assertBuildsFor(processIdentityBuild("packages/process-identity", []), macosMinimum(root));
+  assertBuildsFor(processIdentityBuild("packages/process-identity", [`MACOS_MINIMUM=${PROBE}`]), PROBE);
   // Alone, below a Makefile of the repository that declares another version, the package reads that version.
   assertBuildsFor(processIdentityBuild(processIdentityCopy(t, "MACOS_MINIMUM = 98.6\n"), []), "98.6");
   const undeclared = processIdentityCopy(t, "# no minimum\n");
-  const result = spawnSync("make", ["-n", "-C", undeclared, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
+  const result = spawnSync("make", ["-n", "-C", undeclared, "SYSTEM=Darwin", "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.notEqual(result.status, 0, result.stdout);
   assert.match(result.stderr, /Makefile declares no MACOS_MINIMUM = <macOS version>/, result.stderr);
 });
 
 test("the native library passes its macOS minimum to the build of the process identity package", { timeout: 60000 }, () => {
-  // `make -n` runs the recipe line of $(MAKE), so the expansion holds the commands of the package build.
-  const library = join(root, "native/darwin/process-identity/lib/libsoksak-process-identity.a");
-  const result = spawnSync("make", ["-n", "-B", "-C", "native/darwin", `MACOS_MINIMUM=${PROBE}`, library], { cwd: root, encoding: "utf8", timeout: 30000 });
+  // `make -n` runs the recipe line of $(MAKE), so the expansion holds the commands of the package build. The sub-make receives
+  // SYSTEM=Darwin of the command line, so both Makefiles select their macOS build on every system that runs the check.
+  const library = join(root, "packages/process-identity/lib/libsoksak-process-identity.a");
+  const result = spawnSync("make", ["-n", "-B", "-C", "packages/native", "SYSTEM=Darwin", `MACOS_MINIMUM=${PROBE}`, library], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   const lines = result.stdout.replace(/\\\n/g, " ").split("\n");

@@ -1,8 +1,8 @@
 //! The macOS implementation.
 //!
-//! The window, webview, surface placement, input, capture and Dock functions call the native/darwin library and the
+//! The window, webview, surface placement, input, capture and Dock functions call the packages/native library and the
 //! public AppKit interface. The local endpoint is a Unix domain socket. Pointer routing uses one private WebKit input
-//! API in native/darwin.
+//! API in packages/native.
 
 use std::fs::Metadata;
 use std::io::{Read, Write};
@@ -71,6 +71,11 @@ mod link;
 #[path = "application_appearance.rs"]
 mod application_appearance;
 mod bundle_location;
+#[path = "callback_handlers.rs"]
+mod callback_handlers;
+#[cfg(test)]
+#[path = "callback_handlers_test.rs"]
+mod callback_handlers_test;
 #[path = "connection_activity.rs"]
 mod connection_activity;
 #[path = "events.rs"]
@@ -86,12 +91,17 @@ mod login_shell_test;
 mod memory_pressure;
 #[path = "mouse_buttons.rs"]
 mod mouse_buttons;
+#[path = "native.rs"]
+mod native;
 mod notifications;
 #[cfg(feature = "diagnostics")]
 #[path = "page_objects.rs"]
 mod page_objects;
 #[path = "private_files.rs"]
 mod private_files;
+#[cfg(test)]
+#[path = "private_files_test.rs"]
+mod private_files_test;
 #[cfg(feature = "diagnostics")]
 #[path = "process_exit.rs"]
 mod process_exit;
@@ -103,7 +113,23 @@ mod shapes;
 mod stall_sample;
 #[path = "standard_error.rs"]
 mod standard_error;
-pub(crate) use standard_error::end_on_exception;
+pub use standard_error::end_on_exception;
+
+/// The token kind of the images that macOS presents: the global identifier of an IOSurface with its nonce
+/// (docs/spec/sidecars.md#image-envelope).
+pub const IMAGE_TOKEN_KIND: Option<&str> = Some("iosurface-global");
+
+/// A transfer image that came with a line of a persistent connection. The persistent transport of macOS carries no descriptor, so
+/// no value exists (docs/spec/native-surfaces.md#image-frames-on-linux).
+#[derive(Debug)]
+pub enum TransferImage {}
+
+impl TransferImage {
+    /// The token identifier of the image that the platform presents.
+    pub fn token_id(&self) -> u32 {
+        match *self {}
+    }
+}
 #[path = "secret.rs"]
 mod secret;
 #[cfg(all(test, feature = "diagnostics"))]
@@ -119,51 +145,24 @@ mod webview;
 mod window;
 
 /// Releases the native facts of a window facts read that was dropped unfinished.
-pub(super) fn release_window_facts(read: &mut super::WindowFactsRead) {
-    window::release_facts(read);
+impl Drop for super::WindowFactsRead {
+    fn drop(&mut self) {
+        window::release_facts(self);
+    }
 }
 #[cfg(feature = "diagnostics")]
 #[path = "window_objects.rs"]
 mod window_objects;
 
-/// The point that AppKit returns for the event location. It is declared because objc2 must know the layout of the
-/// message return value.
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct NSPoint {
-    x: f64,
-    y: f64,
-}
-
-unsafe impl objc2::Encode for NSPoint {
-    const ENCODING: objc2::Encoding =
-        objc2::Encoding::Struct("CGPoint", &[<f64 as objc2::Encode>::ENCODING; 2]);
-}
-
-/// A rectangle in AppKit coordinates. It is declared for the same reason as NSPoint.
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct NSRect {
-    origin: NSPoint,
-    size: NSPoint,
-}
-
-impl From<Frame> for NSRect {
-    fn from((x, y, w, h): Frame) -> Self {
-        NSRect {
-            origin: NSPoint { x, y },
-            size: NSPoint { x: w, y: h },
-        }
-    }
-}
-
-unsafe impl objc2::Encode for NSRect {
-    const ENCODING: objc2::Encoding =
-        objc2::Encoding::Struct("CGRect", &[NSPoint::ENCODING, NSPoint::ENCODING]);
-}
-
 /// The macOS platform implementation.
 pub struct Darwin;
+
+/// Returns the macOS implementation after the start of the native library: the main-thread functions and the callback table of
+/// the host are installed once, and a failure of that start is the error of every call.
+pub fn current() -> Result<&'static dyn Platform, String> {
+    native::start()?;
+    Ok(&Darwin)
+}
 
 impl CoreRootHost for Darwin {
     fn set_core_root(&self, resolve: CoreRootResolver) -> Result<(), String> {
@@ -258,10 +257,10 @@ impl Platform for Darwin {
     }
     #[cfg(feature = "diagnostics")]
     fn window_numbers(&self, window: &Window) -> Result<Vec<isize>, String> {
-        Ok(window::numbers(window::handle(window)?))
+        window::numbers(window::handle(window)?)
     }
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
-        input::hit(window, x, y)
+        window::hit(window, x, y)
     }
     fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
         window::facts_begin(window)
@@ -404,7 +403,8 @@ impl Platform for Darwin {
         Ok(())
     }
     fn focus_webview(&self, view: &PlatformWebview) -> Result<(), String> {
-        webview::focus(view)
+        webview::focus(view);
+        Ok(())
     }
     fn focus_surface(&self, surface: Handle) -> Result<(), String> {
         webview::focus_surface(surface);
@@ -680,9 +680,16 @@ impl Platform for Darwin {
     ) -> Result<Option<crate::platform::ViewAbandon>, String> {
         layout::join_view(window, ticket, view, presented, ended)
     }
-    fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
-        layout::watch_ends(ended);
+    fn observe_layout(
+        &self,
+        started: Box<dyn Fn(Handle) + Send + Sync>,
+        ended: Box<dyn Fn(Handle) + Send + Sync>,
+    ) -> Result<(), String> {
+        layout::observe_layout(started, ended);
         Ok(())
+    }
+    fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
+        layout::watch_ends(ended)
     }
     fn start_page_titlebar(
         &self,
@@ -737,7 +744,7 @@ impl Platform for Darwin {
     }
 
     fn create_shape(&self, window: Handle, frame: Frame) -> Result<Handle, String> {
-        Ok(shapes::create(window, frame))
+        shapes::create(window, frame)
     }
     fn place_shape(&self, shape: Handle, frame: Frame) -> Result<(), String> {
         shapes::place(shape, frame);
@@ -775,11 +782,10 @@ impl Platform for Darwin {
         pressed: Box<dyn Fn(Vec<Handle>) -> bool>,
         pointed: Box<dyn Fn(u8, f64, f64)>,
     ) -> Result<Handle, String> {
-        Ok(input::watch(window, pressed, pointed))
+        input::watch(window, pressed, pointed)
     }
     fn unwatch_input(&self, monitor: Handle) -> Result<(), String> {
-        input::unwatch(monitor);
-        Ok(())
+        input::unwatch(monitor)
     }
     fn input_pointer(
         &self,
@@ -1024,8 +1030,14 @@ impl Platform for Darwin {
         standard_error::install_fatal_handlers();
         Ok(())
     }
-    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
-        dock::install(new_window)
+    fn install_dock_menu(
+        &self,
+        _identifier: &str,
+        new_window_title: &str,
+        new_window: Box<dyn Fn()>,
+        _open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
+        dock::install(new_window_title, new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {
         dock::items()
@@ -1102,6 +1114,12 @@ impl Platform for Darwin {
     fn private_file_options(&self) -> std::fs::OpenOptions {
         private_files::private_file_options()
     }
+    fn file_mode(&self, metadata: &Metadata) -> Result<u32, String> {
+        Ok(private_files::file_mode(metadata))
+    }
+    fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String> {
+        private_files::set_file_mode(path, mode)
+    }
     fn directory_identity(&self, path: &Path, metadata: &Metadata) -> Result<String, String> {
         identity::identity(path, metadata)
     }
@@ -1141,6 +1159,17 @@ impl Platform for Darwin {
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
         child_process::new_process_group(command);
         Ok(())
+    }
+    fn set_program_name(
+        &self,
+        command: &mut std::process::Command,
+        name: &str,
+    ) -> Result<(), String> {
+        child_process::set_program_name(command, name);
+        Ok(())
+    }
+    fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32> {
+        child_process::exit_signal(status)
     }
     fn end_process_group(&self, pid: u32) -> Result<(), String> {
         child_process::end_process_group(pid)

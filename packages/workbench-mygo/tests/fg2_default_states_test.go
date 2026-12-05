@@ -1,27 +1,51 @@
 package workbench_test
 
-import "testing"
+import (
+	"image/color"
+	"testing"
 
-// fg2Glyphs counts the pixels of a label box that match the token fg2 within 2 per channel. A glyph drawn in fg2 has fully covered pixels
-// of that color; a glyph drawn in muted has none, because its edges blend with the background and never reach fg2.
-func fg2Glyphs(t *testing.T, f *shellFixture, label string) (int, bool) {
-	if _, ok := f.tester.Find(label); !ok {
-		return 0, false
+	"github.com/egoist/mygo/ui"
+)
+
+// tokenScale is the scale of the frame in which tokenPixels finds the pixels of a text color. A glyph drawn in a token has pixels of
+// exactly that color only where a stroke covers a device pixel fully. At scale 1 the strokes of 12-point text cover no device pixel
+// fully in the fonts that Pango draws them with on Linux: the brightest pixel of the label of the off segment choice holds 88 % of the way from the background
+// to fg2, and that of the + of the step button 98 %. At scale 2 a stroke as wide as one point is two device pixels wide and covers at
+// least one device pixel fully wherever it falls; on Linux every text that the token tests read then has pixels of its token.
+const tokenScale = 2
+
+// tokenPixels counts the device pixels of box, in DIPs, that match token within 2 per channel. A glyph drawn in the token has fully
+// covered pixels of that color; a glyph drawn in a darker token such as muted has none, because its pixels blend it with the background
+// and never pass it. The caller draws the frame at tokenScale.
+func tokenPixels(f *shellFixture, box ui.Rect, token color.RGBA) int {
+	f.t.Helper()
+	image := f.tester.Image()
+	scale := float32(image.Bounds().Dx()) / f.tester.ElementTree()[0].Bounds.W
+	if scale != tokenScale {
+		f.t.Fatalf("the frame is drawn at scale %v, tokenPixels reads a frame at scale %v", scale, tokenScale)
 	}
-	box := revealText(f, label)
-	fg2 := themeToken(t, "midnight", "dark", "fg2")
 	count := 0
-	for y := box.Y; y < box.Y+box.H; y++ {
-		for x := box.X; x < box.X+box.W; x++ {
-			if closeTo(f.pixelOf(x, y), fg2, 2) {
+	for y := int(box.Y * scale); y < int((box.Y+box.H)*scale); y++ {
+		for x := int(box.X * scale); x < int((box.X+box.W)*scale); x++ {
+			if closeTo(image.RGBAAt(x, y), token, 2) {
 				count++
 			}
 		}
 	}
-	return count, true
+	return count
 }
 
-// The default states of the settings controls draw the token fg2, as the design draws them (settings-36 11.html: .c-nav-i, .c-seg-b,
+// fg2Glyphs draws the frame at tokenScale and counts the pixels of the box of a label that match the token fg2 (tokenPixels).
+func fg2Glyphs(t *testing.T, f *shellFixture, label string) (int, bool) {
+	if _, ok := f.tester.Find(label); !ok {
+		return 0, false
+	}
+	f.tester.SetScale(tokenScale)
+	box := revealText(f, label)
+	return tokenPixels(f, box, themeToken(t, "midnight", "dark", "fg2")), true
+}
+
+// The default states of the settings controls draw the token fg2, as the design draws them (docs/design/settings-projects-plugins.html: .c-nav-i, .c-seg-b,
 // .c-step, .c-btn.ghost and .c-theme-n default to fg2). Each case reads one default state; none draws the token muted.
 func TestTheDefaultStatesOfTheSettingsControlsDrawFg2(t *testing.T) {
 	type stateCase struct {

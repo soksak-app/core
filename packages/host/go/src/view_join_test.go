@@ -11,7 +11,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 const presentationJoinTrace = "host.trace.view.presentation-join"
@@ -397,7 +397,7 @@ func TestOlderViewPresentationCannotEndANewerJoin(t *testing.T) {
 func realJoinSurfaces(t *testing.T) (*Surfaces, platform.Window) {
 	t.Helper()
 	useCurrentPlatformForViews(t)
-	window := support.WindowWithMainPage(t, runOnMainThread, 320, 200, "main-page.html")
+	window := testplatform.WindowWithMainPage(t, runOnMainThread, 320, 200, "main-page.html")
 	var view unsafe.Pointer
 	var err error
 	runOnMainThread(func() {

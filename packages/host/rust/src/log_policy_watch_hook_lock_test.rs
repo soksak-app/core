@@ -21,6 +21,9 @@ fn poison<T>(lock: &Mutex<T>) {
 // contract: host.locks.poisoned-state-is-recovered
 #[test]
 fn a_poisoned_hook_lock_still_declares_and_calls_the_policy_watch_hook() {
+    let _declarations = super::log_policy_watch_hook_test::DECLARATIONS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
     poison(&HOOK);
     let called = Arc::new(Mutex::new(Vec::<PathBuf>::new()));
     let calls = Arc::clone(&called);

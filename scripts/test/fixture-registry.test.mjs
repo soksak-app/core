@@ -10,10 +10,11 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { processRuns } from "@soksak/window-check/process-group.mjs";
-import { releasePlatform } from "../platform/platform.js";
+import { currentSystem, releasePlatform } from "../platform/platform.js";
 import { FIXTURES, STEP_TIMEOUT_MS, listedManifests, pluginManifest, WRONG_SHA256, buildFixtureRegistry, fixturePluginIds, fixtureRegistry, fixtureSources, main, nextPatch, npmSidecarRelease, pluginEntry,
   readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, withRevoked, withWrongHash } from "../fixture-registry.mjs";
 import { startGithubStub } from "@soksak/kit/github-stub";
+import { lockFolder, unlockFolder } from "./fixtures/read-only-folder.mjs";
 
 const SHA = "a".repeat(64);
 const MODULE = fileURLToPath(new URL("../fixture-registry.mjs", import.meta.url));
@@ -114,6 +115,30 @@ test("the build script of each Go fixture sidecar outside go.work builds the exe
     assert.equal(run.status, 0, `${relative(FIXTURES, dir)}: the build script failed: ${run.stderr.trim()}`);
     const { executable } = JSON.parse(readFileSync(join(dir, "sidecar.json"), "utf8"));
     assert.ok(existsSync(join(dir, executable)), `${relative(FIXTURES, dir)}: the build made no ${executable}`);
+  }
+});
+
+// cargo writes the executable into the target folder that CARGO_TARGET_DIR or the cargo configuration names, and only without them
+// into target/ of the workspace, so the build script of a Rust fixture sidecar copies it from the folder that cargo metadata reports.
+test("the build script of each Rust fixture sidecar of this system copies the executable from the target folder that cargo reports", { timeout: 600000 }, (t) => {
+  // The os field of package.json takes the values of process.platform, which currentSystem returns.
+  const system = currentSystem();
+  const rustSidecars = fixtureSources().sidecars.filter((dir) => existsSync(join(dir, "Cargo.toml"))
+    && JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).os.includes(system));
+  assert.ok(rustSidecars.length > 0, `e2e/fixtures/sidecars holds no Rust sidecar for ${system}`);
+  // A run that declares its target folder builds there; any other run builds in a disposable folder outside every fixture folder.
+  let targetDir = process.env.CARGO_TARGET_DIR;
+  if (!targetDir) {
+    targetDir = mkdtempSync(join(tmpdir(), "fixture-sidecar-target-"));
+    t.after(() => rmSync(targetDir, { recursive: true, force: true }));
+  }
+  for (const dir of rustSidecars) {
+    const { executable } = JSON.parse(readFileSync(join(dir, "sidecar.json"), "utf8"));
+    rmSync(join(dir, executable), { force: true });
+    const run = spawnSync("pnpm", ["--dir", dir, "run", "build"], { encoding: "utf8", env: { ...process.env, CARGO_TARGET_DIR: targetDir } });
+    assert.equal(run.status, 0, `${relative(FIXTURES, dir)}: the build script failed: ${run.stderr.trim()}`);
+    const built = join(targetDir, "release", basename(executable));
+    assert.ok(readFileSync(join(dir, executable)).equals(readFileSync(built)), `${relative(FIXTURES, dir)}: ${executable} differs from ${built}`);
   }
 });
 
@@ -448,11 +473,12 @@ test("a fixture registry is a new folder that the fixture registry build writes 
 
 test("a failed fixture registry build whose folder cannot be removed rejects with both failures", { timeout: 20000 }, async (t) => {
   const sok = requireSok();
-  // The folder of the registry is in a folder that the test makes read-only while the pack is held, so the build is cancelled and the
-  // removal of its folder, an entry of the read-only folder, fails with the permission error of the file system.
+  // The folder of the registry is in a folder that the test makes read-only for every user while the pack is held (lockFolder), so the
+  // build is cancelled and the removal of its folder, an entry of the read-only folder, fails with the error of the file system:
+  // EACCES of the mode, or EPERM of the immutable attribute for a user that overrides the mode.
   const parent = mkdtempSync(join(tmpdir(), "fixture-registry-readonly-"));
   t.after(() => {
-    chmodSync(parent, 0o755);
+    unlockFolder(parent, 0o755);
     rmSync(parent, { recursive: true, force: true });
   });
   const fixture = slowPackFixture(t);
@@ -469,8 +495,12 @@ test("a failed fixture registry build whose folder cannot be removed rejects wit
     else process.env.TMPDIR = previous;
   }
   await held;
-  chmodSync(parent, 0o555);
-  controller.abort();
+  try {
+    lockFolder(parent, 0o555);
+  } finally {
+    // The abort ends the held pack also when the lock fails, so the build does not outlive the test.
+    controller.abort();
+  }
   await assert.rejects(registry, (error) => {
     assert.ok(error instanceof AggregateError);
     assert.match(error.errors[0].message, /: cancelled: /);

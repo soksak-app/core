@@ -78,11 +78,11 @@ pub fn stage_call(config_dir: &Path, request: StageRequest) -> Result<Staged, St
     })
 }
 
-/// Checks the staged bundle and prepares the command that replaces the bundle that the person keeps: the original bundle when
-/// macOS runs the application from a copy of App Translocation, and the running bundle otherwise. sok runs from a copy under
-/// updates/ of the configuration directory, because the bundle that holds the running sok is replaced. The bundle must
-/// be a staged bundle under that folder, and the executable must run from an application bundle; the arguments are those
-/// of the application that starts again.
+/// Checks the staged application and prepares the command that replaces the application that the person keeps: the original
+/// bundle when macOS runs the application from a copy of App Translocation, and the running application otherwise
+/// (docs/spec/installation.md#application-forms). sok runs from a copy under updates/ of the configuration directory, because
+/// the application that holds the running sok is replaced. The bundle must be a staged application under that folder, and the
+/// executable must run from an application; the arguments are those of the application that starts again.
 pub fn prepare_start(
     config_dir: &Path,
     executable: &Path,
@@ -91,40 +91,33 @@ pub fn prepare_start(
     arguments: &[String],
 ) -> Result<Command, String> {
     let updates = config_dir.join("updates");
-    if !bundle.starts_with(&updates)
-        || bundle
-            .extension()
-            .is_none_or(|extension| extension != "app")
-    {
+    if !bundle.starts_with(&updates) {
         return Err(format!(
             "application update: {} is not a staged bundle under {}",
             bundle.display(),
             updates.display()
         ));
     }
-    if !bundle.join("Contents/Info.plist").is_file() {
+    let applications =
+        soksak_sok::platform::current().map_err(|error| format!("application update: {error}"))?;
+    if !applications
+        .is_bundle(bundle)
+        .map_err(|error| format!("application update: {error}"))?
+    {
         return Err(format!(
             "application update: {} is not an application bundle",
             bundle.display()
         ));
     }
-    let not_bundled = || {
-        format!(
-            "application update: {} does not run from an application bundle",
-            executable.display()
-        )
-    };
-    let macos = executable.parent().ok_or_else(not_bundled)?;
-    let running = macos
-        .parent()
-        .and_then(Path::parent)
-        .filter(|target| {
-            target
-                .extension()
-                .is_some_and(|extension| extension == "app")
-        })
-        .filter(|_| macos.file_name().is_some_and(|name| name == "MacOS"))
-        .ok_or_else(not_bundled)?;
+    let running: &Path = &applications
+        .executable_bundle(executable)
+        .map_err(|error| format!("application update: {error}"))?
+        .ok_or_else(|| {
+            format!(
+                "application update: {} does not run from an application bundle",
+                executable.display()
+            )
+        })?;
     let target = crate::platform::current()
         .and_then(|platform| platform.bundle_original_path(running))
         .map_err(|error| {
@@ -133,11 +126,13 @@ pub fn prepare_start(
                 running.display()
             )
         })?;
+    // sok is beside the executable of the application on every platform: in Contents/MacOS of a bundle and in the application
+    // folder of Linux.
+    let sok = executable.with_file_name("sok");
     let copied = updates.join("sok");
-    std::fs::copy(macos.join("sok"), &copied)
-        .map_err(|error| format!("application update: {error}"))?;
-    soksak_sok::platform::current()
-        .and_then(|platform| platform.set_executable(&copied, true))
+    std::fs::copy(&sok, &copied).map_err(|error| format!("application update: {error}"))?;
+    applications
+        .set_executable(&copied, true)
         .map_err(|error| format!("application update: {error}"))?;
     let mut command = Command::new(&copied);
     command
@@ -189,36 +184,32 @@ fn start_detached(command: &mut Command, subject: &str, event: &str) -> Result<C
 }
 
 /// Prepares the command that starts the application again after this process `pid` has ended
-/// (docs/spec/endpoint.md#diagnostic-builds): `sok app relaunch` of the running bundle, which the relaunch does not
-/// change, with the arguments of the application.
+/// (docs/spec/endpoint.md#diagnostic-builds): `sok app relaunch` of the running application, which the relaunch does not
+/// change, with the arguments of the application. The running application and its sok are those of the platform
+/// (docs/spec/installation.md#application-forms).
 pub fn prepare_relaunch(
     executable: &Path,
     pid: u32,
     arguments: &[String],
 ) -> Result<Command, String> {
-    let not_bundled = || {
-        format!(
-            "application relaunch: {} does not run from an application bundle",
-            executable.display()
-        )
-    };
-    let macos = executable.parent().ok_or_else(not_bundled)?;
-    let target = macos
-        .parent()
-        .and_then(Path::parent)
-        .filter(|target| {
-            target
-                .extension()
-                .is_some_and(|extension| extension == "app")
-        })
-        .filter(|_| macos.file_name().is_some_and(|name| name == "MacOS"))
-        .ok_or_else(not_bundled)?;
-    let mut command = Command::new(macos.join("sok"));
+    let applications = soksak_sok::platform::current()
+        .map_err(|error| format!("application relaunch: {error}"))?;
+    let target = applications
+        .executable_bundle(executable)
+        .map_err(|error| format!("application relaunch: {error}"))?
+        .ok_or_else(|| {
+            format!(
+                "application relaunch: {} does not run from an application bundle",
+                executable.display()
+            )
+        })?;
+    // sok is beside the executable of the application on every platform.
+    let mut command = Command::new(executable.with_file_name("sok"));
     command
         .args(["app", "relaunch", "--wait"])
         .arg(pid.to_string())
         .arg("--target")
-        .arg(target);
+        .arg(&target);
     if !arguments.is_empty() {
         command.arg("--").args(arguments);
     }

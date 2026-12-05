@@ -2,7 +2,7 @@
 
 package darwin
 
-// Reads and selects the keyboard input source. The implementation is input_source.m of native/darwin, which also holds the input
+// Reads and selects the keyboard input source. The implementation is input_source.m of packages/native, which also holds the input
 // source of each role. It is included only in diagnostic builds.
 
 import (

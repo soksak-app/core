@@ -38,7 +38,8 @@ func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithTheShortcutsBelow(t *testing.
 			t.Fatalf("the card of the workspace order does not hold the side %s", side)
 		}
 	}
-	pairs := [][2]string{{"⌘B", " 왼쪽"}, {"⌥⌘B", " 오른쪽"}, {"⇧⌘J", " 위"}, {"⌘J", " 아래"}}
+	pairs := [][2]string{{platformKey("⌘B", "Ctrl+B"), " 왼쪽"}, {platformKey("⌥⌘B", "Ctrl+Alt+B"), " 오른쪽"}, {platformKey("⇧⌘J", "Ctrl+Shift+J"), " 위"},
+		{platformKey("⌘J", "Ctrl+J"), " 아래"}}
 	bottom := card.Bounds.Y + card.Bounds.H
 	var previous ui.Rect
 	for index, pair := range pairs {

@@ -24,11 +24,28 @@ use framework::{AppHandle, Manager, Webview};
 #[path = "../tests/support/folder.rs"]
 mod test_folder;
 
+// The system calls of the tests that the platform interface does not offer; folder.rs and the unit tests name them through this module.
+#[cfg(test)]
+#[path = "../tests/support/system/platform/platform.rs"]
+#[allow(dead_code)]
+mod test_system;
+
+// The platform interface under the path that the fixtures shared with the test support crate name it (framework.rs).
+#[cfg(test)]
+use platform as host_platform;
+
 #[cfg(test)]
 #[path = "../tests/support/framework.rs"]
 // The fixture is also a module of the test support crate, whose integration tests use the items that these unit tests do not.
 #[allow(dead_code)]
 mod test_framework;
+
+// The image frames of the platform kind that the image unit tests present (images_test.rs).
+#[cfg(test)]
+#[path = "../tests/support/platform/image_frame.rs"]
+// The fixture is also a module of the test support crate, whose integration tests use the items that these unit tests do not.
+#[allow(dead_code)]
+mod test_image_frame;
 
 // The recorder of the sidecar unit tests; a test source of this crate names it through this module.
 #[cfg(test)]
@@ -169,9 +186,14 @@ fn arguments() -> &'static command_line::Arguments {
 /// arguments of the application: its configuration directory is config_dir. The arguments are set once per process.
 #[cfg(feature = "host-test")]
 pub fn set_arguments_for_tests(config_dir: &std::path::Path) {
+    // The diagnostic arguments exist only with the feature diagnostics, so each is named under that feature; a struct update
+    // would have no field to fill without it.
     let arguments = command_line::Arguments {
         config_dir: Some(config_dir.to_string_lossy().into_owned()),
-        ..command_line::Arguments::default()
+        #[cfg(feature = "diagnostics")]
+        registry_ca: None,
+        #[cfg(feature = "diagnostics")]
+        system_notifications: None,
     };
     if ARGUMENTS.set(arguments).is_err() {
         panic!("the application arguments of the test process are set once");
@@ -442,15 +464,23 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
         |changed| platform::current()?.watch_appearance(changed),
         move |name, payload| windows::notify_windows(&appearance_app, name, payload),
     )?;
-    let dock = app.clone();
-    app.install_dock(move || {
-        if let Err(error) = windows::window_new_on_main(dock.clone()) {
-            log_error("window new", error);
-        }
-    })?;
     // Before the page sends the setting language, the menu is built in the system language. The language state
     // is shared by set_menu_language and the host.menu report (docs/spec/host-contract.md).
     let language = menu::initial_language()?;
+    let dock = app.clone();
+    // The new window item of the Dock menu has the title of the menu table in that language. On Linux the installation of the Dock
+    // menu also receives the deep links of the desktop, which wait in the deep link queue until the first window is ready
+    // (docs/spec/hosts.md#linux-deep-links).
+    let links = app.clone();
+    app.install_dock(
+        &menu::dock_new_window_title(&language)?,
+        move || {
+            if let Err(error) = windows::window_new_on_main(dock.clone()) {
+                log_error("window new", error);
+            }
+        },
+        move |address| deep_link::open(&links, address),
+    )?;
     let menu = menu::build(&language)?;
     app.manage(menu::MenuLanguage(std::sync::Mutex::new(language)));
     app.set_menu(menu)?;

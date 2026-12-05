@@ -202,7 +202,7 @@ func (implementation) WindowControls(window platform.Window) (platform.Rect, err
 	return platform.Rect{X: float64(out[0]), Y: float64(out[1]), W: float64(out[2]), H: float64(out[3])}, nil
 }
 
-// facts moves the JSON string returned by native/darwin into a Go string and releases it.
+// facts moves the JSON string returned by packages/native into a Go string and releases it.
 func facts(text *byte, what string) (string, error) {
 	if text == nil {
 		return "", fmt.Errorf("%s: the window is gone", what)
@@ -213,15 +213,23 @@ func facts(text *byte, what string) (string, error) {
 
 func (implementation) WindowFactsBegin(window platform.Window) (platform.WindowFactsRead, error) {
 	var order int64
-	read := native.MainSpWindowFactsBegin(uintptr(window), &order)
+	var failure *byte
+	read := native.MainSpWindowFactsBegin(uintptr(window), &order, &failure)
 	if read == nil {
-		return platform.WindowFactsRead{}, errors.New("window state: the window is gone")
+		defer native.Free(unsafe.Pointer(failure))
+		return platform.WindowFactsRead{}, fmt.Errorf("window state: %s", native.GoString(failure))
 	}
 	return platform.WindowFactsRead{Read: read, Order: order}, nil
 }
 
 func (implementation) WindowFactsFinish(read platform.WindowFactsRead) (string, error) {
-	return facts(native.SpWindowFactsFinish(read.Read, read.Order), "window state")
+	var failure *byte
+	text := native.SpWindowFactsFinish(read.Read, read.Order, &failure)
+	if text == nil {
+		defer native.Free(unsafe.Pointer(failure))
+		return "", fmt.Errorf("window state: %s", native.GoString(failure))
+	}
+	return facts(text, "window state")
 }
 
 func (implementation) WindowRefreshRate(window platform.Window) (*int, error) {

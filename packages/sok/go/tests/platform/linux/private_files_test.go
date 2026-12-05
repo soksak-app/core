@@ -143,3 +143,47 @@ func TestOpenProcessLockFileCreatesOwnerOnlyAndPreservesExistingMode(t *testing.
 		t.Fatalf("existing process-lock file mode %o, want preserved 644", got)
 	}
 }
+
+// A lock of process.lock that fails reports the path and the reason of the system (docs/spec/endpoint.md#discovery).
+// contract: cli.file.errors-name-the-path-and-the-reason
+func TestTryLockFileOfAClosedFileNamesThePathAndTheReason(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "process.lock")
+	file, err := selectedPlatform(t).OpenProcessLockFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	locked, err := selectedPlatform(t).TryLockFile(file)
+	if locked || err == nil {
+		t.Fatalf("the lock of a closed file answered %v, %v; want an error", locked, err)
+	}
+	if want := path + ": bad file descriptor"; err.Error() != want {
+		t.Fatalf("the lock error is %q, want %q", err, want)
+	}
+}
+
+// A replacement file has mode 0600, stands beside its destination, and a failure names the destination.
+// contract: cli.output.replacement-file-is-private, platform.private.answers-by-its-implementation
+func TestAReplacementFileIsPrivateAndBesideItsDestination(t *testing.T) {
+	folder := t.TempDir()
+	path := filepath.Join(folder, "state.json")
+	file, err := selectedPlatform(t).CreateReplacementFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Dir(file.Name()) != folder || file.Name() == path {
+		t.Fatalf("replacement file %s; want a new file in %s", file.Name(), folder)
+	}
+	if got := permission(t, file.Name()); got != 0o600 {
+		t.Fatalf("replacement file mode %o, want 600", got)
+	}
+	missing := filepath.Join(folder, "missing", "state.json")
+	if _, err := selectedPlatform(t).CreateReplacementFile(missing); err == nil || err.Error() != missing+": no such file or directory" {
+		t.Fatalf("CreateReplacementFile in a missing folder = %v; want %s: no such file or directory", err, missing)
+	}
+}

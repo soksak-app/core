@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // contract: diagnostics.capture-start.preserves-display-option-parsing
@@ -55,6 +55,9 @@ func TestCaptureStartPlanTakesGapAndSecondsOrFrames(t *testing.T) {
 		{json: `{"gap":1000,"seconds":600}`, want: CapturePlan{Gap: 1000, Seconds: 600}},
 		{json: `{"gap":146.484375,"seconds":600}`, want: CapturePlan{Gap: 146.484375, Seconds: 600}},
 		{json: `{"gap":10,"frames":1,"seconds":null}`, want: CapturePlan{Gap: 10, Frames: 1}},
+		// A plan without a gap takes a still at each frame of the window.
+		{json: `{"frames":4096}`, want: CapturePlan{Frames: 4096}},
+		{json: `{"gap":null,"frames":10}`, want: CapturePlan{Frames: 10}},
 	} {
 		got, err := parseCaptureStartOptions(json.RawMessage(test.json))
 		if err != nil || got.Plan != test.want {
@@ -62,9 +65,8 @@ func TestCaptureStartPlanTakesGapAndSecondsOrFrames(t *testing.T) {
 		}
 	}
 	for _, test := range []struct{ json, want string }{
-		{`{"frames":10}`, "gap must be a number of milliseconds from 1 to 1000"},
-		{`{"gap":null,"frames":10}`, "gap must be a number of milliseconds from 1 to 1000"},
 		{`{"gap":"8","frames":10}`, "gap must be a number of milliseconds from 1 to 1000"},
+		{`{"gap":0,"frames":10}`, "gap must be a number of milliseconds from 1 to 1000"},
 		{`{"gap":0.5,"frames":10}`, "gap must be a number of milliseconds from 1 to 1000"},
 		{`{"gap":1000.5,"frames":10}`, "gap must be a number of milliseconds from 1 to 1000"},
 		{`{"gap":8,"seconds":1,"frames":10}`, "give seconds or frames, not both"},
@@ -77,6 +79,8 @@ func TestCaptureStartPlanTakesGapAndSecondsOrFrames(t *testing.T) {
 		{`{"gap":8,"frames":2.5}`, "frames must be an integer from 1 to 4096"},
 		{`{"gap":8,"seconds":40}`, "the recording plans 5000 stills, more than 4096"},
 		{`{"gap":146,"seconds":600}`, "the recording plans 4110 stills, more than 4096"},
+		{`{"seconds":2}`, "a recording without a gap takes frames, not seconds"},
+		{`{"frames":4097}`, "frames must be an integer from 1 to 4096"},
 	} {
 		_, err := parseCaptureStartOptions(json.RawMessage(test.json))
 		if messageOf(err) != test.want {
@@ -84,7 +88,7 @@ func TestCaptureStartPlanTakesGapAndSecondsOrFrames(t *testing.T) {
 		}
 	}
 	// The plan is checked before newWindow holds a window.
-	if _, err := parseCaptureStartOptions(json.RawMessage(`{"newWindow":true}`)); messageOf(err) != "gap must be a number of milliseconds from 1 to 1000" {
+	if _, err := parseCaptureStartOptions(json.RawMessage(`{"newWindow":true}`)); messageOf(err) != "a recording needs seconds or frames" {
 		t.Errorf("newWindow without a plan: error %v", err)
 	}
 }
@@ -100,6 +104,7 @@ func TestDiagnosticDragCaptureTakesAPlan(t *testing.T) {
 		{params: `{"capture":false}`, want: dragCaptureOptions{}},
 		{params: `{"capture":{"gap":8.333,"frames":4096}}`, want: dragCaptureOptions{capture: true, plan: CapturePlan{Gap: 8.333, Frames: 4096}}},
 		{params: `{"capture":{"gap":10,"seconds":2}}`, want: dragCaptureOptions{capture: true, plan: CapturePlan{Gap: 10, Seconds: 2}}},
+		{params: `{"capture":{"frames":4096}}`, want: dragCaptureOptions{capture: true, plan: CapturePlan{Frames: 4096}}},
 		// A plan at the top level of the drag is not a plan of its recording.
 		{params: `{"gap":8,"frames":10}`, want: dragCaptureOptions{}},
 	} {
@@ -114,7 +119,9 @@ func TestDiagnosticDragCaptureTakesAPlan(t *testing.T) {
 		{`{"capture":1}`, "capture must be false or a plan {gap, seconds | frames}"},
 		{`{"capture":[]}`, "capture must be false or a plan {gap, seconds | frames}"},
 		{`{"capture":true,"gap":8,"frames":10}`, "capture must be false or a plan {gap, seconds | frames}"},
-		{`{"capture":{}}`, "gap must be a number of milliseconds from 1 to 1000"},
+		{`{"capture":{}}`, "a recording needs seconds or frames"},
+		{`{"capture":{"gap":0.5,"frames":10}}`, "gap must be a number of milliseconds from 1 to 1000"},
+		{`{"capture":{"seconds":2}}`, "a recording without a gap takes frames, not seconds"},
 		{`{"capture":{"gap":8,"seconds":1,"frames":10}}`, "give seconds or frames, not both"},
 		{`{"capture":{"gap":8}}`, "a recording needs seconds or frames"},
 		{`{"capture":{"gap":8,"seconds":601}}`, "seconds must be above 0 and at most 600"},
@@ -198,7 +205,7 @@ func realLayoutTraceWindow(t *testing.T) (platformCapture, platform.Window) {
 	savedFramework := framework
 	framework = mainThreadFramework{}
 	t.Cleanup(func() { framework = savedFramework })
-	native := support.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+	native := testplatform.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	t.Cleanup(func() { runOnMainThread(func() { system.CancelLayout(native) }) })
 	return platformCapture{Capturer: capturer}, native
 }

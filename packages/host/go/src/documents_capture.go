@@ -81,10 +81,9 @@ func (s *Surfaces) captureDocument(viewID uint64, req DocumentRequest, options C
 		if err != nil {
 			return err
 		}
-		system.CaptureDocument(handle, string(optionsJSON), filepath.Join(directory, "document.png"), func(value string) {
+		return system.CaptureDocument(handle, string(optionsJSON), filepath.Join(directory, "document.png"), func(value string) {
 			s.documentCaptured(surface, document, id, value)
 		})
-		return nil
 	})
 	if err != nil {
 		return "", err

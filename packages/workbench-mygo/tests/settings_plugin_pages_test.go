@@ -948,6 +948,9 @@ func previewWithDependency(t *testing.T, dependency string, installed ...string)
 	index := registryOf(map[string][]string{"aaa": {"1.0.0"}, dependency: {"1.0.0"}})
 	for _, entry := range index["plugins"].([]any) {
 		plugin := entry.(map[string]any)
+		if plugin["id"] == dependency {
+			plugin["package"] = "@acme/plugin-" + dependency
+		}
 		if plugin["id"] == "aaa" {
 			version := plugin["versions"].([]any)[0].(map[string]any)
 			version["plugins"] = map[string]string{"@acme/plugin-" + dependency: "^1.0.0"}

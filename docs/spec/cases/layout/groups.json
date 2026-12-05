@@ -9837,6 +9837,173 @@
    ]
   },
   {
+   "name": "balance with cardArrange even names its empty card after the stored lastCard, so a card number that ended above the cards of the space is not issued again",
+   "options": {
+    "gap": 24,
+    "minWidth": 96, "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "x",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-1",
+         "fixed": false
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "cut": "y",
+         "kids": [
+          {
+           "share": 0.5,
+           "node": {
+            "card": "card-2",
+            "fixed": false
+           }
+          },
+          {
+           "share": 0.5,
+           "node": {
+            "card": "card-3",
+            "fixed": false
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-1",
+    "lastCard": 7
+   },
+   "steps": [
+    {
+     "call": "balance",
+     "args": {
+      "arrange": true
+     }
+    },
+    {
+     "call": "grid",
+     "args": {},
+     "returns": {
+      "cards": [
+       {
+        "c0": 0,
+        "c1": 1,
+        "fixed": false,
+        "id": "card-1",
+        "r0": 0,
+        "r1": 1
+       },
+       {
+        "c0": 0,
+        "c1": 1,
+        "fixed": false,
+        "id": "card-3",
+        "r0": 1,
+        "r1": 2
+       },
+       {
+        "c0": 1,
+        "c1": 2,
+        "fixed": false,
+        "id": "card-2",
+        "r0": 0,
+        "r1": 1
+       },
+       {
+        "c0": 1,
+        "c1": 2,
+        "fixed": false,
+        "id": "card-8",
+        "r0": 1,
+        "r1": 2
+       }
+      ],
+      "xs": [
+       0,
+       0.5,
+       1
+      ],
+      "ys": [
+       0,
+       0.5,
+       1
+      ]
+     }
+    },
+    {
+     "call": "stored",
+     "args": {},
+     "returns": {
+      "state": {
+       "root": {
+        "cut": "x",
+        "kids": [
+         {
+          "share": 0.5,
+          "node": {
+           "cut": "y",
+           "kids": [
+            {
+             "share": 0.5,
+             "node": {
+              "card": "card-1",
+              "fixed": false
+             }
+            },
+            {
+             "share": 0.5,
+             "node": {
+              "card": "card-3",
+              "fixed": false
+             }
+            }
+           ]
+          }
+         },
+         {
+          "share": 0.5,
+          "node": {
+           "cut": "y",
+           "kids": [
+            {
+             "share": 0.5,
+             "node": {
+              "card": "card-2",
+              "fixed": false
+             }
+            },
+            {
+             "share": 0.5,
+             "node": {
+              "card": "card-8",
+              "fixed": false
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      },
+      "leader": "card-1",
+      "lastCard": 8
+     }
+    }
+   ]
+  },
+  {
    "name": "balance with cardArrange even refuses when no equal grid keeps every card at its minimum size",
    "options": {
     "gap": 24,

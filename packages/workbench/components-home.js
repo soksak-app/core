@@ -3,7 +3,7 @@
 import { mark } from "./commands.js";
 import { drawBrandLogo } from "./components-shell.js";
 import { homeIcon } from "./icons.js";
-import { badge } from "./settings-components.js";
+import { badge, shortcutText } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -58,14 +58,23 @@ export function homeSearch() {
   input.dataset.live = "";
   input.placeholder = "프로젝트 찾기 또는 폴더 경로 붙여넣기";
   input.autocomplete = "off";
-  label.append(input, element("span", "home__search-key", "⌘O"));
+  label.append(input);
+  // The caption is the key of core.home.search.focus in the key text of the platform, and no caption while that key is empty
+  // (docs/spec/projects.md#project-home).
+  const key = shortcutText("core.home.search.focus");
+  if (key !== null) label.append(element("span", "home__search-key", key));
   return label;
 }
 
-/** The line of the keys that the launcher answers. */
+/**
+ * The line of the keys that the launcher answers. The keys of core.home.confirm and core.settings.open are in the key text of the platform,
+ * and a pair whose key is empty is left out (docs/spec/projects.md#project-home).
+ */
 export function homeHint() {
   const hint = element("p", "home__hint");
-  for (const [key, text] of [["↑↓", "이동"], ["Enter", "열기"], ["⌘⌫", "목록에서 빼기"], ["⌘,", "설정 · 플러그인"]]) {
+  const pairs = [["↑↓", "이동"], ["Enter", "열기"], [shortcutText("core.home.confirm"), "목록에서 빼기"], [shortcutText("core.settings.open"), "설정 · 플러그인"]];
+  for (const [key, text] of pairs) {
+    if (key === null) continue;
     const item = element("span");
     item.append(element("kbd", "", key), document.createTextNode(text));
     hint.append(item);
@@ -108,6 +117,13 @@ export function homeNoResults(query) {
   const note = element("p", "home-no-results", `“${query}”와 맞는 프로젝트가 없다.`);
   note.dataset.expose = "core.home.no-results";
   return note;
+}
+
+/** The progress line of a clone: the last output line of git in mono while the clone runs (docs/spec/projects.md#project-folder). */
+export function homeCloneProgress(line) {
+  const progress = element("p", "home-clone-progress", line);
+  progress.dataset.expose = "core.home.clone-progress";
+  return progress;
 }
 
 /** One row of the list: a project in its group, with the selection and the open state as data attributes. */

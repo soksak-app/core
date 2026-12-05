@@ -1,0 +1,32 @@
+//go:build linux && diagnostics
+
+package linux
+
+// The diagnostic callback table of the host (SP_HOST_DIAGNOSTIC_CALLBACKS of host_callbacks.h), which a diagnostic build installs
+// at the start of the library after the table of callback_handlers.go.
+
+import "unsafe"
+
+var diagnosticCallbacksInstall func(table unsafe.Pointer) *byte
+
+func init() {
+	bind("sp_host_diagnostic_callbacks_install", &diagnosticCallbacksInstall)
+	nativeProfiles = append(nativeProfiles, installDiagnosticCallbacks)
+}
+
+// diagnosticCallbacks are the entries of SP_HOST_DIAGNOSTIC_CALLBACKS in the order of the header.
+var diagnosticCallbacks = []callback{
+	{"native_input_source_adopted", inputSourceAdopted},
+	{"window_objects_counted", windowObjectsCounted},
+	{"page_objects_counted", pageObjectsCounted},
+	{"delivered_notifications", deliveredNotifications},
+	{"input_reference_reply", inputReferenceReply},
+	{"process_exit_answered", processExitAnswered},
+	{"capture_answered", captureAnswered},
+}
+
+// installDiagnosticCallbacks installs the table of SP_HOST_DIAGNOSTIC_CALLBACKS.
+func installDiagnosticCallbacks() error {
+	addresses := table(diagnosticCallbacks)
+	return installed("native diagnostic callbacks", diagnosticCallbacksInstall(unsafe.Pointer(&addresses[0])))
+}

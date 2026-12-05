@@ -1,0 +1,1348 @@
+//! The shell is the view of a window of the workbench: it holds the binder of the window and the model of what the window shows, runs
+//! the declared commands that the elements of the window run, and composes the screens of the window from the components of the
+//! component set into its root element ([gpuikit workbench](../../../docs/spec/hosts.md#gpuikit-workbench)): the window root with the
+//! chrome bar, the project home or the work area with the space row and the plane of the shown space, the settings tab, the status
+//! bar, and over them the error toasts, the notice center and the debug view.
+
+use std::{cell::RefCell, collections::HashMap, ffi::OsStr, path::Path, rc::Rc};
+
+use gpui_kit::{
+    App, Context, IntoElement, Pixels, Render, ScrollHandle, SharedString, Size, Task, WeakEntity,
+    Window, px,
+};
+use serde_json::{Map, Value, json};
+
+use crate::{
+    binder::{Binder, Press, Text},
+    cards,
+    chrome::{self, chrome_bar},
+    components::{FrameLook, Look, Palette, read_font_families},
+    components_binder::Root,
+    components_chrome::{WindowRoot, chrome_height},
+    components_controls::FieldState,
+    components_settings::PaneScroll,
+    components_work::settings_tab_host,
+    declarations::declarations,
+    home_page,
+    host_calls::Calls,
+    layout::spaces::{new_space_layout, space_tab_ids},
+    plugins::LoadedPlugin,
+    projects::{
+        Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, add_through, issue_id, open_through,
+        project_color, repository_name,
+    },
+    registry::{self, Changed, Refusal, Statuses},
+    requests, screens, settings_plugins,
+    settings_plugins::PluginSetting,
+    settings_sets, settings_tab_view, settings_values,
+};
+
+/// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
+/// record with its spaces, the active space and the layout of each space, and the settings that the project overrides
+/// ([persistence](../../../docs/spec/projects.md#persistence)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Project {
+    pub id: String,
+    pub title: String,
+    pub root: String,
+    pub pinned: bool,
+    pub record: Value,
+    /// settings holds the explicit project overrides of the settings, the members of `.soksak/settings.json` of the project.
+    pub settings: Map<String, Value>,
+}
+
+impl Project {
+    /// active_space returns the active space of the project, the first space when the record names none.
+    pub fn active_space(&self) -> Option<&Value> {
+        let spaces = self.record.get("spaces")?.as_array()?;
+        let active = self.record.get("activeSpaceId").and_then(Value::as_str);
+        spaces
+            .iter()
+            .find(|space| space.get("id").and_then(Value::as_str) == active)
+            .or_else(|| spaces.first())
+    }
+}
+
+/// SettingsTab is the settings tab of the window: whether it is open, whether it stands in front of the work, and the page that it
+/// shows ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SettingsTab {
+    pub open: bool,
+    pub front: bool,
+    pub page: String,
+}
+
+/// Failure is an error that the window shows as a toast: its identity, the place where it happened and its text.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Failure {
+    pub id: u64,
+    pub place: String,
+    pub text: String,
+}
+
+/// SettingChange is a change of a setting that its checks accepted: the project whose overrides it writes, or None for the common
+/// settings, the key and the value in the form of the setting.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SettingChange {
+    pub project: Option<String>,
+    pub key: String,
+    pub value: Value,
+}
+
+impl SettingChange {
+    /// request returns the argument of the host call `workspace` that stores the change: the operation `settings` with the key and
+    /// the value as its patch, and the project id for a project override.
+    pub fn request(&self) -> Value {
+        let mut request = json!({"kind": "settings", "patch": {self.key.as_str(): self.value}});
+        if let Some(project) = &self.project {
+            request["id"] = json!(project);
+        }
+        request
+    }
+}
+
+/// Applied is the look that the settings give a window: the applied theme, the applied mode, `dark`, `light` or `system`, its
+/// palette mode, `dark` or `light`, and the text size, the factor of the text and of the frame chrome
+/// ([theme](../../../docs/spec/settings.md#theme)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Applied {
+    pub theme: String,
+    pub mode: String,
+    pub scheme: String,
+    pub text_size: f32,
+}
+
+/// Model is what a window of the workbench shows: the appearance of the system, the stored common settings, the projects of the
+/// workspace, the projects that the window holds as project tabs, the shown project, whether the project home is in front, the query
+/// of the project home search, its selected row and the clone that it runs, the settings tab, the notice center, the debug view and
+/// the errors that the window shows.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Model {
+    /// appearance is the appearance of the system, `dark` or `light`, that the host reported, from which the mode `system` takes its
+    /// palette; None until the host answers the read of the shell or publishes a change.
+    pub appearance: Option<String>,
+    /// controls_width is the width that the window controls keep at the start of the chrome bar.
+    pub controls_width: f32,
+    /// common holds the stored common settings, the members of `settings.json`; a key that it does not hold takes its declared
+    /// default.
+    pub common: Map<String, Value>,
+    pub projects: Vec<Project>,
+    pub open: Vec<String>,
+    pub shown: Option<String>,
+    pub browsing: bool,
+    /// query is the text of the project home search, which filters the rows of the home.
+    pub query: String,
+    /// selected is the project id of the selected row of the project home, or None for its first row; a selected project that the
+    /// home does not show leaves the first row selected ([project home](../../../docs/spec/projects.md#project-home)).
+    pub selected: Option<String>,
+    /// cloning is None while the project home runs no clone, and else the last output line of git that the host sent for the clone,
+    /// None before the first line ([project folder](../../../docs/spec/projects.md#project-folder)).
+    pub cloning: Option<Option<String>>,
+    pub settings: SettingsTab,
+    pub notices: bool,
+    pub debug: bool,
+    pub failures: Vec<Failure>,
+    /// grid is the `workspace.grid` of the environment declaration, from which a new space takes its layout
+    /// ([environment.json](../../../docs/spec/plugins.md#environmentjson)).
+    pub grid: Value,
+    /// plugins are the plugins that the window loaded.
+    pub plugins: Vec<LoadedPlugin>,
+    /// plugin_settings are the settings that the loaded plugins declare
+    /// ([settings declarations](../../../docs/spec/plugins.md#settings-declarations)).
+    pub plugin_settings: Vec<PluginSetting>,
+    /// defaults holds the defaults of the settings that the window declares beside `workbench.json`: `sets` and `links` from the
+    /// sidebars of the environment declaration or of the loaded plugins, each plugin setting, and the orders of the sidebars of each
+    /// loaded plugin, `<plugin id>.win.order` and, for a plugin with a surface, `<plugin id>.card.order`, which start as the declared
+    /// `sidebarOrder` ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    pub defaults: Map<String, Value>,
+    /// overlays_open holds by tab id the names of the tab overlays that a show opened on the tab, in the order of their first show;
+    /// a hide keeps an overlay open ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    pub(crate) overlays_open: HashMap<String, Vec<String>>,
+    next_failure: u64,
+}
+
+impl Model {
+    /// declared returns the model of a window without projects of the environment declaration environment that loaded the plugins
+    /// of the plugin.json manifests, at the default settings, with the settings tab on its first page. The defaults are those of
+    /// `workbench.json`, the sets and links of the sidebars of the environment or of the plugins, and the settings that the plugins
+    /// declare with the values of the environment. An environment without the object `workspace.grid`, sidebars that their check
+    /// refuses, plugin settings that their reading refuses and a plugin setting whose key a setting already has fail. A plugin
+    /// value of the environment that names no loaded plugin of its category does not fail: the window marks its setting missing and
+    /// shows its load error ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)).
+    pub fn declared(environment: &Value, manifests: &[Value]) -> Result<Self, String> {
+        let grid = environment["workspace"]["grid"].clone();
+        if !grid.is_object() {
+            return Err(format!(
+                "environment.json: workspace.grid is {grid}, not an object"
+            ));
+        }
+        let plugins = manifests
+            .iter()
+            .map(LoadedPlugin::read)
+            .collect::<Result<Vec<_>, _>>()?;
+        let (sets, links) = settings_sets::defaults(environment, manifests, &plugins)?;
+        let plugin_settings = settings_plugins::declared(environment, manifests, &plugins)?;
+        let mut defaults =
+            Map::from_iter([("sets".to_string(), sets), ("links".to_string(), links)]);
+        let order = Value::from(settings_plugins::sides().to_vec());
+        for plugin in &plugins {
+            let mut keys = vec![(format!("{}.win.order", plugin.id), order.clone())];
+            if plugin.surface {
+                keys.push((format!("{}.card.order", plugin.id), order.clone()));
+            }
+            for (key, default) in keys.into_iter().chain(
+                plugin_settings
+                    .iter()
+                    .filter(|setting| setting.key.starts_with(&format!("{}.", plugin.id)))
+                    .map(|setting| (setting.key.clone(), setting.default.clone())),
+            ) {
+                if declarations().is_setting(&key) || defaults.contains_key(&key) {
+                    return Err(format!("duplicate setting: {key}"));
+                }
+                defaults.insert(key, default);
+            }
+        }
+        let page = declarations()
+            .settings_menu()
+            .first()
+            .and_then(|group| group["pages"][0].as_str())
+            .ok_or("workbench.json: the settings menu names no first page")?;
+        let mut model = Self {
+            appearance: None,
+            controls_width: 0.,
+            common: Map::new(),
+            projects: Vec::new(),
+            open: Vec::new(),
+            shown: None,
+            browsing: false,
+            query: String::new(),
+            selected: None,
+            cloning: None,
+            settings: SettingsTab {
+                open: false,
+                front: false,
+                page: page.to_string(),
+            },
+            notices: false,
+            debug: false,
+            failures: Vec::new(),
+            grid,
+            plugins,
+            plugin_settings,
+            defaults,
+            overlays_open: HashMap::new(),
+            next_failure: 0,
+        };
+        model.show_missing();
+        Ok(model)
+    }
+
+    /// new_project returns the record of a folder that the project home adds as a project, before the folder is known: a project
+    /// id and a space id that no project holds, the first color that no project uses, and the layout of a new space from the grid
+    /// of the environment, whose tab ids no project holds ([project folder](../../../docs/spec/projects.md#project-folder)).
+    pub fn new_project(&self) -> Result<NewProject, String> {
+        let mut tabs = Vec::new();
+        let mut spaces = Vec::new();
+        for project in &self.projects {
+            // silent: a project whose stored layout the window cannot read shows that error on its row, and it holds no tab that
+            // the window opens, so its layout keeps no tab id from a new tab and does not stop the add of another folder.
+            if let Ok(ids) = space_tab_ids(&project.record) {
+                tabs.extend(ids);
+            }
+            spaces.extend(
+                project.record["spaces"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|space| space["id"].as_str().map(str::to_string)),
+            );
+        }
+        let id = issue_id("prj-", &|id| self.project(id).is_some())?;
+        let space = issue_id("spc-", &|id| spaces.iter().any(|known| known == id))?;
+        let layout = new_space_layout(&self.grid, &mut || {
+            let tab = issue_id("tab-", &|id| tabs.iter().any(|known| known == id))?;
+            tabs.push(tab.clone());
+            Ok(tab)
+        })?;
+        let colors = self
+            .projects
+            .iter()
+            .filter_map(|project| project.record["color"].as_str());
+        Ok(NewProject {
+            id,
+            space,
+            color: project_color(colors).to_string(),
+            layout,
+        })
+    }
+
+    /// take_added puts the answer of an add into the model: nothing for an add that the person cancelled, and else the stored
+    /// project, which a project of the window with its id takes the settings of, and its open as take_opened puts it.
+    pub fn take_added(&mut self, added: Result<Option<Added>, String>) -> Result<(), String> {
+        let Some(Added { project, opened }) = added? else {
+            return Ok(());
+        };
+        let id = project.id.clone();
+        match self.projects.iter_mut().find(|known| known.id == id) {
+            Some(known) => known.settings = project.settings,
+            None => self.projects.push(project),
+        }
+        self.take_opened(&id, opened?)
+    }
+
+    /// separate tells whether an open asks the host for a separate window: the opening mode `windows`
+    /// ([settings](../../../docs/spec/projects.md#settings)).
+    pub fn separate(&self) -> bool {
+        self.applied("projectOpening").0 == "windows"
+    }
+
+    /// project returns the project id.
+    pub fn project(&self, id: &str) -> Option<&Project> {
+        self.projects.iter().find(|project| project.id == id)
+    }
+
+    /// matching returns the projects of the workspace that the query of the project home matches, each project whose name or path
+    /// holds the query without its surrounding spaces, in any letter case, in the order of the rows: the pinned projects first, then
+    /// the others, each group by its last-opened time, newest first ([project home](../../../docs/spec/projects.md#project-home)).
+    pub fn matching(&self) -> Vec<&Project> {
+        let query = self.query.trim().to_lowercase();
+        let mut matching: Vec<&Project> = self
+            .projects
+            .iter()
+            .filter(|project| {
+                format!("{} {}", project.title, project.root)
+                    .to_lowercase()
+                    .contains(&query)
+            })
+            .collect();
+        // default: a project that was never opened has no lastOpened in its record, and sorts as the oldest.
+        let opened = |project: &Project| project.record["lastOpened"].as_f64().unwrap_or(0.);
+        matching.sort_by(|one, other| {
+            other
+                .pinned
+                .cmp(&one.pinned)
+                .then(opened(other).total_cmp(&opened(one)))
+        });
+        matching
+    }
+
+    /// selected_row returns the selected row of the project home: the project of `selected` while the home shows its row, and else
+    /// the first row, or None while the home shows no row ([project home](../../../docs/spec/projects.md#project-home)).
+    pub fn selected_row(&self) -> Option<&Project> {
+        let rows = self.matching();
+        rows.iter()
+            .find(|project| self.selected.as_deref() == Some(project.id.as_str()))
+            .or(rows.first())
+            .copied()
+    }
+
+    /// clone_progress returns the progress line that the project home shows: the last output line of git while a clone runs and
+    /// a line arrived, and else None ([project folder](../../../docs/spec/projects.md#project-folder)).
+    pub fn clone_progress(&self) -> Option<&str> {
+        self.cloning.as_ref().and_then(Option::as_deref)
+    }
+
+    /// take_clone_line takes the output line of git that the host published with the event `project-clone {line}` while the clone
+    /// of the project home runs. A line while no clone runs and a value of another form fail with that value.
+    pub fn take_clone_line(&mut self, published: &Value) -> Result<(), String> {
+        let line = match (published["line"].as_str(), published.as_object()) {
+            (Some(line), Some(members)) if members.len() == 1 => line,
+            _ => {
+                return Err(format!(
+                    "project-clone: the event is not {{line}}: {published}"
+                ));
+            }
+        };
+        let cloning = self.cloning.as_mut().ok_or_else(|| {
+            format!("project-clone: the line {line:?} arrived while no clone runs")
+        })?;
+        *cloning = Some(line.to_string());
+        Ok(())
+    }
+
+    /// applied returns the applied value of the setting key and the scope that it comes from: the value of the shown project while
+    /// the project home is not in front and the project overrides the key, with the scope `project`, else the stored common value or
+    /// the declared default, with the scope `common`, as the project home applies only the common settings and the settings tab of a
+    /// project window has the project of its window ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control),
+    /// [opening and closing](../../../docs/spec/settings.md#opening-and-closing)). A plugin setting whose value names no loaded
+    /// plugin of its category is missing and has no value ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)).
+    pub fn applied(&self, key: &str) -> (Value, &'static str) {
+        let (value, scope) = self.stored(key);
+        let setting = self
+            .plugin_settings
+            .iter()
+            .find(|setting| setting.key == key);
+        match setting {
+            Some(setting) if setting.check_choice(&value, &self.plugins).is_err() => {
+                (Value::Null, scope)
+            }
+            _ => (value, scope),
+        }
+    }
+
+    /// missing returns each plugin setting whose value, stored or of the environment declaration, names no loaded plugin of its
+    /// category, with its load error `<key>: plugin <value> is not a <category> plugin`, in the order of the declarations. The value
+    /// is kept, and the setting has no applied value ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)).
+    pub fn missing(&self) -> impl Iterator<Item = (&str, String)> {
+        self.plugin_settings.iter().filter_map(|setting| {
+            let (value, _) = self.stored(&setting.key);
+            setting
+                .check_choice(&value, &self.plugins)
+                .err()
+                .map(|error| (setting.key.as_str(), error))
+        })
+    }
+
+    /// show_missing shows the load error of each missing plugin setting once, at the place `settings <key>`, and withdraws the error
+    /// of a plugin setting that is no longer missing.
+    fn show_missing(&mut self) {
+        let missing: Vec<(String, String)> = self
+            .missing()
+            .map(|(key, error)| (format!("settings {key}"), error))
+            .collect();
+        let places: Vec<String> = self
+            .plugin_settings
+            .iter()
+            .map(|setting| format!("settings {}", setting.key))
+            .collect();
+        self.failures.retain(|failure| {
+            !places.contains(&failure.place)
+                || missing.iter().any(|(place, _)| *place == failure.place)
+        });
+        for (place, error) in missing {
+            if !self.failures.iter().any(|failure| failure.place == place) {
+                self.fail(&place, error);
+            }
+        }
+    }
+
+    /// stored returns the value of the setting key before the check of a plugin value and the scope that it comes from: the value
+    /// of the shown project while the project home is not in front and the project overrides the key, with the scope `project`,
+    /// else the stored common value or the declared default, with the scope `common`.
+    fn stored(&self, key: &str) -> (Value, &'static str) {
+        let overridden = self
+            .opened()
+            .filter(|_| !self.browsing)
+            .and_then(|project| project.settings.get(key));
+        match overridden {
+            Some(value) => (value.clone(), "project"),
+            None => (
+                self.common
+                    .get(key)
+                    .unwrap_or_else(|| self.default(key))
+                    .clone(),
+                "common",
+            ),
+        }
+    }
+
+    /// default returns the default of the setting key: the default that the window declares, or the default of `workbench.json`.
+    pub fn default(&self, key: &str) -> &Value {
+        self.defaults
+            .get(key)
+            .unwrap_or_else(|| declarations().default(key))
+    }
+
+    /// effective returns the value of the setting key that the window applies after change: the value of change for its key in its
+    /// scope, and else the applied value; a project override of the key outranks a change of the common value.
+    fn effective(&self, change: &SettingChange, key: &str) -> Value {
+        match (&change.project, change.key == key) {
+            (Some(_), true) => change.value.clone(),
+            (None, true) => match self.applied(key) {
+                (overridden, "project") => overridden,
+                _ => change.value.clone(),
+            },
+            (_, false) => self.applied(key).0,
+        }
+    }
+
+    /// look returns the look that the applied settings `theme`, `mode` and `textSize` give the window, or None while the applied mode
+    /// is `system` and the host has not reported the appearance of the system, whose palette that mode takes
+    /// ([theme](../../../docs/spec/settings.md#theme)). An applied value of another form fails with its key and value.
+    pub fn look(&self) -> Result<Option<Applied>, String> {
+        let text = |key: &str| {
+            let (value, _) = self.applied(key);
+            value
+                .as_str()
+                .map(str::to_string)
+                .ok_or_else(|| format!("the applied setting {key} is {value}, not a text"))
+        };
+        let theme = text("theme")?;
+        let mode = text("mode")?;
+        let scheme = match mode.as_str() {
+            "system" => match &self.appearance {
+                Some(appearance) => appearance.clone(),
+                None => return Ok(None),
+            },
+            mode @ ("dark" | "light") => mode.to_string(),
+            mode => {
+                return Err(format!(
+                    "the applied setting mode is the unknown mode {mode}"
+                ));
+            }
+        };
+        let (size, _) = self.applied("textSize");
+        let text_size = size
+            .as_f64()
+            .ok_or_else(|| format!("the applied setting textSize is {size}, not a number"))?;
+        Ok(Some(Applied {
+            theme,
+            mode,
+            scheme,
+            text_size: text_size as f32,
+        }))
+    }
+
+    /// take_appearance takes the appearance of the system that the host reports as `{mode}`, `dark` or `light`, and refuses a value of
+    /// another form with that value.
+    pub fn take_appearance(&mut self, reported: &Value) -> Result<(), String> {
+        match reported["mode"].as_str() {
+            Some(mode @ ("dark" | "light"))
+                if reported
+                    .as_object()
+                    .is_some_and(|members| members.len() == 1) =>
+            {
+                self.appearance = Some(mode.to_string());
+                Ok(())
+            }
+            _ => Err(format!(
+                "the system appearance is not dark or light: {reported}"
+            )),
+        }
+    }
+
+    /// opened returns the project that the window shows, which the work area draws while the project home is not in front.
+    pub fn opened(&self) -> Option<&Project> {
+        self.shown.as_deref().and_then(|id| self.project(id))
+    }
+
+    /// screen returns the screen in front: the settings tab, the project home, or the work area of the shown project.
+    pub fn screen(&self) -> Screen {
+        if self.settings.open && self.settings.front {
+            Screen::Settings
+        } else if self.browsing || self.opened().is_none() {
+            Screen::Home
+        } else {
+            Screen::Work
+        }
+    }
+
+    /// setting_change checks the parameters of `core.settings.change {key, value, scope}` and returns the change that they ask for,
+    /// which changes nothing yet: the scope is `common` when params name none, and `project` writes an override of the project that
+    /// the window shows. The value is the value of the setting, or the text of a control, which becomes the boolean or the number
+    /// that the setting declares; an unknown key, a global key in the project scope and a value of another form fail
+    /// ([values](../../../docs/spec/settings.md#values)).
+    pub fn setting_change(&self, params: &Value) -> Result<SettingChange, String> {
+        const COMMAND: &str = "core.settings.change";
+        let key = params["key"]
+            .as_str()
+            .ok_or_else(|| format!("{COMMAND}: the parameter key is no text"))?;
+        let value = params
+            .get("value")
+            .ok_or_else(|| format!("{COMMAND}: the parameter value is missing"))?;
+        let project = match params.get("scope") {
+            None => None,
+            Some(scope) if scope == "common" => None,
+            Some(scope) if scope == "project" => Some(
+                self.opened()
+                    .ok_or_else(|| format!("{COMMAND}: the window shows no project"))?
+                    .id
+                    .clone(),
+            ),
+            Some(scope) => {
+                return Err(format!(
+                    "{COMMAND}: the scope {scope} is not common or project"
+                ));
+            }
+        };
+        if !declarations().is_setting(key) && !self.defaults.contains_key(key) {
+            return Err(format!("Unknown setting: {key}"));
+        }
+        if project.is_some() && declarations().is_global(key) {
+            return Err(format!("{key} is global"));
+        }
+        let plugin_setting = self
+            .plugin_settings
+            .iter()
+            .find(|setting| setting.key == key);
+        let value = match plugin_setting {
+            Some(setting) => {
+                let value = setting.control_value(value);
+                setting.check(&value)?;
+                setting.check_choice(&value, &self.plugins)?;
+                value
+            }
+            // The orders of the sidebars of a plugin are orders of the window sides, as sidebarOrder.
+            None if key.ends_with(".win.order") || key.ends_with(".card.order") => {
+                settings_values::check_order(key, value, settings_plugins::sides())?;
+                value.clone()
+            }
+            None => {
+                let value = settings_values::control_value(key, value);
+                settings_values::check(key, &value)?;
+                value
+            }
+        };
+        let change = SettingChange {
+            project,
+            key: key.to_string(),
+            value,
+        };
+        // The sets and the links are checked together, after the change, against the loaded plugins
+        // ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
+        if key == "sets" || key == "links" {
+            settings_sets::check(
+                &self.effective(&change, "sets"),
+                &self.effective(&change, "links"),
+                &self.plugins,
+            )?;
+        }
+        Ok(change)
+    }
+
+    /// apply_setting puts change, which the host stored, into the common settings or into the overrides of its project.
+    pub fn apply_setting(&mut self, change: SettingChange) -> Result<(), String> {
+        let settings = match &change.project {
+            None => &mut self.common,
+            Some(id) => {
+                &mut self
+                    .projects
+                    .iter_mut()
+                    .find(|project| &project.id == id)
+                    .ok_or_else(|| format!("core.settings.change: no project {id}"))?
+                    .settings
+            }
+        };
+        settings.insert(change.key, change.value);
+        self.show_missing();
+        Ok(())
+    }
+
+    /// opening returns the open of the project that the parameters of command name: `core.project.activate {id}` and
+    /// `core.home.open {project}`, which without a project opens the selected row of the project home
+    /// ([project home](../../../docs/spec/projects.md#project-home)). The open asks for a separate window in the opening mode
+    /// `windows` ([settings](../../../docs/spec/projects.md#settings)).
+    pub fn opening(&self, params: &Value, command: &str) -> Result<Opening, String> {
+        let key = if command == "core.home.open" {
+            "project"
+        } else {
+            "id"
+        };
+        let id = match params.get(key) {
+            Some(id) => id
+                .as_str()
+                .ok_or_else(|| format!("{command}: the parameter {key} is no text"))?
+                .to_string(),
+            None if command == "core.home.open" => self
+                .selected_row()
+                .map(|project| project.id.clone())
+                .ok_or_else(|| format!("{command}: no project row is selected"))?,
+            None => return Err(format!("{command}: the parameter {key} is missing")),
+        };
+        let project = self
+            .project(&id)
+            .ok_or_else(|| format!("{command}: no project {id}"))?;
+        Opening::of(project, self.separate())
+    }
+
+    /// take_opened puts the open opened of the project id into the model: a project that this window owns becomes its shown project
+    /// in front of the project home and the settings tab, and the stored open time becomes its last-opened time. A failed write of
+    /// that time fails after the project is shown.
+    pub fn take_opened(&mut self, id: &str, opened: Opened) -> Result<(), String> {
+        let project = self
+            .projects
+            .iter_mut()
+            .find(|project| project.id == id)
+            .ok_or_else(|| format!("no project {id}"))?;
+        if opened.stamped.is_ok() {
+            project.record["lastOpened"] = json!(opened.at);
+        }
+        if opened.local {
+            if !self.open.iter().any(|open| open == id) {
+                self.open.push(id.to_string());
+            }
+            self.shown = Some(id.to_string());
+            self.browsing = false;
+            self.settings.front = false;
+        }
+        opened.stamped
+    }
+
+    /// fail adds the error text of place to the errors that the window shows.
+    pub fn fail(&mut self, place: &str, text: String) {
+        self.next_failure += 1;
+        self.failures.push(Failure {
+            id: self.next_failure,
+            place: place.to_string(),
+            text,
+        });
+    }
+
+    /// run runs the declared command command with its parameters params on the model and returns its answer, null for a command
+    /// whose result is null. A command that the gpuikit workbench does not run yet fails with its name, and a parameter that the
+    /// command needs and params lacks fails with the parameter.
+    pub fn run(&mut self, command: &str, params: &Value) -> Result<Value, String> {
+        let text = |key: &str| {
+            params[key]
+                .as_str()
+                .map(str::to_string)
+                .ok_or_else(|| format!("{command}: the parameter {key} is no text"))
+        };
+        match command {
+            "core.projects.browse" | "core.home.show" => {
+                self.browsing = true;
+                self.settings.front = false;
+                // The first row is selected when the home is shown.
+                self.selected = None;
+            }
+            "core.home.search" => self.query = text("query")?,
+            "core.home.select" => {
+                let step = match params["step"].as_i64() {
+                    Some(step @ (-1 | 1)) => step,
+                    _ => {
+                        return Err(format!(
+                            "{command}: the step {} is not -1 or 1",
+                            params["step"]
+                        ));
+                    }
+                };
+                let rows = self.matching();
+                let at = self
+                    .selected_row()
+                    .and_then(|selected| rows.iter().position(|project| project.id == selected.id));
+                // A home that shows no row has no row to select.
+                if let Some(at) = at {
+                    let count = rows.len() as i64;
+                    let next = (at as i64 + step + count) % count;
+                    self.selected = Some(rows[next as usize].id.clone());
+                }
+            }
+            "core.home.back" => {
+                if self.opened().is_none() {
+                    return Err(format!("{command}: the window shows no project"));
+                }
+                self.browsing = false;
+                self.settings.front = false;
+            }
+            "core.space.activate" => {
+                let id = text("id")?;
+                let project = self
+                    .shown
+                    .as_deref()
+                    .and_then(|shown| self.projects.iter_mut().find(|project| project.id == shown))
+                    .ok_or_else(|| format!("{command}: the window shows no project"))?;
+                crate::layout::spaces::space_in(&project.record, &id)?;
+                project.record["activeSpaceId"] = json!(id);
+            }
+            "core.tab.select" => {
+                let id = text("id")?;
+                let project = self
+                    .shown
+                    .as_deref()
+                    .and_then(|shown| self.projects.iter_mut().find(|project| project.id == shown))
+                    .ok_or_else(|| format!("{command}: the window shows no project"))?;
+                if !select_tab(&mut project.record, &id) {
+                    return Err(format!("{command}: no tab {id} in the shown project"));
+                }
+            }
+            "core.settings.open" => {
+                self.settings.open = true;
+                self.settings.front = true;
+            }
+            "core.settings.close" => {
+                self.settings.open = false;
+                self.settings.front = false;
+            }
+            "core.settings-tab.nav" => {
+                let page = text("page")?;
+                let known = declarations()
+                    .settings_pages()
+                    .iter()
+                    .any(|declared| declared["id"] == page);
+                if !known {
+                    return Err(format!("{command}: no settings page {page}"));
+                }
+                self.settings.page = page;
+            }
+            "core.notices.toggle" => self.notices = !self.notices,
+            "core.notices.close" => {
+                let id = params["id"]
+                    .as_u64()
+                    .ok_or_else(|| format!("{command}: the parameter id is no number"))?;
+                let before = self.failures.len();
+                self.failures.retain(|failure| failure.id != id);
+                if self.failures.len() == before {
+                    return Err(format!("{command}: no notice {id}"));
+                }
+            }
+            "core.debug.open" => {
+                self.settings.open = false;
+                self.settings.front = false;
+                self.debug = true;
+            }
+            "core.debug.close" => self.debug = false,
+            "core.tab.overlay" => return self.tab_overlay(params),
+            _ => {
+                return Err(format!(
+                    "{command}: the gpuikit workbench runs no handler of this command"
+                ));
+            }
+        }
+        Ok(Value::Null)
+    }
+}
+
+/// select_tab makes the tab id the active tab of the card of the active space of record that holds it, and returns whether a card
+/// holds it.
+fn select_tab(record: &mut Value, id: &str) -> bool {
+    let active = record["activeSpaceId"].clone();
+    let Some(spaces) = record.get_mut("spaces").and_then(Value::as_array_mut) else {
+        return false;
+    };
+    let Some(space) = spaces.iter_mut().find(|space| space["id"] == active) else {
+        return false;
+    };
+    select_in(&mut space["layout"]["state"]["root"], id)
+}
+
+/// select_in makes the tab id the active tab of the card under node that holds it.
+fn select_in(node: &mut Value, id: &str) -> bool {
+    if let Some(data) = node.get_mut("data")
+        && data["tabs"]
+            .as_array()
+            .is_some_and(|tabs| tabs.iter().any(|tab| tab["id"] == id))
+    {
+        data["activeId"] = json!(id);
+        return true;
+    }
+    if let Some(inner) = node.get_mut("inner") {
+        return select_in(inner, id);
+    }
+    node.get_mut("kids")
+        .and_then(Value::as_array_mut)
+        .is_some_and(|kids| kids.iter_mut().any(|kid| select_in(&mut kid["node"], id)))
+}
+
+/// Screen is the screen of a window in front.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Screen {
+    Home,
+    Work,
+    Settings,
+}
+
+/// Fields are the text fields of a window, whose states the shell keeps across frames.
+pub struct Fields {
+    pub home_search: FieldState,
+    pub settings_find: FieldState,
+    pub settings_scroll: PaneScroll,
+    pub debug_scroll: ScrollHandle,
+}
+
+/// Draw is what the pages of a frame draw with: the binder of the window, the model, the look that the applied settings give, the
+/// looks of the frame and chrome and of the content at the applied theme, and the shell whose commands the elements run.
+pub struct Draw<'a> {
+    pub binder: &'a Rc<Binder>,
+    pub model: &'a Model,
+    /// applied is the look that the applied settings give the window.
+    pub applied: &'a Applied,
+    pub fields: &'a Fields,
+    pub frame: FrameLook,
+    pub look: Look,
+    pub shell: WeakEntity<Shell>,
+}
+
+impl Draw<'_> {
+    /// press returns the handler that runs the declared command command with params on the shell and draws the window again; an
+    /// error of the command shows as a toast of the window.
+    pub fn press(&self, command: &'static str, params: Value) -> Press {
+        let shell = self.shell.clone();
+        Rc::new(move |_, cx: &mut App| {
+            let ran = shell.update(cx, |shell, cx| {
+                shell.perform(command, &params, cx);
+                cx.notify();
+            });
+            if let Err(error) = ran {
+                panic!("{command}: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
+    /// input returns the handler that runs the declared command command with the text that it gets as the parameter param on the
+    /// shell and draws the window again; an error of the command shows as a toast of the window.
+    pub fn input(&self, command: &'static str, param: &'static str) -> Text {
+        let shell = self.shell.clone();
+        Rc::new(move |text: SharedString, _, cx: &mut App| {
+            let ran = shell.update(cx, |shell, cx| {
+                shell.perform(command, &json!({ param: text.as_ref() }), cx);
+                cx.notify();
+            });
+            if let Err(error) = ran {
+                panic!("{command}: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
+    /// palette returns the colors of the applied theme.
+    pub fn palette(&self) -> Palette {
+        self.frame.palette
+    }
+}
+
+/// Shell is the root view of a window of the workbench.
+pub struct Shell {
+    binder: Rc<Binder>,
+    model: Model,
+    fields: Fields,
+    calls: Calls,
+    /// orders holds the last host call of each order whose calls run one after another, such as the writes of the settings, which
+    /// store in the order of their changes.
+    orders: HashMap<&'static str, Task<()>>,
+    /// statuses holds the watched statuses of the window.
+    statuses: Statuses,
+    /// changes holds the arguments of the host call `exposureChanged` for the values of the watches of the host that the statuses gave
+    /// and the shell has not sent yet: the statuses give a value while the shell runs, so the shell sends it after.
+    changes: Rc<RefCell<Vec<Value>>>,
+    /// plane is the size of the plane that the last frame that drew the work area gave it, which the plane keeps while the settings
+    /// tab or the project home stands in front of it; None before the window drew the work area.
+    plane: Option<Size<Pixels>>,
+}
+
+impl Shell {
+    /// new returns the shell of a window that shows model, whose elements record into binder and whose commands call the host through
+    /// calls. It reads the font families of the text system on the thread of the window, from which the components choose the family
+    /// of each font stack when they draw, and reads the appearance of the system through the host call `appearance`, as the page
+    /// reads it when its settings connect; an appearance that the host published before the answer is newer and stays
+    /// ([theme](../../../docs/spec/settings.md#theme)).
+    pub fn new(
+        binder: Rc<Binder>,
+        model: Model,
+        calls: Calls,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        read_font_families(cx);
+        let mut shell = Self {
+            binder,
+            model,
+            calls,
+            orders: HashMap::new(),
+            statuses: Statuses::default(),
+            changes: Rc::default(),
+            plane: None,
+            fields: Fields {
+                home_search: FieldState::new(window, cx),
+                settings_find: FieldState::new(window, cx),
+                settings_scroll: PaneScroll::default(),
+                debug_scroll: ScrollHandle::new(),
+            },
+        };
+        shell.call_in_order(
+            "appearance",
+            "appearance",
+            |calls| calls("appearance", Value::Null),
+            |model, answer| match model.appearance {
+                Some(_) => answer.map(drop),
+                None => answer.and_then(|reported| model.take_appearance(&reported)),
+            },
+            cx,
+        );
+        shell
+    }
+
+    /// appearance takes the appearance of the system that the host published with the event `appearance`, `{mode}`, and draws the
+    /// window again; a value of another form shows as an error of the window.
+    pub fn appearance(&mut self, published: &Value, cx: &mut Context<Self>) {
+        if let Err(error) = self.model.take_appearance(published) {
+            self.model.fail("appearance", error);
+        }
+        cx.notify();
+    }
+
+    /// clone_line takes the output line of git that the host published with the event `project-clone {line}` while the clone of the
+    /// project home runs, and draws the window again; a line while no clone runs and a value of another form show as an error of
+    /// the window ([project folder](../../../docs/spec/projects.md#project-folder)).
+    pub fn clone_line(&mut self, published: &Value, cx: &mut Context<Self>) {
+        if let Err(error) = self.model.take_clone_line(published) {
+            self.model.fail("project-clone", error);
+        }
+        cx.notify();
+    }
+
+    /// model returns what the window shows.
+    pub fn model(&self) -> &Model {
+        &self.model
+    }
+
+    /// status answers the status request method with params from the statuses of the window, and keeps changed as the receiver
+    /// of a watched status ([methods](../../../docs/spec/exposure.md#methods)).
+    pub fn status(
+        &mut self,
+        method: &str,
+        params: &Value,
+        changed: &Changed,
+    ) -> Result<Value, Refusal> {
+        let (model, binder, plane) = (&self.model, &self.binder, self.plane);
+        self.statuses.answer(method, params, changed, &|name| {
+            read_status(model, binder, plane, name)
+        })
+    }
+
+    /// publish runs after each frame that the window drew: it keeps the size of the plane that the frame drew and gives the
+    /// receiver of each watched status the value that changed, and shows each read of a watched status that failed.
+    fn publish(&mut self, cx: &mut Context<Self>) {
+        if let Some(bounds) = cards::drawn_plane(&self.binder) {
+            self.plane = Some(bounds.size);
+        }
+        let (model, binder, plane) = (&self.model, &self.binder, self.plane);
+        let failures = self
+            .statuses
+            .publish(&|name| read_status(model, binder, plane, name));
+        self.send_changes(cx);
+        if failures.is_empty() {
+            return;
+        }
+        for (name, error) in failures {
+            self.model.fail(&name, error);
+        }
+        cx.notify();
+    }
+
+    /// exposure_request answers request, the value of the event `exposure-request` that the host sent to the window, and returns the
+    /// answer through the host call `exposureReply` ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)). An element request is
+    /// answered from the element tree of the last frame after the update of the shell ends, because the action of an element updates
+    /// the shell; every other request goes to the statuses of the window, which answer the status methods, send the values of a watch
+    /// through the host call `exposureChanged` before the reply, and refuse another method. A value that is no request names no
+    /// request to answer, so it shows as an error of the window.
+    pub fn exposure_request(
+        &mut self,
+        request: &Value,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let request = match requests::read(request) {
+            Ok(request) => request,
+            Err(error) => {
+                self.model.fail("exposure request", error);
+                cx.notify();
+                return;
+            }
+        };
+        if matches!(request.method.as_str(), "element.rect" | "element.act") {
+            let binder = self.binder.clone();
+            let shell = cx.entity().downgrade();
+            window.defer(cx, move |window, cx| {
+                let answer =
+                    registry::answer(&binder, &request.method, &request.params, window, cx);
+                shell
+                    .update(cx, |shell, cx| shell.send_reply(request.id, &answer, cx))
+                    // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends
+                    // the request on the host.
+                    .unwrap_or_default();
+            });
+            return;
+        }
+        let changes = self.changes.clone();
+        let changed: Changed =
+            Rc::new(move |name, value| changes.borrow_mut().push(requests::change(name, value)));
+        let answer = self.status(&request.method, &request.params, &changed);
+        self.send_changes(cx);
+        self.send_reply(request.id, &answer, cx);
+    }
+
+    /// send_changes sends each value of a watch of the host that the statuses gave through the host call `exposureChanged`, in the
+    /// order of the replies.
+    fn send_changes(&mut self, cx: &mut Context<Self>) {
+        let changes: Vec<Value> = self.changes.borrow_mut().drain(..).collect();
+        for change in changes {
+            self.call_in_order(
+                requests::ORDER,
+                "exposure change",
+                move |calls| calls("exposureChanged", change),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
+    }
+
+    /// send_reply sends answer, the answer of the request id, through the host call `exposureReply`.
+    fn send_reply(&mut self, id: u64, answer: &Result<Value, Refusal>, cx: &mut Context<Self>) {
+        let reply = requests::reply(id, answer);
+        self.call_in_order(
+            requests::ORDER,
+            "exposure reply",
+            move |calls| calls("exposureReply", reply),
+            |_, sent| sent.map(drop),
+            cx,
+        );
+    }
+
+    /// perform runs the declared command command with params and shows its error as a toast of the window. A command that calls the
+    /// host changes the model when the host answers.
+    pub fn perform(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) {
+        let ran = match command {
+            "core.settings.change" => self.model.setting_change(params).map(|change| {
+                let request = change.request();
+                self.call_in_order(
+                    "settings",
+                    command,
+                    move |calls| calls("workspace", request),
+                    move |model, answer| answer.and_then(|_| model.apply_setting(change)),
+                    cx,
+                )
+            }),
+            "core.project.activate" | "core.home.open" => {
+                self.model.opening(params, command).map(|opening| {
+                    self.call_in_order(
+                        "projects",
+                        command,
+                        move |calls| {
+                            open_through(calls, &opening).map(|opened| (opening.id, opened))
+                        },
+                        |model, answer| {
+                            answer.and_then(|(id, opened)| model.take_opened(&id, opened))
+                        },
+                        cx,
+                    )
+                })
+            }
+            "core.home.open-path" => {
+                let path = params["path"]
+                    .as_str()
+                    .map(str::trim)
+                    .filter(|path| !path.is_empty())
+                    .ok_or_else(|| format!("{command}: the parameter path is no path"));
+                path.and_then(|path| {
+                    let path = path.to_string();
+                    self.add_folder(command, cx, move |calls| {
+                        calls("projectFolder", json!(path)).map(Some)
+                    })
+                })
+            }
+            "core.home.open-folder" => self.add_folder(command, cx, |calls| {
+                match calls("folderChoose", Value::Null)? {
+                    Value::Null => Ok(None),
+                    Value::String(root) => calls("projectFolder", json!(root)).map(Some),
+                    chosen => Err(format!(
+                        "folderChoose answered {chosen}, which is no folder"
+                    )),
+                }
+            }),
+            "core.home.add" => self.add_folder(command, cx, |calls| {
+                let saved = calls("folderSave", json!({"suggestedName": NEW_FOLDER_NAME}))?;
+                let path = match saved {
+                    Value::Null => return Ok(None),
+                    Value::String(path) => path,
+                    saved => return Err(format!("folderSave answered {saved}, which is no path")),
+                };
+                let path = Path::new(&path);
+                let (Some(parent), Some(name)) = (
+                    path.parent().and_then(Path::to_str),
+                    path.file_name().and_then(OsStr::to_str),
+                ) else {
+                    return Err(format!(
+                        "folderSave answered {}, which has no parent folder and name",
+                        path.display()
+                    ));
+                };
+                calls("projectCreate", json!({"parent": parent, "name": name})).map(Some)
+            }),
+            "core.home.clone" => params["address"]
+                .as_str()
+                .ok_or_else(|| format!("{command}: the parameter address is no text"))
+                .and_then(repository_name)
+                .and_then(|(address, name)| {
+                    let (address, name) = (address.to_string(), name.to_string());
+                    // The home shows the progress line of the clone until the clone answers.
+                    let ended = |model: &mut Model, added| {
+                        model.cloning = None;
+                        model.take_added(added)
+                    };
+                    let cloning = self.add_folder_then(
+                        command,
+                        cx,
+                        move |calls| {
+                            let destination = match calls("folderChoose", Value::Null)? {
+                                Value::Null => return Ok(None),
+                                Value::String(destination) => destination,
+                                chosen => {
+                                    return Err(format!(
+                                        "folderChoose answered {chosen}, which is no folder"
+                                    ));
+                                }
+                            };
+                            let target = Path::new(&destination).join(&name);
+                            let target = target.to_str().ok_or_else(|| {
+                                format!("the target {} is no text", target.display())
+                            })?;
+                            calls(
+                                "projectClone",
+                                json!({"address": address, "target": target}),
+                            )
+                            .map(Some)
+                        },
+                        ended,
+                    );
+                    if cloning.is_ok() {
+                        self.model.cloning = Some(None);
+                    }
+                    cloning
+                }),
+            // A press or a text of an element runs its command for its change, and the element takes no answer.
+            _ => self.model.run(command, params).map(drop),
+        };
+        if let Err(error) = ran {
+            self.model.fail(command, error);
+        }
+    }
+
+    /// add_folder adds the folder that choose finds through the host calls of command, `{root, identity}` of the host or None for a
+    /// dialog that the person cancelled, as a project of the record that the model issues, and opens it
+    /// ([project folder](../../../docs/spec/projects.md#project-folder)).
+    fn add_folder(
+        &mut self,
+        command: &str,
+        cx: &mut Context<Self>,
+        choose: impl FnOnce(&Calls) -> Result<Option<Value>, String> + Send + 'static,
+    ) -> Result<(), String> {
+        self.add_folder_then(command, cx, choose, Model::take_added)
+    }
+
+    /// add_folder_then is add_folder whose answer answered puts into the model.
+    fn add_folder_then(
+        &mut self,
+        command: &str,
+        cx: &mut Context<Self>,
+        choose: impl FnOnce(&Calls) -> Result<Option<Value>, String> + Send + 'static,
+        answered: impl FnOnce(&mut Model, Result<Option<Added>, String>) -> Result<(), String> + 'static,
+    ) -> Result<(), String> {
+        let new = self.model.new_project()?;
+        let separate = self.model.separate();
+        self.call_in_order(
+            "projects",
+            command,
+            move |calls| {
+                choose(calls)?
+                    .map(|folder| add_through(calls, &folder, &new, separate))
+                    .transpose()
+            },
+            answered,
+            cx,
+        );
+        Ok(())
+    }
+
+    /// call_in_order runs work, the host calls of command, with the calls of the window on the background executor after the work of
+    /// order before it has answered, and then runs answered with the answer of work on the model and draws the window again; an
+    /// error of answered shows as a toast of command. A shell that ended before the answer runs no answer, as a workbench that ended
+    /// runs no answer of a call that it made ([workbench](../../../docs/spec/hosts.md#workbench)).
+    fn call_in_order<T: Send + 'static>(
+        &mut self,
+        order: &'static str,
+        command: &str,
+        work: impl FnOnce(&Calls) -> T + Send + 'static,
+        answered: impl FnOnce(&mut Model, T) -> Result<(), String> + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let previous = self.orders.remove(order);
+        let calls = self.calls.clone();
+        let command = command.to_string();
+        let task = cx.spawn(async move |shell, cx| {
+            if let Some(previous) = previous {
+                previous.await;
+            }
+            let answer = cx
+                .background_executor()
+                .spawn(async move { work(&calls) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    if let Err(error) = answered(&mut shell.model, answer) {
+                        shell.model.fail(&command, error);
+                    }
+                    cx.notify();
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
+                // call of an ended workbench states nothing.
+                .unwrap_or_default();
+        });
+        self.orders.insert(order, task);
+    }
+}
+
+/// read_status reads the status name of the window that shows model and whose elements record into binder, with the plane of the
+/// size plane: its value or the error of its read, and None for a status that the gpuikit workbench does not register.
+fn read_status(
+    model: &Model,
+    binder: &Binder,
+    plane: Option<Size<Pixels>>,
+    name: &str,
+) -> Option<Result<Value, String>> {
+    match name {
+        "core.grid" => Some(cards::grid(model, binder, plane)),
+        _ => None,
+    }
+}
+
+impl Render for Shell {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
+        // and its reports.
+        cx.defer_in(window, |shell, _, cx| shell.publish(cx));
+        let model = &self.model;
+        // A window whose look is not known yet, because its mode is system and the host has not reported the appearance yet, draws
+        // nothing, as the page applies no theme before the appearance read.
+        let Some(applied) = model
+            .look()
+            .unwrap_or_else(|error| panic!("the applied look: {error}"))
+        else {
+            return Root::new(self.binder.clone());
+        };
+        let palette = Palette::declared(&applied.theme, &applied.scheme)
+            .unwrap_or_else(|error| panic!("the applied theme: {error}"));
+        let size = declarations().number("text-base") * applied.text_size;
+        let frame = FrameLook {
+            palette,
+            size,
+            frame: applied.text_size,
+        };
+        let draw = Draw {
+            binder: &self.binder,
+            model,
+            applied: &applied,
+            fields: &self.fields,
+            frame,
+            look: Look { palette, size },
+            shell: cx.entity().downgrade(),
+        };
+        let viewport = window.viewport_size();
+        let (width, height) = (viewport.width, viewport.height);
+        let top = chrome_height(&frame);
+        let bar = chrome::status_bar_height(&draw);
+        let content = (height - top - bar).max(px(0.));
+        let root = WindowRoot::new((width, height), frame).part(chrome_bar(&draw, width));
+        let root = match (model.screen(), model.opened()) {
+            (Screen::Settings, _) => root.part(settings_tab_host(
+                width,
+                content,
+                settings_tab_view::settings_tab(&draw),
+            )),
+            (Screen::Work, Some(project)) => root.part(cards::work(&draw, project, width, content)),
+            _ => root.part(home_page::home(&draw, width, content)),
+        };
+        let root = root.part(chrome::status_bar(&draw, width, bar));
+        let root = match model.failures.is_empty() {
+            true => root,
+            false => root.part(screens::error_toasts(&draw, width, top, height - bar)),
+        };
+        let root = match model.notices {
+            true => root.part(screens::notice_center(&draw, top, height - top)),
+            false => root,
+        };
+        let root = match model.debug {
+            true => root.part(screens::debug(&draw, window, cx)),
+            false => root,
+        };
+        Root::new(self.binder.clone()).part(root)
+    }
+}

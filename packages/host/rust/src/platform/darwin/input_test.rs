@@ -1,5 +1,5 @@
 use super::super::Delivery;
-use super::input::{Delivered, SpInputHeld, delivered, delivery};
+use super::input::{Delivered, SpInputHeld, delivered, delivery, key_delivery};
 use std::ffi::{CString, c_void};
 use std::sync::mpsc;
 
@@ -77,4 +77,14 @@ fn a_refusal_carries_the_reason_of_the_library() {
         delivery(1, Some(&held)),
         Delivery::Rejected(message.to_string())
     );
+}
+
+// contract: endpoint.input.rejection-reason
+#[test]
+fn a_refused_key_carries_the_reason_of_the_library() {
+    assert_eq!(
+        key_delivery(1, c"unknown key name".as_ptr()),
+        Delivery::Rejected("unknown key name".to_string())
+    );
+    assert_eq!(key_delivery(0, c"".as_ptr()), Delivery::Delivered);
 }

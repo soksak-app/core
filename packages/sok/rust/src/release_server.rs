@@ -169,3 +169,7 @@ fn plugin_names(dir: &Path) -> Result<BTreeSet<String>, String> {
     }
     Ok(names)
 }
+
+#[cfg(test)]
+#[path = "release_server_test.rs"]
+mod tests;

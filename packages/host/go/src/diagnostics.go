@@ -326,7 +326,8 @@ func diagnosticPresentationFailure(e *Endpoint, _ *endpointConn, params json.Raw
 	return nil, nil
 }
 
-// personInputPlatform is implemented only by platforms that dispatch the event of an action of a person in a window.
+// personInputPlatform is the dispatch of the event of an action of a person in a window, which the platform of each system implements
+// in its diagnostic build, answering it with `<operation> is not implemented on <os>` where it lacks it.
 type personInputPlatform interface {
 	DispatchPersonInput(window platform.Window, action string, x, y float64) error
 }
@@ -358,7 +359,7 @@ func diagnosticInputPerson(e *Endpoint, _ *endpointConn, params json.RawMessage,
 	}
 	person, ok := system.(personInputPlatform)
 	if !ok {
-		return nil, errors.New("the action of a person is not implemented on this platform")
+		return nil, errors.New("the platform does not implement the dispatch of the action of a person")
 	}
 	if err := s.useWindow(func(window platform.Window) error { return person.DispatchPersonInput(window, action, x, y) }); err != nil {
 		return nil, nativeError(codeHandler, err)
@@ -740,18 +741,18 @@ func (c platformCapture) Stop() (int, error) {
 	return answer.value, answer.err
 }
 
-// newWindowCapturer is the platform recording of a new window, or an error on a platform without it.
+// newWindowCapturer is the platform recording of a new window, which the platform of each system implements in its diagnostic build.
 func (c platformCapture) newWindowCapturer() (platform.NewWindowCapturer, error) {
 	capturer, ok := c.Capturer.(platform.NewWindowCapturer)
 	if !ok {
-		return nil, errors.New("the recording of a new window is not implemented on this platform")
+		return nil, errors.New("the platform does not implement platform.NewWindowCapturer")
 	}
 	return capturer, nil
 }
 
 // HoldNewWindow sets the hold in a step of the main thread: the native hold sets AppKit state, and the request that starts it runs
 // on a goroutine of the endpoint, from which a native call of the main thread runs its body directly
-// (native/darwin/src/main_thread.h).
+// (packages/native/include/main_thread.h).
 func (c platformCapture) HoldNewWindow() error {
 	capturer, err := c.newWindowCapturer()
 	if err != nil {
@@ -820,7 +821,7 @@ func windowNumberValue(window *int) any {
 func recorder(s *Surfaces, c *endpointConn) (platformCapture, error) {
 	capturer, ok := system.(platform.Capturer)
 	if !ok {
-		return platformCapture{}, errors.New("window capture is not implemented on this platform")
+		return platformCapture{}, errors.New("the platform does not implement platform.Capturer")
 	}
 	return platformCapture{Capturer: capturer, window: s, connection: c}, nil
 }
@@ -1151,8 +1152,9 @@ const dragStepCallback = "mouseDragged:"
 // workbenchDrag runs deliver, which delivers the drag of plan as native input, on a window without a main page. ask reaches the
 // workbench, which records the position of the boundary from diagnostics.drag to diagnostics.drag.end, and listen gives the steps of
 // the main thread. The reply of deliver gains boundary and handled, the milliseconds from the entry of each step to the return of
-// its callback. The record ends after a failed delivery and after a failed diagnostics.drag too, so a next drag can start.
-func workbenchDrag(plan dragPlan, ask func(method string, params any) (json.RawMessage, error), listen func(func(StepRecord)) func(),
+// its callback. The record ends after a failed delivery, after a failed diagnostics.drag and after a listen that cannot start the
+// recording of the steps too, so a next drag can start.
+func workbenchDrag(plan dragPlan, ask func(method string, params any) (json.RawMessage, error), listen func(func(StepRecord)) (func(), error),
 	deliver func() (map[string]any, error)) (map[string]any, error) {
 	if _, err := ask("diagnostics.drag", map[string]any{"axis": plan.Axis, "line": plan.Line}); err != nil {
 		// The workbench may have started its record before the request failed, so the record ends here too.
@@ -1160,11 +1162,15 @@ func workbenchDrag(plan dragPlan, ask func(method string, params any) (json.RawM
 		return nil, errors.Join(err, endErr)
 	}
 	handled := []float64{}
-	end := listen(func(step StepRecord) {
+	end, err := listen(func(step StepRecord) {
 		if step.Callback == dragStepCallback {
 			handled = append(handled, math.Round(float64(step.Return-step.Entry)/1e5)/10)
 		}
 	})
+	if err != nil {
+		_, endErr := ask("diagnostics.drag.end", nil)
+		return nil, errors.Join(fmt.Errorf("step records: %w", err), endErr)
+	}
 	result, err := deliver()
 	end()
 	raw, endErr := ask("diagnostics.drag.end", nil)
@@ -1460,11 +1466,12 @@ type captureStartOptions struct {
 	Plan      CapturePlan
 }
 
-// The largest number of stills that a recording plans (native/darwin/src/capture.h).
+// The largest number of stills that a recording plans (packages/native/include/capture.h).
 const capturePlanLimit = 4096
 
-// parseCapturePlan reads the plan of the stills of a recording, gap and seconds or frames, and refuses it with the messages of the
-// native start (native/darwin/src/capture.h) before any window is held or prepared.
+// parseCapturePlan reads the plan of the stills of a recording, an optional gap and seconds or frames, and refuses it with the
+// messages of the native start (packages/native/include/capture.h) before any window is held or prepared. A plan without a gap
+// takes a still at each frame of the window, Gap 0, and its length is frames.
 func parseCapturePlan(params json.RawMessage) (CapturePlan, error) {
 	var request struct {
 		Gap     json.RawMessage `json:"gap"`
@@ -1484,9 +1491,13 @@ func parseCapturePlan(params json.RawMessage) (CapturePlan, error) {
 		}
 		return *value, true
 	}
-	gap, ok := number(request.Gap)
-	if !present(request.Gap) || !ok || gap < 1 || gap > 1000 {
-		return CapturePlan{}, rpcError(codeInvalidParams, "gap must be a number of milliseconds from 1 to 1000")
+	var gap float64
+	if present(request.Gap) {
+		value, ok := number(request.Gap)
+		if !ok || value < 1 || value > 1000 {
+			return CapturePlan{}, rpcError(codeInvalidParams, "gap must be a number of milliseconds from 1 to 1000")
+		}
+		gap = value
 	}
 	plan := CapturePlan{Gap: gap}
 	hasSeconds, hasFrames := present(request.Seconds), present(request.Frames)
@@ -1495,6 +1506,10 @@ func parseCapturePlan(params json.RawMessage) (CapturePlan, error) {
 	}
 	if !hasSeconds && !hasFrames {
 		return CapturePlan{}, rpcError(codeInvalidParams, "a recording needs seconds or frames")
+	}
+	// The frames of a window come at times that no plan knows, so a length in seconds gives no number of stills.
+	if gap == 0 && hasSeconds {
+		return CapturePlan{}, rpcError(codeInvalidParams, "a recording without a gap takes frames, not seconds")
 	}
 	if hasSeconds {
 		seconds, ok := number(request.Seconds)
@@ -1653,7 +1668,7 @@ func diagnosticStallDump(e *Endpoint, _ *endpointConn, params json.RawMessage, _
 	capturer, ok := system.(platform.Capturer)
 	StallSettle(path, func() string {
 		if !ok {
-			return "the settle state is not implemented on this platform"
+			return "the platform does not implement platform.Capturer"
 		}
 		// The native read belongs to the UI thread; a main-thread function of the framework runs a call of another thread at
 		// once on that thread, so the read runs as a step of the main thread like every other native read.
@@ -1698,7 +1713,7 @@ func diagnosticInputReference(e *Endpoint, c *endpointConn, params json.RawMessa
 	}
 	reference, ok := system.(platform.InputReference)
 	if !ok {
-		return nil, errors.New("input reference is not implemented on this platform")
+		return nil, errors.New("the platform does not implement platform.InputReference")
 	}
 	type result struct {
 		value   json.RawMessage
@@ -1797,7 +1812,7 @@ func diagnosticInputSource(e *Endpoint, c *endpointConn, params json.RawMessage,
 	}
 	sources, ok := system.(platform.InputSources)
 	if !ok {
-		return nil, errors.New("keyboard input sources are not implemented on this platform")
+		return nil, errors.New("the platform does not implement platform.InputSources")
 	}
 	// A selection ends by its adoption or by the connection, the window or the page of the request.
 	return answerInputSource(sources, request, mainThreadStep, func(start func(func(error)) func(string)) error {
@@ -2096,7 +2111,7 @@ func diagnosticNativeObjects(e *Endpoint, c *endpointConn, params json.RawMessag
 	}
 	counter, ok := system.(platform.WindowObjectCounter)
 	if !ok {
-		return nil, errors.New("window object counts are not implemented on this platform")
+		return nil, errors.New("the platform does not implement platform.WindowObjectCounter")
 	}
 	type answer struct {
 		counts  platform.WindowObjects
@@ -2181,7 +2196,7 @@ func (b hostBackend) ObjectCounts(window string) (ObjectCounts, error) {
 	}
 	counter, ok := system.(platform.PageObjectCounter)
 	if !ok {
-		return ObjectCounts{}, errors.New("page object counts are not implemented on this platform")
+		return ObjectCounts{}, errors.New("the platform does not implement platform.PageObjectCounter")
 	}
 	var views, pages int
 	var answers chan pageAnswer
@@ -2377,7 +2392,7 @@ func diagnosticProcessExit(e *Endpoint, c *endpointConn, params json.RawMessage,
 	}
 	waiter, ok := system.(platform.ProcessExitWaiter)
 	if !ok {
-		return nil, errors.New("process exit waits are not implemented on this platform")
+		return nil, errors.New("the platform does not implement platform.ProcessExitWaiter")
 	}
 	exited, reason := awaitNative(s, c, func(done func(bool)) func(string) {
 		end := waiter.WhenProcessExited(pid, done)

@@ -9,9 +9,10 @@
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const REPO = new URL("../", import.meta.url).pathname;
-const ROOT = new URL("../../../", import.meta.url).pathname;
+const REPO = fileURLToPath(new URL("../", import.meta.url)).replaceAll("\\", "/");
+const ROOT = fileURLToPath(new URL("../../../", import.meta.url)).replaceAll("\\", "/");
 
 /** The package parts the suite reads. */
 export const PACKAGE_PARTS = ["dist", "test", "scripts", "src", "docs", "package.json", "tsconfig.json"];

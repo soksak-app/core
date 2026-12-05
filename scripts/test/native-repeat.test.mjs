@@ -1,48 +1,42 @@
-// Verifies that `make -C native/darwin repeat` and `repeat-suite` name each native test when it starts and report its result and
+// Verifies that `make -C packages/native repeat` and `repeat-suite` name each native test when it starts and report its result and
 // elapsed time, as `make test` does through scripts/native-tests.mjs. The test executables are fixture programs of
 // scripts/test/fixtures/native-repeat, compiled by the real clang into a temporary build folder: `make -o <file>` treats each one as
 // up to date, so the Makefile builds nothing and the fixture programs run as the tests would.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const native = resolve(import.meta.dirname, '../../native/darwin');
+const native = resolve(import.meta.dirname, '../../packages/native');
 const fixtures = fileURLToPath(new URL('./fixtures/native-repeat/', import.meta.url));
+
+// Reads the variable of the Makefile for the build folder <build>: NATIVE_TEST_FOLDER is the folder of the test executables of
+// this system and NATIVE_SUITE the entries of its unit suite, which repeat-suite runs, as `<executable>[,<argument>...]`.
+function makeVariable(build, name) {
+  const result = spawnSync('make', ['-s', '-C', native, `BUILD=${build}`, `--eval=print-variable: ; @echo $(${name})`, 'print-variable'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const value = result.stdout.trim();
+  assert.notEqual(value, '', `the Makefile has no ${name}`);
+  return value;
+}
 
 // Compiles the fixture program source of fixtures/native-repeat into <build>/<name> with clang.
 function compile(build, name, source) {
   const path = join(build, name);
+  mkdirSync(build, { recursive: true });
   const result = spawnSync('clang', ['-o', path, join(fixtures, source)], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   return path;
 }
 
-// The entries of the unit suite list NATIVE_TESTS in the Makefile, which repeat-suite runs, as `<executable>[,<argument>...]`.
-function nativeTestEntries() {
-  const lines = readFileSync(join(native, 'Makefile'), 'utf8').split('\n');
-  const entries = [];
-  for (const list of ['NATIVE_TESTS = ']) {
-    const start = lines.findIndex((line) => line.startsWith(list));
-    assert.notEqual(start, -1, `the Makefile has no ${list.trim()} list`);
-    for (let i = start; i < lines.length; i += 1) {
-      const text = (i === start ? lines[i].slice(list.length) : lines[i]).trim();
-      const continues = text.endsWith('\\');
-      const entry = text.replace(/\\$/, '').trim();
-      if (entry !== '') entries.push(entry);
-      if (!continues) break;
-    }
-  }
-  return entries;
-}
 
 test('make repeat names the native test of each run, reports its result and elapsed time, and stops at a failed run', (t) => {
   const build = mkdtempSync(join(tmpdir(), 'soksak-native-repeat-'));
   t.after(() => rmSync(build, { recursive: true }));
-  const executable = compile(build, 'repeat_probe_test', 'repeat_probe.c');
+  const executable = compile(makeVariable(build, 'NATIVE_TEST_FOLDER'), 'repeat_probe_test', 'repeat_probe.c');
   const result = spawnSync('make', ['-C', native, 'repeat', 'TEST=repeat_probe_test', 'COUNT=3', `BUILD=${build}`, '-o', executable], {
     encoding: 'utf8', timeout: 60000,
   });
@@ -104,12 +98,13 @@ test('the activation build alias resolves absolute targets without running eithe
 test('make repeat-suite shows the runner output of every run of the suite, and passes when each test passes', (t) => {
   const build = mkdtempSync(join(tmpdir(), 'soksak-native-suite-'));
   t.after(() => rmSync(build, { recursive: true }));
-  const entries = nativeTestEntries();
+  const entries = makeVariable(build, 'NATIVE_SUITE').split(/\s+/);
+  const folder = makeVariable(build, 'NATIVE_TEST_FOLDER');
   // One compiled fixture program serves every entry: it prints the arguments that the runner passes after the executable name.
   const program = compile(build, 'suite_probe', 'suite_probe.c');
   const executables = entries.map((entry) => {
     const name = entry.split(',')[0];
-    const path = join(build, name);
+    const path = join(folder, name);
     mkdirSync(dirname(path), { recursive: true });
     copyFileSync(program, path);
     return path;
@@ -131,7 +126,7 @@ test('make repeat in the process-identity package names its test of each run, re
   const build = mkdtempSync(join(tmpdir(), 'soksak-process-identity-repeat-'));
   t.after(() => rmSync(build, { recursive: true }));
   const executable = compile(build, 'process_identity_test', 'repeat_probe.c');
-  const result = spawnSync('make', ['-C', join(native, 'process-identity'), 'repeat', 'TEST=process_identity_test', 'COUNT=3', `BUILD=${build}`, '-o', executable], {
+  const result = spawnSync('make', ['-C', resolve(native, '../process-identity'), 'repeat', 'TEST=process_identity_test', 'COUNT=3', `BUILD=${build}`, '-o', executable], {
     encoding: 'utf8', timeout: 60000,
   });
   assert.match(result.stdout, /^RUN  process_identity_test \(1 running, limit 120\.000s\)$/m, result.stdout + result.stderr);

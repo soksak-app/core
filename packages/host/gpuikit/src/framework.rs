@@ -28,11 +28,12 @@ pub(crate) fn application() -> AppHandle {
         .clone()
 }
 
-/// The item of the dock menu of GPUI, which opens a new window.
+/// The item of the dock menu of GPUI, which opens a new window. The dock menu of GPUI is the Dock menu of macOS
+/// (`platform/darwin/darwin.rs`).
 #[derive(Clone, Debug, PartialEq, Eq, gpui::Action)]
 pub(crate) struct DockNewWindow;
 
-// The new window item of the dock menu, which install_dock holds on the main thread that the
+// The new window item of the dock menu of GPUI, which install_dock holds on the main thread that the
 // dock menu of GPUI runs its items on.
 thread_local! {
     pub(crate) static DOCK_NEW_WINDOW: std::cell::RefCell<Option<Box<dyn Fn()>>> =
@@ -58,7 +59,7 @@ impl port::Framework for Framework {
             task();
             return Ok(());
         }
-        service::post(Box::new(move |_| task())).map_err(port::Error::from)
+        service::post_step(task).map_err(port::Error::from)
     }
 
     fn spawn_blocking(&self, task: port::BlockingBody) -> BlockingTask {
@@ -70,12 +71,16 @@ impl port::Framework for Framework {
         let _ = service::post(Box::new(|cx: &mut App| cx.quit()));
     }
 
+    /// The user configuration directory of the system, which `dirs` reads as the path API of Tauri does.
     fn config_dir(&self) -> port::Result<PathBuf> {
-        crate::platform::config_dir().map_err(port::Error::from)
+        dirs::config_dir().ok_or_else(|| {
+            port::Error::from("the system names no configuration directory of the user")
+        })
     }
 
     fn home_dir(&self) -> port::Result<PathBuf> {
-        crate::platform::home_dir().map_err(port::Error::from)
+        dirs::home_dir()
+            .ok_or_else(|| port::Error::from("the system names no home directory of the user"))
     }
 
     fn choose_folder(&self, window: &port::Window, title: &str) -> port::Result<Option<PathBuf>> {
@@ -83,9 +88,9 @@ impl port::Framework for Framework {
             .ok_or_else(|| port::Error::from(format!("window {} is not open", window.label())))?
             .window_handle() as usize;
         let title = title.to_string();
-        service::on_main(move || crate::platform::choose_folder(parent as *mut c_void, &title))
-            .map_err(port::Error::from)?
-            .map_err(port::Error::from)
+        panel(move |answer| {
+            crate::platform::current().choose_folder(parent as *mut c_void, &title, answer);
+        })
     }
 
     fn save_file(
@@ -99,48 +104,33 @@ impl port::Framework for Framework {
             .window_handle() as usize;
         let name = name.to_string();
         let directory = directory.map(std::path::Path::to_path_buf);
-        service::on_main(move || {
-            crate::platform::save_file(parent as *mut c_void, &name, directory)
+        panel(move |answer| {
+            crate::platform::current().save_file(parent as *mut c_void, &name, directory, answer);
         })
-        .map_err(port::Error::from)?
-        .map_err(port::Error::from)
     }
 
     fn set_menu(&self, menus: Vec<soksak_host::menu::Menu>) -> port::Result<()> {
         let app = application();
-        service::on_main(move || crate::menu::set_menu(&app, menus))
+        service::on_main(move || crate::platform::current().set_menu(&app, menus))
             .map_err(port::Error::from)?
             .map_err(port::Error::from)
     }
 
-    fn install_dock(&self, new_window: Box<dyn Fn()>) -> port::Result<()> {
-        // The application delegate of GPUI answers the dock menu request, so the menu goes through the
-        // dock menu of GPUI and its action runs the new window item.
-        DOCK_NEW_WINDOW.with(|item| *item.borrow_mut() = Some(new_window));
-        service::post(Box::new(|cx: &mut App| {
-            cx.set_dock_menu(vec![gpui::MenuItem::Action {
-                name: "새 창".into(),
-                action: Box::new(DockNewWindow),
-                os_action: None,
-                checked: false,
-                disabled: false,
-            }]);
-        }))
-        .map_err(port::Error::from)
+    fn install_dock(
+        &self,
+        new_window_title: &str,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> port::Result<()> {
+        crate::platform::current()
+            .install_dock(new_window_title, new_window, open_link)
+            .map_err(port::Error::from)
     }
 
     fn new_window(&self, options: WindowOptions) -> port::Result<Arc<dyn port::Frontend>> {
         soksak_host::platform::current()?;
         let app = application();
-        let (sender, receiver) = std::sync::mpsc::channel();
-        service::post(Box::new(move |cx: &mut App| {
-            // default: a receiver that ended before the window opened drops its answer.
-            let _ = sender.send(open_window(&app, options, cx));
-        }))
-        .map_err(port::Error::from)?;
-        receiver
-            .recv()
-            .map_err(|_| port::Error::from("the main thread ended before it opened the window"))?
+        service::update(move |cx| open_window(&app, options, cx)).map_err(port::Error::from)?
     }
 
     fn windows(&self) -> Vec<Arc<dyn port::Frontend>> {
@@ -165,6 +155,31 @@ impl port::Framework for Framework {
         }
         None
     }
+}
+
+/// Shows a panel through show on the main thread and waits on the calling thread for its answer. The panel answers when the
+/// person closes it, and the main thread runs the event loop of GPUI meanwhile, so the main thread itself cannot wait for the
+/// answer.
+fn panel(
+    show: impl FnOnce(crate::platform::PanelAnswer) + Send + 'static,
+) -> port::Result<Option<PathBuf>> {
+    if service::is_main_thread() {
+        return Err(port::Error::from(
+            "a panel answers after the main thread returned to its event loop, so the main thread cannot wait for it",
+        ));
+    }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    service::post_step(Box::new(move || {
+        show(Box::new(move |chosen| {
+            // default: the calling thread waits for the answer, so its receiver ended only when that thread ended.
+            let _ = sender.send(chosen);
+        }));
+    }))
+    .map_err(port::Error::from)?;
+    receiver
+        .recv()
+        .map_err(|_| port::Error::from("the panel ended without an answer"))?
+        .map_err(port::Error::from)
 }
 
 /// Creates the main window of the application on the main thread of the launch, before the setup of the library
@@ -229,17 +244,24 @@ fn open_window(
     let record = Arc::new(Record::new(options.label.clone()));
     let created = handle
         .update(cx, |_shell, window, _cx| {
-            let view = crate::platform::main_webview(
+            let platform = crate::platform::current();
+            let view = platform.main_webview(
                 window,
                 app.clone(),
                 &options.label,
+                page_address(&options.url),
                 options.background,
             );
-            let window = crate::platform::ns_window_of(window);
-            (view, window)
+            let window = platform.native_window(window);
+            let host_window = view
+                .as_ref()
+                .map_err(Clone::clone)
+                .and_then(|view| platform.platform_webview(*view))
+                .map(|view| view.window);
+            (view, window, host_window)
         })
         .map_err(|_| port::Error::from("the window ended before it opened"))?;
-    let (view, window) = created;
+    let (view, window, host_window) = created;
     let view = view.map_err(|error| {
         soksak_host::application_log::log_error("new window", error.clone());
         port::Error::from("the main web view of the window could not be created")
@@ -248,18 +270,46 @@ fn open_window(
         soksak_host::application_log::log_error("new window", error.clone());
         port::Error::from("the native window of the window could not be read")
     })?;
+    let host_window = host_window.map_err(|error| {
+        soksak_host::application_log::log_error("new window", error.clone());
+        port::Error::from("the window of the main web view could not be read")
+    })?;
     record.set_window(window);
+    record.set_host_window(host_window);
     record.add_webview(options.label.clone(), view);
     frontend::register(options.label.clone(), Arc::clone(&record));
     handle
         .update(cx, |_shell, window, cx| {
             window.on_window_should_close(cx, {
                 let record = Arc::clone(&record);
-                move |_, _| !record.closing_kept()
+                move |_, _| {
+                    if record.closing_kept() {
+                        return false;
+                    }
+                    let views = {
+                        let record = Arc::clone(&record);
+                        Box::new(move || record.take_webviews())
+                    };
+                    let remove = Box::new(move || {
+                        let removed = service::post(Box::new(move |cx: &mut App| {
+                            // default: a window that already ended needs no removal.
+                            let _ = handle.update(cx, |_, window, _| window.remove_window());
+                        }));
+                        if let Err(error) = removed {
+                            soksak_host::application_log::log_error("window close", error);
+                        }
+                    });
+                    crate::platform::current().end_window(record.window_handle(), views, remove)
+                }
             });
         })
         .map_err(|_| port::Error::from("the window ended before it opened"))?;
     Ok(Arc::new(Frontend::new(record)))
+}
+
+/// The page address at which the main web view of a window loads url, the address of the window relative to the page files.
+fn page_address(url: &str) -> String {
+    format!("{}/{url}", crate::PAGE_APP_ORIGIN)
 }
 
 #[cfg(test)]
@@ -270,5 +320,18 @@ mod main_window_tests {
     #[test]
     fn the_main_window_is_created_without_a_colour() {
         assert!(main_window_options().background.is_none());
+    }
+
+    // The library opens a project in a separate window at the address index.html?project=<id>, and the page of that window reads
+    // the project from its address (docs/spec/projects.md#project-opening).
+    // contract: gpuikit.framework.main-web-view-loads-the-window-address
+    #[test]
+    fn the_main_web_view_loads_the_address_of_the_window() {
+        assert_eq!(page_address(""), "app://localhost/");
+        assert_eq!(page_address("index.html"), "app://localhost/index.html");
+        assert_eq!(
+            page_address("index.html?project=p"),
+            "app://localhost/index.html?project=p"
+        );
     }
 }

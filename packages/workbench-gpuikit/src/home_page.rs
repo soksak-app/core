@@ -1,0 +1,170 @@
+//! The project home of a window ([project home](../../../docs/spec/projects.md#project-home)): the launcher column with the start
+//! line, the search field, the action buttons, the list of the projects that the search matches in their groups or the line that
+//! stands in for them, and the key hint line, which the page composes from the home components.
+
+use gpui_kit::{IntoElement, Pixels, px};
+use serde_json::json;
+
+use crate::{
+    components::{Icon, Logo},
+    components_controls::{Badge, Button, Tone, Variant},
+    components_home::{
+        HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions,
+        home_clone_progress, home_frame, home_git_row, home_group, home_keys, home_list,
+        home_no_results, home_path, home_row, home_start, is_git_address,
+    },
+    declarations::declarations,
+    shell::{Draw, Project},
+    shortcuts::shortcut_hint,
+};
+
+/// home draws the project home of width by height, with the group titles and the rows of the list: the projects that the search
+/// matches, the pinned projects under the title Pinned and the others under the title Recent, each group in the order of the
+/// workspace, and a group without projects left out, with the selected row marked. A query that matches no project shows the line
+/// of its form in place of the rows, and while a clone runs the last output line of git follows them
+/// ([project home](../../../docs/spec/projects.md#project-home)).
+pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
+    let look = HomeLook::declared(&draw.look);
+    let d = declarations();
+    let binder = draw.binder;
+    let logo = Logo::new(draw.applied.scheme.clone(), d.length("home-brand-mark"));
+    let search = HomeSearch::new(binder, draw.fields.home_search.state(), draw.look)
+        .key(shortcut_hint("core.home.search.focus"))
+        .on_query(draw.input("core.home.search", "query"));
+    let button = |name: &'static str, label: &str, icon: &str, primary: bool| {
+        let button = Button::new(binder, name, label.to_string(), draw.look)
+            .icon(icon.to_string())
+            .on_press(draw.press(name, json!({})));
+        match primary {
+            true => button.variant(Variant::Primary),
+            false => button,
+        }
+    };
+    let actions = home_actions(
+        &look,
+        [
+            button("core.home.add", "새 프로젝트", "plus", true),
+            button("core.home.open-folder", "폴더 열기", "folder", false),
+            button("core.home.import", "git 저장소 가져오기", "refresh", false),
+        ],
+    );
+    let matching = draw.model.matching();
+    let selected = draw.model.selected_row().map(|project| project.id.as_str());
+    let mut rows = Vec::new();
+    for (title, pinned) in [("고정", true), ("최근", false)] {
+        let projects: Vec<&Project> = matching
+            .iter()
+            .copied()
+            .filter(|project| project.pinned == pinned)
+            .collect();
+        if projects.is_empty() {
+            continue;
+        }
+        rows.push(home_group(title, &look).into_any_element());
+        for (index, project) in projects.into_iter().enumerate() {
+            let state = HomeRowState {
+                selected: selected == Some(project.id.as_str()),
+                separated: index > 0,
+            };
+            rows.push(row(draw, &look, project, state).into_any_element());
+        }
+    }
+    // A query that matches no project shows in place of the rows the row whose button opens a query that starts with `/` or `~` as
+    // a project, the row whose button clones a git address, and otherwise the line that no project matches.
+    let query = draw.model.query.trim();
+    let primary = |name: &'static str, label: &str, command: &'static str, params| {
+        Button::new(binder, name, label.to_string(), draw.look)
+            .variant(Variant::Primary)
+            .on_press(draw.press(command, params))
+    };
+    if matching.is_empty() && !query.is_empty() {
+        let line = if query.starts_with('/') || query.starts_with('~') {
+            let open = primary(
+                "core.home.path",
+                "열기",
+                "core.home.open-path",
+                json!({"path": query}),
+            );
+            home_path(query, &look, open).into_any_element()
+        } else if is_git_address(query) {
+            let clone = primary(
+                "core.home.clone",
+                "git 저장소 가져오기",
+                "core.home.clone",
+                json!({"address": query}),
+            );
+            home_git_row(query, &look, clone).into_any_element()
+        } else {
+            home_no_results(binder, query, &look).into_any_element()
+        };
+        rows.push(line);
+    }
+    if let Some(line) = draw.model.clone_progress() {
+        rows.push(home_clone_progress(binder, line, &look).into_any_element());
+    }
+    let list = home_list(&look, rows);
+    let (confirm, settings) = (
+        shortcut_hint("core.home.confirm"),
+        shortcut_hint("core.settings.open"),
+    );
+    let pairs = [
+        ("↑↓", "이동"),
+        ("Enter", "열기"),
+        (confirm.as_str(), "목록에서 빼기"),
+        (settings.as_str(), "설정 · 플러그인"),
+    ];
+    let keys = home_keys(&look, &pairs);
+    home_frame(
+        f32::from(width),
+        f32::from(height),
+        &look,
+        [
+            home_start(&look, logo).into_any_element(),
+            search.into_any_element(),
+            actions.into_any_element(),
+            list.into_any_element(),
+            keys.into_any_element(),
+        ],
+    )
+    .into_any_element()
+}
+
+/// row draws the row of project in its state: whether it is the selected row and whether it follows another row.
+fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> impl IntoElement {
+    let id = json!({"id": project.id});
+    let spaces = project.record["spaces"].as_array().map_or(0, Vec::len);
+    let shown = HomeProject {
+        id: project.id.clone().into(),
+        title: project.title.clone().into(),
+        root: project.root.clone().into(),
+        pinned: project.pinned,
+        spaces,
+        day: "".into(),
+    };
+    let press = HomeRowPress {
+        open: draw.press("core.home.open", json!({"project": project.id})),
+        pin: draw.press("core.home.pin", id.clone()),
+        remove: draw.press(
+            "core.home.confirm",
+            json!({"id": project.id, "answer": "ask"}),
+        ),
+    };
+    let p = draw.palette();
+    let size = px(look.act_icon);
+    let pin = if project.pinned { "pinOn" } else { "pin" };
+    let open = draw.model.open.contains(&project.id);
+    let badge = open.then(|| Badge::new("열림", Tone::Neutral, draw.look));
+    home_row(
+        draw.binder,
+        &shown,
+        state,
+        look,
+        &press,
+        badge,
+        (
+            Icon::new(pin, size, p.fg3),
+            Icon::new("row-close", size, p.fg3),
+        ),
+    )
+    .into_any_element()
+}

@@ -2,7 +2,7 @@
 
 package darwin
 
-// The external document web view inside a surface document. The implementation is document_view.m of native/darwin.
+// The external document web view inside a surface document. The implementation is document_view.m of packages/native.
 
 import (
 	"errors"
@@ -293,12 +293,13 @@ func (implementation) BoxDocument(document unsafe.Pointer, selector, properties 
 	native.DocumentBoxes(document, selectorText, propertiesText, uintptr(handles.NewHandle(reply)))
 }
 
-func (implementation) CaptureDocument(document unsafe.Pointer, options, path string, reply func(value string)) {
+func (implementation) CaptureDocument(document unsafe.Pointer, options, path string, reply func(value string)) error {
 	optionsText := native.CString(options)
 	defer native.Free(unsafe.Pointer(optionsText))
 	pathText := native.CString(path)
 	defer native.Free(unsafe.Pointer(pathText))
 	native.DocumentCapture(document, optionsText, pathText, uintptr(handles.NewHandle(reply)))
+	return nil
 }
 
 func (implementation) DocumentInteractionState(document unsafe.Pointer) (string, bool) {

@@ -5,8 +5,6 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io::Read;
-use std::os::unix::fs::PermissionsExt;
-use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -446,21 +444,46 @@ fn resolve_plugin(
             Err(format!("program not found: {program}"))
         }
         Err(error) => Err(format!("program {program}: {error}")),
-        Ok(metadata) if !metadata.is_file() || metadata.permissions().mode() & 0o111 == 0 => Err(
-            format!("program {program} is not a regular executable file"),
-        ),
-        Ok(_) => Ok(file),
+        Ok(metadata) if !metadata.is_file() => Err(format!(
+            "program {program} is not a regular executable file"
+        )),
+        Ok(metadata) => {
+            let mode = current()
+                .and_then(|platform| platform.file_mode(&metadata))
+                .map_err(|error| format!("program {program}: {error}"))?;
+            if mode & 0o111 == 0 {
+                Err(format!(
+                    "program {program} is not a regular executable file"
+                ))
+            } else {
+                Ok(file)
+            }
+        }
     }
 }
 
 /// Finds the program of a run as a terminal session finds its program (docs/spec/agent-roles.md#start-parameters): a path with a
 /// separator resolves from the project folder, and an absolute path as it is; a bare name is searched through the PATH of the
 /// run environment, in the order of the entries, for a regular file with an execute bit, as the process execution of the system does.
+/// None is a program that is not found; an error of the platform while a candidate is tested fails the lookup with that error.
 fn resolve(
     program: &str,
     directory: &Path,
     environment: &[(OsString, OsString)],
-) -> Option<PathBuf> {
+) -> Result<Option<PathBuf>, String> {
+    let platform = current().map_err(|error| format!("program {program}: {error}"))?;
+    resolve_with(program, directory, environment, &|metadata| {
+        platform.file_mode(metadata)
+    })
+}
+
+/// resolve with the permission bits that file_mode reads.
+fn resolve_with(
+    program: &str,
+    directory: &Path,
+    environment: &[(OsString, OsString)],
+    file_mode: &dyn Fn(&std::fs::Metadata) -> Result<u32, String>,
+) -> Result<Option<PathBuf>, String> {
     if program.contains('/') {
         let path = Path::new(program);
         let resolved = if path.is_absolute() {
@@ -468,13 +491,16 @@ fn resolve(
         } else {
             directory.join(path)
         };
-        return std::fs::metadata(&resolved).is_ok().then_some(resolved);
+        return Ok(std::fs::metadata(&resolved).is_ok().then_some(resolved));
     }
     let value = environment
         .iter()
         .rev()
         .find(|(key, _)| key == "PATH")
-        .map(|(_, value)| value.clone())?;
+        .map(|(_, value)| value.clone());
+    let Some(value) = value else {
+        return Ok(None);
+    };
     for folder in std::env::split_paths(&value) {
         let folder = if folder.as_os_str().is_empty() {
             directory.to_path_buf()
@@ -486,12 +512,15 @@ fn resolve(
         let candidate = folder.join(program);
         if let Ok(metadata) = std::fs::metadata(&candidate)
             && metadata.is_file()
-            && metadata.permissions().mode() & 0o111 != 0
         {
-            return Some(candidate);
+            let mode =
+                file_mode(&metadata).map_err(|error| format!("program {program}: {error}"))?;
+            if mode & 0o111 != 0 {
+                return Ok(Some(candidate));
+            }
         }
     }
-    None
+    Ok(None)
 }
 
 /// Starts the program at path with its arguments, the complete environment, the project folder as working directory, an
@@ -507,8 +536,10 @@ fn spawn(
     };
     let platform = current().map_err(|error| start_failed(&error))?;
     let mut command = Command::new(path);
+    platform
+        .set_program_name(&mut command, &declaration.program)
+        .map_err(|error| start_failed(&error))?;
     command
-        .arg0(&declaration.program)
         .args(&request.args)
         .current_dir(directory)
         .env_clear()
@@ -610,8 +641,9 @@ fn execute(
     };
     let resolved = match declaration.program.strip_prefix(PLUGIN_PROGRAM_PREFIX) {
         Some(path) => resolve_plugin(&declaration.program, path, &request.plugin_folder),
-        None => resolve(&declaration.program, directory, &request.environment)
-            .ok_or_else(|| format!("program not found: {}", declaration.program)),
+        None => resolve(&declaration.program, directory, &request.environment).and_then(|found| {
+            found.ok_or_else(|| format!("program not found: {}", declaration.program))
+        }),
     };
     let path = match resolved {
         Ok(path) => path,
@@ -763,7 +795,13 @@ fn wait_and_collect(
         Some(_) => (None, Some("SIGKILL".to_string())),
         None => match status.code() {
             Some(code) => (Some(code), None),
-            None => (None, status.signal().map(signal_name)),
+            None => (
+                None,
+                current()
+                    .map_err(|error| format!("program {}: {error}", declaration.program))?
+                    .exit_signal(status)
+                    .map(signal_name),
+            ),
         },
     };
     let stdout_truncated = stdout.total > stdout.kept.len() as u64;

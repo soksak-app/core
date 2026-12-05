@@ -61,7 +61,7 @@ test("the leader actions run only where the build declares core.group.leader", {
 
 test("the raster of a region is its frame in device pixels, also where the view rounds a half point", { timeout: 5000 }, () => {
   // host.window of a Wails window: the view of the card reports 179 by 286 points (rasterprobe.view, deviceWidth 358), while its
-  // region stands 179.5 by 286.5 points wide and its frames are 359 by 573 pixels (sp_region_raster of native/darwin/src/image_region.m).
+  // region stands 179.5 by 286.5 points wide and its frames are 359 by 573 pixels (sp_region_raster of image_region.m of the shared native library).
   const host = { scale: 2, regions: [
     { surface: "tab-a", name: "raster", frame: { x: 210, y: 116, width: 179.5, height: 286.5 } },
     { surface: "tab-b", name: "raster", frame: { x: 403.5, y: 116, width: 373, height: 259.5 } },

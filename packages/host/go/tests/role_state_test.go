@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // roleFixture is a configuration directory whose projects.json holds one project with one space of the fixed sidebar cards left and right around one card of two tabs, and
@@ -33,12 +34,13 @@ func roleFixture(t *testing.T) (string, *host.Workspace, string) {
 		}}},
 		"focusedId": "card-1", "leader": "card-1", "lastCard": 1, "named": 0,
 	}}
-	registry := map[string]any{"format": 4, "projects": []any{map[string]any{
-		"id": "prj-aaaaaa", "root": filepath.Join(config, "work"), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:7", "spaces": []any{space}, "activeSpaceId": "spc-aaaaaa",
-	}}}
-	if err := os.Mkdir(filepath.Join(config, "work"), 0o700); err != nil {
+	work := filepath.Join(config, "work")
+	if err := os.Mkdir(work, 0o700); err != nil {
 		t.Fatal(err)
 	}
+	registry := map[string]any{"format": 4, "projects": []any{map[string]any{
+		"id": "prj-aaaaaa", "root": work, "identity": directoryIdentity(t, work), "spaces": []any{space}, "activeSpaceId": "spc-aaaaaa",
+	}}}
 	writeRoleFixtureFile(t, config, "projects.json", registry)
 	roles := map[string]any{"format": 3, "roles": map[string]any{
 		"a": map[string]any{"text": "Role A definition.", "ko": "역할 A 정의.", "files": []any{}},
@@ -314,12 +316,17 @@ func TestTheOrderedChangeFailsAtItsStepsAndKeepsTheEarlierState(t *testing.T) {
 	if err := os.Chmod(config, 0o500); err != nil {
 		t.Fatal(err)
 	}
-	text = roleRefusal(t, w, host.WorkspaceRequest{Kind: "rolePut", Tab: "tab-aaaaaa", Role: "b"})
-	if !strings.HasPrefix(text, "role file "+filepath.Join(config, "projects.json")+": write failed: ") {
-		t.Fatalf("the failed step 2 answered %q", text)
+	// A process of uid 0 passes the mode, so the change runs bound by the file permission bits.
+	if err := testplatform.WithFilePermissions(func() {
+		text = roleRefusal(t, w, host.WorkspaceRequest{Kind: "rolePut", Tab: "tab-aaaaaa", Role: "b"})
+	}); err != nil {
+		t.Fatal(err)
 	}
 	if err := os.Chmod(config, 0o700); err != nil {
 		t.Fatal(err)
+	}
+	if !strings.HasPrefix(text, "role file "+filepath.Join(config, "projects.json")+": write failed: ") {
+		t.Fatalf("the failed step 2 answered %q", text)
 	}
 	if held := storedRole(t, config, "tab-aaaaaa"); held.(map[string]any)["id"] != "a" {
 		t.Fatalf("the failed step 2 left the record %v", held)

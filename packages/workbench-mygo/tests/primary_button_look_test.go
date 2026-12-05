@@ -10,7 +10,7 @@ import (
 )
 
 // checkPrimaryButton asserts the primary look of the button with label: the fill is the accent rail in full, and the label glyphs
-// are the accent foreground (settings-36 11.html, .c-btn.primary: background acc, border acc, color acc-fg; docs/spec/settings.md#controls).
+// are the accent foreground (docs/design/settings-projects-plugins.html, .c-btn.primary: background acc, border acc, color acc-fg; docs/spec/settings.md#controls).
 func checkPrimaryButton(t *testing.T, f *shellFixture, label string) {
 	t.Helper()
 	f.settle()
@@ -34,15 +34,8 @@ func checkPrimaryButton(t *testing.T, f *shellFixture, label string) {
 	if !ok {
 		t.Fatalf("the label %s is not drawn", label)
 	}
-	inked := 0
-	for y := text.Y; y < text.Y+text.H; y++ {
-		for x := text.X; x < text.X+text.W; x++ {
-			if closeTo(f.pixelOf(x, y), accentForeground, 2) {
-				inked++
-			}
-		}
-	}
-	if inked == 0 {
+	f.tester.SetScale(tokenScale)
+	if tokenPixels(f, text, accentForeground) == 0 {
 		t.Errorf("the label %s draws no glyph in the accent foreground %v", label, accentForeground)
 	}
 }
@@ -65,7 +58,7 @@ func TestThePrimaryConfirmButtonFillsWithTheAccent(t *testing.T) {
 }
 
 // The open button of the closed hint is the primary button with the gear of the design, the settings icon of the title bar
-// (settings-36 11.html, UI.button('Open settings',{variant:'primary', icon:'gear'})).
+// (docs/design/settings-projects-plugins.html, UI.button('Open settings',{variant:'primary', icon:'gear'})).
 func TestTheClosedHintOpenButtonIsPrimaryWithTheGear(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
@@ -87,15 +80,8 @@ func TestTheClosedHintOpenButtonIsPrimaryWithTheGear(t *testing.T) {
 	if !ok {
 		t.Fatalf("the open button label is not drawn; texts %q", f.tester.Texts())
 	}
-	inked := 0
-	for y := text.Y; y < text.Y+text.H; y++ {
-		for x := text.X; x < text.X+text.W; x++ {
-			if closeTo(f.pixelOf(x, y), accentForeground, 2) {
-				inked++
-			}
-		}
-	}
-	if inked == 0 {
+	f.tester.SetScale(tokenScale)
+	if tokenPixels(f, text, accentForeground) == 0 {
 		t.Errorf("the open button label draws no glyph in the accent foreground %v", accentForeground)
 	}
 	// The gear is the first ink run of the button, before the label's ink runs: it starts inside the button and is as wide as the icon.

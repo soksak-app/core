@@ -12,11 +12,9 @@ use std::borrow::Cow;
 use std::cell::RefCell;
 use std::sync::{Arc, OnceLock};
 
-use soksak_host::application_log::log_error;
 use soksak_host::framework::AppHandle;
 use soksak_host::{ExitRequestApi, RunEvent};
 use tauri::utils::assets::{AssetKey, AssetsIter, CspHash};
-use tauri_plugin_deep_link::DeepLinkExt;
 
 pub use framework::Framework;
 pub use frontend::{Frontend, window_event};
@@ -28,7 +26,7 @@ pub use menu::accelerator;
 pub fn prepare_window<'a>(
     builder: tauri::WebviewWindowBuilder<'a, tauri::Wry, tauri::AppHandle>,
 ) -> Result<tauri::WebviewWindowBuilder<'a, tauri::Wry, tauri::AppHandle>, String> {
-    platform::prepare_window(builder)
+    platform::current().prepare_window(builder)
 }
 
 /// The origin of the main page, which the start document answers with CORS.
@@ -145,7 +143,6 @@ impl tauri::Assets<tauri::Wry> for PageAssets {
 }
 
 /// The web view handle of a Tauri web view.
-#[cfg(any(target_os = "macos", windows))]
 fn webview_of(app: &AppHandle, webview: &tauri::Webview) -> soksak_host::framework::Webview {
     app.webview_of(Arc::new(Frontend::new(webview.window())), webview.label())
 }
@@ -163,7 +160,7 @@ fn launch_activation(
     builder: tauri::Builder<tauri::Wry>,
 ) -> Result<tauri::Builder<tauri::Wry>, String> {
     soksak_host::platform::current()?;
-    platform::launch_activation(builder, launch_activates_ignoring_other_apps())
+    platform::current().launch_activation(builder, launch_activates_ignoring_other_apps())
 }
 
 /// Gives Tauri the asynchronous runtime of the host, before anything asks for the default runtime of Tauri, which holds one worker
@@ -224,13 +221,22 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
         }
     };
     let scheme_app = app.clone();
-    #[cfg(any(target_os = "macos", windows))]
     let terminated_app = app.clone();
     let setup_app = app.clone();
     let menu_app = app.clone();
-    let builder = builder
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_deep_link::init())
+    // The display plugin is the first plugin, so its setup checks the display that the build opened before any other plugin or
+    // the host uses it; a display that the host cannot use ends the process with status 1 (docs/spec/hosts.md#x11-display).
+    let display = tauri::plugin::Builder::<tauri::Wry>::new("display")
+        .setup(|_tauri_app, _api| {
+            soksak_host::startup::exit_on_failure(
+                "display",
+                platform::current().check_display().map_err(Into::into),
+            )
+        })
+        .build();
+    let builder = builder.plugin(display).plugin(tauri_plugin_dialog::init());
+    let builder = platform::current()
+        .add_deep_link_plugin(builder)
         .manage(app.clone())
         .plugin(endpoint)
         // The main page is fetched with a scheme that knows the webview that requested the start document. WebKit asks
@@ -251,9 +257,25 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
                 );
             },
         );
-    let builder = platform::watch_page_process_end(builder, move |webview| {
-        soksak_host::web_content_process_terminated(&webview_of(&terminated_app, webview))
-    });
+    // A platform that cannot watch the end of a page process ends with status 1 before it opens a window.
+    let builder = match platform::current().watch_page_process_end(
+        builder,
+        Box::new(move |webview: &tauri::Webview| {
+            soksak_host::web_content_process_terminated(&webview_of(&terminated_app, webview))
+        }),
+    ) {
+        Ok(builder) => builder,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+    };
+    // The display backend is selected before the build initializes the toolkit, and a platform that cannot select it ends with
+    // status 1 before it opens a window (docs/spec/hosts.md#x11-display).
+    if let Err(error) = platform::current().select_display_backend() {
+        eprintln!("{error}");
+        std::process::exit(1);
+    }
     builder
         .setup(move |tauri_app| {
             let deep = tauri_app.handle().clone();
@@ -265,23 +287,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
                         frontend: bundled,
                         installed_directory,
                         deep_links: Box::new(move |host| {
-                            let opened = host.clone();
-                            deep.deep_link().on_open_url(move |event| {
-                                for url in event.urls() {
-                                    soksak_host::deep_link::open(&opened, url.to_string());
-                                }
-                            });
-                            match deep.deep_link().get_current() {
-                                Ok(Some(urls)) => {
-                                    for url in urls {
-                                        soksak_host::deep_link::open(host, url.to_string());
-                                    }
-                                }
-                                Ok(None) => {}
-                                Err(error) => {
-                                    log_error("deep link", format!("launch URL: {error}"))
-                                }
-                            }
+                            platform::current().receive_deep_links(&deep, host)
                         }),
                     },
                 ),

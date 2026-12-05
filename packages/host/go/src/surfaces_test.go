@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"path/filepath"
 	"reflect"
 	"runtime"
 	"slices"
@@ -18,7 +19,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // contract: surface-layout.joins-root-views-before-awaiting-app-dom
@@ -295,6 +296,124 @@ func TestSurfaceNameIsForgottenInTheStepThatClosesItsNativeView(t *testing.T) {
 	s.closeRegisteredSurface(run, view)
 	if namesAfterStep != 0 {
 		t.Fatalf("names after the close step: got %d, want 0 (tab-2 is still named after its native view closed)", namesAfterStep)
+	}
+}
+
+// closeOrderPlatform is the platform of the operating system that records each native close of a document region, an image region and
+// a surface host before it runs that close.
+type closeOrderPlatform struct {
+	platform.Platform
+	closed *[]WindowNative
+}
+
+func (p closeOrderPlatform) CloseDocument(document unsafe.Pointer) {
+	*p.closed = append(*p.closed, WindowNative{Kind: WindowNativeDocument, Handle: document})
+	p.Platform.CloseDocument(document)
+}
+
+func (p closeOrderPlatform) CloseImage(image unsafe.Pointer) {
+	*p.closed = append(*p.closed, WindowNative{Kind: WindowNativeImage, Handle: image})
+	p.Platform.CloseImage(image)
+}
+
+func (p closeOrderPlatform) CloseSurface(surface unsafe.Pointer) {
+	*p.closed = append(*p.closed, WindowNative{Kind: WindowNativeSurface, Handle: surface})
+	p.Platform.CloseSurface(surface)
+}
+
+// A sync that no longer lists a surface closes its document region and its image region and then the surface host, in its main-thread
+// step, through the sequence that the window close runs for each surface. The window, the surface host and the regions are of the
+// real platform, which refuses the close of a document region whose surface host closed.
+// contract: surfaces.sync.removed-surface-closes-regions-then-surface
+func TestASyncThatRemovesASurfaceClosesItsRegionsBeforeTheSurface(t *testing.T) {
+	useCurrentPlatformForViews(t)
+	current := system
+	native := testplatform.WindowWithMainPage(t, runOnMainThread, 1200, 800, "main-page.html")
+	window := &pagelessWindow{native: native}
+	previousFramework := framework
+	framework = pagelessFramework{window: window}
+	t.Cleanup(func() { framework = previousFramework })
+	s := &Surfaces{window: window, invoke: func(task func()) { task() }, views: map[string]*nativeWebview{}, named: map[uintptr]string{},
+		compositions: map[string]SurfaceComposition{}, surfacePlugins: map[string]string{}, surfacePrograms: map[string]map[string]programDeclaration{}, images: NewImages(), documents: NewDocuments(),
+		streams: NewDocumentStreams(), sidecars: &Sidecars{}}
+	var view *nativeWebview
+	var err error
+	runOnMainThread(func() {
+		view, err = s.createRegisteredSurface(mainThreadStep, "removed", func() (unsafe.Pointer, error) { return system.CreateSurface(native) })
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.views["removed"] = view
+	surface := view.handle
+	folder, err := filepath.Abs(filepath.Join("testdata", "view-plugin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	documentKey := DocumentKey{Surface: "removed", Name: "page"}
+	if err := s.documents.Reserve(documentKey); err != nil {
+		t.Fatal(err)
+	}
+	imageKey := ImageKey{Surface: "removed", Name: "view"}
+	if err := s.images.Reserve(imageKey, &ImageOwner{SidecarName: "sidecar", SidecarOwner: imageStatusTestOwner{}}); err != nil {
+		t.Fatal(err)
+	}
+	// The store folder is read before the step: a testing call inside the step would end the main run loop.
+	directory := viewStoreDirectory(t)
+	var document, image unsafe.Pointer
+	var imageErr error
+	runOnMainThread(func() {
+		document, err = system.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Folder: folder, Plugin: "probe",
+			Label: ProcessLabel("probe", "page")}, func(string) {})
+		image, imageErr = system.CreateImage(surface, "view", func(string) {}, nil)
+	})
+	// A step that the test fails before the sync closes what the step created, the regions before their surface host.
+	t.Cleanup(func() {
+		runOnMainThread(func() {
+			if handle, err := s.documents.Get(documentKey); err == nil {
+				current.CloseDocument(handle)
+			}
+			if handle, err := s.images.Get(imageKey); err == nil {
+				current.CloseImage(handle)
+			}
+			if view.handle != nil {
+				view.closeOnUI()
+			}
+		})
+	})
+	if document != nil && !s.documents.Set(documentKey, document) {
+		t.Fatal("the document region was not attached")
+	}
+	if image != nil && !s.images.Set(imageKey, image) {
+		t.Fatal("the image region was not attached")
+	}
+	if err := errors.Join(err, imageErr); err != nil {
+		t.Fatal(err)
+	}
+	var closed []WindowNative
+	system = closeOrderPlatform{Platform: current, closed: &closed}
+	t.Cleanup(func() { system = current })
+	var gone []string
+	runOnMainThread(func() { gone, _, err = s.apply(window, SyncRequest{Settled: true}) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []WindowNative{
+		{Kind: WindowNativeDocument, Handle: document},
+		{Kind: WindowNativeImage, Handle: image},
+		{Kind: WindowNativeSurface, Handle: surface},
+	}
+	if !reflect.DeepEqual(closed, want) {
+		t.Fatalf("the sync closed %v, want %v", closed, want)
+	}
+	if !reflect.DeepEqual(gone, []string{"removed"}) || len(s.views) != 0 {
+		t.Fatalf("the sync removed %v and keeps the views %v", gone, s.views)
+	}
+	if names := s.documents.Names(); len(names) != 0 {
+		t.Fatalf("the removed surface keeps the documents %v", names)
+	}
+	if _, err := s.images.Get(imageKey); err == nil {
+		t.Fatal("the removed surface keeps its image region")
 	}
 }
 
@@ -1319,7 +1438,7 @@ func realLayoutSurfaces(t *testing.T) (*Surfaces, *openFrontend, platform.Window
 	savedFramework := framework
 	framework = mainThreadFramework{}
 	t.Cleanup(func() { framework = savedFramework })
-	native := support.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+	native := testplatform.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	t.Cleanup(func() { runOnMainThread(func() { system.CancelLayout(native) }) })
 	window := &openFrontend{noticeFrontend: noticeFrontend{notices: make(chan func(error), 1)}, native: native}
 	s := &Surfaces{window: window, images: NewImages(), documents: NewDocuments(), sourceOrigins: newSourceOrigins()}

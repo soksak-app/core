@@ -10,7 +10,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // pageEndWindow is a window whose page a test ends: it holds the listeners of its window events and the hook of its close, and
@@ -88,7 +88,7 @@ func (w *pageEndWindow) waitSent(name string) {
 func newPageEndWindow(t *testing.T, screen bool) (*Host, *Surfaces, *pageEndWindow) {
 	t.Helper()
 	useCurrentPlatformForViews(t)
-	native := support.TitledWindow(t, runOnMainThread, 400, 300)
+	native := testplatform.TitledWindow(t, runOnMainThread, 400, 300)
 	// A work that the end of the page queues for the UI thread (mainPageEnded) calls the platform with the window, so the window closes
 	// and the platform of the test ends only after it ran. The main queue serves its works in order, so a work queued at the teardown
 	// runs after each work of the test.

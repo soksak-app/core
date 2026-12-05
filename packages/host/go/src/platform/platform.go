@@ -303,8 +303,8 @@ type Capturer interface {
 	// that holds the window.
 	CaptureOpen(windowNumber int, display bool) error
 	// CaptureStart starts the recording of the prepared window in directory and returns once still 0 is written; a failed still 0
-	// fails the start and ends the recording. gap is the time in ms between the requests of two stills, and the length is
-	// seconds or frames, the other 0.
+	// fails the start and ends the recording. gap is the time in ms between the requests of two stills, or 0 for a still at each
+	// frame of the window, and the length is seconds or frames, the other 0.
 	CaptureStart(directory string, gap, seconds float64, frames int, token uint64) error
 	// CaptureStop ends the recording and returns the number of written frames. With after above 0 (ms, on the clock of
 	// CaptureClock), the recording continues until a still requested at or after after has completed; with 0 it requests no
@@ -343,7 +343,8 @@ type Capturer interface {
 
 // NewWindowCapturer is the recording of a new window from its first still (docs/spec/endpoint.md, diagnostics.capture.start
 // newWindow). The platform holds the next show of a window that is not on screen, and the start of the recording of that window
-// puts the window on screen and requests still 0 in the same main-thread step, so still 0 holds the first content of the window.
+// puts the window on screen and requests still 0 once the window server shows it, so still 0 holds the first content of the
+// window.
 type NewWindowCapturer interface {
 	// CaptureHoldNewWindow holds the next show of a window that is not on screen. It fails while a recording runs or a hold is set.
 	CaptureHoldNewWindow() error
@@ -435,22 +436,22 @@ type Platform interface {
 	SetTitlebarHeight(window Window, height float64) error
 	// WindowControls returns the region that the window buttons occupy in page coordinates.
 	WindowControls(window Window) (Rect, error)
-	// WindowFactsBegin reads the facts of the window but its order, as sp_window_facts_begin of native/darwin/src/window_facts.h.
+	// WindowFactsBegin reads the facts of the window but its order, as sp_window_facts_begin of packages/native/include/window_facts.h.
 	// Call it in a main-thread step, and WindowFactsFinish once with its read after the step.
 	WindowFactsBegin(window Window) (WindowFactsRead, error)
 	// WindowFactsFinish reads the order of the window from the window server on the calling thread and returns the frame, the active
 	// state, the window buttons and the web views of the window as JSON, the form of sp_window_facts of
-	// native/darwin/src/window_facts.h. Call it outside a main-thread step, so the main thread does not wait for the window server.
+	// packages/native/include/window_facts.h. Call it outside a main-thread step, so the main thread does not wait for the window server.
 	WindowFactsFinish(read WindowFactsRead) (string, error)
 	// WindowOnScreen returns whether some part of the window is visible on screen, the same as sp_window_on_screen of
-	// native/darwin/src/window_facts.h. Call it on the UI thread.
+	// packages/native/include/window_facts.h. Call it on the UI thread.
 	WindowOnScreen(window Window) (bool, error)
 	// WindowRefreshRate returns the maximum frame rate of the screen that holds the window, the refreshRate of WindowFacts, or nil
-	// when the window is on no screen; the same as sp_window_refresh_rate of native/darwin/src/window_facts.h, which asks the window
+	// when the window is on no screen; the same as sp_window_refresh_rate of packages/native/include/window_facts.h, which asks the window
 	// server nothing. Call it on the UI thread.
 	WindowRefreshRate(window Window) (*int, error)
 	// WindowContentSize returns the width and the height of the content view of the window in points, the same as
-	// sp_window_content_size of native/darwin/src/window_facts.h. Call it in a main-thread step. A window that is gone is an error.
+	// sp_window_content_size of packages/native/include/window_facts.h. Call it in a main-thread step. A window that is gone is an error.
 	WindowContentSize(window Window) (width, height float64, err error)
 	// WindowColorSpace returns the current AppKit backing color space and ICC profile fingerprint as JSON.
 	// Call it on the UI thread for a one-shot diagnostic query.
@@ -478,14 +479,14 @@ type Platform interface {
 	SecretDelete(service, account string) error
 	SetMainWebview(window Window) error
 	// RevealAfterLoad keeps the window transparent and makes it opaque when the next display ends after the first load of the main web view finished.
-	// The caller puts the window on the screen after this call (native/darwin/src/window_reveal.h). Call it on the UI thread.
+	// The caller puts the window on the screen after this call (packages/native/src/platform/darwin/window_reveal.h). Call it on the UI thread.
 	RevealAfterLoad(window Window) error
 	// PlaceNewWindow centers a new window, before it shows, in the work area of the display of the frontmost window of the application,
-	// or of the main screen when the application shows no other window (native/darwin/src/window_reveal.h). Call it on the UI thread.
+	// or of the main screen when the application shows no other window (packages/native/src/platform/darwin/window_reveal.h). Call it on the UI thread.
 	PlaceNewWindow(window Window) error
 	// ShowWindow puts the window on the screen without taking the front from another application: it comes to the
 	// front of an active application, and an application that is not active keeps it behind the front window
-	// (native/darwin/src/window_reveal.h, docs/spec/hosts.md#launch-activation).
+	// (packages/native/src/platform/darwin/window_reveal.h, docs/spec/hosts.md#launch-activation).
 	ShowWindow(window Window) error
 	// FileDrop receives, as dropped, the files that were dropped on the window of the main web view. json is {"urls":[...],"x":..,"y":..}
 	// (page coordinates). Call it on the UI thread.
@@ -648,8 +649,9 @@ type Platform interface {
 	// of native once, as {total, truncated, boxes} or {error}.
 	BoxDocument(document unsafe.Pointer, selector, properties string, reply func(value string))
 	// CaptureDocument writes the capture of the region to path as a PNG, with options the JSON object of the capture options;
-	// reply receives the JSON reply of native once, as {path} or {error}.
-	CaptureDocument(document unsafe.Pointer, options, path string, reply func(value string))
+	// reply receives the JSON reply of native once, as {path} or {error}. The error is the refusal of a platform that has no
+	// capture, and reply then receives nothing.
+	CaptureDocument(document unsafe.Pointer, options, path string, reply func(value string)) error
 	// DocumentInteractionState returns the interactionState of the region as base64, empty when the web view yields none; ok
 	// is false for a closed region.
 	DocumentInteractionState(document unsafe.Pointer) (state string, ok bool)
@@ -665,6 +667,12 @@ type Platform interface {
 	// CloseDocument removes the document web view. changed is not called afterward.
 	CloseDocument(document unsafe.Pointer)
 
+	// ImageTokenKind is the token kind of the images that the platform presents, or an empty string for a platform without image
+	// regions (docs/spec/sidecars.md#image-envelope).
+	ImageTokenKind() string
+	// ReceiveService reads the next bytes of the persistent connection conn into buffer, with the transfer image that came with
+	// them. A transport that carries no transfer image reads the bytes alone (docs/spec/native-surfaces.md#image-frames-on-linux).
+	ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error)
 	// CreateImage creates an external picture display region inside the surface web view surface. event receives
 	// keyboard, IME and input events as a JSON string ({key, insert, compose, focus, size, error})
 	// on the main thread. A non-nil released puts the region in the lease mode and receives, on a worker, the frame identity of
@@ -789,9 +797,9 @@ type Platform interface {
 	// or calls done with an error that names the stage where it stopped at the event that ended that stage; no stage has a limit.
 	// When the coordinates are a native surface, it does not wait for the web view state.
 	ActivateWindow(window Window, x, y float64, done func(error)) error
-	// InjectKey delivers a key input to the window and returns whether it delivered it. modifiers is the bit sum of 1 Shift, 2 Control,
-	// 4 Option and 8 Command.
-	InjectKey(window Window, key, text string, modifiers uint, down bool) (PointerResult, error)
+	// InjectKey delivers a key input to the window and returns whether it delivered it, with the reason that the platform judged for a
+	// result other than PointerDelivered. modifiers is the bit sum of 1 Shift, 2 Control, 4 Option and 8 Command.
+	InjectKey(window Window, key, text string, modifiers uint, down bool) (PointerResult, string, error)
 	// VirtualKeyEnd ends the virtual key window with its reason; it is idempotent and returns no result (input_virtual).
 	VirtualKeyEnd(reason string) error
 	// InjectText gives one step of a composition (0 mark, 1 insert, 2 unmark) to the text input client of the key responder of the
@@ -872,6 +880,13 @@ type Platform interface {
 	// (docs/spec/hosts.md, main thread of the Wails host). The start of the library calls it before any native call.
 	RequireMainThread() error
 
+	// SelectDisplayBackend selects the display backend of the toolkit before the framework initializes it, which the run of the
+	// framework does (docs/spec/hosts.md#x11-display).
+	SelectDisplayBackend() error
+	// CheckDisplay checks the display that the framework opened, after it initialized the toolkit and before the host opens a
+	// window (docs/spec/hosts.md#x11-display).
+	CheckDisplay() error
+
 	// InstantWindowResize makes the window zoom and the animated resize end within one screen update.
 	// Call it before creating a window.
 	InstantWindowResize() error
@@ -912,8 +927,13 @@ type Platform interface {
 	// descriptor (docs/spec/hosts.md#application-log).
 	ReplaceStandardError(file *os.File) error
 
-	// InstallDock registers the Dock menu. The new window item calls newWindow.
-	InstallDock(newWindow func()) error
+	// InstallDock registers the Dock menu of the application identifier. The new window item has the title newWindowTitle, which the
+	// host takes from its menu table, and calls newWindow. On macOS the Dock menu belongs to the bundle that runs, which the system
+	// knows by its identifier; on Linux the identifier names the desktop entry and the name on the session bus of the launcher actions
+	// (docs/spec/hosts.md#linux-state), whose application passes the address of each deep link of the desktop to openLink on the
+	// thread of the callback, in the order of arrival, and openLink returns without waiting for the link to run
+	// (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links.
+	InstallDock(identifier, newWindowTitle string, newWindow func(), openLink func(string)) error
 	// DockItems returns the titles of the Dock menu items as a JSON array. Call it on the UI thread.
 	DockItems() (string, error)
 	// MenuItems returns the application menu as a JSON array. Each submenu is {title, items: [{title, key}]}.
@@ -922,9 +942,11 @@ type Platform interface {
 	// PreferredLanguage returns the main tag (for example "ko") of the system preferred language. It is used to map the initial menu language to
 	// a language of the contract table. Call it on the UI thread.
 	PreferredLanguage() (string, error)
-	// OSVersion returns the product version of the operating system, such as "26.6.2" (docs/spec/debug.md).
+	// OSVersion returns the version of the operating system: the product version of macOS, such as "26.6.2", and on Linux
+	// PRETTY_NAME of os-release, such as "Ubuntu 24.04.5 LTS" (docs/spec/debug.md).
 	OSVersion() (string, error)
-	// ApplicationActive reports whether the application is the active application (NSApplication isActive on macOS). Call it on the UI thread.
+	// ApplicationActive reports whether the application is the active application of the system (sp_application_active of the native
+	// library on macOS and Linux), which the virtual key window of the application does not change. Call it on the UI thread.
 	ApplicationActive() (bool, error)
 	// MenuSelect runs the item with the title title in the submenu with the title menu. Call it on the UI thread.
 	MenuSelect(window Window, menu, title string) error
@@ -1192,3 +1214,9 @@ type LayoutRecord struct {
 	// the commit was sent. It is NaN when Displayed is.
 	Refreshed float64
 }
+
+// ErrTransportViolation is the error of a receive whose bytes or descriptors violate the persistent transport, which ends the
+// connection as a protocol violation (docs/spec/native-surfaces.md#image-frames-on-linux).
+type ErrTransportViolation string
+
+func (e ErrTransportViolation) Error() string { return string(e) }

@@ -1,0 +1,544 @@
+//! The shared base of the component set of the gpuikit workbench ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)):
+//! the declared measures, tokens and icons that every component reads from `workbench.json`, the colors of the applied theme, the
+//! font stacks read as the families that GPUI resolves and the declared icon. A component takes each measure from the declaration
+//! that the page workbench reads as a CSS token, so no component keeps a constant that repeats a declaration.
+
+use std::{borrow::Cow, cell::RefCell, collections::HashSet};
+
+use gpui_kit::{
+    App, AssetSource, ElementId, FontFallbacks, IntoElement, Pixels, RenderOnce, Rgba,
+    SharedString, Styled, Window, base::TypographyTokens, img, px, svg,
+};
+use svgtypes::FontFamily;
+
+use crate::declarations::{declarations, rgba};
+
+/// The prefix of the asset path of a declared icon, which [DeclaredIcons] serves.
+const ICON_PATH: &str = "icons/";
+
+/// hex reads a color in the notation `#rrggbb` or `#rrggbbaa`.
+pub fn hex(text: &str) -> Result<Rgba, String> {
+    rgba(text).map(gpui_kit::rgba)
+}
+
+/// Palette is the colors of the applied theme in its mode, the tokens that the page workbench sets on its root, and the border
+/// width of the theme (`--bw`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Palette {
+    pub bg: Rgba,
+    pub card: Rgba,
+    pub fg: Rgba,
+    pub muted: Rgba,
+    pub edge: Rgba,
+    pub rule: Rgba,
+    pub rail: Rgba,
+    pub focus: Rgba,
+    pub no: Rgba,
+    pub fail: Rgba,
+    pub ok: Rgba,
+    pub warn: Rgba,
+    pub bg0: Rgba,
+    pub bg1: Rgba,
+    pub bg2: Rgba,
+    pub bg4: Rgba,
+    pub line: Rgba,
+    pub line2: Rgba,
+    pub fg2: Rgba,
+    pub fg3: Rgba,
+    pub acc_soft: Rgba,
+    /// acc_fg is the text color on the accent rail ([controls](../../../docs/spec/settings.md#controls)).
+    pub acc_fg: Rgba,
+    pub bw: Pixels,
+    /// r is the radius of a card of the theme (`--r`).
+    pub r: Pixels,
+}
+
+impl Palette {
+    /// declared returns the colors of the theme theme in the mode mode (`dark` or `light`), with the border width and the radius of the
+    /// theme.
+    pub fn declared(theme: &str, mode: &str) -> Result<Self, String> {
+        let declarations = declarations();
+        let color = |token: &str| {
+            declarations
+                .theme_color(theme, mode, token)
+                .map(gpui_kit::rgba)
+        };
+        let rail = color("rail")?;
+        Ok(Palette {
+            bg: color("bg")?,
+            card: color("card")?,
+            fg: color("fg")?,
+            muted: color("muted")?,
+            edge: color("edge")?,
+            rule: color("rule")?,
+            rail,
+            focus: color("focus")?,
+            no: color("no")?,
+            fail: color("fail")?,
+            ok: color("ok")?,
+            warn: color("warn")?,
+            bg0: color("bg0")?,
+            bg1: color("bg1")?,
+            bg2: color("bg2")?,
+            bg4: color("bg4")?,
+            line: color("line")?,
+            line2: color("line2")?,
+            fg2: color("fg2")?,
+            fg3: color("fg3")?,
+            acc_soft: color("acc-soft")?,
+            acc_fg: accent_foreground(rail),
+            bw: px(declarations.theme_shape(theme, "bw")?),
+            r: px(declarations.theme_shape(theme, "r")?),
+        })
+    }
+
+    /// chip_on is the fill of a chosen choice: rail mixed with transparent at the chrome share chip-on-mix (`--chip-on`).
+    pub fn chip_on(&self) -> Rgba {
+        mix(
+            self.rail,
+            declarations().share("chip-on-mix"),
+            transparent(),
+        )
+    }
+}
+
+/// Look is what the components draw with besides the declarations: the colors of the applied theme and the text size setting
+/// (`--size`), from which the frame text sizes follow.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Look {
+    pub palette: Palette,
+    pub size: f32,
+}
+
+impl Look {
+    /// text returns the frame text size whose chrome number at the base size is at_base, such as `text-caption-at-base`: the text
+    /// size setting times that number over the chrome number `text-base`.
+    pub fn text(&self, at_base: &str) -> Pixels {
+        let declared = declarations();
+        px(self.size * declared.number(at_base) / declared.number("text-base"))
+    }
+}
+
+/// FrameLook is what the components of the frame chrome draw with: the colors of the applied theme, the text size setting and the
+/// frame factor, the common setting textSize, with which every length and text of the frame chrome grows
+/// ([rendering](../../../docs/spec/text-size.md#rendering)).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FrameLook {
+    pub palette: Palette,
+    pub size: f32,
+    pub frame: f32,
+}
+
+impl FrameLook {
+    /// length returns the chrome length name at the frame factor.
+    pub fn length(&self, name: &str) -> Pixels {
+        declarations().length(name) * self.frame
+    }
+
+    /// text returns the size of a frame text whose chrome number at the base size is at_base, at the frame factor.
+    pub fn text(&self, at_base: &str) -> Pixels {
+        let declared = declarations();
+        px(self.size * declared.number(at_base) / declared.number("text-base") * self.frame)
+    }
+
+    /// line returns the height of a line of a text of size text: the whole points of the text size times the chrome number
+    /// line-height, as a line box of WebKit is.
+    pub fn line(&self, text: Pixels) -> Pixels {
+        px((f32::from(text) * declarations().number("line-height") + 1e-3).floor())
+    }
+
+    /// radius_small returns the radius of a tab and of a control of the chrome (`--r-xs`): the radius of the theme times the chrome
+    /// number r-xs-ratio, in whole points.
+    pub fn radius_small(&self) -> Pixels {
+        px((f32::from(self.palette.r) * declarations().number("r-xs-ratio")).round())
+    }
+}
+
+/// hovered returns whether the pointer stood on the element id in the last frame and the listener that keeps it: a component whose
+/// children change with the hover, such as the color of an icon, reads it while it draws.
+pub fn hovered(
+    id: impl Into<ElementId>,
+    window: &mut Window,
+    cx: &mut App,
+) -> (
+    bool,
+    impl Fn(&bool, &mut Window, &mut App) + Clone + 'static,
+) {
+    let state = window.use_keyed_state(id, cx, |_, _| false);
+    let now = *state.read(cx);
+    let listener = move |hovered: &bool, _: &mut Window, cx: &mut App| {
+        state.update(cx, |state, cx| {
+            if *state != *hovered {
+                *state = *hovered;
+                cx.notify();
+            }
+        })
+    };
+    (now, listener)
+}
+
+thread_local! {
+    /// The font families that the text system of the application of this thread holds, which [read_font_families] reads.
+    static FONT_FAMILIES: RefCell<Option<HashSet<String>>> = const { RefCell::new(None) };
+}
+
+/// read_font_families reads the font families that the text system of cx holds, from which [StackFont::stack_font] chooses the family
+/// of a font stack on this thread. The shell of a window reads them on the thread of the window when it makes the window, before a
+/// component draws, because a component builds its elements without the application.
+pub fn read_font_families(cx: &App) {
+    let families = cx.text_system().all_font_names().into_iter().collect();
+    FONT_FAMILIES.with(|held| *held.borrow_mut() = Some(families));
+}
+
+/// FontStack is a font stack of `workbench.json`, a CSS font-family list, read as the families that GPUI resolves.
+///
+/// GPUI takes one family name and a list of fallback families (`Font.fallbacks`). The text system of gpui-pre 0.3.15 resolves the
+/// family by its exact name and, when no face of that name exists, draws with its own fallback stack and leaves `Font.fallbacks`
+/// unread (`resolve_font_uncached` of `text_system.rs`); `Font.fallbacks` only give the faces for the characters that the family has
+/// no glyph for (`load_family` of `cosmic_text_system.rs`, `apply_features_and_fallbacks` of the Core Text system and the font
+/// fallbacks of DirectWrite). A stack therefore takes as its family the first of its families that the text system holds, and the
+/// held families after it as the fallbacks, which is the family that CSS takes for each character of the stack.
+///
+/// GPUI resolves no CSS generic family. The generic families take the families of the default typography of gpui-base
+/// (`TypographyTokens`): `monospace` and `ui-monospace` its mono family, which it names for each platform (Menlo, Consolas or DejaVu
+/// Sans Mono), and `sans-serif`, `ui-sans-serif`, `system-ui` and the names of the system font of WebKit and Blink (`-apple-system`,
+/// `BlinkMacSystemFont`) its sans family `.SystemUIFont`, which the text system of each platform resolves itself to the system UI
+/// font (`font_name_with_fallbacks` of `text_system.rs`, `.SystemUIFont` of `direct_write.rs`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct FontStack {
+    families: Vec<SharedString>,
+}
+
+impl FontStack {
+    /// read reads the CSS font-family list stack: each family in its order, a generic family as the family that GPUI resolves for
+    /// it, and each family once. A list that CSS does not parse, a list without a family and a generic family that GPUI does not
+    /// resolve, such as `serif`, are refused.
+    pub fn read(stack: &str) -> Result<Self, String> {
+        let parsed = svgtypes::parse_font_families(stack).map_err(|error| {
+            format!("the font stack {stack:?} is no CSS font-family list: {error}")
+        })?;
+        let typography = TypographyTokens::default();
+        let mut families: Vec<SharedString> = Vec::new();
+        for family in parsed {
+            let name = match &family {
+                FontFamily::Monospace => typography.mono.clone(),
+                FontFamily::SansSerif => typography.sans.clone(),
+                FontFamily::Named(name) => match name.as_str() {
+                    "ui-monospace" => typography.mono.clone(),
+                    "ui-sans-serif" | "system-ui" | "-apple-system" | "BlinkMacSystemFont" => {
+                        typography.sans.clone()
+                    }
+                    "ui-serif" | "ui-rounded" => return Err(unresolved(stack, name)),
+                    _ => SharedString::from(name.clone()),
+                },
+                FontFamily::Serif | FontFamily::Cursive | FontFamily::Fantasy => {
+                    return Err(unresolved(stack, &family.to_string()));
+                }
+            };
+            if !families.contains(&name) {
+                families.push(name);
+            }
+        }
+        if families.is_empty() {
+            return Err(format!("the font stack {stack:?} names no family"));
+        }
+        Ok(Self { families })
+    }
+
+    /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration.
+    pub fn declared(stack: &str) -> Self {
+        Self::read(stack).unwrap_or_else(|error| panic!("workbench.json: {error}"))
+    }
+
+    /// families returns the families of the stack in their order.
+    pub fn families(&self) -> &[SharedString] {
+        &self.families
+    }
+
+    /// choose returns the family and the fallbacks of the stack over the families held: the first family that the text system
+    /// holds, with the sans family of gpui-base held always, and the held families after it. A stack without a held family takes its
+    /// first family, which GPUI replaces with its own fallback stack and logs.
+    pub fn choose(&self, held: &HashSet<String>) -> (SharedString, FontFallbacks) {
+        let sans = TypographyTokens::default().sans;
+        let is_held = |family: &SharedString| *family == sans || held.contains(family.as_ref());
+        let Some(at) = self.families.iter().position(is_held) else {
+            return (self.families[0].clone(), FontFallbacks::default());
+        };
+        let fallbacks = self.families[at + 1..]
+            .iter()
+            .filter(|family| is_held(family))
+            .map(SharedString::to_string)
+            .collect();
+        (
+            self.families[at].clone(),
+            FontFallbacks::from_fonts(fallbacks),
+        )
+    }
+}
+
+/// mono_font returns the UI mono font of the declaration (`ui-mono-font`), in which the controls and the settings draw the values of
+/// code, as the settings of the page workbench draw them in `--ui-mono-font`.
+pub fn mono_font() -> FontStack {
+    FontStack::declared(declarations().token("ui-mono-font"))
+}
+
+/// unresolved returns the error of the stack stack that names the generic family generic, which GPUI does not resolve.
+fn unresolved(stack: &str, generic: &str) -> String {
+    format!(
+        "the font stack {stack:?} names the generic family {generic}, which GPUI resolves on no platform"
+    )
+}
+
+/// StackFont gives an element the family and the fallbacks of a font stack.
+pub trait StackFont: Styled + Sized {
+    /// stack_font sets the family and the fallbacks that stack takes over the font families of the text system of this thread
+    /// ([read_font_families]) as the font of the element and its children; the weight and the style stay as the element sets them.
+    fn stack_font(mut self, stack: &FontStack) -> Self {
+        let (family, fallbacks) = FONT_FAMILIES.with(|held| match &*held.borrow() {
+            Some(held) => stack.choose(held),
+            None => panic!(
+                "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+            ),
+        });
+        let style = self.text_style();
+        style.font_family = Some(family);
+        style.font_fallbacks = Some(fallbacks);
+        self
+    }
+}
+
+impl<E: Styled> StackFont for E {}
+
+/// transparent returns the color `transparent` of CSS.
+pub fn transparent() -> Rgba {
+    Rgba {
+        r: 0.,
+        g: 0.,
+        b: 0.,
+        a: 0.,
+    }
+}
+
+/// mix returns `color-mix(in srgb, a share, b)` of CSS Color 5: each channel mixed with premultiplied alpha, so a mix with
+/// `transparent` keeps the color of a at share of its opacity.
+pub fn mix(a: Rgba, share: f32, b: Rgba) -> Rgba {
+    let alpha = a.a * share + b.a * (1. - share);
+    if alpha == 0. {
+        return transparent();
+    }
+    let channel = |x: f32, y: f32| (x * a.a * share + y * b.a * (1. - share)) / alpha;
+    Rgba {
+        r: channel(a.r, b.r),
+        g: channel(a.g, b.g),
+        b: channel(a.b, b.b),
+        a: alpha,
+    }
+}
+
+/// accent_foreground returns the text color on the accent accent: the chrome color acc-fg-on-light when the WCAG relative luminance
+/// of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark ([controls](../../../docs/spec/settings.md#controls)).
+pub fn accent_foreground(accent: Rgba) -> Rgba {
+    let linear = |channel: f32| {
+        // The channel in eight bits, as the page workbench reads it from the hexadecimal notation.
+        let channel = (channel * 255.).round() / 255.;
+        if channel <= 0.03928 {
+            channel / 12.92
+        } else {
+            ((channel + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let luminance =
+        0.2126 * linear(accent.r) + 0.7152 * linear(accent.g) + 0.0722 * linear(accent.b);
+    let declarations = declarations();
+    if luminance > declarations.number("acc-fg-threshold") {
+        gpui_kit::rgba(declarations.rgba("acc-fg-on-light"))
+    } else {
+        gpui_kit::rgba(declarations.rgba("acc-fg-on-dark"))
+    }
+}
+
+/// icon_svg returns the SVG document of the declared icon name with the stroke width stroke, as designIcon of the page workbench
+/// draws it: a 16 by 16 box whose elements stroke in the current color.
+pub fn icon_svg(name: &str, stroke: &str) -> String {
+    icon_on_box(name, "16", stroke)
+}
+
+/// icon_on_box returns the SVG document of the declared icon name on a square box of the side side with the stroke width stroke: the
+/// icons of Lucide that the chrome draws have the box 24.
+pub fn icon_on_box(name: &str, side: &str, stroke: &str) -> String {
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}" viewBox="0 0 {side} {side}" fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round">{}</svg>"#,
+        declarations().icon(name)
+    )
+}
+
+/// logo_svg returns the SVG document of the brand logo in the mode mode: the declared icon brand-logo in its box brand-logo-box, with
+/// the brand text color of the mode (brand-text-dark or brand-text-light) for the current color.
+pub fn logo_svg(mode: &str) -> String {
+    let declared = declarations();
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{}">{}</svg>"#,
+        declared.token("brand-logo-box"),
+        declared.icon("brand-logo").replace(
+            "currentColor",
+            declared.token(&format!("brand-text-{mode}"))
+        )
+    )
+}
+
+/// logo_shape returns the width over the height of the box brand-logo-box.
+pub fn logo_shape() -> f32 {
+    let box_text = declarations().token("brand-logo-box");
+    let numbers: Vec<f32> = box_text
+        .split_whitespace()
+        .map(|number| number.parse::<f32>())
+        .collect::<Result<_, _>>()
+        .unwrap_or_else(|_| {
+            panic!("workbench.json: chrome token brand-logo-box is {box_text:?}, not four numbers")
+        });
+    match numbers[..] {
+        [_, _, wide, high] if high > 0. => wide / high,
+        _ => panic!(
+            "workbench.json: chrome token brand-logo-box is {box_text:?}, not four numbers with a height"
+        ),
+    }
+}
+
+/// DeclaredIcons is the asset source of the declared icons: the path `icons/<name>.svg` gives the SVG document of the icon name at
+/// the stroke width of the design icons, `icons/<side>/<stroke>/<name>.svg` the icon on the box side with the stroke width stroke,
+/// and `logo/<mode>.svg` the brand logo of the mode. The application installs it, so an [Icon] and a [Logo] find their documents.
+pub struct DeclaredIcons;
+
+/// The prefix of the asset path of the brand logo, which [DeclaredIcons] serves.
+const LOGO_PATH: &str = "logo/";
+
+/// The stroke width of a design icon (designIcon of the page workbench).
+const DESIGN_STROKE: &str = "1.6";
+
+impl AssetSource for DeclaredIcons {
+    fn load(&self, path: &str) -> gpui_kit::Result<Option<Cow<'static, [u8]>>> {
+        if let Some(mode) = path
+            .strip_prefix(LOGO_PATH)
+            .and_then(|file| file.strip_suffix(".svg"))
+        {
+            if mode != "dark" && mode != "light" {
+                return Err(
+                    std::io::Error::other(format!("{path}: the logo has no mode {mode}")).into(),
+                );
+            }
+            return Ok(Some(Cow::Owned(logo_svg(mode).into_bytes())));
+        }
+        let Some(file) = path
+            .strip_prefix(ICON_PATH)
+            .and_then(|file| file.strip_suffix(".svg"))
+        else {
+            return Ok(None);
+        };
+        let (side, stroke, name) = match file.split('/').collect::<Vec<_>>()[..] {
+            [name] => ("16", DESIGN_STROKE, name),
+            [side, stroke, name] => (side, stroke, name),
+            _ => {
+                return Err(std::io::Error::other(format!(
+                    "{path} is no icon path icons/<name>.svg or icons/<side>/<stroke>/<name>.svg"
+                ))
+                .into());
+            }
+        };
+        if side.parse::<u32>().is_err() || stroke.parse::<f32>().is_err() {
+            return Err(std::io::Error::other(format!(
+                "{path}: the box side {side} or the stroke {stroke} is no number"
+            ))
+            .into());
+        }
+        if !declarations().has_icon(name) {
+            return Err(
+                std::io::Error::other(format!("workbench.json declares no icon {name}")).into(),
+            );
+        }
+        Ok(Some(Cow::Owned(
+            icon_on_box(name, side, stroke).into_bytes(),
+        )))
+    }
+
+    fn list(&self, path: &str) -> gpui_kit::Result<Vec<SharedString>> {
+        if !ICON_PATH.starts_with(path) && !path.starts_with(ICON_PATH) {
+            return Ok(Vec::new());
+        }
+        Ok(declarations()
+            .icon_names()
+            .map(|name| format!("{ICON_PATH}{name}.svg").into())
+            .collect())
+    }
+}
+
+/// Icon is a declared icon in a square of the side size, drawn in the color color.
+#[derive(IntoElement, Clone, Debug, PartialEq)]
+pub struct Icon {
+    name: SharedString,
+    size: Pixels,
+    color: Rgba,
+    drawn: Option<(&'static str, SharedString)>,
+}
+
+impl Icon {
+    /// new returns the declared icon name. The name must be an icon of `workbench.json`.
+    pub fn new(name: impl Into<SharedString>, size: Pixels, color: Rgba) -> Self {
+        let name = name.into();
+        declarations().icon(&name);
+        Self {
+            name,
+            size,
+            color,
+            drawn: None,
+        }
+    }
+
+    /// drawn draws the icon on the square box of the side side with the stroke width of the chrome number stroke, in place of the box
+    /// and the stroke of the design icons.
+    pub fn drawn(mut self, side: &'static str, stroke: &str) -> Self {
+        self.drawn = Some((side, declarations().token(stroke).into()));
+        self
+    }
+}
+
+impl RenderOnce for Icon {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let path = match self.drawn {
+            None => format!("{ICON_PATH}{}.svg", self.name),
+            Some((side, stroke)) => format!("{ICON_PATH}{side}/{stroke}/{}.svg", self.name),
+        };
+        svg()
+            .path(SharedString::from(path))
+            .flex_none()
+            .size(self.size)
+            .text_color(self.color)
+    }
+}
+
+/// Logo is the brand logo of the workbench in the mode mode, height high with the proportions of its declared box.
+#[derive(IntoElement)]
+pub struct Logo {
+    mode: SharedString,
+    height: Pixels,
+}
+
+impl Logo {
+    /// new returns the logo of the mode mode, dark or light.
+    pub fn new(mode: impl Into<SharedString>, height: Pixels) -> Self {
+        let mode = mode.into();
+        if mode != "dark" && mode != "light" {
+            panic!("the logo has no mode {mode}");
+        }
+        Self { mode, height }
+    }
+}
+
+impl RenderOnce for Logo {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // The logo has colors of its own, so it is an image: an svg element draws one color, its text color.
+        img(SharedString::from(format!("{LOGO_PATH}{}.svg", self.mode)))
+            .flex_none()
+            .h(self.height)
+            .w(self.height * logo_shape())
+    }
+}

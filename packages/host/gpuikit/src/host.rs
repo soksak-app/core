@@ -6,12 +6,13 @@ mod framework;
 mod frontend;
 mod menu;
 #[path = "platform/platform.rs"]
-#[cfg(feature = "test-seam")]
 pub mod platform;
-#[path = "platform/platform.rs"]
+// The main-thread window test starts the service and updates the application through it; only the test-seam feature exposes it.
+#[cfg(feature = "test-seam")]
+pub mod service;
 #[cfg(not(feature = "test-seam"))]
-mod platform;
 mod service;
+mod transaction_frames;
 
 use std::sync::Arc;
 
@@ -19,8 +20,7 @@ pub use framework::Framework;
 pub use frontend::Frontend;
 use gpui::{App, Styled as _};
 use gpui_kit as gpui;
-pub use menu::key_equivalent;
-pub use platform::window_notifications;
+pub use menu::{Modifier, menu_key};
 use soksak_host::assets::Assets;
 use soksak_host::framework::{AppHandle, BlockingBody, BlockingTask};
 use soksak_host::{RunEvent, Setup};
@@ -261,17 +261,44 @@ pub fn run(frontend: Arc<dyn Assets>) {
     let page = soksak_host::page_assets(Arc::clone(&frontend), installed_directory.clone());
     PAGE_ASSETS.get_or_init(|| page);
     let startup_app = app.clone();
-    gpui::application().run(move |cx: &mut App| {
+    let application = match platform::current().application() {
+        Ok(application) => application,
+        Err(error) => {
+            soksak_host::application_log::log_error("application", &error);
+            std::process::exit(1);
+        }
+    };
+    application.run(move |cx: &mut App| {
         service::start(cx);
-        cx.on_action::<crate::framework::DockNewWindow>(|_action, _cx| {
-            crate::framework::DOCK_NEW_WINDOW.with(|item| {
-                if let Some(new_window) = item.borrow().as_ref() {
-                    new_window();
-                }
-            });
+        report_setup(soksak_host::startup::exit_on_failure(
+            "main context",
+            platform::current()
+                .start_main_context(cx)
+                .map_err(Box::<dyn std::error::Error>::from),
+        ));
+        report_setup(soksak_host::startup::exit_on_failure(
+            "layout transactions",
+            transaction_frames::observe().map_err(Box::<dyn std::error::Error>::from),
+        ));
+        // GPUI runs an action inside an update of the application, and the new window updates the application itself, so
+        // the item runs in a task of the event loop after that update.
+        cx.on_action::<crate::framework::DockNewWindow>(|_action, cx| {
+            cx.spawn(async move |_cx| {
+                crate::framework::DOCK_NEW_WINDOW.with(|item| {
+                    if let Some(new_window) = item.borrow().as_ref() {
+                        new_window();
+                    }
+                });
+            })
+            .detach();
         });
-        platform::register_deep_links(startup_app.clone());
-        // A platform that cannot provide this step ends with status 1 before it opens a window.
+        // A platform that cannot provide these steps ends with status 1 before it opens a window.
+        report_setup(soksak_host::startup::exit_on_failure(
+            "deep links",
+            platform::current()
+                .register_deep_links(startup_app.clone())
+                .map_err(Box::<dyn std::error::Error>::from),
+        ));
         report_setup(soksak_host::startup::exit_on_failure(
             "local endpoint",
             soksak_host::start_endpoint(&startup_app),
@@ -291,13 +318,15 @@ pub fn run(frontend: Arc<dyn Assets>) {
                 Setup {
                     frontend,
                     installed_directory,
-                    // The Apple event handler of register_deep_links receives the link that launched the application
-                    // and every link that arrives while it runs.
+                    // On macOS the Apple event handler of register_deep_links receives the link that launched the
+                    // application and every link that arrives while it runs; on Linux the installation of the Dock menu in
+                    // the setup receives them (docs/spec/hosts.md#linux-deep-links).
                     deep_links: Box::new(|_host| {}),
                 },
             ),
         ));
         soksak_host::run_event(&startup_app, RunEvent::Ready);
+        platform::current().wake_main_context();
     });
 }
 

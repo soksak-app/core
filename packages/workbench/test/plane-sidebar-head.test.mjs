@@ -87,7 +87,7 @@ test("the order badge of the head has the design box, colors and font", () => {
 });
 
 // The head text of a window sidebar is the design text: the name is 11 px at the base size in the mono font at weight 600 in fg2, and the
-// layout word is 11.5 px in fg3 (settings-36 11.html, .sb-h and .c-desc).
+// layout word is 11.5 px in fg3 (docs/design/settings-projects-plugins.html, .sb-h and .c-desc).
 test("the head name and layout word draw the design text sizes, weight and colors", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
@@ -109,7 +109,7 @@ test("the head name and layout word draw the design text sizes, weight and color
 });
 
 // The caption of a section in a list sidebar is the design caption: 10.5 px at the base size in the mono font at weight 600 in fg3
-// (settings-36 11.html, .sb-sec). The caption is the name of the section in the head band, not the tab of a tabbed set.
+// (docs/design/settings-projects-plugins.html, .sb-sec). The caption is the name of the section in the head band, not the tab of a tabbed set.
 test("the section caption draws the design caption size, weight, font and color", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
@@ -143,14 +143,14 @@ test("the window head is the height of a card head, with the design gap between 
 });
 
 // The head of a window sidebar draws no line below it: the design .sb-h has no border, and the space below it separates it from the
-// set (settings-36 11.html; docs/spec/external-sidebars.md#sidebar-head-and-edge).
+// set (docs/design/settings-projects-plugins.html; docs/spec/external-sidebars.md#sidebar-head-and-edge).
 test("the window head draws no border line, as the design .sb-h", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const head = css.match(/\.sidebar-head\{([^}]*)\}/)?.[1] ?? "";
   assert.doesNotMatch(head, /border/, "the head has no border");
 });
 
-// The caption of a section in a list set is the design text line .sb-sec (settings-36 11.html): margin 6px 0 2px, one line at the line
+// The caption of a section in a list set is the design text line .sb-sec (docs/design/settings-projects-plugins.html): margin 6px 0 2px, one line at the line
 // height 1.5 of the design body, no background and no rule; the head height and the band belong to the tabs of a tabbed set only.
 test("the section caption is the design text line without a band or a rule", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");

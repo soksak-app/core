@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 const GO = 'packages/host/go/src/example.go';
 const RUST = 'packages/host/rust/src/example.rs';
-const NATIVE = 'native/darwin/src/example.m';
+const NATIVE = 'packages/native/src/platform/darwin/example.m';
 
 test('the place of an error record is the literal text of the first argument, cut at the part that the call fills in', () => {
   const sources = new Map([
@@ -57,6 +57,21 @@ test('a Rust framework adapter writes its error records in the layer of the host
     ['host', 'window show', false],
     ['host', 'page call', false],
   ]);
+});
+
+test('the native library writes its error records in every platform folder (F1798-55)', () => {
+  const sources = new Map([
+    ['packages/native/src/platform/darwin/capture.m', 'sp_log_error("capture", message.UTF8String);'],
+    ['packages/native/src/platform/linux/notifications.c', 'sp_log_error("notifications", text);'],
+    ['packages/native/src/platform/linux/application_log.h', 'void sp_log_error(const char *where, const char *text);'],
+  ]);
+  assert.deepEqual(failureSites(sources).map(({ layer, place, filled }) => [layer, place, filled]), [
+    ['native', 'capture', false],
+    ['native', 'notifications', false],
+  ]);
+  // The tracked sources include the C sources of the Linux library, which the event catalog sources do not read.
+  assert.ok(trackedFailureSites().some(({ layer, place, path }) =>
+    layer === 'native' && place === 'notifications' && path === 'packages/native/src/platform/linux/notifications.c'));
 });
 
 test('a record is missing from the table when the table does not write it with its layer and place', () => {

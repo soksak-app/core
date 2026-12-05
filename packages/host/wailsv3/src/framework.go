@@ -8,6 +8,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/sok/go/src"
 )
 
 // Framework is the Wails application as the Framework port of the language host library.
@@ -71,13 +72,18 @@ func (Framework) SetMenu(menus []host.Menu) error {
 	return nil
 }
 
-// InstallDock installs the Dock menu.
-func (Framework) InstallDock(newWindow func()) error {
+// InstallDock installs the Dock menu of the application identifier of this build, whose new window item has the title
+// newWindowTitle, and which receives the deep links on Linux.
+func (f Framework) InstallDock(newWindowTitle string, newWindow func(), openLink func(string)) error {
 	system, err := platform.Current()
 	if err != nil {
 		return err
 	}
-	return system.InstallDock(newWindow)
+	identifier, err := sok.IdentityOf(f.ApplicationName())
+	if err != nil {
+		return err
+	}
+	return system.InstallDock(identifier, newWindowTitle, newWindow, openLink)
 }
 
 // NewWindow creates a window whose content reaches under a hidden title bar.

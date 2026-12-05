@@ -1,5 +1,5 @@
 // The minimum macOS version of the repository, which `MACOS_MINIMUM` of the Makefile declares, and the warnings of the macOS
-// linker that the runners judge (docs/spec/hosts.md#nativedarwin, docs/operations/examples.md#test-parity). Every compile and
+// linker that the runners judge (docs/spec/hosts.md#packagesnative, docs/operations/examples.md#test-parity). Every compile and
 // every external link uses the declared minimum, so a warning that an object was built for a newer macOS version than the link
 // means that a compile or a link took another version: the build or test that printed it fails.
 import { spawn } from 'node:child_process';

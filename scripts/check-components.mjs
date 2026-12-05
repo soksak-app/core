@@ -1,44 +1,93 @@
 // Checks that every visible object of every workbench screen is drawn through a component of the component set (F1290, AGENTS.md:
 // every visible object of every screen is an instance of a component; a page declares and composes components).
 //
+// The check reads the workbenches from the workbench implementations table (docs/spec/hosts.md#workbench-implementations) and reads
+// each package of a row with the reader of its language, so it names no workbench (docs/spec/host-parity.md#workbench-conformance).
 // The component set is named by file patterns only (F1290-20), so a unit adds a component file without editing this check:
-//   web: packages/workbench/components*.js, packages/workbench/settings-controls.js, packages/workbench/settings-components.js
-//   mygo: packages/workbench-mygo/src/components*.go
-// Every other web workbench module that creates an element (element, createElement, innerHTML, insertAdjacentHTML) is a finding.
-// Every other web workbench module writes an element style only as its allowance names (docs/spec/settings.md#style-writes).
-// The body of packages/workbench/index.html holds scripts only; any other element of it is a finding.
-// Every other mygo draw source that calls a ui drawing primitive or takes a Painter is a finding, so a page lays out its objects only
-// through components.
-// A file that is absent is not a finding.
+//   JavaScript: components*.js, settings-controls.js and settings-components.js of a package
+//   Go: src/components*.go of a package
+//   Rust: src/components*.rs of a package, directly in src/
+// Every other JavaScript module of a package that creates an element (element, createElement, innerHTML, insertAdjacentHTML) is a
+// finding, and it writes an element style only as its allowance names (docs/spec/settings.md#style-writes). The body of the index.html
+// of a package holds scripts only; any other element of it is a finding.
+// Every other Go source is read by go/parser (scripts/go-syntax.go): it names the ui package of mygo only as ui, and a selector of a ui
+// drawing primitive or of Painter in it is a finding, so a page lays out its objects only through components.
+// Every other Rust source under src/ is a page, read by syn (scripts/rust-syntax): it names an item of a GPUI crate only when the page
+// allowlist holds it, names no GPUI crate under an alias, imports no glob of one and lays out or paints no element by hand, and a Rust
+// component file re-exports no item of a GPUI crate (docs/spec/hosts.md#gpuikit-component-set). No Rust source caches a view. The
+// readers parse the sources, so comments and literals hold no code, and the items that only test builds compile are no code either.
+// A package that the table names and that does not exist is a finding.
 //
 // Every finding names its file and line. A finding is not an exemption: the check fails until the site is drawn by a component.
 //
 //   node scripts/check-components.mjs
-import { readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "acorn";
 import { parse as parseHtml } from "parse5";
+import { parse as parseToml } from "smol-toml";
+import { tableCells } from "./markdown-table.mjs";
+import { urlPath } from "./url-path.mjs";
 
-const ROOT = new URL("../", import.meta.url).pathname;
-const WEB_DIR = "packages/workbench";
-const MYGO_DIR = "packages/workbench-mygo/src";
+const ROOT = urlPath(new URL("../", import.meta.url));
+// The document that holds the workbench implementations table.
+const HOSTS_SPEC = "docs/spec/hosts.md";
 
 // The web component modules: every components*.js of the workbench, and the two settings component modules.
 export const WEB_COMPONENT_FILE = /^components.*\.js$/;
 export const WEB_COMPONENT_MODULES = Object.freeze(["settings-controls.js", "settings-components.js"]);
-// The mygo component files: every function they define is a component.
-export const MYGO_COMPONENT_FILE = /^components.*\.go$/;
+// The Go component files: every function they define is a component.
+export const GO_COMPONENT_FILE = /^components.*\.go$/;
 
 // element( is a bare call of the element helper: a method named element on an object (such as core.element) draws nothing.
 const WEB_PRIMITIVE = /(?<![.\w])element\(|\bcreateElement\(|\.innerHTML\s*=|\.insertAdjacentHTML\(/;
-// The mygo ui primitives that draw visible content: a call outside a component file is a page draw. ScrollHorizontal and NativeView
-// host visible content (a tab strip, a native view). ButtonBase and Spacer are left out on purpose: a button with no look and an
-// empty space draw nothing visible, and Binder.Press and Binder.PressOn build the ButtonBase of an element that a component styles.
-const MYGO_PRIMITIVE = /\bui\.(Text|Row|Box|Column|Grid|Icon|Scroll|ScrollHorizontal|NativeView|TextInputBase|SwitchBase|SliderBase|SelectBase)\(/;
-// A function or a callback that takes a Painter paints a visible object on the canvas of an element, so a Painter parameter outside a
-// component file is a page draw as a ui primitive is.
-const MYGO_PAINTER = /\*ui\.Painter\b/;
+// The package of the ui library of mygo, which draws elements; a draw source names it only under its own name, ui.
+const GO_UI_PACKAGE = "github.com/egoist/mygo/ui";
+// The ui primitives of the mygo library that draw visible content: a selector of one of them outside a component file is a page draw.
+// ScrollHorizontal and NativeView host visible content (a tab strip, a native view). ButtonBase and Spacer are left out on purpose: a
+// button with no look and an empty space draw nothing visible, and Binder.Press and Binder.PressOn build the ButtonBase of an element
+// that a component styles. Painter is the canvas of an element: a function or a callback that takes one paints a visible object.
+const GO_PRIMITIVES = Object.freeze([
+  "Text", "Row", "Box", "Column", "Grid", "Icon", "Scroll", "ScrollHorizontal", "NativeView", "TextInputBase", "SwitchBase", "SliderBase",
+  "SelectBase",
+]);
+const GO_PAINTER = "Painter";
+// The Rust component files: every item they define is a component. Only a file directly in src/ is one, as the component files of the
+// Go side are.
+export const RUST_COMPONENT_FILE = /^components.*\.rs$/;
+// The packages of GPUI and of its libraries, whose crates draw elements and controls. gpui-kit is the one dependency of a workbench on
+// them; the crate names of the others are always GPUI crates, also when the manifest does not name them.
+const GPUI_PACKAGE = /^gpui(?:-|$)/;
+const GPUI_KIT = "gpui-kit";
+const GPUI_CRATES = Object.freeze(["gpui", "gpui_base", "gpui_component", "gpui_platform", "gpui_kit_assets"]);
+// The items of gpui-kit that a page may name: the items that build, style, lay out or paint no element. They are the application, the
+// window, the views and their entities, the actions and their key bindings, the shared text, the geometry values, the clipboard, the
+// folder prompts and the scroll state that a component reads. An element, an element constructor, a trait that builds, styles or
+// lays out an element (Styled, ParentElement, InteractiveElement, StatefulInteractiveElement, FluentBuilder, StyledExt, Element), a
+// color, a text run and the prelude are none of them, and Rust calls a trait method only where its trait is in scope, so the compiler
+// refuses an element that a page builds or restyles. AnyElement is none either: a component takes impl IntoElement, and a page that
+// held an element could lay it out and paint it by hand.
+export const RUST_PAGE_ITEMS = Object.freeze([
+  "Action", "AnyView", "App", "AsyncApp", "AsyncWindowContext", "Bounds", "ClipboardItem", "Context", "Entity", "EntityId", "EventEmitter",
+  "FocusHandle", "Focusable", "Global", "IntoElement", "KeyBinding", "Keystroke", "Modifiers", "PathPromptOptions", "Pixels", "Point",
+  "Render", "ScrollHandle", "SharedString", "Size", "Subscription", "Task", "WeakEntity", "Window", "actions", "px",
+]);
+// The methods of GPUI that lay out or paint an element by hand, or shape text that a page would paint (gpui-pre 0.3.15: the paint
+// methods of Window in window.rs, the layout and paint of AnyElement in element.rs, the shaping of WindowTextSystem in
+// text_system.rs). A page calls none of them, as a method or through a path; a method of another name, such as a component method
+// paint_hint, is none.
+const RUST_HAND_DRAWS = Object.freeze([
+  "defer_draw", "insert_hitbox", "layout_as_root", "paint", "paint_background", "paint_drop_shadows", "paint_emoji", "paint_glyph",
+  "paint_image", "paint_inset_shadows", "paint_layer", "paint_path", "paint_quad", "paint_strikethrough", "paint_surface", "paint_svg",
+  "paint_underline", "paint_underline_with_exclusions", "prepaint_as_root", "prepaint_at", "request_layout", "request_measured_layout",
+  "shape_line", "shape_text", "with_absolute_element_offset", "with_content_mask", "with_element_offset",
+]);
+// A cached view replays the prepaint of its last frame without the prepaints of its elements (Window::reuse_prepaint), so the binder
+// would record no element of it (docs/spec/hosts.md#gpuikit-decisions, K1). No workbench source caches a view, a component file
+// neither.
+const RUST_CACHE = "cached";
 
 // A style write draws a look, a size or a position. A module outside the component set writes only what its allowance names
 // (docs/spec/settings.md#style-writes): the layout modules write the geometry of the stored tree, the theme modules copy the declared
@@ -78,12 +127,10 @@ function styleWritesOf(line) {
 
 const isComment = (line) => /^\s*(\/\/|\/\*|\*)/.test(line);
 
-/** The top-level declaration that a line at column 0 opens: a function, a constant, a class or a method of mygo. */
+/** The top-level declaration that a line at column 0 opens: a function, a constant or a class. */
 function declarationName(line) {
   const web = /^(?:export\s+)?(?:async\s+)?(?:function\*?\s+|const\s+|let\s+|class\s+)(\w+)/.exec(line);
-  if (web) return web[1];
-  const mygo = /^func\s+(?:\([^)]*\)\s*)?(\w+)/.exec(line);
-  return mygo ? mygo[1] : null;
+  return web ? web[1] : null;
 }
 
 /** The web findings of one workbench module: each line that creates an element, with the top-level declaration that holds it. */
@@ -111,21 +158,141 @@ export function auditWebModule(file, text) {
   return findings;
 }
 
-/** The mygo findings of one draw source: ui drawing primitives and the hand-drawn layouts. */
-export function auditMygoFile(file, text) {
+/**
+ * The syntax facts of Go sources, read by go/parser (scripts/go-syntax.go): for each {file, text} of sources, in their order, its imports
+ * and its selectors. A source that go/parser refuses is an error that names the file.
+ */
+export function readGo(sources) {
+  if (sources.length === 0) return [];
+  const facts = JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/go-syntax.go`], { cwd: ROOT, input: JSON.stringify(sources), encoding: "utf8", maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"] }));
+  for (const { file, error } of facts) if (error) throw new Error(`${file}: go/parser refuses the source: ${error}`);
+  return facts;
+}
+
+/**
+ * The Go findings of one draw source, from its facts of readGo: the ui package under another name, and each ui drawing primitive and
+ * Painter that it names, so a page lays out its objects only through components.
+ */
+export function auditGoFile(file, facts) {
   // A component file draws its objects through the primitives; it is the component set, so it is no finding.
-  if (MYGO_COMPONENT_FILE.test(file.split("/").pop())) return [];
+  if (GO_COMPONENT_FILE.test(file.split("/").pop())) return [];
   const findings = [];
-  let where = "<file>";
-  text.split("\n").forEach((line, index) => {
-    if (/^\S/.test(line)) where = declarationName(line) ?? where;
-    if (isComment(line)) return;
-    const primitive = MYGO_PRIMITIVE.exec(line);
-    if (primitive) findings.push({ file, line: index + 1, where, what: `${primitive[0]} draws an element in ${where} outside a component of the component set` });
-    const painter = MYGO_PAINTER.exec(line);
-    if (painter) findings.push({ file, line: index + 1, where, what: `${painter[0]} paints in ${where} outside a component of the component set` });
-  });
-  return findings;
+  let ui = false;
+  for (const { line, path, name } of facts.imports) {
+    if (path !== GO_UI_PACKAGE) continue;
+    if (name === "" || name === "ui") ui = true;
+    else findings.push({ file, line, where: "<file>", what: `imports ${GO_UI_PACKAGE} as ${name} in <file>; a draw source names the ui package only as ui` });
+  }
+  if (!ui) return findings;
+  for (const { line, where, x, name } of facts.selectors) {
+    if (x !== "ui") continue;
+    if (GO_PRIMITIVES.includes(name)) findings.push({ file, line, where, what: `ui.${name}( draws an element in ${where} outside a component of the component set` });
+    if (name === GO_PAINTER) findings.push({ file, line, where, what: `*ui.Painter paints in ${where} outside a component of the component set` });
+  }
+  return findings.sort((a, b) => a.line - b.line);
+}
+
+/**
+ * The syntax facts of Rust sources, read by syn (scripts/rust-syntax): for each {file, text} of sources, in their order, its use items,
+ * its extern crate items, its paths and its method calls. A source that syn refuses is an error that names the file.
+ */
+export function readRust(sources) {
+  if (sources.length === 0) return [];
+  const facts = JSON.parse(execFileSync("cargo", ["run", "-q", "--locked", "-p", "soksak-rust-syntax"],
+    { cwd: ROOT, input: JSON.stringify(sources), encoding: "utf8", maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"] }));
+  for (const { file, error } of facts) if (error) throw new Error(`${file}:${error}`);
+  return facts;
+}
+
+/**
+ * The GPUI crates of a Rust package by their crate names: kit holds the names of gpui-kit, the dependency whose items a page may name
+ * from the page allowlist, and other the names of every other GPUI crate. manifest is the text of the Cargo.toml of the package or
+ * null; a dependency renamed in it (name = { package = "gpui-kit" }) is a GPUI crate under its new name.
+ */
+export function gpuiCrates(manifest) {
+  const kit = new Set(["gpui_kit"]);
+  const other = new Set(GPUI_CRATES);
+  if (manifest === null) return { kit, other };
+  const parsed = parseToml(manifest);
+  const tables = [parsed.dependencies, ...Object.values(parsed.target ?? {}).map((target) => target.dependencies)];
+  for (const table of tables) {
+    for (const [name, spec] of Object.entries(table ?? {})) {
+      const packageName = typeof spec === "object" && spec.package ? spec.package : name;
+      if (!GPUI_PACKAGE.test(packageName)) continue;
+      (packageName === GPUI_KIT ? kit : other).add(name.replaceAll("-", "_"));
+    }
+  }
+  return { kit, other };
+}
+
+/** Whether a path of a Rust source, relative to src/, is a component file: a components*.rs directly in src/. */
+export const isRustComponentFile = (path) => !path.includes("/") && RUST_COMPONENT_FILE.test(path);
+
+/**
+ * The Rust findings of one source of a workbench, at path relative to src/, from its facts of readRust. A page names an item of gpui-kit
+ * only from the page allowlist, names no other GPUI crate, gives no GPUI crate an alias, imports no glob of one and lays out or paints
+ * no element by hand. A component file draws with GPUI and is no page, and it re-exports no item of a GPUI crate, by a use item, an
+ * extern crate item, or a public type alias, constant or static, because a page that took such an item from it would build or restyle
+ * an element with it. No source caches a view. crates is the result of gpuiCrates.
+ */
+export function auditRustFile(file, path, facts, crates = gpuiCrates(null)) {
+  const component = isRustComponentFile(path);
+  const findings = [];
+  const add = (line, where, what) => findings.push({ file, line, where, what });
+  const crateOf = new Map([...crates.kit].map((name) => [name, "kit"]).concat([...crates.other].map((name) => [name, "other"])));
+  for (const { line, name, alias, public: isPublic } of facts.externCrates) {
+    if (!crateOf.has(name)) continue;
+    if (alias) crateOf.set(alias, crateOf.get(name));
+    if (component && isPublic) add(line, "<file>", `re-exports the GPUI crate ${name} in <file>; a component file exports its components only`);
+    if (!component) add(line, "<file>", `names the GPUI crate ${name} as a crate in <file>; a page names no GPUI crate`);
+  }
+  for (const { path: segments, alias, public: isPublic } of facts.uses) {
+    if (!crateOf.has(segments[0])) continue;
+    if (segments.length === 1 && alias) crateOf.set(alias, crateOf.get(segments[0]));
+    // A component file that imports an item of a GPUI crate and re-exports it under its own name gives it to the pages as well.
+    if (component && segments.length > 1 && !isPublic) crateOf.set(alias ?? segments.at(-1), "item");
+  }
+  for (const { line, path: segments, alias, glob, public: isPublic } of facts.uses) {
+    const kind = crateOf.get(segments[0]);
+    if (!kind) continue;
+    const named = segments.join("::");
+    if (component) {
+      if (isPublic) add(line, "<file>", `re-exports ${named} of a GPUI crate in <file>; a component file exports its components only`);
+    } else if (glob) {
+      add(line, "<file>", `imports every item of ${named} in <file>; a page imports only the items of the page allowlist`);
+    } else if (segments.length === 1) {
+      add(line, "<file>", `names the GPUI crate ${named} as ${alias ?? named} in <file>; a page names no GPUI crate`);
+    } else if (kind !== "kit" || segments.length !== 2 || !RUST_PAGE_ITEMS.includes(segments[1])) {
+      add(line, "<file>", `imports ${named} in <file> outside a component of the component set; a page imports only the items of the page allowlist`);
+    }
+  }
+  for (const { line, where, segments, export: exported } of facts.paths) {
+    const kind = crateOf.get(segments[0]);
+    if (segments.length > 1 && segments.at(-1) === RUST_CACHE) add(line, where, `${RUST_CACHE}( caches a view in ${where}; the binder records no element of a cached view`);
+    if (component) {
+      if (kind && exported) add(line, where, `re-exports ${segments.join("::")} of a GPUI crate in ${where}; a component file exports its components only`);
+      continue;
+    }
+    if (segments.length > 1 && RUST_HAND_DRAWS.includes(segments.at(-1))) add(line, where, `${segments.at(-1)}( lays out or paints by hand in ${where} outside a component of the component set`);
+    if (!kind || (kind === "kit" && segments.length > 1 && RUST_PAGE_ITEMS.includes(segments[1]))) continue;
+    if (segments.length > 1) add(line, where, `names ${segments[0]}::${segments[1]} in ${where} outside a component of the component set`);
+  }
+  for (const { line, where, name } of facts.methods) {
+    if (name === RUST_CACHE) add(line, where, `${RUST_CACHE}( caches a view in ${where}; the binder records no element of a cached view`);
+    else if (!component && RUST_HAND_DRAWS.includes(name)) add(line, where, `${name}( lays out or paints by hand in ${where} outside a component of the component set`);
+  }
+  return findings.sort((a, b) => a.line - b.line);
+}
+
+/** The Rust sources that the check reads, as paths under src/: every .rs except the test files. */
+export function rustSources(paths) {
+  return paths.filter((path) => path.endsWith(".rs") && !path.endsWith("_test.rs"));
+}
+
+/** The files under a folder as paths relative to it, separated by /. */
+function filesUnder(dir) {
+  return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name).slice(dir.length + 1).split("\\").join("/"));
 }
 
 /**
@@ -268,22 +435,75 @@ export function auditDuplicateComponents(modules) {
   return findings;
 }
 
-/** The mygo draw sources that the check reads: every .go of the mygo workbench except the test files and the component files. */
-export function mygoSources(names) {
-  return names.filter((name) => name.endsWith(".go") && !name.endsWith("_test.go") && !MYGO_COMPONENT_FILE.test(name));
+/** The Go draw sources that the check reads: every .go of a src/ folder except the test files and the component files. */
+export function goSources(names) {
+  return names.filter((name) => name.endsWith(".go") && !name.endsWith("_test.go") && !GO_COMPONENT_FILE.test(name));
 }
 
-/** Runs the check over the repository and returns its findings. */
+/**
+ * The rows of the workbench implementations table of the hosts specification: the name, the packages and the language of each workbench.
+ * A document without the table, or with a table without a row, is an error that names the file.
+ */
+export function workbenchImplementations(markdown, file = HOSTS_SPEC) {
+  const lines = markdown.split("\n");
+  const heading = lines.indexOf("## Workbench implementations");
+  if (heading < 0) throw new Error(`${file} has no section Workbench implementations`);
+  const header = lines.findIndex((line, index) => index > heading && line.startsWith("| Workbench |"));
+  if (header < 0) throw new Error(`${file} has no workbench implementations table`);
+  const rows = [];
+  for (const line of lines.slice(header + 2)) {
+    if (!line.startsWith("|")) break;
+    const [name, packages, language] = tableCells(line);
+    rows.push({ name, packages: [...packages.matchAll(/`([^`]+)`/g)].map((match) => match[1]), language });
+  }
+  if (rows.length === 0) throw new Error(`${file}: the workbench implementations table has no row`);
+  return rows;
+}
+
+/** The findings of the JavaScript modules and the index.html directly in a package folder. */
+function auditJavaScriptPackage(root, dir) {
+  const names = readdirSync(join(root, dir));
+  const modules = names.filter((name) => name.endsWith(".js")).map((name) => ({ file: `${dir}/${name}`, text: readFileSync(join(root, dir, name), "utf8") }));
+  const moduleFindings = modules.filter(({ file }) => webModules([file.split("/").pop()]).length === 1).flatMap(({ file, text }) => auditWebModule(file, text));
+  const pageFindings = names.includes("index.html") ? auditPageMarkup(`${dir}/index.html`, readFileSync(join(root, dir, "index.html"), "utf8")) : [];
+  return [...moduleFindings, ...auditGenericFactories(modules), ...auditDuplicateComponents(modules), ...pageFindings];
+}
+
+/** The findings of the Go sources directly in src/ of a package. */
+function auditGoPackage(root, dir) {
+  const src = `${dir}/src`;
+  const sources = goSources(readdirSync(join(root, src))).map((name) => ({ file: `${src}/${name}`, text: readFileSync(join(root, src, name), "utf8") }));
+  return readGo(sources).flatMap((facts) => auditGoFile(facts.file, facts));
+}
+
+/** The findings of the Rust sources under src/ of a package, with the GPUI crates that its Cargo.toml names. */
+function auditRustPackage(root, dir) {
+  const src = `${dir}/src`;
+  const manifest = join(root, dir, "Cargo.toml");
+  const crates = gpuiCrates(existsSync(manifest) ? readFileSync(manifest, "utf8") : null);
+  const paths = rustSources(filesUnder(join(root, src)));
+  const facts = readRust(paths.map((path) => ({ file: `${src}/${path}`, text: readFileSync(join(root, src, path), "utf8") })));
+  return paths.flatMap((path, index) => auditRustFile(`${src}/${path}`, path, facts[index], crates));
+}
+
+// The reader of each language of the implementations table.
+const READERS = Object.freeze({ JavaScript: auditJavaScriptPackage, Go: auditGoPackage, Rust: auditRustPackage });
+
+/** Runs the check over the workbenches of the implementations table of the repository at root and returns its findings. */
 export function auditRepository(root = ROOT) {
-  const webFiles = webModules(readdirSync(join(root, WEB_DIR)));
-  const webFindings = webFiles.flatMap((name) => auditWebModule(`${WEB_DIR}/${name}`, readFileSync(join(root, WEB_DIR, name), "utf8")));
-  const mygoFiles = mygoSources(readdirSync(join(root, MYGO_DIR)));
-  const mygoFindings = mygoFiles.flatMap((name) => auditMygoFile(`${MYGO_DIR}/${name}`, readFileSync(join(root, MYGO_DIR, name), "utf8")));
-  const webModuleTexts = readdirSync(join(root, WEB_DIR)).filter((name) => name.endsWith(".js")).map((name) => ({ file: `${WEB_DIR}/${name}`, text: readFileSync(join(root, WEB_DIR, name), "utf8") }));
-  const duplicateFindings = auditDuplicateComponents(webModuleTexts);
-  const factoryFindings = auditGenericFactories(readdirSync(join(root, WEB_DIR)).filter((name) => name.endsWith(".js")).map((name) => ({ file: `${WEB_DIR}/${name}`, text: readFileSync(join(root, WEB_DIR, name), "utf8") })));
-  const pageFindings = auditPageMarkup(`${WEB_DIR}/index.html`, readFileSync(join(root, WEB_DIR, "index.html"), "utf8"));
-  return { findings: [...webFindings, ...mygoFindings, ...factoryFindings, ...duplicateFindings, ...pageFindings] };
+  const findings = [];
+  for (const { name, packages, language } of workbenchImplementations(readFileSync(join(root, HOSTS_SPEC), "utf8"))) {
+    const read = READERS[language];
+    if (!read) throw new Error(`${HOSTS_SPEC}: the workbench ${name} has the language ${language}, which no reader of the component check reads`);
+    for (const dir of packages) {
+      if (!existsSync(join(root, dir))) {
+        findings.push({ file: HOSTS_SPEC, line: 0, where: name, what: `names the package ${dir} of the workbench ${name}, which does not exist` });
+        continue;
+      }
+      findings.push(...read(root, dir));
+    }
+  }
+  return { findings };
 }
 
 function main() {

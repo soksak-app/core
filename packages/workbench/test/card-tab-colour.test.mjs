@@ -1,4 +1,4 @@
-// The text of an inactive card tab takes the fg2 token of the design card header (settings-36 11.html, .card-h color fg2), in the web
+// The text of an inactive card tab takes the fg2 token of the design card header (docs/design/settings-projects-plugins.html, .card-h color fg2), in the web
 // workbench and in workbench-mygo (cards.go). The active tab keeps fg.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

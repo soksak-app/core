@@ -6,7 +6,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // A surface that a preparation creates has no element in the frame of the transaction, which was built before the surface existed,
@@ -18,7 +18,7 @@ import (
 // contract: surface-layout.created-surface-placed-without-a-main-page
 func TestAPreparationPlacesTheSurfaceThatItCreatesInAWindowWithoutAMainPage(t *testing.T) {
 	useCurrentPlatformForViews(t)
-	native := support.WindowWithMainPage(t, runOnMainThread, 1200, 800, "main-page.html")
+	native := testplatform.WindowWithMainPage(t, runOnMainThread, 1200, 800, "main-page.html")
 	window := &pagelessWindow{native: native}
 	previousFramework := framework
 	framework = pagelessFramework{window: window}

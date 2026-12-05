@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { APP_NAMES } from "../app.mjs";
 import { processes } from "../platform/platform.mjs";
 import { START_PROBE } from "../start.mjs";
-import { applicationZip, buildRegistry, cachedBundle, checkEnv, checkFiles, coreVersion, DEFAULT_PACK, download,
+import { applicationRelease, buildRegistry, cachedBundle, checkEnv, checkFiles, coreVersion, DEFAULT_PACK, download,
   installRegistry, packArgv, packFileName, parseTestAppOptions, PUBLIC_INDEX, quitKeyCommands, remainingProcesses, run, sidecarEntries, step } from "../test-app.mjs";
 
 const folder = (t, prefix = "window-check-test-app-") => {
@@ -45,11 +45,11 @@ async function serve(t, routes) {
   return { url: `http://127.0.0.1:${server.address().port}`, requested };
 }
 
-test("the run uses the published application zip of the core release of this package for the platform that runs it", () => {
+test("the run uses the published application release of the core release of this package for the platform that runs it", async () => {
   assert.equal(coreVersion(), JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
-  assert.deepEqual(applicationZip("0.0.41", "mygo", { platform: "darwin", arch: "arm64" }), { name: "soksak-0.0.41-darwin-arm64-mygo.zip",
+  assert.deepEqual(await applicationRelease("0.0.41", "mygo", { platform: "darwin", arch: "arm64" }), { name: "soksak-0.0.41-darwin-arm64-mygo.zip",
     url: "https://github.com/soksak-app/core/releases/download/v0.0.41/soksak-0.0.41-darwin-arm64-mygo.zip" });
-  assert.equal(applicationZip("0.0.41", "wailsv3", { platform: "linux", arch: "x64" }).name, "soksak-0.0.41-linux-x64-wailsv3.zip");
+  assert.equal((await applicationRelease("0.0.41", "wailsv3", { platform: "linux", arch: "x64" })).name, "soksak-0.0.41-linux-x64-wailsv3.tar.gz");
 });
 
 test("the options select the applications, the pack command, the checks and their time limit", () => {
@@ -185,7 +185,7 @@ test("a download writes its file whole or leaves none", async (t) => {
 
 test("on a platform that declares no application artifact the run fails by the operation before any download", async (t) => {
   const host = await serve(t, {});
-  for (const platform of ["linux", "win32"]) {
+  for (const platform of ["win32"]) {
     const cache = folder(t);
     await assert.rejects(cachedBundle(cache, "0.0.41", "mygo", { platform, arch: "x64", releases: host.url }),
       new RegExp(`^PlatformOperationNotImplemented: applicationBundle is not implemented on ${platform}$`));

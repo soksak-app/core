@@ -1302,6 +1302,38 @@ fn held_refusal(directory: &Path, contents: &[u8]) -> String {
     )
 }
 
+/// Reads the lock file at path, which another process holds, or None when the file is gone: its owner removes it before it
+/// unlocks. A failed read names the file and the reason, in the words of the Go host.
+fn held_lock_contents(path: &Path) -> Result<Option<Vec<u8>>, String> {
+    match std::fs::read(path) {
+        Ok(contents) => Ok(Some(contents)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(format!(
+            "{}: {}",
+            path.display(),
+            crate::setup::os_reason(&error)
+        )),
+    }
+}
+
+/// Reads the free lock file at path through file, which holds its lock. A failed read names the file and the reason, in the
+/// words of the Go host.
+fn stale_lock_contents(mut file: &std::fs::File, path: &Path) -> Result<Vec<u8>, String> {
+    let mut contents = Vec::new();
+    file.read_to_end(&mut contents)
+        .map_err(|error| lock_failure(path, &error))?;
+    Ok(contents)
+}
+
+/// The refusal of an open, a lock call or a read that failed on the lock file at path, in the words of the Go host.
+fn lock_failure(path: &Path, error: &std::io::Error) -> String {
+    format!("{}: {}", path.display(), crate::setup::os_reason(error))
+}
+
+#[cfg(test)]
+#[path = "endpoint_process_lock_test.rs"]
+mod process_lock_test;
+
 /// The owner that the contents of a lock file name: a JSON object with a positive pid and a non-empty boot.
 fn parse_owner(contents: &str) -> Option<LockOwner> {
     // default: contents that do not parse are not the current form, and the callers report them.
@@ -1322,25 +1354,21 @@ impl ProcessLock {
                         Ok(file) => (file, true),
                         // The file was removed after the create failed, so the next attempt creates it.
                         Err(error) if error.kind() == ErrorKind::NotFound => continue,
-                        Err(error) => return Err(format!("{}: {error}", path.display())),
+                        Err(error) => return Err(lock_failure(&path, &error)),
                     }
                 }
-                Err(error) => return Err(format!("{}: {error}", path.display())),
+                Err(error) => return Err(lock_failure(&path, &error)),
             };
             match file.try_lock() {
                 Ok(()) => {}
                 Err(TryLockError::WouldBlock) => {
                     // The owner removes the file before it unlocks, so a file that is gone now was released.
-                    let contents = match std::fs::read(&path) {
-                        Ok(contents) => contents,
-                        Err(error) if error.kind() == ErrorKind::NotFound => continue,
-                        Err(error) => return Err(format!("{}: {error}", path.display())),
+                    let Some(contents) = held_lock_contents(&path)? else {
+                        continue;
                     };
                     return Err(held_refusal(directory, &contents));
                 }
-                Err(TryLockError::Error(error)) => {
-                    return Err(format!("{}: {error}", path.display()));
-                }
+                Err(TryLockError::Error(error)) => return Err(lock_failure(&path, &error)),
             }
             // The file at path was replaced after this open, so the lock is on a file that no longer names the lock.
             if !platform.is_named_file(&file, &path)? {
@@ -1352,10 +1380,7 @@ impl ProcessLock {
             let mut unrecorded_end = None;
             if existed {
                 // The contents are read through the locked file, so they cannot change while they are checked.
-                let mut contents = Vec::new();
-                (&file)
-                    .read_to_end(&mut contents)
-                    .map_err(|read| format!("{}: {read}", path.display()))?;
+                let contents = stale_lock_contents(&file, &path)?;
                 if !contents.is_empty() {
                     unrecorded_end = Some(unrecorded_end_of(&contents));
                 }

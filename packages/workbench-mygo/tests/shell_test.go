@@ -144,6 +144,8 @@ type storedHost struct {
 	policyBatches [][]map[string]any
 	// workspaces holds each workspace call that the host took: its kind, and for a patch the patched members in their order.
 	workspaces []string
+	// added holds the text of the project of each workspace add, as the shell sent it.
+	added []json.RawMessage
 	// holdWorkspace keeps an actual settings handler pending for retirement owners.
 	holdWorkspace *gate
 	traces        []string
@@ -354,7 +356,7 @@ func (h *storedHost) table() map[string]workbench.HostCall {
 			if row == 0 {
 				row = declaredStartRow()
 			}
-			// AppKit centers the window buttons in the title bar height (native/darwin/src/window_controls.m).
+			// AppKit centers the window buttons in the title bar height (packages/native/src/platform/darwin/window_controls.m).
 			const buttonsHeight = 14
 			return map[string]any{"controls": map[string]any{"x": 7, "y": (row - buttonsHeight) / 2, "w": 52, "h": buttonsHeight}, "row": row}, nil
 		}),
@@ -686,6 +688,11 @@ func (h *storedHost) workspace(argument json.RawMessage) (any, error) {
 	case "tabStatePut", "tabSessionPut":
 		return 1, nil
 	case "add":
+		sent, err := json.Marshal(request.Project)
+		if err != nil {
+			return nil, err
+		}
+		h.added = append(h.added, sent)
 		for _, project := range h.projects {
 			if project["root"] == request.Project["root"] {
 				return project, nil
@@ -867,6 +874,24 @@ func startedShell(t testing.TB, stored *storedHost) *shellFixture {
 // startedShellOf is startedShell with the declarations declared.
 func startedShellOf(t testing.TB, stored *storedHost, declared *workbench.Declarations) *shellFixture {
 	t.Helper()
+	f, err := madeShell(t, stored, declared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.tester = ui.NewTester(func(c *ui.Context) {
+		f.inView = true
+		defer func() { f.inView = false }()
+		f.shell.View(c)
+	}, int(stored.windowWidth()), 800)
+	f.tester.SetSystemSymbols(squareSymbols)
+	f.shell.Start()
+	return f
+}
+
+// madeShell returns the fixture of a shell of the stored host with the declarations declared that is not drawn or started, or the
+// error that refuses the shell, for a refusal that the test expects.
+func madeShell(t testing.TB, stored *storedHost, declared *workbench.Declarations) (*shellFixture, error) {
+	t.Helper()
 	f := &shellFixture{t: t, host: stored, pending: make(steps, 256)}
 	table := stored.table()
 	for name, call := range stored.extra {
@@ -899,17 +924,10 @@ func startedShellOf(t testing.TB, stored *storedHost, declared *workbench.Declar
 		Random:      &f.ids,
 	})
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	f.shell = shell
-	f.tester = ui.NewTester(func(c *ui.Context) {
-		f.inView = true
-		defer func() { f.inView = false }()
-		shell.View(c)
-	}, int(stored.windowWidth()), 800)
-	f.tester.SetSystemSymbols(squareSymbols)
-	shell.Start()
-	return f
+	return f, nil
 }
 
 // squareSymbols stands in for the library of symbols of the system: each symbol paints the square of the box of an icon, which

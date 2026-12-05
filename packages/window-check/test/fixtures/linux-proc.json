@@ -1,0 +1,41 @@
+{
+  "proc": {
+    "self/schedstat": "2900000000 400000000 120\n",
+    "self/smaps_rollup": "55943cbc9000-7ffe0874a000 ---p 00000000 00:00 0                          [rollup]\nRss:                1632 kB\nAnonymous:           112 kB\nSwap:                  0 kB\n",
+    "4101/stat": "4101 (sok (tauri) x) S 1 4101 4101 0 -1 4194304 100 0 0 0 250 50 0 0 20 0 2 0 1000 1000000 500 18446744073709551615 0 0 0 0 0 0 0 0 0 0 0 0 17 3 0 0 0 0 0 0 0 0 0 0 0 0 0\n",
+    "4101/cmdline": "/opt/soksak/sok-tauriv2\u0000--config-dir\u0000/c\u0000",
+    "4101/status": "Name:\tsok (tauri) x\nState:\tS (sleeping)\nVmPeak:\t  900000 kB\nVmSize:\t  880000 kB\nVmHWM:\t   81920 kB\nVmRSS:\t   65536 kB\nRssAnon:\t   51200 kB\nRssFile:\t   14336 kB\nRssShmem:\t       0 kB\nVmSwap:\t    1024 kB\nThreads:\t2\n",
+    "4101/smaps_rollup": "55943cbc9000-7ffe0874a000 ---p 00000000 00:00 0                          [rollup]\nRss:               65536 kB\nPss:               60000 kB\nPss_Anon:          51200 kB\nPss_File:           8800 kB\nShared_Clean:      11000 kB\nShared_Dirty:          0 kB\nPrivate_Clean:      3336 kB\nPrivate_Dirty:     51200 kB\nAnonymous:         51200 kB\nLazyFree:              0 kB\nSwap:               1024 kB\nSwapPss:            1024 kB\n",
+    "4101/task/4101/schedstat": "2900000000 400000000 120\n",
+    "4101/task/4102/schedstat": "100000000 100000000 10\n",
+    "4103/stat": "4103 (worker) Z 4101 4101 4101 0 -1 4227084 10 0 0 0 7 3 0 0 20 0 1 0 1200 0 0 18446744073709551615 0 0 0 0 0 0 0 0 0 0 0 0 17 1 0 0 0 0 0 0 0 0 0 0 0 0 0\n",
+    "4103/cmdline": "",
+    "4103/status": "Name:\tworker\nState:\tZ (zombie)\nThreads:\t1\n",
+    "4103/task/4103/schedstat": "100000000 20000000 4\n",
+    "2/stat": "2 (kthreadd) S 0 0 0 0 -1 2129984 0 0 0 0 0 1 0 0 20 0 1 0 3 0 0 18446744073709551615 0 0 0 0 0 0 0 2147483647 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n",
+    "2/cmdline": "",
+    "2/status": "Name:\tkthreadd\nState:\tS (sleeping)\nThreads:\t1\n",
+    "2/task/2/schedstat": "10000000 5000000 300\n"
+  },
+  "systems": {
+    "equal capacities": {
+      "devices/system/cpu/cpu0/cpu_capacity": "1024\n",
+      "devices/system/cpu/cpu1/cpu_capacity": "1024\n",
+      "devices/system/cpu/cpufreq/policy0/scaling_driver": "acpi-cpufreq\n"
+    },
+    "no capacities": {
+      "devices/system/cpu/cpu0/online": "1\n",
+      "devices/system/cpu/cpu1/online": "1\n"
+    },
+    "different capacities": {
+      "devices/system/cpu/cpu0/cpu_capacity": "1024\n",
+      "devices/system/cpu/cpu1/cpu_capacity": "446\n"
+    },
+    "atom cores": {
+      "devices/system/cpu/cpu0/cpu_capacity": "1024\n",
+      "devices/system/cpu/cpu1/cpu_capacity": "1024\n",
+      "devices/cpu_core/cpus": "0\n",
+      "devices/cpu_atom/cpus": "1\n"
+    }
+  }
+}

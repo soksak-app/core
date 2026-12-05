@@ -131,6 +131,37 @@ impl Platform for Darwin {
             .map_err(|error| crate::files::file_error(path.display(), &error))
     }
 
+    /// Creates a new file with a unique name beside path, with private access (mode 0600), that a replacement of path writes and
+    /// renames over it. A failure names path.
+    fn create_replacement_file(
+        &self,
+        path: &std::path::Path,
+    ) -> Result<(std::fs::File, PathBuf), String> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let name = path
+            .file_name()
+            .ok_or_else(|| format!("{} has no file name", path.display()))?;
+        let folder = match path.parent() {
+            Some(folder) if !folder.as_os_str().is_empty() => folder,
+            // default: a bare file name is in the current folder.
+            _ => std::path::Path::new("."),
+        };
+        let mut prefix = std::ffi::OsString::from(".");
+        prefix.push(name);
+        prefix.push(".");
+        tempfile::Builder::new()
+            .prefix(&prefix)
+            .make_in(folder, |temp| {
+                std::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .mode(0o600)
+                    .open(temp)
+            })
+            .and_then(|file| file.keep().map_err(|error| error.error))
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    }
+
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
         use std::os::unix::fs::OpenOptionsExt;
         std::fs::OpenOptions::new()
@@ -160,21 +191,53 @@ impl Platform for Darwin {
         Ok(())
     }
 
-    fn user_path_state(
+    /// The folder of the user configuration of macOS, `~/Library/Application Support`.
+    fn user_config_folder(
         &self,
-        environment: &crate::setup::Environment,
-    ) -> Result<crate::setup::Part, String> {
-        super::user_path::state(environment)
+        home: &std::path::Path,
+        _variables: &std::collections::BTreeMap<String, String>,
+    ) -> Result<PathBuf, String> {
+        Ok(home.join("Library/Application Support"))
     }
 
-    fn configure_user_path(
+    /// Opens the lock with `O_NOFOLLOW`, so a symbolic link at the path is refused, and `O_NONBLOCK`, so a FIFO at the path does
+    /// not stop the open.
+    fn open_agent_setup_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
+        use std::os::unix::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(path)
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    }
+
+    fn create_private_folders(&self, path: &std::path::Path) -> Result<(), String> {
+        use std::os::unix::fs::DirBuilderExt;
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(path)
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    }
+
+    fn create_symlink(
         &self,
-        environment: &crate::setup::Environment,
-        shell: &str,
-        executable: &std::path::Path,
-        enabled: Option<bool>,
-    ) -> Result<bool, String> {
-        super::user_path::configure(environment, shell, executable, enabled)
+        target: &std::path::Path,
+        link: &std::path::Path,
+    ) -> std::io::Result<()> {
+        std::os::unix::fs::symlink(target, link)
+    }
+
+    fn owns_folder(&self, path: &std::path::Path) -> Result<bool, String> {
+        use std::os::unix::fs::MetadataExt;
+        let info = std::fs::symlink_metadata(path)
+            .map_err(|error| crate::files::file_error(path.display(), &error))?;
+        // SAFETY: geteuid reads the effective uid and takes no arguments or memory.
+        Ok(info.uid() == unsafe { libc::geteuid() })
     }
 
     /// Extracts the zip with ditto, which keeps the modes and the signature of the bundle.
@@ -356,6 +419,44 @@ impl Platform for Darwin {
             ));
         }
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    }
+
+    /// A bundle is a folder whose name ends in .app and that holds the regular file Contents/Info.plist.
+    fn is_bundle(&self, path: &std::path::Path) -> Result<bool, String> {
+        if path.extension().is_none_or(|extension| extension != "app") {
+            return Ok(false);
+        }
+        let plist = path.join("Contents/Info.plist");
+        match std::fs::metadata(&plist) {
+            Ok(metadata) => Ok(metadata.is_file()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(crate::files::file_error(plist.display(), &error)),
+        }
+    }
+
+    /// The bundle `<name>.app` whose Contents/MacOS holds the executable.
+    fn executable_bundle(
+        &self,
+        executable: &std::path::Path,
+    ) -> Result<Option<std::path::PathBuf>, String> {
+        let Some(macos) = executable.parent() else {
+            return Ok(None);
+        };
+        let contents = macos.parent();
+        Ok(contents
+            .and_then(std::path::Path::parent)
+            .filter(|bundle| {
+                bundle
+                    .extension()
+                    .is_some_and(|extension| extension == "app")
+            })
+            .filter(|_| macos.file_name().is_some_and(|name| name == "MacOS"))
+            .filter(|_| {
+                contents
+                    .and_then(std::path::Path::file_name)
+                    .is_some_and(|name| name == "Contents")
+            })
+            .map(std::path::Path::to_path_buf))
     }
 
     fn key(&self) -> Result<String, String> {

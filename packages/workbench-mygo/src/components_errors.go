@@ -17,7 +17,7 @@ func drawToastBody(c *ui.Context, s *Shell, textWidth float32, children func()) 
 	ui.Column(c).Width(textWidth).Shrink(0).Gap(s.metrics.toastGap).Children(children)
 }
 
-// drawToastText draws the body text of a toast in fg, as the design's .c-toast draws its text (settings-36 11.html, line 324).
+// drawToastText draws the body text of a toast in fg, as the design's .c-toast draws its text (docs/design/settings-projects-plugins.html, line 324).
 func drawToastText(c *ui.Context, s *Shell, text string, textWidth float32) {
 	ui.Text(c, text).Wrap().TextColor(s.palette.Fg).Label(text).Width(textWidth).Shrink(0).LineHeight(s.metrics.lineHeight).KeepAll()
 }
@@ -34,7 +34,7 @@ func drawToastCloseMark(c *ui.Context, s *Shell, hovered bool) {
 }
 
 // toastCloseColor is the color of the close mark of a toast that stays: fg2 at rest and fg when its control is hovered, as the design's
-// ghost close button draws it (settings-36 11.html, .c-btn.ghost on line 180 and .c-btn.ghost:hover on line 181).
+// ghost close button draws it (docs/design/settings-projects-plugins.html, .c-btn.ghost on line 180 and .c-btn.ghost:hover on line 181).
 func (s *Shell) toastCloseColor(hovered bool) ui.Color {
 	if hovered {
 		return s.palette.Fg

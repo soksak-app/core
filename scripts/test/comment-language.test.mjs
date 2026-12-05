@@ -16,7 +16,7 @@ const scan = (files) => findKoreanComments(Object.keys(files), (file) => files[f
 test("comment lines that hold Hangul are reported in every source language", () => {
   assert.deepEqual(scan({
     "packages/a/a.js": "// 배치를 기다린다.\nconst x = 1; // 값을 둔다\n/* 블록 주석\n * 이어진다 */\n",
-    "native/darwin/src/a.m": "// 요청 전에 보인 frame\n",
+    "packages/native/src/platform/darwin/a.m": "// 요청 전에 보인 frame\n",
     "packages/host/x/src/a.go": "// host 가 창을 갖는다\n",
     "packages/host/y/src/a.rs": "/// 창 목록을 돌려준다\n",
     "Makefile": "# 라이브러리를 만든다\nall:\n",
@@ -25,7 +25,7 @@ test("comment lines that hold Hangul are reported in every source language", () 
     "packages/soksak/src/a.ts": "// 라이브러리 주석\n",
   }), [
     "packages/a/a.js:1", "packages/a/a.js:2", "packages/a/a.js:3", "packages/a/a.js:4",
-    "native/darwin/src/a.m:1", "packages/host/x/src/a.go:1", "packages/host/y/src/a.rs:1", "Makefile:1",
+    "packages/native/src/platform/darwin/a.m:1", "packages/host/x/src/a.go:1", "packages/host/y/src/a.rs:1", "Makefile:1",
     "packages/a/index.html:1", "packages/a/index.html:3", "packages/a/a.css:1", "packages/soksak/src/a.ts:1",
   ]);
 });
@@ -60,6 +60,14 @@ test("bash and zsh scripts are checked by their extension or the name of a zsh s
   ]);
 });
 
+test("the module and workspace files of Go are checked for their comments", () => {
+  assert.deepEqual(scan({
+    "go.work": "go 1.26\n\n// 호스트 의존성을 해석한다.\nuse ./a\n",
+    "packages/a/go.mod": "module a\n\n// 한글 설명\ngo 1.26\n",
+    "packages/a/go.sum": "a v1.0.0 h1:한글=\n",
+  }), ["go.work:3", "packages/a/go.mod:3"]);
+});
+
 test("a Rust lifetime does not start a string", () => {
   assert.deepEqual(comments("a.rs", "fn f<'a>(x: &'a str) {} // returns the slice\n").map((item) => item.line), [1]);
 });
@@ -86,6 +94,13 @@ test("a regular expression literal with a quote does not hide the comments after
     "packages/a/a.js": "const quote = /\"/;\n// 주석\nconst pair = x.replace(/[`']/g, \"\"); // 둘째\n",
   }), ["packages/a/a.js:2", "packages/a/a.js:3"]);
   assert.deepEqual(scan({ "packages/a/b.js": "const ratio = a / b; // fine\nconst text = \"it's\"; // fine\n" }), []);
+});
+
+test("the design documents of docs/design are no source of the comment language check", () => {
+  assert.deepEqual(scan({
+    "docs/design/screens.html": "<script>\n// 설정 스키마\n</script>\n",
+    "docs/screens.html": "<!-- 화면 -->\n",
+  }), ["docs/screens.html:1"]);
 });
 
 test("no tracked source file of the repository holds a Hangul comment", () => {

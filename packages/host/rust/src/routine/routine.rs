@@ -170,3 +170,7 @@ pub use work::{Wake, WorkTotals, count_work, take_work, work};
 #[cfg(test)]
 #[path = "async_runtime_test.rs"]
 mod async_runtime_test;
+
+#[cfg(test)]
+#[path = "work_test.rs"]
+mod work_test;

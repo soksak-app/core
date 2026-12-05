@@ -85,7 +85,7 @@ export declare class Soksak {
     /** True while canSplit runs a trial split and restores the state. */
     private probing;
     private g;
-    /** Gap between two cards, in px. Clamped to 0; a negative value overlaps cards. */
+    /** Gap between two cards, in px. A value that is not a finite number from 0 is refused. */
     get gap(): number;
     set gap(px: number);
     private minW;
@@ -339,10 +339,13 @@ export declare class Soksak {
      * The grid has `rows * columns` equal to the card count `n` or `n + 1`; one
      * empty card is added when `n + 1` is chosen. Among the grids whose cells are at
      * least the minimum on both axes, the one whose cell is closest to square is taken,
-     * and a tie goes to the grid without an empty card. Returns false, and changes
-     * nothing, when no grid keeps every cell at least the minimum.
+     * and a tie goes to the grid without an empty card. The empty card takes `init.id`,
+     * which no card of the layout holds, or an id that the plane issues. Returns false,
+     * and changes nothing, when no grid keeps every cell at least the minimum.
      */
-    arrange(mode: 'even'): boolean;
+    arrange(mode: 'even', init?: {
+        id?: string;
+    }): boolean;
     /**
      * ADD (packages/soksak/docs/layout.md#add-and-remove): adds `node`, a new card
      * `{card, data?}` or what `withdraw` returned, beside `target` toward `side`
@@ -468,7 +471,9 @@ export declare class Soksak {
      * Whether every card still has the smaller of the size it had and the minimum.
      *
      * A new line adds a gap, taken from the sharing slots, so a split can reduce a
-     * card elsewhere on the plane.
+     * card elsewhere on the plane. A card drawn below that size by no more than a
+     * relative 1e-9 of it still has it: the fractions of a cut round in their last
+     * bits (packages/soksak/docs/layout.md#the-rules).
      */
     private stillFits;
     /** Whether `split` of the card `id` along `axis` would succeed. */

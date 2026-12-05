@@ -92,36 +92,36 @@ test("a size that is no size is refused, and a card spanning two slots takes one
 });
 
 test("the options refuse a value that is not one, at construction and after", () => {
-  for (const bad of [-1, NaN, Infinity]) {
-    const grid = new Soksak(undefined, {
-      width: bad, height: bad, gap: bad, minWidth: bad, minHeight: bad,
-      grabSize: bad, snapDistance: bad,
-    });
-    assert.equal(grid.gap, 24, `gap fell back from ${bad}`);
-    assert.equal(grid.minWidth, 96, `minWidth fell back from ${bad}`);
-    assert.equal(grid.minHeight, 96, `minHeight fell back from ${bad}`);
-    assert.equal(grid.grabSize, 11, `grabSize fell back from ${bad}`);
-    assert.equal(grid.snapDistance, 7, `snapDistance fell back from ${bad}`);
-    assert.equal(grid.width, 0, `width fell back from ${bad}`);
-    assert.equal(grid.height, 0, `height fell back from ${bad}`);
+  const names = ["width", "height", "gap", "minWidth", "minHeight", "grabSize", "snapDistance"];
+  for (const bad of [-1, NaN, Infinity, "8"]) {
+    const text = typeof bad === "number" ? String(bad) : JSON.stringify(bad);
+    for (const name of names) {
+      assert.throws(() => new Soksak(undefined, { [name]: bad }),
+        { message: `soksak: ${name} is ${text}; use a finite number from 0` }, `${name} of ${text}`);
+    }
   }
 
   // Like a value that is not an axis name, a value that is not a mode name is also rejected.
-  const asked = new Soksak(undefined, { width: W, height: H, snap: "sideways" });
-  assert.equal(asked.snap, "merge", "an unknown snap mode is refused");
+  assert.throws(() => new Soksak(undefined, { width: W, height: H, snap: "sideways" }),
+    { message: 'soksak: snap is "sideways"; use "merge" or "off"' }, "an unknown snap mode is refused");
+  const asked = new Soksak(undefined, { width: W, height: H });
   asked.snap = "off";
   assert.equal(asked.snap, "off", "a known one is taken");
+  assert.throws(() => { asked.snap = "on"; }, { message: 'soksak: snap is "on"; use "merge" or "off"' });
+  assert.equal(asked.snap, "off", "a refused mode keeps the one set");
 
   // A size that is not a number does not change the size of the board. Otherwise every rectangle becomes NaN.
   const sized = new Soksak(undefined, { width: W, height: H });
-  sized.resize(NaN, H);
+  assert.throws(() => sized.resize(NaN, H), { message: "soksak: width is NaN; use a finite number from 0" });
+  assert.throws(() => sized.resize(W, -1), { message: "soksak: height is -1; use a finite number from 0" });
   assert.equal(sized.width, W, "resize kept the width");
+  assert.equal(sized.height, H, "resize kept the height");
   assert.ok(Number.isFinite(sized.rect("card").w), "the card still has a width");
 
   const grid = new Soksak(undefined, { width: W, height: H });
   for (const bad of [-1, NaN, Infinity]) {
-    grid.gap = bad;
-    assert.equal(grid.gap, 24, `gap ignored ${bad}`);
+    assert.throws(() => { grid.gap = bad; }, { message: `soksak: gap is ${bad}; use a finite number from 0` });
+    assert.equal(grid.gap, 24, `gap kept 24 after ${bad}`);
   }
   grid.gap = 0;
   assert.equal(grid.gap, 0, "zero is a gap");

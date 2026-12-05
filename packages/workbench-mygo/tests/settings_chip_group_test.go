@@ -37,7 +37,7 @@ func TestTheSettingsChipGroupHasItsSurfaceAndBorderWhileTheTabIsInFront(t *testi
 }
 
 // The close control of the settings chip is the design .tchip-x: a square of title-bar-chip-x that stands right after the chip with no gap
-// and title-bar-chip-x-end before the end of the group, and draws the icon settings-close, not a text glyph (settings-36 11.html).
+// and title-bar-chip-x-end before the end of the group, and draws the icon settings-close, not a text glyph (docs/design/settings-projects-plugins.html).
 func TestTheSettingsChipCloseIsTheDesignSquareRightAfterTheChip(t *testing.T) {
 	f, _, _ := twoProjects(t)
 	f.run("core.settings.open", nil)

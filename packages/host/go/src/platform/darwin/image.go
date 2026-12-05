@@ -2,7 +2,7 @@
 
 package darwin
 
-// The surface image region. The implementation is image_region.m of native/darwin.
+// The surface image region. The implementation is image_region.m of packages/native.
 
 import (
 	"errors"
@@ -16,6 +16,9 @@ import (
 // each region in the lease mode. They are read and changed only in main-thread steps.
 var images = map[unsafe.Pointer]handles.Handle{}
 var leases = map[unsafe.Pointer]handles.Handle{}
+
+// ImageTokenKind is the token kind of the images of macOS: the global identifier of an IOSurface with its nonce.
+func (implementation) ImageTokenKind() string { return "iosurface-global" }
 
 func goHost_image_released(context uintptr, generation, raster uint64, sequence int32) {
 	released := handles.Handle(uintptr(context)).Value().(func(uint64, uint64, int))

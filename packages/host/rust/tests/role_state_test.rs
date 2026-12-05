@@ -3,28 +3,25 @@
 //! refusal, driven through the workspace store with real files. No agent CLI runs here.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::{Value, json};
 use soksak_host::role_file::role_fingerprint;
 use soksak_host::workspace::Workspace;
+use soksak_host_test_support::folder::Folder;
 
 /// A configuration directory whose projects.json holds one project with one space of the fixed sidebar cards left and right
 /// around one card of two tabs, and whose
 /// roles.json defines the roles a and b.
-fn fixture(name: &str) -> (PathBuf, Workspace) {
-    let directory = std::env::temp_dir().join(format!(
-        "soksak-role-state-test-{}-{name}",
-        std::process::id()
-    ));
-    let _ = fs::remove_dir_all(&directory);
+fn fixture() -> (Folder, Workspace) {
+    let directory = Folder::new();
     fs::create_dir_all(directory.join("work")).unwrap();
     fs::write(
         directory.join("projects.json"),
         serde_json::to_vec_pretty(&json!({
             "format": 4,
             "projects": [{
-                "id": "prj-aaaaaa", "root": directory.join("work"), "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:7",
+                "id": "prj-aaaaaa", "root": directory.join("work"), "identity": soksak_host::projects::folder(directory.join("work").to_str().unwrap(), &directory).unwrap().identity,
                 "spaces": [{
                     "id": "spc-aaaaaa", "title": "SPACE1",
                     "layout": {
@@ -59,7 +56,7 @@ fn fixture(name: &str) -> (PathBuf, Workspace) {
         .unwrap(),
     )
     .unwrap();
-    let store = Workspace::new(directory.clone());
+    let store = Workspace::new(directory.path().to_path_buf());
     (directory, store)
 }
 
@@ -100,7 +97,7 @@ fn stored_role(directory: &Path, tab: &str) -> Value {
 // contract: roles.role-state-handshake
 #[test]
 fn the_role_handshake_answers_the_status_and_stores_the_record() {
-    let (directory, store) = fixture("handshake");
+    let (directory, store) = fixture();
     // A tab without a role answers the null members.
     assert_eq!(
         ask(&store, json!({"kind": "role", "tab": "tab-aaaaaa"})),
@@ -129,13 +126,12 @@ fn the_role_handshake_answers_the_status_and_stores_the_record() {
         ),
         json!({"role": "a", "generation": 1, "state": "ready", "seq": 2, "fingerprint": fingerprint, "path": path.display().to_string()})
     );
-    let _ = fs::remove_dir_all(&directory);
 }
 
 // contract: roles.role-state-idempotency
 #[test]
 fn the_repetitions_of_the_role_handshake_change_nothing() {
-    let (directory, store) = fixture("idempotency");
+    let (directory, store) = fixture();
     let fingerprint_a = role_fingerprint("a", "Role A definition.", &[]);
     let fingerprint_b = role_fingerprint("b", "Role B definition.", &[]);
     let path = directory.join("agents").join("tab-aaaaaa").join("role.md");
@@ -143,8 +139,7 @@ fn the_repetitions_of_the_role_handshake_change_nothing() {
         &store,
         json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "a"}),
     );
-    use std::os::unix::fs::MetadataExt;
-    let before = path.metadata().unwrap().ino();
+    let before = soksak_host_test_support::test_system::file_inode(&path.metadata().unwrap());
     // A repeated assignment of the same role and definition writes no file: the inode stays the same.
     assert_eq!(
         ask(
@@ -154,7 +149,7 @@ fn the_repetitions_of_the_role_handshake_change_nothing() {
         json!({"role": "a", "generation": 1, "state": "pending", "seq": 1, "fingerprint": fingerprint_a, "path": path.display().to_string()})
     );
     assert_eq!(
-        path.metadata().unwrap().ino(),
+        soksak_host_test_support::test_system::file_inode(&path.metadata().unwrap()),
         before,
         "a repeated assignment wrote the role file again"
     );
@@ -193,13 +188,12 @@ fn the_repetitions_of_the_role_handshake_change_nothing() {
             path.display()
         )
     );
-    let _ = fs::remove_dir_all(&directory);
 }
 
 // contract: roles.role-state-invalid-input
 #[test]
 fn the_role_handshake_refuses_its_invalid_inputs() {
-    let (directory, store) = fixture("invalid");
+    let (directory, store) = fixture();
     ask(
         &store,
         json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "a"}),
@@ -259,13 +253,12 @@ fn the_role_handshake_refuses_its_invalid_inputs() {
             registry.display()
         )
     );
-    let _ = fs::remove_dir_all(&directory);
 }
 
 // contract: roles.role-state-clear-and-removal
 #[test]
 fn the_role_handshake_clears_and_ends_the_role_of_a_removed_tab() {
-    let (directory, store) = fixture("clear");
+    let (directory, store) = fixture();
     ask(
         &store,
         json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "a"}),
@@ -300,20 +293,19 @@ fn the_role_handshake_clears_and_ends_the_role_of_a_removed_tab() {
         ),
         "tab tab-bbbbbb has no role"
     );
-    let _ = fs::remove_dir_all(&directory);
 }
 
 // contract: roles.role-state-restart
 #[test]
 fn the_role_handshake_is_rebuilt_from_the_stored_record_after_a_restart() {
-    let (directory, store) = fixture("restart");
+    let (directory, store) = fixture();
     let fingerprint = role_fingerprint("a", "Role A definition.", &[]);
     ask(
         &store,
         json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "a"}),
     );
     // A restart without a stored confirmation answers pending; the seq of a new session starts at zero.
-    let restarted = Workspace::new(directory.clone());
+    let restarted = Workspace::new(directory.path().to_path_buf());
     assert_eq!(
         ask(&restarted, json!({"kind": "role", "tab": "tab-aaaaaa"})),
         json!({"role": "a", "generation": 1, "state": "pending", "seq": 0, "fingerprint": fingerprint,
@@ -325,18 +317,17 @@ fn the_role_handshake_is_rebuilt_from_the_stored_record_after_a_restart() {
         json!({"kind": "roleConfirm", "tab": "tab-aaaaaa", "fingerprint": fingerprint}),
     );
     let confirmed = ask(
-        &Workspace::new(directory.clone()),
+        &Workspace::new(directory.path().to_path_buf()),
         json!({"kind": "role", "tab": "tab-aaaaaa"}),
     );
     assert_eq!(confirmed["state"], json!("ready"));
-    let _ = fs::remove_dir_all(&directory);
 }
 
 // contract: roles.role-state-write-failures
 #[test]
 fn the_ordered_change_fails_at_its_steps_and_keeps_the_earlier_state() {
     // Step 1: the folder of the surface is a file, so the temporary write fails and nothing is stored.
-    let (directory, store) = fixture("step1");
+    let (directory, store) = fixture();
     fs::write(directory.join("agents"), "x").unwrap();
     let text = refusal(
         &store,
@@ -350,20 +341,23 @@ fn the_ordered_change_fails_at_its_steps_and_keeps_the_earlier_state() {
         "the failed step 1 answered {text}"
     );
     assert_eq!(stored_role(&directory, "tab-aaaaaa"), json!(null));
-    let _ = fs::remove_dir_all(&directory);
 
     // Step 2: a read-only configuration directory fails the store of projects.json; the temporary file is removed and the
     // stored role keeps its earlier value.
-    let (directory, store) = fixture("step2");
+    let (directory, store) = fixture();
     ask(
         &store,
         json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "a"}),
     );
     set_read_only(&directory);
-    let text = refusal(
-        &store,
-        json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "b"}),
-    );
+    // A process of uid 0 passes the mode, so the change runs bound by the file permission bits.
+    let text = soksak_host_test_support::test_system::with_file_permissions(|| {
+        refusal(
+            &store,
+            json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "b"}),
+        )
+    });
+    clear_read_only(&directory);
     assert!(
         text.starts_with(&format!(
             "role file {}: write failed: ",
@@ -371,7 +365,6 @@ fn the_ordered_change_fails_at_its_steps_and_keeps_the_earlier_state() {
         )),
         "the failed step 2 answered {text}"
     );
-    clear_read_only(&directory);
     assert_eq!(stored_role(&directory, "tab-aaaaaa")["id"], json!("a"));
     let leftovers: Vec<_> = fs::read_dir(directory.join("agents").join("tab-aaaaaa"))
         .unwrap()
@@ -382,10 +375,9 @@ fn the_ordered_change_fails_at_its_steps_and_keeps_the_earlier_state() {
         leftovers.is_empty(),
         "the failed step 2 left temporary files"
     );
-    let _ = fs::remove_dir_all(&directory);
 
     // Step 3: a directory in the place of role.ko.md fails its rename; the earlier record is restored.
-    let (directory, store) = fixture("step3");
+    let (directory, store) = fixture();
     ask(
         &store,
         json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "a"}),
@@ -420,27 +412,30 @@ fn the_ordered_change_fails_at_its_steps_and_keeps_the_earlier_state() {
         "the failed step 3 answered {text}"
     );
     assert_eq!(stored_role(&directory, "tab-aaaaaa")["id"], json!("a"));
-    let _ = fs::remove_dir_all(&directory);
 }
 
 /// Removes the write permission of the configuration directory, so a write inside it fails.
 fn set_read_only(directory: &Path) {
-    use std::os::unix::fs::PermissionsExt;
-    let mode = fs::metadata(directory).unwrap().permissions().mode();
-    fs::set_permissions(directory, fs::Permissions::from_mode(mode & !0o222)).unwrap();
+    let platform = soksak_host::platform::current().unwrap();
+    let mode = platform
+        .file_mode(&fs::metadata(directory).unwrap())
+        .unwrap();
+    platform.set_file_mode(directory, mode & !0o222).unwrap();
 }
 
 /// Gives the write permission of the configuration directory back.
 fn clear_read_only(directory: &Path) {
-    use std::os::unix::fs::PermissionsExt;
-    let mode = fs::metadata(directory).unwrap().permissions().mode();
-    fs::set_permissions(directory, fs::Permissions::from_mode(mode | 0o200)).unwrap();
+    let platform = soksak_host::platform::current().unwrap();
+    let mode = platform
+        .file_mode(&fs::metadata(directory).unwrap())
+        .unwrap();
+    platform.set_file_mode(directory, mode | 0o200).unwrap();
 }
 
 // contract: roles.role-state-serialization
 #[test]
 fn the_role_operations_of_one_surface_run_in_arrival_order() {
-    let (directory, store) = fixture("order");
+    let (_directory, store) = fixture();
     let fingerprint_a = role_fingerprint("a", "Role A definition.", &[]);
     let fingerprint_b = role_fingerprint("b", "Role B definition.", &[]);
     // Consecutive changes a to b to a raise the generation at each change.
@@ -471,13 +466,12 @@ fn the_role_operations_of_one_surface_run_in_arrival_order() {
         json!({"kind": "roleConfirm", "tab": "tab-aaaaaa", "fingerprint": fingerprint_a}),
     );
     assert_eq!(ready["state"], json!("ready"));
-    fs::remove_dir_all(&directory).unwrap();
 }
 
 // contract: roles.layout-write-keeps-role-record
 #[test]
 fn a_layout_write_keeps_the_stored_role_record_of_each_tab() {
-    let (directory, store) = fixture("layout-write");
+    let (directory, store) = fixture();
     ask(
         &store,
         json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "a"}),

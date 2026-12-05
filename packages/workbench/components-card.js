@@ -4,6 +4,7 @@
 import { mark } from "./commands.js";
 import { designIcon, icon } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
+import { keyText } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -236,7 +237,9 @@ export function versionMismatch(missing) {
     if (index > 0) note.append(document.createTextNode(", "));
     note.append(element("code", "", name));
   });
-  note.append(document.createTextNode(" 가 없다. 브라우저가 둘 중 하나만 새로 받아온 상태이고, 강제 새로고침(⇧⌘R)이면 사라진다. 그래도 남으면 라이브러리를 다시 빌드해야 한다."));
+  // The forced reload of the browser is Shift with cmd and R, in the key text of the platform (docs/spec/exposure.md#keyboard-shortcuts).
+  const reload = keyText("the forced reload of the browser", "shift+cmd+r");
+  note.append(document.createTextNode(` 가 없다. 브라우저가 둘 중 하나만 새로 받아온 상태이고, 강제 새로고침(${reload})이면 사라진다. 그래도 남으면 라이브러리를 다시 빌드해야 한다.`));
   return [title, note];
 }
 

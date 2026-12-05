@@ -1,4 +1,4 @@
-// The edge button of a hidden side is the design .edge (settings-36 11.html, lines 1311 and the .edge.l, .edge.r, .edge.t and .edge.b
+// The edge button of a hidden side is the design .edge (docs/design/settings-projects-plugins.html, lines 1311 and the .edge.l, .edge.r, .edge.t and .edge.b
 // rules): a 22 point strip 2 points from its side, 30% from both ends, whose left and right labels stack vertically (vertical-rl).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

@@ -6,6 +6,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
+import { platformKey } from "./support/platform-keys.mjs";
 import { pageMarkup } from "./support/page-markup.mjs";
 
 const wire = selectPageWire("project-home");
@@ -247,18 +248,22 @@ test("the declared cmd+Backspace row asks the removal of the selected row, and t
   assert.equal(home.state().confirming, null);
 });
 
-test("the key hint of the project home names the bound keys: the arrows, Enter, cmd+Backspace and cmd+comma", async () => {
+test("the key hint of the project home names the bound keys in the key text of the platform: the arrows, Enter, cmd+Backspace and cmd+comma", async () => {
   const { root } = mount([project("a", "alpha")]);
   await settled();
   // The design's footer names each key in a kbd element, and its last item names the settings and the plugins (docs/spec/projects.md#project-home).
-  assert.deepEqual([...root.querySelectorAll(".home__hint kbd")].map((k) => k.textContent), ["↑↓", "Enter", "⌘⌫", "⌘,"]);
-  assert.equal(root.querySelector(".home__hint").textContent, "↑↓이동Enter열기⌘⌫목록에서 빼기⌘,설정 · 플러그인");
+  // cmd is the Command key on macOS and the Control key on Linux and Windows, so the hint names the key that runs the command there.
+  const remove = platformKey("⌘⌫", "Ctrl+Backspace");
+  const settings = platformKey("⌘,", "Ctrl+,");
+  assert.deepEqual([...root.querySelectorAll(".home__hint kbd")].map((k) => k.textContent), ["↑↓", "Enter", remove, settings]);
+  assert.equal(root.querySelector(".home__hint").textContent, `↑↓이동Enter열기${remove}목록에서 빼기${settings}설정 · 플러그인`);
 });
 
-test("the search field shows the shortcut of its focus command after the field", async () => {
+test("the search field shows the shortcut of its focus command after the field in the key text of the platform", async () => {
   const { root } = mount([project("a", "alpha")]);
   await settled();
-  assert.equal(root.querySelector(".home__search .home__search-key")?.textContent, "⌘O", "the search field shows no caption ⌘O");
+  const key = platformKey("⌘O", "Ctrl+O");
+  assert.equal(root.querySelector(".home__search .home__search-key")?.textContent, key, `the search field shows no caption ${key}`);
 });
 
 test("the project home has the import button, which focuses the search field where the address is typed", async () => {
@@ -285,20 +290,30 @@ test("a folder that the project home cannot create shows its error in the shared
   assert.ok(document.querySelector('.toast [data-expose="core.notices.close"]'), "the error toast has no dismiss control");
 });
 
-test("the output lines of a clone are kept in the home state and no element draws them", async () => {
+// The shared cases of the progress line of a clone (docs/spec/cases/project-clone-progress.json): while the clone runs, the home shows the
+// last output line of git, and after the clone answered it shows none.
+// contract: project.clone.progress-line
+test("each shared project clone progress case shows its line while the clone runs", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/project-clone-progress.json", import.meta.url), "utf8"));
   const { windows } = await import("@soksak/runtime");
-  windows.chooseFolder = async () => "/work";
-  windows.cloneProject = async (request, onLine) => {
-    onLine("Cloning into '/work/widget'...");
-    onLine("Receiving objects: 100%");
-    return { root: request.target };
-  };
-  const { root, home } = mount([project("a", "alpha")]);
-  await settled();
-  home.render();
-  await home.actions.clone("https://example.com/acme/widget.git");
-  assert.deepEqual(home.state().cloneOutput, ["Cloning into '/work/widget'...", "Receiving objects: 100%"]);
-  assert.equal(root.textContent.includes("Receiving objects"), false, "an element draws a line of the clone output");
+  windows.chooseFolder = async () => cases.destination;
+  for (const item of cases.cases) {
+    let shown;
+    windows.cloneProject = async (request, onLine) => {
+      for (const line of item.lines) onLine(line);
+      const progress = root.querySelectorAll("[data-expose='core.home.clone-progress']");
+      assert.ok(progress.length <= 1, `${item.name}: the home shows ${progress.length} progress lines`);
+      shown = progress.length ? progress[0].textContent : null;
+      return { root: request.target };
+    };
+    const { root, home } = mount([]);
+    await settled();
+    home.render();
+    await home.actions.clone(cases.address);
+    assert.equal(shown, item.shown, item.name);
+    assert.equal(root.querySelector("[data-expose='core.home.clone-progress']"), null, `${item.name}: a progress line stays after the clone`);
+    root.remove();
+  }
 });
 
 test("an empty address is refused before any clone starts, and no clone is requested", async () => {
@@ -364,6 +379,41 @@ test("a query is a git address for the forms the spec names and for no other for
     if (root.querySelector("[data-expose='core.home.clone']") !== null) mismatches.push(`${query} is named by no form of the spec and shows a clone row`);
   }
   assert.deepEqual(mismatches, [], mismatches.join("; "));
+});
+
+// The shared cases of the home search (docs/spec/cases/home-search.json) give the rows in the order shown and the line that stands in
+// their place for each query.
+// contract: home.search.rows-and-line
+test("each shared home search case shows its rows and its line", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/home-search.json", import.meta.url), "utf8"));
+  const { root, home } = mount(cases.projects.map(({ id, title, root: path, pinned, lastOpened }) => project(id, title, { root: path, pinned, lastOpened })));
+  await settled();
+  home.render();
+  const lines = { path: "core.home.path", clone: "core.home.clone", "no-results": "core.home.no-results" };
+  for (const item of cases.cases) {
+    home.actions.search(item.query);
+    assert.deepEqual(home.state().rows, item.rows, item.name);
+    const drawn = Object.keys(lines).filter((line) => root.querySelector(`[data-expose='${lines[line]}']`) !== null);
+    assert.deepEqual(drawn, item.line === null ? [] : [item.line], item.name);
+  }
+});
+
+// The shared cases of the selected row of the home (docs/spec/cases/home-select.json) give the selected row after a search and the steps
+// of the selection, which core.home.open without a project opens.
+// contract: home.select.steps-and-open
+test("each shared home select case selects the row that the open without a project opens", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/home-select.json", import.meta.url), "utf8"));
+  for (const item of cases.cases) {
+    const { root, home } = mount(cases.projects.map(({ id, title, root: path, pinned, lastOpened }) => project(id, title, { root: path, pinned, lastOpened })));
+    await settled();
+    home.render();
+    home.actions.search(item.query);
+    for (const step of item.steps) home.actions.select(step);
+    assert.equal(home.state().selected, item.selected, item.name);
+    const drawn = [...root.querySelectorAll(".home-row[aria-selected='true']")].map((row) => row.dataset.projectId);
+    assert.deepEqual(drawn, [item.selected], `${item.name}: the drawn selected rows`);
+    root.remove();
+  }
 });
 
 // The page log of the tests is flushed before the case finishes, so its batches of the log clock are played.

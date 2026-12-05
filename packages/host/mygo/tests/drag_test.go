@@ -24,11 +24,14 @@ func TestE2EEachDeliveredDragIsOneStepOfItsCallback(t *testing.T) {
 		t.Fatal(err)
 	}
 	steps := []host.StepRecord{}
-	_, stop := framework.RecordSteps(func(step host.StepRecord) {
+	_, stop, err := framework.RecordSteps(func(step host.StepRecord) {
 		if step.Callback == "mouseDragged:" {
 			steps = append(steps, step)
 		}
 	}, func(lost uint64) { t.Errorf("the recording lost %d steps", lost) })
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, input := range []struct {
 		x     float64
 		phase int

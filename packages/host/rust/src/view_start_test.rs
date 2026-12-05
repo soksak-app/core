@@ -185,14 +185,17 @@ fn the_start_values_script_carries_the_stored_level_of_each_class() {
 // contract: view.start-values.data-folder
 #[test]
 fn the_start_values_script_carries_the_data_folder_of_the_plugin() {
-    use std::os::unix::fs::PermissionsExt;
     let config = tempfile::tempdir().expect("a temporary configuration directory");
     let folder = crate::documents::plugin_data_folder(config.path(), "probe")
         .expect("the data folder is created");
     assert_eq!(folder, config.path().join("plugin-data").join("probe"));
     let metadata = std::fs::metadata(&folder).expect("the data folder exists");
     assert!(metadata.is_dir());
-    assert_eq!(metadata.permissions().mode() & 0o777, 0o700);
+    let mode = crate::platform::current()
+        .unwrap()
+        .file_mode(&metadata)
+        .unwrap();
+    assert_eq!(mode & 0o777, 0o700);
     let start: ViewStart = serde_json::from_value(
         json!({"origin": {"directory": null}, "diagnostics": null, "section": null, "dialog": null}),
     )

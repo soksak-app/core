@@ -230,7 +230,7 @@ export function hostCallbackOutputPaths(values = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values } = parseArgs({ options: { header: { type: "string" }, output: { type: "string" }, "purego-output": { type: "string" }, "types-output": { type: "string" }, "handlers-output": { type: "string" }, write: { type: "boolean" } } });
-    const header = resolve(values.header ?? `${ROOT}native/darwin/src/host_callbacks.h`);
+    const header = resolve(values.header ?? `${ROOT}packages/native/include/host_callbacks.h`);
     const { output, puregoOutput, typesOutput, handlersOutput, fixtureOutput, fixturePuregoOutput } = hostCallbackOutputPaths(values);
     const generated = createHostCallbacks(header);
     // The common Darwin package owns only plain Go types and handlers now.

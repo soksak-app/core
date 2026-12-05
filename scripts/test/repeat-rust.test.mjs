@@ -8,7 +8,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { cargoTargetArgs, runRustTests } from '../rust-tests.mjs';
+import { cargoTargetArgs, runRustTests, runnableTestNames } from '../rust-tests.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const manifest = 'scripts/test/fixtures/repeat-rust/Cargo.toml';
@@ -21,10 +21,17 @@ function targetFolder(t) {
   return directory;
 }
 
-/** The test executables that cargo built into the `profile` folder of the target: `<target>-<16 hex digits>` files. */
+/**
+ * The test executables that cargo built for the `profile` folder of the target: the `<target>-<16 hex digits>` files that cargo
+ * writes into `<profile>/build/<package>/<16 hex digits>/out`.
+ */
 function testExecutables(target, profile = 'debug') {
-  const deps = join(target, profile, 'deps');
-  return existsSync(deps) ? readdirSync(deps).filter((name) => /^[a-z]+-[0-9a-f]{16}$/.test(name)) : [];
+  const build = join(target, profile, 'build');
+  if (!existsSync(build)) return [];
+  return readdirSync(build, { recursive: true })
+    .map((path) => path.split('/'))
+    .filter((parts) => parts.length === 4 && parts[2] === 'out' && /^[a-z]+-[0-9a-f]{16}$/.test(parts[3]))
+    .map((parts) => parts[3]);
 }
 
 /** Runs `make` in the repository root with the Cargo target of the test and the manifest of the fixture (or of `file`). */
@@ -52,7 +59,7 @@ for (const profile of ['release', 'owner-custom']) {
     const result = cli(t, ['--package', 'fixture', '--profile', profile, '--test', docTest]);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.match(result.stdout, /^PASS src\/lib\.rs - doc_example \(line 3\) \d+\.\d{3}s$/m, result.stdout + result.stderr);
-    assert.ok(existsSync(join(result.target, profile, 'deps')), `the build did not use the ${profile} profile`);
+    assert.ok(existsSync(join(result.target, profile, 'build')), `the build did not use the ${profile} profile`);
   });
 }
 
@@ -61,7 +68,7 @@ test('make repeat-rust forwards its explicit Cargo profile without changing test
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /^PASS src\/lib\.rs - doc_example \(line 3\) \d+\.\d{3}s$/m, result.stdout + result.stderr);
   assert.doesNotMatch(result.stdout, /^RUN  fixture::/m, 'a test outside TEST ran');
-  assert.ok(existsSync(join(result.target, 'release', 'deps')), 'the build did not use the release profile');
+  assert.ok(existsSync(join(result.target, 'release', 'build')), 'the build did not use the release profile');
 });
 
 test('runRustTests rejects empty and nonstring profiles before invoking Cargo', async (t) => {
@@ -205,3 +212,9 @@ for (const target of ['repeat-rust', 'test-rust-alone']) {
     assert.match(result.stdout, /^PASS fixture::deployment_target \d+\.\d{3}s$/m, result.stdout + result.stderr);
   });
 }
+
+test('the runner leaves out the tests that the executable marks ignored, as cargo test does', () => {
+  const listing = 'a_test: test\nan_ignored_test: test\n\n2 tests, 0 benchmarks\n';
+  const ignored = 'an_ignored_test: test\n\n1 test, 0 benchmarks\n';
+  assert.deepEqual(runnableTestNames(listing, ignored), ['a_test']);
+});

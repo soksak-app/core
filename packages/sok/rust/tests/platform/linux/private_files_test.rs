@@ -1,4 +1,4 @@
-//! Checks the Unix privacy modes of event-log and process-lock files.
+//! Checks the Unix privacy modes of event-log, process-lock and replacement files.
 
 #![cfg(target_os = "linux")]
 
@@ -85,4 +85,31 @@ fn a_new_process_lock_file_is_private() {
         .expect("create process lock");
     assert_eq!(mode(&path), 0o600, "the process lock file is private");
     drop(file);
+}
+
+// contract: cli.output.replacement-file-is-private, platform.private.answers-by-its-implementation
+#[test]
+fn a_replacement_file_is_private_and_beside_its_destination() {
+    let folder = Folder::new("replacement-private");
+    let path = folder.path().join("state.json");
+    let (file, temp) = platform::current()
+        .expect("select platform")
+        .create_replacement_file(&path)
+        .expect("create replacement file");
+    drop(file);
+    assert_eq!(
+        temp.parent(),
+        Some(folder.path()),
+        "the file is beside its destination"
+    );
+    assert_ne!(temp, path, "the file is not the destination");
+    assert_eq!(mode(&temp), 0o600, "the replacement file is private");
+    let missing = folder.path().join("missing").join("state.json");
+    assert_eq!(
+        platform::current()
+            .expect("select platform")
+            .create_replacement_file(&missing)
+            .expect_err("the folder is missing"),
+        format!("{}: no such file or directory", missing.display())
+    );
 }

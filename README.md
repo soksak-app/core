@@ -11,7 +11,8 @@ A workspace for the soksak layout library, its workbench frontend, plugins, and 
 | [`packages/plugin-api`](docs/spec/plugins.md) | Plugin and environment formats |
 | [`packages/host`](docs/spec/hosts.md) | Go and Rust language host libraries and the Wails v3 and Tauri v2 framework adapters |
 | [`apps`](apps/README.md) | Browser, Wails, and Tauri applications |
-| `native/darwin` | Shared macOS native library |
+| [`packages/native`](docs/spec/hosts.md#packagesnative) | Shared native library of the hosts |
+| [`packages/process-identity`](docs/spec/process-identity.md) | Process display identity library of the sidecars |
 | `e2e` | Window checks for running native applications |
 
 Plugins and sidecars live in their own repositories ([repositories](docs/spec/plugins.md#repositories)).

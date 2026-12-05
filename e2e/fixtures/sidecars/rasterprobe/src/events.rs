@@ -14,11 +14,6 @@ use serde_json::{Map, Value, json};
 
 use crate::service::{Class, Level};
 
-unsafe extern "C" {
-    /// The monotonic clock of docs/spec/logging.md#event (`CLOCK_UPTIME_RAW` on macOS) in nanoseconds.
-    fn clock_gettime_nsec_np(clock: libc::clockid_t) -> u64;
-}
-
 pub const ROLE: &str = "rasterprobe";
 const CLASSES: [&str; 5] = ["lifecycle", "input", "call", "io", "frame"];
 const LEVELS: [&str; 6] = ["off", "error", "warn", "info", "debug", "trace"];
@@ -49,7 +44,11 @@ pub fn utc(time: SystemTime) -> String {
 
 /// Writes one text record of the layer sidecar to the standard error, which the host opened on `logs/<executable>.log`.
 pub fn record(level: &str, place: &str, text: &str) {
-    let line = format!("{} {level} sidecar {place}: {}\n", utc(SystemTime::now()), text.replace('\n', "\\n"));
+    let line = format!(
+        "{} {level} sidecar {place}: {}\n",
+        utc(SystemTime::now()),
+        text.replace('\n', "\\n")
+    );
     // A failed write of the standard error has no other place to go.
     let _ = std::io::stderr().write_all(line.as_bytes());
 }
@@ -66,7 +65,13 @@ impl Policy {
     }
 
     fn classes(&self) -> Value {
-        Value::Object(CLASSES.iter().zip(self.0).map(|(class, level)| (class.to_string(), json!(LEVELS[level]))).collect())
+        Value::Object(
+            CLASSES
+                .iter()
+                .zip(self.0)
+                .map(|(class, level)| (class.to_string(), json!(LEVELS[level])))
+                .collect(),
+        )
     }
 
     /// Reads a policy file with the rules of docs/spec/logging.md#policy-file; None for a file that is being written.
@@ -74,12 +79,20 @@ impl Policy {
         if text.trim().is_empty() {
             return Ok(None);
         }
-        let value: Value = serde_json::from_str(text).map_err(|error| format!("{file}: not JSON: {error}"))?;
-        let object = value.as_object().ok_or_else(|| format!("{file}: not JSON: not an object"))?;
+        let value: Value =
+            serde_json::from_str(text).map_err(|error| format!("{file}: not JSON: {error}"))?;
+        let object = value
+            .as_object()
+            .ok_or_else(|| format!("{file}: not JSON: not an object"))?;
         let mut names: Vec<&String> = object.keys().collect();
         names.sort();
-        if let Some(name) = names.iter().find(|name| name.as_str() != "schema" && name.as_str() != "classes") {
-            return Err(format!("{file}: the member {name} is not one of schema, classes"));
+        if let Some(name) = names
+            .iter()
+            .find(|name| name.as_str() != "schema" && name.as_str() != "classes")
+        {
+            return Err(format!(
+                "{file}: the member {name} is not one of schema, classes"
+            ));
         }
         match object.get("schema") {
             Some(Value::Number(number)) if number.is_i64() || number.is_u64() => {
@@ -88,7 +101,12 @@ impl Policy {
                 }
             }
             // default: a missing schema prints as null, the value that the reader found.
-            other => return Err(format!("{file}: schema must be the number 1, found {}", other.unwrap_or(&Value::Null))),
+            other => {
+                return Err(format!(
+                    "{file}: schema must be the number 1, found {}",
+                    other.unwrap_or(&Value::Null)
+                ));
+            }
         }
         let classes = object
             .get("classes")
@@ -97,12 +115,18 @@ impl Policy {
         let mut given: Vec<&String> = classes.keys().collect();
         given.sort();
         if let Some(name) = given.iter().find(|name| !CLASSES.contains(&name.as_str())) {
-            return Err(format!("{file}: the class {name} is not one of lifecycle, input, call, io, frame"));
+            return Err(format!(
+                "{file}: the class {name} is not one of lifecycle, input, call, io, frame"
+            ));
         }
         let mut levels = [0; 5];
         for (index, class) in CLASSES.iter().enumerate() {
-            let value = classes.get(*class).ok_or_else(|| format!("{file}: the class {class} is missing"))?;
-            let text = value.as_str().ok_or_else(|| format!("{file}: the level of the class {class} must be text, found {value}"))?;
+            let value = classes
+                .get(*class)
+                .ok_or_else(|| format!("{file}: the class {class} is missing"))?;
+            let text = value.as_str().ok_or_else(|| {
+                format!("{file}: the level of the class {class} must be text, found {value}")
+            })?;
             levels[index] = LEVELS.iter().position(|level| *level == text).ok_or_else(|| {
                 format!("{file}: the level \"{text}\" of the class {class} is not one of off, error, warn, info, debug, trace")
             })?;
@@ -134,12 +158,22 @@ impl EventLog {
         // The boot `<seconds>-<pid>` of the hosts and sok, so the files take the name form `<role>-<digits>-<digits>` that the
         // audit of a configuration folder reads (scripts/check-events.mjs, eventFiles).
         let pid = std::process::id();
-        let seconds = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+        let seconds = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
         EventLog {
             dir,
             boot: format!("{seconds}-{pid}"),
             pid,
-            inner: Mutex::new(Inner { seq: 0, main: None, debug: None, policy: Policy::DEFAULT, stamp: None, announced: false }),
+            inner: Mutex::new(Inner {
+                seq: 0,
+                main: None,
+                debug: None,
+                policy: Policy::DEFAULT,
+                stamp: None,
+                announced: false,
+            }),
         }
     }
 
@@ -148,13 +182,22 @@ impl EventLog {
     }
 
     fn clocks() -> (u64, u64) {
-        let ts_us = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_micros() as u64;
-        // SAFETY: the call takes a clock id and returns its time.
-        let mono_ns = unsafe { clock_gettime_nsec_np(libc::CLOCK_UPTIME_RAW) };
-        (ts_us, mono_ns)
+        let ts_us = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_micros() as u64;
+        (ts_us, crate::platform::monotonic_ns())
     }
 
-    fn line(inner: &mut Inner, level: &str, class: &str, event: &str, ids: &[(&str, &str)], cids: &[String], fields: Value) -> String {
+    fn line(
+        inner: &mut Inner,
+        level: &str,
+        class: &str,
+        event: &str,
+        ids: &[(&str, &str)],
+        cids: &[String],
+        fields: Value,
+    ) -> String {
         let (ts_us, mono_ns) = Self::clocks();
         inner.seq += 1;
         let mut object = Map::new();
@@ -180,14 +223,30 @@ impl EventLog {
     /// Writes the line that `build` makes after the file of its channel exists, so log.open takes the seq before it.
     fn write(&self, inner: &mut Inner, debug: bool, build: impl FnOnce(&mut Inner) -> String) {
         let Some(dir) = &self.dir else { return };
-        let missing = if debug { inner.debug.is_none() } else { inner.main.is_none() };
+        let missing = if debug {
+            inner.debug.is_none()
+        } else {
+            inner.main.is_none()
+        };
         if missing {
-            let name = if debug { format!("{ROLE}-{}.debug.jsonl", self.boot) } else { format!("{ROLE}-{}.jsonl", self.boot) };
-            if let Err(error) = std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir) {
+            let name = if debug {
+                format!("{ROLE}-{}.debug.jsonl", self.boot)
+            } else {
+                format!("{ROLE}-{}.jsonl", self.boot)
+            };
+            if let Err(error) = std::fs::DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(dir)
+            {
                 record("error", "event log", &format!("{}: {error}", dir.display()));
                 return;
             }
-            let opened = OpenOptions::new().create(true).append(true).mode(0o600).open(dir.join(&name));
+            let opened = OpenOptions::new()
+                .create(true)
+                .append(true)
+                .mode(0o600)
+                .open(dir.join(&name));
             let mut file = match opened {
                 Ok(file) => file,
                 Err(error) => {
@@ -195,15 +254,30 @@ impl EventLog {
                     return;
                 }
             };
-            let open = Self::line(inner, "info", "lifecycle", "log.open", &[], &[],
-                json!({"schema": 3, "pid": self.pid, "role": ROLE, "boot": self.boot}));
+            let open = Self::line(
+                inner,
+                "info",
+                "lifecycle",
+                "log.open",
+                &[],
+                &[],
+                json!({"schema": 3, "pid": self.pid, "role": ROLE, "boot": self.boot}),
+            );
             if let Err(error) = file.write_all(open.as_bytes()) {
                 record("error", "event log", &format!("{name}: {error}"));
             }
-            if debug { inner.debug = Some(file) } else { inner.main = Some(file) }
+            if debug {
+                inner.debug = Some(file)
+            } else {
+                inner.main = Some(file)
+            }
         }
         let text = build(inner);
-        let file = if debug { inner.debug.as_mut() } else { inner.main.as_mut() };
+        let file = if debug {
+            inner.debug.as_mut()
+        } else {
+            inner.main.as_mut()
+        };
         if let Some(file) = file
             && let Err(error) = file.write_all(text.as_bytes())
         {
@@ -222,7 +296,8 @@ impl EventLog {
                 if inner.stamp == Some(stamp) && inner.announced {
                     return;
                 }
-                let read = std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()));
+                let read = std::fs::read_to_string(&path)
+                    .map_err(|error| format!("{}: {error}", path.display()));
                 match read.and_then(|text| Policy::parse(&path.display().to_string(), &text)) {
                     Ok(Some(policy)) => (Some(stamp), Some((policy, "file"))),
                     Ok(None) => return,
@@ -245,15 +320,29 @@ impl EventLog {
         inner.policy = policy;
         inner.announced = true;
         let fields = json!({"source": source, "classes": inner.policy.classes()});
-        self.write(inner, false, |inner| Self::line(inner, "info", "lifecycle", "log.policy", &[], &[], fields));
+        self.write(inner, false, |inner| {
+            Self::line(inner, "info", "lifecycle", "log.policy", &[], &[], fields)
+        });
     }
 }
 
 impl EventLog {
     #[allow(clippy::too_many_arguments)]
-    pub fn event(&self, level: Level, class: Class, event: &str, surface: Option<&str>, session: Option<&str>, cids: &[String], fields: Value) {
+    pub fn event(
+        &self,
+        level: Level,
+        class: Class,
+        event: &str,
+        surface: Option<&str>,
+        session: Option<&str>,
+        cids: &[String],
+        fields: Value,
+    ) {
         // default: a lock that a panicking thread poisoned still holds the counters and files, which stay usable.
-        let mut inner = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut inner = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.refresh(&mut inner);
         if !inner.policy.stores(class, level) {
             return;
@@ -266,7 +355,17 @@ impl EventLog {
             ids.push(("session", session));
         }
         let debug = matches!(level, Level::Debug | Level::Trace);
-        self.write(&mut inner, debug, |inner| Self::line(inner, level.name(), CLASSES[class as usize], event, &ids, cids, fields));
+        self.write(&mut inner, debug, |inner| {
+            Self::line(
+                inner,
+                level.name(),
+                CLASSES[class as usize],
+                event,
+                &ids,
+                cids,
+                fields,
+            )
+        });
     }
 }
 
@@ -292,16 +391,38 @@ mod tests {
         assert_eq!(Policy::parse(file, "  \n").unwrap(), None);
         for (text, error) in [
             ("[", "log-policy.json: not JSON: "),
-            (r#"{"schema":1,"classes":{},"extra":1}"#, "log-policy.json: the member extra is not one of schema, classes"),
-            (r#"{"schema":"1","classes":{}}"#, "log-policy.json: schema must be the number 1, found \"1\""),
-            (r#"{"schema":2,"classes":{}}"#, "log-policy.json: schema 2 is not 1"),
-            (r#"{"schema":1,"classes":[]}"#, "log-policy.json: classes must be an object that names every class"),
-            (r#"{"schema":1,"classes":{"paint":"off"}}"#, "log-policy.json: the class paint is not one of lifecycle, input, call, io, frame"),
-            (r#"{"schema":1,"classes":{"lifecycle":"off"}}"#, "log-policy.json: the class input is missing"),
-            (r#"{"schema":1,"classes":{"lifecycle":1,"input":"off","call":"off","io":"off","frame":"off"}}"#,
-                "log-policy.json: the level of the class lifecycle must be text, found 1"),
-            (r#"{"schema":1,"classes":{"lifecycle":"all","input":"off","call":"off","io":"off","frame":"off"}}"#,
-                "log-policy.json: the level \"all\" of the class lifecycle is not one of off, error, warn, info, debug, trace"),
+            (
+                r#"{"schema":1,"classes":{},"extra":1}"#,
+                "log-policy.json: the member extra is not one of schema, classes",
+            ),
+            (
+                r#"{"schema":"1","classes":{}}"#,
+                "log-policy.json: schema must be the number 1, found \"1\"",
+            ),
+            (
+                r#"{"schema":2,"classes":{}}"#,
+                "log-policy.json: schema 2 is not 1",
+            ),
+            (
+                r#"{"schema":1,"classes":[]}"#,
+                "log-policy.json: classes must be an object that names every class",
+            ),
+            (
+                r#"{"schema":1,"classes":{"paint":"off"}}"#,
+                "log-policy.json: the class paint is not one of lifecycle, input, call, io, frame",
+            ),
+            (
+                r#"{"schema":1,"classes":{"lifecycle":"off"}}"#,
+                "log-policy.json: the class input is missing",
+            ),
+            (
+                r#"{"schema":1,"classes":{"lifecycle":1,"input":"off","call":"off","io":"off","frame":"off"}}"#,
+                "log-policy.json: the level of the class lifecycle must be text, found 1",
+            ),
+            (
+                r#"{"schema":1,"classes":{"lifecycle":"all","input":"off","call":"off","io":"off","frame":"off"}}"#,
+                "log-policy.json: the level \"all\" of the class lifecycle is not one of off, error, warn, info, debug, trace",
+            ),
         ] {
             let found = Policy::parse(file, text).unwrap_err();
             assert!(found.starts_with(error), "{text}: {found}");
@@ -310,30 +431,78 @@ mod tests {
 
     #[test]
     fn events_go_to_the_main_and_the_debug_file_with_one_seq_and_the_policy_gate() {
-        let root = std::env::temp_dir().join(format!("rasterprobe-events-{}-{}", std::process::id(), line!()));
+        let root = std::env::temp_dir().join(format!(
+            "rasterprobe-events-{}-{}",
+            std::process::id(),
+            line!()
+        ));
         let logs = root.join("logs");
         std::fs::create_dir_all(&logs).unwrap();
         std::fs::write(root.join("log-policy.json"),
             r#"{"schema":1,"classes":{"lifecycle":"info","input":"error","call":"error","io":"debug","frame":"error"}}"#).unwrap();
         let log = EventLog::new(Some(logs.clone()));
-        log.event(Level::Debug, Class::Io, "sidecar.rasterprobe.request", Some("tab-1"), None, &["b.1".into()], json!({"operation": "open", "bytes": 2}));
-        log.event(Level::Debug, Class::Frame, "sidecar.rasterprobe.frame", Some("tab-1"), None, &[], json!({}));
-        log.event(Level::Info, Class::Lifecycle, "sidecar.rasterprobe.exit", None, None, &[], json!({"cause": "test"}));
+        log.event(
+            Level::Debug,
+            Class::Io,
+            "sidecar.rasterprobe.request",
+            Some("tab-1"),
+            None,
+            &["b.1".into()],
+            json!({"operation": "open", "bytes": 2}),
+        );
+        log.event(
+            Level::Debug,
+            Class::Frame,
+            "sidecar.rasterprobe.frame",
+            Some("tab-1"),
+            None,
+            &[],
+            json!({}),
+        );
+        log.event(
+            Level::Info,
+            Class::Lifecycle,
+            "sidecar.rasterprobe.exit",
+            None,
+            None,
+            &[],
+            json!({"cause": "test"}),
+        );
         let read = |name: String| -> Vec<Value> {
-            std::fs::read_to_string(logs.join(name)).unwrap().lines().map(|line| serde_json::from_str(line).unwrap()).collect()
+            std::fs::read_to_string(logs.join(name))
+                .unwrap()
+                .lines()
+                .map(|line| serde_json::from_str(line).unwrap())
+                .collect()
         };
         let main = read(format!("rasterprobe-{}.jsonl", log.boot()));
         let debug = read(format!("rasterprobe-{}.debug.jsonl", log.boot()));
         std::fs::remove_dir_all(&root).unwrap();
-        let names = |lines: &[Value]| lines.iter().map(|line| line["event"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-        assert_eq!(names(&main), ["log.open", "log.policy", "sidecar.rasterprobe.exit"]);
+        let names = |lines: &[Value]| {
+            lines
+                .iter()
+                .map(|line| line["event"].as_str().unwrap().to_string())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            names(&main),
+            ["log.open", "log.policy", "sidecar.rasterprobe.exit"]
+        );
         assert_eq!(names(&debug), ["log.open", "sidecar.rasterprobe.request"]);
         assert_eq!(main[1]["fields"]["source"], "file");
         assert_eq!(debug[1]["cids"], json!(["b.1"]));
         assert_eq!(debug[1]["surface"], "tab-1");
         assert_eq!(debug[1]["layer"], "sidecar");
-        let mut seqs: Vec<u64> = main.iter().chain(&debug).map(|line| line["seq"].as_u64().unwrap()).collect();
+        let mut seqs: Vec<u64> = main
+            .iter()
+            .chain(&debug)
+            .map(|line| line["seq"].as_u64().unwrap())
+            .collect();
         seqs.sort();
-        assert_eq!(seqs, [1, 2, 3, 4, 5], "seq runs across both files without the gated frame");
+        assert_eq!(
+            seqs,
+            [1, 2, 3, 4, 5],
+            "seq runs across both files without the gated frame"
+        );
     }
 }

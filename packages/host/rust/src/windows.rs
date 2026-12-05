@@ -1520,7 +1520,7 @@ impl NewWindowShow for NewWindow<'_> {
 
 /// Puts a new window on the screen. A framework places a new window on the display of the key window of the active
 /// application, which for an application that is not active is a display of another application, so the window goes to the
-/// display of the frontmost window of this application first (native/darwin/src/window_reveal.h). The window is shown after
+/// display of the frontmost window of this application first (packages/native/src/platform/darwin/window_reveal.h). The window is shown after
 /// its first screen is presented (docs/spec/native-host.md#page-start): it is created hidden, put on the screen transparent,
 /// and becomes opaque when the first screen is presented.
 pub fn show_new_window(window: &impl NewWindowShow) -> Result<(), String> {
@@ -2028,10 +2028,13 @@ pub(crate) fn page_started(window: &Window) -> Result<(), String> {
         crate::exposure::page_reloaded(window, &data);
         answer_close_question(&data, || close_window(window))?;
         record_page_start(&data);
-        reload_surface_documents(window)?;
-        // The dialog surface of the previous page ended with it; the discard ends the native key wait.
+        // The dialog that the previous workbench drew and its dialog surface ended with it, also when the reload of its surface
+        // documents fails; the discard ends the native key wait.
         data.overlay.end_dialog();
+        reload_surface_documents(window)?;
         crate::modals::discard(window, &data.overlay)?;
+        // The regions that remain lose the blur of the ended dialogs.
+        crate::documents::set_background(window, data.overlay.dialog());
         Ok(())
     })();
     data.view_source_events.retire();

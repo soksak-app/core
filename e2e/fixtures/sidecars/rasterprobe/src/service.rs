@@ -1,6 +1,7 @@
 // The protocol state of the persistent service (docs/spec/persistent-services.md, docs/spec/sidecars.md#messages and #image-envelope,
 // docs/spec/native-surfaces.md#image-regions). It takes one line of one connection at a time and returns the lines to write; the
-// socket is the one of server.rs; the transfer images are IOSurfaces (iosurface.rs) and each session has one child process.
+// socket is the one of server.rs; the transfer images are those of the system (platform/<os>/transfer.rs) and each session has one
+// child process.
 //
 // Requests of the page, by `operation`:
 //   open {image?, color?, rows?, textSize?}  opens the session of the surface, which starts one child process, or reattaches to it;
@@ -27,13 +28,14 @@
 // The host reads the member `image` of every body that the service sends as an image envelope (docs/spec/sidecars.md#image-envelope),
 // so only a frame and a detach answer carry it.
 use std::collections::HashMap;
+use std::os::fd::RawFd;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::{Map, Value, json};
 
 use crate::events::EventLog;
-use crate::iosurface::Surface as Transfer;
+use crate::platform::Transfer;
 use crate::raster::{Grid, Rgb, Scene};
 
 /// The name of the sidecar in its events, `sidecar.rasterprobe.*`.
@@ -47,7 +49,10 @@ pub const PENDING_INPUTS: usize = 256;
 
 /// The levels of docs/spec/logging.md#event, whose numbers order them against the policy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code, reason = "the service emits no event of the levels error and trace, which the policy still orders")]
+#[allow(
+    dead_code,
+    reason = "the service emits no event of the levels error and trace, which the policy still orders"
+)]
 pub enum Level {
     Error = 1,
     Warn = 2,
@@ -70,7 +75,10 @@ impl Level {
 
 /// The classes of docs/spec/logging.md#classes-and-policy, in the order of the policy file; the policy reader indexes all five.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code, reason = "the service emits no event of the classes input and call, which the policy still names")]
+#[allow(
+    dead_code,
+    reason = "the service emits no event of the classes input and call, which the policy still names"
+)]
 pub enum Class {
     Lifecycle = 0,
     Input = 1,
@@ -102,8 +110,18 @@ impl Child {
     /// Ends the process and reaps it.
     fn close(&mut self) -> Result<(), String> {
         drop(self.0.stdin.take());
-        let status = self.0.wait().map_err(|error| format!("wait for session process {}: {error}", self.0.id()))?;
-        if status.success() { Ok(()) } else { Err(format!("session process {} ended with {status}", self.0.id())) }
+        let status = self
+            .0
+            .wait()
+            .map_err(|error| format!("wait for session process {}: {error}", self.0.id()))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!(
+                "session process {} ended with {status}",
+                self.0.id()
+            ))
+        }
     }
 }
 
@@ -114,6 +132,10 @@ pub type Conn = u64;
 #[derive(Debug, PartialEq)]
 pub struct Out {
     pub conn: Conn,
+    /// The descriptor of the transfer image that travels with the line of a frame as SCM_RIGHTS data, on a system whose token
+    /// names no image (docs/spec/native-surfaces.md#image-frames-on-linux). The service owns it and keeps it open while the
+    /// line is written, which happens under the lock of the service.
+    pub descriptor: Option<RawFd>,
     pub line: Value,
 }
 
@@ -221,12 +243,19 @@ impl Surface {
     }
 
     fn busy(&self, slot: u64) -> bool {
-        self.in_flight.as_ref().is_some_and(|(_, busy)| *busy == slot) || self.held.values().any(|held| *held == slot)
+        self.in_flight
+            .as_ref()
+            .is_some_and(|(_, busy)| *busy == slot)
+            || self.held.values().any(|held| *held == slot)
     }
 
     /// Drops the transfer images that neither the host nor the current raster needs.
     fn prune(&mut self) {
-        let size = self.image.as_ref().and_then(|image| image.config).map(|config| (config.width, config.height));
+        let size = self
+            .image
+            .as_ref()
+            .and_then(|image| image.config)
+            .map(|config| (config.width, config.height));
         let unused: Vec<u64> = self
             .slots
             .iter()
@@ -239,7 +268,11 @@ impl Surface {
     }
 
     fn mode(&self) -> &'static str {
-        if self.image.is_some() { "image" } else { "headless" }
+        if self.image.is_some() {
+            "image"
+        } else {
+            "headless"
+        }
     }
 }
 
@@ -301,22 +334,6 @@ fn envelope(surface: &str, cids: &[String], body: Value) -> Value {
     Value::Object(line)
 }
 
-fn base64(bytes: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::new();
-    for chunk in bytes.chunks(3) {
-        let word = (u32::from(chunk[0]) << 16) | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8) | u32::from(*chunk.get(2).unwrap_or(&0));
-        for index in 0..4 {
-            if index <= chunk.len() {
-                out.push(ALPHABET[(word >> (18 - 6 * index) & 63) as usize] as char);
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
-}
-
 impl Service {
     pub fn new(identity: Identity, executable: PathBuf, log: EventLog) -> Service {
         Service {
@@ -336,8 +353,25 @@ impl Service {
         &self.log
     }
 
-    fn event(&self, level: Level, class: Class, name: &str, surface: Option<&str>, session: Option<&str>, cids: &[String], fields: Value) {
-        self.log.event(level, class, &format!("sidecar.{NAME}.{name}"), surface, session, cids, fields);
+    fn event(
+        &self,
+        level: Level,
+        class: Class,
+        name: &str,
+        surface: Option<&str>,
+        session: Option<&str>,
+        cids: &[String],
+        fields: Value,
+    ) {
+        self.log.event(
+            level,
+            class,
+            &format!("sidecar.{NAME}.{name}"),
+            surface,
+            session,
+            cids,
+            fields,
+        );
     }
 
     /// Handles one line that the connection sent.
@@ -346,7 +380,9 @@ impl Service {
             Ok(value) => value,
             Err(error) => return self.refuse(conn, format!("invalid message: {error}")),
         };
-        let Some(object) = value.as_object() else { return self.refuse(conn, "invalid message: not a JSON object".into()) };
+        let Some(object) = value.as_object() else {
+            return self.refuse(conn, "invalid message: not a JSON object".into());
+        };
         let Some(client) = self.clients.get(&conn).cloned() else {
             return self.hello(conn, object);
         };
@@ -354,19 +390,34 @@ impl Service {
             Some("close-owner") => self.close_owner(conn, &client, object),
             Some("shutdown") => self.shutdown(conn, &client, object),
             Some("retain") => self.retain(conn, &client, object),
-            Some(other) => self.refuse(conn, format!("operation {other} is not a service operation")),
+            Some(other) => self.refuse(
+                conn,
+                format!("operation {other} is not a service operation"),
+            ),
             None => self.surface_message(conn, &client, object, line.len()),
         }
     }
 
     fn refuse(&self, conn: Conn, error: String) -> Handled {
         crate::events::record("error", "connection", &error);
-        Handled { out: vec![Out { conn, line: json!({"operation": "error", "ok": false, "error": error}) }], close: true, ..Handled::default() }
+        Handled {
+            out: vec![Out {
+                conn,
+                descriptor: None,
+                line: json!({"operation": "error", "ok": false, "error": error}),
+            }],
+            close: true,
+            ..Handled::default()
+        }
     }
 
     fn hello(&mut self, conn: Conn, object: &Map<String, Value>) -> Handled {
         let refused = |error: &str| Handled {
-            out: vec![Out { conn, line: json!({"operation": "hello", "ok": false, "error": error}) }],
+            out: vec![Out {
+                conn,
+                descriptor: None,
+                line: json!({"operation": "hello", "ok": false, "error": error}),
+            }],
             close: true,
             ..Handled::default()
         };
@@ -379,23 +430,54 @@ impl Service {
         if text(object, "token") != Some(self.identity.token.as_str()) {
             return refused("authentication failed");
         }
-        let Some(client) = text(object, "client") else { return refused("hello names no client") };
+        let Some(client) = text(object, "client") else {
+            return refused("hello names no client");
+        };
         self.clients.insert(conn, client.to_string());
         // A new client process of the configuration directory owns sessions again until its own owner close.
         self.owner_closed.retain(|closed| closed != client);
-        self.event(Level::Info, Class::Lifecycle, "connection", None, None, &[], json!({"client": client, "connected": true}));
+        self.event(
+            Level::Info,
+            Class::Lifecycle,
+            "connection",
+            None,
+            None,
+            &[],
+            json!({"client": client, "connected": true}),
+        );
         Handled {
-            out: vec![Out { conn, line: json!({"operation": "hello", "protocol": 1, "version": self.identity.version, "ok": true}) }],
+            out: vec![Out {
+                conn,
+                descriptor: None,
+                line: json!({"operation": "hello", "protocol": 1, "version": self.identity.version, "ok": true}),
+            }],
             ..Handled::default()
         }
     }
 
     /// The end of a connection detaches it: its sessions stay, and the images that it configured end with it.
     pub fn connection_closed(&mut self, conn: Conn) -> Handled {
-        let Some(client) = self.clients.remove(&conn) else { return Handled { exit: self.exit_due(), ..Handled::default() } };
-        self.event(Level::Info, Class::Lifecycle, "connection", None, None, &[], json!({"client": client, "connected": false}));
-        let keys: Vec<(String, String)> =
-            self.surfaces.iter().filter(|(_, state)| state.attachment == conn).map(|(key, _)| key.clone()).collect();
+        let Some(client) = self.clients.remove(&conn) else {
+            return Handled {
+                exit: self.exit_due(),
+                ..Handled::default()
+            };
+        };
+        self.event(
+            Level::Info,
+            Class::Lifecycle,
+            "connection",
+            None,
+            None,
+            &[],
+            json!({"client": client, "connected": false}),
+        );
+        let keys: Vec<(String, String)> = self
+            .surfaces
+            .iter()
+            .filter(|(_, state)| state.attachment == conn)
+            .map(|(key, _)| key.clone())
+            .collect();
         for key in keys {
             let mut ended = false;
             if let Some(state) = self.surfaces.get_mut(&key) {
@@ -408,7 +490,10 @@ impl Service {
                 self.surface_mode(&key, "connection");
             }
         }
-        Handled { exit: self.exit_due(), ..Handled::default() }
+        Handled {
+            exit: self.exit_due(),
+            ..Handled::default()
+        }
     }
 
     fn exit_due(&self) -> bool {
@@ -416,14 +501,28 @@ impl Service {
     }
 
     fn surface_mode(&self, key: &(String, String), cause: &str) {
-        let Some(state) = self.surfaces.get(key) else { return };
+        let Some(state) = self.surfaces.get(key) else {
+            return;
+        };
         let session = state.session.as_ref().map(|session| session.id.as_str());
-        self.event(Level::Info, Class::Lifecycle, "surface_mode", Some(&key.1), session, &[], json!({"mode": state.mode(), "cause": cause}));
+        self.event(
+            Level::Info,
+            Class::Lifecycle,
+            "surface_mode",
+            Some(&key.1),
+            session,
+            &[],
+            json!({"mode": state.mode(), "cause": cause}),
+        );
     }
 
     fn close_session(&mut self, key: &(String, String), cause: &str) -> Result<bool, String> {
-        let Some(mut state) = self.surfaces.remove(key) else { return Ok(false) };
-        let Some(mut session) = state.session.take() else { return Ok(false) };
+        let Some(mut state) = self.surfaces.remove(key) else {
+            return Ok(false);
+        };
+        let Some(mut session) = state.session.take() else {
+            return Ok(false);
+        };
         let result = session.child.close();
         self.event(Level::Info, Class::Lifecycle, "session", Some(&key.1), Some(&session.id), &[],
             json!({"action": "close", "cause": cause, "child": session.child.pid(), "error": result.as_ref().err()}));
@@ -431,7 +530,12 @@ impl Service {
     }
 
     /// Closes every session of a client that keep does not keep, and returns the number closed and the failures.
-    fn close_sessions(&mut self, client: &str, cause: &str, keep: impl Fn(&str, &str) -> bool) -> (usize, Vec<String>) {
+    fn close_sessions(
+        &mut self,
+        client: &str,
+        cause: &str,
+        keep: impl Fn(&str, &str) -> bool,
+    ) -> (usize, Vec<String>) {
         let keys: Vec<(String, String)> = self
             .surfaces
             .iter()
@@ -457,18 +561,43 @@ impl Service {
         if !self.owner_closed.iter().any(|closed| closed == client) {
             self.owner_closed.push(client.to_string());
         }
-        let result = if failures.is_empty() { Ok(Map::new()) } else { Err(failures.join("; ")) };
-        Handled { out: vec![Out { conn, line: reply("closed-owner", &request, result) }], ..Handled::default() }
+        let result = if failures.is_empty() {
+            Ok(Map::new())
+        } else {
+            Err(failures.join("; "))
+        };
+        Handled {
+            out: vec![Out {
+                conn,
+                descriptor: None,
+                line: reply("closed-owner", &request, result),
+            }],
+            ..Handled::default()
+        }
     }
 
     fn shutdown(&mut self, conn: Conn, client: &str, object: &Map<String, Value>) -> Handled {
         let request = text(object, "request").unwrap_or_default().to_string();
         if !self.owner_closed.iter().any(|closed| closed == client) {
             let result = Err("shutdown is accepted only after close-owner".to_string());
-            return Handled { out: vec![Out { conn, line: reply("shutdown", &request, result) }], ..Handled::default() };
+            return Handled {
+                out: vec![Out {
+                    conn,
+                    descriptor: None,
+                    line: reply("shutdown", &request, result),
+                }],
+                ..Handled::default()
+            };
         }
         self.shutdown = true;
-        Handled { out: vec![Out { conn, line: reply("shutdown", &request, Ok(Map::new())) }], ..Handled::default() }
+        Handled {
+            out: vec![Out {
+                conn,
+                descriptor: None,
+                line: reply("shutdown", &request, Ok(Map::new())),
+            }],
+            ..Handled::default()
+        }
     }
 
     fn retain(&mut self, conn: Conn, client: &str, object: &Map<String, Value>) -> Handled {
@@ -477,7 +606,10 @@ impl Service {
         let mut listed = Vec::new();
         let mut refused = None;
         for entry in entries.into_iter().flatten() {
-            match (entry.get("surface").and_then(Value::as_str), entry.get("root").and_then(Value::as_str)) {
+            match (
+                entry.get("surface").and_then(Value::as_str),
+                entry.get("root").and_then(Value::as_str),
+            ) {
                 (Some(surface), Some(root)) => listed.push((surface.to_string(), root.to_string())),
                 _ => refused = Some(format!("retain entry {entry} has no surface and root")),
             }
@@ -486,8 +618,9 @@ impl Service {
             (None, _) => Err("retain has no surfaces".to_string()),
             (_, Some(error)) => Err(error),
             _ => {
-                let (closed, failures) =
-                    self.close_sessions(client, "retain", |surface, root| listed.iter().any(|(s, r)| s == surface && r == root));
+                let (closed, failures) = self.close_sessions(client, "retain", |surface, root| {
+                    listed.iter().any(|(s, r)| s == surface && r == root)
+                });
                 if failures.is_empty() {
                     let mut fields = Map::new();
                     fields.insert("closed".into(), json!(closed));
@@ -497,12 +630,23 @@ impl Service {
                 }
             }
         };
-        Handled { out: vec![Out { conn, line: reply("retained", &request, result) }], ..Handled::default() }
+        Handled {
+            out: vec![Out {
+                conn,
+                descriptor: None,
+                line: reply("retained", &request, result),
+            }],
+            ..Handled::default()
+        }
     }
 
     /// Closes every session at the exit of the service and returns the failures.
     pub fn close_all(&mut self, cause: &str) -> Vec<String> {
-        let clients: Vec<String> = self.surfaces.keys().map(|(client, _)| client.clone()).collect();
+        let clients: Vec<String> = self
+            .surfaces
+            .keys()
+            .map(|(client, _)| client.clone())
+            .collect();
         let mut failures = Vec::new();
         for client in clients {
             failures.extend(self.close_sessions(&client, cause, |_, _| false).1);
@@ -510,12 +654,24 @@ impl Service {
         failures
     }
 
-    fn surface_message(&mut self, conn: Conn, client: &str, object: &Map<String, Value>, bytes: usize) -> Handled {
+    fn surface_message(
+        &mut self,
+        conn: Conn,
+        client: &str,
+        object: &Map<String, Value>,
+        bytes: usize,
+    ) -> Handled {
         let Some(surface) = text(object, "surface").map(str::to_string) else {
             return self.refuse(conn, "a surface message has no string surface".into());
         };
-        let cids: Vec<String> =
-            object.get("cids").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
+        let cids: Vec<String> = object
+            .get("cids")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect();
         let key = (client.to_string(), surface.clone());
         let body = object.get("body").cloned().unwrap_or(Value::Null);
         let operation = if object.get("closed") == Some(&Value::Bool(true)) {
@@ -524,12 +680,27 @@ impl Service {
             operation.to_string()
         } else if let Some(image) = body.get("image").and_then(Value::as_object) {
             // default: an image message without a member is named by its object alone.
-            format!("image.{}", image.keys().next().map(String::as_str).unwrap_or(""))
+            format!(
+                "image.{}",
+                image.keys().next().map(String::as_str).unwrap_or("")
+            )
         } else {
             "unknown".to_string()
         };
-        let session = self.surfaces.get(&key).and_then(|state| state.session.as_ref()).map(|session| session.id.clone());
-        self.event(Level::Debug, Class::Io, "request", Some(&surface), session.as_deref(), &cids, json!({"operation": operation, "bytes": bytes}));
+        let session = self
+            .surfaces
+            .get(&key)
+            .and_then(|state| state.session.as_ref())
+            .map(|session| session.id.clone());
+        self.event(
+            Level::Debug,
+            Class::Io,
+            "request",
+            Some(&surface),
+            session.as_deref(),
+            &cids,
+            json!({"operation": operation, "bytes": bytes}),
+        );
 
         if operation == "closed" {
             let line = match self.close_session(&key, "closed") {
@@ -537,11 +708,21 @@ impl Service {
                 Err(error) => json!({"surface": surface, "closed": true, "error": error}),
             };
             self.surfaces.remove(&key);
-            return Handled { out: vec![Out { conn, line }], ..Handled::default() };
+            return Handled {
+                out: vec![Out {
+                    conn,
+                    descriptor: None,
+                    line,
+                }],
+                ..Handled::default()
+            };
         }
         // default: the root of a host send that carries none, such as an image detach, is kept from the first request.
         let root = text(object, "root").unwrap_or_default();
-        let state = self.surfaces.entry(key.clone()).or_insert_with(|| Surface::new(root, conn));
+        let state = self
+            .surfaces
+            .entry(key.clone())
+            .or_insert_with(|| Surface::new(root, conn));
         state.attachment = conn;
         if state.session.is_none() && !root.is_empty() {
             state.root = root.to_string();
@@ -551,20 +732,45 @@ impl Service {
             self.image_message(conn, &key, image, &mut out);
         } else if let Some(fields) = body.as_object() {
             match self.page_request(conn, &key, &operation, fields, &cids, &mut out) {
-                Ok(Some(kill)) if kill => return Handled { out, kill: true, ..Handled::default() },
+                Ok(Some(kill)) if kill => {
+                    return Handled {
+                        out,
+                        kill: true,
+                        ..Handled::default()
+                    };
+                }
                 Ok(_) => {}
-                Err(error) => out.push(Out { conn, line: envelope(&surface, &cids, json!({"error": error})) }),
+                Err(error) => out.push(Out {
+                    conn,
+                    descriptor: None,
+                    line: envelope(&surface, &cids, json!({"error": error})),
+                }),
             }
         } else {
-            out.push(Out { conn, line: envelope(&surface, &cids, json!({"error": "the body is not an object"})) });
+            out.push(Out {
+                conn,
+                descriptor: None,
+                line: envelope(
+                    &surface,
+                    &cids,
+                    json!({"error": "the body is not an object"}),
+                ),
+            });
         }
         self.draw(&key, &mut out);
-        Handled { out, ..Handled::default() }
+        Handled {
+            out,
+            ..Handled::default()
+        }
     }
 
     fn session_body(&self, key: &(String, String), event: &str, created: bool) -> Value {
-        let Some(state) = self.surfaces.get(key) else { return json!({"event": event, "session": null}) };
-        let Some(session) = &state.session else { return json!({"event": event, "session": null}) };
+        let Some(state) = self.surfaces.get(key) else {
+            return json!({"event": event, "session": null});
+        };
+        let Some(session) = &state.session else {
+            return json!({"event": event, "session": null});
+        };
         json!({
             "event": event,
             "session": session.id,
@@ -594,57 +800,107 @@ impl Service {
         out: &mut Vec<Out>,
     ) -> Result<Option<bool>, String> {
         let surface = key.1.clone();
-        let answer = |out: &mut Vec<Out>, body: Value| out.push(Out { conn, line: envelope(&surface, cids, body) });
+        let answer = |out: &mut Vec<Out>, body: Value| {
+            out.push(Out {
+                conn,
+                descriptor: None,
+                line: envelope(&surface, cids, body),
+            })
+        };
         if operation == "open" {
             return self.open(conn, key, fields, cids, out).map(|()| None);
         }
         if operation == "kill" {
-            self.event(Level::Warn, Class::Lifecycle, "kill", Some(&surface), None, cids, json!({"pid": self.identity.pid}));
+            self.event(
+                Level::Warn,
+                Class::Lifecycle,
+                "kill",
+                Some(&surface),
+                None,
+                cids,
+                json!({"pid": self.identity.pid}),
+            );
             return Ok(Some(true));
         }
-        let state = self.surfaces.get_mut(key).ok_or_else(|| format!("no session for surface {surface}"))?;
-        let session = state.session.as_mut().ok_or_else(|| format!("no session for surface {surface}"))?;
+        let state = self
+            .surfaces
+            .get_mut(key)
+            .ok_or_else(|| format!("no session for surface {surface}"))?;
+        let session = state
+            .session
+            .as_mut()
+            .ok_or_else(|| format!("no session for surface {surface}"))?;
         match operation {
             "rows" => {
-                let count = fields.get("count").and_then(Value::as_u64).ok_or("rows requires a non-negative integer count")?;
-                session.rows = u32::try_from(count).map_err(|_| "rows count is too large".to_string())?;
+                let count = fields
+                    .get("count")
+                    .and_then(Value::as_u64)
+                    .ok_or("rows requires a non-negative integer count")?;
+                session.rows =
+                    u32::try_from(count).map_err(|_| "rows count is too large".to_string())?;
                 state.image.iter_mut().for_each(|image| image.dirty = true);
                 answer(out, json!({"event": "rows", "count": count}));
             }
             "color" => {
-                let color = fields.get("color").and_then(Value::as_str).and_then(Rgb::parse).ok_or("color requires #rrggbb")?;
+                let color = fields
+                    .get("color")
+                    .and_then(Value::as_str)
+                    .and_then(Rgb::parse)
+                    .ok_or("color requires #rrggbb")?;
                 session.color = color;
                 state.image.iter_mut().for_each(|image| image.dirty = true);
                 answer(out, json!({"event": "color", "color": color.text()}));
             }
             "textSize" => {
-                let factor = fields.get("factor").and_then(Value::as_f64).filter(|f| *f > 0.0).ok_or("textSize requires a positive factor")?;
+                let factor = fields
+                    .get("factor")
+                    .and_then(Value::as_f64)
+                    .filter(|f| *f > 0.0)
+                    .ok_or("textSize requires a positive factor")?;
                 session.factor = factor;
                 state.image.iter_mut().for_each(|image| image.dirty = true);
                 answer(out, json!({"event": "textSize", "factor": factor}));
             }
             "history" => {
-                let count = fields.get("count").and_then(Value::as_u64).ok_or("history requires a non-negative integer count")?;
+                let count = fields
+                    .get("count")
+                    .and_then(Value::as_u64)
+                    .ok_or("history requires a non-negative integer count")?;
                 session.history = count;
                 session.offset = session.offset.min(count);
                 state.image.iter_mut().for_each(|image| image.dirty = true);
-                answer(out, json!({"event": "scrollback", "offset": session.offset, "history": count}));
+                answer(
+                    out,
+                    json!({"event": "scrollback", "offset": session.offset, "history": count}),
+                );
             }
             "scroll" => {
                 let sequence = fields.get("sequence").and_then(Value::as_u64);
                 let lines = fields.get("lines").and_then(Value::as_i64);
                 let (Some(sequence), Some(lines)) = (sequence, lines) else {
-                    return Err("scroll requires a non-negative integer sequence and an integer lines".to_string());
+                    return Err(
+                        "scroll requires a non-negative integer sequence and an integer lines"
+                            .to_string(),
+                    );
                 };
-                let offset = session.offset.saturating_add_signed(lines).min(session.history);
+                let offset = session
+                    .offset
+                    .saturating_add_signed(lines)
+                    .min(session.history);
                 if offset != session.offset {
                     session.offset = offset;
                     state.image.iter_mut().for_each(|image| image.dirty = true);
                 }
-                answer(out, json!({"event": "scrollback", "sequence": sequence, "offset": offset, "history": session.history}));
+                answer(
+                    out,
+                    json!({"event": "scrollback", "sequence": sequence, "offset": offset, "history": session.history}),
+                );
             }
             "input" => {
-                let sequence = fields.get("sequence").and_then(Value::as_u64).ok_or("input requires a non-negative integer sequence")?;
+                let sequence = fields
+                    .get("sequence")
+                    .and_then(Value::as_u64)
+                    .ok_or("input requires a non-negative integer sequence")?;
                 if let Some(image) = &mut state.image {
                     if image.inputs.len() == PENDING_INPUTS {
                         image.inputs.remove(0);
@@ -652,7 +908,10 @@ impl Service {
                     image.inputs.push(sequence);
                     image.dirty = true;
                 }
-                answer(out, json!({"event": "input", "received": Value::Object(fields.clone())}));
+                answer(
+                    out,
+                    json!({"event": "input", "received": Value::Object(fields.clone())}),
+                );
             }
             "state" => {
                 let body = self.session_body(key, "state", false);
@@ -668,7 +927,14 @@ impl Service {
         Ok(None)
     }
 
-    fn open(&mut self, conn: Conn, key: &(String, String), fields: &Map<String, Value>, cids: &[String], out: &mut Vec<Out>) -> Result<(), String> {
+    fn open(
+        &mut self,
+        conn: Conn,
+        key: &(String, String),
+        fields: &Map<String, Value>,
+        cids: &[String],
+        out: &mut Vec<Out>,
+    ) -> Result<(), String> {
         let image = match fields.get("image") {
             None | Some(Value::Null) => None,
             Some(Value::String(name)) if !name.is_empty() => Some(name.clone()),
@@ -676,22 +942,45 @@ impl Service {
         };
         let color = match fields.get("color") {
             None => DEFAULT_COLOR,
-            Some(value) => value.as_str().and_then(Rgb::parse).ok_or("open color must be #rrggbb")?,
+            Some(value) => value
+                .as_str()
+                .and_then(Rgb::parse)
+                .ok_or("open color must be #rrggbb")?,
         };
         let rows = match fields.get("rows") {
             None => DEFAULT_ROWS,
-            Some(value) => value.as_u64().and_then(|rows| u32::try_from(rows).ok()).ok_or("open rows must be a non-negative integer")?,
+            Some(value) => value
+                .as_u64()
+                .and_then(|rows| u32::try_from(rows).ok())
+                .ok_or("open rows must be a non-negative integer")?,
         };
         let factor = match fields.get("textSize") {
             None => DEFAULT_FACTOR,
-            Some(value) => value.as_f64().filter(|factor| *factor > 0.0).ok_or("open textSize must be a positive factor")?,
+            Some(value) => value
+                .as_f64()
+                .filter(|factor| *factor > 0.0)
+                .ok_or("open textSize must be a positive factor")?,
         };
-        let state = self.surfaces.get(key).expect("the surface message entered the surface");
+        let state = self
+            .surfaces
+            .get(key)
+            .expect("the surface message entered the surface");
         if image.is_none()
             && let Some(attached) = &state.image
         {
-            let reason = format!("surface {} holds image {}; an open without image would make it headless", key.1, attached.name);
-            out.push(Out { conn, line: envelope(&key.1, cids, json!({"error": "imageAttached", "reason": reason})) });
+            let reason = format!(
+                "surface {} holds image {}; an open without image would make it headless",
+                key.1, attached.name
+            );
+            out.push(Out {
+                conn,
+                descriptor: None,
+                line: envelope(
+                    &key.1,
+                    cids,
+                    json!({"error": "imageAttached", "reason": reason}),
+                ),
+            });
             return Ok(());
         }
         let created = state.session.is_none();
@@ -699,16 +988,32 @@ impl Service {
             self.next_session += 1;
             let id = format!("s{}", self.next_session);
             let child = Child::start(&self.executable, &id)?;
-            let state = self.surfaces.get_mut(key).expect("the surface message entered the surface");
+            let state = self
+                .surfaces
+                .get_mut(key)
+                .expect("the surface message entered the surface");
             let root = state.root.clone();
-            state.session = Some(Session { id, root, child, color, rows, factor, history: 0, offset: 0 });
+            state.session = Some(Session {
+                id,
+                root,
+                child,
+                color,
+                rows,
+                factor,
+                history: 0,
+                offset: 0,
+            });
         }
-        let state = self.surfaces.get_mut(key).expect("the surface message entered the surface");
+        let state = self
+            .surfaces
+            .get_mut(key)
+            .expect("the surface message entered the surface");
         if let Some(name) = image {
             match &mut state.image {
                 Some(current) if current.name == name => current.dirty = true,
                 Some(current) => {
-                    let error = format!("surface {} holds image {}, not {name}", key.1, current.name);
+                    let error =
+                        format!("surface {} holds image {}, not {name}", key.1, current.name);
                     return Err(error);
                 }
                 None => state.image = Some(Image::new(&name)),
@@ -720,30 +1025,60 @@ impl Service {
             json!({"action": if created { "open" } else { "reattach" }, "cause": "open", "child": child}));
         self.surface_mode(key, "open");
         let body = self.session_body(key, "session", created);
-        out.push(Out { conn, line: envelope(&key.1, cids, body) });
+        out.push(Out {
+            conn,
+            descriptor: None,
+            line: envelope(&key.1, cids, body),
+        });
         Ok(())
     }
 
-    fn image_message(&mut self, conn: Conn, key: &(String, String), image: &Map<String, Value>, out: &mut Vec<Out>) {
+    fn image_message(
+        &mut self,
+        conn: Conn,
+        key: &(String, String),
+        image: &Map<String, Value>,
+        out: &mut Vec<Out>,
+    ) {
         // The refusal of a frame is the one image message without a member object: its member error is the reason, beside the
         // identity of the frame (docs/spec/sidecars.md#image-envelope).
         let (kind, fields) = if image.get("error").is_some_and(Value::is_string) {
             ("error", image)
         } else {
-            let Some((kind, value)) = image.iter().next() else { return };
+            let Some((kind, value)) = image.iter().next() else {
+                return;
+            };
             let Some(fields) = value.as_object() else {
-                out.push(Out { conn, line: envelope(&key.1, &[], json!({"error": format!("image message {kind} is not an object")})) });
+                out.push(Out {
+                    conn,
+                    descriptor: None,
+                    line: envelope(
+                        &key.1,
+                        &[],
+                        json!({"error": format!("image message {kind} is not an object")}),
+                    ),
+                });
                 return;
             };
             (kind.as_str(), fields)
         };
         let name = text(fields, "name").unwrap_or_default().to_string();
         let generation = integer(fields, "generation").unwrap_or(0);
-        let state = self.surfaces.get_mut(key).expect("the surface message entered the surface");
-        let retired = state.retired.as_ref().is_some_and(|(retired, at)| *retired == name && generation <= *at);
+        let state = self
+            .surfaces
+            .get_mut(key)
+            .expect("the surface message entered the surface");
+        let retired = state
+            .retired
+            .as_ref()
+            .is_some_and(|(retired, at)| *retired == name && generation <= *at);
         match kind {
             "configure" => {
-                if retired || state.image.as_ref().is_some_and(|image| image.generation.is_some_and(|current| current > generation)) {
+                if retired
+                    || state.image.as_ref().is_some_and(|image| {
+                        image.generation.is_some_and(|current| current > generation)
+                    })
+                {
                     return;
                 }
                 let config = Config {
@@ -759,7 +1094,10 @@ impl Service {
                     image.drawing = false;
                     image.sequence = 0;
                 }
-                if image.config.is_none_or(|current| current.raster != config.raster) {
+                if image
+                    .config
+                    .is_none_or(|current| current.raster != config.raster)
+                {
                     image.sequence = 0;
                 }
                 image.config = Some(config);
@@ -768,7 +1106,11 @@ impl Service {
                 self.surface_mode(key, "configure");
             }
             "drawing" => {
-                if retired || state.image.as_ref().is_some_and(|image| image.generation.is_some_and(|current| current > generation)) {
+                if retired
+                    || state.image.as_ref().is_some_and(|image| {
+                        image.generation.is_some_and(|current| current > generation)
+                    })
+                {
                     return;
                 }
                 let image = state.image.get_or_insert_with(|| Image::new(&name));
@@ -778,7 +1120,10 @@ impl Service {
                     image.config = None;
                     image.sequence = 0;
                 }
-                image.drawing = fields.get("drawing").and_then(Value::as_bool).unwrap_or(false);
+                image.drawing = fields
+                    .get("drawing")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
                 if image.drawing {
                     image.dirty = true;
                 }
@@ -792,13 +1137,22 @@ impl Service {
                 answer.insert("name".into(), json!(name));
                 answer.insert("generation".into(), json!(generation));
                 answer.extend(result);
-                out.push(Out { conn, line: envelope(&key.1, &[], json!({"image": {"detached": answer}})) });
+                out.push(Out {
+                    conn,
+                    descriptor: None,
+                    line: envelope(&key.1, &[], json!({"image": {"detached": answer}})),
+                });
                 if detached {
                     self.surface_mode(key, "detach");
                 }
             }
             "leased" | "consumed" | "released" | "error" => {
-                let ident: Ident = (name, generation, integer(fields, "raster").unwrap_or(0), integer(fields, "sequence").unwrap_or(0));
+                let ident: Ident = (
+                    name,
+                    generation,
+                    integer(fields, "raster").unwrap_or(0),
+                    integer(fields, "sequence").unwrap_or(0),
+                );
                 match kind {
                     "released" => {
                         state.held.remove(&ident);
@@ -828,14 +1182,31 @@ impl Service {
                 state.prune();
             }
             other => {
-                out.push(Out { conn, line: envelope(&key.1, &[], json!({"error": format!("unknown image message {other}")})) });
+                out.push(Out {
+                    conn,
+                    descriptor: None,
+                    line: envelope(
+                        &key.1,
+                        &[],
+                        json!({"error": format!("unknown image message {other}")}),
+                    ),
+                });
             }
         }
     }
 
     /// The result of a detach (docs/spec/sidecars.md#image-envelope); its member changed is true when it removed the image.
-    fn detach(&mut self, key: &(String, String), request: &str, name: &str, generation: u64) -> Map<String, Value> {
-        let state = self.surfaces.get_mut(key).expect("the surface message entered the surface");
+    fn detach(
+        &mut self,
+        key: &(String, String),
+        request: &str,
+        name: &str,
+        generation: u64,
+    ) -> Map<String, Value> {
+        let state = self
+            .surfaces
+            .get_mut(key)
+            .expect("the surface message entered the surface");
         let current = state.image.as_ref().and_then(|image| image.generation);
         let refusal = |error: &str, current: Option<u64>| {
             let mut result = Map::new();
@@ -847,7 +1218,11 @@ impl Service {
             result
         };
         if let Some(entry) = self.ledger.get(request) {
-            if entry.client != key.0 || entry.surface != key.1 || entry.name != name || entry.generation != generation {
+            if entry.client != key.0
+                || entry.surface != key.1
+                || entry.name != name
+                || entry.generation != generation
+            {
                 return refusal("requestMismatch", None);
             }
             if current.is_none_or(|current| current <= generation) {
@@ -862,7 +1237,9 @@ impl Service {
             Some(image) if image.name != name => refusal("imageNameMismatch", None),
             Some(image) => match image.generation {
                 Some(current) if generation < current => refusal("staleGeneration", Some(current)),
-                Some(current) if generation > current && image.config.is_some() => refusal("futureGeneration", Some(current)),
+                Some(current) if generation > current && image.config.is_some() => {
+                    refusal("futureGeneration", Some(current))
+                }
                 _ => {
                     state.image = None;
                     state.retired = Some((name.to_string(), generation));
@@ -873,13 +1250,19 @@ impl Service {
                     result
                 }
             },
-            None if state.retired.as_ref().is_some_and(|(retired, at)| retired == name && *at == generation) => {
+            None if state
+                .retired
+                .as_ref()
+                .is_some_and(|(retired, at)| retired == name && *at == generation) =>
+            {
                 let mut result = Map::new();
                 result.insert("ok".into(), json!(true));
                 result.insert("result".into(), json!("alreadyDetached"));
                 result
             }
-            None if known.is_some_and(|known| generation < known) => refusal("staleGeneration", known),
+            None if known.is_some_and(|known| generation < known) => {
+                refusal("staleGeneration", known)
+            }
             None => {
                 let mut result = Map::new();
                 result.insert("ok".into(), json!(true));
@@ -889,23 +1272,34 @@ impl Service {
         };
         let mut stored = result.clone();
         stored.remove("changed");
-        self.ledger.insert(request.to_string(), Detach {
-            client: key.0.clone(),
-            surface: key.1.clone(),
-            name: name.to_string(),
-            generation,
-            result: Value::Object(stored),
-        });
+        self.ledger.insert(
+            request.to_string(),
+            Detach {
+                client: key.0.clone(),
+                surface: key.1.clone(),
+                name: name.to_string(),
+                generation,
+                result: Value::Object(stored),
+            },
+        );
         result
     }
 
     /// Draws the due frame of the surface when its region draws, its raster is configured and no frame waits for its answer.
     fn draw(&mut self, key: &(String, String), out: &mut Vec<Out>) {
-        let Some(state) = self.surfaces.get_mut(key) else { return };
-        let Some(session) = &state.session else { return };
-        let Some(image) = &mut state.image else { return };
+        let Some(state) = self.surfaces.get_mut(key) else {
+            return;
+        };
+        let Some(session) = &state.session else {
+            return;
+        };
+        let Some(image) = &mut state.image else {
+            return;
+        };
         let Some(config) = image.config else { return };
-        let Some(generation) = image.generation else { return };
+        let Some(generation) = image.generation else {
+            return;
+        };
         if !image.drawing || !image.dirty || state.in_flight.is_some() {
             return;
         }
@@ -924,9 +1318,17 @@ impl Service {
         let free = state
             .slots
             .iter()
-            .filter(|(_, transfer)| transfer.size() == (config.width, config.height) && !transfer.in_use())
+            .filter(|(_, transfer)| {
+                transfer.size() == (config.width, config.height) && !transfer.in_use()
+            })
             .map(|(slot, _)| *slot)
-            .filter(|slot| !(state.in_flight.as_ref().is_some_and(|(_, busy)| busy == slot) || state.held.values().any(|held| held == slot)))
+            .filter(|slot| {
+                !(state
+                    .in_flight
+                    .as_ref()
+                    .is_some_and(|(_, busy)| busy == slot)
+                    || state.held.values().any(|held| held == slot))
+            })
             // The oldest free image, so that the choice does not depend on the order of the map.
             .min();
         let slot = match free {
@@ -941,12 +1343,19 @@ impl Service {
                     image.error = Some(error.clone());
                     image.dirty = false;
                     crate::events::record("error", "frame", &error);
-                    out.push(Out { conn: state.attachment, line: envelope(&key.1, &[], json!({"event": "error", "error": error})) });
+                    out.push(Out {
+                        conn: state.attachment,
+                        descriptor: None,
+                        line: envelope(&key.1, &[], json!({"event": "error", "error": error})),
+                    });
                     return;
                 }
             },
         };
-        let transfer = state.slots.get_mut(&slot).expect("the slot was chosen from the slots");
+        let transfer = state
+            .slots
+            .get_mut(&slot)
+            .expect("the slot was chosen from the slots");
         let painting = std::time::Instant::now();
         let painted = transfer.paint(&scene);
         // The paint time of the frame in microseconds, which the frame event reports as the draw time of the supplier.
@@ -954,20 +1363,27 @@ impl Service {
         if let Err(error) = painted {
             image.error = Some(error.clone());
             image.dirty = false;
-            out.push(Out { conn: state.attachment, line: envelope(&key.1, &[], json!({"event": "error", "error": error})) });
+            out.push(Out {
+                conn: state.attachment,
+                descriptor: None,
+                line: envelope(&key.1, &[], json!({"event": "error", "error": error})),
+            });
             return;
         }
         image.sequence = sequence;
         image.dirty = false;
         image.frames += 1;
         let inputs = std::mem::take(&mut image.inputs);
-        state.in_flight = Some(((image.name.clone(), generation, config.raster, sequence), slot));
+        state.in_flight = Some((
+            (image.name.clone(), generation, config.raster, sequence),
+            slot,
+        ));
         let session_id = session.id.clone();
         let frame = json!({
             "name": image.name,
             "generation": generation,
             "raster": config.raster,
-            "token": {"kind": "iosurface-global", "id": transfer.id(), "nonce": base64(&transfer.nonce())},
+            "token": transfer.token(),
             "width": config.width,
             "height": config.height,
             "scale": config.scale,
@@ -993,21 +1409,24 @@ impl Service {
             "inputs": inputs,
         });
         let conn = state.attachment;
-        out.push(Out { conn, line: envelope(&key.1, &[], json!({"image": frame})) });
-        out.push(Out { conn, line: envelope(&key.1, &[], report.clone()) });
-        self.event(Level::Debug, Class::Frame, "frame", Some(&key.1), Some(&session_id), &[], report);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn base64_encodes_with_padding() {
-        assert_eq!(base64(b"f"), "Zg==");
-        assert_eq!(base64(b"fo"), "Zm8=");
-        assert_eq!(base64(b"foo"), "Zm9v");
-        assert_eq!(base64(&[0xff; 16]), "/////////////////////w==");
+        out.push(Out {
+            conn,
+            descriptor: transfer.descriptor(),
+            line: envelope(&key.1, &[], json!({"image": frame})),
+        });
+        out.push(Out {
+            conn,
+            descriptor: None,
+            line: envelope(&key.1, &[], report.clone()),
+        });
+        self.event(
+            Level::Debug,
+            Class::Frame,
+            "frame",
+            Some(&key.1),
+            Some(&session_id),
+            &[],
+            report,
+        );
     }
 }

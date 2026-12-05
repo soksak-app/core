@@ -10,9 +10,12 @@ diagnostics = ["soksak-host-gpuikit/diagnostics"]
 dev = ["soksak-host-gpuikit/dev"]
 gpuikit = ["soksak-host-gpuikit/gpuikit"]
 
+[build-dependencies]
+pkg-config = "0.3"
+
 [dependencies]
-soksak-host-gpuikit = { path = "../../packages/host/gpuikit" }
-soksak-host = { path = "../../packages/host/rust" }
+soksak-host-gpuikit = { workspace = true }
+soksak-host = { workspace = true }
 
 [lints]
 workspace = true

@@ -3,13 +3,18 @@
 package darwin
 
 import (
+	"errors"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 func (implementation) CreateShape(window platform.Window, x, y, w, h float64) (unsafe.Pointer, error) {
-	return native.ShapeCreate(uintptr(window), float64(x), float64(y), float64(w), float64(h)), nil
+	shape := native.ShapeCreate(uintptr(window), float64(x), float64(y), float64(w), float64(h))
+	if shape == nil {
+		return nil, errors.New("the window has no content view for a shape")
+	}
+	return shape, nil
 }
 
 func (implementation) SetShapeFrame(shape unsafe.Pointer, x, y, w, h float64) {

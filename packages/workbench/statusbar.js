@@ -3,6 +3,7 @@
 import {
   statusBarElement, statusButtonElement, statusKeyElement, statusSpacerElement, statusTextElement, statusSeparatorElement,
 } from "./components-bars.js";
+import { shortcutText } from "./settings-components.js";
 
 /**
  * Creates the bar in root. project() gives the project of the window or null, cards() the number of cards of the grid, and theme() and
@@ -14,8 +15,10 @@ export function createStatusBar(root, { project, cards, theme, mode }) {
   const projectItem = statusTextElement(doc, "", "core.statusbar.project");
   const cardsItem = statusTextElement(doc, "", "core.statusbar.cards");
   const themeItem = statusTextElement(doc, "", "core.statusbar.theme");
-  root.append(statusButtonElement(doc, "홈", "core.statusbar.home", "statusbar__home"), projectItem, cardsItem, themeItem,
-    statusSpacerElement(doc), statusKeyElement(doc, "⌘, 설정"));
+  root.append(statusButtonElement(doc, "홈", "core.statusbar.home", "statusbar__home"), projectItem, cardsItem, themeItem, statusSpacerElement(doc));
+  // The key hint is the key of core.settings.open in the key text of the platform, and no hint while that key is empty.
+  const settingsKey = shortcutText("core.settings.open");
+  if (settingsKey !== null) root.append(statusKeyElement(doc, `${settingsKey} 설정`));
   return {
     draw(visible) {
       root.hidden = !visible;

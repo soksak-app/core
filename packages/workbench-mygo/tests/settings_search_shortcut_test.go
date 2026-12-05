@@ -13,8 +13,9 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-// A Search with a shortcut draws the key of the shortcuts.json entry whose command is its name as macOS key text, set-kbd-h high and
-// set-kbd-x from the end of the field, as the design draws ⌘F; a Search without a shortcut draws no hint (docs/spec/settings.md#controls).
+// A Search with a shortcut draws the key of the shortcuts.json entry whose command is its name in the key text of the platform, set-kbd-h
+// high and set-kbd-x from the end of the field, as the design draws ⌘F; a Search without a shortcut draws no hint
+// (docs/spec/settings.md#controls).
 func TestADeclaredSearchDrawsTheKeyOfItsShortcut(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Search","label":"찾기","command":"core.settings-tab.find","shortcut":"core.home.search.focus"},`+
 		`{"component":"Search","label":"고르기","command":"core.settings.open"}`)
@@ -25,9 +26,10 @@ func TestADeclaredSearchDrawsTheKeyOfItsShortcut(t *testing.T) {
 	height, _ := declared.Metric("set-kbd-h")
 	end, _ := declared.Metric("set-kbd-x")
 	field := f.box("core.settings-tab.item-search", "core.settings-tab.find")
-	hint, ok := nodeLabeled(f.tester.ElementTree(), "⌘O")
+	key := platformKey("⌘O", "Ctrl+O")
+	hint, ok := nodeLabeled(f.tester.ElementTree(), key)
 	if !ok {
-		t.Fatalf("the Search with the shortcut core.home.search.focus draws no ⌘O: %q", f.tester.Texts())
+		t.Fatalf("the Search with the shortcut core.home.search.focus draws no %s: %q", key, f.tester.Texts())
 	}
 	if math.Abs(float64(hint.Bounds.H)-height) > 0.01 {
 		t.Errorf("the hint is %v high, want set-kbd-h %v", hint.Bounds.H, height)
@@ -40,7 +42,7 @@ func TestADeclaredSearchDrawsTheKeyOfItsShortcut(t *testing.T) {
 	}
 	// The menu search field draws the key of core.settings-tab.find.focus too, so the page holds two key texts: that one and the Search
 	// with the shortcut.
-	if count := strings.Count(strings.Join(f.tester.Texts(), "\n"), "⌘"); count != 2 {
+	if count := strings.Count(strings.Join(f.tester.Texts(), "\n"), platformKey("⌘", "Ctrl+")); count != 2 {
 		t.Errorf("the page draws %d key texts; want the menu search key and the Search with a shortcut", count)
 	}
 }
@@ -89,7 +91,7 @@ func TestASearchWithTextHasNoClearControlUnderItsHint(t *testing.T) {
 	}
 	padEnd, _ := declared.Metric("set-search-pad-end")
 	field := f.box("core.settings-tab.item-search", "core.settings-tab.search")
-	hint, ok := nodeLabeled(f.tester.ElementTree(), "⌘O")
+	hint, ok := nodeLabeled(f.tester.ElementTree(), platformKey("⌘O", "Ctrl+O"))
 	if !ok {
 		t.Fatalf("the search draws no hint: %q", f.tester.Texts())
 	}
@@ -150,19 +152,22 @@ func TestTheMenuSearchIsTheSearchOfTheDesign(t *testing.T) {
 	}
 }
 
-// The search field of the settings menu draws the key of core.settings-tab.find.focus as its hint, ⌘F, at its end as the design draws it
-// (docs/spec/settings.md#menu).
+// The search field of the settings menu draws the key of core.settings-tab.find.focus as its hint in the key text of the platform, ⌘F on
+// macOS, at its end as the design draws it (docs/spec/settings.md#menu).
 func TestTheSettingsFindFieldDrawsTheKeyOfFindFocus(t *testing.T) {
 	f := opened(t)
-	if _, ok := nodeLabeled(f.tester.ElementTree(), "⌘F"); !ok {
-		t.Fatalf("the settings find field draws no ⌘F: %q", f.tester.Texts())
+	key := platformKey("⌘F", "Ctrl+F")
+	if _, ok := nodeLabeled(f.tester.ElementTree(), key); !ok {
+		t.Fatalf("the settings find field draws no %s: %q", key, f.tester.Texts())
 	}
 }
 
-// The key text of a shortcut entry, as the web settings tab answers it: the macOS key text of its key, and no text for an entry whose key
-// is empty, so its Search draws no hint (docs/spec/settings.md#controls).
+// The key text of a shortcut entry, as the web settings tab answers it: the key text of the platform of its key, and no text for an entry
+// whose key is empty, so its Search draws no hint (docs/spec/settings.md#controls).
 func TestTheKeyTextOfAShortcutIsNoTextForAnEmptyKey(t *testing.T) {
-	for _, entry := range []struct{ key, want string }{{"cmd+f", "⌘F"}, {"shift+cmd+j", "⇧⌘J"}, {"opt+cmd+b", "⌥⌘B"}, {"", ""}} {
+	for _, entry := range []struct{ key, want string }{
+		{"cmd+f", platformKey("⌘F", "Ctrl+F")}, {"shift+cmd+j", platformKey("⇧⌘J", "Ctrl+Shift+J")}, {"opt+cmd+b", platformKey("⌥⌘B", "Ctrl+Alt+B")}, {"", ""},
+	} {
 		table := []workbench.Shortcut{{Key: entry.key, Owner: "workbench", Command: "core.settings-tab.find.focus", When: "The settings tab is shown"}}
 		got, err := workbench.ShortcutText(table, "core.settings-tab.find.focus")
 		if err != nil || got != entry.want {

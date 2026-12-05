@@ -15,6 +15,7 @@
  * The host element needs a non-static `position`; the view places children
  * absolutely inside it.
  */
+import { measure } from './card.js';
 /**
  * Extends a rule that reaches the plane's edge to the frame around it.
  *
@@ -69,7 +70,8 @@ export class SoksakView {
      *
      * Writable, because a host that lets a person change its gap changes this
      * with it. Reads back what it holds, so a host does not have to remember
-     * what it set.
+     * what it set. A value that is not a finite number from 0 is refused, and
+     * the value set before stays.
      */
     get bleed() {
         var _a;
@@ -77,9 +79,7 @@ export class SoksakView {
         return (_a = this.options.bleed) !== null && _a !== void 0 ? _a : 0;
     }
     set bleed(px) {
-        if (!Number.isFinite(px) || px < 0)
-            return;
-        this.options.bleed = px;
+        this.options.bleed = measure('bleed', px);
     }
     observeResolution() {
         var _a;
@@ -158,6 +158,9 @@ export class SoksakView {
          */
         this.renumbered = false;
         this.disposed = false;
+        // default: `bleed` is optional and documented as 0, and an absent or null option takes its default.
+        if (options.bleed != null)
+            measure('bleed', options.bleed);
         this.host = host;
         this.grid = grid;
         this.options = options;

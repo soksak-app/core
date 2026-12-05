@@ -4,6 +4,7 @@ package host
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -24,10 +25,10 @@ func (s *Surfaces) Theme() Theme {
 // SetTheme records the theme and publishes it to the open pages. The main page calls it when the theme is selected and not at every
 // render.
 func (s *Surfaces) SetTheme(theme Theme) error {
-	// If a theme without tokens were left as it is, the next Theme call would return JSON null,
-	// and a page that receives it would stop while iterating over the tokens.
+	// A theme requires its tokens (docs/spec/native-surfaces.md#view-surfaces). The argument decoder refuses a call without them,
+	// and a Go caller that passes a nil map is refused with the same text, as the Rust Theme cannot be built without them.
 	if theme.Tokens == nil {
-		theme.Tokens = map[string]string{}
+		return errors.New("argument theme.tokens is missing")
 	}
 	s.mu.Lock()
 	s.theme = theme

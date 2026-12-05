@@ -1,4 +1,4 @@
-// Checks the document coordinates and the native input of a surface after a window resize. native/darwin/tests/webview_geometry_test.m
+// Checks the document coordinates and the native input of a surface after a window resize. webview_geometry_test.m of the shared native library
 // checks a change of the scale.
 import assert from "node:assert/strict";
 import test from "node:test";

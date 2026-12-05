@@ -139,7 +139,7 @@ type NativeFunctions struct {
 	HostProcessFootprint                   func(int32, *uint64, *int32, *uint32, *uint32, *int32, *int64) int32
 	ImageCreate                            func(unsafe.Pointer, *byte, uintptr, uintptr) unsafe.Pointer
 	InjectPointer                          func(uintptr, *byte, float64, float64, int32, int32, float64, float64, int32, uintptr)
-	InstallDockMenu                        func() bool
+	InstallDockMenu                        func(*byte, *byte) *byte
 	InstallMainThread                      func(uintptr, uintptr)
 	InstallQuitRequest                     func() bool
 	MainThreadInstalled                    func(*bool, *bool)
@@ -170,7 +170,7 @@ type NativeFunctions struct {
 	MainSpDocumentStreamOn                 func(unsafe.Pointer, *byte, bool) bool
 	MainSpDocumentZoom                     func(unsafe.Pointer, float64) bool
 	MainSpHostPresentationComplete         func(unsafe.Pointer, *byte)
-	MainSpInputKey                         func(uintptr, *byte, *byte, uint32, bool) int32
+	MainSpInputKey                         func(uintptr, *byte, *byte, uint32, bool, **byte) int32
 	MainSpInputText                        func(uintptr, int32, *byte, int64, int64, int64, int64) int32
 	MainSpInputVirtualEnd                  func(*byte)
 	MainSpInputVirtualEndCursorObservation func(unsafe.Pointer)
@@ -214,7 +214,7 @@ type NativeFunctions struct {
 	MainSpWindowContentSize                func(uintptr, *float64) bool
 	MainSpWindowEndResponderObservation    func(unsafe.Pointer)
 	MainSpWindowEndSheetObservation        func(unsafe.Pointer)
-	MainSpWindowFactsBegin                 func(uintptr, *int64) unsafe.Pointer
+	MainSpWindowFactsBegin                 func(uintptr, *int64, **byte) unsafe.Pointer
 	MainSpWindowFocusWorkbench             func(uintptr)
 	MainSpWindowHit                        func(uintptr, float64, float64) *byte
 	MainSpWindowKeysDecided                func(uintptr)
@@ -292,7 +292,7 @@ type NativeFunctions struct {
 	SpEventTakeLoss                        func(uint8) SpEventRingLoss
 	SpEventWakeFd                          func() int32
 	SpFactsFree                            func(*byte)
-	SpWindowFactsFinish                    func(unsafe.Pointer, int64) *byte
+	SpWindowFactsFinish                    func(unsafe.Pointer, int64, **byte) *byte
 	SpMonoNs                               func() uint64
 	SpObserveFlush                         func()
 	SpStallAwaitAwake                      func()

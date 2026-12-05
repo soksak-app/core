@@ -15,10 +15,15 @@ import { tableCells } from './markdown-table.mjs';
 import { auditStatus, discoverGo, discoverRust, runGoPackageChecks } from './test-discovery.mjs';
 import { runTests } from './test-runner.mjs';
 import { temporaryFolder } from './temporary-folder.mjs';
+import { currentSystem } from './platform/platform.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SPEC = 'docs/spec/host-contract.md';
 const HOSTS = ['wailsv3', 'tauriv2', 'mygo', 'gpuikit'];
+// The platforms of a scope, named as the folders platform/<os>/ of the sources.
+const PLATFORMS = ['darwin', 'linux', 'windows'];
+// The platform of this check, named as a platform of a scope.
+const CURRENT_PLATFORM = { darwin: 'darwin', linux: 'linux', win32: 'windows' }[currentSystem()];
 // Both Go hosts run the Go language host library and the Go sok, so a test of those sources may declare a case of either host.
 const GO_HOSTS = ['wailsv3', 'mygo'];
 const GO_LANGUAGE_OWNER = /^packages\/(host\/go|sok\/go)(\/|$)/;
@@ -29,7 +34,9 @@ const CASE_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/;
 
 /**
  * Reads the case ID, behavior, and scope from the "Contract cases" table of the specification. The scope is `all`, or
- * `<host>[, <host>] only: <reason>`, which names each host of the case and the reason that the other hosts do not have it.
+ * `<host>[, <host>] only: <reason>`, which names each host of the case and the reason that the other hosts do not have it. A
+ * platform part `on <platform>[, <platform>]` after `all` or `only` names the platforms of the case, with the reason that the other
+ * platforms do not have it; a scope without it covers every platform.
  */
 export function parseContractCases(markdown) {
   const start = markdown.indexOf('\n## Contract cases\n');
@@ -46,7 +53,7 @@ export function parseContractCases(markdown) {
     if (cases.has(id)) throw new Error(`contract case ${id} is defined twice`);
     const [behavior, scope] = cells;
     if (!behavior) throw new Error(`contract case ${id} has no behavior`);
-    cases.set(id, { behavior, hosts: scopeHosts(id, scope), e2e: e2eScope(scope) });
+    cases.set(id, { behavior, ...scopeParts(id, scope), e2e: e2eScope(scope) });
   }
   if (cases.size === 0) throw new Error(`${SPEC} defines no contract cases`);
   return cases;
@@ -57,17 +64,31 @@ function e2eScope(scope) {
   return /^e2e only: (\S+?\.mjs)(: .*)?$/.exec(scope ?? '')?.[1] ?? null;
 }
 
-/** Returns the hosts of the scope of case id. */
-function scopeHosts(id, scope) {
-  if (scope === 'all') return HOSTS;
-  if (e2eScope(scope)) return [];
-  const limited = scope?.match(/^([a-z0-9]+(?:,\s*[a-z0-9]+)*) only(:\s*\S.*)?$/);
-  if (!limited) throw new Error(`contract case ${id} has scope "${scope}"; use "all" or "<host>[, <host>] only: <reason>"`);
-  if (!limited[2]) throw new Error(`contract case ${id} limits its scope without a reason`);
-  const hosts = limited[1].split(/,\s*/);
-  for (const host of hosts) if (!HOSTS.includes(host)) throw new Error(`contract case ${id} names unknown host ${host}`);
-  if (new Set(hosts).size !== hosts.length) throw new Error(`contract case ${id} names a host twice`);
-  return hosts;
+/** Returns the hosts and the platforms of the scope of case id. */
+function scopeParts(id, scope) {
+  if (scope === 'all') return { hosts: HOSTS, platforms: PLATFORMS };
+  if (e2eScope(scope)) return { hosts: [], platforms: PLATFORMS };
+  const parts = scope?.match(/^(all|([a-z0-9]+(?:,\s*[a-z0-9]+)*) only)(?: on ([a-z0-9]+(?:,\s*[a-z0-9]+)*))?(:\s*\S.*)?$/);
+  if (!parts || (parts[1] === 'all' && parts[3] === undefined)) {
+    throw new Error(`contract case ${id} has scope "${scope}"; use "all" or "<host>[, <host>] only: <reason>", and "on <platform>[, <platform>]" after "all" or "only" to name its platforms`);
+  }
+  if (!parts[4]) throw new Error(`contract case ${id} limits its scope without a reason`);
+  const hosts = parts[2] === undefined ? HOSTS : namesOf(id, parts[2], HOSTS, 'host');
+  const platforms = parts[3] === undefined ? PLATFORMS : namesOf(id, parts[3], PLATFORMS, 'platform');
+  return { hosts, platforms };
+}
+
+/** The names of a comma-separated list of a scope, each one of `known` and none twice. */
+function namesOf(id, list, known, kind) {
+  const names = list.split(/,\s*/);
+  for (const name of names) if (!known.includes(name)) throw new Error(`contract case ${id} names unknown ${kind} ${name}`);
+  if (new Set(names).size !== names.length) throw new Error(`contract case ${id} names a ${kind} twice`);
+  return names;
+}
+
+/** The platform of a source in a folder `platform/<os>/`, or null for a source that runs on every platform. */
+function platformOfFile(file) {
+  return /(?:^|\/)platform\/([a-z0-9]+)\//.exec(file)?.[1] ?? null;
 }
 
 const TEST_FUNCTION = {
@@ -224,7 +245,8 @@ function declaresOfTheOtherLanguageHost(name, test, contract) {
 
 /**
  * Compares the declarations of each host with the contract cases, without run results: parse errors, tests without a case,
- * undefined cases, cases outside the host scope, and Rust leaf names that several listed tests of one crate share in one run.
+ * undefined cases, cases outside the host scope, cases outside the platforms of the run of a test (its folder `platform/<os>/`,
+ * or every platform), and Rust leaf names that several listed tests of one crate share in one run.
  * Returns the errors and, per host, the set of cases its tests declare.
  * hosts: [{ name, language, tests, errors, items }] — items are the listed tests of a Rust host.
  */
@@ -242,8 +264,13 @@ export function auditDeclarations(cases, hosts) {
       }
       for (const id of test.cases) {
         const contract = cases.get(id);
+        const platform = platformOfFile(test.file);
         if (!contract) errors.push(`${where} declares undefined contract case ${id}`);
-        else if (contract.hosts.includes(host.name)) declared.get(host.name).add(id);
+        else if (platform !== null && !contract.platforms.includes(platform)) {
+          errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}`);
+        } else if (platform === null && PLATFORMS.some((item) => !contract.platforms.includes(item))) {
+          errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}, and the file runs on every platform`);
+        } else if (contract.hosts.includes(host.name)) declared.get(host.name).add(id);
         else if (!declaresOfTheOtherLanguageHost(host.name, test, contract)) errors.push(`${where} declares ${id}, which the specification limits to ${contract.hosts.join(', ')}`);
       }
     }
@@ -251,10 +278,14 @@ export function auditDeclarations(cases, hosts) {
   return { errors, declared };
 }
 
-/** The errors of each contract case that a host in its scope has no test declaring. `declared` is the result of auditDeclarations. */
-export function uncoveredCases(cases, declared) {
+/**
+ * The errors of each contract case of `platform` that a host in its scope has no test declaring. `declared` is the result of
+ * auditDeclarations.
+ */
+export function uncoveredCases(cases, declared, platform = CURRENT_PLATFORM) {
   const errors = [];
   for (const [id, contract] of cases) {
+    if (!contract.platforms.includes(platform)) continue;
     for (const name of contract.hosts) {
       if (!declared.get(name)?.has(id)) errors.push(`${name} declares no test for contract case ${id}`);
     }
@@ -281,10 +312,10 @@ export function e2eDeclarationErrors(cases, read) {
 }
 
 /**
- * Compares the contract cases with the declarations and the run results of each host.
- * hosts: [{ name, language, tests, errors, runs }] — runs maps the test name to its result for each configuration.
+ * Compares the contract cases with the declarations and the run results of each host; a case needs a passing test only on a
+ * platform of its scope. hosts: [{ name, language, tests, errors, runs }] — runs maps the test name to its result for each configuration.
  */
-export function auditHostContract(cases, hosts, { selectedHosts = HOSTS } = {}) {
+export function auditHostContract(cases, hosts, { selectedHosts = HOSTS, platform = CURRENT_PLATFORM } = {}) {
   if (!Array.isArray(selectedHosts) || selectedHosts.length === 0 || new Set(selectedHosts).size !== selectedHosts.length) {
     throw new Error('selectedHosts must contain unique known hosts');
   }
@@ -298,10 +329,13 @@ export function auditHostContract(cases, hosts, { selectedHosts = HOSTS } = {}) 
       const where = `${host.name}: ${test.file}:${test.line} ${test.name}`;
       const status = statusOf(test, host.language, host.runs);
       if (status !== 'pass') errors.push(`${where} (${test.cases.join(', ')}) ${status === 'not run' ? 'did not run' : `reported ${status}`}`);
-      if (status === 'pass') for (const id of test.cases) if (declared.get(host.name).has(id)) covered.get(host.name).add(id);
+      if (status === 'pass') {
+        for (const id of test.cases) if (declared.get(host.name).has(id) && cases.get(id).platforms.includes(platform)) covered.get(host.name).add(id);
+      }
     }
   }
   for (const [id, contract] of cases) {
+    if (!contract.platforms.includes(platform)) continue;
     for (const name of contract.hosts.filter((host) => selectedHosts.includes(host))) {
       const host = hosts.find((item) => item.name === name);
       if (!host) errors.push(`contract case ${id} requires host ${name}, which was not checked`);
@@ -311,10 +345,11 @@ export function auditHostContract(cases, hosts, { selectedHosts = HOSTS } = {}) 
   return { errors, covered };
 }
 
-function sources(directory, extension) {
+/** The files with `extension` in `directory` and its folders, as paths from `root`. */
+function sources(directory, extension, root) {
   const result = [];
   const walk = (path) => {
-    for (const entry of readdirSync(join(ROOT, path), { withFileTypes: true })) {
+    for (const entry of readdirSync(join(root, path), { withFileTypes: true })) {
       const child = `${path}/${entry.name}`;
       if (entry.isDirectory()) walk(child);
       else if (entry.name.endsWith(extension)) result.push(child);
@@ -408,13 +443,13 @@ export function goTestSourceFilesForRun({ cwd, patterns, tags, env = process.env
   return [...files].sort();
 }
 
-/** The union of Go contract declarations selected by every runtime configuration. */
-function goTestSourceInventory(runs) {
+/** The union of Go contract declarations selected by every runtime configuration, as paths from `root`. */
+function goTestSourceInventory(runs, root) {
   const files = new Set();
   const errors = [];
   for (const run of runs) {
     try {
-      for (const file of goTestSourceFilesForRun({ cwd: ROOT, ...run })) files.add(file);
+      for (const file of goTestSourceFilesForRun({ cwd: root, ...run })) files.add(file);
     } catch (error) {
       errors.push(error.message);
     }
@@ -423,8 +458,8 @@ function goTestSourceInventory(runs) {
 }
 
 const HOST_SOURCES = {
-  wailsv3: { language: 'go', files: () => goTestSourceInventory(GO_RUNS.wailsv3()) },
-  mygo: { language: 'go', files: () => goTestSourceInventory(GO_RUNS.mygo()) },
+  wailsv3: { language: 'go', files: (root) => goTestSourceInventory(GO_RUNS.wailsv3(), root) },
+  mygo: { language: 'go', files: (root) => goTestSourceInventory(GO_RUNS.mygo(), root) },
 };
 
 /** The limit of one contract test. A test that needs more is reported by the run and gets its own limit with its reason. */
@@ -477,12 +512,9 @@ function runHosts(id) {
   return run.hosts;
 }
 
-/** The source files in the Rust host and CLI crates, including files excluded by this target's cfg. */
-function rustSourceFiles() {
-  return [...sources('packages/host/rust/tests', '.rs'), ...sources('packages/host/rust/src', '.rs'),
-    ...sources('packages/host/tauriv2/tests', '.rs'), ...sources('packages/host/tauriv2/src', '.rs'),
-    ...sources('packages/host/gpuikit/tests', '.rs'), ...sources('packages/host/gpuikit/src', '.rs'),
-    ...sources('packages/sok/rust/tests', '.rs'), ...sources('packages/sok/rust/src', '.rs')];
+/** The source files in the Rust host and CLI crates under `root`, including files excluded by this target's cfg. */
+function rustSourceFiles(root) {
+  return RUST_CRATES.flatMap((crate) => [...sources(`${crate}/tests`, '.rs', root), ...sources(`${crate}/src`, '.rs', root)]);
 }
 
 /**
@@ -539,12 +571,12 @@ export function selectRustDeclarations(items, sourceFiles) {
   return { tests: [...selected.values()], errors };
 }
 
-function rustSourceDeclarations() {
-  const harnessLess = harnessLessTestFiles();
-  return rustSourceFiles().map((file) => ({
+function rustSourceDeclarations(root = ROOT) {
+  const harnessLess = harnessLessTestFiles(root);
+  return rustSourceFiles(root).map((file) => ({
     file,
-    owner: crateOwnerOf(file),
-    source: readFileSync(join(ROOT, file), 'utf8'),
+    owner: crateOwnerOf(file, root),
+    source: readFileSync(join(root, file), 'utf8'),
     harnessLess: harnessLess.has(file),
   }));
 }
@@ -630,35 +662,38 @@ function libraryModuleFile(root, libFile, name) {
 }
 
 /** The declarations of the test sources of one host, read without running test bodies. */
-function parseHostSources(name, rustItems = []) {
+function parseHostSources(name, rustItems = [], root = ROOT) {
   if (RUST_HOSTS.includes(name)) {
-    const selected = selectRustDeclarations(rustItems, rustSourceDeclarations());
+    const selected = selectRustDeclarations(rustItems, rustSourceDeclarations(root));
     return { language: 'rust', tests: selected.tests, errors: selected.errors };
   }
   const { language, files: sourceInventory } = HOST_SOURCES[name];
   const tests = [];
-  const inventory = sourceInventory();
+  const inventory = sourceInventory(root);
   const files = Array.isArray(inventory) ? inventory : inventory.files;
   const errors = Array.isArray(inventory) ? [] : [...inventory.errors];
   for (const file of files) {
-    const parsed = parseDeclarations(readFileSync(join(ROOT, file), 'utf8'), language, file, language === 'rust' ? crateOwnerOf(file) : ownerOfFile(file));
+    const parsed = parseDeclarations(readFileSync(join(root, file), 'utf8'), language, file, language === 'rust' ? crateOwnerOf(file, root) : ownerOfFile(file));
     tests.push(...parsed.tests);
     errors.push(...parsed.errors);
   }
   return { language, tests, errors };
 }
 
-/** The static check builds and lists selected Rust tests but does not execute test bodies. */
-function checkDeclarations(cases, hosts, write) {
+/**
+ * Audits the declarations of `hosts` against `cases`, writes the count of each host with `write` and the failures with `writeError`,
+ * and returns 0 when no failure was found, else 1. The window check files of the cases are read under `root`.
+ */
+function checkDeclarations(cases, hosts, write, { root, writeError }) {
   const { errors, declared } = auditDeclarations(cases, hosts);
   errors.push(...uncoveredCases(cases, declared));
-  errors.push(...e2eDeclarationErrors(cases, (path) => existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), 'utf8') : null));
+  errors.push(...e2eDeclarationErrors(cases, (path) => existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : null));
   for (const host of hosts) {
-    const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name)).length;
+    const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name) && contract.platforms.includes(CURRENT_PLATFORM)).length;
     write(`${host.name}: ${declared.get(host.name).size} of ${required} contract cases declared; ${host.tests.length} tests\n`);
   }
   if (errors.length > 0) {
-    process.stderr.write(`Host contract declarations failed: ${errors.length} issue(s)\n${errors.map((error) => `- ${error}`).join('\n')}\n`);
+    writeError(`Host contract declarations failed: ${errors.length} issue(s)\n${errors.map((error) => `- ${error}`).join('\n')}\n`);
     return 1;
   }
   write(`Host contract declarations passed: ${cases.size} contract cases\n`);
@@ -669,28 +704,29 @@ function checkDeclarations(cases, hosts, write) {
  * The static check lists the contract cases that the test sources declare. It builds nothing and runs nothing: no cargo and no test
  * binary starts, and the Go sources are listed by `go list`, which compiles nothing. A Rust test is declared by its source, so a test
  * behind a cfg of another target is listed too; the dynamic check builds each target and judges whether each declared test ran.
+ * `root` is the repository whose sources it reads, and `writeError` receives the failures. Returns 0 when it found no failure, else 1.
  */
-export function staticCheck(cases, write) {
-  const rust = staticRustDeclarations();
+export function staticCheck(cases, write, { root = ROOT, writeError = (text) => process.stderr.write(text) } = {}) {
+  const rust = staticRustDeclarations(root);
   const hosts = HOSTS.map((name) => (RUST_HOSTS.includes(name)
     ? { name, language: 'rust', tests: rust.tests.filter((test) => test.hosts.includes(name)), errors: rust.errors.filter((error) => error.hosts.includes(name)).map((error) => error.text), items: [] }
-    : { name, ...parseHostSources(name), items: [] }));
-  return checkDeclarations(cases, hosts, write);
+    : { name, ...parseHostSources(name, [], root), items: [] }));
+  return checkDeclarations(cases, hosts, write, { root, writeError });
 }
 
-/** The Rust test declarations of the sources, each with the hosts that the runs of its crate's package serve. */
-function staticRustDeclarations() {
+/** The Rust test declarations of the sources under `root`, each with the hosts that the runs of its crate's package serve. */
+function staticRustDeclarations(root) {
   const hostsOfOwner = new Map();
   const hostsOf = (owner) => {
     if (!hostsOfOwner.has(owner)) {
-      const { name } = parseToml(readFileSync(join(ROOT, owner, 'Cargo.toml'), 'utf8')).package;
+      const { name } = parseToml(readFileSync(join(root, owner, 'Cargo.toml'), 'utf8')).package;
       hostsOfOwner.set(owner, [...new Set(RUST_RUNS.filter((run) => run.packageName === name).flatMap((run) => run.hosts))]);
     }
     return hostsOfOwner.get(owner);
   };
   const tests = [];
   const errors = [];
-  for (const { file, owner, source, harnessLess } of rustSourceDeclarations()) {
+  for (const { file, owner, source, harnessLess } of rustSourceDeclarations(root)) {
     const hosts = hostsOf(owner);
     const parsed = parseDeclarations(source, 'rust', file, owner, { harnessLess });
     tests.push(...parsed.tests.map((test) => ({ ...test, hosts })));
@@ -808,7 +844,7 @@ async function runContract(values, cases, buildDir, write, concurrency) {
   const selectedForAudit = values.host === undefined ? HOSTS : selectedHosts;
   const { errors, covered } = auditHostContract(cases, hosts, { selectedHosts: selectedForAudit });
   for (const host of hosts) {
-    const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name)).length;
+    const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name) && contract.platforms.includes(CURRENT_PLATFORM)).length;
     process.stdout.write(`${host.name}: ${covered.get(host.name).size} of ${required} contract cases pass; ${host.tests.length} tests\n`);
   }
   if (errors.length > 0) {

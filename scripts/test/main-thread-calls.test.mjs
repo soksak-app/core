@@ -6,7 +6,7 @@ import test from "node:test";
 test("main-thread audit names the thread-safe native functions with a reason", { timeout: 30000 }, async () => {
   const { MAIN_THREAD_FREE } = await import("../check-host-files.mjs");
   for (const [name, reason] of Object.entries(MAIN_THREAD_FREE)) {
-    // A private framework C function that a header of native/darwin/src/private declares is a native function of the check too, so
+    // A private framework C function that a header of packages/native/src/platform/darwin/private declares is a native function of the check too, so
     // the list names it exactly when a function of the library calls it off the main thread.
     assert.match(name, /^(?:sp_[a-z_*]+|hostInstallMainThread|hostMainThreadInstalled|SecTranslocate[A-Za-z]+)$/, name);
     assert.ok(reason.length > 20, `${name} has no reason`);

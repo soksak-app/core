@@ -27,7 +27,7 @@ test("a state file that is not a state or a comparison without a shown state is 
           size: 98,
           truncated: false,
           kind: "text",
-          text: '{"time":"t","host":"tauriv2","versions":{"core":"0.0.10"},"windows":[],"workbench":{"modal":null}}',
+          text: '{"time":"t","host":"tauriv2","versions":{"core":"0.0.10","os":"26.1","installed":{}},"windows":[],"workbench":{"modal":null}}',
         },
       },
     ],

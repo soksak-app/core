@@ -268,13 +268,13 @@ fn an_error_is_written_without_waiting_for_the_batch_interval() {
 // contract: log.writer.files-are-private
 #[test]
 fn the_folder_is_0700_and_the_file_is_0600() {
-    use std::os::unix::fs::PermissionsExt;
     let directory = folder::Folder::new();
     let log = event_log::start(options(directory.path())).unwrap();
     records::store_every_level(&log);
     let path = log.path().to_path_buf();
     log.flush().unwrap();
-    let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+    let platform = soksak_host::platform::current().unwrap();
+    let mode = |p: &Path| platform.file_mode(&fs::metadata(p).unwrap()).unwrap() & 0o777;
     assert_eq!(mode(&path), 0o600);
     assert_eq!(mode(path.parent().unwrap()), 0o700);
 }

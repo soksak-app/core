@@ -13,7 +13,7 @@ func goHost_mouse_buttons_changed(_ uintptr, mask uint64) {
 	buttonsReceiver(uint64(mask))
 }
 
-// WatchButtons installs the watch with sp_mouse_buttons_watch of native/darwin.
+// WatchButtons installs the watch with sp_mouse_buttons_watch of packages/native.
 func (implementation) WatchButtons(changed func(mask uint64)) error {
 	if buttonsReceiver != nil {
 		return errors.New("the mouse buttons are already watched")

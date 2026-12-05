@@ -106,7 +106,8 @@ for (const app of Object.values(APPS)) {
     assert.equal(typeof state.time, "string", "the state file has no time");
     assert.equal(state.host, app.name);
     assert.ok(Array.isArray(state.windows), `the state file windows are not a list: ${JSON.stringify(state.windows)}`);
-    assert.ok(state.versions.core && state.versions.macos && state.windows.length > 0 && Object.keys(state.workbench).length > 0,
+    assert.deepEqual(Object.keys(state.versions).toSorted(), ["core", "installed", "os"], `the state file versions are ${JSON.stringify(state.versions)}`);
+    assert.ok(state.versions.core && typeof state.versions.os === "string" && state.windows.length > 0 && Object.keys(state.workbench).length > 0,
       `the state file is incomplete: ${Object.keys(state)}`);
     // Viewing shows the whole content of a text file; the state file does not change while the view is open.
     const stateText = readFileSync(join(s.app.configDir, opened.recorded), "utf8");

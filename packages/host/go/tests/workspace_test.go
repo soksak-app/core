@@ -2,7 +2,6 @@ package host_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -12,8 +11,19 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
+
+// directoryIdentity returns the identity that the platform gives the directory at root, which a stored project of that root holds.
+func directoryIdentity(t *testing.T, root string) string {
+	t.Helper()
+	folder, err := host.ResolveProjectFolder(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return folder.Identity
+}
 
 // contract: workspace.settings.records-each-change
 func TestEachSettingsChangeIsRecordedWithItsKeys(t *testing.T) {
@@ -22,7 +32,7 @@ func TestEachSettingsChangeIsRecordedWithItsKeys(t *testing.T) {
 	log := support.StartWriter(t, config)
 	store := host.NewWorkspace(config)
 	for _, req := range []host.WorkspaceRequest{
-		{Kind: "add", Project: host.Record{"id": "prj-test", "root": root, "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}},
+		{Kind: "add", Project: host.Record{"id": "prj-test", "root": root, "identity": directoryIdentity(t, root)}},
 		{Kind: "settings", Patch: host.Record{"mode": "light", "gap": 6}},
 		{Kind: "settings", Remove: []string{"gap", "missing"}},
 		{Kind: "settings", ID: "prj-test", Patch: host.Record{"gap": 12}},
@@ -115,7 +125,7 @@ func TestSettingsFilesAndInheritance(t *testing.T) {
 		}
 		return result
 	}
-	apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-test", "root": root, "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}})
+	apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-test", "root": root, "identity": directoryIdentity(t, root)}})
 	apply(host.WorkspaceRequest{Kind: "settings", Patch: host.Record{"mode": "light", "gap": 6, "projectOpening": "windows"}})
 	apply(host.WorkspaceRequest{Kind: "settings", ID: "prj-test", Patch: host.Record{"gap": 12}})
 	var project host.Record
@@ -162,8 +172,9 @@ func TestSettingsFilesAndInheritance(t *testing.T) {
 // contract: workspace.settings.concurrent-patches-preserved, workspace.projects.move-reorders, workspace.projects.remove-keeps-remaining-order
 func TestConcurrentSettingsAndProjectOrder(t *testing.T) {
 	store := host.NewWorkspace(t.TempDir())
-	for i, id := range []string{"first", "second", "third"} {
-		if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": id, "identity": fmt.Sprintf("6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:%d", i+1), "root": t.TempDir()}}); err != nil {
+	for _, id := range []string{"first", "second", "third"} {
+		root := t.TempDir()
+		if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": id, "identity": directoryIdentity(t, root), "root": root}}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -278,7 +289,7 @@ func TestAProjectPatchStoresPluginDataAndRejectsUnknownFields(t *testing.T) {
 	config := t.TempDir()
 	root := t.TempDir()
 	store := host.NewWorkspace(config)
-	if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-test", "root": root, "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}); err != nil {
+	if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-test", "root": root, "identity": directoryIdentity(t, root)}}); err != nil {
 		t.Fatal(err)
 	}
 	plugins := map[string]any{"probe": map[string]any{"marks": []any{"a.txt"}}}
@@ -335,15 +346,21 @@ func TestFolderMessages(t *testing.T) {
 		}
 	})
 	inside := filepath.Join(closed, "child")
-	if _, err := host.ResolveProjectFolder(inside); err == nil || err.Error() != "project directory is not readable: "+inside {
-		t.Fatalf("unreadable directory error: %v", err)
+	// A process of uid 0 passes the mode, so the read runs bound by the file permission bits.
+	var readError error
+	if err := testplatform.WithFilePermissions(func() { _, readError = host.ResolveProjectFolder(inside) }); err != nil {
+		t.Fatal(err)
+	}
+	if readError == nil || readError.Error() != "project directory is not readable: "+inside {
+		t.Fatalf("unreadable directory error: %v", readError)
 	}
 }
 
 // contract: workspace.projects.move-requires-delta
 func TestMoveWithoutDeltaIsRefused(t *testing.T) {
 	store := host.NewWorkspace(t.TempDir())
-	if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "first", "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:8", "root": t.TempDir()}}); err != nil {
+	root := t.TempDir()
+	if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "first", "identity": directoryIdentity(t, root), "root": root}}); err != nil {
 		t.Fatal(err)
 	}
 	for _, raw := range []string{`{"kind":"move","id":"first"}`, `{"kind":"move","id":"first","delta":null}`} {
@@ -387,7 +404,7 @@ func TestProjectGlobalKeysAreRejected(t *testing.T) {
 	for _, c := range globalCases {
 		root := t.TempDir()
 		store := host.NewWorkspace(t.TempDir())
-		if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-test", "root": root, "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}); err != nil {
+		if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-test", "root": root, "identity": directoryIdentity(t, root)}}); err != nil {
 			t.Fatal(err)
 		}
 		_, err := store.Apply(host.WorkspaceRequest{Kind: "settings", ID: "prj-test", Patch: host.Record{c.key: c.value}})
@@ -510,7 +527,7 @@ func TestARelativeProjectsFolderIsRefused(t *testing.T) {
 func TestARefusedProjectSettingsFileIsReportedAtItsProject(t *testing.T) {
 	refusedRoot, keptRoot := t.TempDir(), t.TempDir()
 	store := host.NewWorkspace(t.TempDir())
-	for _, project := range []host.Record{{"id": "prj-refused", "root": refusedRoot, "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}, {"id": "prj-kept", "root": keptRoot, "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:3"}} {
+	for _, project := range []host.Record{{"id": "prj-refused", "root": refusedRoot, "identity": directoryIdentity(t, refusedRoot)}, {"id": "prj-kept", "root": keptRoot, "identity": directoryIdentity(t, keptRoot)}} {
 		if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: project}); err != nil {
 			t.Fatal(err)
 		}
@@ -534,7 +551,7 @@ func TestARefusedProjectSettingsFileIsReportedAtItsProject(t *testing.T) {
 		projects[project["id"].(string)] = project
 	}
 	// The refused file is reported at its project without settings, and the other project keeps its settings.
-	want := host.Record{"id": "prj-refused", "root": refusedRoot, "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2", "settingsError": refused + ": settings.json: format must be 1"}
+	want := host.Record{"id": "prj-refused", "root": refusedRoot, "identity": directoryIdentity(t, refusedRoot), "settingsError": refused + ": settings.json: format must be 1"}
 	if got, _ := json.Marshal(projects["prj-refused"]); string(got) != string(must(json.Marshal(want))) {
 		t.Fatalf("refused project = %s", got)
 	}
@@ -798,7 +815,7 @@ func TestProjectSettingsWriteRefusesAnotherFormAndStoresTheCurrentForm(t *testin
 			t.Fatal(err)
 		}
 	}
-	apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-earlier", "root": earlier, "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:4"}})
+	apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-earlier", "root": earlier, "identity": directoryIdentity(t, earlier)}})
 	if err := os.MkdirAll(filepath.Join(earlier, ".soksak"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -815,7 +832,7 @@ func TestProjectSettingsWriteRefusesAnotherFormAndStoresTheCurrentForm(t *testin
 		t.Fatalf("a refused write changed the file: %s", data)
 	}
 	fresh := t.TempDir()
-	apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-fresh", "root": fresh, "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:5"}})
+	apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-fresh", "root": fresh, "identity": directoryIdentity(t, fresh)}})
 	apply(host.WorkspaceRequest{Kind: "settings", ID: "prj-fresh", Patch: map[string]any{"gap": 3}})
 	assertProjectFileForm(t, filepath.Join(fresh, ".soksak", "settings.json"), map[string]any{"format": float64(1), "gap": float64(3)})
 }
@@ -940,7 +957,7 @@ func TestProjectsWriterWritesFormat4(t *testing.T) {
 	config := t.TempDir()
 	root := t.TempDir()
 	store := host.NewWorkspace(config)
-	if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-a", "root": root, "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:1"}}); err != nil {
+	if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-a", "root": root, "identity": directoryIdentity(t, root)}}); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(filepath.Join(config, "projects.json"))

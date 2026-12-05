@@ -1,0 +1,643 @@
+//! The card components in a window of the GPUI test platform: the header and the status line of a content card and the header of a
+//! group card take the declared measures and record their element names and roles over their whole boxes
+//! ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)), and the head of a content card draws ≡, its tabs, its
+//! tools and ⋯ in the stage that the head fold gives its drawn widths ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+
+// Each test crate uses a part of the shared window support.
+#[allow(dead_code)]
+#[path = "support/window.rs"]
+mod window;
+
+use std::{cell::Cell, collections::BTreeSet, rc::Rc};
+
+use gpui_kit::{
+    Bounds, Context, IntoElement, ParentElement, Pixels, Render, Styled, TestAppContext,
+    VisualTestContext, Window, div, point, px, size,
+};
+use serde_json::{Value, json};
+use soksak_workbench_gpuikit::{
+    binder::{Binder, Element, Press},
+    components::{Look, Palette},
+    components_binder::Root,
+    components_cards::{
+        CardHead, CardTab, Frame, GroupColors, HeadPresses, HeadTool, card_body, card_frame,
+        card_place, card_status_row, group_frame, group_header, stage, status_note,
+    },
+    declarations::declarations,
+    layout::head::{HeadWidths, fold},
+};
+use window::{draw as draw_page, named, redraw};
+
+fn look() -> Look {
+    Look {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+    }
+}
+
+const WIDTH: f32 = 240.;
+const HEIGHT: f32 = 120.;
+const HEAD: f32 = 30.;
+const STATUS: f32 = 22.;
+
+/// Card draws a content card at the origin of the window, and a group header and a group frame below it.
+struct Card {
+    binder: Rc<Binder>,
+}
+
+impl Render for Card {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let binder = &self.binder;
+        let look = look();
+        let palette = look.palette;
+        let frame = Frame {
+            border: palette.bw,
+            radius: px(10.),
+            color: palette.edge,
+        };
+        let colors = GroupColors {
+            head: palette.card,
+            line: palette.edge,
+            body: palette.bg,
+        };
+        Root::new(binder.clone()).child(
+            div()
+                .flex()
+                .flex_col()
+                .child(card_frame(
+                    &look,
+                    frame,
+                    px(WIDTH),
+                    px(HEIGHT),
+                    [div()
+                        .flex()
+                        .flex_col()
+                        .size_full()
+                        .child(CardHead::new(
+                            binder,
+                            "a",
+                            look,
+                            palette.edge,
+                            (px(WIDTH), px(HEAD)),
+                            presses(&Rc::new(Cell::new(0))),
+                        ))
+                        .child(div().flex_grow_1())
+                        .child(card_status_row(
+                            binder,
+                            &look,
+                            palette.edge,
+                            px(STATUS),
+                            status_note(&look, "ready", palette.muted),
+                        ))],
+                ))
+                .child(group_header(
+                    binder,
+                    &look,
+                    colors,
+                    px(WIDTH),
+                    px(HEAD),
+                    declarations().length("card-head-pad"),
+                    div(),
+                ))
+                .child(group_frame(
+                    &look,
+                    frame,
+                    px(10.),
+                    px(20.),
+                    px(100.),
+                    px(50.),
+                )),
+        )
+    }
+}
+
+fn draw() -> Vec<Element> {
+    let binder = Rc::new(Binder::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Card {
+        binder: binder.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    binder.tree()
+}
+
+fn element<'a>(tree: &'a [Element], name: &str) -> &'a Element {
+    tree.iter()
+        .find(|element| element.name == name)
+        .unwrap_or_else(|| panic!("the tree holds no {name}"))
+}
+
+fn rect(x: f32, y: f32, width: f32, height: f32) -> Option<Bounds<Pixels>> {
+    Some(Bounds::new(
+        point(px(x), px(y)),
+        size(px(width), px(height)),
+    ))
+}
+
+#[test]
+fn the_header_of_a_content_card_records_its_name_and_role_inside_the_border() {
+    let tree = draw();
+    let border: f32 = look().palette.bw.into();
+    let header = element(&tree, "core.card.header");
+    assert_eq!(header.role, Some("group"));
+    assert_eq!(header.bounds, rect(border, border, WIDTH, HEAD));
+    assert!(header.press.is_none());
+}
+
+#[test]
+fn the_status_line_of_a_content_card_records_the_role_status_at_the_bottom_of_the_card() {
+    let tree = draw();
+    let border: f32 = look().palette.bw.into();
+    let status = element(&tree, "core.card.status");
+    assert_eq!(status.role, Some("status"));
+    assert_eq!(
+        status.bounds,
+        rect(
+            border,
+            HEIGHT - border - STATUS,
+            WIDTH - 2. * border,
+            STATUS
+        )
+    );
+}
+
+#[test]
+fn the_header_of_a_group_card_records_its_name_after_the_names_of_the_card_above_it() {
+    let tree = draw();
+    let names: Vec<_> = tree
+        .iter()
+        .map(|element| element.name.to_string())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "core.card.header",
+            "core.card.space-apps",
+            "core.card.tab-list",
+            "core.card.tools",
+            "core.card.status",
+            "core.group.header"
+        ]
+    );
+    let group = element(&tree, "core.group.header");
+    assert_eq!(group.role, Some("group"));
+    assert_eq!(group.bounds, rect(0., HEIGHT, WIDTH, HEAD));
+}
+
+#[gpui_kit::test]
+fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_presses(
+    app: &mut TestAppContext,
+) {
+    let pressed = Rc::new(Cell::new(0));
+    let (binder, _, cx) = draw_page(app, (0, 400.), {
+        let pressed = pressed.clone();
+        move |binder, _| {
+            let look = look();
+            let palette = look.palette;
+            let count = |by: u32| {
+                let pressed = pressed.clone();
+                let press: soksak_workbench_gpuikit::binder::Press =
+                    Rc::new(move |_, _| pressed.set(pressed.get() + by));
+                press
+            };
+            let tabs = ["a1", "a2"].map(|key| {
+                CardTab::new(binder, key, key, look)
+                    .on(key == "a1")
+                    .on_press(count(1))
+                    .on_close(count(10))
+            });
+            vec![
+                stage(
+                    px(300.),
+                    px(200.),
+                    [card_place(
+                        binder,
+                        "a",
+                        Bounds::new(point(px(20.), px(30.)), size(px(100.), px(60.))),
+                        count(100),
+                        card_frame(
+                            &look,
+                            Frame {
+                                border: palette.bw,
+                                radius: px(10.),
+                                color: palette.edge,
+                            },
+                            px(100.),
+                            px(60.),
+                            [
+                                CardHead::new(
+                                    binder,
+                                    "a",
+                                    look,
+                                    palette.edge,
+                                    (px(100.), px(HEAD)),
+                                    presses(&Rc::new(Cell::new(0))),
+                                )
+                                .tabs(tabs)
+                                .into_any_element(),
+                                card_body().into_any_element(),
+                            ],
+                        ),
+                    )],
+                )
+                .into_any_element(),
+            ]
+        }
+    });
+    let card = &named(&binder, "core.card")[0];
+    assert_eq!(card.role, Some("group"));
+    assert_eq!(card.bounds, rect(20., 30., 100., 60.));
+    let tabs = named(&binder, "core.card.tab");
+    assert_eq!(tabs.len(), 2);
+    assert!(tabs.iter().all(|tab| tab.role == Some("button")));
+    assert_eq!(named(&binder, "core.card.tab-close").len(), 2);
+    for (name, index) in [
+        ("core.card.tab", 1),
+        ("core.card.tab-close", 0),
+        ("core.card", 0),
+    ] {
+        let pressed = cx.update(|window, cx| {
+            soksak_workbench_gpuikit::registry::answer(
+                &binder,
+                "element.act",
+                &serde_json::json!({"name": name, "index": index, "action": "click"}),
+                window,
+                cx,
+            )
+        });
+        assert!(pressed.is_ok(), "{name}: {pressed:?}");
+    }
+    assert_eq!(
+        pressed.get(),
+        111,
+        "the tab, the close control and the card ran their presses"
+    );
+}
+
+/// counted returns the handler that adds by to pressed.
+fn counted(pressed: &Rc<Cell<u32>>, by: u32) -> Press {
+    let pressed = pressed.clone();
+    Rc::new(move |_, _| pressed.set(pressed.get() + by))
+}
+
+/// presses returns the presses of ≡, of the space apps button and of ⋯, which add 1000, 2000 and 4000 to pressed.
+fn presses(pressed: &Rc<Cell<u32>>) -> HeadPresses {
+    HeadPresses {
+        tab_list: counted(pressed, 1000),
+        space_apps: counted(pressed, 2000),
+        tools: counted(pressed, 4000),
+    }
+}
+
+/// The tools of a content card in the order of the head: the element name, the command, the member of `acts`, the icon and whether
+/// the tool is enabled; this card cannot close.
+const TOOLS: [(&str, &str, &str, &str, bool); 7] = [
+    ("core.card.add", "core.card.menu", "add", "card-add", true),
+    (
+        "core.card.split-x",
+        "core.card.menu",
+        "split-x",
+        "card-split-x",
+        true,
+    ),
+    (
+        "core.card.split-y",
+        "core.card.menu",
+        "split-y",
+        "card-split-y",
+        true,
+    ),
+    (
+        "core.card.group-x",
+        "core.card.menu",
+        "group-x",
+        "card-split-x",
+        true,
+    ),
+    (
+        "core.card.group-y",
+        "core.card.menu",
+        "group-y",
+        "card-split-y",
+        true,
+    ),
+    (
+        "core.card.fullscreen",
+        "core.card.fullscreen",
+        "fullscreen",
+        "card-expand",
+        true,
+    ),
+    (
+        "core.card.close",
+        "core.card.close",
+        "close",
+        "card-close",
+        false,
+    ),
+];
+
+/// tools returns the tools of TOOLS, each of which adds 1 << its index to pressed, with the names of `cardTools` and the reason of
+/// the refused close.
+fn tools(pressed: &Rc<Cell<u32>>) -> Vec<HeadTool> {
+    TOOLS
+        .iter()
+        .enumerate()
+        .map(
+            |(index, &(name, command, status, icon, enabled))| HeadTool {
+                name,
+                command,
+                status,
+                icon,
+                title: declarations()
+                    .card_tool(if enabled { status } else { "close-refused" })
+                    .to_string()
+                    .into(),
+                enabled,
+                pressed: (status == "fullscreen").then_some(false),
+                press: counted(pressed, 1 << index),
+            },
+        )
+        .collect()
+}
+
+/// The names of the two tabs of the head, the first one active.
+const TABS: [&str; 2] = ["a long first tab name", "the second tab"];
+
+/// head draws the head of the content card a, width wide, with the tabs of TABS and the tools of TOOLS, whose presses add to pressed.
+fn head(
+    app: &mut TestAppContext,
+    width: Rc<Cell<f32>>,
+    pressed: Rc<Cell<u32>>,
+) -> (Rc<Binder>, &mut VisualTestContext) {
+    let (binder, _, cx) = draw_page(app, (0, 900.), move |binder, _| {
+        let look = look();
+        let tabs = TABS.map(|name| {
+            CardTab::new(binder, name, name, look)
+                .on(name == TABS[0])
+                .on_press(counted(&pressed, 100))
+                .on_close(counted(&pressed, 200))
+        });
+        vec![
+            CardHead::new(
+                binder,
+                "a",
+                look,
+                look.palette.edge,
+                (px(width.get()), px(HEAD)),
+                presses(&pressed),
+            )
+            .tabs(tabs)
+            .tools(tools(&pressed))
+            .into_any_element(),
+        ]
+    });
+    (binder, cx)
+}
+
+/// acts returns the stage and the tools that the head of the card a reported in the last frame.
+fn acts(binder: &Binder) -> Value {
+    binder
+        .reported("core.card.header", "a")
+        .expect("the head of the card a reported its acts")
+}
+
+/// shown returns whether the element of the name name at index has bounds in the last frame.
+fn shown(binder: &Binder, name: &str, index: usize) -> bool {
+    named(binder, name)[index].bounds.is_some()
+}
+
+/// span returns the left and the right edge of the drawn element.
+fn span(element: &Element) -> (f64, f64) {
+    let bounds = element.bounds.expect("a drawn element");
+    (
+        f64::from(f32::from(bounds.origin.x)),
+        f64::from(f32::from(bounds.origin.x + bounds.size.width)),
+    )
+}
+
+/// length returns the chrome length name in points.
+fn length(name: &str) -> f64 {
+    f64::from(f32::from(declarations().length(name)))
+}
+
+#[gpui_kit::test]
+fn a_card_head_draws_the_tab_list_its_tabs_and_its_tools_while_they_fit(app: &mut TestAppContext) {
+    let (binder, _) = head(app, Rc::new(Cell::new(600.)), Rc::new(Cell::new(0)));
+    let tab_list = &named(&binder, "core.card.tab-list")[0];
+    assert_eq!(tab_list.role, Some("button"));
+    assert_eq!(tab_list.command.as_deref(), Some("core.card.tab-list"));
+    assert_eq!(
+        span(tab_list),
+        (
+            length("card-head-pad") + length("card-head-dot") + length("card-head-gap"),
+            length("card-head-pad")
+                + length("card-head-dot")
+                + length("card-head-gap")
+                + length("card-button")
+        ),
+        "≡ stands after the accent dot"
+    );
+    assert!(
+        !shown(&binder, "core.card.space-apps", 0),
+        "a card that is not fullscreen keeps its space apps button out of the layout"
+    );
+    assert!(
+        !shown(&binder, "core.card.tools", 0),
+        "the tools fit, so ⋯ stays out of the layout"
+    );
+    assert!((0..TABS.len()).all(|index| shown(&binder, "core.card.tab", index)));
+    let mut right = 0.;
+    for (name, command, ..) in TOOLS {
+        let tool = &named(&binder, name)[0];
+        assert_eq!(tool.role, Some("button"), "{name}");
+        assert_eq!(tool.command.as_deref(), Some(command), "{name}");
+        let (left, end) = span(tool);
+        assert!(left >= right, "{name} stands after the tool before it");
+        assert_eq!(end - left, length("card-button"), "{name}");
+        right = end;
+    }
+    let frame = length("card-acts-pad") + f64::from(f32::from(look().palette.bw));
+    assert_eq!(
+        right,
+        600. - length("card-head-pad") - frame,
+        "the tool row ends at the padding of the head"
+    );
+    let reported = acts(&binder);
+    assert_eq!(
+        (&reported["fit"], &reported["tools"], &reported["overlays"]),
+        (&json!("strip"), &json!("bar"), &json!("bar"))
+    );
+    assert_eq!(
+        reported["add"],
+        json!({"enabled": true, "hidden": false, "title": declarations().card_tool("add")})
+    );
+    assert_eq!(
+        reported["close"],
+        json!({"enabled": false, "hidden": false, "title": declarations().card_tool("close-refused")})
+    );
+    assert_eq!(
+        reported.as_object().map(|acts| acts.len()),
+        Some(TOOLS.len() + 3),
+        "acts holds each tool, fit, tools and overlays"
+    );
+}
+
+#[gpui_kit::test]
+fn a_card_head_folds_by_the_widths_that_it_draws(app: &mut TestAppContext) {
+    let width = Rc::new(Cell::new(900.));
+    let (binder, cx) = head(app, width.clone(), Rc::new(Cell::new(0)));
+    let tab_widths: Vec<f64> = named(&binder, "core.card.tab")
+        .iter()
+        .map(|tab| span(tab).1 - span(tab).0)
+        .collect();
+    let frame = length("card-acts-pad") + f64::from(f32::from(look().palette.bw));
+    let tools_width = span(&named(&binder, "core.card.close")[0]).1
+        - span(&named(&binder, "core.card.add")[0]).0
+        + 2. * frame;
+    let measured = |width: f64| HeadWidths {
+        width,
+        padding_left: length("card-head-pad"),
+        padding_right: length("card-head-pad"),
+        lead: length("card-head-dot") + length("card-head-gap") + length("card-button"),
+        overlays_width: 0.,
+        gap: length("card-head-gap"),
+        tools_width,
+        more_width: length("card-button"),
+        kept_width: length("card-button") + length("card-head-gap"),
+        tab_gap: length("card-tabs-gap"),
+        peek: length("tab-peek-w"),
+        min_tab: length("tab-min-w"),
+        grab: length("tab-grab-w"),
+        tab_widths: tab_widths.clone(),
+    };
+    let mut stages = BTreeSet::new();
+    for head_width in (60..=900).rev() {
+        width.set(head_width as f32);
+        redraw(cx);
+        let (fit, tools, overlays) = fold(&measured(f64::from(head_width)));
+        let reported = acts(&binder);
+        assert_eq!(
+            (&reported["fit"], &reported["tools"], &reported["overlays"]),
+            (
+                &json!(fit.name()),
+                &json!(tools.name()),
+                &json!(overlays.name())
+            ),
+            "the stage of a head {head_width} wide"
+        );
+        let drawn: Vec<bool> = (0..TABS.len())
+            .map(|index| shown(&binder, "core.card.tab", index))
+            .collect();
+        let expected = match fit.name() {
+            "strip" => [true, true],
+            "one" => [true, false],
+            _ => [false, false],
+        };
+        assert_eq!(drawn, expected, "the tabs of a head {head_width} wide");
+        let bar = tools.name() == "bar";
+        let all = tools.name() == "all";
+        assert_eq!(
+            (
+                shown(&binder, "core.card.add", 0),
+                shown(&binder, "core.card.fullscreen", 0),
+                shown(&binder, "core.card.tools", 0)
+            ),
+            (bar, !all, !bar),
+            "the add tool, the kept fullscreen toggle and ⋯ of a head {head_width} wide"
+        );
+        assert_eq!(
+            (
+                &reported["add"]["hidden"],
+                &reported["fullscreen"]["hidden"]
+            ),
+            (&json!(!bar), &json!(all)),
+            "the hidden tools of a head {head_width} wide"
+        );
+        stages.insert((fit.name(), tools.name()));
+    }
+    assert_eq!(
+        stages,
+        BTreeSet::from([
+            ("ham", "all"),
+            ("one", "all"),
+            ("one", "bar"),
+            ("one", "menu"),
+            ("strip", "bar")
+        ]),
+        "the widths pass every stage of the fold"
+    );
+}
+
+#[gpui_kit::test]
+fn the_head_of_a_card_at_its_minimum_width_keeps_the_grab_width_of_its_active_tab(
+    app: &mut TestAppContext,
+) {
+    // The minimum width of a card less its two borders ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+    let minimum = 127. - 2. * f32::from(look().palette.bw);
+    let (binder, _) = head(app, Rc::new(Cell::new(minimum)), Rc::new(Cell::new(0)));
+    let reported = acts(&binder);
+    assert_eq!(
+        (&reported["fit"], &reported["tools"]),
+        (&json!("one"), &json!("all"))
+    );
+    let (left, right) = span(&named(&binder, "core.card.tab")[0]);
+    assert!(
+        right - left >= length("tab-grab-w"),
+        "the active tab keeps {} of tab-grab-w",
+        right - left
+    );
+    assert!(
+        span(&named(&binder, "core.card.tools")[0]).1
+            <= f64::from(minimum) - length("card-head-pad"),
+        "⋯ stands inside the padding of the head"
+    );
+}
+
+#[gpui_kit::test]
+fn the_buttons_of_a_card_head_run_their_presses_and_a_refused_tool_runs_none(
+    app: &mut TestAppContext,
+) {
+    let pressed = Rc::new(Cell::new(0));
+    let width = Rc::new(Cell::new(600.));
+    let (binder, cx) = head(app, width.clone(), pressed.clone());
+    let act = |cx: &mut VisualTestContext, name: &str| {
+        cx.update(|window, cx| {
+            soksak_workbench_gpuikit::registry::answer(
+                &binder,
+                "element.act",
+                &json!({"name": name, "index": 0, "action": "click"}),
+                window,
+                cx,
+            )
+        })
+    };
+    for (name, .., enabled) in TOOLS {
+        assert_eq!(act(cx, name).is_ok(), enabled, "{name}");
+    }
+    assert_eq!(
+        pressed.get(),
+        0b11_1111,
+        "each enabled tool ran its press, and the refused close ran none"
+    );
+    pressed.set(0);
+    assert!(act(cx, "core.card.tab-list").is_ok());
+    assert!(
+        act(cx, "core.card.tools").is_ok(),
+        "⋯ out of the layout still takes a press"
+    );
+    assert_eq!(pressed.get(), 5000, "≡ and ⋯ ran their presses");
+    let folded = (60..600).rev().step_by(10).find(|&points| {
+        width.set(points as f32);
+        redraw(cx);
+        acts(&binder)["tools"] == json!("menu")
+    });
+    assert!(folded.is_some(), "the head folds its tools into ⋯");
+    pressed.set(0);
+    assert!(act(cx, "core.card.tools").is_ok());
+    assert!(
+        act(cx, "core.card.add").is_ok(),
+        "a tool folded into ⋯ still takes a press"
+    );
+    assert_eq!(pressed.get(), 4001);
+}

@@ -12,15 +12,24 @@ const MAKEFILE = [
   "  b_test,--flag \\",
   "  c_test.app/Contents/MacOS/c_test,--bundled",
   "",
-  "test-d: $(BUILD)/d_test $(BUILD)/e_test",
+  "NATIVE_LINUX_TESTS = g_test \\",
+  "  h_test",
+  "",
+  "test-d:$(BUILD)/d_test $(BUILD)/e_test",
   "\t@$(BUILD)/d_test",
   "",
 ].join("\n");
 
 test("a test source that neither the suite nor a recipe names is found", () => {
-  const files = ["a", "b", "c", "d", "e"].map((name) => `native/darwin/tests/${name}_test.m`)
-    .concat(["native/darwin/tests/support/records.m", "native/darwin/tests/f_benchmark.m"]);
-  assert.deepEqual(findUnrunTests(files, MAKEFILE), ["native/darwin/tests/e_test.m"]);
+  const files = ["a", "b", "c", "d", "e"].map((name) => `packages/native/tests/platform/darwin/${name}_test.m`)
+    .concat(["packages/native/tests/platform/darwin/support/records.m", "packages/native/tests/platform/darwin/f_benchmark.m"]);
+  assert.deepEqual(findUnrunTests(files, MAKEFILE), ["packages/native/tests/platform/darwin/e_test.m"]);
+});
+
+test("a Linux test source that neither the suite nor a recipe names is found", () => {
+  const files = ["g", "h", "i"].map((name) => `packages/native/tests/platform/linux/${name}_test.c`)
+    .concat(["packages/native/tests/platform/linux/support/event_wait.c"]);
+  assert.deepEqual(findUnrunTests(files, MAKEFILE), ["packages/native/tests/platform/linux/i_test.c"]);
 });
 
 test("every native test source is run by a make target", () => {

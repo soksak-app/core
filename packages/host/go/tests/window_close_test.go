@@ -109,6 +109,88 @@ func TestClosingAWindowReportsEveryFailureAndClosesTheRest(t *testing.T) {
 	}
 }
 
+// A surface that a sync removes closes through the sequence that the window close runs for each surface: its document regions and
+// image regions first, while the surface that holds them is open, and then the surface.
+// contract: surfaces.sync.removed-surface-closes-regions-then-surface
+func TestASurfaceThatTheSyncRemovesClosesAfterItsRegions(t *testing.T) {
+	var document1, image1, surface1, document2 int
+	documents := host.NewDocuments()
+	images := host.NewImages()
+	for key, handle := range map[host.DocumentKey]unsafe.Pointer{
+		{Surface: "tab-1", Name: "page"}: unsafe.Pointer(&document1),
+		{Surface: "tab-2", Name: "page"}: unsafe.Pointer(&document2),
+	} {
+		if err := documents.Reserve(key); err != nil {
+			t.Fatal(err)
+		}
+		if !documents.Set(key, handle) {
+			t.Fatalf("document %v was not attached", key)
+		}
+	}
+	view := host.ImageKey{Surface: "tab-1", Name: "view"}
+	if err := images.Reserve(view, &host.ImageOwner{SidecarName: "sidecar", SidecarOwner: support.NewSidecarRecorder(t, "")}); err != nil {
+		t.Fatal(err)
+	}
+	if !images.Set(view, unsafe.Pointer(&image1)) {
+		t.Fatal("the image was not attached")
+	}
+	var closed []host.WindowNative
+	failures := host.CloseSurfaceNatives("tab-1", unsafe.Pointer(&surface1), documents, images, func(native host.WindowNative) error {
+		closed = append(closed, native)
+		return nil
+	})
+	if len(failures) != 0 {
+		t.Fatal(failures)
+	}
+	want := []host.WindowNative{
+		{Kind: host.WindowNativeDocument, Handle: unsafe.Pointer(&document1)},
+		{Kind: host.WindowNativeImage, Handle: unsafe.Pointer(&image1)},
+		{Kind: host.WindowNativeSurface, Handle: unsafe.Pointer(&surface1)},
+	}
+	if !reflect.DeepEqual(closed, want) {
+		t.Fatalf("closed %v, want %v", closed, want)
+	}
+	if names := documents.Names(); !reflect.DeepEqual(names, map[uint64]host.DocumentKey{uint64(uintptr(unsafe.Pointer(&document2))): {Surface: "tab-2", Name: "page"}}) {
+		t.Fatalf("the removal of one surface leaves the documents %v", names)
+	}
+	if left := images.RemoveSurface("tab-1"); len(left) != 0 {
+		t.Fatalf("the removed surface keeps %d images", len(left))
+	}
+}
+
+// contract: surfaces.sync.removed-surface-closes-regions-then-surface
+func TestASurfaceThatTheSyncRemovesReportsEveryFailureAndClosesTheRest(t *testing.T) {
+	var document1, surface1 int
+	documents := host.NewDocuments()
+	images := host.NewImages()
+	key := host.DocumentKey{Surface: "tab-1", Name: "page"}
+	if err := documents.Reserve(key); err != nil {
+		t.Fatal(err)
+	}
+	if !documents.Set(key, unsafe.Pointer(&document1)) {
+		t.Fatal("the document was not attached")
+	}
+	var closed []host.WindowNative
+	failures := host.CloseSurfaceNatives("tab-1", unsafe.Pointer(&surface1), documents, images, func(native host.WindowNative) error {
+		closed = append(closed, native)
+		return errors.New(native.Kind.String() + " failed")
+	})
+	want := []host.WindowNative{
+		{Kind: host.WindowNativeDocument, Handle: unsafe.Pointer(&document1)},
+		{Kind: host.WindowNativeSurface, Handle: unsafe.Pointer(&surface1)},
+	}
+	if !reflect.DeepEqual(closed, want) {
+		t.Fatalf("closed %v, want %v", closed, want)
+	}
+	wantFailures := []string{
+		`surface "tab-1": closing the document region: document region failed`,
+		`surface "tab-1": closing the surface: surface failed`,
+	}
+	if !reflect.DeepEqual(failures, wantFailures) {
+		t.Fatalf("failures %q, want %q", failures, wantFailures)
+	}
+}
+
 // The native window of a window is read in the UI thread step that uses that window. A window that the destroy of Wails closed before that step is
 // not passed to native code and is answered with 1003.
 // contract: window-close.native-window.used-in-reading-step

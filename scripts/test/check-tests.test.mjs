@@ -243,6 +243,12 @@ test("generated exclusions are explicit and do not exclude another package's dis
   assert.match(result.generated[0].reason, /make test-all/);
 });
 
+test("the design documents of docs/design are no implementation of the inventory", { timeout: 1000 }, () => {
+  const result = discoverInventory(["docs/design/settings-projects-plugins.html", "packages/workbench/index.html"]);
+  assert.deepEqual(result.implementations, [{ file: "packages/workbench/index.html", language: "document" }]);
+  assert.deepEqual(result.tests, []);
+});
+
 test("inventory reports uncovered implementations and tests as separate results", { timeout: 1000 }, () => {
   const result = auditInventory(["orphan.js", "orphan.test.mjs"], []);
   assert.deepEqual(result.uncoveredImplementations, [{ file: "orphan.js", language: "js-ts" }]);
@@ -577,11 +583,11 @@ test("a test source creates its temporary folders and files in TMPDIR, not under
   // The fixed roots are joined at run time, so this source itself names none of them.
   const [tmp, privateTmp, folders] = [["", "tmp"], ["", "private", "tmp"], ["", "var", "folders"]].map((parts) => parts.join("/"));
   const sources = {
-    "native/darwin/tests/capture_test.m": `char directory[] = "${tmp}/soksak-capture-test-XXXXXX";\nmkdtemp(directory);`,
-    "native/darwin/tests/log_test.m": `char path[] = "${privateTmp}/log.XXXXXX";`,
-    "native/darwin/tests/kept_test.m": `NSString *folder = temporaryFolder(@"soksak-kept-");`,
-    "native/darwin/tests/support/temporary_folder.m": "if (mkdtemp(path) == NULL) {",
-    "native/darwin/tests/clipboard_test.m": `[NSURL fileURLWithPath:@"${tmp}/soksak-a"]`,
+    "packages/native/tests/platform/darwin/capture_test.m": `char directory[] = "${tmp}/soksak-capture-test-XXXXXX";\nmkdtemp(directory);`,
+    "packages/native/tests/platform/darwin/log_test.m": `char path[] = "${privateTmp}/log.XXXXXX";`,
+    "packages/native/tests/platform/darwin/kept_test.m": `NSString *folder = temporaryFolder(@"soksak-kept-");`,
+    "packages/native/tests/platform/darwin/support/temporary_folder.m": "if (mkdtemp(path) == NULL) {",
+    "packages/native/tests/platform/darwin/clipboard_test.m": `[NSURL fileURLWithPath:@"${tmp}/soksak-a"]`,
     "packages/sok/go/tests/sok_test.go": `socketDir, err := os.MkdirTemp("${tmp}", "sok")`,
     "packages/sok/go/tests/other_test.go": `socketDir, err := os.MkdirTemp("", "sok")`,
     "packages/sok/rust/tests/sok_test.rs": `let socket = Folder::new_in(Path::new("${tmp}"), "socket");`,
@@ -593,8 +599,8 @@ test("a test source creates its temporary folders and files in TMPDIR, not under
   assert.deepEqual(auditFixedTemporaryPaths(Object.keys(sources), (file) => sources[file]), [
     refused("e2e/fixtures/sidecars/probe/src/server.rs", "a temporary template under a fixed path"),
     refused("e2e/test/run.test.mjs", "a temporary entry created under a fixed path"),
-    refused("native/darwin/tests/capture_test.m", "a temporary template under a fixed path"),
-    refused("native/darwin/tests/log_test.m", "a temporary template under a fixed path"),
+    refused("packages/native/tests/platform/darwin/capture_test.m", "a temporary template under a fixed path"),
+    refused("packages/native/tests/platform/darwin/log_test.m", "a temporary template under a fixed path"),
     refused("packages/sok/go/tests/sok_test.go", "a temporary entry created under a fixed path"),
     refused("packages/sok/rust/tests/sok_test.rs", "a temporary entry created under a fixed path"),
   ]);
@@ -640,8 +646,8 @@ test("Rust failure audit covers every production lane", { timeout: 1000 }, () =>
 
 test("Darwin native failure audit rejects log-only capture boundaries", { timeout: 1000 }, () => {
   const files = [
-    "native/darwin/src/capture.h",
-    "native/darwin/src/capture.m",
+    "packages/native/include/capture.h",
+    "packages/native/src/platform/darwin/capture.m",
     "packages/host/rust/src/platform/darwin/capture.rs",
   ];
   const sources = new Map([
@@ -654,8 +660,8 @@ test("Darwin native failure audit rejects log-only capture boundaries", { timeou
 
 test("Darwin native failure audit accepts explicit capture results", { timeout: 1000 }, () => {
   const files = [
-    "native/darwin/src/capture.h",
-    "native/darwin/src/capture.m",
+    "packages/native/include/capture.h",
+    "packages/native/src/platform/darwin/capture.m",
     "packages/host/rust/src/platform/darwin/capture.rs",
   ];
   const sources = new Map([

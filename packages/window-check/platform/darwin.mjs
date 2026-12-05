@@ -2,6 +2,11 @@
 // for the platform `darwin`. The published application zip holds the bundle `soksak.app` (docs/spec/hosts.md).
 import { join } from "node:path";
 
+/** The extension of the release file of an application: the zip of the bundle. */
+export function releaseExtension() {
+  return "zip";
+}
+
 /** The bundle of an application zip extracted into `folder`. */
 export function applicationBundle(folder) {
   return join(folder, "soksak.app");

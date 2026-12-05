@@ -153,3 +153,24 @@ func afterOnUIThread(wait time.Duration, task func()) (cancel func()) {
 func (implementation) EnqueueUI(work func()) error {
 	return uiTasks.add(work)
 }
+
+// mainThread is the thread that started the process. The Go runtime runs the package initialization on the main goroutine locked to
+// that thread, and the Wails and mygo frameworks lock the main goroutine there for their message loop.
+var mainThread = sys.GetCurrentThreadId()
+
+// RequireMainThread fails when the host starts on a thread other than the main thread, which the framework locks for its message loop;
+// on the main thread it makes that thread the UI thread of the tasks, whose message window the loop of the framework runs.
+func (implementation) RequireMainThread() error {
+	if err := mainThreadError(sys.GetCurrentThreadId(), mainThread); err != nil {
+		return err
+	}
+	return startUIThread()
+}
+
+// mainThreadError is the failure of a start on the thread current when main is the main thread of the process.
+func mainThreadError(current, main uint32) error {
+	if current == main {
+		return nil
+	}
+	return fmt.Errorf("the host starts on thread %d, not on the main thread %d of the process, which the framework locks for its message loop", current, main)
+}

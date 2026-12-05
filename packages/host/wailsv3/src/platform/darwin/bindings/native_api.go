@@ -58,7 +58,9 @@ func Functions() abi.NativeFunctions {
 		InjectPointer: func(a0 uintptr, a1 *byte, a2 float64, a3 float64, a4 int32, a5 int32, a6 float64, a7 float64, a8 int32, a9 uintptr) {
 			C.injectPointer(C.uintptr_t(a0), (*C.char)(unsafe.Pointer(a1)), C.double(a2), C.double(a3), C.int(a4), C.int(a5), C.double(a6), C.double(a7), C.int(a8), C.uintptr_t(a9))
 		},
-		InstallDockMenu:    func() bool { return bool(C.installDockMenu()) },
+		InstallDockMenu: func(a0 *byte, a1 *byte) *byte {
+			return (*byte)(unsafe.Pointer(C.installDockMenu((*C.char)(unsafe.Pointer(a0)), (*C.char)(unsafe.Pointer(a1)))))
+		},
 		InstallMainThread:  func(a0 uintptr, a1 uintptr) { C.installMainThread(C.uintptr_t(a0), C.uintptr_t(a1)) },
 		InstallQuitRequest: func() bool { return bool(C.installQuitRequest()) },
 		MainThreadInstalled: func(a0 *bool, a1 *bool) {
@@ -113,8 +115,8 @@ func Functions() abi.NativeFunctions {
 		MainSpHostPresentationComplete: func(a0 unsafe.Pointer, a1 *byte) {
 			C.main_sp_host_presentation_complete(a0, (*C.char)(unsafe.Pointer(a1)))
 		},
-		MainSpInputKey: func(a0 uintptr, a1 *byte, a2 *byte, a3 uint32, a4 bool) int32 {
-			return int32(C.main_sp_input_key(C.uintptr_t(a0), (*C.char)(unsafe.Pointer(a1)), (*C.char)(unsafe.Pointer(a2)), C.uint(a3), C.bool(a4)))
+		MainSpInputKey: func(a0 uintptr, a1 *byte, a2 *byte, a3 uint32, a4 bool, a5 **byte) int32 {
+			return int32(C.main_sp_input_key(C.uintptr_t(a0), (*C.char)(unsafe.Pointer(a1)), (*C.char)(unsafe.Pointer(a2)), C.uint(a3), C.bool(a4), (**C.char)(unsafe.Pointer(a5))))
 		},
 		MainSpInputText: func(a0 uintptr, a1 int32, a2 *byte, a3 int64, a4 int64, a5 int64, a6 int64) int32 {
 			return int32(C.main_sp_input_text(C.uintptr_t(a0), C.int(a1), (*C.char)(unsafe.Pointer(a2)), C.long(a3), C.long(a4), C.long(a5), C.long(a6)))
@@ -189,8 +191,8 @@ func Functions() abi.NativeFunctions {
 		},
 		MainSpWindowEndResponderObservation: func(a0 unsafe.Pointer) { C.main_sp_window_end_responder_observation(a0) },
 		MainSpWindowEndSheetObservation:     func(a0 unsafe.Pointer) { C.main_sp_window_end_sheet_observation(a0) },
-		MainSpWindowFactsBegin: func(a0 uintptr, a1 *int64) unsafe.Pointer {
-			return C.main_sp_window_facts_begin(C.uintptr_t(a0), (*C.long)(unsafe.Pointer(a1)))
+		MainSpWindowFactsBegin: func(a0 uintptr, a1 *int64, a2 **byte) unsafe.Pointer {
+			return C.main_sp_window_facts_begin(C.uintptr_t(a0), (*C.long)(unsafe.Pointer(a1)), (**C.char)(unsafe.Pointer(a2)))
 		},
 		MainSpWindowFocusWorkbench: func(a0 uintptr) { C.main_sp_window_focus_workbench(C.uintptr_t(a0)) },
 		MainSpWindowHit: func(a0 uintptr, a1 float64, a2 float64) *byte {
@@ -336,8 +338,8 @@ func Functions() abi.NativeFunctions {
 		},
 		SpEventWakeFd: func() int32 { return int32(C.sp_event_wake_fd()) },
 		SpFactsFree:   func(a0 *byte) { C.sp_facts_free((*C.char)(unsafe.Pointer(a0))) },
-		SpWindowFactsFinish: func(a0 unsafe.Pointer, a1 int64) *byte {
-			return (*byte)(unsafe.Pointer(C.sp_window_facts_finish(a0, C.long(a1))))
+		SpWindowFactsFinish: func(a0 unsafe.Pointer, a1 int64, a2 **byte) *byte {
+			return (*byte)(unsafe.Pointer(C.sp_window_facts_finish(a0, C.long(a1), (**C.char)(unsafe.Pointer(a2)))))
 		},
 		SpMonoNs:          func() uint64 { return uint64(C.sp_mono_ns()) },
 		SpObserveFlush:    func() { C.sp_observe_flush() },

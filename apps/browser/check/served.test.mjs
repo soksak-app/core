@@ -8,8 +8,9 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
-const BUILD = new URL("../build/", import.meta.url).pathname;
+const BUILD = fileURLToPath(new URL("../build/", import.meta.url)).replaceAll("\\", "/");
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 /* The longest time to wait for one step. A step that exceeds it fails as not finished. */
 const STEP = 20000;

@@ -43,7 +43,9 @@ func TestAWithdrawThatLeavesOnlyFixedCardsInItsCutIsRefused(t *testing.T) {
 func TestAResizeBelowADeclaredSizeKeepsTheDeclaration(t *testing.T) {
 	grid := sizesGrid(t, `{"root":{"cut":"x","kids":[{"share":0.6,"node":{"card":"side","width":900}},{"share":0.4,"node":{"card":"main"}}]}}`,
 		layout.Options{Width: px(1600), Height: px(800), Gap: px(24), MinWidth: px(96), MinHeight: px(96)})
-	grid.Resize(800, 800)
+	if err := grid.Resize(800, 800); err != nil {
+		t.Fatal(err)
+	}
 	// A change after the resize writes the cards back into the tree.
 	if !grid.SetData("main", json.RawMessage(`{"n":1}`)) {
 		t.Fatal("the data of main was refused")
@@ -51,7 +53,9 @@ func TestAResizeBelowADeclaredSizeKeepsTheDeclaration(t *testing.T) {
 	if card, _ := grid.Card("side"); card.Width == nil || *card.Width != 900 {
 		t.Fatalf("side declares %v after the resize, want 900", card.Width)
 	}
-	grid.Resize(1600, 800)
+	if err := grid.Resize(1600, 800); err != nil {
+		t.Fatal(err)
+	}
 	if rect, _ := grid.Rect("side"); rect.W != 900 {
 		t.Fatalf("side is drawn %v wide, want 900", rect.W)
 	}

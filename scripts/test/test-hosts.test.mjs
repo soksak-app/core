@@ -82,6 +82,51 @@ test('the scope all covers every host, and a list of hosts names each host with 
   assert.throws(() => parseContractCases(section('| `a.b` | x | wailsv3, other only: a reason |')), /unknown host other/);
 });
 
+test('a platform part of a scope names the platforms of its case, and a scope without one covers every platform', { timeout: 1000 }, () => {
+  const section = (rows) => `\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n${rows}\n`;
+  const cases = parseContractCases(section([
+    '| `a.every` | Every host does this. | all |',
+    '| `a.darwin` | Every host does this on macOS. | all on darwin: the window server records it |',
+    '| `a.unix` | Two hosts do this on two platforms. | wailsv3, tauriv2 only on darwin, linux: a socket file |',
+  ].join('\n')));
+  assert.deepEqual(cases.get('a.every').platforms, ['darwin', 'linux', 'windows']);
+  assert.deepEqual(cases.get('a.darwin').platforms, ['darwin']);
+  assert.deepEqual([...cases.get('a.darwin').hosts].sort(), ['gpuikit', 'mygo', 'tauriv2', 'wailsv3']);
+  assert.deepEqual(cases.get('a.unix').platforms, ['darwin', 'linux']);
+  assert.deepEqual([...cases.get('a.unix').hosts].sort(), ['tauriv2', 'wailsv3']);
+  assert.throws(() => parseContractCases(section('| `a.b` | x | all on darwin |')), /limits its scope without a reason/);
+  assert.throws(() => parseContractCases(section('| `a.b` | x | all on beos: a reason |')), /unknown platform beos/);
+  assert.throws(() => parseContractCases(section('| `a.b` | x | all on linux, linux: a reason |')), /names a platform twice/);
+});
+
+test('a case of a platform part needs a test only on its platforms, and a platform test declares only cases of its platform', { timeout: 1000 }, () => {
+  const cases = parseContractCases(`\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n| \`a.darwin\` | Every host does this on macOS. | all on darwin: a reason |\n`);
+  const none = new Map(['wailsv3', 'tauriv2', 'mygo', 'gpuikit'].map((name) => [name, new Set()]));
+  assert.deepEqual(uncoveredCases(cases, none, 'linux'), []);
+  assert.deepEqual(uncoveredCases(cases, none, 'darwin'), ['wailsv3 declares no test for contract case a.darwin', 'tauriv2 declares no test for contract case a.darwin',
+    'mygo declares no test for contract case a.darwin', 'gpuikit declares no test for contract case a.darwin']);
+  const linuxTest = parseDeclarations('// contract: a.darwin\n#[test]\nfn shared() {}\n', 'rust', 'packages/host/rust/src/platform/linux/a_test.rs');
+  const linuxErrors = auditDeclarations(cases, [staticHost('tauriv2', 'rust', linuxTest)]).errors;
+  assert.deepEqual(linuxErrors, ['tauriv2: packages/host/rust/src/platform/linux/a_test.rs:3 shared declares a.darwin, which the specification limits to the platform darwin']);
+  const darwinTest = parseDeclarations('// contract: a.darwin\n#[test]\nfn shared() {}\n', 'rust', 'packages/host/rust/src/platform/darwin/a_test.rs');
+  assert.deepEqual(auditDeclarations(cases, [staticHost('tauriv2', 'rust', darwinTest)]).errors, []);
+  const run = (platform) => auditHostContract(cases, [{ name: 'tauriv2', language: 'rust', ...parseDeclarations('#[test]\nfn other() {}\n// contract: a.darwin\n#[test]\nfn shared() {}\n', 'rust', 'a_test.rs'), items: [], runs: [owners('.', [['other', 'pass']])] }], { selectedHosts: ['tauriv2'], platform }).errors;
+  assert.ok(!run('linux').includes('tauriv2 runs no passing test for contract case a.darwin'), run('linux').join('\n'));
+  assert.ok(run('darwin').includes('tauriv2 runs no passing test for contract case a.darwin'), run('darwin').join('\n'));
+});
+
+test('a test outside a platform folder runs on every platform and declares only cases of every platform', { timeout: 1000 }, () => {
+  const cases = parseContractCases(`\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n${[
+    '| `a.darwin` | Two hosts do this on macOS. | wailsv3, mygo only on darwin: a reason |',
+    '| `a.every` | Two hosts do this. | wailsv3, mygo only: a reason |',
+  ].join('\n')}\n`);
+  const shared = parseDeclarations('// contract: a.darwin\nfunc TestStart(t *testing.T) {}\n\n// contract: a.every\nfunc TestOther(t *testing.T) {}\n', 'go', 'packages/host/mygo/tests/framework_test.go');
+  assert.deepEqual(auditDeclarations(cases, [staticHost('mygo', 'go', shared)]).errors,
+    ['mygo: packages/host/mygo/tests/framework_test.go:2 TestStart declares a.darwin, which the specification limits to the platform darwin, and the file runs on every platform']);
+  const darwin = parseDeclarations('// contract: a.darwin\nfunc TestStart(t *testing.T) {}\n', 'go', 'packages/host/mygo/tests/platform/darwin/framework_test.go');
+  assert.deepEqual(auditDeclarations(cases, [staticHost('mygo', 'go', darwin)]).errors, []);
+});
+
 test('an escaped pipe of a contract row is a pipe of its behavior, and the scope is the cell after it', { timeout: 1000 }, () => {
   const section = (rows) => `\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n${rows}\n`;
   const cases = parseContractCases(section('| `a.union` | A union `<range> \\|\\| <range>` contains what one part contains. | wailsv3 only: a reason |'));
@@ -206,14 +251,29 @@ test('every Rust run of the host tauriv2 builds each test target of its package,
 });
 
 // The fixture package has a binary that prints the features of its build and a test that compares them with its own; the two runs
-// build in one target folder, where the build of the second run replaces the binary of the first.
+// build in one target folder, where the build of the second run replaces the binary of the first. The fixture has no dependency, so
+// its build runs with a cargo home of its own: a build in the cargo home of the environment waits for its package cache lock, which
+// another cargo of the machine holds while it downloads crates, for longer than the limit of this test. The cargo home of the
+// environment is a file during the test, so a build that used it would fail.
 test('the tests of each Rust run run before the next Rust run builds, so a binary of the package has the features of its run', { timeout: 240000 }, async (t) => {
-  const target = mkdtempSync(join(tmpdir(), 'host-contract-rust-'));
-  t.after(() => rmSync(target, { recursive: true, force: true }));
+  const folder = mkdtempSync(join(tmpdir(), 'host-contract-rust-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  // The cargo of the environment, resolved before its cargo home changes.
+  const cargo = cargoCommand();
+  const home = join(folder, 'cargo-home');
+  mkdirSync(home);
+  const saved = process.env.CARGO_HOME;
+  process.env.CARGO_HOME = join(folder, 'environment-cargo-home');
+  writeFileSync(process.env.CARGO_HOME, '');
+  t.after(() => {
+    if (saved === undefined) delete process.env.CARGO_HOME;
+    else process.env.CARGO_HOME = saved;
+  });
   const lines = [];
   const { found, results } = await runRustRuns({
     runs: [{ id: 'plain', packageName: 'featurebinary' }, { id: 'other', packageName: 'featurebinary', features: 'other' }],
-    cwd: fileURLToPath(new URL('./fixtures/host-contract-rust/', import.meta.url)), env: { CARGO_TARGET_DIR: target },
+    cwd: fileURLToPath(new URL('./fixtures/host-contract-rust/', import.meta.url)),
+    env: { CARGO: cargo, CARGO_HOME: home, CARGO_TARGET_DIR: join(folder, 'target') },
     write: (line) => lines.push(line), concurrency: 1, timeoutMs: 20000, selected: () => true,
   });
   assert.deepEqual(found.map((run) => run.failures), [[], []], lines.join('\n'));
@@ -683,22 +743,96 @@ test('the Rust runs name their hosts: the library and sok runs serve tauriv2 and
   }
 });
 
-test('the static check lists the declared contract cases of every host without building a Rust target', { timeout: 60000 }, async () => {
+const STATIC_SPEC = `
+## Contract cases
+
+| Case | Behavior | Scope |
+| --- | --- | --- |
+| \`area.shared\` | Every host does this. | all |
+| \`area.wails\` | Only Wails does this. | wailsv3 only: the framework owns it |
+| \`area.mygo\` | Only mygo does this. | mygo only: the framework owns it |
+| \`area.tauri\` | Only Tauri does this. | tauriv2 only: the framework owns it |
+| \`area.gpuikit\` | Only gpuikit does this. | gpuikit only: the framework owns it |
+`;
+
+/**
+ * Writes a repository of the static check into `root`: a Go module whose library, adapter and sok folders each hold one test, and the
+ * four Rust crates of the hosts, each with one test in its tests folder. `sources` replaces the source of a test by its path.
+ */
+function writeStaticRepository(root, sources = {}) {
+  const goTest = (name, id) => `package tests\n\nimport "testing"\n\n// contract: ${id}\nfunc ${name}(t *testing.T) {}\n`;
+  const rustTest = (name, id) => `// contract: ${id}\n#[test]\nfn ${name}() {}\n`;
+  const files = {
+    'go.mod': 'module fixture.local/static\n\ngo 1.23.0\n',
+    'packages/host/go/tests/library_test.go': goTest('TestLibrary', 'area.shared'),
+    'packages/host/wailsv3/tests/wails_test.go': goTest('TestWails', 'area.wails'),
+    'packages/host/mygo/tests/mygo_test.go': goTest('TestMygo', 'area.mygo'),
+    'packages/sok/go/tests/sok_test.go': goTest('TestSok', 'area.shared'),
+    'packages/host/rust/Cargo.toml': '[package]\nname = "soksak-host"\n',
+    'packages/host/rust/src/lib.rs': '',
+    'packages/host/rust/tests/library_test.rs': rustTest('library', 'area.shared'),
+    'packages/host/tauriv2/Cargo.toml': '[package]\nname = "soksak-host-tauriv2"\n',
+    'packages/host/tauriv2/src/lib.rs': '',
+    'packages/host/tauriv2/tests/tauri_test.rs': rustTest('tauri', 'area.tauri'),
+    'packages/host/gpuikit/Cargo.toml': '[package]\nname = "soksak-host-gpuikit"\n',
+    'packages/host/gpuikit/src/lib.rs': '',
+    'packages/host/gpuikit/tests/gpuikit_test.rs': rustTest('gpuikit', 'area.gpuikit'),
+    'packages/sok/rust/Cargo.toml': '[package]\nname = "soksak-sok"\n',
+    'packages/sok/rust/src/lib.rs': '',
+    'packages/sok/rust/tests/sok_test.rs': rustTest('sok', 'area.shared'),
+    ...sources,
+  };
+  for (const [path, contents] of Object.entries(files)) {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), contents);
+  }
+}
+
+/** Runs the static check on the repository `root` with a CARGO that is no executable file, so a start of cargo fails the check. */
+function runStaticCheck(root) {
   const saved = process.env.CARGO;
-  // A CARGO that is no executable file makes every start of cargo fail, so the check passes only when it starts no cargo.
-  process.env.CARGO = fileURLToPath(new URL('./no-cargo-for-static-check', import.meta.url));
+  process.env.CARGO = join(root, 'no-cargo-for-static-check');
   let output = '';
+  let errors = '';
   try {
-    const cases = parseContractCases(readFileSync(fileURLToPath(new URL('../../docs/spec/host-contract.md', import.meta.url)), 'utf8'));
-    await staticCheck(cases, (line) => { output += `${line}\n`; });
+    const status = staticCheck(parseContractCases(STATIC_SPEC), (line) => { output += line; }, { root, writeError: (text) => { errors += text; } });
+    return { status, output, errors };
   } finally {
     if (saved === undefined) delete process.env.CARGO;
     else process.env.CARGO = saved;
   }
-  for (const host of ['wailsv3', 'tauriv2', 'mygo', 'gpuikit']) {
-    assert.match(output, new RegExp(`${host}: \\d+ of \\d+ contract cases declared`));
-  }
-  assert.doesNotMatch(output, /DISK after/);
+}
+
+test('the static check lists the declared contract cases of every host without building a Rust target', { timeout: 60000 }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'host-contract-static-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeStaticRepository(root);
+  assert.deepEqual(runStaticCheck(root), {
+    status: 0,
+    output: ['wailsv3: 2 of 2 contract cases declared; 3 tests', 'tauriv2: 2 of 2 contract cases declared; 3 tests',
+      'mygo: 2 of 2 contract cases declared; 3 tests', 'gpuikit: 2 of 2 contract cases declared; 3 tests',
+      'Host contract declarations passed: 5 contract cases', ''].join('\n'),
+    errors: '',
+  });
+});
+
+test('the static check fails with each test that declares no contract case and each case of a host that no test declares', { timeout: 60000 }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'host-contract-static-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeStaticRepository(root, {
+    'packages/host/wailsv3/tests/wails_test.go': 'package tests\n\nimport "testing"\n\nfunc TestWails(t *testing.T) {}\n',
+    'packages/sok/rust/tests/sok_test.rs': '// contract: area.shared\n#[test]\nfn sok() {}\n\n#[test]\nfn undeclared() {}\n',
+  });
+  assert.deepEqual(runStaticCheck(root), {
+    status: 1,
+    output: ['wailsv3: 1 of 2 contract cases declared; 3 tests', 'tauriv2: 2 of 2 contract cases declared; 4 tests',
+      'mygo: 2 of 2 contract cases declared; 3 tests', 'gpuikit: 2 of 2 contract cases declared; 4 tests', ''].join('\n'),
+    errors: ['Host contract declarations failed: 4 issue(s)',
+      '- wailsv3: packages/host/wailsv3/tests/wails_test.go:5 TestWails declares no contract case',
+      '- tauriv2: packages/sok/rust/tests/sok_test.rs:6 undeclared declares no contract case',
+      '- gpuikit: packages/sok/rust/tests/sok_test.rs:6 undeclared declares no contract case',
+      '- wailsv3 declares no test for contract case area.wails', ''].join('\n'),
+  });
 });
 
 test('a failed build of a contract run rejects only after every other build of the run ended', async () => {

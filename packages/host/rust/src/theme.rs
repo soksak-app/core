@@ -66,3 +66,7 @@ pub fn set(window: &Window, theme: Theme) -> Result<(), String> {
     crate::documents::post_theme_to_views(window)?;
     emit_window(window, "theme", theme).map_err(|e| e.to_string())
 }
+
+#[cfg(test)]
+#[path = "theme_test.rs"]
+mod theme_test;

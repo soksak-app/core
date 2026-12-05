@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -11,7 +11,10 @@ import { EVENT_PREFIX } from "../test-event-reporter.mjs";
 import { processes, usageFields } from "@soksak/window-check/platform/platform.mjs";
 import { killGroup, processTable, stopGroup } from "@soksak/window-check/process-group.mjs";
 import { eventWatchdog, runTests } from "../test-runner.mjs";
+import { unlockFolder } from "./fixtures/read-only-folder.mjs";
 
+// The program of the test process whose temporary folder holds a read-only folder that the runner cannot remove.
+const LOCKED_TEMPORARY = fileURLToPath(new URL("./fixtures/test-runner/locked-temporary.mjs", import.meta.url));
 const node = (name, source, extra = {}) => ({ name, command: process.execPath, args: ["-e", source], timeoutMs: 5000, ...extra });
 const sleeping = (ms) => `setTimeout(() => {}, ${ms})`;
 
@@ -768,30 +771,25 @@ test("a test process that passes and leaves an entry in its temporary folder fai
 // A temporary folder that the runner cannot remove names what it still holds, so the process that wrote into it is found from the entries.
 test("a temporary folder that the runner cannot remove fails the test and names the entries that it holds", async (t) => {
   const out = mkdtempSync(join(tmpdir(), "runner-temporary-"));
-  const locked = `const fs = require('node:fs'); const path = require('node:path'); const os = require('node:os');
-   const made = fs.mkdtempSync(path.join(os.tmpdir(), 'locked-'));
-   fs.writeFileSync(path.join(made, 'entry'), '');
-   fs.chmodSync(made, 0o500);
-   fs.writeFileSync(path.join(process.env.OUT, 'made'), made);
-   process.exit(0);`;
   t.after(() => {
     const made = readFileSync(join(out, "made"), "utf8");
-    chmodSync(made, 0o700);
+    unlockFolder(made, 0o700);
     // The folder of the run, which holds the folder of the test that holds the locked folder.
     rmSync(dirname(dirname(made)), { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });
   });
   // The folder of the run holds the folder of the test, so the run also fails to remove its own folder and rejects after the report
-  // with the error of that removal, which names the folder; the error code is the one of the system (ENOTEMPTY on macOS, EACCES on
-  // Linux).
+  // with the error of that removal, which names the folder; the error code is the one of the system and of the lock (ENOTEMPTY on
+  // macOS and EACCES on Linux for a user that the mode binds, EPERM for a folder with the immutable attribute).
   const lines = [];
-  const rejected = await runTests({ tests: [node("locked", locked, { env: { OUT: out } })], concurrency: 1, write: (line) => lines.push(line), heartbeatMs: 50 })
+  const rejected = await runTests({ tests: [{ name: "locked", command: process.execPath, args: [LOCKED_TEMPORARY], timeoutMs: 5000, env: { OUT: out } }],
+    concurrency: 1, write: (line) => lines.push(line), heartbeatMs: 50 })
     .then(() => null, (error) => error);
-  const made = readFileSync(join(out, "made"), "utf8");
-  assert.ok(rejected?.message.includes(dirname(dirname(made))), `the run rejected with ${rejected?.message}`);
   const reported = lines.find((line) => line.startsWith("FAIL locked "));
   assert.match(reported ?? "", /could not remove its temporary folder: .*; it holds /, JSON.stringify(lines));
+  const made = readFileSync(join(out, "made"), "utf8");
   assert.ok(reported.includes(`${basename(made)}/entry`), reported);
+  assert.ok(rejected?.message.includes(dirname(dirname(made))), `the run rejected with ${rejected?.message}`);
 });
 
 test("a test process keeps the configuration root of the window checks and writes no compile cache to its temporary folder", async (t) => {

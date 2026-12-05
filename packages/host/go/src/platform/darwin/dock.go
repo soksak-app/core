@@ -16,10 +16,26 @@ var dockNewWindow func()
 
 func goHost_dock_new_window() { routine.Go("dock-new-window", dockNewWindow) }
 
-func (implementation) InstallDock(newWindow func()) error {
-	dockNewWindow = newWindow
-	if !native.InstallDockMenu() {
-		return errors.New("failed to register the Dock menu")
+// dockOpenLink is the function of the installation that receives the address of a deep link that the library delivers. The library
+// of macOS delivers none, because the framework receives the deep links (docs/spec/hosts.md#linux-deep-links).
+var dockOpenLink func(string)
+
+// goHost_deep_link_opened passes a copy of the lent address to the function of the installation on the delivering thread, so the
+// links reach it in the order of arrival. The function returns without waiting for the link to run.
+func goHost_deep_link_opened(address *byte) {
+	dockOpenLink(native.GoString(address))
+}
+
+// InstallDock registers the Dock menu of the bundle that runs, which the system knows by its identifier, with the new window item
+// of the title newWindowTitle.
+func (implementation) InstallDock(identifier, newWindowTitle string, newWindow func(), openLink func(string)) error {
+	text, title := native.CString(identifier), native.CString(newWindowTitle)
+	defer native.Free(unsafe.Pointer(text))
+	defer native.Free(unsafe.Pointer(title))
+	dockNewWindow, dockOpenLink = newWindow, openLink
+	if failure := native.InstallDockMenu(text, title); failure != nil {
+		defer native.Free(unsafe.Pointer(failure))
+		return errors.New(native.GoString(failure))
 	}
 	return nil
 }

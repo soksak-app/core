@@ -18,6 +18,9 @@ use soksak_host::windows::{
     use_owner,
 };
 
+#[path = "platform/platform.rs"]
+mod platform;
+
 /// A hidden window with its records. The window is built through the builder path of the host (`prepare_window`) and is not
 /// visible, so it takes neither the activation nor the front. Its close request is answered as the host answers the close
 /// of a window whose page is not ready: the records mark it closing and the window closes.
@@ -117,7 +120,7 @@ fn use_after_close(
     window: &tauri::Window,
     data: &Arc<WindowData>,
 ) -> Value {
-    let native = window.ns_window().expect("the native window") as usize;
+    let native = platform::native_window(window).expect("the native window");
     let received = Arc::new(Mutex::new(Vec::new()));
     let mut results = Vec::new();
     for close in [true, false] {
@@ -132,7 +135,7 @@ fn use_after_close(
                 if records.closing.load(Ordering::Relaxed) {
                     return Ok(None);
                 }
-                let handle = reading.ns_window().map_err(|error| error.to_string())? as usize;
+                let handle = platform::native_window(&reading)?;
                 if close {
                     closing.close().map_err(|error| error.to_string())?;
                 }
@@ -169,13 +172,9 @@ fn main() {
         .nth(1)
         .expect("the scenario is the first argument");
     let context = tauri::generate_context!();
-    tauri::Builder::default()
-        // The launch leaves the activation to the system, as the host does (docs/spec/hosts.md#launch-activation).
-        .activate_ignoring_other_apps(soksak_host_tauriv2::launch_activates_ignoring_other_apps())
+    platform::launch(tauri::Builder::default())
         .setup(move |app| {
-            // An accessory application has no Dock icon and never becomes the active application by itself. The host tests run
-            // only on macOS (docs/spec/host-contract.md), so the fixture uses the macOS activation policy without a selector.
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            platform::run_in_background(app);
             let handle = app.handle().clone();
             let windows = vec![hidden_window(&handle, "main"), hidden_window(&handle, "w2")];
             std::thread::spawn(move || {

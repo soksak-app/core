@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
+import { platformKey } from "./support/platform-keys.mjs";
 
 const declaration = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 const ctx = await startSettingsTab(null, { wireCase: "settings-menu" });
@@ -98,7 +99,7 @@ test("the icons of the menu are the declared design icons", () => {
   }
 });
 
-test("the search field of the menu shows the key of core.settings-tab.find.focus as its hint", () => {
+test("the search field of the menu shows the key of core.settings-tab.find.focus as its hint in the key text of the platform", () => {
   const first = menu().firstElementChild;
-  assert.equal(first.querySelector(".set-kbd")?.textContent, "⌘F");
+  assert.equal(first.querySelector(".set-kbd")?.textContent, platformKey("⌘F", "Ctrl+F"));
 });

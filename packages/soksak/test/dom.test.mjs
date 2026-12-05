@@ -737,6 +737,13 @@ test("no bleed is the default, and nothing runs past the plane", () => {
   view.destroy();
 });
 
+test("a bleed that is not a finite number from 0 is refused at construction", () => {
+  assert.throws(() => mount({ bleed: -1 }), { message: "soksak: bleed is -1; use a finite number from 0" });
+  const { view } = mount({ bleed: null });
+  assert.equal(view.bleed, 0, "a null bleed takes the default");
+  view.destroy();
+});
+
 test("bleed is readable and writable, and refuses a value that is not one", () => {
   const { host, grid, view } = mount();
   assert.equal(view.bleed, 0, "nothing by default");
@@ -754,9 +761,9 @@ test("bleed is readable and writable, and refuses a value that is not one", () =
     assert.equal(el.style.top, "-6px", "including downward");
   }
 
-  for (const bad of [-1, NaN, Infinity]) {
-    view.bleed = bad;
-    assert.equal(view.bleed, 6, `${bad} is ignored`);
+  for (const bad of [-1, NaN, Infinity, "6"]) {
+    assert.throws(() => { view.bleed = bad; }, { message: `soksak: bleed is ${typeof bad === "number" ? bad : JSON.stringify(bad)}; use a finite number from 0` });
+    assert.equal(view.bleed, 6, `${bad} is refused and the value set before stays`);
   }
   view.bleed = 0;
   assert.equal(view.bleed, 0, "and zero is a distance");

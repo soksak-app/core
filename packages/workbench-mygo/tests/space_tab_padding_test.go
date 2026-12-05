@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// The space tab pads its sides by 10 points, as the design .ptab padding does (settings-36 11.html, .ptab{padding:0 10px}).
+// The space tab pads its sides by 10 points, as the design .ptab padding does (docs/design/settings-projects-plugins.html, .ptab{padding:0 10px}).
 // The close control of a space tab stands at the padding from the right edge of the tab.
 func TestTheSpaceTabPadsItsSidesAsTheDesign(t *testing.T) {
 	f := openedShell(t)

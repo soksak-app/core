@@ -1,0 +1,340 @@
+//! The components of the sidebars draw their objects at the measures of their look and record each element of a declared element
+//! name with its role ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set),
+//! [sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
+
+#[path = "support/fonts.rs"]
+mod fonts;
+#[path = "support/frame.rs"]
+mod frame;
+
+use std::{cell::Cell, rc::Rc};
+
+use frame::{draw, draw_in, find, rect};
+use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
+use soksak_workbench_gpuikit::{
+    binder::Press,
+    components::{FontStack, FrameLook, Palette},
+    components_sidebar::{
+        SetInsets, SidebarLook, SidebarNotice, head_badge, head_fold, head_fold_absent,
+        head_number, head_spacer, head_title, hidden_section_header, hidden_set, hidden_status,
+        section_cap_h, section_column, section_header, section_tab, section_title, set_header,
+        set_tab_label, set_tab_missing, set_tab_strip, sidebar_edge_absent, sidebar_edge_button,
+        sidebar_named_set, sidebar_notice_line, sidebar_status_row, status_text,
+    },
+    declarations::declarations,
+};
+
+/// look is the look of the theme midnight in the dark scheme at the base text size and the frame factor 1.
+fn look() -> SidebarLook {
+    SidebarLook::declared(&FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: declarations().number("text-base"),
+        frame: 1.,
+    })
+}
+
+/// counted returns a press handler that counts its runs in count.
+fn counted(count: &Rc<Cell<usize>>) -> Press {
+    let count = count.clone();
+    Rc::new(move |_, _| count.set(count.get() + 1))
+}
+
+#[test]
+fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold_button() {
+    let look = look();
+    let presses = Rc::new(Cell::new(0));
+    let press = counted(&presses);
+    let (binder, mut cx) = draw(move |binder| {
+        div()
+            .w(px(200.))
+            .child(set_header(
+                binder,
+                &look,
+                [
+                    head_number(2, &look, look.text).into_any_element(),
+                    head_title("왼쪽", &look).into_any_element(),
+                    head_badge("탭", &look).into_any_element(),
+                    head_spacer().into_any_element(),
+                    head_fold(
+                        binder,
+                        "fold-left",
+                        "왼쪽 창 사이드바 숨기기",
+                        &look,
+                        press.clone(),
+                        div(),
+                    )
+                    .into_any_element(),
+                ],
+            ))
+            .into_any_element()
+    });
+    let head = find(&binder, "core.sidebar.head", 0);
+    assert_eq!(head.role, Some("status"));
+    assert_eq!(
+        rect(&head),
+        Bounds::new(point(px(0.), px(0.)), size(px(200.), px(28.)))
+    );
+    let fold = find(&binder, "core.sidebar.fold", 0);
+    assert_eq!(fold.role, Some("button"));
+    // The fold control stands at the end of the head, inside its side padding, and is centered in the head height.
+    assert_eq!(
+        rect(&fold),
+        Bounds::new(point(px(200. - 10. - 18.), px(5.)), size(px(18.), px(18.)))
+    );
+    cx.press(&fold);
+    assert_eq!(presses.get(), 1);
+}
+
+#[test]
+fn a_hidden_fold_control_is_recorded_without_bounds_and_keeps_its_press() {
+    let presses = Rc::new(Cell::new(0));
+    let press = counted(&presses);
+    let (binder, mut cx) = draw(move |binder| {
+        div()
+            .child(head_fold_absent(binder, press.clone()))
+            .child(sidebar_edge_absent(binder, press.clone()))
+            .into_any_element()
+    });
+    for name in ["core.sidebar.fold", "core.sidebar.edge"] {
+        let element = find(&binder, name, 0);
+        assert_eq!(element.bounds, None, "{name} has bounds");
+        assert_eq!(element.role, Some("button"));
+        cx.press(&element);
+    }
+    assert_eq!(presses.get(), 2);
+}
+
+#[test]
+fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_headers() {
+    let look = look();
+    let (binder, mut cx) = draw(move |binder| {
+        sidebar_named_set(
+            binder,
+            180.,
+            300.,
+            SetInsets {
+                top: 1.,
+                right: 0.,
+                bottom: 0.,
+                left: 4.,
+            },
+            [section_column(
+                binder,
+                [section_header(
+                    binder,
+                    &look,
+                    [section_title(binder, "파일", &look)],
+                )],
+            )],
+        )
+        .into_any_element()
+    });
+    let set = find(&binder, "core.sidebar", 0);
+    assert_eq!(set.role, None);
+    assert_eq!(
+        rect(&set),
+        Bounds::new(point(px(4.), px(1.)), size(px(180.), px(300.)))
+    );
+    let section = find(&binder, "core.sidebar.section", 0);
+    assert_eq!(rect(&section).size.width, px(180.));
+    let header = find(&binder, "core.sidebar.section.header", 0);
+    assert_eq!(header.role, Some("listitem"));
+    // The caption row is its line and its margins high: 6 + 10.5 x 1.5 + 2.
+    assert_eq!(section_cap_h(&crate::look()), 6. + 10.5 * 1.5 + 2.);
+    cx.assert_size(rect(&header).size.height, section_cap_h(&crate::look()));
+    let name = find(&binder, "core.sidebar.section.name", 0);
+    assert_eq!(rect(&name).origin.x, px(4. + 10.));
+}
+
+#[test]
+fn a_folded_set_records_its_elements_without_bounds() {
+    let (binder, _cx) = draw(move |binder| {
+        hidden_set(
+            binder,
+            [
+                hidden_section_header(binder).into_any_element(),
+                hidden_status(binder).into_any_element(),
+            ],
+        )
+        .into_any_element()
+    });
+    let names: Vec<_> = binder
+        .tree()
+        .iter()
+        .map(|element| {
+            (
+                element.name.to_string(),
+                element.bounds.is_none(),
+                element.role,
+            )
+        })
+        .collect();
+    assert_eq!(
+        names,
+        [
+            ("core.sidebar".to_string(), true, None),
+            (
+                "core.sidebar.section.header".to_string(),
+                true,
+                Some("listitem")
+            ),
+            ("core.card.sidebar.status".to_string(), true, Some("status")),
+        ]
+    );
+}
+
+#[test]
+fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_press() {
+    let look = look();
+    let presses = Rc::new(Cell::new(0));
+    let press = counted(&presses);
+    let rail = hsla(0.6, 0.5, 0.5, 1.);
+    let (binder, mut cx) = draw(move |binder| {
+        set_tab_strip(
+            binder,
+            "tabs",
+            160.,
+            40.,
+            &look,
+            ["파일", "검색"]
+                .into_iter()
+                .enumerate()
+                .map(|(index, name)| {
+                    section_tab(
+                        binder,
+                        ("tab", index),
+                        name,
+                        index == 0,
+                        rail,
+                        &look,
+                        press.clone(),
+                    )
+                }),
+        )
+        .into_any_element()
+    });
+    let strip = find(&binder, "core.sidebar.tabs", 0);
+    assert_eq!(strip.role, Some("tablist"));
+    assert_eq!(
+        rect(&strip),
+        Bounds::new(point(px(0.), px(0.)), size(px(160.), px(40.)))
+    );
+    let first = rect(&find(&binder, "core.sidebar.section.tab", 0));
+    let second = find(&binder, "core.sidebar.section.tab", 1);
+    assert_eq!(second.role, Some("tab"));
+    // The chips stand the tab gap apart on one line.
+    assert_eq!(
+        rect(&second).origin.x,
+        first.origin.x + first.size.width + px(4.)
+    );
+    assert_eq!(rect(&second).origin.y, first.origin.y);
+    // A chip is its line and its vertical padding high.
+    cx.assert_size(first.size.height, 10.5 * 1.45 + 2.);
+    cx.press(&second);
+    assert_eq!(presses.get(), 1);
+}
+
+#[test]
+fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_its_controls() {
+    let look = look();
+    let presses = Rc::new(Cell::new(0));
+    let notice = SidebarNotice {
+        id: "n1".into(),
+        title: "플러그인 없음".into(),
+        text: "files".into(),
+        action: Some(("설치".into(), counted(&presses))),
+        close: counted(&presses),
+    };
+    let (binder, mut cx) = draw(move |binder| {
+        div()
+            .w(px(240.))
+            .child(sidebar_status_row(
+                binder,
+                &look,
+                [status_text("파일", &look, look.text_muted)],
+            ))
+            .child(sidebar_status_row(
+                binder,
+                &look,
+                [sidebar_notice_line(binder, &notice, &look)],
+            ))
+            .into_any_element()
+    });
+    let status = find(&binder, "core.card.sidebar.status", 0);
+    assert_eq!(status.role, Some("status"));
+    assert_eq!(
+        rect(&status),
+        Bounds::new(point(px(0.), px(0.)), size(px(240.), px(22.)))
+    );
+    assert_eq!(
+        rect(&find(&binder, "core.card.sidebar.status", 1)).origin.y,
+        px(22.)
+    );
+    for name in ["core.notices.action", "core.notices.close"] {
+        let element = find(&binder, name, 0);
+        assert_eq!(element.role, Some("button"), "{name}");
+        cx.press(&element);
+    }
+    assert_eq!(presses.get(), 2);
+}
+
+#[test]
+fn the_edge_button_of_a_hidden_side_fills_its_place() {
+    let look = look();
+    let presses = Rc::new(Cell::new(0));
+    let press = counted(&presses);
+    let place = Bounds::new(point(px(2.), px(30.)), size(px(22.), px(140.)));
+    let (binder, mut cx) = draw(move |binder| {
+        div()
+            .size(px(400.))
+            .child(sidebar_edge_button(
+                binder,
+                place,
+                "왼쪽",
+                true,
+                &look,
+                press.clone(),
+                div(),
+            ))
+            .into_any_element()
+    });
+    let edge = find(&binder, "core.sidebar.edge", 0);
+    assert_eq!(edge.role, Some("button"));
+    assert_eq!(rect(&edge), place);
+    cx.press(&edge);
+    assert_eq!(presses.get(), 1);
+}
+
+/// The texts of a sidebar take the declared font of each part, a font id of `workbench.json` whose stack gives the family and the
+/// fallbacks over the families of the text system: the number of a head (order-badge-font), its name and its layout badge
+/// (sidebar-head-font), the name of a section (sidebar-section-font) and the chips of a tabs set (mono-system).
+#[test]
+fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
+    let look = look();
+    let color = hsla(0., 0., 1., 1.);
+    let (app, fonts) = fonts::app(&["Menlo", "SFMono-Regular"]);
+    draw_in(app, move |binder| {
+        div()
+            .w(px(300.))
+            .child(head_number(1, &look, color))
+            .child(head_title("Left", &look))
+            .child(head_badge("2x1", &look))
+            .child(section_title(binder, "Files", &look))
+            .child(set_tab_label("Tree", color, 400., &look))
+            .child(set_tab_missing("gone", &look, color))
+            .into_any_element()
+    });
+    let declared = declarations();
+    let stack = |id: &str| fonts.chosen(&FontStack::declared(declared.font_stack(id)));
+    let token = |name: &str| stack(declared.token(name));
+    for (text, font) in [
+        ("1", token("order-badge-font")),
+        ("Left", token("sidebar-head-font")),
+        ("2x1", token("sidebar-head-font")),
+        ("Files", token("sidebar-section-font")),
+        ("Tree", stack("mono-system")),
+        ("gone", stack("mono-system")),
+    ] {
+        assert_eq!(fonts.line(text), font, "{text}");
+    }
+}

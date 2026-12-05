@@ -116,9 +116,9 @@ func TestADragOfAWindowWithoutAMainPageDeliversNativeInputAndReadsTheWorkbench(t
 	workbench := &dragAsks{answers: dragAnswers(`{"boundary":[100,70,100]}`)}
 	var hear func(StepRecord)
 	ended := false
-	result, err := workbenchDrag(plan, workbench.ask, func(report func(StepRecord)) func() {
+	result, err := workbenchDrag(plan, workbench.ask, func(report func(StepRecord)) (func(), error) {
 		hear = report
-		return func() { ended = true }
+		return func() { ended = true }, nil
 	}, func() (map[string]any, error) {
 		if !reflect.DeepEqual(workbench.asked, []string{"diagnostics.drag"}) {
 			t.Fatalf("the delivery began after %v", workbench.asked)
@@ -157,10 +157,30 @@ func TestAFailedDragOfAWindowWithoutAMainPageEndsTheRecordOfTheWorkbench(t *test
 	plan := dragPlan{Axis: "x", Line: 2, DX: -30, MS: 16, Times: 1}
 	workbench := &dragAsks{answers: dragAnswers(`{"boundary":[100]}`)}
 	failure := errors.New("native drag step 1: no input")
-	_, err := workbenchDrag(plan, workbench.ask, func(func(StepRecord)) func() { return func() {} },
+	_, err := workbenchDrag(plan, workbench.ask, func(func(StepRecord)) (func(), error) { return func() {}, nil },
 		func() (map[string]any, error) { return nil, failure })
 	if !errors.Is(err, failure) {
 		t.Fatalf("the drag failed with %v", err)
+	}
+	if !reflect.DeepEqual(workbench.asked, []string{"diagnostics.drag", "diagnostics.drag.end"}) {
+		t.Fatalf("the workbench was asked %v", workbench.asked)
+	}
+}
+
+// A drag whose recording of the steps cannot start fails with the error of the recording, delivers nothing and ends the record of
+// the workbench.
+// contract: diagnostics.drag.no-main-page-delivers-native
+func TestADragWhoseStepRecordingCannotStartFailsWithItsError(t *testing.T) {
+	plan := dragPlan{Axis: "x", Line: 2, DX: -30, MS: 16, Times: 1}
+	workbench := &dragAsks{answers: dragAnswers(`{"boundary":[100]}`)}
+	refused := errors.New("no platform implementation is registered")
+	_, err := workbenchDrag(plan, workbench.ask, func(func(StepRecord)) (func(), error) { return nil, refused },
+		func() (map[string]any, error) {
+			t.Fatal("a drag without its step records delivered input")
+			return nil, nil
+		})
+	if !errors.Is(err, refused) {
+		t.Fatalf("the drag failed with %v, want %q", err, refused)
 	}
 	if !reflect.DeepEqual(workbench.asked, []string{"diagnostics.drag", "diagnostics.drag.end"}) {
 		t.Fatalf("the workbench was asked %v", workbench.asked)
@@ -176,9 +196,9 @@ func TestADragThatRecordedFewerStepsThanItDeliveredFails(t *testing.T) {
 	} {
 		workbench := &dragAsks{answers: dragAnswers(`{"boundary":[100,70,100]}`)}
 		var hear func(StepRecord)
-		_, err := workbenchDrag(plan, workbench.ask, func(report func(StepRecord)) func() {
+		_, err := workbenchDrag(plan, workbench.ask, func(report func(StepRecord)) (func(), error) {
 			hear = report
-			return func() {}
+			return func() {}, nil
 		}, func() (map[string]any, error) {
 			for _, step := range steps {
 				hear(step)

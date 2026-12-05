@@ -1,0 +1,120 @@
+//! The callback tables of the host (host_callbacks.h): one function for each entry of `SP_HOST_CALLBACKS` and
+//! `SP_HOST_DIAGNOSTIC_CALLBACKS`, in the order of the header, which callback_handlers_test checks against the header.
+//!
+//! An entry whose operation the Linux module calls is handled by that module. Every other entry belongs to an operation that
+//! returns "not implemented on linux" before it calls the library, so the library never delivers it; an arrival is a defect of the
+//! binding, and its function ends the process with the name of the entry, as the library ends it for a call of an operation that
+//! it does not implement.
+
+#[cfg(feature = "diagnostics")]
+use std::ffi::c_long;
+use std::ffi::{c_char, c_int, c_ulonglong, c_void};
+
+/// Declares the table type, the names of its entries in their order and the table value from one list.
+macro_rules! callback_table {
+    ($table:ident, $names:ident, $value:ident, { $($name:ident: fn($($argument:ty),*) $(-> $result:ty)? = $handler:path;)* }) => {
+        #[repr(C)]
+        pub struct $table {
+            $($name: extern "C" fn($($argument),*) $(-> $result)?,)*
+        }
+
+        /// The names of the entries in the order of the table.
+        #[cfg(test)]
+        pub const $names: &[&str] = &[$(stringify!($name)),*];
+
+        pub static $value: $table = $table {
+            $($name: $handler,)*
+        };
+    };
+}
+
+/// Declares the function of an entry that no operation of the Linux module starts.
+macro_rules! unbound {
+    ($($name:ident($($argument:ty),*) $(-> $result:ty)?;)*) => {
+        $(
+            pub extern "C" fn $name($(_: $argument),*) $(-> $result)? {
+                arrived(stringify!($name))
+            }
+        )*
+    };
+}
+
+/// Ends the process for an entry that arrived although the binding called no operation that delivers it.
+fn arrived(name: &str) -> ! {
+    eprintln!(
+        "native callback {name} arrived, but the Linux module of the Rust host started no operation that delivers it"
+    );
+    std::process::abort()
+}
+
+mod unbound {
+    use super::*;
+
+    unbound! {
+        native_committed(c_ulonglong, *mut c_char);
+        native_terminated(c_ulonglong);
+        native_message(c_ulonglong, *mut c_char);
+        native_settled_present(usize, *mut c_void);
+        native_settled_present_ended(usize);
+    }
+}
+
+callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
+    native_committed: fn(c_ulonglong, *mut c_char) = unbound::native_committed;
+    native_terminated: fn(c_ulonglong) = unbound::native_terminated;
+    native_message: fn(c_ulonglong, *mut c_char) = unbound::native_message;
+    file_dropped: fn(usize, *mut c_char) = super::webview::dropped;
+    file_drop_released: fn(usize) = super::webview::released;
+    image_released: fn(usize, u64, u64, c_int) = super::image::released;
+    image_changed: fn(usize, *mut c_char) = super::image::changed;
+    native_start_page_ready: fn(usize, *mut c_char) = super::layout::start_page_ready;
+    native_layout_ready: fn(usize, bool) = super::layout::ready;
+    native_presentation_done: fn(usize) = super::layout::presentation_done;
+    native_join_ended: fn(usize, *mut c_char) = super::layout::join_ended;
+    native_drawn_done: fn(usize, *mut c_char) = super::layout::drawn_done;
+    native_settled_present: fn(usize, *mut c_void) = unbound::native_settled_present;
+    native_settled_present_ended: fn(usize) = unbound::native_settled_present_ended;
+    native_layout_started: fn(usize) = super::layout::started;
+    native_layout_ended: fn(usize) = super::layout::ended;
+    native_settled_done: fn(usize, f64, *mut c_char) = super::layout::settled_done;
+    notification_event: fn(usize, *mut c_char) = super::notifications::received;
+    quit_request: fn(c_int, *mut c_char) = super::termination::quit_requested;
+    native_ui_run: fn(usize) = super::ui_queue::run;
+    native_responder_changed: fn(usize) = super::observation::changed;
+    native_cursor_changed: fn(usize) = super::observation::changed;
+    native_sheet_changed: fn(usize) = super::observation::changed;
+    native_dialog_requested: fn(usize, c_ulonglong, *mut c_char) = super::window::dialog_requested;
+    native_dialog_answered: fn(usize, *mut c_char) = super::window::dialog_answered;
+    native_fullscreen_done: fn(usize, c_int, *mut c_char) = super::window::fullscreen_done;
+    surface_pressed: fn(usize, *mut c_void) = super::input::surface_pressed;
+    surface_point: fn(usize, c_int, f64, f64) = super::input::surface_point;
+    input_delivered: fn(usize, c_int, *mut super::input::SpInputHeld, usize) = super::input::delivered;
+    input_activated: fn(usize, c_int, *mut c_char) = super::input::activated;
+    document_changed: fn(usize, *mut c_char) = super::document::changed;
+    document_message: fn(usize, *mut c_char) = super::document::event;
+    view_message: fn(usize, *mut c_char) = super::document::event;
+    view_ended: fn(usize) = super::document::ended;
+    view_responsiveness: fn(usize, bool) = super::document::responsiveness;
+    document_stream: fn(usize, *mut c_char) = super::document::event;
+    core_root_serve: fn(usize, *mut c_char, *mut c_char, *mut *mut c_void, *mut usize, *mut *mut c_char) -> bool = super::document::core_root_serve;
+    document_queried: fn(usize, *mut c_char) = super::document::replied;
+    document_boxed: fn(usize, *mut c_char) = super::document::replied;
+    document_captured: fn(usize, *mut c_char) = super::document::replied;
+    document_event: fn(usize, *mut c_char) = super::document::event;
+    memory_pressure: fn(*mut c_char, c_ulonglong) = super::memory_pressure::reported;
+    dock_new_window: fn() = super::dock::new_window;
+    mouse_buttons_changed: fn(usize, c_ulonglong) = super::mouse_buttons::changed;
+    appearance_changed: fn(bool) = super::application_appearance::changed;
+    deep_link_opened: fn(*mut c_char) = super::dock::deep_link_opened;
+});
+
+#[cfg(feature = "diagnostics")]
+callback_table!(DiagnosticCallbacks, DIAGNOSTIC_CALLBACK_NAMES, DIAGNOSTIC_CALLBACKS, {
+    native_input_source_adopted: fn(usize, *mut c_char) = super::input_source::adopted;
+    window_objects_counted: fn(usize, c_long, c_long, c_long, bool) = super::window_objects::counted;
+    page_objects_counted: fn(usize, c_long, c_long, *mut c_char) = super::page_objects::counted;
+    delivered_notifications: fn(usize, *mut c_char) = super::capture::delivered;
+    input_reference_reply: fn(usize, *mut c_char, *mut c_char) = super::input_reference::replied;
+    process_exit_answered: fn(usize, bool) = super::process_exit::answered;
+    capture_answered: fn(usize, c_long, *mut c_char) = super::capture::answered;
+});

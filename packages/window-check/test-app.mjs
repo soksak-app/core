@@ -2,7 +2,7 @@
 //   sok-test-app [--app <host>] [--pack <command> | --index <index>] [--check-timeout <seconds>] [<file, folder or glob>...]
 // run from the root of the plugin repository (`pnpm exec sok-test-app`). The core version is the version of this installed
 // @soksak/window-check, the core release that the plugin repository names. For each application of the run (`--app`, or requiredApps
-// of app.mjs, so SOKSAK_APP selects one) the run downloads the published application zip `soksak-<version>-<platform>-<host>.zip`
+// of app.mjs, so SOKSAK_APP selects one) the run downloads the published application release `soksak-<version>-<platform>-<host>.<extension>`
 // into build/app-cache/<version>/ of the repository once and extracts its application there. The release platform, the application
 // and its executables, the extraction, the quit keys, the lock wait and the process list are the platform operations of platform/platform.mjs;
 // a platform that does not implement one fails the step that calls it, before any download. Each run makes a new configuration
@@ -34,8 +34,8 @@ import { parseArgs } from "node:util";
 import { APP_NAMES, requiredApps } from "./app.mjs";
 import { untilFolderState } from "./folder-wait.mjs";
 import { groupRuns, signalGroup } from "./process-group.mjs";
-import { applicationBundle, applicationExecutables, extractApplication, listProcesses, quitKeys, releasePlatform, runPlatform,
-  waitForLockRelease } from "./platform/platform.mjs";
+import { applicationBundle, applicationExecutables, extractApplication, listProcesses, quitKeys, releaseExtension, releasePlatform,
+  runPlatform, waitForLockRelease } from "./platform/platform.mjs";
 import { START_PROBE } from "./start.mjs";
 
 /** The release files of core. */
@@ -63,9 +63,12 @@ const sha256 = (file) => createHash("sha256").update(readFileSync(file)).digest(
 /** The core version of the run: the version of this installed @soksak/window-check. */
 export const coreVersion = () => readJson(new URL("./package.json", import.meta.url)).version;
 
-/** The published application zip of `host` for `version` on the release platform of `platform` and `arch`, as core names its release files, under the release address `releases`. */
-export function applicationZip(version, host, { platform = runPlatform(), arch = process.arch, releases = RELEASES } = {}) {
-  const name = `soksak-${version}-${releasePlatform({ platform, arch })}-${host}.zip`;
+/**
+ * The published application release of `host` for `version` on the release platform of `platform` and `arch`, with the extension of
+ * the release file of that platform, as core names its release files, under the release address `releases`.
+ */
+export async function applicationRelease(version, host, { platform = runPlatform(), arch = process.arch, releases = RELEASES } = {}) {
+  const name = `soksak-${version}-${releasePlatform({ platform, arch })}-${host}.${await releaseExtension({ platform })}`;
   return { name, url: `${releases}/v${version}/${name}` };
 }
 
@@ -313,25 +316,25 @@ export async function fetchJson(url, { timeout = LIMITS.index, signal } = {}) {
 }
 
 /**
- * The application of `host` for `version` in the cache folder `cache`: the zip of the release platform is downloaded and extracted
- * once by the platform operations of `platform`, from the release address `releases`. A platform without an operation of the application
- * rejects before the download.
+ * The application of `host` for `version` in the cache folder `cache`: the release file of the release platform is downloaded and
+ * extracted once by the platform operations of `platform`, from the release address `releases`. A platform without an operation of the
+ * application rejects before the download.
  */
 export async function cachedBundle(cache, version, host, { platform = runPlatform(), arch = process.arch, signal, releases, write = () => {} } = {}) {
   const folder = join(cache, version, host);
   const bundle = await applicationBundle(folder, { platform });
   if (existsSync(bundle)) return bundle;
-  const { name, url } = applicationZip(version, host, { platform, arch, releases });
-  const zip = join(cache, version, name);
+  const { name, url } = await applicationRelease(version, host, { platform, arch, releases });
+  const release = join(cache, version, name);
   const extracting = `${folder}.partial`;
   const extracted = await applicationBundle(extracting, { platform });
-  if (!existsSync(zip)) {
+  if (!existsSync(release)) {
     write(`downloading ${url}`);
-    await download(url, zip, { signal });
+    await download(url, release, { signal });
   }
   rmSync(extracting, { recursive: true, force: true });
-  await extractApplication(zip, extracting, { platform, run: (file, args) => run(file, args, { signal, timeout: LIMITS.extract }) });
-  if (!existsSync(extracted)) throw new Error(`${zip} holds no ${relative(extracting, extracted)}`);
+  await extractApplication(release, extracting, { platform, run: (file, args) => run(file, args, { signal, timeout: LIMITS.extract }) });
+  if (!existsSync(extracted)) throw new Error(`${release} holds no ${relative(extracting, extracted)}`);
   renameSync(extracting, folder);
   return bundle;
 }

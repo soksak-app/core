@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SOURCE = /^native\/darwin\/.*\.mm?$/;
+const SOURCE = /^packages\/native\/.*\.mm?$/;
 const ALLOCATION = /\[NSWindow alloc\]/g;
 
 /** The end of the statement that starts before index: the next semicolon outside brackets and parentheses. */
@@ -50,7 +50,7 @@ export function findUnownedWindows(files, read) {
 }
 
 function trackedFiles() {
-  return execFileSync("git", ["ls-files", "native/darwin"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
+  return execFileSync("git", ["ls-files", "packages/native"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

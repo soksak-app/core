@@ -1,6 +1,6 @@
 //! The runner of a test target that runs on the main thread of its process (`harness = false` in Cargo.toml). The native window
 //! of a view is read only on the main thread, and the libtest harness runs each test on a thread of its own, so such a target
-//! calls its named test functions from main. The runner answers `--list` and `--exact <name>` as the libtest harness does, and
+//! calls its named test functions from main. The runner answers `--list`, `--list --ignored` and `--exact <name>` as the libtest harness does, and
 //! prints `running <name>` when a test starts and `passed <name>` or `failed <name>` with its elapsed time when it ends.
 
 use std::time::Instant;
@@ -12,6 +12,10 @@ pub type MainTest = (&'static str, fn() -> Result<(), String>);
 pub fn run(tests: &[MainTest]) {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.iter().any(|argument| argument == "--list") {
+        // A target of this runner marks no test ignored, so the list of ignored tests is empty, as libtest gives it.
+        if arguments.iter().any(|argument| argument == "--ignored") {
+            return;
+        }
         for (name, _) in tests {
             println!("{name}: test");
         }

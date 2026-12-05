@@ -7,10 +7,10 @@
       "^packages/host/mygo/benchmark/platform/darwin/main\\.go$"
     ],
     "m.registration": [
-      "^native/darwin/src/observe\\.m$"
+      "^packages/native/src/platform/darwin/observe\\.m$"
     ],
     "m.delegate": [
-      "^native/darwin/src/observe\\.m$"
+      "^packages/native/src/platform/darwin/observe\\.m$"
     ],
     "go.recover": [
       "^packages/host/go/src/routine/routine\\.go$",

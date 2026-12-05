@@ -1,6 +1,7 @@
 package host
 
 import (
+	"errors"
 	"slices"
 	"testing"
 )
@@ -32,10 +33,10 @@ type stepRecorder struct {
 	lost                   func(uint64)
 }
 
-func (f *stepRecorder) RecordSteps(report func(StepRecord), lost func(uint64)) (func(), func()) {
+func (f *stepRecorder) RecordSteps(report func(StepRecord), lost func(uint64)) (func(), func(), error) {
 	f.starts++
 	f.report, f.lost = report, lost
-	return func() { f.flushes++ }, func() { f.stops++ }
+	return func() { f.flushes++ }, func() { f.stops++ }, nil
 }
 
 // contract: window.frames.step-recording-follows-the-policy
@@ -75,8 +76,32 @@ func TestStepRecordingFollowsTheStoredLevelOfTheClassFrame(t *testing.T) {
 
 // contract: window.frames.step-recording-follows-the-policy
 func TestStepRecordingWithoutFrameworkStepsRecordsNothing(t *testing.T) {
-	recording := newStepRecording(func(func(StepRecord), func(uint64)) (func(), func()) { return nil, nil }, func() bool { return true }, func(uint64) {})
+	recording := newStepRecording(func(func(StepRecord), func(uint64)) (func(), func(), error) { return nil, nil, nil }, func() bool { return true }, func(uint64) {})
 	recording.sync()
+	recording.flush()
+	recording.stop()
+}
+
+// A framework that cannot record the steps, as the Wails framework adapter without a registered platform, returns the error: the
+// host writes it as an error record of the place step records, the recording does not run and counts no loss, and a listener
+// receives the error.
+// contract: window.frames.step-recording-follows-the-policy
+func TestAStepRecordingThatCannotStartIsAnErrorOfTheHost(t *testing.T) {
+	isolateTraceRecords(t)
+	refused := errors.New("no platform implementation is registered")
+	starts := 0
+	recording := newStepRecording(func(func(StepRecord), func(uint64)) (func(), func(), error) {
+		starts++
+		return nil, nil, refused
+	}, func() bool { return true }, func(count uint64) { t.Errorf("a recording that did not start counted %d lost steps", count) })
+	recording.sync()
+	records := bufferedTraces(t, "host.record.error")
+	if starts != 1 || len(records) != 1 || records[0]["where"] != "step records" || records[0]["text"] != refused.Error() {
+		t.Fatalf("%d starts and the error records %v, want one start and the error %q of the place step records", starts, records, refused)
+	}
+	if _, err := recording.listen(func(StepRecord) {}); !errors.Is(err, refused) {
+		t.Fatalf("a listener of a recording that cannot start received %v, want %q", err, refused)
+	}
 	recording.flush()
 	recording.stop()
 }
@@ -87,7 +112,10 @@ func TestAListenerHearsEachStepWithoutThePolicyAndEndsWithADrain(t *testing.T) {
 	stored := false
 	recording := newStepRecording(recorder.RecordSteps, func() bool { return stored }, func(uint64) {})
 	heard := []string{}
-	end := recording.listen(func(step StepRecord) { heard = append(heard, step.Callback) })
+	end, err := recording.listen(func(step StepRecord) { heard = append(heard, step.Callback) })
+	if err != nil {
+		t.Fatal(err)
+	}
 	if recorder.starts != 1 {
 		t.Fatalf("a listener started %d recordings, want 1", recorder.starts)
 	}
@@ -102,7 +130,10 @@ func TestAListenerHearsEachStepWithoutThePolicyAndEndsWithADrain(t *testing.T) {
 	// Under a policy that stores the records, the end of a listener drains and the recording goes on without it.
 	stored = true
 	recording.sync()
-	end = recording.listen(func(step StepRecord) { heard = append(heard, step.Callback) })
+	end, err = recording.listen(func(step StepRecord) { heard = append(heard, step.Callback) })
+	if err != nil {
+		t.Fatal(err)
+	}
 	if recorder.starts != 3 || recorder.stops != 2 {
 		t.Fatalf("a listener under the policy: %d starts and %d stops, want 3 and 2", recorder.starts, recorder.stops)
 	}

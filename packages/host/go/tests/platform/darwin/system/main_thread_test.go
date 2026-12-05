@@ -23,8 +23,8 @@ func (f startFramework) reached(method string) {
 func (f startFramework) ApplicationName() string { f.reached("ApplicationName"); return "fixture" }
 func (f startFramework) DisplayName() string     { f.reached("DisplayName"); return "Fixture" }
 func (f startFramework) MainPage() bool          { f.reached("MainPage"); return true }
-func (startFramework) RecordSteps(func(host.StepRecord), func(uint64)) (func(), func()) {
-	return nil, nil
+func (startFramework) RecordSteps(func(host.StepRecord), func(uint64)) (func(), func(), error) {
+	return nil, nil, nil
 }
 func (startFramework) RegisteredCallbacks() int64 { return 0 }
 func (f startFramework) Step(func())              { f.reached("Step") }
@@ -39,8 +39,11 @@ func (f startFramework) SaveFile(host.Frontend, string, string) (string, error) 
 	return "", nil
 }
 func (f startFramework) SetMenu([]host.Menu) error { f.reached("SetMenu"); return nil }
-func (f startFramework) InstallDock(func()) error  { f.reached("InstallDock"); return nil }
-func (f startFramework) Windows() []host.Frontend  { f.reached("Windows"); return nil }
+func (f startFramework) InstallDock(string, func(), func(string)) error {
+	f.reached("InstallDock")
+	return nil
+}
+func (f startFramework) Windows() []host.Frontend { f.reached("Windows"); return nil }
 func (f startFramework) NewWindow(host.WindowOptions) host.Frontend {
 	f.reached("NewWindow")
 	return nil

@@ -161,12 +161,14 @@ fn sampler_reports_a_failed_reading() {
         record.get("rss_host_kb").is_none(),
         "a failed reading was recorded as a size: {record}"
     );
-    // The resident size is read with the footprint in one task_info call, so the failure names that call and starts no process.
+    // The resident size is read with the footprint in one reading of the system, so the failure names that reading and starts
+    // no process.
+    let want = soksak_host_test_support::test_system::footprint_failure_prefix(1 << 30);
     assert!(
-        record["error"].as_str().is_some_and(
-            |text| text.starts_with("task_name_for_pid for pid 1073741824: kern_return ")
-        ),
-        "a failed reading names {}, want the failed task_name_for_pid call",
+        record["error"]
+            .as_str()
+            .is_some_and(|text| text.starts_with(&want)),
+        "a failed reading names {}, want the failed reading {want:?}",
         record["error"]
     );
     let own = performance::memory_record(std::process::id());
@@ -612,7 +614,7 @@ fn the_sampler_attributes_the_kinds_of_service_messages() {
         let service_directory = config_directory.path().join("services/echo");
         std::fs::create_dir_all(&service_directory).unwrap();
         let socket_path = service_directory.join("kinds.sock");
-        let listener = std::os::unix::net::UnixListener::bind(&socket_path).unwrap();
+        let listener = soksak_host_test_support::test_system::bind_listener(&socket_path).unwrap();
         let endpoint = json!({"protocol": 1, "pid": std::process::id(), "socket": socket_path, "token": "kinds-token"});
         std::fs::write(
             service_directory.join("endpoint.json"),

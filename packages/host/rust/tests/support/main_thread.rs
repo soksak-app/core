@@ -34,6 +34,10 @@ fn refuse_unfiltered_run() -> ! {
 pub fn run(tests: &[MainTest]) {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.iter().any(|argument| argument == "--list") {
+        // A target of this runner marks no test ignored, so the list of ignored tests is empty, as libtest gives it.
+        if arguments.iter().any(|argument| argument == "--ignored") {
+            return;
+        }
         for (name, _) in tests {
             println!("{name}: test");
         }

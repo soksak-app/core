@@ -136,9 +136,8 @@ export const USAGE_FIELDS = Object.freeze({ residentKb: true, cpuSeconds: true, 
 /**
  * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie`, and with `command`
  * (the arguments joined by spaces), `executable` (the path that the process executes, or null), `residentKb`, `cpuSeconds`,
- * `footprintBytes`, `peakFootprintBytes`, `runnableSeconds` (the time that its threads were runnable, running or waiting for a CPU, so the
- * time of waiting is `runnableSeconds` minus `cpuSeconds`) and `performanceCpuSeconds`
- * (its CPU time on the performance cores) when `fields` names them. A size that the system does not give to
+ * `footprintBytes`, `peakFootprintBytes` and `runnableSeconds` (the time that its threads were runnable, running or waiting for a CPU,
+ * so the time of waiting is `runnableSeconds` minus `cpuSeconds`) when `fields` names them. A size that the system does not give to
  * this user, or of a process that ended while the table was read, is absent from its row.
  */
 export function processes(fields = {}) {
@@ -171,15 +170,13 @@ export function processes(fields = {}) {
         }
       }
     }
-    if ((fields.footprintBytes || fields.peakFootprintBytes || fields.runnableSeconds || fields.performanceCpuSeconds) && row.state !== "zombie") {
+    if ((fields.footprintBytes || fields.peakFootprintBytes || fields.runnableSeconds) && row.state !== "zombie") {
       const usage = rusage(pid);
       if (usage !== null) {
         const figures = new DataView(usage.buffer);
         if (fields.footprintBytes) row.footprintBytes = Number(figures.getBigUint64(RUSAGE.footprint, true));
         if (fields.peakFootprintBytes) row.peakFootprintBytes = Number(figures.getBigUint64(RUSAGE.peakFootprint, true));
-        const seconds = (...offsets) => Number(offsets.reduce((sum, offset) => sum + figures.getBigUint64(offset, true), 0n)) * nanosecondsPerTick() / 1e9;
-        if (fields.runnableSeconds) row.runnableSeconds = seconds(RUSAGE.runnable);
-        if (fields.performanceCpuSeconds) row.performanceCpuSeconds = seconds(RUSAGE.userP, RUSAGE.systemP);
+        if (fields.runnableSeconds) row.runnableSeconds = seconds(figures, RUSAGE.runnable);
       }
     }
     rows.push(row);
@@ -194,6 +191,44 @@ function rusage(pid) {
   const errno = koffi.errno();
   if (errno === ESRCH || errno === EPERM) return null;
   throw new Error(`proc_pid_rusage(${pid}, ${RUSAGE_INFO_V6}) failed (errno ${errno})`);
+}
+
+/** The seconds of the sum of the Mach absolute times at `offsets` of the rusage_info_v6 `figures`. */
+const seconds = (figures, ...offsets) =>
+  Number(offsets.reduce((sum, offset) => sum + figures.getBigUint64(offset, true), 0n)) * nanosecondsPerTick() / 1e9;
+
+/** The CPU time on the performance cores of pid, or null when the process ended or belongs to another user. */
+function performanceSecondsOf(pid) {
+  const usage = rusage(pid);
+  return usage === null ? null : seconds(new DataView(usage.buffer), RUSAGE.userP, RUSAGE.systemP);
+}
+
+/**
+ * Starts a count of the CPU time on the performance cores of the processes `pids`: `read()` gives a Map from each pid that lives and
+ * that this user may read to the difference of ri_user_ptime and ri_system_ptime from their sum at the start, and `close()` ends the
+ * count.
+ */
+export function countPerformanceCpuTime(pids) {
+  const start = new Map();
+  for (const pid of pids) {
+    const value = performanceSecondsOf(pid);
+    if (value !== null) start.set(pid, value);
+  }
+  let closed = false;
+  return {
+    read() {
+      if (closed) throw new Error("the count of the CPU time on the performance cores is closed");
+      const counted = new Map();
+      for (const [pid, from] of start) {
+        const value = performanceSecondsOf(pid);
+        if (value !== null) counted.set(pid, value - from);
+      }
+      return counted;
+    },
+    close() {
+      closed = true;
+    },
+  };
 }
 
 /** The working directory of pid, or null when the process ended. */

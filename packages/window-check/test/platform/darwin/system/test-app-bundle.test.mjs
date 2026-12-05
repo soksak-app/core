@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { applicationZip, cachedBundle } from "../../../../test-app.mjs";
+import { applicationRelease, cachedBundle } from "../../../../test-app.mjs";
 
 const darwin = { platform: "darwin", arch: "arm64" };
 const fixture = (name) => fileURLToPath(new URL(`../../../../fixtures/test-app/${name}`, import.meta.url));
@@ -41,7 +41,7 @@ test("the bundle of an application is downloaded and extracted by ditto once int
   const work = folder(t);
   const zip = join(work, "bundle.zip");
   zipOf("application/soksak.app", zip);
-  const { name } = applicationZip("0.0.41", "mygo", darwin);
+  const { name } = await applicationRelease("0.0.41", "mygo", darwin);
   const host = await release(t, { [name]: zip });
   const cache = join(work, "cache");
   mkdirSync(cache);
@@ -56,7 +56,7 @@ test("a zip file that holds no soksak.app is an error that names the zip file", 
   const work = folder(t);
   const zip = join(work, "other.zip");
   zipOf("other", zip);
-  const { name } = applicationZip("0.0.41", "wailsv3", darwin);
+  const { name } = await applicationRelease("0.0.41", "wailsv3", darwin);
   const host = await release(t, { [name]: zip });
   const cache = join(work, "cache");
   mkdirSync(cache);

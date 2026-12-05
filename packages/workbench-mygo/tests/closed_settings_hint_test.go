@@ -44,7 +44,7 @@ func TestTheClosedSettingsHintEndsAboveTheStatusBar(t *testing.T) {
 	}
 }
 
-// The text of the closed hint is the token fg2 of the theme, as the design's `.closed-hint` draws it (settings-36 11.html). Some pixel of
+// The text of the closed hint is the token fg2 of the theme, as the design's `.closed-hint` draws it (docs/design/settings-projects-plugins.html). Some pixel of
 // its glyphs matches fg2 within 2 per channel, the rule of the other text color tests: anti-aliased edges blend with the background and
 // are not judged.
 func TestTheClosedHintTextIsTheFg2Token(t *testing.T) {
@@ -53,21 +53,13 @@ func TestTheClosedHintTextIsTheFg2Token(t *testing.T) {
 	f.click("core.chrome.settings", "")
 	f.run("core.settings.close", nil)
 	f.settle()
+	f.tester.SetScale(tokenScale)
 	text, ok := f.tester.Find("설정이 닫혀 있다")
 	if !ok {
 		t.Fatalf("the closed hint text is not drawn; texts %q", f.tester.Texts())
 	}
 	fg2 := themeToken(t, "midnight", "dark", "fg2")
-	drawnFg2 := 0
-	for y := text.Y; y < text.Y+text.H; y++ {
-		for x := text.X; x < text.X+text.W; x++ {
-			pixel := f.pixelOf(x, y)
-			if closeTo(pixel, fg2, 2) {
-				drawnFg2++
-			}
-		}
-	}
-	if drawnFg2 == 0 {
+	if tokenPixels(f, text, fg2) == 0 {
 		t.Fatalf("no pixel of the closed hint text draws fg2 %v", fg2)
 	}
 }

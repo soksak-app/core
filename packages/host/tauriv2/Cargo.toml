@@ -13,6 +13,9 @@ path = "src/host.rs"
 diagnostics = ["soksak-host/diagnostics"]
 dev = ["soksak-host/dev"]
 
+[build-dependencies]
+pkg-config = "0.3"
+
 [dependencies]
 # compression 은 애플리케이션 크레이트가 끈다. 기본 기능을 켜면 기능 통합으로 다시 켜지므로 끈다.
 tauri = { version = "2", default-features = false, features = ["wry", "common-controls-v6", "dynamic-acl", "x11", "dbus", "unstable"] }
@@ -21,8 +24,18 @@ soksak-host = { path = "../rust" }
 soksak-sok = { path = "../../sok/rust" }
 serde_json = { version = "1", features = ["raw_value"] }
 tauri-plugin-dialog = "2"
-tauri-plugin-deep-link = "2"
 url = "2"
+
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+# The plugin receives the deep links of macOS and Windows. On Linux the shared native library receives them, so the Linux build
+# does not use it (docs/spec/hosts.md#linux-deep-links).
+tauri-plugin-deep-link = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Tauri gives the GTK window and the WebKitGTK web view as these types; the adapter passes their addresses to soksak-host, selects
+# the X11 backend of GDK and watches the end of a page process through them. The versions are those that tao and wry use.
+gtk = "0.19"
+webkit2gtk = { version = "3", features = ["v2_20"] }
 
 [target.'cfg(windows)'.dependencies]
 # The controller that tauri gives is passed to soksak-host as a raw COM pointer, and the process failures of a web view are read from it.

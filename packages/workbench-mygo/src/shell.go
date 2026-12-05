@@ -114,19 +114,19 @@ type metrics struct {
 	projectChipH, projectChipPad               float32
 	spaceStripPad, spaceStripPadY, spaceTabPad float32
 	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side; sidebarEdgeOffset is the
-	// share of the window length left out at each end of a left, right, top or bottom edge (design: .edge, settings-36 11.html).
+	// share of the window length left out at each end of a left, right, top or bottom edge (design: .edge, docs/design/settings-projects-plugins.html).
 	sidebarEdgeW, sidebarEdgeInset, sidebarEdgeOffset float32
 	barTabAtBase                                      float32
 	barTabFont                                        string
 	barTabRadius                                      float32
 
-	// The width of the project home column, at most home-w (settings-36 11.html, .ln-in).
+	// The width of the project home column, at most home-w (docs/design/settings-projects-plugins.html, .ln-in).
 	homeW, homeConfirmMix float32
 
-	// The padding of the project home column: the top, the sides and the bottom (settings-36 11.html, .ln-in).
+	// The padding of the project home column: the top, the sides and the bottom (docs/design/settings-projects-plugins.html, .ln-in).
 	homePadTop, homePadX, homePadBottom float32
 
-	// The radius of the project list of the home (settings-36 11.html, .ln-list).
+	// The radius of the project list of the home (docs/design/settings-projects-plugins.html, .ln-list).
 	homeListR                                                                                                          float32
 	homeRowPadY, homeRowMinH                                                                                           float32
 	homeSearchH, homeSearchPadStart, homeSearchPadEnd, homeSearchR, homeSearchText, homeSearchIconX, homeSearchIconY   float32
@@ -137,7 +137,7 @@ type metrics struct {
 	// The launcher footer: the gap between its key pairs, its padding, and the radius, padding and gap of each key chip (.ln-foot, kbd).
 	homeFootGap, homeFootPadY, homeFootPadX, homeKbdR, homeKbdPadX, homeKbdGap float32
 
-	// The square, the corner radius, and the saturation and lightness of the hue of a mark (settings-36 11.html, .p-ic and pIcon).
+	// The square, the corner radius, and the saturation and lightness of the hue of a mark (docs/design/settings-projects-plugins.html, .p-ic and pIcon).
 	markSize, markRadius, markSaturation, markLightness float32
 	// The colour of the letter of a mark (mark-fg) and its size (set-text-sm), which the size setting does not change.
 	markFg    ui.Color
@@ -589,6 +589,9 @@ type Shell struct {
 	cardFrames map[string]layout.Rect
 	binder     *Binder
 	keys       *Shortcuts
+	// hintKeys holds the key text of the platform of each command whose key a hint of the project home or the status bar names, read
+	// once from the shortcut table; a command whose key is empty has the text "" and its hint is left out (docs/spec/projects.md#project-home).
+	hintKeys map[string]string
 	// textFocused tells that a text input of the window has focus in the frame, so the rows whose condition names no text input do not hold.
 	textFocused bool
 	calls       *Calls
@@ -949,6 +952,12 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	}, func(_ string, err error) { s.fail(err) })
 	if err != nil {
 		return nil, err
+	}
+	s.hintKeys = map[string]string{}
+	for _, name := range []string{"core.home.search.focus", "core.home.confirm", "core.settings.open"} {
+		if s.hintKeys[name], err = ShortcutText(options.Declared.Shortcuts, name); err != nil {
+			return nil, err
+		}
 	}
 	if s.tabs != nil {
 		s.errors.StartToastExpiry(func(ms int64, expire func()) func() {

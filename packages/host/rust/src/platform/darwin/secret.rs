@@ -1,38 +1,89 @@
 //! The macOS keychain holds a secret setting value as one generic password of the service and the account
-//! (docs/spec/settings.md#secret-settings). keyring with the apple-native feature writes and reads the item through
-//! Security.framework, so no subprocess runs.
+//! (docs/spec/settings.md#secret-settings). The native library writes and reads the item through Security.framework (secret.h), and
+//! this module calls it as the Go host of macOS calls it, so both hosts store the same item. The calls run on the calling thread
+//! and start no subprocess.
 
-use keyring::{Entry, Error};
+use std::ffi::{CStr, CString, c_char};
+
+use base64::Engine;
+use serde_json::Value;
+
+unsafe extern "C" {
+    fn sp_secret_set(
+        service: *const c_char,
+        account: *const c_char,
+        value: *const u8,
+        length: usize,
+    ) -> *mut c_char;
+    fn sp_secret_get(service: *const c_char, account: *const c_char) -> *mut c_char;
+    fn sp_secret_delete(service: *const c_char, account: *const c_char) -> *mut c_char;
+}
+
+fn text(field: &str, value: &str) -> Result<CString, String> {
+    CString::new(value).map_err(|_| format!("secret {field} contains a NUL byte"))
+}
+
+/// Reads the JSON result of the library: an error result is the error, and any other result is returned.
+fn result(pointer: *mut c_char) -> Result<Value, String> {
+    if pointer.is_null() {
+        return Err("secret native call returned null".into());
+    }
+    // SAFETY: the library answers a NUL-terminated text that the caller frees with free.
+    let text = unsafe { CStr::from_ptr(pointer) }
+        .to_str()
+        .map(str::to_owned);
+    // SAFETY: the text was allocated by the library with malloc and is not used after this call.
+    unsafe { libc::free(pointer.cast()) };
+    let text = text.map_err(|e| format!("secret response is not UTF-8: {e}"))?;
+    let value: Value =
+        serde_json::from_str(&text).map_err(|e| format!("invalid secret response: {e}"))?;
+    match value.get("status").and_then(Value::as_str) {
+        Some("ok" | "absent") => Ok(value),
+        Some("error") => Err(value
+            .get("error")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| format!("secret error without its text: {text}"))?),
+        _ => Err(format!("invalid secret status: {text}")),
+    }
+}
 
 /// Writes value as the generic password of service and account, replacing an earlier value.
 pub fn set_secret(service: &str, account: &str, value: &[u8]) -> Result<(), String> {
-    entry(service, account)?
-        .set_secret(value)
-        .map_err(|error| describe(account, error))
+    let (service, account) = (text("service", service)?, text("account", account)?);
+    // SAFETY: the texts and the bytes live during the call, which copies them.
+    result(unsafe {
+        sp_secret_set(
+            service.as_ptr(),
+            account.as_ptr(),
+            value.as_ptr(),
+            value.len(),
+        )
+    })
+    .map(|_| ())
 }
 
 /// Returns the value of the generic password of service and account, or None when no item exists.
-pub fn get_secret(service: &str, account: &str) -> Result<Option<Vec<u8>>, String> {
-    match entry(service, account)?.get_secret() {
-        Ok(value) => Ok(Some(value)),
-        Err(Error::NoEntry) => Ok(None),
-        Err(error) => Err(describe(account, error)),
+pub fn get_secret(service: &str, account_name: &str) -> Result<Option<Vec<u8>>, String> {
+    let (service, account) = (text("service", service)?, text("account", account_name)?);
+    // SAFETY: the texts live during the call, which copies them.
+    let value = result(unsafe { sp_secret_get(service.as_ptr(), account.as_ptr()) })?;
+    if value.get("status").and_then(Value::as_str) == Some("absent") {
+        return Ok(None);
     }
+    let encoded = value
+        .get("value")
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("the secret of account {account_name} has no value"))?;
+    base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .map(Some)
+        .map_err(|e| format!("invalid secret value of account {account_name}: {e}"))
 }
 
 /// Removes the generic password of service and account. Removing a missing item succeeds.
 pub fn delete_secret(service: &str, account: &str) -> Result<(), String> {
-    match entry(service, account)?.delete_credential() {
-        Ok(()) | Err(Error::NoEntry) => Ok(()),
-        Err(error) => Err(describe(account, error)),
-    }
-}
-
-fn entry(service: &str, account: &str) -> Result<Entry, String> {
-    Entry::new(service, account).map_err(|error| describe(account, error))
-}
-
-/// Names the account in the error, and never the value, so a keychain error reaches the log without the secret.
-fn describe(account: &str, error: Error) -> String {
-    format!("keychain account {account}: {error}")
+    let (service, account) = (text("service", service)?, text("account", account)?);
+    // SAFETY: the texts live during the call, which copies them.
+    result(unsafe { sp_secret_delete(service.as_ptr(), account.as_ptr()) }).map(|_| ())
 }

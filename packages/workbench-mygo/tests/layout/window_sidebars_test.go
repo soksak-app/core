@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"strings"
 	"testing"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
@@ -100,7 +99,7 @@ func TestASidebarWithoutRoomDocksAtTheLargestFittingSize(t *testing.T) {
 	}
 	sides := []string{"top"}
 	_, err = layout.ArrangeWindowSidebars(tight, order, sides, map[string]layout.WindowSidebar{}, 190, 120, func(string) bool { return true })
-	if err == nil || !strings.Contains(err.Error(), "cannot place window sidebars top") {
+	if err == nil || err.Error() != "the plane holds no window sidebar of top at 120 px or more" {
 		t.Fatalf("the plane that holds no height refused nothing: %v", err)
 	}
 	if _, ok := tight.Card("top"); ok {

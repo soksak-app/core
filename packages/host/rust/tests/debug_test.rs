@@ -168,6 +168,28 @@ fn debug_state_names_the_value_of_the_workbench() {
     assert!(refused.contains("missing field `workbench`"), "{refused}");
 }
 
+// contract: debug.record.names-the-versions
+#[test]
+fn debug_state_versions_name_the_operating_system_by_one_key() {
+    let config = debug_config();
+    for (version, want) in [
+        (
+            Ok("Ubuntu 24.04.3 LTS".to_string()),
+            serde_json::json!("Ubuntu 24.04.3 LTS"),
+        ),
+        (
+            Err("os-release has no PRETTY_NAME".to_string()),
+            serde_json::json!({"error": "os-release has no PRETTY_NAME"}),
+        ),
+    ] {
+        let versions = debug::state_versions(config.path(), version);
+        let keys: Vec<&String> = versions.as_object().unwrap().keys().collect();
+        assert_eq!(keys, ["core", "installed", "os"], "{versions}");
+        assert_eq!(versions["os"], want, "{versions}");
+        assert_eq!(versions["installed"], serde_json::json!({}), "{versions}");
+    }
+}
+
 // contract: debug.read.returns-the-end-of-a-text-file
 #[test]
 fn debug_read_returns_the_end_of_a_text_file() {

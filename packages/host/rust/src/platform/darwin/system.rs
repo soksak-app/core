@@ -2,8 +2,9 @@
 
 use std::ffi::CStr;
 
-use objc2::msg_send;
-use objc2::runtime::AnyObject;
+unsafe extern "C" {
+    fn main_sp_application_active() -> bool;
+}
 
 /// The product version of macOS, such as "26.6.2", from the kern.osproductversion sysctl.
 pub fn os_version() -> Result<String, String> {
@@ -32,9 +33,10 @@ pub fn os_version() -> Result<String, String> {
         .map_err(|error| format!("kern.osproductversion: {error}"))
 }
 
-/// Whether the application is the active application (NSApplication isActive). Call it on the main thread.
+/// Whether the application is the active application of the system (sp_application_active of window_facts.h), as the Go host of
+/// macOS reads it. While a window of the application is the virtual key window, NSApplication isActive answers YES inside the
+/// application, and this answer stays the activity of the system. The library reads it on the main thread.
 pub fn application_active() -> Result<bool, String> {
-    let application: *mut AnyObject =
-        unsafe { msg_send![objc2::class!(NSApplication), sharedApplication] };
-    Ok(unsafe { msg_send![application, isActive] })
+    // SAFETY: the function takes no arguments and runs its read on the main thread.
+    Ok(unsafe { main_sp_application_active() })
 }

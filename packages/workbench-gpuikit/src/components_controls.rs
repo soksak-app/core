@@ -1,0 +1,2046 @@
+//! The controls of the component set of the gpuikit workbench ([controls](../../../docs/spec/settings.md#controls)): Button, Toggle,
+//! Segmented, Badge, Caption, Chip, Text, Search, Number, Slider and Select. Each control takes its behavior from the primitive of `gpui-base` that the component
+//! table names ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)), draws the look of the settings design with
+//! the chrome tokens of `workbench.json` and the colors of the applied theme, and records each interactive element through the binder
+//! with its element name, its role and the handler that a press runs.
+
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
+
+use gpui_kit::{
+    AnyElement, App, AppContext, Axis, Bounds, BoxShadow, Div, ElementId, Entity, FocusHandle,
+    Focusable, FontWeight, InteractiveElement, IntoElement, MouseDownEvent, ParentElement, Pixels,
+    RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Subscription, TextAlign,
+    Window,
+    base::{
+        Align, Button as ButtonBase, ElementExt, NumberInput, Placement, Positioner, Radio,
+        RadioGroup, Select as SelectBase, StepAction, Switch, TestTextExt,
+        actions::{SelectDown, SelectUp},
+        input::{Input, InputEditorStyle, InputEvent, InputState},
+        slider::{
+            Slider as SliderBase, SliderEvent, SliderIndicator, SliderState, SliderThumb,
+            SliderTrack,
+        },
+    },
+    deferred, div, point,
+    prelude::FluentBuilder,
+    px, relative,
+};
+
+use crate::{
+    binder::{Binder, Press, Value},
+    components::{Icon, Look, StackFont, mix, mono_font, transparent},
+    components_binder::Bound,
+    declarations::declarations,
+};
+
+/// Change is the handler of a control that changes a value: it runs with the new value.
+type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
+
+/// element_id returns the identity of the element of the name name with the key key, under which GPUI keeps its focus state.
+fn element_id(name: &SharedString, key: &SharedString) -> ElementId {
+    ElementId::Name(format!("{name}/{key}").into())
+}
+
+/// Variant is the variant of a Button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Variant {
+    Primary,
+    #[default]
+    Secondary,
+    Ghost,
+    Danger,
+}
+
+/// ButtonLook is the colors and the measures of a Button in its variant and size (`.set-btn` of the page workbench).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ButtonLook {
+    pub height: f32,
+    pub padding_x: f32,
+    pub text: f32,
+    pub edge: Rgba,
+    pub fill: Rgba,
+    pub ink: Rgba,
+    /// hover is the fill under the pointer, and hover_ink the color of the label under the pointer.
+    pub hover: Rgba,
+    pub hover_ink: Rgba,
+}
+
+/// button_look returns the look of a Button of the variant variant, small when small is true.
+pub fn button_look(look: &Look, variant: Variant, small: bool) -> ButtonLook {
+    let d = declarations();
+    let p = &look.palette;
+    let (height, padding_x, text) = if small {
+        ("button-sm-h", "set-btn-sm-pad", "set-text-sm")
+    } else {
+        ("field-h", "set-btn-pad", "set-text")
+    };
+    let base = ButtonLook {
+        height: d.number(height),
+        padding_x: d.number(padding_x),
+        text: d.number(text),
+        edge: p.edge,
+        fill: p.card,
+        ink: p.fg,
+        hover: p.bg4,
+        hover_ink: p.fg,
+    };
+    match variant {
+        Variant::Secondary => base,
+        Variant::Primary => ButtonLook {
+            edge: p.rail,
+            fill: p.rail,
+            ink: p.acc_fg,
+            hover: p.rail,
+            hover_ink: p.acc_fg,
+            ..base
+        },
+        Variant::Ghost => ButtonLook {
+            edge: transparent(),
+            fill: transparent(),
+            ink: p.fg2,
+            ..base
+        },
+        Variant::Danger => ButtonLook {
+            edge: mix(p.no, d.share("set-danger-edge-mix"), p.edge),
+            ink: p.no,
+            hover: mix(p.no, d.share("set-danger-hover-mix"), transparent()),
+            hover_ink: p.no,
+            ..base
+        },
+    }
+}
+
+/// Button is the Button of the component set: a label in the variant and the size of the button, an optional declared icon before
+/// the label, and the square icon form that draws only the icon and keeps the label as its name. Its press runs its handler; a
+/// disabled button takes no press and dims at the chrome opacity set-disabled-opacity.
+#[derive(IntoElement)]
+pub struct Button {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    label: SharedString,
+    look: Look,
+    variant: Variant,
+    small: bool,
+    icon: Option<SharedString>,
+    icon_only: bool,
+    disabled: bool,
+    press: Option<Press>,
+}
+
+impl Button {
+    /// new returns the button of the element name name with the label label.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: SharedString::default(),
+            label: label.into(),
+            look,
+            variant: Variant::default(),
+            small: false,
+            icon: None,
+            icon_only: false,
+            disabled: false,
+            press: None,
+        }
+    }
+
+    /// key sets the key of the button among the buttons of its name.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    pub fn variant(mut self, variant: Variant) -> Self {
+        self.variant = variant;
+        self
+    }
+
+    /// small makes the button the small size `sm`.
+    pub fn small(mut self) -> Self {
+        self.small = true;
+        self
+    }
+
+    /// icon draws the declared icon name before the label.
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.icon = Some(name.into());
+        self
+    }
+
+    /// icon_only makes the button the square icon button, which draws its icon and no visible label.
+    pub fn icon_only(mut self) -> Self {
+        self.icon_only = true;
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// on_press sets the handler that a press of the button runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for Button {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        if self.icon_only && self.icon.is_none() {
+            panic!("the icon-only button {} names no icon", self.label);
+        }
+        let d = declarations();
+        let look = button_look(&self.look, self.variant, self.small);
+        let press = self.press.filter(|_| !self.disabled);
+        let icon_size = d.length("set-menu-icon");
+        let hover = (look.hover, look.hover_ink);
+        let base = ButtonBase::new(element_id(&self.name, &self.key))
+            .accessibility_label(self.label.clone())
+            .disabled(self.disabled)
+            .flex_none()
+            .gap(d.length("set-btn-gap"))
+            .h(px(look.height))
+            .border(self.look.palette.bw)
+            .border_color(look.edge)
+            .rounded(d.length("set-r"))
+            .bg(look.fill)
+            .text_color(look.ink)
+            .text_size(px(look.text))
+            .font_weight(FontWeight(d.number("set-btn-weight")))
+            .whitespace_nowrap()
+            .hover(move |style| style.bg(hover.0).text_color(hover.1))
+            .when(self.disabled, |button| {
+                button.opacity(d.number("set-disabled-opacity"))
+            })
+            .map(|button| {
+                if self.icon_only {
+                    button.w(px(look.height)).px_0()
+                } else {
+                    button.px(px(look.padding_x))
+                }
+            })
+            .when_some(self.icon, |button, icon| {
+                button.child(Icon::new(icon, icon_size, look.ink))
+            })
+            .when(!self.icon_only, |button| button.child(self.label.clone()))
+            .when_some(press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            });
+        Bound::new(self.binder, self.name, base)
+            .role("button")
+            .map_press(press)
+    }
+}
+
+/// MapPress gives the binder element the press handler of a control that has one.
+trait MapPress {
+    fn map_press(self, press: Option<Press>) -> Self;
+}
+
+impl MapPress for Bound {
+    fn map_press(self, press: Option<Press>) -> Self {
+        match press {
+            Some(press) => self.on_press(press),
+            None => self,
+        }
+    }
+}
+
+/// Toggle is the switch of the component set: the track in edge and the knob in fg at the start while off, the track in rail and
+/// the knob in acc-fg at the end while on. Its press runs its handler with the other state.
+#[derive(IntoElement)]
+pub struct Toggle {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    label: SharedString,
+    look: Look,
+    checked: bool,
+    disabled: bool,
+    change: Option<Change<bool>>,
+}
+
+impl Toggle {
+    /// new returns the switch of the element name name with the accessible name label in the state checked.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        checked: bool,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: SharedString::default(),
+            label: label.into(),
+            look,
+            checked,
+            disabled: false,
+            change: None,
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// on_change sets the handler that a press runs with the other state.
+    pub fn on_change(mut self, change: Change<bool>) -> Self {
+        self.change = Some(change);
+        self
+    }
+}
+
+impl RenderOnce for Toggle {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let (width, height, knob, inset) = (
+            d.number("set-toggle-w"),
+            d.number("set-toggle-h"),
+            d.number("set-knob"),
+            d.number("set-knob-inset"),
+        );
+        let checked = self.checked;
+        let change = self.change.filter(|_| !self.disabled);
+        let press: Option<Press> = change
+            .clone()
+            .map(|change| -> Press { Rc::new(move |window, cx| change(!checked, window, cx)) });
+        let (track, ink, left) = if checked {
+            (p.rail, p.acc_fg, width - knob - inset)
+        } else {
+            (p.edge, p.fg, inset)
+        };
+        let switch = Switch::new(element_id(&self.name, &self.key))
+            .checked(checked)
+            .disabled(self.disabled)
+            .accessibility_label(self.label)
+            .relative()
+            .flex_none()
+            .w(px(width))
+            .h(px(height))
+            .rounded(d.length("set-r-pill"))
+            .bg(track)
+            .when(self.disabled, |switch| {
+                switch.opacity(d.number("set-disabled-opacity"))
+            })
+            .child(
+                div()
+                    .absolute()
+                    .left(px(left))
+                    .top(px(inset))
+                    .size(px(knob))
+                    .rounded_full()
+                    .bg(ink),
+            )
+            .when_some(change, |switch, change| {
+                switch.on_change(move |next, _, window, cx| change(next, window, cx))
+            });
+        Bound::new(self.binder, self.name, switch)
+            .role("switch")
+            .map_press(press)
+    }
+}
+
+/// Choice is one choice of a Segmented: its value, its text and an optional declared icon before the text.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Choice {
+    pub value: SharedString,
+    pub text: SharedString,
+    pub icon: Option<SharedString>,
+}
+
+/// Segmented is the segments of a choice in one box of the field height: the box is the element of the name of the box with the
+/// role radiogroup, and each segment the element of the name of the segments with the role radio, whose press runs the handler with
+/// its value. The arrow keys move between the segments and check them, as the radio group of `gpui-base` gives.
+#[derive(IntoElement)]
+pub struct Segmented {
+    binder: Rc<Binder>,
+    box_name: SharedString,
+    name: SharedString,
+    key: SharedString,
+    label: SharedString,
+    look: Look,
+    choices: Vec<Choice>,
+    now: SharedString,
+    disabled: bool,
+    choose: Option<Change<SharedString>>,
+}
+
+impl Segmented {
+    /// new returns the segments choices of the element name name in the box of the element name box_name, with the value now
+    /// checked. A Segmented has at least two choices, and now is one of them.
+    pub fn new(
+        binder: &Rc<Binder>,
+        box_name: impl Into<SharedString>,
+        name: impl Into<SharedString>,
+        choices: Vec<Choice>,
+        now: impl Into<SharedString>,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            box_name: box_name.into(),
+            name: name.into(),
+            key: SharedString::default(),
+            label: SharedString::default(),
+            look,
+            choices,
+            now: now.into(),
+            disabled: false,
+            choose: None,
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// label sets the accessible name of the box.
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = label.into();
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// on_choose sets the handler that the press of a segment runs with its value.
+    pub fn on_choose(mut self, choose: Change<SharedString>) -> Self {
+        self.choose = Some(choose);
+        self
+    }
+}
+
+impl RenderOnce for Segmented {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        if self.choices.len() < 2 {
+            panic!(
+                "Segmented takes at least 2 values, and {} has {}",
+                self.key,
+                self.choices.len()
+            );
+        }
+        if !self.choices.iter().any(|choice| choice.value == self.now) {
+            panic!(
+                "settings choice {} of {} is not declared",
+                self.now, self.key
+            );
+        }
+        let d = declarations();
+        let p = self.look.palette;
+        let pad = d.length("set-seg-pad");
+        let icon_size = d.length("set-menu-icon");
+        let count = self.choices.len();
+        let choose = self.choose.filter(|_| !self.disabled);
+        let id = element_id(&self.box_name, &self.key);
+        let mut group = RadioGroup::new(id.clone())
+            .axis(Axis::Horizontal)
+            .flex()
+            .flex_none()
+            .gap(pad)
+            .h(d.length("field-h"))
+            .p(pad)
+            .border(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("set-r"))
+            .bg(p.bg)
+            .when(!self.label.is_empty(), |group| {
+                group.aria_label(self.label.clone())
+            });
+        for (index, choice) in self.choices.into_iter().enumerate() {
+            let on = choice.value == self.now;
+            let press: Option<Press> = choose.clone().map(|choose| -> Press {
+                let value = choice.value.clone();
+                Rc::new(move |window, cx| choose(value.clone(), window, cx))
+            });
+            let ink = if on { p.fg } else { p.muted };
+            let segment = Radio::new(ElementId::Name(format!("{id}/{index}").into()))
+                .checked(on)
+                .disabled(self.disabled)
+                .set_position(index + 1, count)
+                .accessibility_label(choice.text.clone())
+                .flex()
+                .items_center()
+                .gap(d.length("set-seg-b-gap"))
+                .px(d.length("set-seg-b-pad"))
+                .rounded(d.length("set-r-in"))
+                .text_size(d.length("set-text-sm"))
+                .text_color(ink)
+                .whitespace_nowrap()
+                .when(self.disabled, |segment| {
+                    segment.opacity(d.number("set-input-disabled-opacity"))
+                })
+                .when(!self.disabled, |segment| {
+                    segment.hover(move |style| style.text_color(p.fg))
+                })
+                .when(on, |segment| {
+                    segment
+                        .bg(self.look.palette.chip_on())
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .shadow(vec![BoxShadow {
+                            color: mix(p.rail, d.share("set-seg-on-mix"), transparent()).into(),
+                            offset: point(px(0.), px(0.)),
+                            blur_radius: px(0.),
+                            spread_radius: p.bw,
+                            inset: true,
+                        }])
+                })
+                .when_some(choice.icon, |segment, icon| {
+                    segment.child(Icon::new(icon, icon_size, ink))
+                })
+                .child(div().child(choice.text.clone()).test_text(choice.text))
+                .when_some(press.clone(), |segment, press| {
+                    segment.on_change(move |_, _, window, cx| press(window, cx))
+                });
+            group = group.child(
+                Bound::new(self.binder.clone(), self.name.clone(), segment)
+                    .role("radio")
+                    .map_press(press),
+            );
+        }
+        Bound::new(self.binder, self.box_name, group).role("radiogroup")
+    }
+}
+
+/// Tone is the tone of a Badge.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Tone {
+    Ok,
+    Warn,
+    Acc,
+    #[default]
+    Neutral,
+    Err,
+}
+
+impl Tone {
+    /// color returns the theme color of the tone: ok from ok, acc from rail, warn from focus, neutral from muted and err from no.
+    pub fn color(self, look: &Look) -> Rgba {
+        let p = &look.palette;
+        match self {
+            Tone::Ok => p.ok,
+            Tone::Warn => p.focus,
+            Tone::Acc => p.rail,
+            Tone::Neutral => p.muted,
+            Tone::Err => p.no,
+        }
+    }
+}
+
+/// Badge is a text in the color of its tone on a pill of that color at the chrome share set-badge-mix, with an optional declared icon
+/// before the text. A badge inside a Chip takes the smaller measures of the chip badge. A badge without a name is no element.
+#[derive(IntoElement)]
+pub struct Badge {
+    binder: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: Look,
+    tone: Tone,
+    icon: Option<SharedString>,
+    in_chip: bool,
+}
+
+impl Badge {
+    /// new returns the badge text in the tone tone.
+    pub fn new(text: impl Into<SharedString>, tone: Tone, look: Look) -> Self {
+        Self {
+            binder: None,
+            text: text.into(),
+            look,
+            tone,
+            icon: None,
+            in_chip: false,
+        }
+    }
+
+    /// named makes the badge the element of the name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.binder = Some((binder.clone(), name.into()));
+        self
+    }
+
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.icon = Some(name.into());
+        self
+    }
+
+    /// in_chip gives the badge the measures of a badge inside a Chip.
+    pub fn in_chip(mut self) -> Self {
+        self.in_chip = true;
+        self
+    }
+}
+
+impl RenderOnce for Badge {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let color = self.tone.color(&self.look);
+        let (height, pad, text) = if self.in_chip {
+            (
+                "set-chip-badge-h",
+                "set-chip-badge-pad",
+                "set-text-chip-badge",
+            )
+        } else {
+            ("set-badge-h", "set-badge-pad", "set-text-xs")
+        };
+        let badge = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(d.length("space-1"))
+            .h(d.length(height))
+            .px(d.length(pad))
+            .rounded(d.length("set-r-pill"))
+            .bg(mix(color, d.share("set-badge-mix"), transparent()))
+            .text_color(color)
+            .text_size(d.length(text))
+            .font_weight(FontWeight::SEMIBOLD)
+            .whitespace_nowrap()
+            .when_some(self.icon, |badge, icon| {
+                badge.child(Icon::new(icon, d.length("set-menu-icon"), color))
+            })
+            .child(self.text);
+        match self.binder {
+            Some((binder, name)) => Bound::new(binder, name, badge).into_any_element(),
+            None => badge.into_any_element(),
+        }
+    }
+}
+
+/// Caption is one line of muted help text at the frame caption size; the help form is the help text of a set card in fg3 at the chrome
+/// size set-text-help.
+#[derive(IntoElement)]
+pub struct Caption {
+    text: SharedString,
+    look: Look,
+    help: bool,
+}
+
+impl Caption {
+    pub fn new(text: impl Into<SharedString>, look: Look) -> Self {
+        Self {
+            text: text.into(),
+            look,
+            help: false,
+        }
+    }
+
+    /// help makes the caption the help caption.
+    pub fn help(mut self) -> Self {
+        self.help = true;
+        self
+    }
+}
+
+impl RenderOnce for Caption {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let (size, color) = if self.help {
+            (declarations().length("set-text-help"), p.fg3)
+        } else {
+            (self.look.text("text-caption-at-base"), p.muted)
+        };
+        div()
+            .text_size(size)
+            .text_color(color)
+            .child(self.text.clone())
+            .test_text(self.text)
+    }
+}
+
+/// ChipRemove is the remove control of a removable Chip: its element name, its label and the handler that its press runs.
+pub struct ChipRemove {
+    pub name: SharedString,
+    pub label: SharedString,
+    pub press: Press,
+}
+
+/// Chip is a text in a chip of the rule edge on bg4, with an optional remove control × and the missing form of a section whose
+/// plugin is not loaded: dashed, faded at the chrome opacity set-miss-opacity and struck through, with its reason as its tip.
+#[derive(IntoElement)]
+pub struct Chip {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    text: SharedString,
+    look: Look,
+    missing: Option<SharedString>,
+    remove: Option<ChipRemove>,
+    badges: Vec<AnyElement>,
+}
+
+impl Chip {
+    /// new returns the chip of the element name name with the text text.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: SharedString::default(),
+            text: text.into(),
+            look,
+            missing: None,
+            remove: None,
+            badges: Vec::new(),
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// missing gives the chip the missing form with the reason reason.
+    pub fn missing(mut self, reason: impl Into<SharedString>) -> Self {
+        self.missing = Some(reason.into());
+        self
+    }
+
+    /// remove gives the chip its remove control.
+    pub fn remove(mut self, remove: ChipRemove) -> Self {
+        self.remove = Some(remove);
+        self
+    }
+
+    /// badge adds a badge after the text, which takes the measures of a chip badge.
+    pub fn badge(mut self, badge: Badge) -> Self {
+        self.badges.push(badge.in_chip().into_any_element());
+        self
+    }
+}
+
+impl RenderOnce for Chip {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let missing = self.missing.is_some();
+        let end = if self.remove.is_some() {
+            d.length("set-chip-rm-pad")
+        } else {
+            d.length("space-2")
+        };
+        let remove = self.remove.map(|remove| {
+            let side = d.length("set-chip-x");
+            let press = remove.press.clone();
+            let x = ButtonBase::new(element_id(&remove.name, &self.key))
+                .accessibility_label(remove.label)
+                .size(side)
+                .flex_none()
+                .rounded(d.length("set-r-in"))
+                .text_color(p.muted)
+                .hover(move |style| style.bg(p.edge).text_color(p.fg))
+                .child(Icon::new(
+                    "settings-close",
+                    d.length("set-menu-icon"),
+                    p.muted,
+                ))
+                .on_click(move |_, window, cx| press(window, cx));
+            Bound::new(self.binder.clone(), remove.name, x)
+                .role("button")
+                .on_press(remove.press)
+        });
+        let chip = div()
+            .id(element_id(&self.name, &self.key))
+            .flex()
+            .items_center()
+            .gap(d.length("set-chip-gap"))
+            .h(d.length("set-chip-h"))
+            .pl(d.length("space-2"))
+            .pr(end)
+            .border(p.bw)
+            .border_color(p.rule)
+            .rounded(d.length("set-r-chip"))
+            .bg(p.bg4)
+            .text_color(p.fg)
+            .text_size(d.length("set-text-help"))
+            .whitespace_nowrap()
+            .when(missing, |chip| {
+                chip.border_dashed()
+                    .opacity(d.number("set-miss-opacity"))
+                    .line_through()
+                    .text_decoration_color(mix(p.fg, d.share("set-miss-line-mix"), transparent()))
+            })
+            .child(div().child(self.text.clone()).test_text(self.text))
+            .children(self.badges)
+            .children(remove);
+        Bound::new(self.binder, self.name, chip)
+    }
+}
+
+/// field_frame returns the box of a one-line field of the settings design (`.set-input`): the field height, the edge, which takes the
+/// rail and the ring chip-on while the field has the focus and the no color while its value is refused, and the input opacity while
+/// it is disabled.
+pub(crate) fn field_frame(look: &Look, focused: bool, invalid: bool, disabled: bool) -> Div {
+    let d = declarations();
+    let p = look.palette;
+    let (edge, ring) = match (invalid, focused) {
+        (true, true) => (
+            p.no,
+            Some(mix(p.no, d.share("set-err-ring-mix"), transparent())),
+        ),
+        (true, false) => (p.no, None),
+        (false, true) => (p.rail, Some(p.chip_on())),
+        (false, false) => (p.edge, None),
+    };
+    div()
+        .flex()
+        .items_center()
+        .w_full()
+        .min_w_0()
+        .h(d.length("field-h"))
+        .border(p.bw)
+        .border_color(edge)
+        .rounded(d.length("set-r"))
+        .bg(p.bg)
+        .text_color(p.fg)
+        .text_size(d.length("set-text"))
+        .when(!focused && !invalid && !disabled, |frame| {
+            frame.hover(move |style| {
+                style.border_color(mix(p.fg, d.share("set-hover-edge-mix"), p.edge))
+            })
+        })
+        .when_some(ring, |frame, ring| {
+            frame.shadow(vec![ring_shadow(ring, d.length("set-focus-ring"))])
+        })
+        .when(disabled, |frame| {
+            frame.opacity(d.number("set-input-disabled-opacity"))
+        })
+}
+
+/// ring_shadow returns the ring of a focused field: a shadow of the color color that spreads width around the box.
+fn ring_shadow(color: Rgba, width: Pixels) -> BoxShadow {
+    BoxShadow {
+        color: color.into(),
+        offset: point(px(0.), px(0.)),
+        blur_radius: px(0.),
+        spread_radius: width,
+        inset: false,
+    }
+}
+
+/// editor_style returns the colors of the text of an input: the text in fg, the placeholder in muted and the caret in fg, as the
+/// browser draws the caret of an input in its text color.
+pub(crate) fn editor_style(look: &Look) -> InputEditorStyle {
+    let p = look.palette;
+    InputEditorStyle {
+        foreground: p.fg.into(),
+        muted_foreground: p.muted.into(),
+        caret: p.fg.into(),
+        ..InputEditorStyle::default()
+    }
+}
+
+/// Slot holds the handler of the last frame that drew a component, which a subscription of the component runs.
+pub(crate) type Slot<T> = Rc<RefCell<Option<Change<T>>>>;
+
+/// FieldEvents is the subscription of a field component to the events of its input, kept in the element state of the field, with
+/// the handlers of the last frame that drew it. sent holds the text that the field last sent or showed as its value.
+pub(crate) struct FieldEvents {
+    submit: Slot<SharedString>,
+    pub(crate) change: Slot<SharedString>,
+    pub(crate) sent: Rc<RefCell<SharedString>>,
+    _subscription: Subscription,
+}
+
+/// field_events returns the subscription of the field id to the events of state: a change of the text runs the change handler with
+/// the text, and Enter and the loss of the focus run the submit handler with the text when it differs from the text that the field
+/// last sent or showed. The input also reports a change for a key that leaves the text as it was, such as Enter, so the field
+/// compares the text and counts no event.
+pub(crate) fn field_events(
+    id: ElementId,
+    state: &Entity<InputState>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<FieldEvents> {
+    let state = state.clone();
+    window.use_keyed_state(id, cx, move |window, cx| {
+        let submit: Slot<SharedString> = Rc::default();
+        let change: Slot<SharedString> = Rc::default();
+        let sent = Rc::new(RefCell::new(state.read(cx).value()));
+        let subscription = cx.subscribe_in(&state, window, {
+            let (submit, change, sent) = (submit.clone(), change.clone(), sent.clone());
+            move |_, state, event: &InputEvent, window, cx| {
+                let text = state.read(cx).value();
+                let handler = match event {
+                    InputEvent::PressEnter { .. } | InputEvent::Blur => {
+                        if *sent.borrow() == text {
+                            None
+                        } else {
+                            sent.replace(text.clone());
+                            submit.borrow().clone()
+                        }
+                    }
+                    InputEvent::Change => change.borrow().clone(),
+                    InputEvent::Focus => None,
+                };
+                if let Some(handler) = handler {
+                    handler(text, window, cx);
+                }
+            }
+        });
+        FieldEvents {
+            submit,
+            change,
+            sent,
+            _subscription: subscription,
+        }
+    })
+}
+
+/// show_value sets the text of the input state to value unless the field is focused with a typed text that it has not sent; a
+/// focused field keeps the text that is typed in it.
+fn show_value(
+    state: &Entity<InputState>,
+    events: &Entity<FieldEvents>,
+    value: &str,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let text = state.read(cx).value();
+    let sent = events.read(cx).sent.clone();
+    let typing = state.focus_handle(cx).is_focused(window) && *sent.borrow() != text;
+    if typing {
+        return;
+    }
+    if text.as_ref() != value {
+        state.update(cx, |state, cx| {
+            state.set_value(value.to_string(), window, cx)
+        });
+    }
+    sent.replace(value.to_string().into());
+}
+
+/// set_text returns the value handler of a field: it sets the text of state to the value and runs then with it, as typing the value
+/// and Enter do.
+pub(crate) fn set_text(
+    state: &Entity<InputState>,
+    sent: &Rc<RefCell<SharedString>>,
+    then: Option<Change<SharedString>>,
+) -> Value {
+    let (state, sent) = (state.clone(), sent.clone());
+    Rc::new(move |value: &str, window: &mut Window, cx: &mut App| {
+        state.update(cx, |state, cx| {
+            state.set_value(value.to_string(), window, cx)
+        });
+        sent.replace(value.to_string().into());
+        if let Some(then) = then.as_ref() {
+            then(value.to_string().into(), window, cx);
+        }
+    })
+}
+
+/// Text is the one-line field of the component set: it runs its submit handler with its text on Enter and when it loses the focus.
+/// A field whose value is refused draws its edge in the no color; the mono form draws its text at the chrome size set-text-sm. The
+/// page owns the input state, so the typed text stays while the field is drawn.
+#[derive(IntoElement)]
+pub struct Text {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    state: Entity<InputState>,
+    look: Look,
+    mono: bool,
+    invalid: bool,
+    disabled: bool,
+    submit: Option<Change<SharedString>>,
+}
+
+impl Text {
+    /// new returns the field of the element name name over the input state state.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        state: &Entity<InputState>,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: SharedString::default(),
+            state: state.clone(),
+            look,
+            mono: false,
+            invalid: false,
+            disabled: false,
+            submit: None,
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    pub fn mono(mut self) -> Self {
+        self.mono = true;
+        self
+    }
+
+    /// invalid marks the typed value as refused.
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// on_submit sets the handler that Enter and the loss of the focus run with the text.
+    pub fn on_submit(mut self, submit: Change<SharedString>) -> Self {
+        self.submit = Some(submit);
+        self
+    }
+}
+
+impl RenderOnce for Text {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let submit = self.submit.filter(|_| !self.disabled);
+        let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
+        *events.read(cx).submit.borrow_mut() = submit.clone();
+        let look = self.look;
+        let disabled = self.disabled;
+        self.state.update(cx, |state, cx| {
+            state.set_editor_style(editor_style(&look));
+            state.set_disabled(disabled, cx);
+        });
+        let focused = self.state.focus_handle(cx).is_focused(window);
+        let frame = field_frame(&self.look, focused, self.invalid, disabled)
+            .px(d.length("set-input-pad"))
+            .when(self.mono, |frame| {
+                frame
+                    .text_size(d.length("set-text-sm"))
+                    .stack_font(&mono_font())
+            })
+            .child(Input::new(&self.state));
+        let bound = Bound::new(self.binder, self.name, frame).role("textbox");
+        if disabled {
+            bound
+        } else {
+            bound.on_value(set_text(&self.state, &events.read(cx).sent.clone(), submit))
+        }
+    }
+}
+
+/// FieldState is the state of a text field, which the page of the field keeps across frames: the text, the selection and the focus
+/// that a Text, a Search or a Number edits.
+pub struct FieldState(Entity<InputState>);
+
+impl FieldState {
+    /// new returns the state of an empty field of window.
+    pub fn new(window: &mut Window, cx: &mut App) -> Self {
+        Self(cx.new(|cx| InputState::new(window, cx)))
+    }
+
+    /// state returns the input state that a field control edits.
+    pub fn state(&self) -> &Entity<InputState> {
+        &self.0
+    }
+}
+
+/// Search is the search field of the component set: the search icon at its start, the hint of its shortcut at its end and no clear
+/// control. Each change of its text runs its query handler with the text, and Escape empties a field with a text, which runs the
+/// handler with the empty text.
+#[derive(IntoElement)]
+pub struct Search {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    state: Entity<InputState>,
+    look: Look,
+    hint: Option<SharedString>,
+    query: Option<Change<SharedString>>,
+}
+
+impl Search {
+    /// new returns the search field of the element name name over the input state state.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        state: &Entity<InputState>,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: SharedString::default(),
+            state: state.clone(),
+            look,
+            hint: None,
+            query: None,
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// hint sets the key text of the shortcut that focuses the field; an empty text shows no hint.
+    pub fn hint(mut self, hint: impl Into<SharedString>) -> Self {
+        let hint: SharedString = hint.into();
+        self.hint = (!hint.is_empty()).then_some(hint);
+        self
+    }
+
+    /// on_query sets the handler that each change of the text runs with the text.
+    pub fn on_query(mut self, query: Change<SharedString>) -> Self {
+        self.query = Some(query);
+        self
+    }
+}
+
+impl RenderOnce for Search {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
+        *events.read(cx).change.borrow_mut() = self.query.clone();
+        let look = self.look;
+        self.state.update(cx, |state, _| {
+            state.set_editor_style(editor_style(&look));
+            state.set_clean_on_escape(true);
+        });
+        let focused = self.state.focus_handle(cx).is_focused(window);
+        let frame = field_frame(&self.look, focused, false, false)
+            .relative()
+            .pl(d.length("set-search-pad-start"))
+            .pr(d.length("set-search-pad-end"))
+            .child(
+                div()
+                    .absolute()
+                    .left(d.length("set-search-icon-x") - p.bw)
+                    .child(Icon::new("search", d.length("set-menu-icon"), p.muted)),
+            )
+            .child(Input::new(&self.state))
+            .when_some(self.hint, |frame, hint| {
+                frame.child(
+                    div()
+                        .absolute()
+                        .right(d.length("set-kbd-x") - p.bw)
+                        .h(d.length("set-kbd-h"))
+                        .px(d.length("space-1"))
+                        .border(p.bw)
+                        .border_color(p.edge)
+                        .rounded(d.length("set-r-in"))
+                        .text_color(p.muted)
+                        .stack_font(&mono_font())
+                        .text_size(d.length("set-text-kbd"))
+                        .line_height(d.length("set-kbd-line"))
+                        .child(hint),
+                )
+            });
+        Bound::new(self.binder, self.name, frame)
+            .role("textbox")
+            .on_value(set_text(
+                &self.state,
+                &events.read(cx).sent.clone(),
+                self.query,
+            ))
+    }
+}
+
+/// Number is the stepper of the component set: `− value unit +` in one box of the field height. A step runs the change handler with
+/// the value one step away, and a step at its bound is disabled; Enter and the loss of the focus run it with the typed text, which
+/// the store refuses when it is outside the range. The box is the element of its name with the role spinbutton, and each step the
+/// element of the step name with the role button.
+#[derive(IntoElement)]
+pub struct Number {
+    binder: Rc<Binder>,
+    name: SharedString,
+    step_name: SharedString,
+    key: SharedString,
+    state: Entity<InputState>,
+    look: Look,
+    value: i64,
+    min: i64,
+    max: i64,
+    step: i64,
+    unit: Option<SharedString>,
+    disabled: bool,
+    change: Option<Change<SharedString>>,
+}
+
+impl Number {
+    /// new returns the stepper of the element name name, whose steps have the element name step_name, showing value from min to max
+    /// in the input state state.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        step_name: impl Into<SharedString>,
+        state: &Entity<InputState>,
+        (value, min, max): (i64, i64, i64),
+        look: Look,
+    ) -> Self {
+        let name: SharedString = name.into();
+        if min >= max || value < min || value > max {
+            panic!("the stepper {name} has the value {value} outside the range {min} to {max}");
+        }
+        Self {
+            binder: binder.clone(),
+            name,
+            step_name: step_name.into(),
+            key: SharedString::default(),
+            state: state.clone(),
+            look,
+            value,
+            min,
+            max,
+            step: 1,
+            unit: None,
+            disabled: false,
+            change: None,
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// step sets the distance of one step; a step that is not positive is refused.
+    pub fn step(mut self, step: i64) -> Self {
+        if step <= 0 {
+            panic!(
+                "the stepper {} has the step {step}, not a positive step",
+                self.name
+            );
+        }
+        self.step = step;
+        self
+    }
+
+    pub fn unit(mut self, unit: impl Into<SharedString>) -> Self {
+        self.unit = Some(unit.into());
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// on_change sets the handler that a step and an entry run with the value.
+    pub fn on_change(mut self, change: Change<SharedString>) -> Self {
+        self.change = Some(change);
+        self
+    }
+}
+
+impl RenderOnce for Number {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let change = self.change.filter(|_| !self.disabled);
+        let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
+        *events.read(cx).submit.borrow_mut() = change.clone();
+        let look = self.look;
+        let (disabled, value) = (self.disabled, self.value);
+        self.state.update(cx, |state, cx| {
+            state.set_editor_style(editor_style(&look));
+            state.set_disabled(disabled, cx);
+            state.set_text_align(TextAlign::Right, cx);
+        });
+        show_value(&self.state, &events, &value.to_string(), window, cx);
+        // A step sets the text of the box before it runs the change, so the focus that the press leaves in the box sends no older text.
+        let enter = set_text(&self.state, &events.read(cx).sent.clone(), change.clone());
+        let off_opacity = d.number(if disabled {
+            "set-step-in-disabled-opacity"
+        } else {
+            "set-step-disabled-opacity"
+        });
+        let step = |next: i64, at_bound: bool| -> (Option<Press>, bool) {
+            let enter = enter.clone();
+            let press = (change.is_some() && !at_bound).then(|| -> Press {
+                Rc::new(move |window, cx| enter(&next.to_string(), window, cx))
+            });
+            (press, disabled || at_bound)
+        };
+        let steps = [
+            (
+                "−",
+                step((value - self.step).max(self.min), value <= self.min),
+            ),
+            (
+                "+",
+                step((value + self.step).min(self.max), value >= self.max),
+            ),
+        ];
+        let decorate = |(mark, (press, off)): (&'static str, (Option<Press>, bool))| {
+            let face = div()
+                .flex()
+                .items_center()
+                .justify_center()
+                .size_full()
+                .child(mark);
+            let face = Bound::new(self.binder.clone(), self.step_name.clone(), face)
+                .role("button")
+                .map_press(press);
+            move |button: ButtonBase| {
+                button
+                    .w(d.length("set-step-w"))
+                    .h_full()
+                    .disabled(off)
+                    .text_color(p.muted)
+                    .text_size(d.length("set-step-text"))
+                    .when(!off, |button| {
+                        button.hover(move |style| style.bg(p.bg4).text_color(p.fg))
+                    })
+                    .when(off, |button| button.opacity(off_opacity))
+                    .child(face)
+            }
+        };
+        let presses = [steps[0].1.0.clone(), steps[1].1.0.clone()];
+        let on_step = move |action: StepAction, window: &mut Window, cx: &mut App| {
+            let index = if action == StepAction::Decrement {
+                0
+            } else {
+                1
+            };
+            if let Some(press) = presses[index].as_ref() {
+                press(window, cx);
+            }
+        };
+        let focused = self.state.focus_handle(cx).is_focused(window);
+        let edge = if focused { p.rail } else { p.edge };
+        let number = NumberInput::new(&self.state)
+            .stepper(true)
+            .disabled(disabled)
+            .on_step(on_step)
+            .decrement_button(decorate(steps[0].clone()))
+            .increment_button(decorate(steps[1].clone()))
+            .input(
+                div()
+                    .flex()
+                    .h(d.length("field-h") - p.bw * 2.)
+                    .child(
+                        div()
+                            .w(d.length("set-num"))
+                            .h_full()
+                            .flex()
+                            .items_center()
+                            .justify_end()
+                            .px(d.length("set-num-pad"))
+                            .border_l(p.bw)
+                            .border_color(p.rule)
+                            .stack_font(&mono_font())
+                            .text_size(d.length("set-text-sm"))
+                            .child(Input::new(&self.state)),
+                    )
+                    .when_some(self.unit, |region, unit| {
+                        region.child(
+                            div()
+                                .h_full()
+                                .flex()
+                                .items_center()
+                                .pl(d.length("set-unit-in-pad-start"))
+                                .pr(d.length("space-2"))
+                                .border_r(p.bw)
+                                .border_color(p.rule)
+                                .text_color(p.muted)
+                                .text_size(d.length("set-text-xs"))
+                                .child(unit),
+                        )
+                    }),
+            )
+            .flex_none()
+            .h(d.length("field-h"))
+            .overflow_hidden()
+            .border(p.bw)
+            .border_color(edge)
+            .rounded(d.length("set-r"))
+            .bg(p.bg)
+            .text_color(p.fg)
+            .when(focused, |number| {
+                number.shadow(vec![ring_shadow(p.chip_on(), d.length("set-focus-ring"))])
+            })
+            .when(disabled, |number| {
+                number.opacity(d.number("set-input-disabled-opacity"))
+            });
+        let bound = Bound::new(self.binder, self.name, number).role("spinbutton");
+        if disabled {
+            bound
+        } else {
+            bound.on_value(enter)
+        }
+    }
+}
+
+/// SliderEvents is the subscription of a Slider to the events of its range, kept in the element state of the Slider: dragged holds
+/// the value of a drag that has not ended, and release the handler of the last frame that drew the Slider.
+struct SliderEvents {
+    dragged: Rc<Cell<Option<i64>>>,
+    release: Slot<SharedString>,
+    _subscription: Subscription,
+}
+
+/// Slider is the slider of the component set: the range and, after it, an editable box of the value with the unit inside it. A
+/// drag shows its value in the box and runs the change handler once, at the release, with a value that differs from the shown one;
+/// Enter and the loss of the focus run it with the text typed in the box. The range is the element of its name with the role slider,
+/// and the box the element of the box name with the role textbox. The component keeps the state of the range per key and range.
+#[derive(IntoElement)]
+pub struct Slider {
+    binder: Rc<Binder>,
+    name: SharedString,
+    box_name: SharedString,
+    key: SharedString,
+    input: Entity<InputState>,
+    look: Look,
+    value: i64,
+    min: i64,
+    max: i64,
+    step: i64,
+    unit: SharedString,
+    disabled: bool,
+    change: Option<Change<SharedString>>,
+}
+
+impl Slider {
+    /// new returns the slider of the element name name, whose value box has the element name box_name and the input state input,
+    /// showing value from min to max in steps of step with the unit unit.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        box_name: impl Into<SharedString>,
+        input: &Entity<InputState>,
+        (value, min, max, step): (i64, i64, i64, i64),
+        unit: impl Into<SharedString>,
+        look: Look,
+    ) -> Self {
+        let name: SharedString = name.into();
+        let unit: SharedString = unit.into();
+        if min >= max || value < min || value > max || step <= 0 || unit.is_empty() {
+            panic!(
+                "the slider {name} has the value {value} in the range {min} to {max} with the step {step} and the unit {unit:?}"
+            );
+        }
+        Self {
+            binder: binder.clone(),
+            name,
+            box_name: box_name.into(),
+            key: SharedString::default(),
+            input: input.clone(),
+            look,
+            value,
+            min,
+            max,
+            step,
+            unit,
+            disabled: false,
+            change: None,
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// on_change sets the handler that the release of a drag and an entry in the box run with the value.
+    pub fn on_change(mut self, change: Change<SharedString>) -> Self {
+        self.change = Some(change);
+        self
+    }
+}
+
+impl RenderOnce for Slider {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let (value, disabled) = (self.value, self.disabled);
+        let change = self.change.filter(|_| !disabled);
+        let range_key: SharedString =
+            format!("{}/{}/{}/{}", self.key, self.min, self.max, self.step).into();
+        let (min, max, step) = (self.min as f32, self.max as f32, self.step as f32);
+        let range = window.use_keyed_state(element_id(&self.name, &range_key), cx, |_, _| {
+            SliderState::new()
+                .min(min)
+                .max(max)
+                .step(step)
+                .default_value(value as f32)
+        });
+        let focus = window.use_keyed_state(
+            element_id(&self.name, &format!("{range_key}/focus").into()),
+            cx,
+            |_, cx| cx.focus_handle(),
+        );
+        let focus = focus.read(cx).clone();
+        let input = self.input.clone();
+        let events = window.use_keyed_state(
+            element_id(&self.name, &format!("{range_key}/events").into()),
+            cx,
+            {
+                let range = range.clone();
+                move |window, cx| {
+                    let dragged: Rc<Cell<Option<i64>>> = Rc::default();
+                    let release: Slot<SharedString> = Rc::default();
+                    let subscription = cx.subscribe_in(&range, window, {
+                        let (dragged, release) = (dragged.clone(), release.clone());
+                        move |_, _, event: &SliderEvent, window, cx| match event {
+                            SliderEvent::Change(moved) => {
+                                let moved = moved.end().round() as i64;
+                                dragged.set(Some(moved));
+                                input.update(cx, |input, cx| {
+                                    input.set_value(moved.to_string(), window, cx)
+                                });
+                            }
+                            SliderEvent::Release(released) => {
+                                dragged.set(None);
+                                let released = released.end().round() as i64;
+                                if let Some(handler) = release.borrow().clone() {
+                                    handler(released.to_string().into(), window, cx);
+                                }
+                            }
+                        }
+                    });
+                    SliderEvents {
+                        dragged,
+                        release,
+                        _subscription: subscription,
+                    }
+                }
+            },
+        );
+        // The release runs the change only for a value that differs from the value that the Slider shows.
+        *events.read(cx).release.borrow_mut() =
+            change.clone().map(|change| -> Change<SharedString> {
+                Rc::new(
+                    move |text: SharedString, window: &mut Window, cx: &mut App| {
+                        if text.as_ref() != value.to_string() {
+                            change(text, window, cx);
+                        }
+                    },
+                )
+            });
+        let dragged = events.read(cx).dragged.get();
+        if dragged.is_none() && range.read(cx).value().end() != value as f32 {
+            range.update(cx, |range, cx| range.set_value(value as f32, window, cx));
+        }
+        let field = field_events(
+            element_id(&self.box_name, &self.key),
+            &self.input,
+            window,
+            cx,
+        );
+        *field.read(cx).submit.borrow_mut() = change.clone();
+        let look = self.look;
+        self.input.update(cx, |input, cx| {
+            input.set_editor_style(editor_style(&look));
+            input.set_disabled(disabled, cx);
+            input.set_text_align(TextAlign::Right, cx);
+        });
+        show_value(
+            &self.input,
+            &field,
+            &dragged.unwrap_or(value).to_string(),
+            window,
+            cx,
+        );
+        let share = range.read(cx).percentage().end;
+        let thumb = d.length("set-range-thumb");
+        let range_h = d.length("set-range-h");
+        let range_r = d.length("set-range-r");
+        // The thumb moves inside the track as the thumb of a range input does: its center runs from half its width after the start
+        // to half its width before the end, and the indicator between those centers maps the pointer to the value.
+        let slider = SliderBase::new(&range)
+            .disabled(disabled)
+            .when(!disabled, |slider| slider.track_focus(&focus))
+            .accessibility_label(self.key.clone())
+            .flex_1()
+            .min_w(d.length("set-range-min-w"))
+            .h(range_h)
+            .when(disabled, |slider| {
+                slider.opacity(d.number("set-disabled-opacity"))
+            })
+            .child(
+                SliderTrack::new(&range)
+                    .disabled(disabled)
+                    .relative()
+                    .size_full()
+                    .px(thumb / 2.)
+                    .rounded(range_r)
+                    .bg(p.edge)
+                    .child(
+                        div()
+                            .absolute()
+                            .left_0()
+                            .top_0()
+                            .h_full()
+                            .w(relative(share))
+                            .rounded(range_r)
+                            .bg(p.rail),
+                    )
+                    .child(
+                        SliderIndicator::new(&range).relative().size_full().child(
+                            SliderThumb::new(&range)
+                                .disabled(disabled)
+                                .absolute()
+                                .left(relative(share))
+                                .ml(-thumb / 2.)
+                                .top((range_h - thumb) / 2.)
+                                .size(thumb)
+                                .rounded_full()
+                                .border(d.length("set-range-thumb-ring"))
+                                .border_color(p.bg)
+                                .bg(p.rail)
+                                .shadow(vec![ring_shadow(p.rail, p.bw)]),
+                        ),
+                    ),
+            );
+        let enter = set_text(&self.input, &field.read(cx).sent.clone(), change.clone());
+        let slide = Bound::new(self.binder.clone(), self.name, slider).role("slider");
+        let slide = match change.clone() {
+            Some(change) => slide.on_value(Rc::new(
+                move |text: &str, window: &mut Window, cx: &mut App| {
+                    change(text.to_string().into(), window, cx)
+                },
+            )),
+            None => slide,
+        };
+        let focused = self.input.focus_handle(cx).is_focused(window);
+        let number_box = div()
+            .relative()
+            .flex_none()
+            .w(d.length("set-num-w"))
+            .child(
+                field_frame(&self.look, focused, false, disabled)
+                    .pl(d.length("set-num-box-pad-start"))
+                    .pr(d.length("set-num-box-pad-end"))
+                    .stack_font(&mono_font())
+                    .text_size(d.length("set-text-sm"))
+                    .child(Input::new(&self.input)),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .right(d.length("set-unit-x"))
+                    .flex()
+                    .items_center()
+                    .text_color(p.muted)
+                    .text_size(d.length("set-text-xs"))
+                    .child(self.unit),
+            );
+        let number_box = Bound::new(self.binder, self.box_name, number_box).role("textbox");
+        let number_box = if disabled {
+            number_box
+        } else {
+            number_box.on_value(enter)
+        };
+        div()
+            .flex()
+            .items_center()
+            .gap(d.length("set-slider-gap"))
+            .w_full()
+            .min_w_0()
+            .child(slide)
+            .child(number_box)
+    }
+}
+
+/// SelectOption is one option of a Select: its value, its text and an optional hint at the end of its line.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SelectOption {
+    pub value: SharedString,
+    pub text: SharedString,
+    pub hint: Option<SharedString>,
+}
+
+/// SelectState is the state of a Select between frames: whether its list is open, the highlighted option, the bounds of its box,
+/// under which the list opens, and the focus of its box.
+struct SelectState {
+    open: bool,
+    at: usize,
+    trigger: Option<Bounds<Pixels>>,
+    focus: FocusHandle,
+}
+
+/// Select is the select of the component set: the value and the chevron in one box, and the list of its options under the box, or
+/// over it when no room is below. A press of the box opens or closes the list; ↑ and ↓ move the highlight, Enter chooses, Escape
+/// closes, and a press outside the box and the list closes it. Only a choice runs the choose handler, with the value of the option.
+/// The box is the element of its name with the role combobox, whose value handler chooses a value, and each option the element of
+/// the same name with the role option.
+#[derive(IntoElement)]
+pub struct Select {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    label: SharedString,
+    look: Look,
+    options: Vec<SelectOption>,
+    now: SharedString,
+    disabled: bool,
+    choose: Option<Change<SharedString>>,
+}
+
+impl Select {
+    /// new returns the select of the element name name with the options options and the chosen value now, which is one of them.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        options: Vec<SelectOption>,
+        now: impl Into<SharedString>,
+        look: Look,
+    ) -> Self {
+        let name: SharedString = name.into();
+        let now: SharedString = now.into();
+        if !options.iter().any(|option| option.value == now) {
+            panic!("the select {name} chooses {now}, which is none of its options");
+        }
+        Self {
+            binder: binder.clone(),
+            name,
+            key: SharedString::default(),
+            label: SharedString::default(),
+            look,
+            options,
+            now,
+            disabled: false,
+            choose: None,
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// label sets the name of the box for assistive technology.
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = label.into();
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// on_choose sets the handler that a choice runs with the value of the option.
+    pub fn on_choose(mut self, choose: Change<SharedString>) -> Self {
+        self.choose = Some(choose);
+        self
+    }
+}
+
+impl RenderOnce for Select {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let disabled = self.disabled;
+        let now = self
+            .options
+            .iter()
+            .position(|option| option.value == self.now)
+            .unwrap_or_default();
+        let state =
+            window.use_keyed_state(element_id(&self.name, &self.key), cx, |_, cx| SelectState {
+                open: false,
+                at: 0,
+                trigger: None,
+                focus: cx.focus_handle(),
+            });
+        if disabled && state.read(cx).open {
+            state.update(cx, |state, _| state.open = false);
+        }
+        let (open, at, trigger, focus) = {
+            let state = state.read(cx);
+            (state.open, state.at, state.trigger, state.focus.clone())
+        };
+        let count = self.options.len();
+        let set_open: Change<bool> = Rc::new({
+            let state = state.clone();
+            move |open, _, cx| {
+                state.update(cx, |state, cx| {
+                    state.open = open;
+                    state.at = now;
+                    cx.notify();
+                })
+            }
+        });
+        let choose: Change<usize> = Rc::new({
+            let (state, focus, choose) = (state.clone(), focus.clone(), self.choose.clone());
+            let values: Vec<SharedString> = self
+                .options
+                .iter()
+                .map(|option| option.value.clone())
+                .collect();
+            move |index, window, cx| {
+                state.update(cx, |state, cx| {
+                    state.open = false;
+                    cx.notify();
+                });
+                focus.focus(window, cx);
+                if let Some(choose) = choose.as_ref() {
+                    choose(values[index].clone(), window, cx);
+                }
+            }
+        });
+        let highlight = {
+            let state = state.clone();
+            move |index: usize, cx: &mut App| {
+                state.update(cx, |state, cx| {
+                    if state.at != index {
+                        state.at = index;
+                        cx.notify();
+                    }
+                })
+            }
+        };
+        let (edge, ring) = if open {
+            (p.rail, Some(p.chip_on()))
+        } else {
+            (p.edge, None)
+        };
+        let select = SelectBase::new(element_id(&self.name, &format!("{}/box", self.key).into()))
+            .open(open)
+            .disabled(disabled)
+            .focus_handle(&focus)
+            .accessibility_label(self.label.clone())
+            .accessibility_value(self.options[now].text.clone())
+            .on_open_change({
+                let set_open = set_open.clone();
+                move |open, window, cx| set_open(open, window, cx)
+            })
+            .on_confirm({
+                let choose = choose.clone();
+                move |window, cx| choose(at, window, cx)
+            })
+            .flex()
+            .items_center()
+            .gap(d.length("space-2"))
+            .size_full()
+            .pl(d.length("set-input-pad"))
+            .pr(d.length("space-2"))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .whitespace_nowrap()
+                    .child(self.options[now].text.clone()),
+            )
+            .child(Icon::new(
+                "settings-down",
+                d.length("set-menu-icon"),
+                p.muted,
+            ));
+        let press: Press = Rc::new({
+            let (set_open, focus) = (set_open.clone(), focus.clone());
+            move |window, cx| {
+                focus.focus(window, cx);
+                set_open(!open, window, cx);
+            }
+        });
+        let face = div()
+            .id(element_id(&self.name, &format!("{}/face", self.key).into()))
+            .w_full()
+            .h(d.length("field-h"))
+            .border(p.bw)
+            .border_color(edge)
+            .rounded(d.length("set-r"))
+            .bg(p.bg)
+            .text_color(p.fg)
+            .text_size(d.length("set-text"))
+            .when_some(ring, |face, ring| {
+                face.shadow(vec![ring_shadow(ring, d.length("set-focus-ring"))])
+            })
+            .when(disabled, |face| {
+                face.opacity(d.number("set-input-disabled-opacity"))
+            })
+            .when(!disabled && !open, |face| {
+                face.hover(move |style| {
+                    style.border_color(mix(p.fg, d.share("set-hover-edge-mix"), p.edge))
+                })
+            })
+            .when(!disabled, |face| {
+                let press = press.clone();
+                face.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(select)
+            .on_prepaint({
+                let state = state.clone();
+                move |bounds, _, cx| {
+                    if state.read(cx).trigger != Some(bounds) {
+                        state.update(cx, |state, _| state.trigger = Some(bounds));
+                    }
+                }
+            });
+        let face = Bound::new(self.binder.clone(), self.name.clone(), face).role("combobox");
+        let face = if disabled {
+            face
+        } else {
+            let (choose, values) = (
+                choose.clone(),
+                self.options
+                    .iter()
+                    .map(|option| option.value.clone())
+                    .collect::<Vec<_>>(),
+            );
+            face.on_press(press).on_value(Rc::new(
+                move |value: &str, window: &mut Window, cx: &mut App| match values
+                    .iter()
+                    .position(|option| option.as_ref() == value)
+                {
+                    Some(index) => choose(index, window, cx),
+                    None => panic!("the select has no option {value}"),
+                },
+            ))
+        };
+        let list = (open && !disabled)
+            .then_some(trigger)
+            .flatten()
+            .map(|trigger| {
+                let shadow = BoxShadow {
+                    color: gpui_kit::rgba(0x000000ff).into(),
+                    offset: point(px(0.), d.length("set-pop-shadow-y")),
+                    blur_radius: d.length("set-pop-shadow-blur"),
+                    spread_radius: px(0.),
+                    inset: false,
+                };
+                let shadow = BoxShadow {
+                    color: shadow.color.opacity(d.number("set-pop-shadow-opacity")),
+                    ..shadow
+                };
+                let options = self.options.iter().enumerate().map(|(index, option)| {
+                    let chosen = index == now;
+                    let row = div()
+                        .id(element_id(
+                            &self.name,
+                            &format!("{}/option/{index}", self.key).into(),
+                        ))
+                        .flex()
+                        .items_center()
+                        .gap(d.length("set-btn-gap"))
+                        .h(d.length("field-h"))
+                        .pl(d.length("set-opt-pad-start"))
+                        .pr(d.length("set-input-pad"))
+                        .rounded(d.length("set-r-chip"))
+                        .text_color(p.fg)
+                        .whitespace_nowrap()
+                        .when(index == at, |row| row.bg(p.chip_on()))
+                        .on_mouse_move({
+                            let highlight = highlight.clone();
+                            move |_, _, cx| highlight(index, cx)
+                        })
+                        .on_click({
+                            let choose = choose.clone();
+                            move |_, window, cx| choose(index, window, cx)
+                        })
+                        .child(
+                            div()
+                                .flex()
+                                .justify_center()
+                                .w(d.length("set-menu-icon"))
+                                .when(chosen, |check| {
+                                    check.child(Icon::new(
+                                        "settings-check",
+                                        d.length("set-menu-icon"),
+                                        p.rail,
+                                    ))
+                                }),
+                        )
+                        .child(option.text.clone())
+                        .when_some(option.hint.clone(), |row, hint| {
+                            row.child(
+                                div()
+                                    .ml_auto()
+                                    .pl(d.length("set-opt-hint-gap"))
+                                    .text_color(p.muted)
+                                    .stack_font(&mono_font())
+                                    .text_size(d.length("set-text-xs"))
+                                    .child(hint),
+                            )
+                        });
+                    let choose = choose.clone();
+                    Bound::new(self.binder.clone(), self.name.clone(), row)
+                        .role("option")
+                        .on_press(Rc::new(move |window, cx| choose(index, window, cx)))
+                });
+                let pop = div()
+                    .id(element_id(&self.name, &format!("{}/list", self.key).into()))
+                    .min_w(trigger.size.width)
+                    .max_h(d.length("set-pop-max-h"))
+                    .overflow_y_scroll()
+                    .p(d.length("space-1"))
+                    .border(p.bw)
+                    .border_color(p.edge)
+                    .rounded(d.length("set-pop-r"))
+                    .bg(p.card)
+                    .shadow(vec![shadow])
+                    .text_size(d.length("set-text"))
+                    .on_mouse_down_out({
+                        let set_open = set_open.clone();
+                        move |event: &MouseDownEvent, window, cx| {
+                            if !trigger.contains(&event.position) {
+                                set_open(false, window, cx);
+                            }
+                        }
+                    })
+                    .children(options);
+                deferred(
+                    Positioner::side(trigger)
+                        .placement(Placement::Bottom)
+                        .align(Align::Start)
+                        .offset(d.length("set-pop-gap"))
+                        .margin(d.length("set-pop-edge"))
+                        .occlude()
+                        .child(pop),
+                )
+            });
+        div()
+            .relative()
+            .w_full()
+            .on_action({
+                let highlight = highlight.clone();
+                move |_: &SelectUp, _, cx| {
+                    if open {
+                        highlight((at + count - 1) % count, cx);
+                    }
+                }
+            })
+            .on_action(move |_: &SelectDown, _, cx| {
+                if open {
+                    highlight((at + 1) % count, cx);
+                }
+            })
+            .child(face)
+            .children(list)
+    }
+}

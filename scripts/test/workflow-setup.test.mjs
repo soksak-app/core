@@ -98,7 +98,7 @@ test('setup-rust installs the repository toolchain with format and lint componen
   assert.match(rust.uses, /@[0-9a-f]{40}$/i, 'setup-rust must use an immutable action revision');
   const declared = read('rust-toolchain.toml');
   const channel = declared.match(/^channel\s*=\s*"([^"]+)"$/m)?.[1];
-  assert.equal(channel, '1.98.0', 'rust-toolchain.toml declares no exact Rust version');
+  assert.match(channel ?? '', /^\d+\.\d+\.\d+$/, 'rust-toolchain.toml declares no exact Rust version');
   assert.equal(rust.with.toolchain, channel, 'setup-rust installs another toolchain than rust-toolchain.toml declares');
   const components = JSON.parse(declared.match(/^components\s*=\s*(\[.*\])$/m)?.[1] ?? 'null');
   assert.deepEqual(components?.sort(), ['clippy', 'rustfmt'], 'rust-toolchain.toml declares other components than clippy and rustfmt');

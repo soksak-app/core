@@ -19,8 +19,8 @@ import (
 	"time"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
-	"golang.org/x/sys/unix"
 )
 
 // processSidecarName is the name of the link of this test binary that runs it as the process sidecar.
@@ -29,17 +29,21 @@ const processSidecarName = "process-sidecar"
 // processIdentityTimeout bounds each wait of these tests.
 const processIdentityTimeout = 20 * time.Second
 
-// processStarted is the start time of pid in milliseconds since the Unix epoch, as the process sidecar records it.
+// processStarted is the start time of pid in milliseconds since the Unix epoch, as the process sidecar records it: the start time
+// that the platform of the host reads from the process table, which every reader computes alike (docs/spec/sidecars.md#process-identity).
 func processStarted(pid int) (int64, error) {
-	processes, err := unix.SysctlKinfoProcSlice("kern.proc.pid", pid)
+	system, err := platform.Current()
 	if err != nil {
 		return 0, err
 	}
-	if len(processes) == 0 {
+	entry, found, err := system.ProcessEntry(pid)
+	if err != nil {
+		return 0, err
+	}
+	if !found {
 		return 0, fmt.Errorf("process %d is not in the process table", pid)
 	}
-	started := processes[0].Proc.P_starttime
-	return started.Sec*1000 + int64(started.Usec)/1000, nil
+	return entry.Started, nil
 }
 
 // runProcessSidecar is the process sidecar: a body {"start": "surface"} starts a shell for the surface whose child sleeps and

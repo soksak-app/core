@@ -8,7 +8,6 @@
 use soksak_host_test_support::folder;
 
 use std::collections::HashMap;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use soksak_host_test_support::records;
@@ -80,13 +79,26 @@ fn blocked_folder(parent: &Path) -> std::path::PathBuf {
         folder.join("blocker"),
     )
     .unwrap();
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o000)).unwrap();
+    soksak_host::platform::current()
+        .unwrap()
+        .set_file_mode(&folder, 0o000)
+        .unwrap();
     folder
+}
+
+/// The removal error of the real filesystem for a folder that blocked_folder made. A process of uid 0 passes the mode, so the
+/// removal runs bound by the file permission bits.
+fn blocked_removal(path: &Path) -> String {
+    soksak_host_test_support::test_system::with_file_permissions(|| removal_of(path))
+        .expect("the filesystem removed a folder without permissions")
 }
 
 /// Restores the permissions of path that blocked_folder removed.
 fn unblock(path: &Path) {
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    soksak_host::platform::current()
+        .unwrap()
+        .set_file_mode(path, 0o755)
+        .unwrap();
 }
 
 /// Makes a folder with the records that a started recording leaves in it.
@@ -263,7 +275,7 @@ fn a_make_failure_preserves_a_path_that_recording_did_not_create() {
 fn a_failed_start_cleanup_retains_retry_ownership() {
     let parent = folder::Folder::new();
     let folder = blocked_folder(parent.path());
-    let removal = removal_of(&folder).expect("the filesystem removed a folder without permissions");
+    let removal = blocked_removal(&folder);
     let want = format!("window 7 is not on screen; capture directory cleanup failed: {removal}");
     require_cleanup(
         Some("window 7 is not on screen"),
@@ -323,7 +335,7 @@ fn an_abort_removes_retired_folder_and_reports_stop_error() {
 fn an_abort_retries_retired_folder_cleanup_without_repeating_stop() {
     let parent = folder::Folder::new();
     let folder = blocked_folder(parent.path());
-    let removal = removal_of(&folder).expect("the filesystem removed a folder without permissions");
+    let removal = blocked_removal(&folder);
     let stop = stop_failure("stop failed");
     let want =
         format!("capture stop failed: stop failed; capture directory cleanup failed: {removal}");
@@ -341,7 +353,7 @@ fn an_abort_retries_retired_folder_cleanup_without_repeating_stop() {
 fn a_directory_cleanup_retry_does_not_stop_a_completed_capture_twice() {
     let parent = folder::Folder::new();
     let folder = blocked_folder(parent.path());
-    let removal = removal_of(&folder).expect("the filesystem removed a folder without permissions");
+    let removal = blocked_removal(&folder);
     let want = format!("capture directory cleanup failed: {removal}");
     require_cleanup(None, Some(&removal), true, Some(&want));
     assert!(!needs_stop(Some(&folder), true));

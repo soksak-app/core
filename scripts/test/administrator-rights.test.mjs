@@ -3,8 +3,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sudoSources } from "../check-administrator-rights.mjs";
+import { urlPath } from "../url-path.mjs";
 
-const ROOT = new URL("../../", import.meta.url).pathname;
+const ROOT = urlPath(new URL("../../", import.meta.url));
 
 // contract: cli.no-administrator-rights
 test("no source of the hosts or of the mygo workbench starts sudo", { timeout: 5000 }, () => {

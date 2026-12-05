@@ -1,37 +1,106 @@
 // Checks that operating-system-specific code exists only under platform/<os>/.
 //
 // So that adding another operating system needs only one more directory, operating-system conditions and operating-system
-// suffix files are placed only in platform/<os>/ of the owning package. The following are not checked.
+// suffix files are placed only in platform/<os>/ of the owning package. In C and Objective-C files, an Objective-C source,
+// an Objective-C section of a header, an include of a system framework or of an interface of one operating system, and a
+// preprocessor condition on the operating system are such code: Objective-C in this repository runs on the Apple runtime
+// with Foundation, so it compiles for macOS only. The following are not checked.
 //
-//   native/<os>/                      the directory name denotes the operating system
 //   scripts/check-tools.sh the build tool checks the running host
 //   Cargo.toml                        the target-specific dependency tables are declarations
-//   platform/platform.{go,rs,js}      implementation selection files
+//   platform/platform.{go,js}         implementation selection files
+//
+// A Rust platform/platform.rs selects the implementation of the system only through its mod and use items, so an OS condition on
+// another item, such as a branch in a function body, and an OS module without the condition of its system are findings.
 //   scripts/check-platform-files.mjs       this check itself
+//
+// A source of platform/<os>/ other than a test holds no Hangul, as a character or as the escapes of its code point or of its UTF-8
+// bytes: a text that a person reads, such as the title of a menu item, comes from the table of the caller that holds each language
+// (docs/spec/hosts.md#launcher-actions), and code, comments and records are written in English.
 //
 //   node scripts/check-platform-files.mjs
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { parse } from "acorn";
+import { urlPath } from "./url-path.mjs";
 
-const ROOT = new URL("../", import.meta.url).pathname;
+const ROOT = urlPath(new URL("../", import.meta.url));
 const OS = "(darwin|macos|linux|windows|unix|other|freebsd|ios|android)";
-const SOURCE = /\.(js|mjs|go|rs|m|h|sh)$/;
+const SOURCE = /\.(js|mjs|go|rs|c|m|h|sh)$/;
+// An include of an Apple framework or of X11 (<Name/...> with a capital first letter), of the Objective-C runtime, of Mach, of
+// libproc, of libdispatch, of os/, of GTK, GDK, WebKitGTK, GLib and GIO, or of the Windows API.
+const C_OS_INCLUDE = /^\s*#\s*(include|import)\s*<([A-Z]\w*\/|objc\/|mach\/|mach-o\/|libproc\.h|dispatch\/|os\/|gtk\/|gdk\/|gdk-pixbuf\/|webkit2\/|glib|gio\/|windows\.h)/;
+// A preprocessor condition that names the operating system, or the Objective-C language.
+const C_OS_CONDITION = /^\s*#\s*(if|ifdef|ifndef|elif)\b.*\b(__APPLE__|__MACH__|__linux__|_WIN32|_WIN64|TARGET_OS_\w+|__OBJC__)\b/;
 const SKIPPED = [
-  /^native\/[^/]+\//,
   /^scripts\/check-tools\.sh$/,
   // This file checks whether the command supervisor supports the current host.
   // That is an execution environment contract, not an OS implementation.
   /^scripts\/test-command\.mjs$/,
-  /(^|\/)platform\/platform\.(go|rs|js)$/,
+  /(^|\/)platform\/platform\.(go|js)$/,
   /^scripts\/check-platform-files\.mjs$/,
 ];
+// A cfg attribute, cfg_attr attribute or cfg! macro whose predicate names the system, in any nesting of any, all and not. The
+// predicate of cfg_attr is its first argument; the attribute that it applies, such as windows_subsystem, is no condition.
+const OS_PREDICATE = /\b(target_os|target_family|target_vendor|unix|windows)\b/;
+const RUST_OS_CONDITION = {
+  test(line) {
+    for (const match of line.matchAll(/\bcfg(_attr)?(!)?\(/g)) {
+      let depth = 1;
+      let end = match.index + match[0].length;
+      for (; end < line.length && depth > 0; end += 1) {
+        if (line[end] === "(") depth += 1;
+        if (line[end] === ")") depth -= 1;
+        if (match[1] && depth === 1 && line[end] === ",") break;
+      }
+      if (OS_PREDICATE.test(line.slice(match.index + match[0].length, end))) return true;
+    }
+    return false;
+  },
+};
+// The condition that the module of each system carries in platform.rs.
+const MODULE_CONDITIONS = {
+  darwin: /target_os = "macos"/,
+  windows: /\bwindows\b/,
+  linux: /target_os = "linux"/,
+};
 const RULES = [
   { what: "Go runtime.GOOS", pattern: /\bruntime\.GOOS\b/ },
   { what: "Go OS build tag", pattern: new RegExp(`^//go:build .*\\b!?${OS}\\b`) },
-  { what: "Rust OS cfg", pattern: /cfg!?\((not\()?(target_os|unix|windows)\b/ },
+  { what: "Rust OS cfg", pattern: RUST_OS_CONDITION },
+  // The name of the operating system that runs a Rust program, the counterpart of runtime.GOOS.
+  { what: "Rust std::env::consts::OS", pattern: /\bconsts::(OS\b|\{[^}]*\bOS\b)/ },
   { what: "Node process.platform", pattern: /\bprocess\.platform\b/ },
 ];
+// The Hangul Jamo, the Hangul Compatibility Jamo and the Hangul Syllables blocks of Unicode.
+const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/;
+// A code point escape of Rust (\u{c0c8}) or of Go, C and JavaScript (\uc0c8), and a run of byte escapes of C, Go and Rust (\xec\x83\x88).
+const CODE_POINT_ESCAPE = /\\u\{([0-9a-fA-F]{1,6})\}|\\u([0-9a-fA-F]{4})/g;
+const BYTE_ESCAPES = /(?:\\x[0-9a-fA-F]{2})+/g;
+
+/** Whether line holds Hangul as a character, as a code point escape, or as the escapes of its UTF-8 bytes. */
+export function holdsHangul(line) {
+  if (HANGUL.test(line)) return true;
+  for (const match of line.matchAll(CODE_POINT_ESCAPE)) {
+    if (HANGUL.test(String.fromCodePoint(Number.parseInt(match[1] ?? match[2], 16)))) return true;
+  }
+  for (const match of line.matchAll(BYTE_ESCAPES)) {
+    const bytes = Buffer.from(match[0].split("\\x").slice(1).map((byte) => Number.parseInt(byte, 16)));
+    if (HANGUL.test(bytes.toString("utf8"))) return true;
+  }
+  return false;
+}
+
+/** Reports each line of a platform source other than a test that holds Hangul. */
+export function auditPlatformText(path, source) {
+  if (testPath(path) || !SOURCE.test(path)) return [];
+  const errors = [];
+  source.split("\n").forEach((line, index) => {
+    if (holdsHangul(line)) errors.push(`${path}:${index + 1}: Hangul in a platform source; the caller passes the text from its table`);
+  });
+  return errors;
+}
+
 const testPath = (path) => /(^|\/)(test|tests)(\/|$)|\.test\.[^/]+$|(^|\/)[^/]+_test\.(go|rs)$/.test(path);
 
 function nodePlatformFindings(path, source) {
@@ -81,6 +150,14 @@ function nodePlatformFindings(path, source) {
 export function auditPlatformSource(path, source) {
   const errors = [];
   const extension = path.slice(path.lastIndexOf(".") + 1);
+  if (["c", "h", "m"].includes(extension)) {
+    if (extension === "m") errors.push(`${path}: Objective-C source outside platform/<os>/`);
+    source.split("\n").forEach((line, index) => {
+      if (C_OS_INCLUDE.test(line)) errors.push(`${path}:${index + 1}: C OS include outside platform/<os>/`);
+      if (C_OS_CONDITION.test(line)) errors.push(`${path}:${index + 1}: C OS condition outside platform/<os>/`);
+    });
+    return errors;
+  }
   if (["js", "mjs"].includes(extension)) {
     for (const line of nodePlatformFindings(path, source)) {
       errors.push(`${path}:${line}: Node process.platform outside platform/<os>/`);
@@ -91,12 +168,49 @@ export function auditPlatformSource(path, source) {
     for (const rule of RULES) {
       if (rule.what === "Node process.platform") continue;
       if (rule.what.startsWith("Go ") && extension !== "go") continue;
-      if (rule.what === "Rust OS cfg" && extension !== "rs") continue;
+      if (rule.what.startsWith("Rust ") && extension !== "rs") continue;
       if (!rule.pattern.test(line)) continue;
       errors.push(`${path}:${index + 1}: ${rule.what} outside platform/<os>/`);
     }
   });
   return errors;
+}
+
+/** Reports an OS condition of a Rust platform.rs on an item other than mod or use, and an OS module without its condition. */
+export function auditPlatformSelection(path, source) {
+  const errors = [];
+  const lines = source.split("\n");
+  const attribute = (line) => /^\s*#!?\[/.test(line);
+  lines.forEach((line, index) => {
+    if (RUST_OS_CONDITION.test(line)) {
+      let item = index + 1;
+      while (attribute(line) && item < lines.length && attribute(lines[item])) item += 1;
+      const target = attribute(line) ? (lines[item] ?? "") : line;
+      if (!attribute(line) || !/^\s*(pub(\([^)]*\))?\s+)?(mod|use)\s/.test(target)) {
+        errors.push(`${path}:${index + 1}: Rust OS cfg on an item other than mod or use: ${target.trim()}`);
+      }
+    }
+    const module = line.match(/^\s*(pub(\([^)]*\))?\s+)?mod (darwin|windows|linux)\b/);
+    if (!module) return;
+    let first = index;
+    while (first > 0 && attribute(lines[first - 1])) first -= 1;
+    const conditions = lines.slice(first, index).filter((attr) => /^\s*#\[cfg\(/.test(attr));
+    if (!conditions.some((condition) => MODULE_CONDITIONS[module[3]].test(condition))) {
+      errors.push(`${path}:${index + 1}: mod ${module[3]} without the condition of its system`);
+    }
+  });
+  return errors;
+}
+
+// The architectures that Go accepts after an operating system in a file name, as in name_linux_amd64.go.
+const ARCH = "(386|amd64|arm|arm64|loong64|mips|mipsle|mips64|mips64le|ppc64|ppc64le|riscv64|s390x|wasm)";
+// Go builds name_<os>.go, name_<os>_<arch>.go and the same names with _test only on that system, so the test form is an
+// operating system file too.
+const OS_FILE = new RegExp(`_${OS}(_${ARCH})?(_test)?\\.(go|rs|m|h)$`);
+
+/** Reports a source file named for one operating system outside platform/<os>/. */
+export function auditPlatformFileName(path) {
+  return OS_FILE.test(path) ? [`${path}: operating system file suffix`] : [];
 }
 
 // A platform adapter may be grouped under a domain directory (for example
@@ -107,8 +221,16 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
 function main() {
   const errors = [];
   for (const path of files) {
-    if (SKIPPED.some((skip) => skip.test(path)) || inPlatform(path)) continue;
-    if (new RegExp(`_${OS}\\.(go|rs|m|h)$`).test(path)) errors.push(`${path}: operating system file suffix`);
+    if (SKIPPED.some((skip) => skip.test(path))) continue;
+    if (/(^|\/)platform\/platform\.rs$/.test(path)) {
+      errors.push(...auditPlatformSelection(path, readFileSync(`${ROOT}${path}`, "utf8")));
+      continue;
+    }
+    if (inPlatform(path)) {
+      errors.push(...auditPlatformText(path, readFileSync(`${ROOT}${path}`, "utf8")));
+      continue;
+    }
+    errors.push(...auditPlatformFileName(path));
     if (!SOURCE.test(path)) continue;
     errors.push(...auditPlatformSource(path, readFileSync(`${ROOT}${path}`, "utf8")));
   }

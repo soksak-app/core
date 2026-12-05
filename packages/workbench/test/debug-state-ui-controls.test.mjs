@@ -22,7 +22,7 @@ test("every interactive element of the state view points to a declared command a
         size: 98,
         truncated: false,
         kind: "text",
-        text: '{"time":"t","host":"tauriv2","versions":{"core":"0.0.10"},"windows":[],"workbench":{"modal":null}}',
+        text: '{"time":"t","host":"tauriv2","versions":{"core":"0.0.10","os":"26.1","installed":{}},"windows":[],"workbench":{"modal":null}}',
       },
     },
   };

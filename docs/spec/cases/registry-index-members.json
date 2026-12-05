@@ -1,0 +1,43 @@
+{
+  "description": "Cases of the members of the registry index (docs/spec/installation.md#registry-index), replayed through `sok registry use` by sok in Go and Rust. Each case writes its index to a file and runs `sok registry use` with the path of the file. A case with an error is refused with `<path>: <error>`, where `<path>` is the path of the file, and writes no plugins/registry.json; a case without an error is accepted.",
+  "cases": [
+    {
+      "id": "every-member",
+      "index": { "format": 4, "plugins": [], "sidecars": [], "packs": [], "revoked": { "plugins": [], "sidecars": [] }, "core": { "versions": [] } }
+    },
+    {
+      "id": "core-missing",
+      "index": { "format": 4, "plugins": [], "sidecars": [], "packs": [], "revoked": { "plugins": [], "sidecars": [] } }
+    },
+    {
+      "id": "revoked-missing",
+      "index": { "format": 4, "plugins": [], "sidecars": [], "packs": [], "core": { "versions": [] } },
+      "error": "registry index: revoked is required"
+    },
+    {
+      "id": "format-missing",
+      "index": { "plugins": [], "sidecars": [], "packs": [], "revoked": { "plugins": [], "sidecars": [] } },
+      "error": "registry index: format is required"
+    },
+    {
+      "id": "packs-missing",
+      "index": { "format": 4, "plugins": [], "sidecars": [], "revoked": { "plugins": [], "sidecars": [] } },
+      "error": "registry index: packs is required"
+    },
+    {
+      "id": "plugins-missing",
+      "index": { "format": 4, "sidecars": [], "packs": [], "revoked": { "plugins": [], "sidecars": [] } },
+      "error": "registry index: plugins is required"
+    },
+    {
+      "id": "sidecars-missing",
+      "index": { "format": 4, "plugins": [], "packs": [], "revoked": { "plugins": [], "sidecars": [] } },
+      "error": "registry index: sidecars is required"
+    },
+    {
+      "id": "every-member-missing",
+      "index": {},
+      "error": "registry index: format is required"
+    }
+  ]
+}

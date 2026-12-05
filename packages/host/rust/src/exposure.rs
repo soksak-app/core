@@ -1179,13 +1179,18 @@ pub fn reply_target(window: &str, request: &Value) -> Result<String, String> {
 /// Delivers the response text of a document to the request that waits for it. The text is relayed as received and is
 /// read only to choose the document that sent the response.
 pub fn reply(webview: &Webview, request: String) -> Result<(), String> {
-    let window = main_page(webview)?;
+    workbench_reply(&main_page(webview)?, request)
+}
+
+/// Delivers the response text of a document of window to the request that waits for it: the reply of the main page, or of
+/// a workbench without a main page, which answers the `exposure-request` of its window through its host calls.
+pub fn workbench_reply(window: &Window, request: String) -> Result<(), String> {
     let text = RawValue::from_string(request)
         .map_err(|error| format!("exposure reply is not JSON: {error}"))?;
     let routing: Value = serde_json::from_str(text.get()).map_err(|error| error.to_string())?;
     let target = reply_target(window.label(), &routing)?;
     if let Some(surface) = routing.get("surface").and_then(Value::as_str)
-        && !crate::surfaces::surface_attached(&window, surface)?
+        && !crate::surfaces::surface_attached(window, surface)?
     {
         // When a surface is removed, the requests of that surface have already ended with 1003. A late reply is
         // discarded because no request is left to answer, and it is left as an observation (docs/spec/exposure.md).
@@ -1196,7 +1201,7 @@ pub fn reply(webview: &Webview, request: String) -> Result<(), String> {
         crate::application_log::log_info("exposure", removed_surface_reply(id, surface));
         return Ok(());
     }
-    webview.state::<Exposure>().relay.reply(&target, &text)
+    window.state::<Exposure>().relay.reply(&target, &text)
 }
 
 #[derive(Deserialize)]
@@ -1221,22 +1226,45 @@ pub fn check_page_status_change(name: &str) -> Result<(), String> {
 /// Sends a state change that the main page sent to the connections that watch it.
 pub fn changed(webview: &Webview, request: Changed) -> Result<(), String> {
     let window = main_page(webview)?;
-    check_page_status_change(&request.name)?;
-    let text = match request.value {
-        Some(text) => text,
-        None => "null".to_string(),
-    };
-    let value = RawValue::from_string(text)
-        .map_err(|error| format!("status {} value is not JSON: {error}", request.name))?;
+    let mut value = request.checked_value()?;
+    // The main page states the frames of its surfaces in the coordinates of its own page, as a read of the status answers them.
+    if request.name == "core.surfaces" && request.surface.is_none() {
+        value = main_page_in_window(&window, "status core.surfaces", &value, surfaces_in_window)
+            .map_err(|failure| failure.message)?;
+    }
+    notify_changed(&window, &request, &value);
+    Ok(())
+}
+
+/// Sends a state change that the workbench of window, which has no main page, sent to the connections that watch it. The
+/// workbench states the frames of its surfaces in window points, so the value is sent as received.
+pub fn workbench_changed(window: &Window, request: Changed) -> Result<(), String> {
+    let value = request.checked_value()?;
+    notify_changed(window, &request, &value);
+    Ok(())
+}
+
+impl Changed {
+    /// The value of a change that the page can send: the JSON text of the value, null for a change without a value.
+    fn checked_value(&self) -> Result<Box<RawValue>, String> {
+        check_page_status_change(&self.name)?;
+        // default: a change without a value is a change whose value is null.
+        let text = self.value.clone().unwrap_or_else(|| "null".to_string());
+        RawValue::from_string(text)
+            .map_err(|error| format!("status {} value is not JSON: {error}", self.name))
+    }
+}
+
+/// Sends value, the new value of the status of request, to the connections of the endpoint that watch it in window.
+fn notify_changed(window: &Window, request: &Changed, value: &RawValue) {
     if let Some(endpoint) = window.state::<Exposure>().endpoint.get() {
         endpoint.notifier().changed(
             window.label(),
             &request.name,
             request.surface.as_deref(),
-            &value,
+            value,
         );
     }
-    Ok(())
 }
 
 /// A request that the main page forwards to a surface page. origin is the id of the `exposure-request` that the main page
@@ -2484,8 +2512,9 @@ fn window_frame_counters() -> serde_json::Map<String, Value> {
 /// The WebContent processes without a page of the window facts, `[{pid, ending}]`, or null when the facts of the platform do not
 /// report them; a member of another shape is refused.
 fn window_pageless_processes(facts: &Value) -> Result<Value, String> {
-    let Some(rows) = facts.get("pagelessProcesses") else {
-        return Ok(Value::Null);
+    let rows = match facts.get("pagelessProcesses") {
+        None | Some(Value::Null) => return Ok(Value::Null),
+        Some(rows) => rows,
     };
     let list = rows
         .as_array()
@@ -2503,6 +2532,307 @@ fn window_pageless_processes(facts: &Value) -> Result<Value, String> {
 
 /// The cursor that the application set for the virtual key window: its name, or null when the window is not the virtual key
 /// window, no cursor was set or the platform does not report it.
+/// Returns the pageProcess of host.window from the native window facts: the WebContent process of the main web view, 0
+/// before it has one. Facts without it are refused.
+fn window_page_process(facts: &Value) -> Result<Value, String> {
+    match facts.get("pageProcess") {
+        Some(Value::Number(process)) if process.is_u64() => Ok(Value::Number(process.clone())),
+        _ => Err("window facts missing pageProcess".to_string()),
+    }
+}
+
+/// Gives the reply of the main page of the window in window coordinates with place, which adds the place of the main web view
+/// that the native window facts read now (docs/spec/exposure.md#methods).
+fn main_page_in_window(
+    window: &Window,
+    method: &str,
+    reply: &RawValue,
+    place: impl FnOnce(Value, &Value) -> Result<Value, String>,
+) -> Result<Box<RawValue>, Failure> {
+    let answer: Value = serde_json::from_str(reply.get())
+        .map_err(|error| internal(format!("page {method}: {error}")))?;
+    let platform = platform::current().map_err(internal)?;
+    let (facts, ()) = with_native_owner_facts(window, move |handle| {
+        Ok((platform.window_facts_begin(handle)?, ()))
+    })
+    .map_err(native_failure(window.label(), -32603))?;
+    raw(&place(answer, &facts).map_err(internal)?)
+}
+
+/// The place of the main web view in the window facts. The main page answers in the coordinates of its own page, and it cannot
+/// read where its web view lies in the window: on Linux the main web view lies below the menu bar of the window.
+fn main_webview_origin(facts: &Value) -> Result<(f64, f64), String> {
+    let main = facts["webviews"]
+        .as_array()
+        .ok_or("window facts missing webviews")?
+        .iter()
+        .find(|view| view["main"] == Value::Bool(true))
+        .ok_or("window facts list no main web view")?;
+    let (Some(x), Some(y)) = (main["x"].as_f64(), main["y"].as_f64()) else {
+        return Err(format!(
+            "the main web view of the window facts has no place: {main}"
+        ));
+    };
+    Ok((x, y))
+}
+
+/// Adds the place of the main web view in the window facts to the document origin of the element.rect reply of the main
+/// page.
+fn element_rect_in_window(mut rect: Value, facts: &Value) -> Result<Value, String> {
+    let document = rect
+        .get("document")
+        .and_then(|document| Some((document.get("x")?.as_f64()?, document.get("y")?.as_f64()?)))
+        .ok_or("page element.rect has no document origin")?;
+    let (x, y) = main_webview_origin(facts)?;
+    rect["document"] = json!({"x": document.0 + x, "y": document.1 + y});
+    Ok(rect)
+}
+
+/// Adds the place of the main web view in the window facts to the x and y of the rect of each item and of the frame of each
+/// node and group card of the layout of the exposure.snapshot reply of the main page (docs/spec/exposure.md#window-snapshot).
+fn snapshot_in_window(mut snapshot: Value, facts: &Value) -> Result<Value, String> {
+    let (x, y) = main_webview_origin(facts)?;
+    let groups = match snapshot.get_mut("groups") {
+        Some(Value::Array(groups)) => groups,
+        groups => {
+            return Err(format!(
+                "page exposure.snapshot groups is {}, not an array of objects",
+                groups.map_or(Value::Null, |groups| groups.clone())
+            ));
+        }
+    };
+    for group in groups {
+        // default: a group without the owner core is no group of the main document, and its statuses stay as the page answered.
+        if group.get("owner").and_then(Value::as_str) == Some("core") {
+            let statuses = match group.get_mut("status") {
+                Some(Value::Array(statuses)) => statuses,
+                statuses => {
+                    return Err(format!(
+                        "page exposure.snapshot group status is {}, not an array of objects",
+                        statuses.map_or(Value::Null, |statuses| statuses.clone())
+                    ));
+                }
+            };
+            for status in statuses {
+                if status.get("name").and_then(Value::as_str) != Some("core.surfaces") {
+                    continue;
+                }
+                // default: a status entry whose read failed has an error and no value, which the host passes on.
+                if let Some(value) = status.get_mut("value") {
+                    surface_frames_in_window(value, (x, y))?;
+                }
+            }
+        }
+        let entries = match group.get_mut("element") {
+            Some(Value::Array(entries)) => entries,
+            entries => {
+                return Err(format!(
+                    "page exposure.snapshot group element is {}, not an array of objects",
+                    entries.map_or(Value::Null, |entries| entries.clone())
+                ));
+            }
+        };
+        for entry in entries {
+            let Some(name) = entry.get("name").and_then(Value::as_str).map(String::from) else {
+                return Err(format!(
+                    "page exposure.snapshot element entry has no name: {}",
+                    entry.get("name").unwrap_or(&Value::Null)
+                ));
+            };
+            let Some(Value::Array(items)) = entry.get_mut("items") else {
+                return Err(format!(
+                    "page exposure.snapshot element {name} has no items"
+                ));
+            };
+            for item in items {
+                let Some(rect) = item.get_mut("rect").and_then(Value::as_object_mut) else {
+                    return Err(format!(
+                        "page exposure.snapshot element {name} has an item without a rect origin"
+                    ));
+                };
+                let (Some(left), Some(top)) = (
+                    rect.get("x").and_then(Value::as_f64),
+                    rect.get("y").and_then(Value::as_f64),
+                ) else {
+                    return Err(format!(
+                        "page exposure.snapshot element {name} has an item without a rect origin"
+                    ));
+                };
+                rect.insert("x".into(), json!(left + x));
+                rect.insert("y".into(), json!(top + y));
+            }
+        }
+    }
+    let Some(layout) = snapshot.get_mut("layout") else {
+        return Err("page exposure.snapshot has no layout".to_string());
+    };
+    layout_in_window(layout, (x, y))?;
+    Ok(snapshot)
+}
+
+/// Adds origin to the x and y of the frame of each split, content card and group card of the layout of an exposure.snapshot reply
+/// of the main page, and of each group card of its groups. A window that shows no space has the layout null.
+fn layout_in_window(layout: &mut Value, origin: (f64, f64)) -> Result<(), String> {
+    if layout.is_null() {
+        return Ok(());
+    }
+    if !layout.is_object() {
+        return Err(format!(
+            "page exposure.snapshot layout is {layout}, not an object"
+        ));
+    }
+    let Some(root) = layout.get_mut("root") else {
+        return Err("page exposure.snapshot layout has no root".to_string());
+    };
+    // default: a space without a content card has the root null.
+    if !root.is_null() {
+        layout_node_in_window(root, origin)?;
+    }
+    let groups = match layout.get_mut("groups") {
+        Some(Value::Array(groups)) => groups,
+        groups => {
+            return Err(format!(
+                "page exposure.snapshot layout groups is {}, not an array",
+                groups.map_or(Value::Null, |groups| groups.clone())
+            ));
+        }
+    };
+    for group in groups {
+        if !frame_in_window(group, origin) {
+            return Err(
+                "page exposure.snapshot layout has a group card without a frame origin".to_string(),
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Adds origin to the frame of the layout node node and of each node inside it: the children of a split and the root of the
+/// members of a group card.
+fn layout_node_in_window(node: &mut Value, origin: (f64, f64)) -> Result<(), String> {
+    if !frame_in_window(node, origin) {
+        return Err("page exposure.snapshot layout has a node without a frame origin".to_string());
+    }
+    if node.get("direction").is_some() {
+        let Some(Value::Array(children)) = node.get_mut("children") else {
+            return Err("page exposure.snapshot layout has a split without children".to_string());
+        };
+        for child in children {
+            layout_node_in_window(child, origin)?;
+        }
+    }
+    if let Some(group) = node.get_mut("group") {
+        match group.get_mut("root") {
+            Some(root) if !root.is_null() => return layout_node_in_window(root, origin),
+            _ => {
+                return Err(
+                    "page exposure.snapshot layout has a group card without a root".to_string(),
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Adds the place of the main web view in the window facts to the x and y of the frame of each card of the reply of the main page
+/// to the command name, core.layout.plan or core.layout.apply, and of each card of its proposal
+/// (docs/spec/cli.md#planning-an-arrangement).
+fn layout_plan_in_window(name: &str, mut plan: Value, facts: &Value) -> Result<Value, String> {
+    let origin = main_webview_origin(facts)?;
+    if !plan.is_object() {
+        return Err(format!("page {name} is {plan}, not an object"));
+    }
+    card_frames_in_window(&format!("page {name}"), &mut plan, origin)?;
+    // default: a plan that is feasible and the result of an apply have no proposal.
+    if let Some(proposal) = plan
+        .get_mut("proposal")
+        .filter(|proposal| !proposal.is_null())
+    {
+        if !proposal.is_object() {
+            return Err(format!("page {name} proposal is {proposal}, not an object"));
+        }
+        card_frames_in_window(&format!("page {name} proposal"), proposal, origin)?;
+    }
+    Ok(plan)
+}
+
+/// Adds origin to the frame of each card of the cards of plan, which owner names in its errors.
+fn card_frames_in_window(owner: &str, plan: &mut Value, origin: (f64, f64)) -> Result<(), String> {
+    let Some(Value::Array(cards)) = plan.get_mut("cards") else {
+        return Err(format!("{owner} has no cards"));
+    };
+    for card in cards {
+        if !frame_in_window(card, origin) {
+            return Err(format!("{owner} has a card without a frame origin"));
+        }
+    }
+    Ok(())
+}
+
+/// Adds origin to the x and y of the frame of value and reports whether value is an object whose frame has a numeric x and y.
+fn frame_in_window(value: &mut Value, (x, y): (f64, f64)) -> bool {
+    let Some(frame) = value.get_mut("frame").and_then(Value::as_object_mut) else {
+        return false;
+    };
+    let (Some(left), Some(top)) = (
+        frame.get("x").and_then(Value::as_f64),
+        frame.get("y").and_then(Value::as_f64),
+    ) else {
+        return false;
+    };
+    frame.insert("x".into(), json!(left + x));
+    frame.insert("y".into(), json!(top + y));
+    true
+}
+
+/// Adds the place of the main web view in the window facts to the declared and applied frames of the value of the status
+/// core.surfaces of the main page (docs/spec/exposure.md#plugin-processes).
+fn surfaces_in_window(mut value: Value, facts: &Value) -> Result<Value, String> {
+    let origin = main_webview_origin(facts)?;
+    surface_frames_in_window(&mut value, origin)?;
+    Ok(value)
+}
+
+/// Adds origin to the x and y of the declared and applied frame of each entry of the value of the status core.surfaces of the
+/// main page. A placeholder has no frames and a retained view has them null, so its entry stays as it is.
+fn surface_frames_in_window(value: &mut Value, (x, y): (f64, f64)) -> Result<(), String> {
+    let Value::Array(entries) = value else {
+        return Err(format!(
+            "page status core.surfaces is {value}, not an array"
+        ));
+    };
+    for entry in entries {
+        let Value::Object(object) = entry else {
+            return Err(format!(
+                "page status core.surfaces has the entry {entry}, not an object"
+            ));
+        };
+        let surface = match object.get("surface") {
+            Some(Value::String(surface)) => surface.clone(),
+            surface => surface.unwrap_or(&Value::Null).to_string(),
+        };
+        for member in ["declared", "applied"] {
+            // default: a placeholder has no frame and a retained view has the frame null.
+            let Some(frame) = object.get_mut(member).filter(|frame| !frame.is_null()) else {
+                continue;
+            };
+            let origin = frame.as_object_mut().and_then(|frame| {
+                let left = frame.get("x").and_then(Value::as_f64)?;
+                let top = frame.get("y").and_then(Value::as_f64)?;
+                Some((frame, left, top))
+            });
+            let Some((frame, left, top)) = origin else {
+                return Err(format!(
+                    "page status core.surfaces entry {surface} has no {member} origin"
+                ));
+            };
+            frame.insert("x".into(), json!(left + x));
+            frame.insert("y".into(), json!(top + y));
+        }
+    }
+    Ok(())
+}
+
 fn window_cursor(facts: &Value) -> Result<Value, String> {
     match facts.get("cursor") {
         None | Some(Value::Null) => Ok(Value::Null),
@@ -2695,6 +3025,7 @@ fn window_status(window: &Window) -> Result<Value, Failure> {
     );
     let activation_observation = window_activation_observation(&facts).map_err(internal)?;
     let pageless_processes = window_pageless_processes(&facts).map_err(internal)?;
+    let page_process = window_page_process(&facts).map_err(internal)?;
     let cursor = window_cursor(&facts).map_err(internal)?;
     let sheet = window_sheet(&facts).map_err(internal)?;
     let (display, order) = window_place(&facts).map_err(internal)?;
@@ -2716,7 +3047,7 @@ fn window_status(window: &Window) -> Result<Value, Failure> {
         "order": order,
         "children": facts["children"],
         "sheet": sheet,
-        "pageProcess": facts["pageProcess"],
+        "pageProcess": page_process,
         "pagelessProcesses": pageless_processes,
         "quitting": window.state::<crate::windows::Windows>().quit.active(),
         "appDomWebviews": app_dom_webviews,
@@ -3627,9 +3958,12 @@ impl Host {
                 NOT_ACTIVE,
                 "keys reach only the key window of the active application",
             )),
-            Ok(_) => Err(Failure::new(
+            Ok(Delivery::Rejected(reason)) => {
+                Err(Failure::new(INVALID_PARAMS, rejected_message(&reason)))
+            }
+            Ok(other) => Err(Failure::new(
                 INVALID_PARAMS,
-                "the window did not accept the input",
+                format!("the key input answered {other:?}, which a key does not answer"),
             )),
             Err(failure) => Err(native_failure(window.label(), NO_INPUT)(failure)),
         }
@@ -3723,9 +4057,29 @@ impl Host {
                 if name == "host" || name.starts_with("host.") {
                     return raw(&self.host_entry(window, method, &name, &params, reply)?);
                 }
+                let surface = params
+                    .get("surface")
+                    .is_some_and(|surface| !surface.is_null());
                 // A page request has no time limit: it ends by the answer of the page, the end of the page or the end
                 // of the endpoint connection of the request.
-                self.page(window, method, params, reply)
+                let answer = self.page(window, method, params, reply)?;
+                match method {
+                    "status.get" if name == "core.surfaces" && !surface => {
+                        main_page_in_window(window, method, &answer, surfaces_in_window)
+                    }
+                    "element.rect" => {
+                        main_page_in_window(window, method, &answer, element_rect_in_window)
+                    }
+                    "exposure.snapshot" => {
+                        main_page_in_window(window, method, &answer, snapshot_in_window)
+                    }
+                    "command.run" if name == "core.layout.plan" || name == "core.layout.apply" => {
+                        main_page_in_window(window, method, &answer, |plan, facts| {
+                            layout_plan_in_window(&name, plan, facts)
+                        })
+                    }
+                    _ => Ok(answer),
+                }
             }
         }
     }

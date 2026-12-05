@@ -5,6 +5,8 @@
 use std::os::unix::fs::PermissionsExt;
 use std::process::{Command, Stdio};
 
+#[path = "support/access_denied.rs"]
+mod access_denied;
 #[path = "support/agents.rs"]
 mod agents;
 #[path = "support/folder.rs"]
@@ -12,7 +14,7 @@ mod folder;
 #[path = "support/signal_end.rs"]
 mod signal_end;
 
-use agents::{Machine, other_files, run_sok, skill_text};
+use agents::{Machine, other_files, run_command, run_sok, skill_text};
 
 // contract: cli.skill.prints-the-text
 #[test]
@@ -202,11 +204,11 @@ fn skill_install_reports_a_failed_write() {
     let locked_skills = machine.folder("config/skills");
     machine.folder(".agents");
     let written = machine.home.join(".agents/skills/soksak/SKILL.md");
-    for folder in [&locked, &locked_skills] {
-        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o555)).expect("lock");
-    }
-    let run = run_sok(
-        &sok,
+    // The writer is a process of the built sok, because the mode cannot stop a write of this process when it overrides the
+    // permissions.
+    let writer = access_denied::lock_folders(&sok, &[&locked, &locked_skills]);
+    let run = run_command(
+        writer,
         &["skill", "install"],
         &[
             ("HOME", &machine.home_text()),
@@ -217,7 +219,7 @@ fn skill_install_reports_a_failed_write() {
         ],
     );
     for folder in [&locked, &locked_skills] {
-        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o755)).expect("unlock");
+        access_denied::unlock_folder(folder);
     }
     assert_eq!(
         (run.code, run.stderr.as_str()),
@@ -350,6 +352,7 @@ fn a_run_that_a_signal_ends_names_its_time_and_output() {
 // carries provenance at each start and looks its file up by a path of its inode: when every check runs a hard link of one inode and
 // another check has removed its folder, that path is gone, the scan fails and syspolicyd ends the new process by SIGKILL before its
 // first instruction ("Terminating process due to Gatekeeper rejection").
+// contract: test-support.placed-executable.is-a-file-of-its-own
 #[test]
 fn a_placed_sok_is_a_file_of_its_own() {
     use std::os::unix::fs::MetadataExt;

@@ -1,5 +1,5 @@
 //! The memory pressure owner of the process (docs/spec/hosts.md#memory-pressure). The implementation is
-//! memory_pressure.m of native/darwin.
+//! memory_pressure.m of packages/native.
 
 use std::ffi::{CStr, CString, c_char};
 

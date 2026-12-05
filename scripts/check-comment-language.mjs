@@ -8,13 +8,17 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** The files checked by extension; generated output is left out. */
-const SOURCE = /\.(js|mjs|cjs|ts|html|css|go|rs|m|h|sh|bash|zsh)$|(^|\/)Makefile$/;
+/** The files checked by extension or name; the module and workspace files of Go hold comments in the syntax of Go. */
+const SOURCE = /\.(js|mjs|cjs|ts|html|css|go|rs|m|h|sh|bash|zsh)$|(^|\/)(Makefile|go\.mod|go\.work)$/;
 /** The start files of zsh, which have no extension and no #! line. */
 const ZSH_START = /(^|\/)\.?z(shenv|shrc|profile|login)$/;
 /** Every tracked file of the hook folder is a script, whatever its name. */
 const HOOKS = /^\.githooks\//;
-const EXCLUDED = /(^|\/)(dist|node_modules|target)\//;
+/**
+ * Build output and installed packages are not written in the repository, and the design documents of docs/design are the design
+ * that the components take their look from, written in the language of the design and no source of the repository.
+ */
+const EXCLUDED = /(^|\/)(dist|node_modules|target)\/|^docs\/design\//;
 
 const HANGUL = /[가-힣]/;
 
@@ -24,7 +28,7 @@ function language(file) {
   if (file.endsWith(".css")) return "css";
   if (file.endsWith(".html")) return "html";
   if (file.endsWith(".rs")) return "rust";
-  if (file.endsWith(".go")) return "go";
+  if (file.endsWith(".go") || /(^|\/)go\.(mod|work)$/.test(file)) return "go";
   if (/\.(js|mjs|cjs|ts|html)$/.test(file)) return "js";
   if (HOOKS.test(file) || extname(file) === "") return "hash";
   return "c";

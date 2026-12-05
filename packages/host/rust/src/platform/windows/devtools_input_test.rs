@@ -225,7 +225,7 @@ fn a_key_that_is_no_name_and_no_character_is_not_sent() {
     for name in ["", "Enterr", "ab"] {
         assert_eq!(
             key_call(&key(name, None, 0, true)),
-            Err(Delivery::Rejected(String::new()))
+            Err(Delivery::Rejected("unknown key name".into()))
         );
     }
 }

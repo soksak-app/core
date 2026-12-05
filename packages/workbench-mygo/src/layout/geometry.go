@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"sort"
@@ -664,29 +665,28 @@ type ZoneOptions struct {
 	CentreOnly *string  `json:"centreOnly"`
 }
 
-// measured is a px measurement from the host, or 0 when it is not one.
-func measured(px *float64) float64 {
-	if px != nil && !math.IsNaN(*px) && !math.IsInf(*px, 0) && *px >= 0 {
-		return *px
+// zoneAt is where a drop lands. The options are judged before the point: a chrome height that is not a finite number from 0 and an edge
+// outside 0..0.5 are refused.
+func zoneAt(p *plane, x, y float64, options ZoneOptions) (*ZoneHit, error) {
+	header, err := option("headerPx", options.HeaderPx, 0)
+	if err != nil {
+		return nil, err
 	}
-	return 0
-}
-
-func zoneAt(p *plane, x, y float64, options ZoneOptions) *ZoneHit {
-	if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) {
-		return nil
-	}
-	f := frameOf(p)
-	header := measured(options.HeaderPx)
-	footer := measured(options.FooterPx)
-	asked := 0.25
-	if options.Edge != nil {
-		asked = *options.Edge
+	footer, err := option("footerPx", options.FooterPx, 0)
+	if err != nil {
+		return nil, err
 	}
 	edge := 0.25
-	if !math.IsNaN(asked) && !math.IsInf(asked, 0) && asked >= 0 && asked <= 0.5 {
-		edge = asked
+	if options.Edge != nil {
+		edge = *options.Edge
 	}
+	if !finite(edge) || edge < 0 || edge > 0.5 {
+		return nil, fmt.Errorf("soksak: edge is %s; use a finite number from 0 to 0.5", jsString(edge))
+	}
+	if !finite(x) || !finite(y) {
+		return nil, nil
+	}
+	f := frameOf(p)
 	for _, card := range p.cards {
 		r := rectIn(f, card)
 		if x < r.X || x > r.X+r.W || y < r.Y || y > r.Y+r.H {
@@ -694,20 +694,20 @@ func zoneAt(p *plane, x, y float64, options ZoneOptions) *ZoneHit {
 		}
 		centre := &ZoneHit{ID: card.ID, Zone: "centre"}
 		if options.CentreOnly != nil && card.ID == *options.CentreOnly {
-			return centre
+			return centre, nil
 		}
 		top := r.Y + header
 		bottom := r.Y + r.H - footer
 		if bottom <= top || y < top || y > bottom {
-			return centre
+			return centre, nil
 		}
 		if !(r.W > 0) {
-			return centre
+			return centre, nil
 		}
 		px := (x - r.X) / r.W
 		py := (y - top) / (bottom - top)
 		if px > edge && px < 1-edge && py > edge && py < 1-edge {
-			return centre
+			return centre, nil
 		}
 		nearest := math.Min(math.Min(px, 1-px), math.Min(py, 1-py))
 		zone := "bottom"
@@ -719,7 +719,7 @@ func zoneAt(p *plane, x, y float64, options ZoneOptions) *ZoneHit {
 		case py:
 			zone = "top"
 		}
-		return &ZoneHit{ID: card.ID, Zone: zone}
+		return &ZoneHit{ID: card.ID, Zone: zone}, nil
 	}
-	return nil
+	return nil, nil
 }

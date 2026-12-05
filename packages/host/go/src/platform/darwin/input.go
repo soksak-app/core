@@ -33,7 +33,7 @@ func (implementation) WatchInput(window platform.Window, input platform.Input) (
 	return monitor, nil
 }
 
-// InjectPointer delivers input with sp_input_pointer_then of native/darwin. It does not activate the application. The library
+// InjectPointer delivers input with sp_input_pointer_then of packages/native. It does not activate the application. The library
 // starts each request after the answer of the request before it, so this step returns without waiting for an earlier delivery.
 func (implementation) InjectPointer(window platform.Window, pointer string, x, y float64, phase, button int, deltaX, deltaY float64, clicks int, done func(platform.PointerResult, platform.ButtonHeld, uintptr)) error {
 	native.InjectPointer(uintptr(window), native.CString(pointer), float64(x), float64(y), int32(phase), int32(button), float64(deltaX), float64(deltaY), int32(clicks),
@@ -152,14 +152,15 @@ func activationResult(result int32, frontmost string) error {
 	}
 }
 
-// ActivateWindow makes the window the key window with sp_input_activate of native/darwin.
+// ActivateWindow makes the window the key window with sp_input_activate of packages/native.
 func (implementation) ActivateWindow(window platform.Window, x, y float64, done func(error)) error {
 	native.ActivateWindowAt(uintptr(window), float64(x), float64(y), uintptr(handles.NewHandle(done)))
 	return nil
 }
 
-// InjectKey delivers input with sp_input_key of native/darwin. When text is empty, it types key.
-func (implementation) InjectKey(window platform.Window, key, text string, modifiers uint, down bool) (platform.PointerResult, error) {
+// InjectKey delivers input with sp_input_key of packages/native and returns the reason that the library judged for a refusal. When
+// text is empty, it types key.
+func (implementation) InjectKey(window platform.Window, key, text string, modifiers uint, down bool) (platform.PointerResult, string, error) {
 	name := native.CString(key)
 	defer native.Free(unsafe.Pointer(name))
 	var typed *byte
@@ -167,17 +168,23 @@ func (implementation) InjectKey(window platform.Window, key, text string, modifi
 		typed = native.CString(text)
 		defer native.Free(unsafe.Pointer(typed))
 	}
-	switch native.MainSpInputKey(uintptr(window), name, typed, uint32(modifiers), bool(down)) {
+	// The library sets the reason to a static text that stays valid, an empty text for a delivered key.
+	var reason *byte
+	result := native.MainSpInputKey(uintptr(window), name, typed, uint32(modifiers), bool(down), &reason)
+	if reason == nil {
+		panic("main_sp_input_key answered without its reason")
+	}
+	switch result {
 	case abi.SP_INPUT_DELIVERED:
-		return platform.PointerDelivered, nil
+		return platform.PointerDelivered, "", nil
 	case abi.SP_INPUT_INACTIVE:
-		return platform.PointerInactive, nil
+		return platform.PointerInactive, native.GoString(reason), nil
 	default:
-		return platform.PointerRejected, nil
+		return platform.PointerRejected, native.GoString(reason), nil
 	}
 }
 
-// VirtualKeyEnd ends the virtual key window with the reason through the main-thread entry of native/darwin; the native
+// VirtualKeyEnd ends the virtual key window with the reason through the main-thread entry of packages/native; the native
 // side is idempotent and writes one native.input.virtual record of the reason.
 func (implementation) VirtualKeyEnd(reason string) error {
 	held := native.CString(reason)
@@ -186,7 +193,7 @@ func (implementation) VirtualKeyEnd(reason string) error {
 	return nil
 }
 
-// InjectText gives a step of a composition with sp_input_text of native/darwin.
+// InjectText gives a step of a composition with sp_input_text of packages/native.
 func (implementation) InjectText(window platform.Window, phase int, text string, selectionStart, selectionLength, replacementStart,
 	replacementLength int) (platform.PointerResult, error) {
 	var typed *byte

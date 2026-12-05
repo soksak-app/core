@@ -7,8 +7,14 @@ use std::path::PathBuf;
 
 use super::Connection;
 
+#[path = "application.rs"]
+mod application;
 #[path = "process.rs"]
 mod process;
+
+#[cfg(test)]
+#[path = "application_test.rs"]
+mod application_test;
 
 #[cfg(test)]
 #[path = "process_wait_signal_test.rs"]
@@ -16,6 +22,11 @@ mod process_wait_signal_test;
 
 /// The Linux implementation.
 pub struct Linux;
+
+/// Returns the Linux implementation.
+pub(crate) fn native() -> std::sync::Arc<dyn super::Platform + Send + Sync> {
+    std::sync::Arc::new(Linux)
+}
 
 impl Connection for UnixStream {
     fn try_clone(&self) -> Result<Box<dyn Connection>, String> {

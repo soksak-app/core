@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
 	"regexp"
 	"sort"
 	"strings"
@@ -1131,8 +1132,14 @@ type Reply struct {
 
 // Present is the image to display.
 type Present struct {
-	ID         uint32
-	Nonce      [16]byte
+	// ID is the token identifier that the region presents: the global identifier of an IOSurface, or the descriptor number of
+	// the transfer image of a memfd token.
+	ID uint32
+	// Nonce is the nonce of an IOSurface; a memfd token has none, so it is zero.
+	Nonce [16]byte
+	// Image is the transfer image of a memfd token. The presentation closes it when it ran; a presentation that never runs
+	// leaves it to the finalizer of the file (docs/spec/native-surfaces.md#image-frames-on-linux).
+	Image      *os.File
 	Width      int
 	Height     int
 	Scale      float64
@@ -1194,11 +1201,13 @@ func Decide(body MessageBody, sender, surface string, images *Images) Decision {
 	}
 
 	var envelope struct {
-		Name  string
+		Name string
+		// The token names its kind; an IOSurface token names its global identifier and nonce, and a memfd token names neither
+		// (docs/spec/sidecars.md#image-envelope).
 		Token struct {
-			Kind  string `json:"kind"`
-			ID    uint32 `json:"id"`
-			Nonce string `json:"nonce"`
+			Kind  string  `json:"kind"`
+			ID    *uint32 `json:"id"`
+			Nonce *string `json:"nonce"`
 		}
 		Width      int
 		Height     int
@@ -1225,39 +1234,104 @@ func Decide(body MessageBody, sender, surface string, images *Images) Decision {
 		}
 	}
 
-	// Validates the format and the token kind
-	if envelope.Format != "bgra8" || envelope.Token.Kind != "iosurface-global" {
-		return imageReply("unsupported", envelope.Name, envelope.Generation, envelope.Raster, envelope.Sequence)
+	// The transfer image of the line belongs to this frame whatever the decision answers, so a refused frame closes it.
+	transferImage := body.takeTransferImage()
+	refuse := func(reason string) Decision {
+		if transferImage != nil {
+			transferImage.Close()
+		}
+		return imageReply(reason, envelope.Name, envelope.Generation, envelope.Raster, envelope.Sequence)
 	}
 
-	// Decodes the nonce from base64 and converts it to a [16]byte array
-	decodedNonce, err := base64.StdEncoding.DecodeString(envelope.Token.Nonce)
+	// Validates the format and the token kind. A platform with image regions accepts only its own kind; a platform without image
+	// regions has no kind, and its frames name a region that does not exist, which the authorization answers notAttached
+	// (docs/spec/sidecars.md#image-envelope).
+	platformKind, err := imageTokenKind()
 	if err != nil {
-		// The refusal record states only the reply, so the cause of the refusal is written here.
-		LogError("image frame", fmt.Sprintf("surface=%s name=%s sender=%s generation=%d raster=%d sequence=%d nonce is not base64: %v", surface, envelope.Name, sender, envelope.Generation, envelope.Raster, envelope.Sequence, err))
-		return imageReply("unsupported", envelope.Name, envelope.Generation, envelope.Raster, envelope.Sequence)
+		LogError("image frame", fmt.Sprintf("surface=%s name=%s sender=%s sequence=%d %v", surface, envelope.Name, sender,
+			envelope.Sequence, err))
+		return refuse("unsupported")
 	}
-
-	// The decoded nonce must be exactly 16 bytes
-	if len(decodedNonce) != 16 {
-		LogError("image frame", fmt.Sprintf("surface=%s name=%s sender=%s generation=%d raster=%d sequence=%d nonce is %d bytes, want 16", surface, envelope.Name, sender, envelope.Generation, envelope.Raster, envelope.Sequence, len(decodedNonce)))
-		return imageReply("unsupported", envelope.Name, envelope.Generation, envelope.Raster, envelope.Sequence)
+	if envelope.Format != "bgra8" || (envelope.Token.Kind != "iosurface-global" && envelope.Token.Kind != "memfd") ||
+		(platformKind != "" && envelope.Token.Kind != platformKind) {
+		return refuse("unsupported")
 	}
-
-	// Converts the nonce to a [16]byte array
+	memfd := envelope.Token.Kind == "memfd"
+	var id uint32
 	var nonce [16]byte
-	copy(nonce[:], decodedNonce)
+	if memfd {
+		if envelope.Token.ID != nil || envelope.Token.Nonce != nil {
+			if transferImage != nil {
+				transferImage.Close()
+			}
+			LogError("image frame", fmt.Sprintf("surface=%s sender=%s malformed image envelope: %s", surface, sender, body.imageRaw))
+			return &NotImage{}
+		}
+	} else {
+		if envelope.Token.ID == nil || envelope.Token.Nonce == nil {
+			if transferImage != nil {
+				transferImage.Close()
+			}
+			LogError("image frame", fmt.Sprintf("surface=%s sender=%s malformed image envelope: %s", surface, sender, body.imageRaw))
+			return &NotImage{}
+		}
+		if transferImage != nil {
+			transferImage.Close()
+			transferImage = nil
+			LogError("image frame", fmt.Sprintf("surface=%s name=%s sender=%s sequence=%d a transfer image came with a token of the kind %s; it is closed",
+				surface, envelope.Name, sender, envelope.Sequence, envelope.Token.Kind))
+		}
+		decoded, cause := iosurfaceNonce(*envelope.Token.Nonce)
+		if cause != "" {
+			// The refusal record states only the reply, so the cause of the refusal is written here.
+			LogError("image frame", fmt.Sprintf("surface=%s name=%s sender=%s generation=%d raster=%d sequence=%d %s", surface, envelope.Name, sender, envelope.Generation, envelope.Raster, envelope.Sequence, cause))
+			return refuse("unsupported")
+		}
+		id, nonce = *envelope.Token.ID, decoded
+	}
 
 	key := ImageKey{Surface: surface, Name: envelope.Name}
 	if reason := images.AuthorizeFrame(key, sender, envelope.Generation, envelope.Raster,
 		envelope.Width, envelope.Height, envelope.Scale, envelope.Sequence); reason != "" {
-		return imageReply(reason, envelope.Name, envelope.Generation, envelope.Raster, envelope.Sequence)
+		return refuse(reason)
+	}
+	if memfd {
+		// A memfd token without the descriptor of its image names no image (docs/spec/native-surfaces.md#image-frames-on-linux).
+		if transferImage == nil {
+			return refuse("notFound")
+		}
+		id = uint32(transferImage.Fd())
 	}
 	return &Present{
-		ID: envelope.Token.ID, Nonce: nonce, Width: envelope.Width, Height: envelope.Height,
+		ID: id, Nonce: nonce, Image: transferImage, Width: envelope.Width, Height: envelope.Height,
 		Scale: envelope.Scale, Name: envelope.Name, Generation: envelope.Generation,
 		Raster: envelope.Raster, Sequence: envelope.Sequence,
 	}
+}
+
+// imageTokenKind answers the token kind of the images that the registered platform presents, empty for a platform without image
+// regions (docs/spec/sidecars.md#image-envelope). A process without a registered platform knows no kind, which is an error, so
+// the decision refuses the frame instead of accepting a token of any kind.
+var imageTokenKind = func() (string, error) {
+	current, err := platform.Current()
+	if err != nil {
+		return "", fmt.Errorf("the token kind of the platform is unknown: %w", err)
+	}
+	return current.ImageTokenKind(), nil
+}
+
+// iosurfaceNonce decodes the nonce of an IOSurface token: base64 of exactly 16 bytes. The cause states what the nonce holds.
+func iosurfaceNonce(text string) ([16]byte, string) {
+	var nonce [16]byte
+	decoded, err := base64.StdEncoding.DecodeString(text)
+	if err != nil {
+		return nonce, fmt.Sprintf("nonce is not base64: %v", err)
+	}
+	if len(decoded) != 16 {
+		return nonce, fmt.Sprintf("nonce is %d bytes, want 16", len(decoded))
+	}
+	copy(nonce[:], decoded)
+	return nonce, ""
 }
 
 // decideScreen validates the members of a screen message in their order: request, name, generation, raster and rows. It returns the
@@ -1583,6 +1657,13 @@ func HandleEnvelope(body MessageBody, sender, surface string, images *Images, on
 
 	case *Present:
 		key := ImageKey{Surface: surface, Name: d.Name}
+		// A frame that is answered before its presentation closes its transfer image here; the presentation closes it when it ran.
+		presenting := false
+		defer func() {
+			if !presenting && d.Image != nil {
+				d.Image.Close()
+			}
+		}()
 		if !declared() {
 			// No plugin declares the sidecar any more: the buffer of the frame ended with its process, and a native
 			// presentation would report the missing buffer to the page (docs/spec/native-surfaces.md#image-regions).
@@ -1599,7 +1680,12 @@ func HandleEnvelope(body MessageBody, sender, surface string, images *Images, on
 			return true
 		}
 
+		presenting = true
 		err = onMain(func() error {
+			// The presentation holds the transfer image, so its descriptor stays open until the presentation ran.
+			if d.Image != nil {
+				defer d.Image.Close()
+			}
 			if status := images.FrameStatus(key, d.Generation, d.Raster, d.Sequence); status != "" {
 				return errors.New(status)
 			}

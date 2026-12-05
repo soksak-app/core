@@ -18,7 +18,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-const debugStateText = `{"time":"t","host":"mygo","versions":{"core":"1"},"workbench":[],"windows":[]}`
+const debugStateText = `{"time":"t","host":"mygo","versions":{"core":"1","os":"26.1","installed":{}},"workbench":[],"windows":[]}`
 
 // debugHost answers the debug host calls: the files by path, and the pages of logQuery in order.
 type debugHost struct {

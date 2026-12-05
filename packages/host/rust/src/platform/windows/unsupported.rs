@@ -9,8 +9,8 @@ use serde_json::Value;
 
 use super::super::{
     ClipboardValue, CoreRootResolver, DOMOverlay, DocumentOptions, Frame, Handle, Hit,
-    ImagePresentation, ImageReleased, Insets, Listener, NativeEventWait, PersistentStream,
-    ProcessFootprint, Raster, WindowOverlay,
+    ImagePresentation, ImageReleased, Insets, Listener, PersistentStream, ProcessFootprint, Raster,
+    WindowOverlay,
 };
 
 /// Returns an error that contains operation in its name.
@@ -409,6 +409,10 @@ pub fn join_view(
     missing("view presentation wait")
 }
 
+pub fn observe_layout() -> Result<(), String> {
+    missing("layout observer")
+}
+
 /// A platform without layout transactions has no end of one to tell.
 pub fn watch_layout_ends() -> Result<(), String> {
     Ok(())
@@ -504,6 +508,16 @@ pub fn capture_stop(_after: f64) -> Result<i32, String> {
 }
 
 #[cfg(feature = "diagnostics")]
+pub fn capture_hold_new_window() -> Result<(), String> {
+    missing("the recording of a new window")
+}
+
+#[cfg(feature = "diagnostics")]
+pub fn capture_wait_new_window() -> Result<isize, String> {
+    missing("the recording of a new window")
+}
+
+#[cfg(feature = "diagnostics")]
 pub fn capture_missed() -> Result<i32, String> {
     missing("window capture")
 }
@@ -579,15 +593,11 @@ pub fn change_input_source() -> Result<(), String> {
     missing("keyboard input sources")
 }
 
-pub fn on_termination(_quit: Box<dyn Fn(i32, i32) + Send>) -> Result<(), String> {
-    missing("termination requests")
-}
-
 pub fn on_quit_request(_quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
     missing("quit requests")
 }
 
-/// The application does not run on this platform, so it handles no event.
+/// `on_quit_request` delivers no quit request of the system on this platform, so no event is current.
 pub fn quit_event_type() -> i32 {
     -1
 }
@@ -613,32 +623,12 @@ pub fn inject_memory_pressure(_level: &str) -> Result<(), String> {
     missing("memory pressure reports")
 }
 
-pub fn instant_window_resize() -> Result<(), String> {
-    missing("window resize animation")
-}
-
 pub fn install_fatal_handlers() -> Result<(), String> {
     Err("install fatal handlers: not implemented on windows".to_string())
 }
 
-pub fn flush_native_observers() -> Result<(), String> {
-    missing("native observer flush")
-}
-
 pub fn observe_activity() -> Result<(), String> {
     missing("activity observers")
-}
-
-pub fn pull_native_events(_buffer: &mut [u8]) -> Result<usize, String> {
-    missing("native event pull")
-}
-
-pub fn native_event_wake() -> Result<NativeEventWait, String> {
-    missing("native event wake")
-}
-
-pub fn set_native_event_policy(_levels: [i8; 5]) -> Result<(), String> {
-    missing("native event policy")
 }
 
 pub fn watch_file(
@@ -646,18 +636,6 @@ pub fn watch_file(
     _changed: std::sync::Arc<dyn Fn() + Send + Sync>,
 ) -> Result<Box<dyn FnOnce() + Send>, String> {
     missing("file watch")
-}
-
-pub fn monotonic_ns() -> Result<u64, String> {
-    missing("monotonic clock")
-}
-
-pub fn set_event_boot(_boot: &str) -> Result<(), String> {
-    missing("native event boot identifier")
-}
-
-pub fn take_native_event_loss(_channel: u8) -> Result<(u64, u64), String> {
-    missing("native event loss")
 }
 
 pub fn replace_standard_error(_file: &std::fs::File) -> Result<(), String> {

@@ -65,25 +65,25 @@ test("version audit rejects an application bundle and a pkg-config Makefile with
     { path: "apps/a/platform/darwin/Info.plist", text: plist("0.0.0", RELEASE) },
     { path: "apps/b/platform/darwin/Info.plist", text: plist(RELEASE, "0.0.0") },
     { path: "apps/c/platform/darwin/Info.plist", text: plist(RELEASE, RELEASE) },
-    { path: "native/darwin/Makefile", text: "\t  'Name: soksak-darwin' \\\n\t  'Version: 0.0.0' \\\n" },
+    { path: "packages/native/Makefile", text: "\t  'Name: soksak-darwin' \\\n\t  'Version: 0.0.0' \\\n" },
     { path: "Makefile", text: "build:\n\techo\n" },
   ]), [
     `apps/a/platform/darwin/Info.plist: CFBundleShortVersionString "0.0.0" must be ${RELEASE}`,
     `apps/b/platform/darwin/Info.plist: CFBundleVersion "0.0.0" must be ${RELEASE}`,
-    `native/darwin/Makefile: version "0.0.0" must be ${RELEASE}`,
+    `packages/native/Makefile: version "0.0.0" must be ${RELEASE}`,
   ]);
   assert.deepEqual(auditVersions([{ path: "apps/d/Info.plist", text: "<plist><dict></dict></plist>" }]),
     ["apps/d/Info.plist: CFBundleShortVersionString is not declared", "apps/d/Info.plist: CFBundleVersion is not declared"]);
 });
 
 test("version audit checks every pkg-config declaration in one Makefile", { timeout: 1000 }, () => {
-  const file = (versions) => ({ path: "native/darwin/Makefile", text: versions.map((version) => `\t  'Version: ${version}' \\\n`).join("") });
+  const file = (versions) => ({ path: "packages/native/Makefile", text: versions.map((version) => `\t  'Version: ${version}' \\\n`).join("") });
   assert.deepEqual(auditVersions([file([RELEASE, "0.0.0", RELEASE])]), [
-    `native/darwin/Makefile: version "0.0.0" must be ${RELEASE}`,
+    `packages/native/Makefile: version "0.0.0" must be ${RELEASE}`,
   ]);
   assert.deepEqual(auditVersions([file([RELEASE, RELEASE])]), []);
   assert.deepEqual(auditVersions([file(["0.0.0", RELEASE, "0.0.1"])]), [
-    `native/darwin/Makefile: version "0.0.0" must be ${RELEASE}`,
-    `native/darwin/Makefile: version "0.0.1" must be ${RELEASE}`,
+    `packages/native/Makefile: version "0.0.0" must be ${RELEASE}`,
+    `packages/native/Makefile: version "0.0.1" must be ${RELEASE}`,
   ]);
 });

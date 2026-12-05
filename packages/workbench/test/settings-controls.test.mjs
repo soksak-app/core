@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
+import { platformKey } from "./support/platform-keys.mjs";
 
 const FIXTURE = {
   id: "fixture", name: "Fixture", description: "Fixture card.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
@@ -95,9 +96,10 @@ test("the sidebar group shows the shortcuts under its box in a fixed order, each
   const keys = group.querySelector(":scope > .set-keys");
   assert.ok(keys, "the sidebar group has no shortcut line under its box");
   assert.equal(keys.previousElementSibling?.className, "set-box", "the shortcut line does not follow the box of the list");
-  // The order is fixed and does not follow the rows; each key is the key of core.sidebar.toggle for the side in shortcuts.json.
+  // The order is fixed and does not follow the rows; each key is the key of core.sidebar.toggle for the side in shortcuts.json, in the key
+  // text of the platform (docs/spec/exposure.md#keyboard-shortcuts).
   assert.deepEqual([...keys.children].map((item) => [item.querySelector("kbd")?.textContent, item.textContent.slice(item.querySelector("kbd")?.textContent.length).trim()]),
-    [["⌘B", "왼쪽"], ["⌥⌘B", "오른쪽"], ["⇧⌘J", "위"], ["⌘J", "아래"]]);
+    [[platformKey("⌘B", "Ctrl+B"), "왼쪽"], [platformKey("⌥⌘B", "Ctrl+Alt+B"), "오른쪽"], [platformKey("⇧⌘J", "Ctrl+Shift+J"), "위"], [platformKey("⌘J", "Ctrl+J"), "아래"]]);
 });
 
 test("the sizes are sliders or steppers and the memory delay is bounded in minutes", async () => {

@@ -20,8 +20,13 @@ func (w *askWindow) Emit(name string, data ...any) {
 	w.requests <- data[0].(map[string]any)["id"].(uint64)
 }
 
-// askFixture returns a host of one ready window "window-a" whose main page is window.
-func askFixture() (*Host, *Surfaces, *askWindow) {
+// askFixture returns a host of one ready window "window-a" whose main page is window, and sets a framework with a main page,
+// because Prepare sets the framework before any request reaches the host.
+func askFixture(t *testing.T) (*Host, *Surfaces, *askWindow) {
+	t.Helper()
+	saved := framework
+	framework = frameworkRecord{}
+	t.Cleanup(func() { framework = saved })
 	window := &askWindow{requests: make(chan uint64, 4)}
 	h := &Host{windows: map[uint]*Surfaces{}, relay: NewRelay[relayTarget]()}
 	s := &Surfaces{name: "window-a", host: h, window: window, ready: true}
@@ -59,7 +64,7 @@ func expectOpen(t *testing.T, answer <-chan commandAnswer, what string) {
 // command.run has no time limit: the main page received it, and its reply ends it with that reply.
 // contract: exposure.command.ends-by-reply-or-peer-end
 func TestACommandRunEndsByItsReply(t *testing.T) {
-	h, s, window := askFixture()
+	h, s, window := askFixture(t)
 	answer := pageCommandRun(context.Background(), h)
 	id := <-window.requests
 	expectOpen(t, answer, "the command.run that its page received")
@@ -74,7 +79,7 @@ func TestACommandRunEndsByItsReply(t *testing.T) {
 // The end of the main page that runs a command.run ends it with 1003.
 // contract: exposure.command.ends-by-reply-or-peer-end
 func TestACommandRunEndsByTheEndOfItsPage(t *testing.T) {
-	h, s, window := askFixture()
+	h, s, window := askFixture(t)
 	answer := pageCommandRun(context.Background(), h)
 	<-window.requests
 	expectOpen(t, answer, "the command.run that its page received")
@@ -90,7 +95,7 @@ func TestACommandRunEndsByTheEndOfItsPage(t *testing.T) {
 // contract: exposure.command.ends-by-reply-or-peer-end, exposure.relay.connection-end-ends-its-requests
 func TestACommandRunEndsByTheEndOfItsEndpointConnection(t *testing.T) {
 	isolateTraceRecords(t)
-	h, s, window := askFixture()
+	h, s, window := askFixture(t)
 	ctx, end := context.WithCancel(context.Background())
 	answer := pageCommandRun(ctx, h)
 	id := <-window.requests
@@ -118,7 +123,7 @@ func TestACommandRunEndsByTheEndOfItsEndpointConnection(t *testing.T) {
 // order-insensitive.
 // contract: exposure.relay.connection-end-ends-its-requests
 func TestACommandRunOfAnEndedConnectionEnds(t *testing.T) {
-	h, _, _ := askFixture()
+	h, _, _ := askFixture(t)
 	ctx, end := context.WithCancel(context.Background())
 	end()
 	if got := <-pageCommandRun(ctx, h); got.err == nil {
@@ -131,8 +136,8 @@ func TestACommandRunOfAnEndedConnectionEnds(t *testing.T) {
 // test runs each step at once.
 func forwardFixture(t *testing.T) (*Host, *Surfaces, *askWindow, context.Context) {
 	t.Helper()
+	h, s, window := askFixture(t)
 	useStepFramework(t)
-	h, s, window := askFixture()
 	h.windows[window.ID()] = s
 	s.views = map[string]*nativeWebview{"tab": {owner: s}}
 	return h, s, window, WithFrontend(context.Background(), window)

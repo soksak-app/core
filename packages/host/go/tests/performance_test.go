@@ -15,6 +15,7 @@ import (
 	"time"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
@@ -132,9 +133,10 @@ func TestSamplerReportsAFailedReading(t *testing.T) {
 	if _, ok := record["rss_host_kb"]; ok {
 		t.Fatalf("a failed reading was recorded as a size: %v", record)
 	}
-	// The resident size is read with the footprint in one task_info call, so the failure names that call and starts no process.
-	if text, _ := record["error"].(string); !strings.HasPrefix(text, "task_name_for_pid for pid 1073741824: kern_return ") {
-		t.Fatalf("a failed reading names %q, want the failed task_name_for_pid call", text)
+	// The resident size is read with the footprint in one reading of the system, so the failure names that reading and starts no
+	// process.
+	if text, want := record["error"].(string), testplatform.FootprintFailurePrefix(1<<30); !strings.HasPrefix(text, want) {
+		t.Fatalf("a failed reading names %q, want the failed reading %q", text, want)
 	}
 	own := host.PerformanceMemory(os.Getpid())
 	if size, _ := own["rss_host_kb"].(uint64); size == 0 {

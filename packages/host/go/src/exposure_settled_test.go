@@ -9,7 +9,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // realPresentedFrontend is the window of a settled wait test whose settled presentation is the main presentation of its native window,
@@ -34,9 +34,9 @@ func realSettledSurfaces(t *testing.T, withMainPage bool) *Surfaces {
 	t.Cleanup(func() { framework = saved })
 	var native platform.Window
 	if withMainPage {
-		native = support.WindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+		native = testplatform.WindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	} else {
-		native = support.Window(t, runOnMainThread, 400, 300)
+		native = testplatform.Window(t, runOnMainThread, 400, 300)
 	}
 	return &Surfaces{window: &realPresentedFrontend{window: native}, images: NewImages()}
 }
@@ -58,9 +58,16 @@ func TestSettledWaitBringsTheContentThroughTheFrontend(t *testing.T) {
 // without a main web view has no main presentation.
 // contract: exposure.settled-wait.presents-through-the-frontend
 func TestSettledWaitEndsWithTheFailureOfTheFrontend(t *testing.T) {
-	_, err := realSettledSurfaces(t, false).presented(context.Background())
-	if err == nil || err.Error() != "native presentation is unavailable" {
-		t.Fatalf("the settled wait ended with %v, want the error of the Frontend", err)
+	surfaces := realSettledSurfaces(t, false)
+	// The error of the Frontend is the refusal of the platform, whose text each platform states.
+	var refusal error
+	runOnMainThread(func() { _, refusal = surfaces.window.(*realPresentedFrontend).SettledPresentation() })
+	if refusal == nil {
+		t.Fatal("the platform made a main presentation of a window without a main web view")
+	}
+	_, err := surfaces.presented(context.Background())
+	if err == nil || err.Error() != refusal.Error() {
+		t.Fatalf("the settled wait ended with %v, want the error of the Frontend %q", err, refusal)
 	}
 }
 

@@ -6,7 +6,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "c2fa5a12-d69c-4d54-82fb-9fc92a5a378e",
+      "example": "e151babe-fed1-4b14-9955-4e4c7e4dd265",
       "source": "page"
     }
   },
@@ -332,14 +332,14 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "/work/a"
+        "payload": "/chosen/widget"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "/chosen/widget",
+          "identity": "5:5"
         }
       }
     },
@@ -357,7 +357,87 @@
               "event": "workbench.record.error",
               "fields": {
                 "where": "home",
-                "text": "Cannot read properties of undefined (reading 'state')"
+                "text": "Cannot read properties of undefined (reading 'add')"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/chosen/widget"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/chosen/widget",
+          "identity": "5:5"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "home",
+                "text": "Cannot read properties of undefined (reading 'add')"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/chosen/widget"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/chosen/widget",
+          "identity": "5:5"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "home",
+                "text": "Cannot read properties of undefined (reading 'add')"
               }
             }
           ]
@@ -450,6 +530,510 @@
         "result": {
           "root": "/work/a",
           "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/delta"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/delta",
+          "identity": "9:9"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/delta"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/delta",
+          "identity": "9:9"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/delta"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/delta",
+          "identity": "9:9"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/delta"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/delta",
+          "identity": "9:9"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/delta"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/delta",
+          "identity": "9:9"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/delta"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/delta",
+          "identity": "9:9"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/delta"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/delta",
+          "identity": "9:9"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/delta"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/delta",
+          "identity": "9:9"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/delta"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/delta",
+          "identity": "9:9"
         }
       }
     },

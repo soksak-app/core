@@ -2,7 +2,7 @@
 
 package darwin
 
-// The keychain generic password of a secret setting is written by the native library (native/darwin/src/secret.m), which calls
+// The keychain generic password of a secret setting is written by the native library (packages/native/src/platform/darwin/secret.m), which calls
 // Security.framework. The Go host calls it through the native binding and not through keybase/go-keychain: that module needs cgo,
 // and apps/mygo imports this package and must build with CGO_ENABLED=0 (docs/spec/hosts.md#platform-interface).
 
@@ -13,7 +13,7 @@ import (
 	"unsafe"
 )
 
-// secretResult is the UTF-8 JSON result of a keychain call (native/darwin/src/secret.h).
+// secretResult is the UTF-8 JSON result of a keychain call (packages/native/include/secret.h).
 type secretResult struct {
 	Status string `json:"status"`
 	Value  string `json:"value"`

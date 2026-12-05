@@ -114,6 +114,13 @@ Nothing is rewritten: set the gap back and the card is drawn what it was, to the
 last bit. A card that must keep a size whatever the gap declares one with `setSize`,
 which is drawn as declared at any `gap`.
 
+An operation takes a card below the minimum when it draws the card below the
+smaller of the minimum and the size the card was drawn at before by more than a
+relative 1e-9 of that size. The fractions of a cut round in their last bits, so
+a card that the fractions put exactly at the minimum can be drawn a few bits
+below it; the relative 1e-9 holds such a card and no card that is a part of a px
+below the minimum.
+
 A card that arrives takes its size by the rule of an ADD
 ([add and remove](#add-and-remove)).
 
@@ -429,6 +436,19 @@ always holds the position the boundary stands at. A move that would leave a card
 with no area, as `the minimum: 0` allows, changes nothing. `boundaryRange` bounds a
 drag; it does not list where the drag can stop.
 
+`moveBoundary` holds the px it is given within `boundaryRange`. With `snap` at
+`"merge"` and `allowSnap` not `false`, it then takes the position of the line
+before the boundary, and then of the line after it, where that line stands inside
+the range and nearer than `snapDistance`, so a seam that nearly meets a
+neighbouring line lands on it. A position within a billionth of a px of where the
+boundary stands changes nothing. `centerBoundary` moves the boundary without snap
+to where the nearest card ending on its line and the nearest card starting on it
+are drawn the same size. A line that is no boundary, the first and the last line
+of an axis among them, gives `boundaryRange` `[0, 0]`; `moveBoundary` and
+`centerBoundary` of such a line, and `moveBoundary` to a px that is not finite,
+change nothing and return `boundaryPos` of the line, which is `0` for a line the
+axis does not hold.
+
 The same rule settles a card that appears or disappears. A card inserted at the
 boundary between kids i and i+1 of the root is added beside kid i toward kid
 i+1 ([add and remove](#add-and-remove)): when the kids of the root that take a
@@ -460,6 +480,21 @@ grid.boundaryRange("x", 1);            // [min, max] px, before something hits t
 grid.moveBoundary("x", 1, 260);        // px
 grid.centerBoundary("x", 1);
 ```
+
+A stretch of a boundary is a run of the cells of the other axis that both a card
+ending on its line and a card starting on it cover; a card that crosses the line
+breaks the run. `dividers()` gives one grab area `{key, axis, line, x, y, w, h}`
+for each stretch, keyed `<axis>:<line>:<from>` by the axis, the line and the line
+of the other axis that the stretch starts at, x before y and each in the order of
+its lines. It is as thick as the larger of `gap` and `grabSize`, centred on the
+position of the line, and runs from the edge of the cards at the start of the
+stretch to their edge at its end. `rules()` gives, for each axis and each line
+between its first and its last, a rule `v<axis>:<line>` with `virtual: true`
+across the whole plane, followed by one rule `s<axis>:<line>:<from>` with
+`virtual: false` for each stretch. A rule is `{key, axis, line, virtual, x, y, w,
+h}`, 1 px thick and starting 0.5 px before the position of its line; a stretch
+rule runs from half a corridor before the edge of the cards at its start to half
+a corridor past their edge at its end, held inside the plane.
 
 ## Cuts
 
@@ -601,13 +636,17 @@ layouts in both languages.
 
 ## Even arrangement
 
-`arrange("even")` replaces the arrangement with a grid of the cards in their
+`arrange("even", {id?})` replaces the arrangement with a grid of the cards in their
 current order. It removes every split and every merge: the result has no card
 that spans another, and no cut except the grid lines.
 
 - The number of cards `n` is the number of cards of the layout.
 - It chooses `rows` and `columns` so that `rows * columns` is `n` or `n + 1`.
-  When `n + 1` is chosen, one empty card is added so the grid is complete.
+  When `n + 1` is chosen, one empty card is added so the grid is complete. The
+  empty card takes `id`, or an id that the grid issues when `id` is absent; an
+  `id` that a card of the layout holds is refused with
+  `card <id> is a member of the layout`, so a host that issues its own ids gives
+  the empty card the next one.
 - Among those choices it keeps the ones whose cell is at least the minimum on both
   axes, and takes the one whose cell is closest to square. A tie goes to the
   choice with no empty card.
@@ -622,6 +661,7 @@ plane gets more rows.
 
 ```js
 grid.arrange("even");
+grid.arrange("even", { id: "card-8" }); // an empty card, when one is added, is card-8
 ```
 
 ## A card that spans the plane
@@ -685,8 +725,21 @@ grid.zoneAt(x, y, { headerPx: 34, footerPx: 24, edge: 0.25, centreOnly: dragging
 `centre` means the card itself. A side means a new place beside it.
 `headerPx` and `footerPx` are excluded, so a point on the chrome returns the
 card, not a side. `edge` is how much of the body each edge claims, as a fraction
-of it rather than px; it defaults to `0.25` and a value outside `0..0.5` is
-refused, as an option out of range is everywhere else.
+of it rather than px; it defaults to `0.25`, and a value that is not a finite
+number in `0..0.5` is refused with `soksak: edge is 0.9; use a finite number
+from 0 to 0.5`.
+
+The card is the first card of `cards` whose rectangle holds the point, its edges
+included, and a point under no card, or a coordinate that is not finite, gives
+`null`. A `headerPx` or `footerPx` that is not a finite number from 0 is refused
+as a number option is ([options](#options)); the options are judged before the
+point.
+The body is the rectangle less the header at its top and the footer at its
+bottom. A point outside the body, a body with no width or height, and every point
+of the card that `centreOnly` names give `centre`. Otherwise the point is measured
+as a fraction of the body on each axis: farther than `edge` from every side it is
+`centre`, and else it is the side it is nearest by that fraction, left before
+right before top before bottom where two are equally near.
 
 ## The outline
 
@@ -738,6 +791,16 @@ first.
 | `frames` | `"corridor"` | What the frame of a box takes on its left, right and bottom side (R5). `"none"`: nothing. |
 | `snapDistance` | `7` | How close it must come, px. |
 | `width`, `height` | `0` | Plane size. `resize(w, h)` updates it; the view does this for you. |
+
+The constructor and each setter refuse a value that an option cannot take, and
+a refused setter keeps the value set before: a number option that is not a
+finite number from 0 (`soksak: gap is -1; use a finite number from 0`), a
+`snap` that is not `"merge"` or `"off"` (`soksak: snap is "sideways"; use
+"merge" or "off"`), and a `frames` that is no frame mode (`soksak: frames is
+"x"; use "corridor" or "none"`, R5). `resize(w, h)` refuses a width or a height
+the same way, as the option `width` or `height`, and changes nothing. A refusal
+names the option and writes a number as JavaScript writes it and another value
+as JSON. An option that is absent, `undefined` or `null` takes its default.
 
 ## API
 
@@ -838,7 +901,10 @@ inside it. Only the ends that touch the plane bleed; a rule that stops against
 a card is left where it stops, because the card is the edge it touches.
 
 It is writable on the view — `view.bleed = px` — because a host that lets a
-person change its gap changes this with it.
+person change its gap changes this with it. The constructor and the setter
+refuse a bleed that is not a finite number from 0 (`soksak: bleed is -1; use a
+finite number from 0`), a refused setter keeps the value set before, and an
+absent or null bleed is 0.
 
 `boundary` is a `BoundaryModel`, the boundary operations that every divider
 gesture runs: `move(axis, line, px)` for a drag step, `step(axis, line, px)`

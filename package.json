@@ -10,7 +10,7 @@
   "scripts": {
     "build": "pnpm -F soksak build",
     "test": "node scripts/node-tests.mjs",
-    "test:scripts": "node --test scripts/test/*.test.mjs scripts/test/platform/darwin/*.test.mjs scripts/test/platform/darwin/system/*.test.mjs",
+    "test:scripts": "node --test scripts/test/*.test.mjs scripts/test/platform/darwin/*.test.mjs scripts/test/platform/darwin/system/*.test.mjs scripts/test/platform/linux/*.test.mjs",
     "fuzz": "pnpm -F soksak fuzz",
     "mutate": "pnpm -F soksak mutate",
     "check-breaks": "pnpm -F soksak check-breaks"
@@ -26,7 +26,7 @@
     "@soksak/window-check": "workspace:*"
   },
   "devDependencies": {
-    "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz",
+    "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz",
     "@yarnpkg/parsers": "3.1.0",
     "acorn": "8.18.0",
     "parse5": "8.0.1",

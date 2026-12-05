@@ -1,4 +1,4 @@
-// The status bar pads its ends by 10px and spaces its items by 14px, as the design status bar does (settings-36 11.html, .sbar).
+// The status bar pads its ends by 10px and spaces its items by 14px, as the design status bar does (docs/design/settings-projects-plugins.html, .sbar).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

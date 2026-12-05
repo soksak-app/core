@@ -1,5 +1,5 @@
 // The status bar fills with the token bg2, draws its top border in the token line and its text in fg3, as the design status bar does
-// (settings-36 11.html, .sbar). Every theme declares bg2 and line in both modes with the design formulas.
+// (docs/design/settings-projects-plugins.html, .sbar). Every theme declares bg2 and line in both modes with the design formulas.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

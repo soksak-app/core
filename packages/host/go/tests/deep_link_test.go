@@ -1,6 +1,7 @@
 package host_test
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -102,29 +103,60 @@ func TestDeepLinkParseRejectsEmptyParamName(t *testing.T) {
 
 // contract: deep-link.launch.kept-links-run-in-order-when-window-ready
 func TestDeepLinkQueueRunsKeptLinksInOrderWhenWindowIsReady(t *testing.T) {
-	var ran []string
 	var queue host.DeepLinkQueue
-	run := func(value string) { ran = append(ran, value) }
+	received := make(chan string, 2)
+	run := func(value string) { received <- value }
 	queue.Keep("soksak://core/a", run)
 	queue.Keep("soksak://core/b", run)
-	if len(ran) != 0 {
-		t.Fatalf("kept links ran before the window was ready: %v", ran)
+	if len(received) != 0 {
+		t.Fatalf("kept links ran before the window was ready: %d", len(received))
 	}
 	queue.Ready(run)
-	if want := []string{"soksak://core/a", "soksak://core/b"}; !reflect.DeepEqual(ran, want) {
-		t.Fatalf("ran %v, want %v", ran, want)
+	if got := []string{<-received, <-received}; !reflect.DeepEqual(got, []string{"soksak://core/a", "soksak://core/b"}) {
+		t.Fatalf("ran %v, want the kept links in arrival order", got)
 	}
 }
 
 // contract: deep-link.launch.later-link-runs-at-once
 func TestDeepLinkQueueRunsLaterLinkAtOnce(t *testing.T) {
-	var ran []string
 	var queue host.DeepLinkQueue
-	run := func(value string) { ran = append(ran, value) }
+	received := make(chan string, 2)
+	run := func(value string) { received <- value }
 	queue.Ready(run)
 	queue.Keep("soksak://core/c", run)
+	if got := <-received; got != "soksak://core/c" {
+		t.Fatalf("ran %q, want soksak://core/c", got)
+	}
 	queue.Ready(run)
-	if want := []string{"soksak://core/c"}; !reflect.DeepEqual(ran, want) {
-		t.Fatalf("ran %v, want %v", ran, want)
+	queue.Keep("soksak://core/d", run)
+	if got := <-received; got != "soksak://core/d" {
+		t.Fatalf("ran %q after a second ready notification, want soksak://core/d", got)
+	}
+}
+
+// contract: deep-link.launch.links-run-in-arrival-order
+// The function of the links holds the first link until every link was handed to the queue, so each handoff returns before a link
+// runs, and the links that wait run one at a time in arrival order.
+func TestDeepLinkQueueRunsLinksInArrivalOrderWithoutWaitingForThem(t *testing.T) {
+	var queue host.DeepLinkQueue
+	links := make([]string, 64)
+	for index := range links {
+		links[index] = fmt.Sprintf("soksak://core/open?index=%d", index)
+	}
+	release := make(chan struct{})
+	received := make(chan string, len(links))
+	run := func(value string) {
+		<-release
+		received <- value
+	}
+	queue.Ready(run)
+	for _, link := range links {
+		queue.Keep(link, run)
+	}
+	close(release)
+	for index, want := range links {
+		if got := <-received; got != want {
+			t.Fatalf("link %d ran as %q, want %q", index, got, want)
+		}
 	}
 }

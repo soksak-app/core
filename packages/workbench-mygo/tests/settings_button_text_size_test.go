@@ -19,7 +19,7 @@ func textSizesOf(ns []ui.ElementNode, text string) []float32 {
 	return sizes
 }
 
-// Each text of the settings tab is drawn at the size that the design settings-36 11.html gives its object, read from the declared
+// Each text of the settings tab is drawn at the size that the design docs/design/settings-projects-plugins.html gives its object, read from the declared
 // set-text metrics at the base size: the label of a button (.c-btn, 12.5 points, New set and the folder Browse) and of a small button (.c-btn.sm, 12, Edit and Revert), the number of a
 // side row (.c-order-n, 11) and its name (.c-order-row, 12.5), the text of the undo toast in the foot (.c-foot, 11.5) and the closed
 // settings hint (.closed-hint, 12).
@@ -60,7 +60,7 @@ func TestTheSettingsTextsHaveTheDesignSizes(t *testing.T) {
 	}
 }
 
-// The option list of a settings select is .c-pop of the design settings-36 11.html, whose text is 12.5 points: set-text at the base
+// The option list of a settings select is .c-pop of the design docs/design/settings-projects-plugins.html, whose text is 12.5 points: set-text at the base
 // size, the same size as the value in the closed box.
 func TestTheSelectOptionListTextIsTheDesignSetText(t *testing.T) {
 	f := settingsMetricsPage(t, "look")

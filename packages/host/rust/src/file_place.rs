@@ -1,10 +1,10 @@
 //! The save place of a new document (docs/spec/plugins.md#pluginjson): the host shows the save panel in the project root of
 //! the window and answers the chosen file relative to that root.
 
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 use std::sync::PoisonError;
 
-use crate::framework::Window;
+use crate::framework::{Manager, Window};
 use serde::{Deserialize, Serialize};
 
 use crate::windows::window_data;
@@ -105,11 +105,41 @@ pub fn check_folder_save_name(name: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The page's folderSave call: shows the save panel of the window with the suggested name and answers the absolute path that
-/// the person chose, or `None` when the person cancelled. It creates nothing.
+/// Returns the base folder of new projects (docs/spec/projects.md#project-folder): the common setting projectsFolder of the
+/// configuration directory, or its declared default when the setting is absent, with a leading `~/` expanded to the home
+/// folder. It creates the folder when it does not exist, because the new project that the save panel names goes into it.
+fn projects_folder(window: &Window) -> Result<PathBuf, String> {
+    let directory = window
+        .state::<crate::workspace::Workspace>()
+        .directory()
+        .to_path_buf();
+    let common =
+        crate::workspace::common_settings(&directory.join("settings.json"))?.unwrap_or_default();
+    let declaration: serde_json::Value =
+        serde_json::from_str(crate::workspace::WORKBENCH_DECLARATION)
+            .map_err(|error| format!("workbench.json: {error}"))?;
+    let folder = crate::window_background::stored_setting(
+        &common,
+        &declaration["settings"]["defaults"],
+        "projectsFolder",
+    )?;
+    let folder = match folder.strip_prefix("~/") {
+        Some(rest) => std::env::home_dir()
+            .ok_or_else(|| format!("projects folder {folder}: the home folder is unknown"))?
+            .join(rest),
+        None => PathBuf::from(&folder),
+    };
+    std::fs::create_dir_all(&folder).map_err(|error| format!("projects folder: {error}"))?;
+    Ok(folder)
+}
+
+/// The page's folderSave call: shows the save panel of the window in the projects folder with the suggested name and answers
+/// the absolute path that the person chose, or `None` when the person cancelled. It creates no folder other than the projects
+/// folder.
 pub fn folder_save(window: &Window, request: FolderSaveRequest) -> Result<Option<String>, String> {
     check_folder_save_name(&request.suggested_name)?;
-    let chosen = crate::dialog::save_path(window, &request.suggested_name, None)
+    let folder = projects_folder(window).map_err(|error| format!("folder save: {error}"))?;
+    let chosen = crate::dialog::save_path(window, &request.suggested_name, Some(&folder))
         .map_err(|error| format!("folder save: save panel: {error}"))?;
     let Some(chosen) = chosen else {
         return Ok(None);

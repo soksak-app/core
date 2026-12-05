@@ -89,7 +89,7 @@ jobs:
       # a source of core.
       - name: Package the releases that plugins and sidecars build with
         run: |
-          make -C native/darwin/process-identity
+          make -C packages/process-identity
           node scripts/pack-release-packages.mjs dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -206,9 +206,181 @@ jobs:
         if: always()
         run: git diff --exit-code -- Cargo.lock pnpm-lock.yaml go.work.sum ':(glob)**/go.mod' ':(glob)**/go.sum'
 
+  # The Linux jobs build the application folder of each host on the Linux arm64 runner and publish the gzip tar of the folder
+  # (docs/spec/installation.md#application-forms).
+  release-linux-wailsv3:
+    needs: gate
+    if: needs.gate.outputs.release == 'true'
+    runs-on: ubuntu-26.04-arm
+    env:
+      GOTOOLCHAIN: local
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: core
+      - uses: ./core/.github/actions/setup-node
+        with:
+          root: core
+      - uses: ./core/.github/actions/setup-go
+        with:
+          root: core
+          module: apps/wailsv3
+      # The Linux build links GTK 3 and WebKitGTK 4.1 and the libraries of the shared native library (LINUX_PACKAGES in
+      # packages/native/Makefile, docs/spec/hosts.md#linux-state), as the step of the same name of the linux-node job of ci.yml.
+      - name: Install the system libraries of the Linux build
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev \
+            libx11-dev libxi-dev libxrandr-dev libx11-xcb-dev libxcb1-dev libxcb-composite0-dev libxcb-res0-dev libjson-glib-dev \
+            liblz4-dev zlib1g-dev liblcms2-dev libsecret-1-dev
+      - name: Install locked dependencies
+        run: |
+          make check-tools
+          CI=1 PNPM_DISABLE_SELF_UPDATE_CHECK=1 pnpm install --frozen-lockfile
+          go -C apps/wailsv3 mod download
+          go -C packages/sok/go mod download
+      - name: Build the Wails release folder offline
+        env:
+          npm_config_offline: 'true'
+          GOTOOLCHAIN: local
+          GOFLAGS: -mod=readonly
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: make build-wailsv3-release
+      - name: Package the Wails release folder
+        run: |
+          version="${{ needs.gate.outputs.version }}"
+          mkdir -p dist
+          tar -C target/release/wailsv3 -czf "dist/soksak-$version-linux-arm64-wailsv3.tar.gz" soksak
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-linux-wailsv3
+          path: core/dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify lockfiles remain unchanged
+        if: always()
+        run: git diff --exit-code -- Cargo.lock pnpm-lock.yaml go.work.sum ':(glob)**/go.mod' ':(glob)**/go.sum'
+
+  release-linux-tauriv2:
+    needs: gate
+    if: needs.gate.outputs.release == 'true'
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: core
+      - uses: ./core/.github/actions/setup-node
+        with:
+          root: core
+      - uses: ./core/.github/actions/setup-rust
+        with:
+          root: core
+      # The Linux build links GTK 3 and WebKitGTK 4.1 and the libraries of the shared native library (LINUX_PACKAGES in
+      # packages/native/Makefile, docs/spec/hosts.md#linux-state), as the step of the same name of the linux-node job of ci.yml.
+      - name: Install the system libraries of the Linux build
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev \
+            libx11-dev libxi-dev libxrandr-dev libx11-xcb-dev libxcb1-dev libxcb-composite0-dev libxcb-res0-dev libjson-glib-dev \
+            liblz4-dev zlib1g-dev liblcms2-dev libsecret-1-dev
+      - name: Install locked dependencies
+        run: |
+          make check-tools
+          CI=1 PNPM_DISABLE_SELF_UPDATE_CHECK=1 pnpm install --frozen-lockfile
+          cargo fetch --locked
+      - name: Build the Tauri release folder offline
+        env:
+          npm_config_offline: 'true'
+          CARGO_NET_OFFLINE: 'true'
+        run: make build-tauriv2-release
+      - name: Package the Tauri release folder
+        run: |
+          version="${{ needs.gate.outputs.version }}"
+          mkdir -p dist
+          tar -C target/release/tauriv2 -czf "dist/soksak-$version-linux-arm64-tauriv2.tar.gz" soksak
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-linux-tauriv2
+          path: core/dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify lockfiles remain unchanged
+        if: always()
+        run: git diff --exit-code -- Cargo.lock pnpm-lock.yaml go.work.sum ':(glob)**/go.mod' ':(glob)**/go.sum'
+
+  release-linux-mygo:
+    needs: gate
+    if: needs.gate.outputs.release == 'true'
+    runs-on: ubuntu-26.04-arm
+    env:
+      GOTOOLCHAIN: local
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: core
+      - uses: ./core/.github/actions/setup-node
+        with:
+          root: core
+      - uses: ./core/.github/actions/setup-go
+        with:
+          root: core
+          module: apps/mygo
+      # The Linux build links GTK 3 and WebKitGTK 4.1 and the libraries of the shared native library (LINUX_PACKAGES in
+      # packages/native/Makefile, docs/spec/hosts.md#linux-state), as the step of the same name of the linux-node job of ci.yml.
+      - name: Install the system libraries of the Linux build
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev \
+            libx11-dev libxi-dev libxrandr-dev libx11-xcb-dev libxcb1-dev libxcb-composite0-dev libxcb-res0-dev libjson-glib-dev \
+            liblz4-dev zlib1g-dev liblcms2-dev libsecret-1-dev
+      - name: Install locked dependencies
+        run: |
+          make check-tools
+          CI=1 PNPM_DISABLE_SELF_UPDATE_CHECK=1 pnpm install --frozen-lockfile
+          go -C apps/mygo mod download
+          go -C packages/sok/go mod download
+      - name: Build the mygo release folder offline
+        env:
+          npm_config_offline: 'true'
+          GOTOOLCHAIN: local
+          GOFLAGS: -mod=readonly
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: make build-mygo-release
+      - name: Package the mygo release folder
+        run: |
+          version="${{ needs.gate.outputs.version }}"
+          mkdir -p dist
+          tar -C target/release/mygo -czf "dist/soksak-$version-linux-arm64-mygo.tar.gz" soksak
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-linux-mygo
+          path: core/dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify lockfiles remain unchanged
+        if: always()
+        run: git diff --exit-code -- Cargo.lock pnpm-lock.yaml go.work.sum ':(glob)**/go.mod' ':(glob)**/go.sum'
+
   # Publication waits for every check and every build of the run and publishes the files of that run, so no file is built again.
   publish:
-    needs: [checks, gate, release-wailsv3, release-tauriv2, release-mygo]
+    needs: [checks, gate, release-wailsv3, release-tauriv2, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo]
     if: needs.gate.outputs.release == 'true'
     runs-on: ubuntu-26.04-arm
     permissions:

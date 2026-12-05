@@ -90,7 +90,7 @@ export function compileAppIcon(staging, application, actool) {
 }
 
 /**
- * Installs the signed staging bundle of `bundle` at `bundle` with one rename through the tool `swap` (native/darwin/build/sok-swap-bundle)
+ * Installs the signed staging bundle of `bundle` at `bundle` with one rename through the tool `swap` (packages/native/build/sok-swap-bundle)
  * and removes the earlier bundle, which the exchange left at the staging path, unless a process executes from `bundle` or the staging
  * bundle does not verify. `platform` is that of prepareBundle.
  */

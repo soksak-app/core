@@ -2,7 +2,7 @@
 
 package darwin
 
-// The covered drawing of the document regions of a window is implemented by sp_document_draw_covered in native/darwin.
+// The covered drawing of the document regions of a window is implemented by sp_document_draw_covered in packages/native.
 
 import (
 	"errors"

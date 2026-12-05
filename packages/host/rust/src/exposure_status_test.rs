@@ -447,3 +447,33 @@ fn each_window_keeps_its_own_latest_read_on_the_same_thread() {
     let threads: HashSet<_> = runs.iter().map(|run| run.1).collect();
     assert_eq!(threads.len(), 1, "the threads of the requests");
 }
+
+/// A workbench without a main page answers the `exposure-request` of its window through its host calls: its reply reaches the
+/// request that waits for it, and a change that it sends of a host status is refused, as a change of the main page is.
+#[test]
+fn the_workbench_of_a_window_without_a_main_page_answers_its_requests() {
+    let app = crate::test_framework::application();
+    app.manage(Exposure::default());
+    let window = app.window_of(Arc::new(crate::test_framework::FixtureFrontend::named(
+        "main",
+    )));
+    let replying = window.clone();
+    let answer = window.state::<Exposure>().relay.request("main", move |id| {
+        workbench_reply(
+            &replying,
+            json!({"id": id, "result": {"cards": []}}).to_string(),
+        )
+    });
+    assert_eq!(
+        answer.map(|text| text.get().to_string()).ok(),
+        Some(r#"{"cards":[]}"#.to_string())
+    );
+    let change = |name: &str| {
+        serde_json::from_value::<Changed>(json!({"name": name, "value": "{}"})).unwrap()
+    };
+    assert_eq!(workbench_changed(&window, change("core.grid")), Ok(()));
+    assert_eq!(
+        workbench_changed(&window, change("host.window")),
+        Err("the page cannot change host status host.window".to_string())
+    );
+}

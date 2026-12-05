@@ -29,6 +29,8 @@ const ACTIVATE_WAIT: Duration = Duration::from_secs(5);
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
+#[path = "events.rs"]
+mod events;
 #[path = "foreground_wait_windows.rs"]
 mod foreground_wait_windows;
 #[path = "identity.rs"]
@@ -39,17 +41,47 @@ mod input;
 mod mouse_watch_windows;
 #[path = "show_windows.rs"]
 mod show_windows;
+#[path = "termination.rs"]
+mod termination;
 #[path = "ui_thread.rs"]
 mod ui_thread;
 #[path = "unsupported.rs"]
 mod unsupported;
 #[path = "webview.rs"]
 mod webview;
+#[path = "window.rs"]
+mod window;
 
 pub use show_windows::keep_front_on_show;
 
+/// The token kind of the images that Windows presents: none, because Windows has no image regions (unsupported.rs). A frame
+/// therefore names a region that does not exist and is answered `notAttached` (docs/spec/sidecars.md#image-envelope).
+pub const IMAGE_TOKEN_KIND: Option<&str> = None;
+
+/// A transfer image that came with a line of a persistent connection. The persistent transport of Windows carries no descriptor, so
+/// no value exists (docs/spec/native-surfaces.md#image-frames-on-linux).
+#[derive(Debug)]
+pub enum TransferImage {}
+
+impl TransferImage {
+    /// The token identifier of the image that the platform presents.
+    pub fn token_id(&self) -> u32 {
+        match *self {}
+    }
+}
+
 /// The Windows platform implementation.
 pub struct Windows;
+
+/// Returns the Windows implementation.
+pub fn current() -> Result<&'static dyn Platform, String> {
+    Ok(&Windows)
+}
+
+/// Runs body; Windows throws no Objective-C exception that ends the process.
+pub fn end_on_exception<T>(body: impl FnOnce() -> T) -> T {
+    body()
+}
 
 impl CoreRootHost for Windows {
     fn set_core_root(&self, resolve: CoreRootResolver) -> Result<(), String> {
@@ -189,10 +221,10 @@ impl Platform for Windows {
         unsupported::move_window(window, x, y)
     }
     fn raise_window(&self, _window: Handle) -> Result<(), String> {
-        Err("host.window.raise is not implemented on this platform".into())
+        Err("host.window.raise is not implemented on windows".into())
     }
     fn lower_window(&self, _window: Handle) -> Result<(), String> {
-        Err("host.window.lower is not implemented on this platform".into())
+        Err("host.window.lower is not implemented on windows".into())
     }
     fn screens(&self) -> Result<Value, String> {
         unsupported::screens()
@@ -521,6 +553,13 @@ impl Platform for Windows {
     ) -> Result<Option<crate::platform::ViewAbandon>, String> {
         unsupported::join_view(window, ticket, view, presented, ended)
     }
+    fn observe_layout(
+        &self,
+        _started: Box<dyn Fn(Handle) + Send + Sync>,
+        _ended: Box<dyn Fn(Handle) + Send + Sync>,
+    ) -> Result<(), String> {
+        unsupported::observe_layout()
+    }
     fn watch_layout_ends(&self, _ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
         unsupported::watch_layout_ends()
     }
@@ -631,7 +670,7 @@ impl Platform for Windows {
         input::key(window, key)
     }
     fn input_text(&self, _window: Handle, _text: &TextInput) -> Result<Delivery, String> {
-        Err("input.text is not implemented on this platform".into())
+        Err("input.text is not implemented on windows".into())
     }
     fn virtual_key_end(&self, _reason: &str) -> Result<(), String> {
         Err("the virtual key window is not implemented on windows".into())
@@ -655,6 +694,14 @@ impl Platform for Windows {
     #[cfg(feature = "diagnostics")]
     fn capture_stop(&self, after: f64, _token: u64) -> Result<i32, String> {
         unsupported::capture_stop(after)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_hold_new_window(&self) -> Result<(), String> {
+        unsupported::capture_hold_new_window()
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_wait_new_window(&self, _token: u64) -> Result<isize, String> {
+        unsupported::capture_wait_new_window()
     }
     #[cfg(feature = "diagnostics")]
     // This platform records no window, and its still capture ends by its own limit, so no capture wait waits for an end.
@@ -768,7 +815,7 @@ impl Platform for Windows {
     }
 
     fn on_termination(&self, quit: Box<dyn Fn(i32, i32) + Send>) -> Result<(), String> {
-        unsupported::on_termination(quit)
+        termination::on_termination(quit)
     }
     fn on_quit_request(&self, quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
         unsupported::on_quit_request(quit)
@@ -795,16 +842,16 @@ impl Platform for Windows {
         unsupported::watch_appearance(changed)
     }
     fn instant_window_resize(&self) -> Result<(), String> {
-        unsupported::instant_window_resize()
+        window::instant_window_resize()
     }
     fn pull_native_events(&self, buffer: &mut [u8]) -> Result<usize, String> {
-        unsupported::pull_native_events(buffer)
+        events::pull(buffer)
     }
     fn native_event_wake(&self) -> Result<NativeEventWait, String> {
-        unsupported::native_event_wake()
+        events::wake()
     }
     fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String> {
-        unsupported::set_native_event_policy(levels)
+        events::set_policy(levels)
     }
     fn watch_file(
         &self,
@@ -814,16 +861,16 @@ impl Platform for Windows {
         unsupported::watch_file(path, changed)
     }
     fn monotonic_ns(&self) -> Result<u64, String> {
-        unsupported::monotonic_ns()
+        events::monotonic_ns()
     }
     fn set_event_boot(&self, boot: &str) -> Result<(), String> {
-        unsupported::set_event_boot(boot)
+        events::set_boot(boot)
     }
     fn take_native_event_loss(&self, channel: u8) -> Result<(u64, u64), String> {
-        unsupported::take_native_event_loss(channel)
+        events::take_loss(channel)
     }
     fn flush_native_observers(&self) -> Result<(), String> {
-        unsupported::flush_native_observers()
+        events::flush_observers()
     }
     fn observe_activity(&self) -> Result<(), String> {
         unsupported::observe_activity()
@@ -834,7 +881,13 @@ impl Platform for Windows {
     fn install_fatal_handlers(&self) -> Result<(), String> {
         unsupported::install_fatal_handlers()
     }
-    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
+    fn install_dock_menu(
+        &self,
+        _identifier: &str,
+        _new_window_title: &str,
+        new_window: Box<dyn Fn()>,
+        _open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
         unsupported::install_dock_menu(new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {
@@ -912,6 +965,12 @@ impl Platform for Windows {
         // The access of a new file comes from its folder.
         std::fs::OpenOptions::new()
     }
+    fn file_mode(&self, _metadata: &Metadata) -> Result<u32, String> {
+        Err("file mode is not implemented on windows".to_string())
+    }
+    fn set_file_mode(&self, _path: &Path, _mode: u32) -> Result<(), String> {
+        Err("file mode change is not implemented on windows".to_string())
+    }
     fn directory_identity(&self, path: &Path, _metadata: &Metadata) -> Result<String, String> {
         identity::identity(path)
     }
@@ -949,6 +1008,17 @@ impl Platform for Windows {
     }
     fn new_process_group(&self, _command: &mut std::process::Command) -> Result<(), String> {
         Err("new process group is not implemented on windows".to_string())
+    }
+    fn set_program_name(
+        &self,
+        _command: &mut std::process::Command,
+        _name: &str,
+    ) -> Result<(), String> {
+        Err("program name is not implemented on windows".to_string())
+    }
+    fn exit_signal(&self, _status: std::process::ExitStatus) -> Option<i32> {
+        // Windows has no signals: every process ends with an exit code.
+        None
     }
     fn end_process_group(&self, _pid: u32) -> Result<(), String> {
         Err("process group end is not implemented on windows".to_string())

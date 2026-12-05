@@ -1384,7 +1384,7 @@ function settle() {
   // the shown plane (onChange with the reason resize).
   unsized = !(grid.width > 0 && grid.height > 0);
   arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).map(item => item.id),
-    windowSidebars, value("sidebarWidth"), side => value(side));
+    windowSidebars, value("sidebarWidth"), value("sidebarMinWidth"), side => value(side));
   // The window sidebars change the tree through the layout library, so the heads follow its boxes again.
   tree.reframe();
   // A focused card that left the plane clears the ring: the workbench chooses no other card for it
@@ -3222,8 +3222,11 @@ export async function closeInLayout({ tab: tabId }) {
 
 /* ── Planning an arrangement (docs/spec/cli.md#planning-an-arrangement) ───────────────────────────── */
 
-/** The operations of the size rule of the layout library (packages/soksak/docs/layout.md#add-and-remove) on the content cards of the plane. */
-function windowFrame(rect) {
+/**
+ * The frame of the grid rectangle rect in the coordinates of the page. The page cannot read the place of its web view in the window, so
+ * the host adds it to each frame of a plan (docs/spec/cli.md#planning-an-arrangement).
+ */
+function pageFrame(rect) {
   const origin = plane.getBoundingClientRect();
   return { x: origin.left + rect.x, y: origin.top + rect.y, width: rect.w, height: rect.h };
 }
@@ -3250,6 +3253,7 @@ function directMembers(box) {
   return members(holder(root).inner);
 }
 
+/** The operations of the size rule of the layout library (packages/soksak/docs/layout.md#add-and-remove) on the content cards of the plane. */
 const planOperations = {
   cards: () => contentCards().map((card) => card.id),
   boxes: () => tree.nodes().map((node) => node.card),
@@ -3261,7 +3265,7 @@ const planOperations = {
   setData: (id, data) => grid.setData(id, data),
   head: () => tree.headStep(),
   even: () => grid.even(),
-  frame: (id) => windowFrame(grid.rect(id)),
+  frame: (id) => pageFrame(grid.rect(id)),
 };
 
 /** The active space as planArrangement reads it (packages/workbench/layout-plan.js). */
@@ -3368,9 +3372,9 @@ export function applyInLayout(params, check = () => {}, opened = () => {}) {
 /**
  * The layout of the window description (docs/spec/exposure.md#window-snapshot): the shown space, the focused card, the tree of the
  * members of the root level, in which a group card is a node of its group with the tree of its members, each content card with its
- * frame in window points, its group card (parent, null at the root level), whether it leads its level and its tabs, and the list of every
- * group card once with its frame and the identifiers of its members (docs/spec/groups.md#status-and-queries). It is null while the
- * plane shows no space.
+ * frame, its group card (parent, null at the root level), whether it leads its level and its tabs, and the list of every group card
+ * once with its frame and the identifiers of its members (docs/spec/groups.md#status-and-queries). It is null while the plane shows no
+ * space. The frames are in the coordinates of the page, and the host adds the place of the web view in the window to them.
  */
 export function layoutDescription() {
   if (!grid) return null;

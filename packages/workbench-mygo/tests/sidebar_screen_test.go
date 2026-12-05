@@ -121,7 +121,7 @@ func TestTheHeadOfATabsSidebarStaysInTheTopRow(t *testing.T) {
 
 // The selected tab differs in its text and its rail mark, and keeps the background of the sidebar.
 // The selected tab takes the look of the selected segment of the design: its background is the accent at the chip mix, and no rail mark
-// stands under it (settings-36 11, .c-seg-b.on). The same tab unselected keeps the plain background.
+// stands under it (docs/design/settings-projects-plugins.html, .c-seg-b.on). The same tab unselected keeps the plain background.
 func TestTheSelectedTabTakesTheSegmentLookWithoutARailMark(t *testing.T) {
 	var calls []call
 	frame := listFrame()
@@ -354,7 +354,7 @@ func near(a, b color.RGBA) bool {
 	return !off(a.R, b.R) && !off(a.G, b.G) && !off(a.B, b.B)
 }
 
-// The caption of a section in a list set is the design text line .sb-sec (settings-36 11.html): no band and no rule, so the card shows
+// The caption of a section in a list set is the design text line .sb-sec (docs/design/settings-projects-plugins.html): no band and no rule, so the card shows
 // through it, and it is the margin of 6 points, one line of its 10.5-point text at the line height 1.5 and the margin of 2 points high.
 func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
 	var calls []call
@@ -379,7 +379,7 @@ func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
 }
 
 // The tab row of a set is a band of the text color over the card.
-// The tabs of a tabs set are chips in a row that wraps, as the design .sb-tabs and .sb-tab of the page (settings-36 11): each chip is one
+// The tabs of a tabs set are chips in a row that wraps, as the design .sb-tabs and .sb-tab of the page (docs/design/settings-projects-plugins.html): each chip is one
 // line of its mono text between its vertical padding, on the chip background, the chips stand the tab gap apart, and the body of the
 // selected section starts the tab margin below the last row of chips.
 func TestATabsSetIsARowOfChipsAboveTheSeat(t *testing.T) {

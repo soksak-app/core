@@ -1,4 +1,4 @@
-//! Counts the elements and documents of a web view. The implementation is sp_webview_count_objects of native/darwin,
+//! Counts the elements and documents of a web view. The implementation is sp_webview_count_objects of packages/native,
 //! which evaluates the count in the page content world or in the content world of document regions. It is included only
 //! in diagnostic builds.
 

@@ -1,5 +1,5 @@
 //! The application appearance owner of the process (docs/spec/hosts.md#application-appearance). The implementation is
-//! appearance.m of native/darwin.
+//! appearance.m of packages/native.
 
 use block2::{Block, RcBlock};
 

@@ -2,7 +2,6 @@
 //! without a shell and carries the contract row that it checks.
 
 use std::ffi::OsString;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -61,32 +60,40 @@ fn script(project: &Path, relative: &str, body: &str) {
     let path = project.join(relative);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    crate::platform::current()
+        .unwrap()
+        .set_file_mode(&path, 0o755)
+        .unwrap();
 }
 
 /// A program that starts a child in the background, writes the identifier of the child to its first argument and waits. The child
 /// sleeps longer than the limit of a test, so a child that no group kill ended outlives the test and fails it at its limit.
 const HOLDING_BODY: &str = "sleep 600 & echo $! > \"$1\"\nwait";
 
+/// Starts a run of the holding program and waits until the program writes the identifier of its child to marker. It fails the
+/// test with the answer of the run when the run ends before that, so a run that fails before its start ends the test at once.
 fn start_holding(
     runs: &Arc<ProgramRuns>,
     project: &Path,
     id: u64,
     marker: &Path,
-) -> JoinHandle<Result<Finished, String>> {
+) -> (JoinHandle<Result<Finished, String>>, u32) {
     let runs = Arc::clone(runs);
     let request = request(id, "run", &[marker.to_str().unwrap()], project);
-    std::thread::spawn(move || runs.run(request))
-}
-
-fn wait_for_child(marker: &Path) -> u32 {
+    let handle = std::thread::spawn(move || runs.run(request));
     // The start of the program is judged by its marker and by nothing else: no timer judges it, and the limit of the test bounds the
     // wait (docs/spec/verification.md#agent-verification-rules). A new program file can take seconds to start on a loaded machine.
     loop {
         if let Ok(text) = std::fs::read_to_string(marker)
             && let Some(pid) = text.strip_suffix('\n')
         {
-            return pid.parse().unwrap();
+            return (handle, pid.parse().unwrap());
+        }
+        if handle.is_finished() {
+            panic!(
+                "the run ended before its start: {:?}",
+                handle.join().unwrap()
+            );
         }
         std::thread::sleep(Duration::from_millis(10));
     }
@@ -94,7 +101,7 @@ fn wait_for_child(marker: &Path) -> u32 {
 
 /// Whether a process of this identifier exists, which signal 0 checks without sending a signal.
 fn process_alive(pid: u32) -> bool {
-    unsafe { libc::kill(pid as libc::pid_t, 0) == 0 }
+    crate::test_system::process_exists(pid as i32)
 }
 
 fn assert_ends_with_group_kill(pid: u32) {
@@ -170,6 +177,22 @@ fn a_bare_name_is_found_through_the_path_of_the_run_environment() {
         .run(request(2, "run", &[], project.path()))
         .unwrap_err();
     assert_eq!(error, "program not found: soksak-no-such-tool");
+}
+
+// contract: program.run.path-lookup-reports-platform-error
+#[test]
+fn an_error_of_the_platform_while_a_candidate_is_tested_fails_the_lookup() {
+    let project = folder::Folder::new();
+    let tools = project.path().join("tools");
+    std::fs::create_dir_all(&tools).unwrap();
+    std::fs::write(tools.join("soksak-run-tool"), "").unwrap();
+    let environment = vec![(OsString::from("PATH"), tools.into_os_string())];
+    let refused =
+        |_: &std::fs::Metadata| Err("file mode is not implemented on this system".to_string());
+    assert_eq!(
+        super::resolve_with("soksak-run-tool", project.path(), &environment, &refused),
+        Err("program soksak-run-tool: file mode is not implemented on this system".to_string())
+    );
 }
 
 // contract: program.run.relative-path-from-project
@@ -270,7 +293,10 @@ fn a_program_file_that_the_system_refuses_to_start_fails_the_run() {
     let path = project.path().join("bin/tool");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, "not a program\n").unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    crate::platform::current()
+        .unwrap()
+        .set_file_mode(&path, 0o644)
+        .unwrap();
     let runs = runs_with(declared("bin/tool", vec![]));
     let error = runs
         .run(request(1, "run", &[], project.path()))
@@ -313,7 +339,10 @@ fn a_plugin_path_without_an_execute_bit_fails_the_run() {
     let path = project.path().join("plugin/bin/tool");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, "#!/bin/sh\necho ran\n").unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    crate::platform::current()
+        .unwrap()
+        .set_file_mode(&path, 0o644)
+        .unwrap();
     let runs = runs_with(declared("plugin:bin/tool", vec![]));
     let error = runs
         .run(request(1, "run", &[], project.path()))
@@ -433,11 +462,8 @@ fn the_fifth_open_run_of_a_surface_is_refused_and_the_first_four_continue() {
     let handles: Vec<_> = markers
         .iter()
         .enumerate()
-        .map(|(index, marker)| start_holding(&runs, project.path(), index as u64 + 1, marker))
+        .map(|(index, marker)| start_holding(&runs, project.path(), index as u64 + 1, marker).0)
         .collect();
-    for marker in &markers {
-        wait_for_child(marker);
-    }
     let fifth = runs
         .run(request(
             5,
@@ -473,8 +499,7 @@ fn a_view_call_identifier_that_names_an_open_run_is_refused() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("marker-open");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    wait_for_child(&marker);
+    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
     let again = runs
         .run(request(
             1,
@@ -499,8 +524,7 @@ fn a_cancel_sends_the_kill_to_the_group_and_sends_no_reply() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    let child = wait_for_child(&marker);
+    let (handle, child) = start_holding(&runs, project.path(), 1, &marker);
     runs.cancel(SURFACE, 1);
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::Cancelled));
@@ -516,8 +540,7 @@ fn the_end_of_the_view_ends_its_open_runs_with_process_ended() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    let child = wait_for_child(&marker);
+    let (handle, child) = start_holding(&runs, project.path(), 1, &marker);
     runs.end_view(SURFACE);
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::ProcessEnded));
@@ -532,8 +555,7 @@ fn the_close_of_a_surface_ends_its_open_runs_with_surface_closed() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    wait_for_child(&marker);
+    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
     runs.end_surface(SURFACE);
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::SurfaceClosed));
@@ -555,8 +577,7 @@ fn the_end_of_a_window_ends_its_open_runs_with_window_closed() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    wait_for_child(&marker);
+    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
     runs.end_window();
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::WindowClosed));
@@ -609,8 +630,7 @@ fn a_placement_that_leaves_out_a_surface_ends_its_open_runs() {
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    wait_for_child(&marker);
+    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
     runs.retain(&["another-surface"]);
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::SurfaceClosed));
@@ -667,8 +687,7 @@ fn a_repeated_cancel_ends_the_run_once_and_a_cancel_of_another_id_changes_nothin
     script(project.path(), "bin/tool", HOLDING_BODY);
     let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
     let marker = project.path().join("child");
-    let handle = start_holding(&runs, project.path(), 1, &marker);
-    wait_for_child(&marker);
+    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
     runs.cancel(SURFACE, 2);
     runs.cancel(SURFACE, 1);
     runs.cancel(SURFACE, 1);

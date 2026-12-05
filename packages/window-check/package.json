@@ -93,16 +93,17 @@
     "sok-test-app": "./sok-test-app.mjs"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs test/platform/darwin/system/*.test.mjs"
+    "test": "node --test test/*.test.mjs test/platform/linux/*.test.mjs test/platform/darwin/system/*.test.mjs"
   },
   "specFiles": [
     "docs/spec/events.json"
   ],
   "dependencies": {
-    "@parcel/watcher": "https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz",
+    "@parcel/watcher": "https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz",
     "@soksak/client": "workspace:*",
     "@soksak/log-contract": "workspace:*",
     "@soksak/plugin-api": "workspace:*",
-    "koffi": "3.3.7"
+    "koffi": "3.3.7",
+    "tar": "7.5.23"
   }
 }

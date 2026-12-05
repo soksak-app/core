@@ -9,7 +9,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-// The project home draws the values of the design launcher (settings-36 11.html, renderLauncher and the .ln rules): the column on
+// The project home draws the values of the design launcher (docs/design/settings-projects-plugins.html, renderLauncher and the .ln rules): the column on
 // bg1, the list border and the row lines in rule, the selected row in acc-soft, the notes in fg2, the soksak logo in the brand text
 // colour, and the open badge as the Badge of the acc tone. Each value is read from the pixels of the window, which the palette of the theme gives.
 

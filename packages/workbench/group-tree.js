@@ -650,8 +650,11 @@ export class GroupTree {
    */
   share(arrange) {
     if (this.groups.length === 0 && arrange) {
-      if (!this.grid.arrange("even")) throw new Error("the layout cannot balance: no equal grid keeps every card at its minimum size");
-      // The even arrangement can add an empty card, and lastCard stays the largest issued card number (docs/spec/groups.md#storage).
+      // The even arrangement can add an empty card, which takes the card id after the stored lastCard, so an ended id is not issued
+      // again, and lastCard stays the largest issued card number (docs/spec/groups.md#storage).
+      if (!this.grid.arrange("even", { id: `card-${this.last + 1}` })) {
+        throw new Error("the layout cannot balance: no equal grid keeps every card at its minimum size");
+      }
       for (const card of this.grid.cards) {
         const n = cardNumber(card.id);
         if (n !== null) this.last = Math.max(this.last, n);

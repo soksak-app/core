@@ -5,6 +5,18 @@ import (
 	"testing"
 )
 
+// contract: menu.dock.new-window-title-is-the-table-title
+func TestTheDockNewWindowTitleIsTheTableTitle(t *testing.T) {
+	for language, want := range map[string]string{"ko": "새 창", "en": "New Window", "ja": "新規ウインドウ"} {
+		if title, err := DockNewWindowTitle(language); err != nil || title != want {
+			t.Errorf("the Dock new window title of %s is %q, %v, want %q", language, title, err, want)
+		}
+	}
+	if _, err := DockNewWindowTitle("fr"); err == nil || err.Error() != `menu language "fr" is not in the menu table` {
+		t.Errorf("a language outside the table answered %v", err)
+	}
+}
+
 // contract: menu.application.japanese-titles
 func TestApplicationMenuJapaneseTitles(t *testing.T) {
 	menus, err := ApplicationMenuFor("ja")

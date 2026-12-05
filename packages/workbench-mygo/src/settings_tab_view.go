@@ -528,7 +528,8 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		model.nav = append(model.nav, item)
 	}
 	// The search field stands at the top of the menu and runs core.settings-tab.find for each change (docs/spec/settings.md#menu).
-	// The find field shows the key of core.settings-tab.find.focus at its end, as the design draws ⌘F (docs/spec/settings.md#menu).
+	// The find field shows the key of core.settings-tab.find.focus at its end, in the key text of the platform, as the design draws ⌘F
+	// on macOS (docs/spec/settings.md#menu).
 	findHint, err := ShortcutText(s.options.Declared.Shortcuts, "core.settings-tab.find.focus")
 	if err != nil {
 		return nil, err
@@ -1465,7 +1466,9 @@ func (s *Shell) applyPalette() error {
 	s.palette = palette
 	// The plane of the shown space takes the gap of the settings at once; the settle after the change stores and draws it.
 	if s.plane != nil {
-		s.plane.SetGap(palette.PlaneGap())
+		if err := s.plane.SetGap(palette.PlaneGap()); err != nil {
+			return err
+		}
 		s.planes.SetSeam(palette.Seam())
 	}
 	s.tellTheme()

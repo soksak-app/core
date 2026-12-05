@@ -166,7 +166,7 @@
   font-size: var(--set-text-help);
   color: var(--fg3);
 }
-/* The empty and confirm captions of a set card: the help caption at weight 400 (settings-36 11.html line 267). */
+/* The empty and confirm captions of a set card: the help caption at weight 400 (docs/design/settings-projects-plugins.html line 267). */
 .set-caption--regular {
   font-weight: 400;
 }

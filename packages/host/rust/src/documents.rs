@@ -3253,9 +3253,9 @@ pub(crate) struct SurfaceClose {
     pub errors: Vec<String>,
 }
 
-/// Ends the presentation waits and the view source of a closed surface in `data`, the records of its window that close_surface
-/// took. `current` is the lookup of the window's records when the close runs on the main thread. A window that closed before the
-/// close ran has no page to tell: the close of the window abandoned its presentation waits and removed its page (windows.rs,
+/// Ends the presentation waits and the view source of a closed surface in `data`, the records of its window that the layout turn
+/// of the sync holds (end_removed_surface). `current` is the lookup of the window's records when the close runs on the main
+/// thread. A window that closed before the close ran has no page to tell: the close of the window abandoned its presentation waits and removed its page (windows.rs,
 /// the Destroyed event), so the close returns no notice and records the cancellation.
 pub(crate) fn end_closed_surface(
     data: &WindowData,
@@ -3287,50 +3287,25 @@ pub(crate) fn end_closed_surface(
     close
 }
 
-/// Closes every document region of a surface. It does not wait for main-thread work, so it can be called from any
-/// thread.
-pub(crate) fn close_surface(window: &Window, surface: &str) {
-    let Ok(data) = window_data(window) else {
-        return;
-    };
-    let platform = match platform::current() {
-        Ok(platform) => platform,
-        Err(error) => return log_error("document close", error),
-    };
+/// Ends the view, the presentation waits and the request logs of a surface that a sync removes, in `data`, the records of
+/// its window. Call it on the main thread, in the step of the sync that then closes the document regions and the surface
+/// (surfaces::close_surface_natives).
+pub(crate) fn end_removed_surface(window: &Window, data: &WindowData, surface: &str) {
     // A view of the surface ends with it (docs/spec/logging.md#principles).
     data.documents
         .lifecycle()
         .record_end(surface, "surface-removed");
     data.documents.lifecycle().forget(surface);
-    let host = window.clone();
-    let surface = surface.to_string();
-    // The unregistration and the close happen in one task of the main thread. Other work that uses a document also
-    // looks it up on the main thread, so a released address is not used.
-    log_failure(
-        "document close",
-        window
-            .post(move || {
-                let close = end_closed_surface(&data, &window_data(&host), &surface);
-                for error in close.errors {
-                    log_error("view channel", error);
-                }
-                report_ended_presentation_waits(&host, &surface, "closed", Ok(close.abandoned));
-                if let Some((plugin, generation)) = close.ended {
-                    emit_source_ended(&host, &plugin, &surface, generation);
-                }
-                // The regions close with the surface, so their request logs are released.
-                data.streams.remove_surface(&surface);
-                let handles = data.documents.remove_surface(&surface);
-                if handles.is_empty() {
-                    return;
-                }
-                for handle in handles {
-                    log_failure("document close", platform.close_document(handle));
-                }
-                exposure::window_changed(&host);
-            })
-            .map_err(|e| e.to_string()),
-    );
+    let close = end_closed_surface(data, &window_data(window), surface);
+    for error in close.errors {
+        log_error("view channel", error);
+    }
+    report_ended_presentation_waits(window, surface, "closed", Ok(close.abandoned));
+    if let Some((plugin, generation)) = close.ended {
+        emit_source_ended(window, &plugin, surface, generation);
+    }
+    // The regions close with the surface, so their request logs are released.
+    data.streams.remove_surface(surface);
 }
 
 /// Sets the background of each document and image region. The failure of one does not stop the rest.

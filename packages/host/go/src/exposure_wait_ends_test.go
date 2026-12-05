@@ -7,6 +7,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // presentedResult runs host.window.presented of s and returns the channel of its result.
@@ -144,10 +145,16 @@ func TestTheFullScreenChangeAnswersWithItsNativeResult(t *testing.T) {
 }
 
 // The window of the real platform that no one showed refuses the change with the message of the native layer, which the command answers
-// with its code.
+// with its code. The window is the test window that nothing showed: the other test windows of Linux are mapped off the screen, which
+// a window manager can take to full screen.
 // contract: exposure.fullscreen.answers-once-by-its-event
 func TestTheFullScreenChangeOfAWindowThatIsNotShownIsRefused(t *testing.T) {
-	s := realSettledSurfaces(t, true)
+	useCurrentPlatformForViews(t)
+	saved := framework
+	framework = mainThreadFramework{}
+	t.Cleanup(func() { framework = saved })
+	native := testplatform.UnshownWindow(t, runOnMainThread, 400, 300)
+	s := &Surfaces{window: &realPresentedFrontend{window: native}, images: NewImages()}
 	var rpc *RPCError
 	if err := s.fullscreen(true); !errors.As(err, &rpc) || rpc.Code != codeInactive || rpc.Message != "the window is not shown" {
 		t.Fatalf("the full screen change of a window that is not shown answered %v, want 1006 with the native message", err)

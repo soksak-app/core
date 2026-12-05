@@ -11,7 +11,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // pagelessFramework is a framework whose windows have no main page.
@@ -157,7 +157,7 @@ func realPagelessHost(t *testing.T, window Frontend, use func(platform.Platform)
 
 // contract: application.window.no-main-page-calls-no-main-web-view
 func TestAWindowWithoutAMainPageCallsNoMainWebViewOperation(t *testing.T) {
-	native := support.TitledWindow(t, runOnMainThread, 1200, 800)
+	native := testplatform.TitledWindow(t, runOnMainThread, 1200, 800)
 	window := &pagelessWindow{native: native}
 	var calls *windowSetup
 	// A main web view operation on a window without a main web view fails in the platform, and the failure ends the process.
@@ -174,8 +174,13 @@ func TestAWindowWithoutAMainPageCallsNoMainWebViewOperation(t *testing.T) {
 	var row float64
 	var err error
 	runOnMainThread(func() { row, err = system.TitlebarHeight(native) })
-	if err != nil || row != initialTitlebarHeight {
-		t.Fatalf("the title bar of the prepared window is %v, %v, want %v", row, err, initialTitlebarHeight)
+	// The platform holds the title bar that the preparation set only when the title bar lies in the page.
+	want := 0.0
+	if testplatform.TitlebarInPage(t) {
+		want = initialTitlebarHeight
+	}
+	if err != nil || row != want {
+		t.Fatalf("the title bar of the prepared window is %v, %v, want %v", row, err, want)
 	}
 	if s.responderObservation == nil || s.cursorObservation == nil || s.sheetObservation == nil {
 		t.Fatal("the window preparation started no observation of the responder, the cursor or the sheet")
@@ -201,7 +206,7 @@ func (p *placingCalls) PlaceNewWindow(window platform.Window) error {
 // not active is the display of another application, so the host places every new window before it shows it (window_reveal.h).
 // contract: application.window.new-window-placed-before-show
 func TestANewWindowIsPlacedBeforeItShows(t *testing.T) {
-	window := &pagelessWindow{native: support.TitledWindow(t, runOnMainThread, 1200, 800)}
+	window := &pagelessWindow{native: testplatform.TitledWindow(t, runOnMainThread, 1200, 800)}
 	var calls *placingCalls
 	realPagelessHost(t, window, func(current platform.Platform) platform.Platform {
 		calls = &placingCalls{Platform: current, window: window}
@@ -239,7 +244,7 @@ func (p *goneWindowReads) WindowOnScreen(window platform.Window) (bool, error) {
 // A window that closes may still report a change of its state, and with no native window there is nothing to read.
 // contract: application.window.gone-window-reads-no-state-on-change
 func TestAWindowThatIsGoneReadsNoStateOnAChange(t *testing.T) {
-	window := &eventWindow{pagelessWindow: pagelessWindow{native: support.TitledWindow(t, runOnMainThread, 1200, 800)}, listeners: map[WindowEvent][]func(){}}
+	window := &eventWindow{pagelessWindow: pagelessWindow{native: testplatform.TitledWindow(t, runOnMainThread, 1200, 800)}, listeners: map[WindowEvent][]func(){}}
 	calls := &goneWindowReads{read: make(chan struct{}, 4)}
 	realPagelessHost(t, window, func(current platform.Platform) platform.Platform {
 		calls.Platform = current
@@ -294,7 +299,7 @@ func (p *mainWebviewCalls) FileDrop(view unsafe.Pointer, dropped func(string)) e
 	return p.Platform.FileDrop(view, dropped)
 }
 
-// A window that closed may still report a resize or a show, as a window that leaves full screen while a quit closes it does. Its
+// A window that closed may still report a resize, as a window that leaves full screen while a quit closes it does. Its
 // main web view has left the window, so the window places nothing: a placement would fail, and its failure would end the
 // process before the quit finishes.
 // contract: application.window.closed-window-places-no-main-web-view
@@ -305,15 +310,72 @@ func TestAClosedWindowPlacesNoMainWebView(t *testing.T) {
 		calls.Platform = current
 		return calls
 	}, true)
-	window.native = support.TitledWindow(t, runOnMainThread, 1200, 800)
+	window.native = testplatform.TitledWindow(t, runOnMainThread, 1200, 800)
 	mainThreadStep(func() { s.closed = true })
-	for _, event := range []WindowEvent{WindowResize, WindowShow} {
+	for _, listener := range window.listeners[WindowResize] {
+		listener()
+	}
+	if len(calls.placed) != 0 {
+		t.Fatalf("a closed window placed its main web view with %v", calls.placed)
+	}
+}
+
+// placements records each operation that places the main web view of a window and answers it as done, so a window without a web
+// view can be placed.
+type placements struct {
+	platform.Platform
+	placed []string
+}
+
+func (p *placements) SetMainWebview(platform.Window) error {
+	p.placed = append(p.placed, "main webview")
+	return nil
+}
+
+func (p *placements) ConfigureMainWindow(platform.Window, bool) error {
+	p.placed = append(p.placed, "main window")
+	return nil
+}
+
+func (p *placements) PrepareWindow(platform.Window) error {
+	p.placed = append(p.placed, "prepare")
+	return nil
+}
+
+func (p *placements) MainWebview(platform.Window) (unsafe.Pointer, error) {
+	p.placed = append(p.placed, "read main webview")
+	return nil, nil
+}
+
+func (p *placements) FileDrop(unsafe.Pointer, func(string)) error {
+	p.placed = append(p.placed, "file drop")
+	return nil
+}
+
+// The host places the main web view of a window before the first show of the window and at each resize. A show or a hide reports
+// a change of the occlusion of the window, which changes neither the window nor its main web view, so it places nothing.
+// contract: application.window.occlusion-change-places-no-main-web-view
+func TestAChangeOfTheOcclusionPlacesNoMainWebView(t *testing.T) {
+	window := &eventWindow{listeners: map[WindowEvent][]func(){}}
+	calls := &placements{}
+	realPagelessHost(t, window, func(current platform.Platform) platform.Platform {
+		calls.Platform = current
+		return calls
+	}, true)
+	window.native = testplatform.TitledWindow(t, runOnMainThread, 1200, 800)
+	for _, event := range []WindowEvent{WindowShow, WindowHide} {
 		for _, listener := range window.listeners[event] {
 			listener()
 		}
 	}
 	if len(calls.placed) != 0 {
-		t.Fatalf("a closed window placed its main web view with %v", calls.placed)
+		t.Fatalf("a change of the occlusion placed the main web view with %v", calls.placed)
+	}
+	for _, listener := range window.listeners[WindowResize] {
+		listener()
+	}
+	if got := strings.Join(calls.placed, ","); got != "main webview,main window,prepare,read main webview,file drop" {
+		t.Fatalf("a resize placed the main web view with %s, want the registration, the configuration, the preparation and the file drop", got)
 	}
 }
 
@@ -321,13 +383,13 @@ func TestAClosedWindowPlacesNoMainWebView(t *testing.T) {
 // failure that any step of the registration could have given.
 // contract: application.window.main-web-view-failure-names-its-cause
 func TestAFailedRegistrationOfTheMainWebViewNamesItsCause(t *testing.T) {
-	window := support.TitledWindow(t, runOnMainThread, 300, 200)
+	window := testplatform.TitledWindow(t, runOnMainThread, 300, 200)
 	current, err := platform.Current()
 	if err != nil {
 		t.Fatal(err)
 	}
 	runOnMainThread(func() { err = current.SetMainWebview(window) })
-	const want = "the main web view was not registered: the window holds no main web view in its content view"
+	want := "the main web view was not registered: " + testplatform.NoMainWebViewCause
 	if err == nil || err.Error() != want {
 		t.Fatalf("the registration of a window without a web view answered %v, want %q", err, want)
 	}
@@ -351,7 +413,7 @@ func TestAChangeOfTheBackingScaleRefreshesTheRastersOfTheWindow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	native := support.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+	native := testplatform.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	window := &eventWindow{pagelessWindow: pagelessWindow{native: native}, listeners: map[WindowEvent][]func(){}}
 	calls := &rasterReads{placed: make(chan unsafe.Pointer, 4)}
 	_, s := realPagelessHost(t, window, func(current platform.Platform) platform.Platform {
@@ -494,7 +556,7 @@ func (p *layoutEndCalls) queuedWorks() int {
 // (docs/spec/native-surfaces.md#layout-transaction).
 // contract: application.window.page-end-cancels-layout
 func TestTheEndOfThePageProcessCancelsTheLayoutOfItsWindow(t *testing.T) {
-	native := support.TitledWindow(t, runOnMainThread, 400, 300)
+	native := testplatform.TitledWindow(t, runOnMainThread, 400, 300)
 	window := &eventWindow{pagelessWindow: pagelessWindow{native: native}, listeners: map[WindowEvent][]func(){}}
 	calls := &layoutEndCalls{cancelled: make(chan platform.Window, 4)}
 	realPagelessHost(t, window, func(current platform.Platform) platform.Platform {
@@ -553,7 +615,7 @@ func TestAResizeReadsTheContentSizeInAMainThreadStep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	window := &eventWindow{pagelessWindow: pagelessWindow{native: support.TitledWindow(t, runOnMainThread, 400, 300)}, listeners: map[WindowEvent][]func(){}}
+	window := &eventWindow{pagelessWindow: pagelessWindow{native: testplatform.TitledWindow(t, runOnMainThread, 400, 300)}, listeners: map[WindowEvent][]func(){}}
 	inStep := false
 	previousFramework, previousSystem := framework, system
 	calls := &contentSizeReads{Platform: current, inStep: &inStep}

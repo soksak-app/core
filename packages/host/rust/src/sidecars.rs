@@ -28,7 +28,7 @@ use crate::event_log::Level;
 use crate::event_record::emit_host;
 use crate::framework::Window;
 use crate::message_body::{Members, MessageBody, decode_members};
-use crate::platform::{OutputPipe, PersistentStream, current};
+use crate::platform::{OutputPipe, PersistentStream, TransferImage, current};
 use crate::sidecar_reply::{RequestLedger, error_of_body, record_stopped_requests};
 use crate::windows::{emit_window, window_data};
 use serde::{Deserialize, Serialize};
@@ -760,6 +760,138 @@ pub fn read_message_line(
     } else {
         MessageLine::Unfinished(read)
     })
+}
+
+/// The bytes that a receive of [`ReceivedLines`] asks for at most.
+const RECEIVE_SIZE: usize = 64 << 10;
+
+/// The lines of a persistent connection with the transfer images that came with them. A supplier sends a transfer image with the
+/// bytes of the line of its image envelope in one message, and a receive of a Unix domain stream socket ends with the bytes of a
+/// message that carries descriptors, so an image belongs to the line that holds the last byte of the receive that brought it
+/// (docs/spec/native-surfaces.md#image-frames-on-linux). The reader keeps the bytes after a line for the next line, so no byte
+/// and no image of the connection is lost between the hello answer and the messages.
+pub struct ReceivedLines {
+    stream: Box<dyn PersistentStream>,
+    /// The bytes received and not yet given as a line.
+    pending: Vec<u8>,
+    /// Each received transfer image with the index in `pending` of the last byte of the receive that brought it.
+    images: std::collections::VecDeque<(usize, TransferImage)>,
+}
+
+impl ReceivedLines {
+    pub fn new(stream: Box<dyn PersistentStream>) -> Self {
+        ReceivedLines {
+            stream,
+            pending: Vec::new(),
+            images: std::collections::VecDeque::new(),
+        }
+    }
+
+    /// Reads one line into `line`, at most `limit` bytes and a line feed, and returns the transfer image that came with a
+    /// complete line. A line that came with more than one transfer image, and a receive of no byte that brought an image, fail
+    /// with `InvalidData`; the images of such a line and of an unfinished line are closed.
+    pub fn read_line(
+        &mut self,
+        limit: usize,
+        line: &mut Vec<u8>,
+    ) -> std::io::Result<(MessageLine, Option<TransferImage>)> {
+        line.clear();
+        let mut searched = 0;
+        loop {
+            if let Some(end) = self.pending[searched..]
+                .iter()
+                .position(|byte| *byte == b'\n')
+                .map(|index| searched + index)
+            {
+                if end > limit {
+                    return Ok((MessageLine::TooLong, None));
+                }
+                line.extend(self.pending.drain(..=end));
+                let mut image = None;
+                while self.images.front().is_some_and(|(last, _)| *last <= end) {
+                    if let Some((_, received)) = self.images.pop_front()
+                        && image.replace(received).is_some()
+                    {
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::InvalidData,
+                            "a line of the service came with more than one transfer image",
+                        ));
+                    }
+                }
+                for (last, _) in &mut self.images {
+                    *last -= end + 1;
+                }
+                return Ok((MessageLine::Complete, image));
+            }
+            if self.pending.len() > limit {
+                return Ok((MessageLine::TooLong, None));
+            }
+            searched = self.pending.len();
+            let start = self.pending.len();
+            self.pending.resize(start + RECEIVE_SIZE, 0);
+            let received = self.stream.receive(&mut self.pending[start..]);
+            let read = match &received {
+                Ok((read, _)) => *read,
+                Err(_) => 0,
+            };
+            self.pending.truncate(start + read);
+            let (read, image) = match received {
+                Ok(received) => received,
+                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(error) => return Err(error),
+            };
+            if read == 0 {
+                if image.is_some() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "a transfer image of the service came without a byte of a line",
+                    ));
+                }
+                return Ok((
+                    if start == 0 {
+                        MessageLine::End
+                    } else {
+                        MessageLine::Unfinished(start)
+                    },
+                    None,
+                ));
+            }
+            if let Some(image) = image {
+                self.images.push_back((start + read - 1, image));
+            }
+        }
+    }
+}
+
+/// The transfer image of a line until an image envelope takes it. A line that is not an image envelope carries no transfer image
+/// (docs/spec/native-surfaces.md#image-frames-on-linux), so an image that no envelope took is closed with an error.
+struct UnclaimedImage<'a> {
+    sidecar: &'a str,
+    image: Option<TransferImage>,
+}
+
+impl Drop for UnclaimedImage<'_> {
+    fn drop(&mut self) {
+        if self.image.take().is_some() {
+            log_error(
+                &format!("sidecar {}", self.sidecar),
+                "a transfer image came with a line that is not an image envelope; it is closed",
+            );
+        }
+    }
+}
+
+/// Closes the transfer image of an image envelope that presented no frame, such as a malformed envelope or one for a surface
+/// that no window owns, and records it. A frame that was answered took its image.
+fn close_unpresented(sidecar: &str, surface: &str, body: &MessageBody<'_>) {
+    if body.take_transfer_image().is_some() {
+        crate::application_log::log_info(
+            &format!("sidecar {sidecar}"),
+            format!(
+                "the transfer image of a message for surface {surface} presented no frame; it is closed"
+            ),
+        );
+    }
 }
 
 /// Records the line that a sidecar did not finish before its output ended.
@@ -4941,9 +5073,8 @@ impl<O: Owner> Core<O> {
         stream
             .flush()
             .map_err(|e| format!("sidecar {name}: hello flush: {e}"))?;
-        let mut response = String::new();
         let response_stream = stream.try_clone().map_err(|e| e.to_string())?;
-        let mut response_reader = BufReader::new(response_stream);
+        let mut response_reader = ReceivedLines::new(response_stream);
         // The hello answer ends by the answer, by the end of the connection, or by the stop, which shuts the connection
         // down; no time limit ends it (docs/spec/persistent-services.md#service-transport).
         let stopped = Arc::new(AtomicBool::new(false));
@@ -4966,12 +5097,21 @@ impl<O: Owner> Core<O> {
         if watch.is_none() {
             return Err("sidecars are stopped".to_string());
         }
-        let read = response_reader.read_line(&mut response);
+        let mut response = Vec::new();
+        let read = response_reader.read_line(MESSAGE_LIMIT, &mut response);
         drop(watch);
         if stopped.load(Ordering::Acquire) {
             return Err("sidecars are stopped".to_string());
         }
-        if !matches!(read, Ok(bytes) if bytes > 0) || !response.ends_with('\n') {
+        let read = match read {
+            Ok((line, None)) => Ok(line),
+            Ok((_, Some(_))) => Err("the hello answer came with a transfer image".to_string()),
+            Err(error) => Err(error.to_string()),
+        };
+        if let Err(error) = &read {
+            log_error(&format!("sidecar {name}"), format!("hello read: {error}"));
+        }
+        if !matches!(read, Ok(MessageLine::Complete)) {
             return Err(Self::service_start_failure(
                 core,
                 name,
@@ -4979,7 +5119,7 @@ impl<O: Owner> Core<O> {
                 format!("sidecar {name}: the service connection ended before the hello answer"),
             ));
         }
-        let response: serde_json::Value = serde_json::from_str(&response)
+        let response: serde_json::Value = serde_json::from_slice(&response)
             .map_err(|e| format!("sidecar {name}: hello response: {e}"))?;
         if response.get("operation").and_then(|v| v.as_str()) != Some("hello") {
             return Err(format!(
@@ -5018,7 +5158,7 @@ impl<O: Owner> Core<O> {
             );
         }
 
-        let reader_stream = response_reader.into_inner();
+        let reader_lines = response_reader;
         let (tx, rx) = sync_channel::<Outgoing>(256);
         let mut threads: Vec<Thread> = Vec::new();
         let close_waiters: ReplyWaiters = Arc::new(Mutex::new(HashMap::new()));
@@ -5087,7 +5227,7 @@ impl<O: Owner> Core<O> {
                 }
             }
             let _connection_guard = ConnectionGuard(Arc::clone(&reader_connected));
-            let mut reader = BufReader::new(reader_stream);
+            let mut reader = reader_lines;
             // None when the connection ends, and the reason when the service violates the protocol.
             // (docs/spec/persistent-services.md#service-transport).
             // How the connection ended when no protocol violation ended it (docs/spec/events.json, host.sidecar.disconnect).
@@ -5095,18 +5235,23 @@ impl<O: Owner> Core<O> {
             let violation = (|| -> Option<String> {
                 let mut line = Vec::new();
                 loop {
-                    match read_message_line(&mut reader, MESSAGE_LIMIT, &mut line) {
-                        Ok(MessageLine::Complete) => {
+                    let image = match reader.read_line(MESSAGE_LIMIT, &mut line) {
+                        Ok((MessageLine::Complete, image)) => {
                             record_ready(&mut reader_ready, &sidecar);
+                            image
                         }
-                        Ok(MessageLine::End) => return None,
-                        Ok(MessageLine::Unfinished(bytes)) => {
+                        Ok((MessageLine::End, _)) => return None,
+                        Ok((MessageLine::Unfinished(bytes), _)) => {
                             log_unfinished_line(&sidecar, bytes);
                             end = String::from("unfinished line");
                             return None;
                         }
-                        Ok(MessageLine::TooLong) => {
+                        Ok((MessageLine::TooLong, _)) => {
                             return Some(format!("message exceeds {MESSAGE_LIMIT} bytes"));
+                        }
+                        // A line with more than one transfer image violates the transport (docs/spec/native-surfaces.md).
+                        Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
+                            return Some(error.to_string());
                         }
                         Err(error) => {
                             log_error(
@@ -5116,7 +5261,12 @@ impl<O: Owner> Core<O> {
                             end = format!("read error: {error}");
                             return None;
                         }
-                    }
+                    };
+                    // A transfer image that no image envelope takes is closed with the error of its line.
+                    let mut image = UnclaimedImage {
+                        sidecar: &sidecar,
+                        image,
+                    };
                     // The handling of the line is one wake of the routine `service-messages`, which also counts as the routine of
                     // its kind; a line that violates the protocol has no kind (docs/spec/performance-trace.md).
                     let mut wake = crate::routine::Wake::start("service-messages", line.len());
@@ -5233,6 +5383,11 @@ impl<O: Owner> Core<O> {
                         Err(violation) => return Some(violation),
                     };
                     let body = MessageBody::read(event.body.get());
+                    if body.image.is_some()
+                        && let Some(received) = image.image.take()
+                    {
+                        body.give_transfer_image(received);
+                    }
                     record_reply(&state, &sidecar, &event, &body);
                     let owner = state
                         .lock()
@@ -5267,6 +5422,7 @@ impl<O: Owner> Core<O> {
                                 )
                             },
                         ) {
+                            close_unpresented(&sidecar, &event.surface, &body);
                             wake.count_as("service-messages.image");
                             continue;
                         }
@@ -5279,6 +5435,7 @@ impl<O: Owner> Core<O> {
                                 &event.body,
                             );
                         }
+                        close_unpresented(&sidecar, &event.surface, &body);
                         owner.deliver(Message {
                             sidecar: sidecar.clone(),
                             surface: event.surface,
@@ -5293,6 +5450,7 @@ impl<O: Owner> Core<O> {
                             state: Arc::clone(&state),
                         };
                         drop_message(&response_sender, &sidecar, &event.surface, event.body.get());
+                        close_unpresented(&sidecar, &event.surface, &body);
                         wake.count_as("service-messages.dropped");
                     }
                 }

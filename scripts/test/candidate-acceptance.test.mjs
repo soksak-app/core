@@ -13,7 +13,7 @@ const BUNDLES = fileURLToPath(new URL('./fixtures/candidate-bundles/', import.me
 async function rootFixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'soksak-acceptance-files-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const [path, name] of [['packages/plugin-api', '@soksak/plugin-api'], ['native/darwin/process-identity', '@soksak/native-process-identity-darwin'],
+  for (const [path, name] of [['packages/plugin-api', '@soksak/plugin-api'], ['packages/process-identity', '@soksak/native-process-identity-darwin'],
     ['packages/client', '@soksak/client'], ['packages/log-contract', '@soksak/log-contract'], ['packages/window-check', '@soksak/window-check']]) {
     await mkdir(join(root, path), { recursive: true });
     await writeFile(join(root, path, 'package.json'), JSON.stringify({ name, version: '0.0.39' }));
@@ -21,20 +21,34 @@ async function rootFixture(t) {
   return root;
 }
 
-// The release files of a run: the zip of each candidate host bundle and the release file of each package, with the tree hash of each bundle.
+// The release files of a run: the zip of each candidate host bundle of macOS, the gzip tar of each candidate host folder of Linux and
+// the release file of each package, with the tree hash of each application.
 async function releaseFiles(t) {
   const root = await rootFixture(t);
   const files = join(root, 'files');
   await mkdir(files);
   const { names } = await candidateAssetNames(root);
-  const expected = new Map();
+  const expected = [];
   for (const host of ['mygo', 'tauriv2', 'wailsv3']) {
-    const folder = join(root, host);
+    const folder = join(root, 'darwin', host);
     const bundle = join(folder, 'soksak.app');
     await cp(join(BUNDLES, host, 'Contents'), join(bundle, 'Contents'), { recursive: true });
     await chmod(join(bundle, 'Contents/MacOS', `sok-${host}`), 0o755);
-    expected.set(host, await hashTree(bundle));
+    expected.push(['darwin', host, await hashTree(bundle)]);
     execFileSync('zip', ['-q', '-r', join(files, `soksak-0.0.39-darwin-arm64-${host}.zip`), 'soksak.app'], { cwd: folder });
+  }
+  for (const host of ['mygo', 'tauriv2', 'wailsv3']) {
+    const parent = join(root, 'linux', host);
+    const folder = join(parent, 'soksak');
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, 'version'), '0.0.39\n');
+    for (const name of [`sok-${host}`, 'sok']) {
+      await writeFile(join(folder, name), '#!/bin/sh\n');
+      await chmod(join(folder, name), 0o755);
+    }
+    await writeFile(join(folder, 'libsoksak-linux.so'), 'shared object');
+    expected.push(['linux', host, await hashTree(folder)]);
+    execFileSync('tar', ['-czf', join(files, `soksak-0.0.39-linux-arm64-${host}.tar.gz`), 'soksak'], { cwd: parent });
   }
   for (const name of names.filter((name) => name.endsWith('.tgz'))) await writeFile(join(files, name), 'packed release bytes');
   assert.deepEqual(names.filter((name) => name.endsWith('.tgz')), ['soksak-client-0.0.39.tgz', 'soksak-log-contract-0.0.39.tgz',
@@ -45,8 +59,18 @@ async function releaseFiles(t) {
 test('candidate publication hashes the exact downloaded files and complete bundle contents', { timeout: 10000 }, async (t) => {
   const { root, files, expected } = await releaseFiles(t);
   const observed = await candidateFiles(root, files);
-  assert.equal(observed.assets.length, 8);
-  assert.deepEqual(observed.bundles.map((b) => [b.app, b.bundleSha256]), [...expected]);
+  assert.equal(observed.assets.length, 11);
+  assert.deepEqual(observed.bundles.map((b) => [b.platform, b.app, b.bundleSha256]), expected);
+});
+
+test('candidate publication refuses a Linux release whose entries leave the application folder', { timeout: 10000 }, async (t) => {
+  const { root, files } = await releaseFiles(t);
+  const other = join(root, 'other');
+  await mkdir(join(other, 'elsewhere'), { recursive: true });
+  await writeFile(join(other, 'elsewhere', 'file'), 'outside');
+  const release = join(files, 'soksak-0.0.39-linux-arm64-mygo.tar.gz');
+  execFileSync('tar', ['-czf', release, 'elsewhere'], { cwd: other });
+  await assert.rejects(() => candidateFiles(root, files), new RegExp(`^Error: ${release}: unexpected release member path$`));
 });
 
 test('candidate publication refuses a release file set with an extra or a missing file', { timeout: 10000 }, async (t) => {

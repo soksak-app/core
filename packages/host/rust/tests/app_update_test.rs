@@ -7,6 +7,8 @@ use soksak_host_test_support::folder;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use sha2::{Digest, Sha256};
+use soksak_host_test_support::platform::application;
 use soksak_host_test_support::records;
 
 use soksak_host::app_update::{prepare_start, read_state, stage, start_update};
@@ -14,42 +16,26 @@ use soksak_sok::fetch::Fetcher;
 use soksak_sok::install::CORE_HOSTS;
 use soksak_sok::plugins::use_registry;
 
-/// Writes the zip of a bundle of version 0.0.9, a registry index that lists it for the key and a configuration folder
-/// that uses the index; returns the configuration folder.
+/// Writes the release of an application of the platform of version 0.0.9, a registry index that lists it for the key and a
+/// configuration folder that uses the index; returns the configuration folder.
 fn update_registry(work: &Path, key: &str) -> PathBuf {
-    let contents = work.join("soksak.app/Contents");
-    std::fs::create_dir_all(contents.join("MacOS")).unwrap();
-    std::fs::write(
-        contents.join("Info.plist"),
-        r#"<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>0.0.9</string></dict></plist>"#,
-    )
-    .unwrap();
-    // The executable of the bundle is the sidecar fixture program, read through a link to it.
+    let source = work.join("source");
+    let bundle = source.join(application::APPLICATION);
+    std::fs::create_dir_all(application::executable_folder(&bundle)).unwrap();
+    let declaration = application::declaration(&bundle);
+    std::fs::create_dir_all(declaration.parent().unwrap()).unwrap();
+    std::fs::write(&declaration, application::version_declaration("0.0.9")).unwrap();
+    // The executable of the application is the sidecar fixture program, read through a link to it.
     let fixture = folder::Folder::new();
     folder::install_fixture(fixture.path(), "soksak", "exit 0\n");
     let program = std::fs::read(fixture.path().join("soksak")).unwrap();
-    std::fs::write(contents.join("MacOS/soksak"), program).unwrap();
-    let zip = work.join(format!("soksak-0.0.9-{key}.zip"));
-    let status = Command::new("ditto")
-        .args(["-c", "-k", "--keepParent"])
-        .arg(work.join("soksak.app"))
-        .arg(&zip)
-        .status()
-        .expect("run ditto");
-    assert!(status.success());
-    let output = Command::new("shasum")
-        .args(["-a", "256"])
-        .arg(&zip)
-        .output()
-        .expect("run shasum");
-    let sum = String::from_utf8(output.stdout)
-        .unwrap()
-        .split_whitespace()
-        .next()
-        .unwrap()
-        .to_string();
+    std::fs::write(
+        application::executable_folder(&bundle).join(format!("sok-{}", CORE_HOSTS[0])),
+        program,
+    )
+    .unwrap();
+    let zip = application::write_release(&source, &work.join(format!("soksak-0.0.9-{key}")));
+    let sum = format!("{:x}", Sha256::digest(std::fs::read(&zip).unwrap()));
     let index = format!(
         r#"{{"format": 4, "plugins": [], "sidecars": [], "core": {{"versions": [{{"version": "0.0.9", "releases": {{"{key}": {{"url": "file://{}", "sha256": "{sum}"}}}}}}]}}, "packs": [], "revoked": {{"plugins": [], "sidecars": []}}}}"#,
         zip.display()
@@ -62,10 +48,23 @@ fn update_registry(work: &Path, key: &str) -> PathBuf {
     config
 }
 
+/// Creates the application folder at the path with the declaration of version 0.0.9 and returns the path.
+fn application_fixture(path: &Path) -> PathBuf {
+    let declaration = application::declaration(path);
+    std::fs::create_dir_all(declaration.parent().unwrap()).unwrap();
+    std::fs::create_dir_all(application::executable_folder(path)).unwrap();
+    std::fs::write(declaration, application::version_declaration("0.0.9")).unwrap();
+    path.to_path_buf()
+}
+
 // contract: app-update.host.stages-only-the-candidate
 #[test]
 fn the_host_stages_the_candidate_and_no_other_version() {
-    let key = format!("darwin-arm64-{}", CORE_HOSTS[0]);
+    let key = format!(
+        "{}-{}",
+        soksak_sok::current_platform().unwrap(),
+        CORE_HOSTS[0]
+    );
     let work = folder::Folder::new();
     let config = update_registry(work.path(), &key);
     let state = read_state(&config, "0.0.8", &key).unwrap();
@@ -80,7 +79,10 @@ fn the_host_stages_the_candidate_and_no_other_version() {
     let error = stage(&config, "0.0.8", &key, "0.0.10").unwrap_err();
     assert!(error.contains("0.0.10 is not the candidate"), "{error}");
     let bundle = stage(&config, "0.0.8", &key, "0.0.9").unwrap();
-    assert_eq!(bundle, config.join("updates/0.0.9/soksak.app"));
+    assert_eq!(
+        bundle,
+        config.join("updates/0.0.9").join(application::APPLICATION)
+    );
     // The running version has no candidate, so nothing is staged for it.
     let error = stage(&config, "0.0.9", &key, "0.0.9").unwrap_err();
     assert!(error.contains("0.0.9 is not the candidate"), "{error}");
@@ -91,17 +93,15 @@ fn the_host_stages_the_candidate_and_no_other_version() {
 fn the_update_starts_sok_from_a_copy_beside_the_updates_and_checks_the_staged_bundle() {
     let config = folder::Folder::new();
     let running_parent = folder::Folder::new();
-    let running = running_parent.path().join("soksak.app");
-    std::fs::create_dir_all(running.join("Contents/MacOS")).unwrap();
-    let executable = running.join("Contents/MacOS/soksak-fixture");
-    folder::install_fixture(&running.join("Contents/MacOS"), "sok", "exit 0\n");
-    let staged = config.path().join("updates/0.0.9/soksak.app");
-    std::fs::create_dir_all(staged.join("Contents")).unwrap();
-    std::fs::copy(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/update/Info.plist"),
-        staged.join("Contents/Info.plist"),
-    )
-    .unwrap();
+    let running = application_fixture(&running_parent.path().join(application::APPLICATION));
+    let executable = application::executable_folder(&running).join("sok-fixture");
+    folder::install_fixture(&application::executable_folder(&running), "sok", "exit 0\n");
+    let staged = application_fixture(
+        &config
+            .path()
+            .join("updates/0.0.9")
+            .join(application::APPLICATION),
+    );
     let arguments = vec![
         "--config-dir".to_string(),
         config.path().display().to_string(),
@@ -130,15 +130,19 @@ fn the_update_starts_sok_from_a_copy_beside_the_updates_and_checks_the_staged_bu
     .map(|argument| argument.to_string())
     .collect();
     assert_eq!(got, want);
-    use std::os::unix::fs::PermissionsExt;
     assert_ne!(
-        std::fs::metadata(&copied).unwrap().permissions().mode() & 0o111,
+        soksak_host::platform::current()
+            .unwrap()
+            .file_mode(&std::fs::metadata(&copied).unwrap())
+            .unwrap()
+            & 0o111,
         0,
         "the copy of sok is not executable"
     );
-    // A bundle outside the updates folder, a bundle without Info.plist and an application outside a bundle are refused.
-    let other = running_parent.path().join("other.app");
-    let outside = running_parent.path().join("soksak-fixture");
+    // An application outside the updates folder, a staged folder that is no application and an executable outside an
+    // application are refused.
+    let other = application_fixture(&running_parent.path().join(application::OTHER_APPLICATION));
+    let outside = running_parent.path().join("sok-fixture");
     let cases: [(&str, &Path, &Path); 3] = [
         ("a bundle outside updates", &executable, &other),
         (
@@ -162,25 +166,19 @@ fn the_detached_update_command_keeps_its_errors_and_is_recorded_when_it_starts()
     // The standard error and the writer of the records belong to the process, so the scenario runs in a child process.
     if let Some(config) = std::env::var_os("SOKSAK_UPDATE_CHILD") {
         let config = PathBuf::from(config);
-        let running = config.join("running/soksak.app");
-        std::fs::create_dir_all(running.join("Contents/MacOS")).unwrap();
-        let executable = running.join("Contents/MacOS/soksak-fixture");
+        let running = application_fixture(&config.join("running").join(application::APPLICATION));
+        let executable = application::executable_folder(&running).join("sok-fixture");
         folder::install_fixture(
-            &running.join("Contents/MacOS"),
+            &application::executable_folder(&running),
             "sok",
             "stderr sok: the bundle is not an application bundle\nexit 1\n",
         );
-        let staged = config.join("updates/0.0.9/soksak.app");
-        std::fs::create_dir_all(staged.join("Contents")).unwrap();
+        let staged =
+            application_fixture(&config.join("updates/0.0.9").join(application::APPLICATION));
         // The update runs a copy of sok in the updates folder, so the copy of the fixture program reads its control file there.
         std::fs::copy(
-            running.join("Contents/MacOS/control"),
+            application::executable_folder(&running).join("control"),
             config.join("updates/control"),
-        )
-        .unwrap();
-        std::fs::copy(
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/update/Info.plist"),
-            staged.join("Contents/Info.plist"),
         )
         .unwrap();
         soksak_host::application_log::start_standard_error(&config, "check").unwrap();
@@ -242,25 +240,20 @@ fn the_detached_update_command_keeps_its_errors_and_is_recorded_when_it_starts()
 // contract: app-update.apply.targets-the-original-bundle
 #[test]
 fn the_update_fails_without_the_original_bundle_before_it_copies_sok() {
-    let key = format!("darwin-arm64-{}", CORE_HOSTS[0]);
+    let key = format!(
+        "{}-{}",
+        soksak_sok::current_platform().unwrap(),
+        CORE_HOSTS[0]
+    );
     let work = folder::Folder::new();
     let config = update_registry(work.path(), &key);
     assert!(stage(&config, "0.0.8", &key, "0.0.9").is_ok());
-    // A running bundle whose location the platform cannot read fails before sok is copied.
-    let missing = work.path().join("missing/soksak.app");
-    let staged = config.join("updates/0.0.9/soksak.app");
-    let error = prepare_start(
-        &config,
-        &missing.join("Contents/MacOS/soksak"),
-        &staged,
-        4321,
-        &[],
-    )
-    .unwrap_err();
-    let want = format!(
-        "application update: {}: cannot read the original location of the bundle: SecTranslocateIsTranslocatedURL: ",
-        missing.display()
-    );
+    // A running application whose location the platform cannot read fails before sok is copied.
+    let missing = work.path().join("missing").join(application::APPLICATION);
+    let executable = application::executable_folder(&missing).join("sok-fixture");
+    let staged = config.join("updates/0.0.9").join(application::APPLICATION);
+    let error = prepare_start(&config, &executable, &staged, 4321, &[]).unwrap_err();
+    let want = application::unreadable_location_error(&missing, &executable);
     assert!(
         error.starts_with(&want),
         "{error:?} does not begin with {want:?}"

@@ -5,8 +5,8 @@ use crate::test_folder as folder;
 use crate::test_sidecar_recorder as sidecar_recorder;
 use sidecar_recorder::SidecarRecorder;
 
+use crate::test_system::Listener;
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::UnixListener;
 use std::path::Path;
 use std::sync::mpsc::{Receiver, channel};
 
@@ -30,11 +30,11 @@ fn declare(folder: &Path) -> Vec<SidecarDeclaration> {
 }
 
 /// Writes the endpoint of a service of ECHO in config and returns the listener of its socket.
-fn service_endpoint(config: &Path) -> UnixListener {
+fn service_endpoint(config: &Path) -> Listener {
     let directory = config.join("services/echo");
     std::fs::create_dir_all(&directory).unwrap();
     let socket = directory.join("sessions.sock");
-    let listener = UnixListener::bind(&socket).unwrap();
+    let listener = crate::test_system::bind_listener(&socket).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -52,7 +52,7 @@ fn service_endpoint(config: &Path) -> UnixListener {
 /// A service that answers hello and then each sessions request with the reply that `answer` returns for its request. A
 /// `None` answer ends the connection without a reply. Each request line reaches the returned receiver.
 fn sessions_service(
-    listener: UnixListener,
+    listener: Listener,
     answer: impl Fn(&serde_json::Value) -> Option<serde_json::Value> + Send + 'static,
 ) -> (Receiver<serde_json::Value>, std::thread::JoinHandle<()>) {
     let (requests, received) = channel();
@@ -290,7 +290,7 @@ fn raw(text: &str) -> Box<RawValue> {
 /// A service that answers hello, close-owner and shutdown, and each request line of a surface with the reply that `answer`
 /// returns for its request, or with no reply for `None`. Each request line reaches the returned receiver.
 fn surface_service(
-    listener: UnixListener,
+    listener: Listener,
     answer: impl Fn(&serde_json::Value) -> Option<serde_json::Value> + Send + 'static,
 ) -> (Receiver<serde_json::Value>, std::thread::JoinHandle<()>) {
     let (requests, received) = channel();

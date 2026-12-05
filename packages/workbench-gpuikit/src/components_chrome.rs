@@ -1,0 +1,706 @@
+//! The title bar components of the gpuikit workbench: the bar of the window, the brand, the switches (the acts), the bell, the chip
+//! of the settings tab, the button that adds a tab of a bar, the separator of the tools and the root of the window
+//! ([window tools](../../../docs/spec/external-sidebars.md#window-tools)). Each length grows with the frame factor.
+
+use std::rc::Rc;
+
+use gpui_kit::{
+    AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    Rgba, SharedString, StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea,
+    base::Button, div, prelude::FluentBuilder, px,
+};
+
+use crate::{
+    binder::{Binder, Press},
+    components::{FrameLook, Icon, Logo, hovered, mix, transparent},
+    components_binder::Bound,
+    components_tabs::TabKind,
+    declarations::declarations,
+};
+
+/// act_color returns the color of the icon or the text of a switch of the title bar: fg2 at rest and fg while the pointer stands on
+/// it. The on state keeps fg2, as the cascade of the design draws it.
+pub fn act_color(look: &FrameLook, hover: bool) -> Rgba {
+    if hover {
+        look.palette.fg
+    } else {
+        look.palette.fg2
+    }
+}
+
+/// chrome_height returns the height of the first row: round(max(chrome-h, chrome-row-h × frame factor))
+/// ([rendering](../../../docs/spec/text-size.md#rendering)).
+pub fn chrome_height(look: &FrameLook) -> Pixels {
+    let d = declarations();
+    px(f32::from(d.length("chrome-h"))
+        .max(f32::from(look.length("chrome-row-h")))
+        .round())
+}
+
+/// pressed returns the click listener that runs press.
+fn pressed(
+    press: Option<Press>,
+) -> impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut App) + 'static {
+    move |_, window, cx| {
+        if let Some(press) = press.as_ref() {
+            press(window, cx);
+        }
+    }
+}
+
+/// bound records element as the element name with the role button and the press press.
+fn bound(
+    binder: Rc<Binder>,
+    name: SharedString,
+    element: impl IntoElement,
+    press: Option<Press>,
+) -> Bound {
+    let bound = Bound::new(binder, name, element).role("button");
+    match press {
+        Some(press) => bound.on_press(press),
+        None => bound,
+    }
+}
+
+/// Act is an icon switch of the title bar: the declared icon on the box 24 with the stroke act-stroke in a button of act-w by act-h,
+/// which fg mixed at inset-mix fills while the pointer stands on it. A badge, such as the count of the bell, stands over its corner.
+/// Its title is its label, and a switch reports its on state as toggled, as the `.act` of the page workbench carries its title and
+/// its `data-on`; the on state keeps the color of [`act_color`].
+#[derive(IntoElement)]
+pub struct Act {
+    binder: Rc<Binder>,
+    name: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    badge: Option<AnyElement>,
+    title: SharedString,
+    on: Option<bool>,
+}
+
+impl Act {
+    /// new returns the switch of the element name name with the declared icon icon.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            icon: icon.into(),
+            look,
+            press: None,
+            badge: None,
+            title: SharedString::default(),
+            on: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// title sets the label of the act, the title of the `.act` of the page workbench.
+    pub fn title(mut self, title: impl Into<SharedString>) -> Self {
+        self.title = title.into();
+        self
+    }
+
+    /// on makes the act a switch in the state on.
+    pub fn on(mut self, on: bool) -> Self {
+        self.on = Some(on);
+        self
+    }
+
+    fn badge(mut self, badge: impl IntoElement) -> Self {
+        self.badge = Some(badge.into_any_element());
+        self
+    }
+}
+
+impl RenderOnce for Act {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let look = self.look;
+        let (hover, on_hover) = hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let act = Button::new(ElementId::Name(self.name.clone()))
+            .when(!self.title.is_empty(), |act| {
+                act.accessibility_label(self.title.clone())
+            })
+            .when_some(self.on, |act, on| {
+                act.aria_toggled(if on { Toggled::True } else { Toggled::False })
+            })
+            .relative()
+            .flex_none()
+            .w(look.length("act-w"))
+            .h(look.length("act-h"))
+            .rounded(look.radius_small())
+            .when(hover, |act| {
+                act.bg(mix(
+                    look.palette.fg,
+                    declarations().share("inset-mix"),
+                    transparent(),
+                ))
+            })
+            .on_hover(on_hover)
+            .on_click(pressed(self.press.clone()))
+            .child(
+                Icon::new(self.icon, look.length("act-icon"), act_color(&look, hover))
+                    .drawn("24", "act-stroke"),
+            )
+            .children(self.badge);
+        bound(self.binder, self.name, act, self.press)
+    }
+}
+
+/// TextAct is a switch of the title bar that shows a text in the size of a control, act-h high.
+#[derive(IntoElement)]
+pub struct TextAct {
+    binder: Rc<Binder>,
+    name: SharedString,
+    title: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl TextAct {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            title: title.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for TextAct {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let look = self.look;
+        let (hover, on_hover) = hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let act = div()
+            .id(ElementId::Name(self.name.clone()))
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(look.length("act-h"))
+            .px(look.length("space-2"))
+            .rounded(look.radius_small())
+            .whitespace_nowrap()
+            .text_size(look.text("text-control-at-base"))
+            .text_color(act_color(&look, hover))
+            .when(hover, |act| {
+                act.bg(mix(
+                    look.palette.fg,
+                    declarations().share("inset-mix"),
+                    transparent(),
+                ))
+            })
+            .on_hover(on_hover)
+            .on_click(pressed(self.press.clone()))
+            .child(self.title);
+        bound(self.binder, self.name, act, self.press)
+    }
+}
+
+/// Bell is the bell of the title bar: an act with the icon bell and, while notices are unread, their count in the error color while
+/// an unread warning or error exists, else in the focus color ([bell](../../../docs/spec/notifications.md#bell)). Its label names the
+/// notice center and the count of the unread notices, and it is on while the notice center is open.
+#[derive(IntoElement)]
+pub struct Bell {
+    binder: Rc<Binder>,
+    name: SharedString,
+    unread: usize,
+    problems: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    open: bool,
+}
+
+impl Bell {
+    /// new returns the bell of the element name name with unread unread notices, of which problems tells whether one is a warning or
+    /// an error.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        (unread, problems): (usize, bool),
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            unread,
+            problems,
+            look,
+            press: None,
+            open: false,
+        }
+    }
+
+    /// open sets whether the notice center is open, the on state of the bell.
+    pub fn open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for Bell {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let look = self.look;
+        let p = look.palette;
+        let title = match self.unread {
+            0 => "알림 센터".to_string(),
+            unread => format!("알림 센터, 읽지 않음 {unread}개"),
+        };
+        let act = Act::new(&self.binder, self.name, "bell", look)
+            .title(title)
+            .on(self.open);
+        let act = match self.press {
+            Some(press) => act.on_press(press),
+            None => act,
+        };
+        if self.unread == 0 {
+            return act;
+        }
+        let high = look.length("notice-glyph");
+        act.badge(
+            div()
+                .absolute()
+                .top_0()
+                .right_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .min_w(high)
+                .h(high)
+                .px(look.length("toast-more-pad-x"))
+                .rounded(high / 2.)
+                .bg(if self.problems { p.no } else { p.focus })
+                .text_color(p.card)
+                .child(self.unread.to_string()),
+        )
+    }
+}
+
+/// SettingsChip is the chip of the settings tab beside the project tabs: the gear and the label, whose press brings the tab to the
+/// front, and the close control. In front, the chip and its close control stand in one group of bg4 with the border line2.
+#[derive(IntoElement)]
+pub struct SettingsChip {
+    binder: Rc<Binder>,
+    names: (SharedString, SharedString),
+    label: SharedString,
+    close_label: SharedString,
+    front: bool,
+    look: FrameLook,
+    open: Option<Press>,
+    close: Option<Press>,
+}
+
+impl SettingsChip {
+    /// new returns the chip of the element name of names.0, whose close control has the element name names.1, with the label label
+    /// and the label close_label of the close control.
+    pub fn new(
+        binder: &Rc<Binder>,
+        names: (SharedString, SharedString),
+        (label, close_label): (SharedString, SharedString),
+        front: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            names,
+            label,
+            close_label,
+            front,
+            look,
+            open: None,
+            close: None,
+        }
+    }
+
+    pub fn on_open(mut self, open: Press) -> Self {
+        self.open = Some(open);
+        self
+    }
+
+    pub fn on_close(mut self, close: Press) -> Self {
+        self.close = Some(close);
+        self
+    }
+}
+
+impl RenderOnce for SettingsChip {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let look = self.look;
+        let p = look.palette;
+        let ink = if self.front { p.fg } else { p.fg2 };
+        let (open_name, close_name) = self.names;
+        let chip = div()
+            .id(ElementId::Name(open_name.clone()))
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(look.length("title-bar-chip-h"))
+            .px(look.length("title-bar-chip-pad"))
+            .gap(look.length("title-bar-chip-gap"))
+            .rounded(look.radius_small())
+            .border(p.bw)
+            .border_color(transparent())
+            .on_click(pressed(self.open.clone()))
+            .child(Icon::new("settings", look.length("act-icon"), ink).drawn("24", "act-stroke"))
+            .child(
+                div()
+                    .whitespace_nowrap()
+                    .text_size(look.text("text-control-at-base"))
+                    .text_color(ink)
+                    .child(self.label),
+            );
+        let (hover, on_hover) = hovered(
+            ElementId::Name(format!("{close_name}/hover").into()),
+            window,
+            cx,
+        );
+        let side = look.length("title-bar-chip-x");
+        let closing = div()
+            .id(ElementId::Name(close_name.clone()))
+            .flex()
+            .items_center()
+            .justify_center()
+            .flex_none()
+            .size(side)
+            .mr(look.length("title-bar-chip-x-end"))
+            .aria_label(self.close_label.clone())
+            .rounded(look.length("set-r-in"))
+            .when(hover, |closing| closing.bg(p.line2))
+            .on_hover(on_hover)
+            .on_click(pressed(self.close.clone()))
+            .child(Icon::new(
+                "settings-close",
+                look.length("set-menu-icon"),
+                if hover { p.fg } else { p.fg3 },
+            ));
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .ml(look.length("space-2"))
+            .when(self.front, |group| {
+                group
+                    .bg(p.bg4)
+                    .border(p.bw)
+                    .border_color(p.line2)
+                    .rounded(look.radius_small())
+            })
+            .child(bound(self.binder.clone(), open_name, chip, self.open))
+            .child(bound(self.binder, close_name, closing, self.close))
+    }
+}
+
+/// BarAdd is the button that adds a tab of a bar, which has no chip until the pointer stands on it: as high as a tab of its bar, with
+/// the mark + in the muted color.
+#[derive(IntoElement)]
+pub struct BarAdd {
+    binder: Rc<Binder>,
+    name: SharedString,
+    kind: TabKind,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl BarAdd {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        kind: TabKind,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            kind,
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for BarAdd {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let look = self.look;
+        let p = look.palette;
+        let high = match self.kind {
+            TabKind::Project => look.length("project-chip-h"),
+            TabKind::Space => look.length("space-tab-h"),
+        };
+        let add = div()
+            .id(ElementId::Name(self.name.clone()))
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(high)
+            .px(look.length("bar-tab-add-pad"))
+            .rounded(look.radius_small())
+            .text_size(look.length("bar-tab-add-text"))
+            .text_color(p.muted)
+            .hover(move |style| {
+                style.bg(mix(
+                    p.fg,
+                    declarations().share("chip-hover-mix"),
+                    transparent(),
+                ))
+            })
+            .on_click(pressed(self.press.clone()))
+            .child("+");
+        bound(self.binder, self.name, add, self.press)
+    }
+}
+
+/// Brand is the logo of the workbench as the first element of the title bar, a button whose press shows the projects. The logo is
+/// as high as the chrome number brand-logo-at-base at the text size and the frame factor.
+#[derive(IntoElement)]
+pub struct Brand {
+    binder: Rc<Binder>,
+    name: SharedString,
+    mode: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl Brand {
+    /// new returns the brand of the element name name in the mode mode, dark or light.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        mode: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            mode: mode.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for Brand {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let look = self.look;
+        let brand = div()
+            .id(ElementId::Name(self.name.clone()))
+            .flex_none()
+            .mr(look.length("brand-gap"))
+            .on_click(pressed(self.press.clone()))
+            .child(Logo::new(self.mode, look.text("brand-logo-at-base")));
+        bound(self.binder, self.name, brand, self.press)
+    }
+}
+
+/// ToolSeparator is the separator of the tools of the title bar: one point wide, title-bar-sep-h high in line2, with
+/// title-bar-sep-mx on both sides.
+#[derive(IntoElement)]
+pub struct ToolSeparator {
+    look: FrameLook,
+}
+
+impl ToolSeparator {
+    pub fn new(look: FrameLook) -> Self {
+        Self { look }
+    }
+}
+
+impl RenderOnce for ToolSeparator {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let look = self.look;
+        div()
+            .flex_none()
+            .w(px(look.frame))
+            .h(look.length("title-bar-sep-h"))
+            .mx(look.length("title-bar-sep-mx"))
+            .bg(look.palette.line2)
+    }
+}
+
+/// ChromeBar is the bar of the window, a band of the card color with its edge under it: the brand, the tabs of the projects, which
+/// take the room that is left, the chip of the settings tab and the tools. The bar moves the window, and the controls of the window
+/// keep controls_width at its start. It is the element of its name with the role group.
+#[derive(IntoElement)]
+pub struct ChromeBar {
+    binder: Rc<Binder>,
+    name: SharedString,
+    width: Pixels,
+    controls_width: Pixels,
+    look: FrameLook,
+    brand: Option<AnyElement>,
+    tabs: Vec<AnyElement>,
+    chip: Option<AnyElement>,
+    tools: Vec<AnyElement>,
+}
+
+impl ChromeBar {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        (width, controls_width): (Pixels, Pixels),
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            width,
+            controls_width,
+            look,
+            brand: None,
+            tabs: Vec::new(),
+            chip: None,
+            tools: Vec::new(),
+        }
+    }
+
+    pub fn brand(mut self, brand: impl IntoElement) -> Self {
+        self.brand = Some(brand.into_any_element());
+        self
+    }
+
+    pub fn tab(mut self, tab: impl IntoElement) -> Self {
+        self.tabs.push(tab.into_any_element());
+        self
+    }
+
+    pub fn chip(mut self, chip: impl IntoElement) -> Self {
+        self.chip = Some(chip.into_any_element());
+        self
+    }
+
+    pub fn tool(mut self, tool: impl IntoElement) -> Self {
+        self.tools.push(tool.into_any_element());
+        self
+    }
+}
+
+impl RenderOnce for ChromeBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let look = self.look;
+        let p = look.palette;
+        let bar = div()
+            .id(ElementId::Name(self.name.clone()))
+            .flex()
+            .items_center()
+            .flex_none()
+            .w(self.width)
+            .h(chrome_height(&look))
+            .pl(d.length("space-3") + self.controls_width)
+            .pr(d.length("title-bar-pad-r"))
+            .gap(d.length("title-bar-gap"))
+            .bg(p.card)
+            .border_b(p.bw)
+            .border_color(p.edge)
+            .window_control_area(WindowControlArea::Drag)
+            .children(self.brand)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .gap(look.length("tabs-gap"))
+                    .children(self.tabs),
+            )
+            .children(self.chip)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .flex_none()
+                    .gap(look.length("title-bar-tools-gap"))
+                    .children(self.tools),
+            );
+        Bound::new(self.binder, self.name, bar).role("group")
+    }
+}
+
+/// WindowRoot is the root of a window: the column of the size size that holds the bar, the cards and the status bar, in the bg and
+/// fg colors of the theme, which clips what leaves it.
+#[derive(IntoElement)]
+pub struct WindowRoot {
+    size: (Pixels, Pixels),
+    look: FrameLook,
+    children: Vec<AnyElement>,
+}
+
+impl WindowRoot {
+    pub fn new(size: (Pixels, Pixels), look: FrameLook) -> Self {
+        Self {
+            size,
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part as the next row of the root: a page composes the root through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for WindowRoot {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for WindowRoot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .w(self.size.0)
+            .h(self.size.1)
+            .overflow_hidden()
+            .bg(p.bg)
+            .text_color(p.fg)
+            .children(self.children)
+    }
+}

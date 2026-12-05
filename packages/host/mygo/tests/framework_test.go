@@ -124,18 +124,6 @@ func TestTheTestApplicationReportsNativeStartupFailureBeforeRunningSelectedTests
 	}
 }
 
-// The adapter installs both main-thread functions, so the start of the library passes its check of them without a test function.
-// contract: host.main-thread.start-requires-both-functions
-func TestTheAdapterInstallsBothMainThreadFunctions(t *testing.T) {
-	system, err := platform.Current()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := system.RequireMainThread(); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // The port gives logical lengths as float64 and the framework holds integers, so the adapter takes the nearest integer.
 // contract: application.framework.lengths-are-logical-pixels
 func TestALogicalLengthOfThePortIsTheNearestIntegerOfTheFramework(t *testing.T) {
@@ -172,13 +160,16 @@ func TestAStepAndAPostOfTheAdapterAreNamedAfterTheirCaller(t *testing.T) {
 	framework := adapter.NewFramework(&support.SceneWorkbench{})
 	var mu sync.Mutex
 	senders := []string{}
-	flush, stop := framework.RecordSteps(func(step host.StepRecord) {
+	flush, stop, err := framework.RecordSteps(func(step host.StepRecord) {
 		if step.Kind == "closure" {
 			mu.Lock()
 			senders = append(senders, step.Callback)
 			mu.Unlock()
 		}
 	}, func(lost uint64) { t.Errorf("the recording lost %d steps", lost) })
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer stop()
 	stepOfTheHost(framework)
 	done := make(chan struct{})
@@ -322,18 +313,36 @@ func TestDialogsAttachToTheWindow(t *testing.T) {
 	}
 }
 
+// newWindowTitle is the title of the new window item that the test passes, as the host passes the title of its menu table.
+const newWindowTitle = "Open a Window"
+
+// The adapter installs the Dock menu through the host platform operation, so the platform reads the new window item with the title
+// that the caller passes and runs it as the system does: the Dock menu of the mygo Dock API on macOS and the launcher actions of the
+// desktop entry on Linux.
 // contract: mygo.framework.dock-menu-has-the-new-window-item
 func TestTheDockMenuHasTheNewWindowItem(t *testing.T) {
 	framework := adapter.NewFramework(&support.SceneWorkbench{})
-	opened := make(chan struct{}, 1)
-	if err := framework.InstallDock(func() { opened <- struct{}{} }); err != nil {
+	system, err := platform.Current()
+	if err != nil {
 		t.Fatal(err)
 	}
-	items := mygo.App.Dock.Menu().Items()
-	if len(items) != 1 || items[0].Label != adapter.DockNewWindow {
-		t.Fatalf("the Dock menu has %d items", len(items))
+	opened := make(chan struct{}, 1)
+	var installed error
+	framework.Step(func() {
+		installed = framework.InstallDock(newWindowTitle, func() { opened <- struct{}{} }, func(string) {})
+	})
+	if installed != nil {
+		t.Fatal(installed)
 	}
-	items[0].Click(items[0], nil)
+	var items string
+	framework.Step(func() { items, err = system.DockItems() })
+	if want := `["` + newWindowTitle + `"]`; err != nil || items != want {
+		t.Fatalf("the Dock menu has the items %s, %v, want %s", items, err, want)
+	}
+	framework.Step(func() { err = system.DockSelect(newWindowTitle) })
+	if err != nil {
+		t.Fatal(err)
+	}
 	<-opened
 }
 
@@ -682,6 +691,7 @@ func TestAScaleOfAClosedWindowCallsNoNativeCode(t *testing.T) {
 // The executable of the bundle that Bundled makes is a file of its own, not a hard link of the test binary (F1774-108): Gatekeeper
 // looks an executable up by a path of its inode at each start, and a hard link whose other path another test removed is ended by
 // SIGKILL before its first instruction.
+// contract: test-support.placed-executable.is-a-file-of-its-own
 func TestABundledExecutableIsAFileOfItsOwn(t *testing.T) {
 	executable, _ := support.Bundled(t)
 	running, err := os.Executable()

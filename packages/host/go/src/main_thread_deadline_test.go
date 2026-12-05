@@ -12,12 +12,11 @@ import (
 const mainThreadStuckChild = "SOKSAK_MAIN_THREAD_STUCK_CHILD"
 
 // A step that the main run loop never runs ends the call of runOnMainThread with a failure that names the call site, within
-// mainThreadDeadline. The child process replaces the wake-up of the run loop, so the queued step never runs.
+// mainThreadDeadline. The child process replaces the signal of the run loop, so the queued step never runs.
 // contract: test.main-thread.step-never-runs-fails
 func TestRunOnMainThreadFailsWhenItsStepNeverRuns(t *testing.T) {
 	if os.Getenv(mainThreadStuckChild) != "" {
-		mainThread.signal = func(uintptr) {}
-		mainThread.wake = func(uintptr) {}
+		mainThread.signal = func() {}
 		mainThreadDeadline = time.Second
 		runOnMainThread(func() {})
 		return

@@ -649,9 +649,15 @@ fn environment_line(reader: impl Read) -> Option<Environment> {
 
 /// The exit status of a shell, or the signal that ended it.
 fn exit_reason(status: &std::io::Result<ExitStatus>) -> String {
-    use std::os::unix::process::ExitStatusExt;
     match status {
-        Ok(status) => match (status.code(), status.signal()) {
+        Ok(status) => match (
+            status.code(),
+            match crate::platform::current() {
+                Ok(platform) => platform.exit_signal(*status),
+                // The reason names the platform error when no platform reads the signal.
+                Err(error) => return error,
+            },
+        ) {
             (_, Some(signal)) => format!("signal {signal}"),
             (Some(code), None) => format!("exit status {code}"),
             (None, None) => status.to_string(),

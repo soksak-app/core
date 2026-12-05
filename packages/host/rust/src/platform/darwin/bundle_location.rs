@@ -1,5 +1,5 @@
 //! The location of the application bundle that the person keeps, read by the native library with the Security framework
-//! (native/darwin/src/host_api_bundle_location.h).
+//! (packages/native/src/platform/darwin/host_api_bundle_location.h).
 
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::os::unix::ffi::OsStrExt;

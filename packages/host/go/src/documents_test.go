@@ -17,8 +17,7 @@ func queueOnMainThread(task func()) <-chan struct{} {
 		task()
 	})
 	mainThread.Unlock()
-	mainThread.signal(mainThread.source)
-	mainThread.wake(mainThread.loop)
+	mainThread.signal()
 	return done
 }
 

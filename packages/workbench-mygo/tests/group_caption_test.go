@@ -8,7 +8,7 @@ import (
 )
 
 // The group caption of the project list is inset by the group padding of the design: 8 points above, 12 points at each side, inside the
-// list border of 1 point (settings-36 11.html, .home-group__title: padding home-group-pad-top, home-group-pad-x).
+// list border of 1 point (docs/design/settings-projects-plugins.html, .home-group__title: padding home-group-pad-top, home-group-pad-x).
 func TestTheGroupCaptionIsInsetFromTheListBorder(t *testing.T) {
 	f, first, _ := homeOfTwoProjects(t)
 	f.run("core.home.pin", map[string]string{"project": first})

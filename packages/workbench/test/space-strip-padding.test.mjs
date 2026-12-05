@@ -1,4 +1,4 @@
-// The space strip pads its ends by 8px, as the design .ptabs padding does (settings-36 11.html, .ptabs{padding:4px 8px}).
+// The space strip pads its ends by 8px, as the design .ptabs padding does (docs/design/settings-projects-plugins.html, .ptabs{padding:4px 8px}).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

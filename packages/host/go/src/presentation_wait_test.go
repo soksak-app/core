@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // contract: view.presentation-wait.ends
@@ -177,7 +177,7 @@ func TestTheCancelOfALayoutEndsTheRun(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			useCurrentPlatformForViews(t)
-			window := support.Window(t, runOnMainThread, 320, 200)
+			window := testplatform.Window(t, runOnMainThread, 320, 200)
 			s, _, _ := newLifecycleSurfaces(t)
 			frontend := &runFrontend{}
 			s.window = frontend

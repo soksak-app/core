@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: check-components check-page-wire-cases check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
+.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-fallbacks check-unsupported-items check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
 
 check-docs:
 	@node scripts/check-docs.mjs
@@ -11,13 +11,13 @@ check-docs:
 .PHONY: check-host-callbacks create-host-callbacks
 .PHONY: test-host-callback-worker
 test-host-callback-worker: check-host-callbacks
-	@$(MAKE) -C native/darwin build-host-callback-worker
-	@CGO_ENABLED=0 SOKSAK_NATIVE_CALLBACK_WORKER_LIBRARY='$(abspath native/darwin/build/libhost_callback_worker.dylib)' $(MAKE) repeat-go PACKAGE=./packages/host/mygo/tests/platform/darwin/nativeworker COUNT=1
+	@$(MAKE) -C packages/native build-host-callback-worker
+	@CGO_ENABLED=0 SOKSAK_NATIVE_CALLBACK_WORKER_LIBRARY='$(abspath packages/native/build/libhost_callback_worker.dylib)' $(MAKE) repeat-go PACKAGE=./packages/host/mygo/tests/platform/darwin/nativeworker COUNT=1
 
 .PHONY: test-host-callbacks
 test-host-callbacks: check-host-callbacks
-	@$(MAKE) -C native/darwin build-host-callback-abi
-	@CGO_ENABLED=0 SOKSAK_NATIVE_CALLBACK_ABI_LIBRARY='$(abspath native/darwin/build/libhost_callback_abi.dylib)' $(MAKE) repeat-go PACKAGE=./packages/host/mygo/tests/platform/darwin/nativecallback COUNT=1 TAGS=diagnostics
+	@$(MAKE) -C packages/native build-host-callback-abi
+	@CGO_ENABLED=0 SOKSAK_NATIVE_CALLBACK_ABI_LIBRARY='$(abspath packages/native/build/libhost_callback_abi.dylib)' $(MAKE) repeat-go PACKAGE=./packages/host/mygo/tests/platform/darwin/nativecallback COUNT=1 TAGS=diagnostics
 
 check-host-callbacks:
 	@node scripts/check-host-callbacks.mjs
@@ -112,40 +112,40 @@ measure-host-calls:
 # and for 3 seconds without a change of frames of host.window, and for the counts of the gate to be written before the first CPU reading; STEP=pointer measures a pointer move across the window with the moves of
 # input.pointer, which take no permission and leave the cursor, in a window that is already the key window and not occluded. B3_OUT writes the B3 record of the
 # measurement, its measurements and its conditions, to that file as JSON; one record holds the keys of one trace state, so with STEP=pointer
-# TRACE=0|1 writes the keys of the first move without pointerMoveP90Ms and TRACE=frame-records writes pointerMoveP90Ms alone. SOK defaults to the sok binary of target/debug.
-measure-app-usage:
+# TRACE=0|1 writes the keys of the first move without pointerMoveP90Ms and TRACE=frame-records writes pointerMoveP90Ms alone. SOK defaults to the sok of the debug build in the target folder that cargo metadata reports.
+measure-app-usage: check-cargo
 	@case "$(CONFIG_DIR)" in '') echo "measure-app-usage requires CONFIG_DIR=DIR TRACE=0|1|frame-records [STATE=S0|S0b|S1|S9|S11|S12|S14|S15] [TAB=ID PAGE=ID] [IDLE=1] [STEP=pointer] [B3_OUT=FILE] [INTERVAL=10] [SOK=PATH]" >&2; exit 2;; esac
 	@case "$(IDLE)" in ''|1) ;; *) echo "measure-app-usage takes IDLE=1, not IDLE=$(IDLE)" >&2; exit 2;; esac
-	@node scripts/measure-app-usage.mjs --sok $(or $(SOK),target/debug/sok) --config-dir "$(CONFIG_DIR)" --trace "$(TRACE)" --interval $(or $(INTERVAL),10) $(if $(STATE),--state "$(STATE)") $(if $(TAB),--tab-plugin "$(TAB)") $(if $(PAGE),--page-plugin "$(PAGE)") $(if $(IDLE),--idle) $(if $(STEP),--step "$(STEP)") $(if $(B3_OUT),--b3-out "$(abspath $(B3_OUT))")
+	@$(measured-sok); node scripts/measure-app-usage.mjs --sok "$$sok" --config-dir "$(CONFIG_DIR)" --trace "$(TRACE)" --interval $(or $(INTERVAL),10) $(if $(STATE),--state "$(STATE)") $(if $(TAB),--tab-plugin "$(TAB)") $(if $(PAGE),--page-plugin "$(PAGE)") $(if $(IDLE),--idle) $(if $(STEP),--step "$(STEP)") $(if $(B3_OUT),--b3-out "$(abspath $(B3_OUT))")
 
 # Reports the CPU time of each process of the running application of CONFIG_DIR for each frame that the image region of a terminal tab
 # presents while its program rewrites ROWS rows at RATE frames per second (scripts/measure-terminal-redraw.mjs, docs/operations/examples.md):
 # after the trace state of TRACE=0|1, it opens one tab of PLUGIN, whose PLUGIN.input and PLUGIN.screen it uses, in a new project window of
 # 760 by 614 points and divides the CPU time by the change of presentedFrames of the region of that tab. B3_OUT writes the B3 record of the
-# measurement to that file as JSON. SOK defaults to the sok binary of target/debug. PLUGIN has no default: the caller names a plugin of the
+# measurement to that file as JSON. SOK defaults to the sok of the debug build in the target folder that cargo metadata reports. PLUGIN has no default: the caller names a plugin of the
 # installed environment, and the target gates nothing.
-measure-terminal-redraw:
+measure-terminal-redraw: check-cargo
 	@case "$(CONFIG_DIR)" in '') echo "measure-terminal-redraw requires CONFIG_DIR=DIR PLUGIN=ID ROWS=N TRACE=0|1 [B3_OUT=FILE] [RATE=20] [INTERVAL=10] [SOK=PATH]" >&2; exit 2;; esac
 	@case "$(PLUGIN)" in '') echo "measure-terminal-redraw requires PLUGIN=ID, a plugin of the installed environment with PLUGIN.input and PLUGIN.screen" >&2; exit 2;; esac
-	@node scripts/measure-terminal-redraw.mjs --sok $(or $(SOK),target/debug/sok) --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" --rows "$(ROWS)" --trace "$(TRACE)" --rate $(or $(RATE),20) --interval $(or $(INTERVAL),10) $(if $(B3_OUT),--b3-out "$(abspath $(B3_OUT))")
+	@$(measured-sok); node scripts/measure-terminal-redraw.mjs --sok "$$sok" --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" --rows "$(ROWS)" --trace "$(TRACE)" --rate $(or $(RATE),20) --interval $(or $(INTERVAL),10) $(if $(B3_OUT),--b3-out "$(abspath $(B3_OUT))")
 
 # Reports the CPU time and the footprint of each process of the running application of CONFIG_DIR while one tab of PLUGIN holds each amount
 # of LINES text lines (scripts/measure-terminal-text.mjs, docs/operations/examples.md#terminal-text-measurement): idle over FRAMES display
-# periods of the window and over KEYS typed keys. SOK defaults to the sok binary of target/debug. PLUGIN has no default: the caller names a
+# periods of the window and over KEYS typed keys. SOK defaults to the sok of the debug build in the target folder that cargo metadata reports. PLUGIN has no default: the caller names a
 # plugin of the installed environment, and the target gates nothing.
-measure-terminal-text:
+measure-terminal-text: check-cargo
 	@case "$(CONFIG_DIR)" in '') echo "measure-terminal-text requires CONFIG_DIR=DIR PLUGIN=ID [LINES=1000,10000,100000] [FRAMES=600] [KEYS=40] [SOK=PATH]" >&2; exit 2;; esac
 	@case "$(PLUGIN)" in '') echo "measure-terminal-text requires PLUGIN=ID, a plugin of the installed environment with PLUGIN.input and PLUGIN.screen" >&2; exit 2;; esac
-	@node scripts/measure-terminal-text.mjs --sok $(or $(SOK),target/debug/sok) --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" $(if $(LINES),--lines "$(LINES)") $(if $(FRAMES),--frames "$(FRAMES)") $(if $(KEYS),--keys "$(KEYS)")
+	@$(measured-sok); node scripts/measure-terminal-text.mjs --sok "$$sok" --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" $(if $(LINES),--lines "$(LINES)") $(if $(FRAMES),--frames "$(FRAMES)") $(if $(KEYS),--keys "$(KEYS)")
 
 # Reports the CPU time and the footprint of each process of the running application of CONFIG_DIR while the input of a program in one
 # tab of PLUGIN grows (scripts/measure-terminal-input.mjs, docs/operations/examples.md#terminal-input-measurement): the line of the shell
 # and the input box of scripts/fixtures/input-box.mjs at each length of LENGTHS, idle over FRAMES display periods and over KEYS typed
-# keys, and a bracketed paste of each length of PASTES. SOK defaults to the sok binary of target/debug. PLUGIN has no default.
-measure-terminal-input:
+# keys, and a bracketed paste of each length of PASTES. SOK defaults to the sok of the debug build in the target folder that cargo metadata reports. PLUGIN has no default.
+measure-terminal-input: check-cargo
 	@case "$(CONFIG_DIR)" in '') echo "measure-terminal-input requires CONFIG_DIR=DIR PLUGIN=ID [LENGTHS=0,1000,10000,50000] [PASTES=10000,50000] [FRAMES=600] [KEYS=40] [SOK=PATH]" >&2; exit 2;; esac
 	@case "$(PLUGIN)" in '') echo "measure-terminal-input requires PLUGIN=ID, a plugin of the installed environment with PLUGIN.input and PLUGIN.screen" >&2; exit 2;; esac
-	@node scripts/measure-terminal-input.mjs --sok $(or $(SOK),target/debug/sok) --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" $(if $(LENGTHS),--lengths "$(LENGTHS)") $(if $(PASTES),--pastes "$(PASTES)") $(if $(FRAMES),--frames "$(FRAMES)") $(if $(KEYS),--keys "$(KEYS)")
+	@$(measured-sok); node scripts/measure-terminal-input.mjs --sok "$$sok" --config-dir "$(CONFIG_DIR)" --plugin "$(PLUGIN)" $(if $(LENGTHS),--lengths "$(LENGTHS)") $(if $(PASTES),--pastes "$(PASTES)") $(if $(FRAMES),--frames "$(FRAMES)") $(if $(KEYS),--keys "$(KEYS)")
 
 # Reports, for each frame of a recorded divider drag between two tabs of PLUGIN in a new project window of the running application of
 # CONFIG_DIR, whether each terminal still shows its prompt or its text (scripts/measure-terminal-resize.mjs,
@@ -172,11 +172,11 @@ measure-trace-share:
 
 # Sets the trace state TRACE and prints the live malloc nodes and bytes of the host process of the running application of CONFIG_DIR, the process
 # whose command line has --config-dir CONFIG_DIR, at start and after each minute (scripts/measure-host-allocations.mjs,
-# docs/operations/examples.md), and the footprint of the host at each step and after it settles. SOK defaults to the sok binary of target/debug.
+# docs/operations/examples.md), and the footprint of the host at each step and after it settles. SOK defaults to the sok of the debug build in the target folder that cargo metadata reports.
 # B3_OUT=FILE, with at least 60 minutes, writes the B3 output of S4 to FILE.
-measure-host-allocations:
+measure-host-allocations: check-cargo
 	@case "$(CONFIG_DIR)" in '') echo "measure-host-allocations requires CONFIG_DIR=DIR TRACE=0|1 [MINUTES=10] [SOK=PATH] [B3_OUT=FILE]" >&2; exit 2;; esac
-	@node scripts/measure-host-allocations.mjs --sok $(or $(SOK),target/debug/sok) --config-dir "$(CONFIG_DIR)" --trace "$(TRACE)" --minutes $(or $(MINUTES),10) $(if $(B3_OUT),--b3-out "$(B3_OUT)")
+	@$(measured-sok); node scripts/measure-host-allocations.mjs --sok "$$sok" --config-dir "$(CONFIG_DIR)" --trace "$(TRACE)" --minutes $(or $(MINUTES),10) $(if $(B3_OUT),--b3-out "$(B3_OUT)")
 
 # Checks that no Go or Rust source or test starts ps, kill, pgrep or lsof as a subprocess.
 check-process-tools:
@@ -233,12 +233,14 @@ check-browser-example: copy-frontend-browser
 # network; the browser example is an example application, not a check of core, and it builds no plugin.
 BROWSER_CONFIG = target/browser-config
 
-copy-frontend-browser: build-sok
+copy-frontend-browser: check-cargo build-sok
 	@rm -rf $(BROWSER_CONFIG)
-	@registry=$$(node -e "const env = require('$(CURDIR)/apps/browser/environment.json'); if (!env.registry || !env.install) throw new Error('apps/browser/environment.json names no registry or no install pack'); console.log(env.registry)") || exit 1; \
-	  target/debug/sok registry use "$$registry" --config-dir $(BROWSER_CONFIG) || exit 1
-	@ids=$$(node -e "const env = require('$(CURDIR)/apps/browser/environment.json'); fetch(env.registry).then((r) => { if (!r.ok) throw new Error(env.registry + ': ' + r.status); return r.json(); }).then((index) => { const pack = index.packs.find((p) => p.name === env.install); if (!pack) throw new Error(env.registry + ' lists no pack ' + env.install + ', which apps/browser/environment.json names in install'); console.log(pack.plugins.join(' ')); })") || exit 1; \
-	  for id in $$ids; do target/debug/sok plugin install $$id --config-dir $(BROWSER_CONFIG) || exit 1; done
+	@target=$(cargo-target) || exit 1; \
+	  registry=$$(node -e "const env = require('$(CURDIR)/apps/browser/environment.json'); if (!env.registry || !env.install) throw new Error('apps/browser/environment.json names no registry or no install pack'); console.log(env.registry)") || exit 1; \
+	  "$$target/debug/sok" registry use "$$registry" --config-dir $(BROWSER_CONFIG) || exit 1
+	@target=$(cargo-target) || exit 1; \
+	  ids=$$(node -e "const env = require('$(CURDIR)/apps/browser/environment.json'); fetch(env.registry).then((r) => { if (!r.ok) throw new Error(env.registry + ': ' + r.status); return r.json(); }).then((index) => { const pack = index.packs.find((p) => p.name === env.install); if (!pack) throw new Error(env.registry + ' lists no pack ' + env.install + ', which apps/browser/environment.json names in install'); console.log(pack.plugins.join(' ')); })") || exit 1; \
+	  for id in $$ids; do "$$target/debug/sok" plugin install $$id --config-dir $(BROWSER_CONFIG) || exit 1; done
 	@pnpm -F @soksak/browser exec sok-copy-frontend build --installed $(CURDIR)/$(BROWSER_CONFIG)
 
 run-browser: copy-frontend-browser
@@ -289,17 +291,27 @@ BENCH_RUST_PACKAGE ?= soksak-host-tauriv2
 ifneq ($(origin TEST_TARGET),undefined)
 export TEST_TARGET
 endif
+# The system that runs make, as uname -s names it. The test runners and the Go build flags differ by it; a value on the command
+# line selects the commands of another system, which make -n prints.
+SYSTEM := $(shell uname -s)
+# On Linux the runners of the Rust and Go tests (test-rust-alone, repeat-rust, repeat-go, repeat-go-package and the host runs of
+# scripts/test-hosts.mjs) run under the display session (LINUX_DISPLAY), because a host test that starts GTK, such as the start of
+# a host with its activity observers, opens the X11 display of DISPLAY (docs/spec/hosts.md#linux-state). Other systems run them
+# directly.
+ifeq ($(SYSTEM),Linux)
+TEST_DISPLAY = $(LINUX_DISPLAY) env
+endif
 ifneq ($(origin RUST_PROFILE),undefined)
 export RUST_PROFILE
 endif
 test-rust-alone: check-cargo
 	@case "$(PACKAGE)" in '') echo "test-rust-alone requires PACKAGE=<cargo package> [FEATURES=<features>] [MANIFEST=<Cargo.toml>]" >&2; exit 2;; esac
 	@$(CARGO_ENV) $(CARGO) test --locked -q --manifest-path $(MANIFEST) -p $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) --no-run
-	@$(CARGO_ENV) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") --count 1 --timeout $(TEST_TIMEOUT)
+	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") --count 1 --timeout $(TEST_TIMEOUT)
 
 # Runs the tests of a Rust package COUNT times in sequence. With TEST, runs only the test of that name.
 # This target reproduces and accepts an intermittent failure. At the first failure it reports the run number, the system load, and the output of that run.
-# Measures the cost of the recorder. It is not a test: it prints numbers and asserts nothing. The Rust writer is measured with cargo bench and the native ring with the benchmark of native/darwin.
+# Measures the cost of the recorder. It is not a test: it prints numbers and asserts nothing. The Rust writer is measured with cargo bench and the native ring with the benchmark of packages/native.
 # The native library is a prerequisite: GO_ENV takes its checksum, and the Rust host finds it through pkg-config (packages/host/rust/build.rs).
 benchmark-rust: check-cargo build-native
 	@$(CARGO_ENV) node scripts/benchmarks.mjs cargo event_log_benchmark --timeout $(BENCH_TIMEOUT) -- $(CARGO) bench --manifest-path $(MANIFEST) -p $(BENCH_RUST_PACKAGE) --bench event_log_benchmark
@@ -311,7 +323,7 @@ benchmark-go: build-native
 repeat-rust: check-cargo
 	@case "$(PACKAGE)" in '') echo "repeat-rust requires PACKAGE=<cargo package> COUNT=<n> [TEST_TARGET=lib|test:<target>] [TEST=<name>] [FEATURES=<features>] [MANIFEST=<Cargo.toml>]" >&2; exit 2;; esac
 	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-rust requires COUNT=<n> with n >= 1" >&2; exit 2;; esac
-	@$(CARGO_ENV) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") $(if $(filter undefined,$(origin TEST_TARGET)),,--test-target "$$TEST_TARGET") $(if $(TEST),--test '$(TEST)') --count $(COUNT) --timeout $(TEST_TIMEOUT)
+	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") $(if $(filter undefined,$(origin TEST_TARGET)),,--test-target "$$TEST_TARGET") $(if $(TEST),--test '$(TEST)') --count $(COUNT) --timeout $(TEST_TIMEOUT)
 
 # Runs the tests of the Go packages of PACKAGE COUNT times in sequence. TEST is the go test -run regular expression and TAGS is the go test -tags value.
 # GO_LDFLAGS forwards caller-selected generic linker flags; it has no platform-specific default.
@@ -327,7 +339,7 @@ repeat-go:
 	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-go requires COUNT=<n> with n >= 1" >&2; exit 2;; esac
 	@case "$(PARALLEL)" in ''|*[!0-9]*|0) echo "repeat-go requires a positive PARALLEL" >&2; exit 2;; esac
 	@pids=""; c=1; while [ $$c -le $(PARALLEL) ]; do \
-	  $(call go-env) node scripts/go-tests.mjs --package '$(PACKAGE)' $(if $(TAGS),--tags '$(TAGS)') $(if $(TEST),--test '$(TEST)') --count $(COUNT) --timeout $(TEST_TIMEOUT) --ldflags='$(GO_LDFLAGS)' --cgo-ldflags='$(GO_LINK)' & pids="$$pids $$!"; c=$$((c + 1)); \
+	  $(TEST_DISPLAY) $(call go-env) node scripts/go-tests.mjs --package '$(PACKAGE)' $(if $(TAGS),--tags '$(TAGS)') $(if $(TEST),--test '$(TEST)') --count $(COUNT) --timeout $(TEST_TIMEOUT) --ldflags='$(GO_LDFLAGS)' --cgo-ldflags='$(GO_LINK)' & pids="$$pids $$!"; c=$$((c + 1)); \
 	done; \
 	failed=0; for pid in $$pids; do wait $$pid || failed=$$((failed + 1)); done; \
 	[ $$failed -eq 0 ] || { echo "FAIL: repeat-go: $$failed of $(PARALLEL) copies failed; load $$(uptime)" >&2; exit 1; }
@@ -338,7 +350,7 @@ repeat-go:
 repeat-go-package:
 	@case "$(PACKAGE)" in '') echo "repeat-go-package requires PACKAGE=<go package path> COUNT=<n> [TEST=<regexp>] [TAGS=<tags>]" >&2; exit 2;; esac
 	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-go-package requires COUNT=<n> with n >= 1" >&2; exit 2;; esac
-	@$(call go-env) node scripts/go-tests.mjs --package-run --package '$(PACKAGE)' --count $(COUNT) --timeout $(TEST_TIMEOUT) $(if $(TAGS),--tags '$(TAGS)') $(if $(TEST),--test '$(TEST)') --cgo-ldflags='$(GO_LINK)'
+	@$(TEST_DISPLAY) $(call go-env) node scripts/go-tests.mjs --package-run --package '$(PACKAGE)' --count $(COUNT) --timeout $(TEST_TIMEOUT) $(if $(TAGS),--tags '$(TAGS)') $(if $(TEST),--test '$(TEST)') --cgo-ldflags='$(GO_LINK)'
 
 # Runs the tests whose name matches the pattern in a Node test file COUNT times in sequence from the repository root.
 # Each repeat is one process of node --test with the limit TEST_TIMEOUT: the runner kills it at the limit and names it when it starts
@@ -360,10 +372,19 @@ check-temp-files:
 check-platform-files:
 	@node scripts/check-platform-files.mjs
 
+# Checks that each operation that a platform answers as not implemented names its system and has an open checklist item that
+# builds it.
+check-unsupported-items:
+	@node scripts/check-unsupported-items.mjs
+
+# Checks that each substitute value and each ignored error of product code states its contract reason.
+check-fallbacks:
+	@node scripts/check-fallbacks.mjs
+
 # Compiles the sources of the two native hosts for the Windows target in the default build and the diagnostic build. The file layout checks of check-platform-files and check-host-files
 # do not check the Windows implementation (platform/windows/) or the operating system API use of shared code, so this check
-# verifies them by compilation. Host tests run only on macOS (docs/spec/host-contract.md), so they are not compiled: go build
-# compiles the packages without their test files, which go vet would compile.
+# verifies them by compilation. The host tests run on macOS and Linux and not on Windows (docs/spec/host-contract.md#check), so they
+# are not compiled: go build compiles the packages without their test files, which go vet would compile.
 WINDOWS_GOARCH      = arm64
 check-windows-build: copy-sok-json
 	@echo "START: Go host library go build GOOS=windows GOARCH=$(WINDOWS_GOARCH)"
@@ -385,8 +406,92 @@ check-windows-build: copy-sok-json
 	@cd packages/host/mygo && GOOS=windows GOARCH=$(WINDOWS_GOARCH) go build -tags diagnostics ./src/...
 	@echo "PASS: mygo diagnostics framework adapter for windows/$(WINDOWS_GOARCH)"
 
+# Compiles the hosts, the framework adapters and the applications for Linux in the default build and the diagnostic build. The Rust
+# crates link the system libraries of Linux (GTK and WebKitGTK), so the target runs on a Linux host. Wails builds with the gtk3 build
+# tag, against GTK 3 and WebKitGTK 4.1 as the other hosts do (docs/spec/hosts.md#linux-state). An operation without a Linux
+# implementation compiles to its "not implemented on linux" error (docs/spec/hosts.md#linux-state). The applications embed the core
+# frontend at compile time, so it is staged. The Rust host library links the shared object of packages/native, which its build
+# script finds through pkg-config, so the native library is built first.
+check-linux-build: check-cargo build-native copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo
+	@test "$$(uname -s)" = Linux || { echo "check-linux-build links the system libraries of Linux and runs on a Linux host, not on $$(uname -s)" >&2; exit 1; }
+	@for package in go wailsv3 mygo; do \
+	  toolkit=; if [ "$$package" = wailsv3 ]; then toolkit="purego gtk3"; fi; \
+	  for diagnostic in '' diagnostics; do \
+	    tags=$$(echo $$toolkit $$diagnostic); \
+	    echo "START: $$package host go build GOOS=linux $${tags:+-tags \"$$tags\"} with CGO_ENABLED=0"; \
+	    (cd packages/host/$$package && CGO_ENABLED=0 GOOS=linux go build $${tags:+-tags "$$tags"} ./src/...) || exit 1; \
+	    echo "PASS: $$package host for linux $${tags:+with $$tags}"; \
+	  done; \
+	done
+	@for features in '' diagnostics; do \
+	  echo "START: Rust host and Tauri framework adapter cargo check --all-targets $${features:+--features $$features}"; \
+	  $(CARGO_ENV) $(CARGO) check --locked --all-targets -p soksak-host -p soksak-host-tauriv2 $${features:+--features $$features} || exit 1; \
+	  echo "PASS: Rust host and Tauri framework adapter with their tests for linux $${features:+with $$features}"; \
+	done
+	@for features in test-seam diagnostics,test-seam; do \
+	  echo "START: GPUI framework adapter and gpuikit application cargo check --all-targets --features $$features"; \
+	  $(CARGO_ENV) $(CARGO) check --locked --all-targets -p soksak-host-gpuikit -p sok-gpuikit --features $$features || exit 1; \
+	  echo "PASS: GPUI framework adapter and gpuikit application with their tests for linux with $$features"; \
+	done
+	@echo "START: Tauri application cargo check --all-targets --features $(TAURI_DEBUG_FEATURES)"
+	@$(CARGO_ENV) $(CARGO) check --locked -p sok-tauriv2 --all-targets --features $(TAURI_DEBUG_FEATURES)
+	@echo "PASS: Tauri application with its tests for linux"
+	@echo "START: window race fixture of the Tauri framework adapter cargo check"
+	@$(CARGO_ENV) $(CARGO) check --locked -p sok-window-race
+	@echo "PASS: window race fixture of the Tauri framework adapter for linux"
+	@echo "START: Wails application GOOS=linux go build -tags \"purego gtk3 $(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
+	@CGO_ENABLED=0 GOOS=linux go build -C apps/wailsv3 -tags "purego gtk3 $(WAILS_DEBUG_TAGS)" -o /dev/null ./src
+	@echo "PASS: Wails application for linux"
+	@echo "START: mygo application GOOS=linux go build -tags \"$(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
+	@CGO_ENABLED=0 GOOS=linux go build -C apps/mygo -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
+	@echo "PASS: mygo application for linux"
+
+# Runs the Linux tests of the GPUI framework adapter on an Xvfb display with the GPU backend that the Linux checks declare: the
+# Mesa Vulkan software driver lavapipe of mesa-vulkan-drivers, selected with VK_DRIVER_FILES (docs/spec/hosts.md#linux-state).
+# Each test runs in a process of its own through the test runner, because GDK keeps the windows of the first GPUI application of
+# a process, so a second application in the same process ends with an X error. The tests register a main web view in the shared
+# native library, which is built first.
+LAVAPIPE_DRIVER = /usr/share/vulkan/icd.d/lvp_icd.json
+# The display run starts an Xvfb display and a session bus for its command and ends both after the command ended, also after
+# SIGINT, SIGTERM or SIGHUP of the run, and fails when a process of the session remains.
+LINUX_DISPLAY = node scripts/platform/linux/display-run.mjs
+test-gpuikit-linux: check-cargo build-native
+	@test "$$(uname -s)" = Linux || { echo "test-gpuikit-linux runs the X11 implementation of the GPUI framework adapter on a Linux host, not on $$(uname -s)" >&2; exit 1; }
+	@test -f $(LAVAPIPE_DRIVER) || { echo "the lavapipe Vulkan driver $(LAVAPIPE_DRIVER) is missing; install mesa-vulkan-drivers" >&2; exit 1; }
+	@echo "START: GPUI framework adapter Linux tests under Xvfb with lavapipe"
+	@listed=$$($(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test -- --list) || exit 1; \
+	  names=$$(printf '%s\n' "$$listed" | sed -n 's/: test$$//p'); \
+	  test -n "$$names" || { echo "linux_window_test lists no test" >&2; exit 1; }; \
+	  for name in $$names; do \
+	    VK_DRIVER_FILES=$(LAVAPIPE_DRIVER) $(LINUX_DISPLAY) env $(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test -- --exact $$name || exit 1; \
+	  done
+	@echo "PASS: GPUI framework adapter Linux tests under Xvfb"
+
+# Runs the Linux platform tests of the Rust host library on an Xvfb display, each test as a process of its own through the test
+# runner, because the input and the still of the shared native library run on the main thread of the process, which no test of
+# the harness owns (docs/spec/hosts.md#linux-state).
+test-rust-linux: check-cargo build-native
+	@test "$$(uname -s)" = Linux || { echo "test-rust-linux runs the Linux implementation of the Rust host library on a Linux host, not on $$(uname -s)" >&2; exit 1; }
+	@echo "START: Rust host library Linux platform tests under Xvfb"
+	@$(LINUX_DISPLAY) env $(CARGO_ENV) node scripts/rust-tests.mjs --manifest packages/host/rust/Cargo.toml --package soksak-host --features diagnostics --test-target test:linux_platform_test
+	@echo "PASS: Rust host library Linux platform tests under Xvfb"
+
+# Runs the tests of the Linux module of the Go host library on an Xvfb display: the tests of its package and the tests of
+# tests/platform/linux, which run the module against real GTK windows. The module loads the shared native library by its
+# soname through purego, so each test binary carries the folder of the pkg-config package soksak-linux as its run path
+# (docs/spec/hosts.md#linux-state).
+test-go-linux: build-native
+	@test "$$(uname -s)" = Linux || { echo "test-go-linux runs the Linux implementation of the Go host library on a Linux host, not on $$(uname -s)" >&2; exit 1; }
+	@echo "START: Go host library Linux platform tests under Xvfb"
+	@for diagnostic in '' diagnostics; do \
+	  $(LINUX_DISPLAY) env CGO_ENABLED=0 GOOS=linux go test -C packages/host/go $${diagnostic:+-tags $$diagnostic} \
+	    -ldflags "$(GO_INTERNAL_LINK)" ./src/platform/linux/ ./tests/platform/linux/ || exit 1; \
+	done
+	@echo "PASS: Go host library Linux platform tests under Xvfb"
+
 # Compiles the sources of the Rust host library for the Windows target in the default build and the diagnostic build, as
-# check-windows-build does for the Go hosts. Host tests run only on macOS (docs/spec/host-contract.md), so they are not compiled.
+# check-windows-build does for the Go hosts. The host tests run on macOS and Linux and not on Windows
+# (docs/spec/host-contract.md#check), so they are not compiled.
 # The target does not change the toolchain: it fails when the Windows target of rustup is not installed.
 WINDOWS_RUST_TARGET = x86_64-pc-windows-msvc
 check-windows-rust: check-cargo
@@ -454,10 +559,13 @@ test-all: install check-docs check-exposure check-tests check-page-wire-cases ch
 COMMA := ,
 # The build configuration of the debug apps. check-host-debug compiles the same configuration.
 TAURI_DEBUG_FEATURES = diagnostics,dev
+# make splits the arguments of a function such as $(if) at each comma of its text, so a feature list inside one names its commas
+# with $(comma).
+comma := ,
 WAILS_DEBUG_TAGS     = diagnostics dev
 # The declared core release candidate is the RELEASE constant of scripts/check-versions.mjs.
 DIAGNOSTIC_RELEASE := $(filter 0.0.%,$(shell sed -n 's/^export const RELEASE = "\(.*\)";$$/\1/p' scripts/check-versions.mjs))
-.PHONY: build-native build-sok build-fixture-registry build-fixture-registry-from-sok copy-frontend-browser run-browser copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit build-gpuikit build-gpuikit-release test-wailsv3 test-tauriv2 test-mygo test-gpuikit test-hosts check-release-wailsv3 check-release-tauriv2 check-release-mygo check-rust-format check-rust-clippy check-go-format run-tauriv2 run-tauriv2-release build-tauriv2 build-tauriv2-release run-wailsv3 run-wailsv3-release build-wailsv3 build-wailsv3-release run-mygo run-mygo-release build-mygo build-mygo-release test-app test-app-capture-input-closetest-app-host-go test-app-host-go-library test-app-activation test-app-section-design test-app-component-sheet-hosts test-app-kit-row-layout test-app-person-button-elsewhere test-app-activity-icons benchmark-input-latency measure-examples-size run-tauriv2 run-tauriv2-release run-wailsv3 run-wailsv3-release test-app
+.PHONY: build-native build-sok build-fixture-registry build-fixture-registry-from-sok copy-frontend-browser run-browser copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit build-gpuikit build-gpuikit-release test-wailsv3 test-tauriv2 test-mygo test-gpuikit test-hosts check-release-wailsv3 check-release-tauriv2 check-release-mygo check-rust-format check-rust-clippy check-go-format run-tauriv2 run-tauriv2-release build-tauriv2 build-tauriv2-release run-wailsv3 run-wailsv3-release build-wailsv3 build-wailsv3-release run-mygo run-mygo-release build-mygo build-mygo-release test-app test-app-start-linux test-app-capture-input-close test-app-host-go test-app-host-go-library test-app-activation test-app-section-design test-app-component-sheet-hosts test-app-kit-row-layout test-app-person-button-elsewhere test-app-activity-icons benchmark-input-latency measure-examples-size run-tauriv2 run-tauriv2-release run-wailsv3 run-wailsv3-release test-app
 
 # rustup installs cargo in $(CARGO_HOME)/bin, which is ~/.cargo/bin when CARGO_HOME is not set, and adds the path to
 # the shell profile. The shell of make does not read the profile, and a hosted runner sets CARGO_HOME outside HOME.
@@ -473,25 +581,57 @@ export CARGO := $(shell PATH="$(PATH)" command -v cargo)
 check-cargo:
 	@test -n "$(CARGO)" || { echo "make: cargo is on neither PATH nor $(CARGO_HOME)/bin; rustup installs it there" >&2; exit 1; }
 
+# The command substitution of the target folder that cargo metadata reports: CARGO_TARGET_DIR, the build.target-dir of the cargo
+# configuration, or target/ of the workspace. cargo writes its executables into that folder, so a recipe that copies or runs one takes
+# it from there and follows a target folder outside the checkout. An assignment of it fails when cargo metadata fails or reports no
+# target folder.
+cargo-target = $$($(CARGO) metadata --format-version 1 --no-deps --locked | node -e 'const folder = JSON.parse(require("fs").readFileSync(0, "utf8")).target_directory; if (typeof folder !== "string" || folder === "") throw new Error("cargo metadata reports no target_directory"); console.log(folder)')
+
+# Copies the executable $(1) that cargo built with the profile $(2) to the path $(3). A cargo metadata that fails or reports no target
+# folder stops the recipe before the copy.
+cargo-copy = target=$(cargo-target) && cp "$$target/$(2)/$(1)" $(3)
+
+# Sets the shell variable sok to the sok of a measurement: SOK, or the sok of the debug build in the target folder of cargo. A cargo
+# metadata that fails or reports no target folder ends the recipe.
+measured-sok = sok='$(SOK)'; test -n "$$sok" || sok=$(cargo-target)/debug/sok || exit 1
+
 # The minimum macOS version of the native apps, 14.4; the newest API that the native code calls, the display link of a window
-# or a view (displayLinkWithTarget:selector:), needs macOS 14.0. This is the one declaration of the version: native/darwin reads it,
-# and every Go and Rust command of a target gets it here (docs/spec/hosts.md#nativedarwin).
+# or a view (displayLinkWithTarget:selector:), needs macOS 14.0. This is the one declaration of the version: packages/native reads it,
+# and every Go and Rust command of a target gets it here (docs/spec/hosts.md#packagesnative).
 # Go passes it to cgo packages through CGO_CFLAGS and their external linker through -extldflags.
 # Cgo-free native profiles pass GO_INTERNAL_LINK to the Go internal linker. Clang reads
 # MACOSX_DEPLOYMENT_TARGET for a compile or a link without a version flag. Rust and cc read MACOSX_DEPLOYMENT_TARGET.
 MACOS_MINIMUM = 14.4
-export PKG_CONFIG_PATH := $(CURDIR)/native/darwin/build
+# The comma of a feature list inside a call of a function of make, which would otherwise separate the arguments of the call.
+comma := ,
+# The system that runs make; a build target writes the application of this system (docs/spec/installation.md#application-forms).
+SYSTEM := $(shell uname -s)
+export PKG_CONFIG_PATH := $(CURDIR)/packages/native/build
+ifeq ($(SYSTEM),Linux)
+# The Go host library of Linux loads the shared library of the pkg-config package soksak-linux by its soname at run time and links
+# no part of it, so a Go command takes no macOS minimum and no library hash. Each Go link, with cgo and without, gives the folder of
+# that shared library as the run path of the executable (docs/spec/hosts.md#linux-state). Before build-native has written the
+# package, pkg-config reports that it is missing and the link takes no run path, which a package that loads no library needs.
+GO_CFLAGS    = -O2 -g
+# The environment of a Go command; the argument adds to CGO_CFLAGS. Cgo links also pass GO_LINK.
+go-env       = CGO_CFLAGS="$(GO_CFLAGS)$(if $(1), $(1))"
+GO_ENV       = $(call go-env)
+GO_LINK      = $(addprefix -r ,$(patsubst %/,%,$(dir $(shell PKG_CONFIG_PATH='$(PKG_CONFIG_PATH)' pkg-config --variable=shared_library soksak-linux))))
+GO_INTERNAL_LINK = $(GO_LINK)
+else
 # go build puts CGO_CFLAGS into the cache key but not the contents of the static libraries that cgo links.
 # Putting the library hash into CGO_CFLAGS recompiles and relinks the cgo packages when a library changes.
 GO_CFLAGS    = -O2 -g -mmacosx-version-min=$(MACOS_MINIMUM)
 # The environment of a Go command; the argument adds to CGO_CFLAGS. Cgo links also pass GO_LINK.
 go-env       = MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) CGO_CFLAGS="$(GO_CFLAGS)$(if $(1), $(1))"
-GO_ENV       = $(call go-env,-DSOKSAK_DARWIN_LIBRARY=$$(shasum -a 256 native/darwin/build/libsoksak-darwin.a | cut -c1-16))
+GO_ENV       = $(call go-env,-DSOKSAK_DARWIN_LIBRARY=$$(shasum -a 256 packages/native/build/libsoksak-darwin.a | cut -c1-16))
 GO_LINK      = -extldflags=-mmacosx-version-min=$(MACOS_MINIMUM)
 # The cgo-free Go linker does not read MACOSX_DEPLOYMENT_TARGET.
 GO_INTERNAL_LINK = -macos=$(MACOS_MINIMUM)
+endif
 CARGO_ENV    = MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM)
 
+ifneq ($(SYSTEM),Linux)
 # The notification center of macOS delivers only to processes started from a bundle, so applications run from the bundle
 # (docs/spec/hosts.md). Sidecars are also placed in Contents/MacOS of the bundle.
 TAURI_DEBUG_BUNDLE   = target/debug/sok-tauriv2.app
@@ -530,24 +670,70 @@ bundle-dev = plutil -replace CFBundleIdentifier -string "$$(plutil -extract CFBu
 	&& plutil -replace CFBundleName -string sok-$(2) $(call staging,$(1))/Contents/Info.plist
 # Seals the executables and the Info.plist in the staging bundle of the bundle with an ad hoc signature. The argument is the bundle.
 bundle-sign = codesign --sign - --force --deep $(call staging,$(1))
-# Installs the signed staging bundle at the bundle with one rename through native/darwin/build/sok-swap-bundle, after the same check of
+# Installs the signed staging bundle at the bundle with one rename through packages/native/build/sok-swap-bundle, after the same check of
 # running processes and a verification of the signature, and registers the bundle with LaunchServices again. The Dock shows the icon from
 # the registered bundle information, and LaunchServices does not reread the registration when only files inside the bundle change.
 LSREGISTER = /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-SWAP_BUNDLE = native/darwin/build/sok-swap-bundle
+SWAP_BUNDLE = packages/native/build/sok-swap-bundle
 bundle-install = node scripts/platform/darwin/prepare-app-bundle.mjs --install --bundle "$(1)" --swap $(SWAP_BUNDLE) && $(LSREGISTER) -f $(1)
 
 # Builds the command line sok (docs/spec/cli.md) and places it beside the executables of the bundle. The first argument is the bundle and the second is the profile.
 sok-wailsv3 = $(call go-env) go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath) -ldflags "$(if $(filter release,$(2)),-s -w )$(GO_LINK)" $(if $(filter debug,$(2)),-tags "$(WAILS_DEBUG_TAGS)",$(if $(DIAGNOSTIC_RELEASE),-tags diagnostics)) -o ../../../$(1)/Contents/MacOS/sok ./src/cmd/sok
 sok-mygo = CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath) -ldflags "$(if $(filter release,$(2)),-s -w )$(GO_INTERNAL_LINK)" $(if $(filter debug,$(2)),-tags "diagnostics dev mygo",-tags "$(if $(DIAGNOSTIC_RELEASE),diagnostics )mygo") -o ../../../$(1)/Contents/MacOS/sok ./src/cmd/sok
-sok-tauriv2 = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && cp target/$(2)/sok $(1)/Contents/MacOS/sok
-sok-gpuikit = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features gpuikit,$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features gpuikit,diagnostics,--features gpuikit)) && cp target/$(2)/sok $(1)/Contents/MacOS/sok
+sok-tauriv2 = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && $(call cargo-copy,sok,$(2),$(1)/Contents/MacOS/sok)
+sok-gpuikit = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features gpuikit$(comma)$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features gpuikit$(comma)diagnostics,--features gpuikit)) && $(call cargo-copy,sok,$(2),$(1)/Contents/MacOS/sok)
+
+else
+# Linux runs each application from its application folder <folder>/<host>/soksak (docs/spec/installation.md#application-forms),
+# which holds sok-<host>, sok, the shared object of packages/native, the pages of gpuikit and the file version.
+TAURI_DEBUG_BUNDLE   = target/debug/tauriv2/soksak
+TAURI_RELEASE_BUNDLE = target/release/tauriv2/soksak
+WAILS_DEBUG_BUNDLE   = target/debug/wailsv3/soksak
+WAILS_RELEASE_BUNDLE = target/release/wailsv3/soksak
+MYGO_DEBUG_BUNDLE    = target/debug/mygo/soksak
+MYGO_RELEASE_BUNDLE  = target/release/mygo/soksak
+GPUKIT_DEBUG_BUNDLE  = target/debug/gpuikit/soksak
+GPUKIT_RELEASE_BUNDLE = target/release/gpuikit/soksak
+TAURI_DEBUG   = $(TAURI_DEBUG_BUNDLE)/sok-tauriv2
+TAURI_RELEASE = $(TAURI_RELEASE_BUNDLE)/sok-tauriv2
+WAILS_DEBUG   = $(WAILS_DEBUG_BUNDLE)/sok-wailsv3
+WAILS_RELEASE = $(WAILS_RELEASE_BUNDLE)/sok-wailsv3
+MYGO_DEBUG    = $(MYGO_DEBUG_BUNDLE)/sok-mygo
+MYGO_RELEASE  = $(MYGO_RELEASE_BUNDLE)/sok-mygo
+GPUKIT_DEBUG  = $(GPUKIT_DEBUG_BUNDLE)/sok-gpuikit
+GPUKIT_RELEASE = $(GPUKIT_RELEASE_BUNDLE)/sok-gpuikit
+# A build writes the staging folder <parent>/.staging/soksak of a folder <parent>/soksak and installs it after a check, so a start
+# never finds a partial folder (scripts/platform/linux/prepare-app-folder.mjs). The argument is the folder.
+staging = $(dir $(1)).staging/$(notdir $(1))
+# Creates the staging folder of the folder anew with the file version and the shared object of packages/native, which the pkg-config
+# package soksak-linux names. The first argument is the folder and the second is the application.
+folder-prepare = node scripts/platform/linux/prepare-app-folder.mjs --folder "$(1)" --app "$(2)" --library "$$(pkg-config --variable=shared_library soksak-linux)"
+# Verifies the staging folder of the folder and installs it at the folder, unless a process executes from the folder.
+folder-install = node scripts/platform/linux/prepare-app-folder.mjs --install --folder "$(1)"
+# The executables of the folder find the shared object through the run path $ORIGIN, the folder of the executable: the Rust
+# applications give it in their build scripts, and the Go applications, which build without cgo and load the shared object through
+# purego, give it with the linker flag -r. The backslash keeps the shell from expanding $ORIGIN.
+GO_ORIGIN = -r \$$ORIGIN
+
+# Builds the command line sok (docs/spec/cli.md) and places it beside the executable of the folder. The first argument is the folder
+# and the second is the profile. sok loads no shared object of packages/native.
+sok-wailsv3 = CGO_ENABLED=0 go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath -ldflags "-s -w") $(if $(filter debug,$(2)),-tags "$(WAILS_DEBUG_TAGS)",$(if $(DIAGNOSTIC_RELEASE),-tags diagnostics)) -o ../../../$(1)/sok ./src/cmd/sok
+sok-mygo = CGO_ENABLED=0 go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath -ldflags "-s -w") $(if $(filter debug,$(2)),-tags "diagnostics dev mygo",-tags "$(if $(DIAGNOSTIC_RELEASE),diagnostics )mygo") -o ../../../$(1)/sok ./src/cmd/sok
+sok-tauriv2 = $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && $(call cargo-copy,sok,$(2),$(1)/sok)
+sok-gpuikit = $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) --features gpuikit$(if $(filter debug,$(2)),$(comma)$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),$(comma)diagnostics)) && $(call cargo-copy,sok,$(2),$(1)/sok)
+
+endif
 
 # The native library build reads only the native sources. The Go bindings that the checks of the callback and host API declarations
 # hold are compiled by the Go hosts, so those checks run with the builds and tests of the Go hosts, which install Go; the Rust host and
-# the native tests install no Go.
+# the native tests install no Go. The checks compare the generated darwin bindings with the darwin headers, so GO_BINDING_CHECKS
+# names them only on macOS; the Linux Go bindings bind the shared object through purego by hand, and the tests of the Linux module
+# judge them (docs/spec/hosts.md#linux-state).
+ifneq ($(SYSTEM),Linux)
+GO_BINDING_CHECKS = check-host-callbacks check-host-api
+endif
 build-native:
-	@$(MAKE) -C native/darwin MACOS_MINIMUM=$(MACOS_MINIMUM)
+	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM)
 
 .PHONY: build-native-mygo check-host-api create-host-api
 check-host-api:
@@ -556,12 +742,23 @@ check-host-api:
 create-host-api:
 	@node scripts/check-host-api.mjs --write
 
-build-native-mygo: check-host-callbacks check-host-api
-	@$(MAKE) -C native/darwin MACOS_MINIMUM=$(MACOS_MINIMUM) build-mygo
-
 .PHONY: build-native-tests
+# The native library of mygo and the native test libraries of the host tests. On macOS mygo loads the dynamic library of build-mygo,
+# and the Go host tests load the test library and the callback fixtures. On Linux every host loads the shared object of
+# build-native, and the host tests load its test library of build-host-test, which links that shared object; the callback fixtures
+# exist only for macOS. Both Linux targets take the shared object from build-native, so a parallel make builds it once.
+ifneq ($(SYSTEM),Linux)
+build-native-mygo: $(GO_BINDING_CHECKS)
+	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM) build-mygo
+
 build-native-tests:
-	@$(MAKE) -C native/darwin MACOS_MINIMUM=$(MACOS_MINIMUM) build-host-test build-host-callback-abi build-host-callback-worker
+	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM) build-host-test build-host-callback-abi build-host-callback-worker
+else
+build-native-mygo: build-native
+
+build-native-tests: build-native
+	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM) build-host-test
+endif
 
 # The sok command line of the debug build, which builds and installs registries outside an application bundle.
 build-sok: check-cargo
@@ -573,13 +770,13 @@ build-sok: check-cargo
 # built first with its own build script, because its release holds the executable that its sidecar.json declares.
 # build-fixture-registry-from-sok builds the fixture sidecars and the registry with the sok that FIXTURE_SOK names and builds no sok.
 FIXTURE_REGISTRY = target/fixture-registry
-FIXTURE_SOK = target/debug/sok
 FIXTURE_SIDECARS = $(patsubst %/sidecar.json,%,$(wildcard e2e/fixtures/sidecars/*/sidecar.json))
 
-build-fixture-registry: build-sok
-	@$(MAKE) --no-print-directory build-fixture-registry-from-sok FIXTURE_SOK=target/debug/sok FIXTURE_REGISTRY=$(FIXTURE_REGISTRY)
+build-fixture-registry: check-cargo build-sok
+	@target=$(cargo-target) && $(MAKE) --no-print-directory build-fixture-registry-from-sok FIXTURE_SOK="$$target/debug/sok" FIXTURE_REGISTRY=$(FIXTURE_REGISTRY)
 
 build-fixture-registry-from-sok:
+	@case "$(FIXTURE_SOK)" in '') echo "build-fixture-registry-from-sok requires FIXTURE_SOK=PATH" >&2; exit 2;; esac
 	@for dir in $(FIXTURE_SIDECARS); do $(CARGO_ENV) pnpm --dir "$$dir" run build || exit 1; done
 	@node scripts/fixture-registry.mjs --sok "$(FIXTURE_SOK)" --out "$(FIXTURE_REGISTRY)"
 
@@ -638,13 +835,14 @@ copy-frontend-mygo: build
 copy-frontend-gpuikit: build
 	@$(call copy-gpuikit,--diagnostics)
 
+ifneq ($(SYSTEM),Linux)
 # generate_context! includes the frontend, so this rebuilds the crate.
 build-tauriv2: check-cargo build-native copy-frontend-tauriv2
 	@$(call bundle-info,$(TAURI_DEBUG_BUNDLE),tauriv2)
 	@$(call bundle-dev,$(TAURI_DEBUG_BUNDLE),tauriv2)
 	@touch apps/tauriv2/src/main.rs
 	@$(CARGO_ENV) $(CARGO) build --locked -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
-	@cp target/debug/sok-tauriv2 $(call staging,$(TAURI_DEBUG_BUNDLE))/Contents/MacOS/sok-tauriv2
+	@$(call cargo-copy,sok-tauriv2,debug,$(call staging,$(TAURI_DEBUG_BUNDLE))/Contents/MacOS/sok-tauriv2)
 	@$(call sok-tauriv2,$(call staging,$(TAURI_DEBUG_BUNDLE)),debug)
 	@$(call bundle-sign,$(TAURI_DEBUG_BUNDLE))
 	@$(call bundle-install,$(TAURI_DEBUG_BUNDLE))
@@ -654,7 +852,7 @@ build-tauriv2-release: check-cargo build-native build
 	@$(call copy-tauriv2,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
 	@touch apps/tauriv2/src/main.rs
 	@$(CARGO_ENV) $(CARGO) build --locked --release -p sok-tauriv2 $(if $(DIAGNOSTIC_RELEASE),--features diagnostics)
-	@cp target/release/sok-tauriv2 $(call staging,$(TAURI_RELEASE_BUNDLE))/Contents/MacOS/sok-tauriv2
+	@$(call cargo-copy,sok-tauriv2,release,$(call staging,$(TAURI_RELEASE_BUNDLE))/Contents/MacOS/sok-tauriv2)
 	@$(call sok-tauriv2,$(call staging,$(TAURI_RELEASE_BUNDLE)),release)
 	@$(call bundle-sign,$(TAURI_RELEASE_BUNDLE))
 	@$(call bundle-install,$(TAURI_RELEASE_BUNDLE))
@@ -680,7 +878,7 @@ build-mygo: build-native-mygo copy-frontend-mygo
 	@$(call bundle-dev,$(MYGO_DEBUG_BUNDLE),mygo)
 	@CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) go build -C apps/mygo -tags "diagnostics dev" -ldflags "$(GO_INTERNAL_LINK)" -o ../../$(call staging,$(MYGO_DEBUG_BUNDLE))/Contents/MacOS/sok-mygo ./src
 	@mkdir -p $(call staging,$(MYGO_DEBUG_BUNDLE))/Contents/Frameworks
-	@cp native/darwin/build/mygo/libsoksak-darwin.dylib $(call staging,$(MYGO_DEBUG_BUNDLE))/Contents/Frameworks/
+	@cp packages/native/build/mygo/libsoksak-darwin.dylib $(call staging,$(MYGO_DEBUG_BUNDLE))/Contents/Frameworks/
 	@$(call sok-mygo,$(call staging,$(MYGO_DEBUG_BUNDLE)),debug)
 	@$(call bundle-sign,$(MYGO_DEBUG_BUNDLE))
 	@$(call bundle-install,$(MYGO_DEBUG_BUNDLE))
@@ -689,7 +887,7 @@ build-gpuikit: check-cargo build-native copy-frontend-gpuikit
 	@$(call bundle-info,$(GPUKIT_DEBUG_BUNDLE),gpuikit)
 	@$(call bundle-dev,$(GPUKIT_DEBUG_BUNDLE),gpuikit)
 	@$(CARGO_ENV) $(CARGO) build --locked -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
-	@cp target/debug/sok-gpuikit $(call staging,$(GPUKIT_DEBUG_BUNDLE))/Contents/MacOS/sok-gpuikit
+	@$(call cargo-copy,sok-gpuikit,debug,$(call staging,$(GPUKIT_DEBUG_BUNDLE))/Contents/MacOS/sok-gpuikit)
 	@mkdir -p $(call staging,$(GPUKIT_DEBUG_BUNDLE))/Contents/MacOS
 	@cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_DEBUG_BUNDLE))/Contents/MacOS/frontend
 	@$(call sok-gpuikit,$(call staging,$(GPUKIT_DEBUG_BUNDLE)),debug)
@@ -699,8 +897,8 @@ build-gpuikit: check-cargo build-native copy-frontend-gpuikit
 build-gpuikit-release: check-cargo build-native build
 	@$(call bundle-info,$(GPUKIT_RELEASE_BUNDLE),gpuikit)
 	@$(call copy-gpuikit,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
-	@$(CARGO_ENV) $(CARGO) build --locked --release -p sok-gpuikit $(if $(DIAGNOSTIC_RELEASE),--features gpuikit,diagnostics,--features gpuikit)
-	@cp target/release/sok-gpuikit $(call staging,$(GPUKIT_RELEASE_BUNDLE))/Contents/MacOS/sok-gpuikit
+	@$(CARGO_ENV) $(CARGO) build --locked --release -p sok-gpuikit $(if $(DIAGNOSTIC_RELEASE),--features gpuikit$(comma)diagnostics,--features gpuikit)
+	@$(call cargo-copy,sok-gpuikit,release,$(call staging,$(GPUKIT_RELEASE_BUNDLE))/Contents/MacOS/sok-gpuikit)
 	@cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_RELEASE_BUNDLE))/Contents/MacOS/frontend
 	@$(call sok-gpuikit,$(call staging,$(GPUKIT_RELEASE_BUNDLE)),release)
 	@$(call bundle-sign,$(GPUKIT_RELEASE_BUNDLE))
@@ -711,10 +909,77 @@ build-mygo-release: build-native-mygo build
 	@$(call copy-mygo,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
 	@CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) go build -C apps/mygo -trimpath $(if $(DIAGNOSTIC_RELEASE),-tags diagnostics) -ldflags "-s -w $(GO_INTERNAL_LINK)" -o ../../$(call staging,$(MYGO_RELEASE_BUNDLE))/Contents/MacOS/sok-mygo ./src
 	@mkdir -p $(call staging,$(MYGO_RELEASE_BUNDLE))/Contents/Frameworks
-	@cp native/darwin/build/mygo/libsoksak-darwin.dylib $(call staging,$(MYGO_RELEASE_BUNDLE))/Contents/Frameworks/
+	@cp packages/native/build/mygo/libsoksak-darwin.dylib $(call staging,$(MYGO_RELEASE_BUNDLE))/Contents/Frameworks/
 	@$(call sok-mygo,$(call staging,$(MYGO_RELEASE_BUNDLE)),release)
 	@$(call bundle-sign,$(MYGO_RELEASE_BUNDLE))
 	@$(call bundle-install,$(MYGO_RELEASE_BUNDLE))
+
+else
+# generate_context! includes the frontend, so this rebuilds the crate.
+build-tauriv2: check-cargo build-native copy-frontend-tauriv2
+	@$(call folder-prepare,$(TAURI_DEBUG_BUNDLE),tauriv2)
+	@touch apps/tauriv2/src/main.rs
+	@$(CARGO) build --locked -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
+	@$(call cargo-copy,sok-tauriv2,debug,$(call staging,$(TAURI_DEBUG_BUNDLE))/sok-tauriv2)
+	@$(call sok-tauriv2,$(call staging,$(TAURI_DEBUG_BUNDLE)),debug)
+	@$(call folder-install,$(TAURI_DEBUG_BUNDLE))
+
+build-tauriv2-release: check-cargo build-native build
+	@$(call folder-prepare,$(TAURI_RELEASE_BUNDLE),tauriv2)
+	@$(call copy-tauriv2,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
+	@touch apps/tauriv2/src/main.rs
+	@$(CARGO) build --locked --release -p sok-tauriv2 $(if $(DIAGNOSTIC_RELEASE),--features diagnostics)
+	@$(call cargo-copy,sok-tauriv2,release,$(call staging,$(TAURI_RELEASE_BUNDLE))/sok-tauriv2)
+	@$(call sok-tauriv2,$(call staging,$(TAURI_RELEASE_BUNDLE)),release)
+	@$(call folder-install,$(TAURI_RELEASE_BUNDLE))
+
+# Wails builds with the gtk3 build tag, against GTK 3 and WebKitGTK 4.1 as the other hosts do (docs/spec/hosts.md#linux-state).
+build-wailsv3: build-native copy-frontend-wailsv3
+	@$(call folder-prepare,$(WAILS_DEBUG_BUNDLE),wailsv3)
+	@CGO_ENABLED=0 go build -C apps/wailsv3 -tags "purego gtk3 $(WAILS_DEBUG_TAGS)" -ldflags "$(GO_ORIGIN)" -o ../../$(call staging,$(WAILS_DEBUG_BUNDLE))/sok-wailsv3 ./src
+	@$(call sok-wailsv3,$(call staging,$(WAILS_DEBUG_BUNDLE)),debug)
+	@$(call folder-install,$(WAILS_DEBUG_BUNDLE))
+
+build-wailsv3-release: build-native build
+	@$(call folder-prepare,$(WAILS_RELEASE_BUNDLE),wailsv3)
+	@$(call copy-wailsv3,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
+	@CGO_ENABLED=0 go build -C apps/wailsv3 -trimpath -tags "purego gtk3$(if $(DIAGNOSTIC_RELEASE), diagnostics)" -ldflags "-s -w $(GO_ORIGIN)" -o ../../$(call staging,$(WAILS_RELEASE_BUNDLE))/sok-wailsv3 ./src
+	@$(call sok-wailsv3,$(call staging,$(WAILS_RELEASE_BUNDLE)),release)
+	@$(call folder-install,$(WAILS_RELEASE_BUNDLE))
+
+# The Linux mygo application loads the shared object of the Linux build of packages/native, which the other applications load too.
+build-mygo: build-native copy-frontend-mygo
+	@$(call folder-prepare,$(MYGO_DEBUG_BUNDLE),mygo)
+	@CGO_ENABLED=0 go build -C apps/mygo -tags "diagnostics dev" -ldflags "$(GO_ORIGIN)" -o ../../$(call staging,$(MYGO_DEBUG_BUNDLE))/sok-mygo ./src
+	@$(call sok-mygo,$(call staging,$(MYGO_DEBUG_BUNDLE)),debug)
+	@$(call folder-install,$(MYGO_DEBUG_BUNDLE))
+
+build-mygo-release: build-native build
+	@$(call folder-prepare,$(MYGO_RELEASE_BUNDLE),mygo)
+	@$(call copy-mygo,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
+	@CGO_ENABLED=0 go build -C apps/mygo -trimpath $(if $(DIAGNOSTIC_RELEASE),-tags diagnostics) -ldflags "-s -w $(GO_ORIGIN)" -o ../../$(call staging,$(MYGO_RELEASE_BUNDLE))/sok-mygo ./src
+	@$(call sok-mygo,$(call staging,$(MYGO_RELEASE_BUNDLE)),release)
+	@$(call folder-install,$(MYGO_RELEASE_BUNDLE))
+
+# The gpuikit application reads its pages from the folder frontend beside its executable.
+build-gpuikit: check-cargo build-native copy-frontend-gpuikit
+	@$(call folder-prepare,$(GPUKIT_DEBUG_BUNDLE),gpuikit)
+	@$(CARGO) build --locked -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
+	@$(call cargo-copy,sok-gpuikit,debug,$(call staging,$(GPUKIT_DEBUG_BUNDLE))/sok-gpuikit)
+	@cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_DEBUG_BUNDLE))/frontend
+	@$(call sok-gpuikit,$(call staging,$(GPUKIT_DEBUG_BUNDLE)),debug)
+	@$(call folder-install,$(GPUKIT_DEBUG_BUNDLE))
+
+build-gpuikit-release: check-cargo build-native build
+	@$(call folder-prepare,$(GPUKIT_RELEASE_BUNDLE),gpuikit)
+	@$(call copy-gpuikit,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
+	@$(CARGO) build --locked --release -p sok-gpuikit --features gpuikit$(if $(DIAGNOSTIC_RELEASE),$(comma)diagnostics)
+	@$(call cargo-copy,sok-gpuikit,release,$(call staging,$(GPUKIT_RELEASE_BUNDLE))/sok-gpuikit)
+	@cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_RELEASE_BUNDLE))/frontend
+	@$(call sok-gpuikit,$(call staging,$(GPUKIT_RELEASE_BUNDLE)),release)
+	@$(call folder-install,$(GPUKIT_RELEASE_BUNDLE))
+
+endif
 
 run-tauriv2: build-tauriv2
 	@./$(TAURI_DEBUG)
@@ -740,7 +1005,7 @@ test-native: build-native copy-frontend-wailsv3 copy-frontend-tauriv2
 	@$(MAKE) check-rust-format
 	@$(MAKE) check-rust-clippy
 	@$(MAKE) check-go-format
-	@$(MAKE) -C native/darwin MACOS_MINIMUM=$(MACOS_MINIMUM) test
+	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM) test
 	@$(MAKE) test-hosts
 
 # Checks that every Go file the repository tracks is in gofmt form. Reports every file of a different form and fails.
@@ -757,39 +1022,44 @@ check-lockfiles:
 
 # Checks every package and test of the Rust workspace in the diagnostic build and the default build without clippy warnings.
 # generate_context! of sok-tauriv2 reads the staged frontend (frontendDist), so the check stages it first, as test-native does.
-check-rust-clippy: check-cargo build-native copy-frontend-tauriv2
-	@$(CARGO_ENV) $(CARGO) clippy --locked --workspace --tests --features soksak-host-tauriv2/diagnostics -- -D warnings
-	@$(CARGO_ENV) $(CARGO) clippy --locked --workspace --tests -- -D warnings
-	@echo "Rust clippy check passed: 1 workspace, diagnostics and default builds"
+# Both builds name the feature host-test of soksak-host, so the targets and the code that the feature selects are checked by this
+# target itself and not only through the dev-dependency of another member that enables it. On macOS the build script of the feature
+# links the host test library, so the check builds it first.
+check-rust-clippy: check-cargo build-native build-native-tests copy-frontend-tauriv2
+	@$(CARGO_ENV) $(CARGO) clippy --locked --workspace --tests --features soksak-host-tauriv2/diagnostics,soksak-host/host-test -- -D warnings
+	@$(CARGO_ENV) $(CARGO) clippy --locked --workspace --tests --features soksak-host/host-test -- -D warnings
+	@echo "Rust clippy check passed: 1 workspace, diagnostics and default builds, each with the host-test feature of soksak-host"
 
-# Checks that every package of the Rust workspace is in rustfmt form.
+# Checks that every package of the Rust workspace and every Rust fixture sidecar, each its own workspace, is in rustfmt form.
+FIXTURE_RUST_MANIFESTS = $(wildcard e2e/fixtures/sidecars/*/Cargo.toml)
 check-rust-format: check-cargo
 	@$(CARGO) fmt --all --check
-	@echo "Rust format check passed: 1 workspace"
+	@for manifest in $(FIXTURE_RUST_MANIFESTS); do $(CARGO) fmt --all --check --manifest-path "$$manifest" || exit 1; done
+	@echo "Rust format check passed: 1 workspace and $(words $(FIXTURE_RUST_MANIFESTS)) fixture sidecar workspaces"
 
 # Runs the tests of the hosts in the default configuration and the diagnostic configuration and checks from the results that the host contract cases
 # (docs/spec/host-contract.md) run at the same level.
 # Host contract tests build their fixture plugins and sidecars under test-owned temporary directories.
 test-hosts: check-cargo build-native-mygo build-native-tests copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-sok-json
-	@$(call go-env) $(CARGO_ENV) node scripts/test-hosts.mjs --go-ldflags="$(GO_INTERNAL_LINK)" --cgo-ldflags="$(GO_LINK)"
+	@$(TEST_DISPLAY) $(call go-env) $(CARGO_ENV) node scripts/test-hosts.mjs --go-ldflags="$(GO_INTERNAL_LINK)" --cgo-ldflags="$(GO_LINK)"
 
 # Per-language CI checks use the same selected host contract without discovering or building the other host.
-test-wailsv3: check-host-callbacks check-host-api build-native build-native-tests copy-frontend-wailsv3
-	@$(call go-env) node scripts/test-hosts.mjs --host wailsv3 --cgo-ldflags="$(GO_LINK)"
+test-wailsv3: $(GO_BINDING_CHECKS) build-native build-native-tests copy-frontend-wailsv3
+	@$(TEST_DISPLAY) $(call go-env) node scripts/test-hosts.mjs --host wailsv3 --cgo-ldflags="$(GO_LINK)"
 
 test-tauriv2: check-cargo build-native build-native-tests copy-frontend-tauriv2
-	@$(CARGO_ENV) node scripts/test-hosts.mjs --host tauriv2
+	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/test-hosts.mjs --host tauriv2
 	@$(CARGO_ENV) node scripts/rust-tests.mjs --manifest apps/tauriv2/Cargo.toml --package sok-tauriv2 --features host-test --test-target test:view_theme_reload_test
 	@$(CARGO_ENV) node scripts/rust-tests.mjs --manifest apps/tauriv2/Cargo.toml --package sok-tauriv2 --features host-test --test-target test:view_reload_record_test
 
 # The contract run of the gpuikit host: the Rust language host library, the Rust sok and the GPUI framework adapter.
 test-gpuikit: check-cargo build-native build-native-tests
-	@$(CARGO_ENV) node scripts/test-hosts.mjs --host gpuikit
+	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/test-hosts.mjs --host gpuikit
 
 # The contract run of the mygo host, and the unit tests of its workbench and of its application.
 test-mygo: build-native-mygo build-native-tests copy-frontend-mygo
 	@CGO_ENABLED=0 $(call go-env) node scripts/go-tests.mjs --package './packages/workbench-mygo/...' --count 1 --timeout $(TEST_TIMEOUT) --ldflags='$(GO_INTERNAL_LINK)'
-	@$(call go-env) node scripts/test-hosts.mjs --host mygo --go-ldflags="$(GO_INTERNAL_LINK)"
+	@$(TEST_DISPLAY) $(call go-env) node scripts/test-hosts.mjs --host mygo --go-ldflags="$(GO_INTERNAL_LINK)"
 	@pnpm -F @soksak/mygo test
 
 # Release host checks build and audit only the selected application bundle; the release reads no registry (docs/spec/verification.md).
@@ -827,6 +1097,15 @@ test-app: check-docs check-app-tests check-exposure $(E2E_BUILD)
 # Focused native application checks; preparation, auditing and cleanup use the ordinary window runner.
 test-app-capture-input-close: check-docs check-app-tests check-exposure $(E2E_BUILD)
 	@node scripts/test-app.mjs --script test-app:capture-input-close
+
+# The start check on Linux: builds the Tauri application, and scripts/test-app.mjs starts it on an Xvfb display and a session bus of
+# its own without plugins, checks that its main window becomes ready (e2e/window-ready.test.mjs), quits it and fails on a process
+# that remains (docs/operations/examples.md#end-to-end-run). It starts the application folder that build-tauriv2 writes on Linux. The
+# check of the start needs no plugin, and the fixture registry does not build on Linux, because the fixture sidecar agentprobe links
+# the process identity library, which is built for macOS only. The other applications join the target once they start on Linux.
+test-app-start-linux: build-tauriv2
+	@test "$$(uname -s)" = Linux || { echo "test-app-start-linux starts the Linux applications on a Linux host, not on $$(uname -s)" >&2; exit 1; }
+	@node scripts/test-app.mjs --script test-app:start --application tauriv2 --without-plugins
 
 test-app-activation: $(E2E_BUILD)
 	@node scripts/test-app.mjs --script test-app:activation --native test-app-activation

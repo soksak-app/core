@@ -1,5 +1,5 @@
 {
-  "surface": "packages/plugin-api/view-page.js#insertViewImportMap and native/darwin/src/document_view.m#sp_view_page_insert",
+  "surface": "packages/plugin-api/view-page.js#insertViewImportMap and packages/native/src/platform/darwin/document_view.m#sp_view_page_insert",
   "description": "Cases of the view import map insertion (docs/spec/plugin-processes.md, rule 4). A case gives the page text and the import map text (map, default the view import map). A case with output names the page after the insertion; a case with error names the reason the page is refused with. The insertion has the same result in the plugin-api function and in the native handler.",
   "map": "{\"imports\":{\"soksak\":\"soksak://core/modules/soksak/dist/index.js\",\"@soksak/plugin-api\":\"soksak://core/modules/@soksak/plugin-api/index.js\",\"@soksak/plugin-api/view\":\"soksak://core/modules/@soksak/plugin-api/view.js\",\"@soksak/plugin-api/ui\":\"soksak://core/modules/@soksak/plugin-api/ui.js\",\"@soksak/plugin-api/screen-hash\":\"soksak://core/modules/@soksak/plugin-api/screen-hash.js\",\"@soksak/shared/\":\"soksak://core/shared/\"}}",
   "cases": [

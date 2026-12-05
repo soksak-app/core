@@ -6067,7 +6067,7 @@
           "type"
         ]
       },
-      "description": "One step of a piece of input that the layout hold or the key wait of a window keeps (docs/spec/native-surfaces.md#keyboard-of-a-surface): held when the layout hold keeps it, waited when the key wait keeps it, returned when a release posts it back to the event queue, ran when its injected call runs and dropped when the close of its window drops it. piece numbers the pieces of the process in the order they arrived; kind is call for an injected call and event for an event of the queue, whose NSEventType is type (-1 for a call)."
+      "description": "One step of a piece of input that the layout hold or the key wait of a window keeps (docs/spec/native-surfaces.md#keyboard-of-a-surface): held when the layout hold keeps it, waited when the key wait keeps it, returned when a release posts it back to the event queue, ran when its injected call runs and dropped when the close of its window drops it. piece numbers the pieces of the process in the order they arrived; kind is call for an injected call and event for an event of the queue, whose type is its NSEventType on macOS and its GdkEventType on Linux (-1 for a call)."
     },
     "native.capture.lifecycle": {
       "layer": "native",
@@ -6100,7 +6100,10 @@
             "type": "boolean"
           },
           "gap": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "plannedStills": {
             "type": "number"
@@ -6166,7 +6169,7 @@
           "reason"
         ]
       },
-      "description": "The trace of one still recording. Debug records describe the start, the written still 0 (first-still) and the stop; an error-level still-failed record is emitted for each still that failed, with its error as reason. The end record closes the recording at error level when the recording has an error, which is its reason. A still record carries the index of the still and its planned, requested and completed raw Mach ticks, null where the still has none; records without a still carry null there. gap is the interval in ms between planned requests, plannedStills the planned count, written the written frames and settled the stills with an outcome at the time of the record. The stop record's reason holds the host's after value in ms, null for a stop that requests no later still. Time fields are raw Mach ticks with the recorded timebase."
+      "description": "The trace of one still recording. Debug records describe the start, the written still 0 (first-still) and the stop; an error-level still-failed record is emitted for each still that failed, with its error as reason. The end record closes the recording at error level when the recording has an error, which is its reason. A still record carries the index of the still and its planned, requested and completed raw Mach ticks, null where the still has none; records without a still carry null there. gap is the interval in ms between planned requests, null for a recording that plans a still at each frame of the window, plannedStills the planned count, written the written frames and settled the stills with an outcome at the time of the record. The stop record's reason holds the host's after value in ms, null for a stop that requests no later still. Time fields are raw Mach ticks with the recorded timebase."
     },
     "native.input.key_down": {
       "layer": "native",
@@ -6758,6 +6761,18 @@
         ]
       },
       "description": "An input registration of a web view changed phase: registered when the registration is attached to the web view, ended when the registration is unregistered (it is still alive), and released when its last reference is dropped. phase is the name of the phase, view is the address of the web view that identifies its records, and count is the number of live input registrations after the phase."
+    },
+    "native.webview.page_focus_refused": {
+      "layer": "native",
+      "class": "input",
+      "level": "debug",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "description": "On Linux, a web view whose page focus is ignored refused a focus that came neither from an input event nor from the library, such as the focus that its page asks for through WebKit; the keyboard of the window stayed where it was."
     }
   },
   "budget": {

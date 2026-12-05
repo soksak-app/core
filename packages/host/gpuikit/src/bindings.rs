@@ -196,6 +196,18 @@ fn deliver_reply(reply: &Reply, label: &str, result: &Result<Value, String>) {
     );
 }
 
+/// The script that delivers one event of the ordered view-source stream, the JSON text text, to the page. The call channel
+/// parses the argument of `stream` with `JSON.parse`, so the script passes the text as a string literal: the text itself is
+/// an object literal to JavaScript, whose parse throws in the call channel, and WebKit reports that exception to the page as
+/// `Script error.`, because the injected script has no source address (docs/spec/native-surfaces.md#view-surfaces).
+fn stream_script(text: &str) -> Result<String, port::Error> {
+    let literal = serde_json::to_string(text)
+        .map_err(|error| port::Error::from(format!("view source event: {error}")))?;
+    Ok(format!(
+        "window.__soksak && window.__soksak.stream({literal})"
+    ))
+}
+
 /// One argument of the call that dispatch answers.
 fn argument<T: DeserializeOwned>(method: &str, key: &str, body: &InvokeBody) -> Result<T, String> {
     let value = soksak_host::arguments::Argument::<T>::from_body(method, key, body)?;
@@ -652,10 +664,7 @@ fn dispatch(
                         return Err(port::Error::from("a raw stream body reaches no page"));
                     }
                 };
-                frontend::deliver(
-                    &label,
-                    format!("window.__soksak && window.__soksak.stream({text})"),
-                );
+                frontend::deliver(&label, stream_script(&text)?);
                 Ok(())
             });
             windows::register_view_source_event_stream(webview, channel)?;

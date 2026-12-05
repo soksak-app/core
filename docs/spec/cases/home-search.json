@@ -1,0 +1,25 @@
+{
+  "description": "The rows of the project home for a search query and the line that stands in their place (docs/spec/projects.md#project-home). The home holds projects, each with its id, name, path, pin and last-opened time, and each case runs core.home.search {query}. rows are the ids of the rows in the order shown: the pinned projects first, then the others, each group by its last-opened time, newest first, of the projects whose name or path holds the query without its surrounding spaces, in any letter case. line is the line that a query that matches no project shows in place of the rows: path (core.home.path) for a query that starts with / or ~, clone (core.home.clone) for a git address, no-results (core.home.no-results) for any other query, and null while a row is shown or the query is empty.",
+  "projects": [
+    { "id": "prj-alpha", "title": "alpha", "root": "/work/alpha", "pinned": false, "lastOpened": 2000 },
+    { "id": "prj-bravo", "title": "Bravo", "root": "/work/bravo", "pinned": true, "lastOpened": 1000 },
+    { "id": "prj-charlie", "title": "charlie", "root": "/code/charlie", "pinned": false, "lastOpened": 3000 },
+    { "id": "prj-delta", "title": "delta", "root": "/work/delta", "pinned": true, "lastOpened": 4000 }
+  ],
+  "cases": [
+    { "name": "an empty query shows every row, the pinned rows first, each group newest first", "query": "", "rows": ["prj-delta", "prj-bravo", "prj-charlie", "prj-alpha"], "line": null },
+    { "name": "a query of spaces is empty", "query": "   ", "rows": ["prj-delta", "prj-bravo", "prj-charlie", "prj-alpha"], "line": null },
+    { "name": "the name matches without the surrounding spaces in any letter case", "query": "  BRAVO ", "rows": ["prj-bravo"], "line": null },
+    { "name": "the path matches", "query": "/code/", "rows": ["prj-charlie"], "line": null },
+    { "name": "a part of several paths keeps the order of the rows", "query": "work", "rows": ["prj-delta", "prj-bravo", "prj-alpha"], "line": null },
+    { "name": "a query that matches no project shows the no-results line", "query": "zeta", "rows": [], "line": "no-results" },
+    { "name": "an absolute path that matches no project shows the path row", "query": "/elsewhere/zeta", "rows": [], "line": "path" },
+    { "name": "a path from the home folder that matches no project shows the path row", "query": "~/zeta", "rows": [], "line": "path" },
+    { "name": "a path that ends with .git is a path", "query": "/elsewhere/zeta.git", "rows": [], "line": "path" },
+    { "name": "an https address shows the clone row", "query": "https://example.com/acme/zeta.git", "rows": [], "line": "clone" },
+    { "name": "an scp address shows the clone row", "query": "git@example.com:acme/zeta", "rows": [], "line": "clone" },
+    { "name": "an ssh address shows the clone row", "query": "ssh://example.com/acme/zeta", "rows": [], "line": "clone" },
+    { "name": "a name that ends with .git shows the clone row", "query": "zeta.git", "rows": [], "line": "clone" },
+    { "name": "a path that matches a project shows its row and no path row", "query": "/work/ALPHA", "rows": ["prj-alpha"], "line": null }
+  ]
+}

@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
+#[path = "support/access_denied.rs"]
+mod access_denied;
 #[path = "support/folder.rs"]
 mod folder;
 #[path = "support/package_release.rs"]
@@ -966,13 +968,28 @@ fn file_errors_name_the_path_and_the_reason() {
         &installed,
     )
     .unwrap();
-    std::fs::set_permissions(&installed, std::fs::Permissions::from_mode(0o0)).unwrap();
-    let error =
-        soksak_sok::plugins::read_plugins_state(config.path(), soksak_sok::version::CORE_VERSION)
-            .err()
-            .expect("an unreadable installed state is an error");
-    std::fs::set_permissions(&installed, std::fs::Permissions::from_mode(0o644)).unwrap();
-    assert_eq!(error, format!("{}: permission denied", installed.display()));
+    // The reader is a process of the built sok, because the mode cannot stop a read of this process when it overrides the
+    // permissions.
+    let mut reader = access_denied::lock_file(&installed, Path::new(env!("CARGO_BIN_EXE_sok")));
+    let output = reader
+        .args(["plugin", "list", "--config-dir", config.text()])
+        .env_clear()
+        .stdin(std::process::Stdio::null())
+        .output()
+        .expect("sok runs");
+    access_denied::unlock_file(&installed);
+    assert_eq!(
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        ),
+        (
+            Some(1),
+            "".into(),
+            format!("sok: {}: permission denied\n", installed.display()).into()
+        )
+    );
 }
 
 // contract: install.installed.rejects-another-format

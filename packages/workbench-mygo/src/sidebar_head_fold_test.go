@@ -2,7 +2,7 @@ package workbench
 
 import "testing"
 
-// The hide button of a window sidebar head is the design × (settings-36 11.html, the ghost button with the close icon), the card-close
+// The hide button of a window sidebar head is the design × (docs/design/settings-projects-plugins.html, the ghost button with the close icon), the card-close
 // glyph of the declaration on the 16 viewBox of the design icons, on every side. A chevron is not the hide button of the head.
 func TestTheHeadHideGlyphIsTheDesignCloseOnItsSixteenViewBox(t *testing.T) {
 	const close = "M4.5 4.5l7 7M11.5 4.5l-7 7"

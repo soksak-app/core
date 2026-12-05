@@ -16,7 +16,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // viewProbe is the surfaces of one real view of plugin probe on a real surface of a real window, and the events that the host sent to
@@ -117,7 +117,7 @@ func endViewStores(folder string) error {
 	refusals := make(chan error, len(directories))
 	for _, directory := range directories {
 		go func() {
-			open, err := support.DocumentStoreIsOpen(directory)
+			open, err := testplatform.DocumentStoreIsOpen(directory)
 			if err != nil {
 				refusals <- err
 				return
@@ -126,7 +126,7 @@ func endViewStores(folder string) error {
 				refusals <- nil
 				return
 			}
-			refusals <- support.EndDocumentStore(directory)
+			refusals <- testplatform.EndDocumentStore(directory)
 		}()
 	}
 	var failures []error
@@ -186,7 +186,7 @@ func removeViewStore() bool {
 // contract: verification.native-test-facade.view-stores-end-before-removal
 func TestTheEndOfTheViewStoresLetsTheirFolderBeRemoved(t *testing.T) {
 	useCurrentPlatformForViews(t)
-	native := support.WindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+	native := testplatform.WindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	var host unsafe.Pointer
 	var err error
 	runOnMainThread(func() { host, err = system.CreateSurface(native) })
@@ -321,7 +321,7 @@ func newViewProbe(t *testing.T, theme Theme) *viewProbe {
 	framework = mainThreadFramework{}
 	t.Cleanup(func() { framework = savedFramework })
 	probe := &viewProbe{changed: make(chan struct{}, 1)}
-	probe.window = support.TitledWindowWithMainPage(t, runOnMainThread, 500, 400, "main-page.html")
+	probe.window = testplatform.TitledWindowWithMainPage(t, runOnMainThread, 500, 400, "main-page.html")
 	var err error
 	// The fixture is read before the main-thread step: a testing call inside the step ends the main run loop (main_test.go).
 	imports := testdataText(t, "view-imports.json")

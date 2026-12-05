@@ -1,0 +1,150 @@
+// The stall watch of Linux (stall_watch.h): the first heartbeat installs the watch of the poll function of the default GLib main
+// context, a heartbeat while the context waits reports the start of the wait as both times, sp_stall_await_awake
+// returns after the context wakes, a heartbeat while the main thread runs reports the time since its last poll, each turn that ends
+// in a wait is stored as native.main.turn, and sp_stall_schedule reads the priority and the CPU time of the process.
+#define _GNU_SOURCE
+#include <errno.h>
+#include <semaphore.h>
+#include <stdatomic.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/resource.h>
+#include <time.h>
+#include "observe.h"
+#include "stall_watch.h"
+#include "support/event_wait.h"
+#include "support/records.h"
+
+static int failures;
+
+static void check(bool passed, const char *name) {
+    fprintf(passed ? stdout : stderr, "%s: %s\n", passed ? "PASS" : "FAIL", name);
+    if (!passed) failures++;
+}
+
+// The poll function of the check, which the watch wraps: it tells the thread of the check that the context waits, after the watch
+// marked the wait and before the context blocks. While holdWait is set, it holds that wait until the thread of the check posts
+// waitReleased, so the heartbeats read a context that waits even when a source is already ready: the first heartbeat wakes the
+// context once (stall_watch.c), so the first poll of the check returns at once and the context runs again before a thread of the
+// check that the load of the machine delays reads it.
+static sem_t contextWaits;
+static atomic_bool holdWait;
+static sem_t waitReleased;
+
+static gint pollOfCheck(GPollFD *descriptors, guint count, gint timeout) {
+    if (timeout != 0) {
+        sem_post(&contextWaits);
+        if (atomic_exchange(&holdWait, false)) sem_wait(&waitReleased);
+    }
+    return g_poll(descriptors, count, timeout);
+}
+
+static uint64_t waitingNow;
+static uint64_t waitingAnswered;
+static uint64_t secondNow;
+static uint64_t secondAnswered;
+static atomic_bool blocked;
+static atomic_bool awake;
+
+// Releases and wakes the held context once the thread of the check blocks in sp_stall_await_awake, so the return proves the wait
+// for the wake.
+static void wakeWhenBlocked(void) {
+    atomic_store(&blocked, true);
+    g_main_context_wakeup(NULL);
+    sem_post(&waitReleased);
+}
+
+static gpointer watchWhileWaiting(gpointer unused) {
+    (void)unused;
+    sem_wait(&contextWaits);
+    sp_stall_heartbeat(&waitingNow, &waitingAnswered);
+    sp_stall_heartbeat(&secondNow, &secondAnswered);
+    sp_stall_set_blocked_hook_for_test(wakeWhenBlocked);
+    sp_stall_await_awake();
+    sp_stall_set_blocked_hook_for_test(NULL);
+    atomic_store(&awake, true);
+    eventWake();
+    return NULL;
+}
+
+static bool flagSet(void *flag) { return atomic_load((atomic_bool *)flag); }
+
+static atomic_bool woken;
+
+static gboolean setWoken(gpointer unused) {
+    (void)unused;
+    atomic_store(&woken, true);
+    return G_SOURCE_REMOVE;
+}
+
+// Wakes the context with an idle source once it waits.
+static gpointer wakeWhenWaiting(gpointer unused) {
+    (void)unused;
+    sem_wait(&contextWaits);
+    g_idle_add(setWoken, NULL);
+    return NULL;
+}
+
+// Runs the context through one wait that a source ends: the context waits, the thread of the check attaches an idle source, and
+// the context wakes and dispatches it.
+static void waitAndWake(void) {
+    while (sem_trywait(&contextWaits) == 0) {}
+    atomic_store(&woken, false);
+    GThread *thread = g_thread_new("stall-watch-wake", wakeWhenWaiting, NULL);
+    eventWait("the wake of a waiting context", flagSet, &woken);
+    g_thread_join(thread);
+}
+
+int main(void) {
+    check(testRecordsStoreEverything(), "the policy that stores every level of every class is accepted");
+    sem_init(&contextWaits, 0, 0);
+    sem_init(&waitReleased, 0, 0);
+    g_main_context_set_poll_func(NULL, pollOfCheck);
+
+    uint64_t now = 0;
+    uint64_t answered = 0;
+    sp_stall_heartbeat(&now, &answered);
+    check(now >= answered && now - answered < 1000000000ull, "the first heartbeat reports the time of its call");
+    check(testRecordFind("native.observe.registered", "source", "stall_watch.waits") != NULL
+            && testRecordFind("native.observe.registered", "source", "stall_watch.wakes") != NULL,
+        "the first heartbeat registers the waits and the wakes of the main context through the entrance");
+
+    uint64_t beforeWait = sp_mono_ns();
+    atomic_store(&holdWait, true);
+    GThread *thread = g_thread_new("stall-watch-check", watchWhileWaiting, NULL);
+    eventWait("the heartbeat while the context waits", flagSet, &awake);
+    g_thread_join(thread);
+    check(waitingNow == waitingAnswered && waitingAnswered >= beforeWait,
+        "a heartbeat while the context waits reports the start of the wait as both times");
+    check(secondNow == waitingNow && secondAnswered == waitingAnswered, "a second heartbeat while the context waits reports the same wait");
+    check(atomic_load(&blocked) && atomic_load(&awake), "sp_stall_await_awake blocks while the context waits and returns after it wakes");
+
+    // The main thread runs for 100 ms without a poll of the context, as a stalled turn does.
+    sp_stall_heartbeat(&now, &answered);
+    struct timespec busy = {0, 100000000};
+    clock_nanosleep(CLOCK_MONOTONIC, 0, &busy, NULL);
+    sp_stall_heartbeat(&now, &answered);
+    check(now - answered >= 100000000ull, "a heartbeat while the main thread runs reports the time since the last poll");
+    sp_stall_await_awake();
+    check(true, "sp_stall_await_awake returns at once while the context does not wait");
+
+    // Two waits that a source ends hold one whole turn, from the wake of the first to the start of the second wait.
+    testRecordsClear();
+    waitAndWake();
+    waitAndWake();
+    const test_record *turn = testRecordFind("native.main.turn", NULL, NULL);
+    check(turn && strtoull(testRecordString(turn, "entry_ns"), NULL, 10) <= strtoull(testRecordString(turn, "return_ns"), NULL, 10)
+            && turn->eventClass == SP_CLASS_FRAME && turn->level == SP_EVENT_TRACE,
+        "a turn that ends in a wait is stored as native.main.turn from its wake to its wait");
+    check(sp_observe_count("stall_watch.waits") >= 1 && sp_observe_count("stall_watch.wakes") >= 1
+            && sp_observe_count("stall_watch.turns") >= 1,
+        "each wait, wake and turn of the context is counted");
+
+    int32_t priority = 0;
+    uint64_t cpu = 0;
+    errno = 0;
+    int nice = getpriority(PRIO_PROCESS, 0);
+    check(sp_stall_schedule(&priority, &cpu) == 0 && priority == 20 + nice && cpu > 0,
+        "the schedule is the priority of /proc/self/stat and the CPU time of the process");
+    return failures ? 1 : 0;
+}

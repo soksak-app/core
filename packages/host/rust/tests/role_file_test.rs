@@ -4,7 +4,6 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use serde_json::Value;
@@ -53,7 +52,11 @@ fn expected_files_block(heading: &str, files: &[String]) -> String {
 }
 
 fn assert_mode(path: &Path, want: u32) {
-    let mode = fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    let mode = soksak_host::platform::current()
+        .unwrap()
+        .file_mode(&fs::metadata(path).unwrap())
+        .unwrap()
+        & 0o777;
     assert_eq!(mode, want, "{} has mode {mode:o}", path.display());
 }
 

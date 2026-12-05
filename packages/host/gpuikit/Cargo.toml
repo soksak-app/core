@@ -17,13 +17,18 @@ gpuikit = ["soksak-sok/gpuikit"]
 # test-seam exposes the window pointer of a view to the main-thread window test; no production build has it.
 test-seam = []
 
+[build-dependencies]
+pkg-config = "0.3"
+
 [dependencies]
-gpui-kit = "=0.9.1"
-wry = "0.57"
+# The default features of gpui-kit also build gpui-component and gpui-kit-assets, which no source uses, and web-threads, which only a
+# WebAssembly target reads (docs/spec/hosts.md#gpuikit-component-set).
+gpui-kit = { version = "=0.12.0", default-features = false, features = ["gpui-pre", "x11"] }
+wry = "0.58"
 http = "1"
 futures = "0.3"
 tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
-block2 = "0.6"
+dirs = "6"
 soksak-host = { path = "../rust" }
 soksak-sok = { path = "../../sok/rust" }
 serde_json = { version = "1", features = ["raw_value"] }
@@ -31,6 +36,7 @@ serde = { version = "1", features = ["derive"] }
 url = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", features = [
     "NSApplication",
@@ -59,10 +65,25 @@ objc2-web-kit = { version = "0.3", default-features = false, features = [
 ] }
 raw-window-handle = "0.6"
 
+# GTK and WebKitGTK are the versions that wry 0.58 builds on, and muda is the menu library of tao and Tauri, on the same GTK.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+gdkx11 = "0.19"
+muda = "0.22"
+webkit2gtk = "3"
+raw-window-handle = "0.6"
+
 [dev-dependencies]
 tempfile = "3"
 soksak-host = { path = "../rust", features = ["test-seam"] }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
 objc2-app-kit = { version = "0.3", features = ["NSEvent"] }
+
+# The Linux window tests read and change the X windows of the test through a client of their own with x11rb, the X protocol library
+# of GPUI, as another application reads them.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+x11rb = "0.13"
 
 [lints]
 workspace = true
@@ -71,5 +92,22 @@ workspace = true
 [[test]]
 name = "darwin_window_test"
 path = "tests/platform/darwin/darwin_window_test.rs"
+harness = false
+required-features = ["test-seam"]
+
+# The AppKit facts of the menu keys and the window notifications hold only on macOS, so these targets sit under platform/darwin.
+[[test]]
+name = "darwin_menu_test"
+path = "tests/platform/darwin/menu_test.rs"
+
+[[test]]
+name = "darwin_framework_test"
+path = "tests/platform/darwin/framework_test.rs"
+
+# GTK and GPUI run on the main thread of the process, so this target runs its tests there (harness = false); it needs an X11
+# display, which make test-gpuikit-linux gives it through Xvfb.
+[[test]]
+name = "linux_window_test"
+path = "tests/platform/linux/linux_window_test.rs"
 harness = false
 required-features = ["test-seam"]

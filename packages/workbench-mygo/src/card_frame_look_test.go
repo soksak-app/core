@@ -5,7 +5,7 @@ import (
 )
 
 // The frame of a content card is the design .card: the fill of the card, the border of the width of a card and the radius of a card,
-// with the border color of the focus or of the edge (settings-36 11.html, docs/spec/example-model.md#example-model). The look is read from the
+// with the border color of the focus or of the edge (docs/design/settings-projects-plugins.html, docs/spec/example-model.md#example-model). The look is read from the
 // declared component cardFrameLook, which cardFrame applies to the element of the card.
 func TestTheCardFrameLookIsTheDesignCardOfItsFocusedAndPlainBorder(t *testing.T) {
 	declared, err := Declared()

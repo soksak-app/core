@@ -94,7 +94,7 @@ view branch `feat/view-kind-F212.7`은 2026-10-21에 main에 합쳐지고 지워
 | Go 시험 | `make repeat-go PACKAGE=./packages/host/go/tests COUNT=1 [TEST=<regexp>]` (`./packages/host/go/src`, `./packages/host/wailsv3/tests`, `./packages/sok/go/tests`도) |
 | Rust 시험 | `make repeat-rust PACKAGE=soksak-host-tauriv2 COUNT=1 [TEST=<name>]`, `PACKAGE=soksak-sok` |
 | Rust 순서 의존 | `make test-rust-alone PACKAGE=<package>` |
-| Native 시험 | `make -C native/darwin repeat TEST=<name>_test COUNT=<n>` |
+| Native 시험 | `make -C packages/native repeat TEST=<name>_test COUNT=<n>` |
 | 문서, link, 번역, 기록 | `make check-docs` |
 | exposure 이름 | `make check-exposure` |
 | event catalog | `make check-events` |
@@ -103,7 +103,7 @@ view branch `feat/view-kind-F212.7`은 2026-10-21에 main에 합쳐지고 지워
 | core가 plugin 이름을 쓰지 않음 | `make check-boundaries` |
 | event source 규칙 | `make check-events` |
 | push 관문(commit message) | `make check-push` |
-| view 프로세스 benchmark | `make -C native/darwin benchmark-view-processes` |
+| view 프로세스 benchmark | `make -C packages/native benchmark-view-processes` |
 
 전체 suite(`pnpm test`, `make test-native`, `make test-hosts`, `make test-all`, 창 suite)는 항목 완료에 쓰지 않고 활성 체크리스트의 모든 항목이 완료된 뒤 배포 전에 한 번 돌린다. 개발 중에는 바꾼 것의 단위 시험만 돌리고, 간헐 실패의 반복 대상도 그 마지막 통과까지 기다린다.
 
@@ -158,7 +158,7 @@ F212.9-1(명세 `docs/spec/plugin-host.md`)과 F212.9-2(native 연산)는 `feat/
 F212.9는 필요하다. view가 하나도 열려 있지 않을 때 sidebar section에 값을 보여 주는 plugin은 plugin host가 있어야 하기 때문이다(declared-ui.md, 출처 순서). 첫 사례는 files state다.
 - 명세 먼저: `docs/spec/plugin-processes.md`의 "plugin host" 절(surface host가 아니라 창에 붙는 plugin host web view를 만드는 platform 연산, owner key `plugin:<id>`)과 규칙 5(한도 (vi) 안의 재시작, 마지막 저장값에서 state 복원).
 - F212.9a: F212.10 전에 숨은 host web view의 footprint와 throttle을 잰다.
-- native/darwin과 두 host에 구현하고, 계약 case, Go와 Rust 시험, native 시험을 둔다. F212.7-2의 view 통로 코드가 host 통로의 본보기다.
+- packages/native과 두 host에 구현하고, 계약 case, Go와 Rust 시험, native 시험을 둔다. F212.7-2의 view 통로 코드가 host 통로의 본보기다.
 
 ### 5. 계획을 명세로 (F212.7-9)
 

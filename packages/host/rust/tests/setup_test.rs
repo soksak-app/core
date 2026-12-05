@@ -4,6 +4,7 @@
 //! (tests/fixtures/setup/sok) and the fixture program of the claude command (docs/spec/cases/setup/fixture.sh).
 
 use soksak_host_test_support::folder;
+use soksak_host_test_support::platform::process_exit::wait_exited;
 use soksak_host_test_support::records;
 
 use std::path::{Path, PathBuf};
@@ -51,10 +52,12 @@ fn repository_file(relative: &str) -> PathBuf {
 
 /// Copies the file to path with mode 0755 and returns the canonical path of the copy.
 fn copy_to(source: &Path, path: &Path) -> PathBuf {
-    use std::os::unix::fs::PermissionsExt;
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::copy(source, path).unwrap();
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    soksak_host::platform::current()
+        .unwrap()
+        .set_file_mode(path, 0o755)
+        .unwrap();
     path.canonicalize().unwrap()
 }
 
@@ -177,31 +180,6 @@ fn pid_of(file: &Path) -> i32 {
         .unwrap()
 }
 
-/// Waits for the exit of the process pid through the process exit event of kqueue; a process that already ended is refused by the
-/// registration with ESRCH.
-fn wait_exited(pid: i32) {
-    unsafe {
-        let queue = libc::kqueue();
-        assert!(queue >= 0, "kqueue: {}", std::io::Error::last_os_error());
-        let change = libc::kevent {
-            ident: pid as libc::uintptr_t,
-            filter: libc::EVFILT_PROC,
-            flags: libc::EV_ADD | libc::EV_ONESHOT,
-            fflags: libc::NOTE_EXIT,
-            data: 0,
-            udata: std::ptr::null_mut(),
-        };
-        let mut event: libc::kevent = std::mem::zeroed();
-        let result = libc::kevent(queue, &change, 1, &mut event, 1, std::ptr::null());
-        let error = std::io::Error::last_os_error();
-        libc::close(queue);
-        assert!(
-            result >= 0 || error.raw_os_error() == Some(libc::ESRCH),
-            "watch the exit of {pid}: {error}"
-        );
-    }
-}
-
 /// The parts as `part | file | state | reason | step` lines without the user PATH registration, and the step of that registration.
 fn lines(parts: &Parts) -> (Vec<String>, Option<String>) {
     let value = serde_json::to_value(parts).unwrap();
@@ -315,11 +293,19 @@ fn the_sidecar_environment_is_the_login_shell_environment_without_the_variables_
         environment.get("HOME"),
         Some(&h.home().display().to_string())
     );
+    // The start files of the system, such as one that loads Nix, can add folders before and after the folders of the home, so the
+    // test judges that the PATH holds the two folders that the .zprofile of the home adds next to each other, in their order.
+    let added = [
+        h.sok.parent().unwrap().display().to_string(),
+        h.home().join("tools").display().to_string(),
+    ];
     assert!(
-        environment
-            .get("PATH")
-            .is_some_and(|path| path.starts_with(&h.sok.parent().unwrap().display().to_string())),
-        "the PATH of the start files: {environment:?}"
+        environment.get("PATH").is_some_and(|path| path
+            .split(':')
+            .collect::<Vec<_>>()
+            .windows(2)
+            .any(|pair| pair == added)),
+        "the PATH of the start files lacks {added:?}: {environment:?}"
     );
     for name in ["PWD", "SHLVL", "_"] {
         assert_eq!(
@@ -368,7 +354,6 @@ fn setup_registers_user_path_on_start() {
 // contract: setup.host.start-brings-the-skill-current
 #[test]
 fn setup_records_a_skill_file_that_cannot_be_written() {
-    use std::os::unix::fs::PermissionsExt;
     let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let logs = folder::Folder::new();
     let log = records::start_writer(logs.path());
@@ -381,11 +366,21 @@ fn setup_records_a_skill_file_that_cannot_be_written() {
     let file = folder.join("SKILL.md");
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(&file, "an earlier skill\n").unwrap();
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o555)).unwrap();
+    soksak_host::platform::current()
+        .unwrap()
+        .set_file_mode(&folder, 0o555)
+        .unwrap();
     let (setups, changed) = h.setups();
-    setups.start();
-    changed.recv().unwrap();
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).unwrap();
+    // A process of uid 0 passes the mode, so the start runs bound by the file permission bits; its thread takes the
+    // capabilities of the thread that starts it.
+    soksak_host_test_support::test_system::with_file_permissions(|| {
+        setups.start();
+        changed.recv().unwrap();
+    });
+    soksak_host::platform::current()
+        .unwrap()
+        .set_file_mode(&folder, 0o755)
+        .unwrap();
     log.flush().unwrap();
     soksak_host::event_record::use_host_event_log(None);
     let recorded: Vec<Value> = records::read_events(&records::event_log_path(logs.path()))
@@ -476,13 +471,8 @@ fn setup_fails_when_the_login_shell_waits() {
     let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let gate = folder::Folder::new();
     let fifo = gate.path().join("gate");
-    let name = std::ffi::CString::new(fifo.to_str().unwrap()).unwrap();
-    assert_eq!(
-        unsafe { libc::mkfifo(name.as_ptr(), 0o600) },
-        0,
-        "mkfifo: {}",
-        std::io::Error::last_os_error()
-    );
+    soksak_host_test_support::test_system::make_fifo(&fifo, 0o600)
+        .unwrap_or_else(|error| panic!("mkfifo: {error}"));
     let h = Home::new(&format!(
         "echo start-file output\necho $$ > \"$HOME/shell.pid\"\nread line < {fifo:?}\n"
     ));
@@ -502,13 +492,8 @@ fn setup_installs_the_skill_and_the_registration_one_at_a_time() {
     let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let gate = folder::Folder::new();
     let fifo = gate.path().join("gate");
-    let name = std::ffi::CString::new(fifo.to_str().unwrap()).unwrap();
-    assert_eq!(
-        unsafe { libc::mkfifo(name.as_ptr(), 0o600) },
-        0,
-        "mkfifo: {}",
-        std::io::Error::last_os_error()
-    );
+    soksak_host_test_support::test_system::make_fifo(&fifo, 0o600)
+        .unwrap_or_else(|error| panic!("mkfifo: {error}"));
     // The shell waits at the gate, so the first install holds the setup operation while it waits for the environment.
     let h = Home::new(&format!(
         "if [ ! -e \"$HOME/setup-read\" ]; then\n  read line < {fifo:?}\n  : > \"$HOME/setup-read\"\nfi\n"

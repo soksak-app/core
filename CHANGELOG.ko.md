@@ -7,6 +7,56 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-302-11: gpuikit workbench shell이 창의 status와 element 요청에 host call `exposureReply`와 `exposureChanged`로 답한다.
+- F1798-259-3: main thread에서 Go code가 도는 동안 JavaScriptCore의 suspend signal이 frame을 goroutine stack에 쓴다는 것을 review가 보였으므로, main thread case가 다시 Linux에 적용된다.
+- F1798-302-3, F1798-302-7: gpuikit 선언이 page 선언의 copy이고, gpuikit이 보이는 project의 tab에서 `core.tab.overlay`를 실행한다.
+- F1798-303: gpuikit이 `core.home.select`로 home의 row를 선택해 열고, 세 workbench가 도는 clone의 마지막 줄을 home에 보인다.
+- F1798-318: contract audit의 Rust fixture test가 자기 Cargo home으로 build하므로, 공유 package cache lock을 잡은 Cargo가 그것을 멈추지 않는다.
+- F1798-322: contract audit의 static check test가 생성한 저장소에서 check의 결과를 검사한다.
+- F1798-310: view start handoff test가 view surface 배치가 적는 대로 합성이 선언된 뒤에 각 view를 배치한다.
+- F1798-1-10: gpuikit host가 각 X11 창을 그 창을 가진 CRTC로 pace하는 gpui-pre fork release를 고정한다.
+- F1798-313: gpuikit 창이 값이 load되지 않은 plugin을 이름하는 plugin setting을 missing으로 표시하고, mygo는 그 값을 알리지 않는다.
+- F1798-302-4: gpuikit card head가 ≡, card tool, ⋯를 그리고 접으며, gpuikit shell이 각 card의 acts를 담은 status `core.grid`를 낸다.
+- F1798-315: viewport marker, covered drawing, window overlay, collection 요청, web process 끝의 Go Linux test가 실제 GTK 창과 WebKit view에서 native library를 돌린다.
+- F1798-319: GPUI adapter의 Linux window test가 GDK나 GTK 경고마다 실패하고, panel test와 focus test는 경고를 내지 않는다.
+- F1798-317: host가 submenu item의 accelerator를 그 menu를 없애기 전에 제거하는 muda fork release를 고정하므로, 창을 닫을 때 경고가 없다.
+- F1798-321: 배치된 실행 file의 test가 contract case를 선언하고, Go sok이 Rust sok처럼 배치된 copy를 검사한다.
+- F1798-320: gpuikit이 page와 mygo처럼 secret plugin setting의 environment 값을 load에서 거부한다.
+- F1798-316: contract audit가 일부 platform의 case를 선언한 platform 폴더 밖의 test를 보고하고, Go Linux frame test가 line reader로 실제 memfd를 읽는다.
+- F1798-312: page와 mygo가 gpuikit처럼 secret plugin setting의 변경을 거부하므로, 어떤 settings 파일도 secret을 담지 않는다.
+- F1798-302-2: gpuikit workbench가 page처럼 card head의 overlay toggle을 ⋯ menu로 접고, 잘못 저장된 tab overlay member를 거부한다.
+- F1798-304: GPUI adapter의 Linux 창 test가 application이 끝나기 전에 adapter로 각 창을 끝내, 어떤 실행도 `BadWindow`로 끝나지 않는다.
+- F1798-296, F1798-259-3: gpuikit workbench가 look setting을 적용하고 sidebar와 plugin setting을 공유 case로 검사하며, Linux의 contract audit가 test 없는 case를 117개 대신 13개 나열한다.
+- F1798-230: gpuikit host가 X11 top-level 창을 native library로 읽고 바꾸며, 자체 X connection을 두지 않는다.
+- F1798-306~F1798-309: Go 요청 test가 framework를 설정하고, view page comment가 native 경로를 이름하지 않으며, page test가 공유 case file을 선언하고, Rust syntax reader의 이름이 `sok-rust-syntax`다.
+- F1798-234: host가 dock 새 창 항목의 제목을 menu 표에서 넘기고, platform source에는 Hangul이 없다.
+- F1798-259-1, F1798-259-2, F1798-299: contract case scope가 platform을 이름하고, 공유 Go test, Rust host library test, gpuikit adapter test, Go Linux platform test가 contract case를 선언한다.
+- F1798-295: gpuikit workbench가 host를 통해 project를 열고 추가하고 clone하며, host call이 host가 decode하는 형태로 인자를 보낸다.
+- F1798-1-11, F1798-1-12: native library가 gpuikit의 Linux composition window를 만들고, GDK가 toplevel focus를 세는 방식으로 그 focus를 유지하며, X server 시각으로 GPUI window를 활성화하고 lost 활성화를 요청 serial로 정한다. workbench의 key down은 GPUI focus proxy의 `KeyPress`다.
+- F1798-301: Linux의 Wails host가 window의 occlusion에서 `WindowShow`와 `WindowHide`를 받고, occlusion 변경이 더는 main web view를 배치하지 않는다.
+- F1798-300: native library가 window의 scale을 관찰하고, Linux의 Wails host가 scale 변경을 보고한다.
+- F1798-298: Wails host가 Linux에서 page의 commit을 보고한다.
+- F1798-237, F1798-258: `make check-rust-clippy`가 host-test build를 이름하고, Linux display session이 실행 동안 X server를 유지한다.
+- F1798-245: Linux의 Wails host가 page process의 끝을 보고하고 page를 다시 load한다.
+- F1798-239, F1798-240: 두 host가 tokens 없는 theme을 거부하고, 새 check가 모든 module 쌍에 요구하는 대로 Go lock hook은 diagnostics에서만 build된다.
+- F1798-263, F1798-294: `core.surfaces` frame이 window point이고, groups specification이 이전 sidebar width의 거부를 적는다.
+- F1798-290: gpuikit이 setting 변경을 host로 저장하고, 세 workbench가 공유 home search case를 돌린다.
+- F1798-292, F1798-293: `soksak-host-gpuikit`가 `test-seam` 없이 clippy를 통과하고, gpuikit window가 자기 주소를 load한다.
+- F1798-291: snapshot layout frame과 arrangement plan frame이 window point다.
+- F1798-270, F1798-278: Linux gpuikit app에서 element rectangle의 press가 element를 맞히고, gpuikit이 view-source event를 JSON text로 전달한다.
+- F1798-289: `exposure.snapshot`이 item rectangle을 window 좌표로 준다.
+- F1798-287, F1798-288: page workbench stylesheet가 선언된 act title만 이름하고, mygo가 notice icon을 `icon-stroke`로 그린다.
+- F1798-285, F1798-286: gpuikit home search가 project를 거르고, 각 sidebar switch가 적용된 setting을 보인다.
+- F1798-278: layout join의 Linux presentation wait가 load가 commit한 document를 따른다.
+- F1798-270, F1798-277, F1798-284: `element.rect`가 main web view origin을 더하고, Linux의 mygo가 fork patch와 함께 기술되며, `sok`가 필수 member 없는 registry index를 거부한다.
+- F1798-1-20, F1798-281, F1798-282: gpuikit home, notice, act component가 선언된 모습을 따르고, `soksak-host`가 `host-test`로 clippy를 통과하며, Linux capture start가 token으로 wait를 끝낸다.
+- F1798-32: starter pack이 publish된 index에서 Linux x64에 설치된다.
+- F1798-271: Linux web view facts가 web process를 이름하고, 두 host가 그것 없는 facts를 거부한다.
+- F1798-273: gpuikit host가 자기 자신을 기다리지 않고 main thread에서 window를 연다.
+- F1798-274: gpuikit의 Linux file dialog가 event loop를 계속 돌린다.
+- F1798-275, F1798-276: Linux native library가 현재 fork의 wry container를 찾아 제자리에 둔다.
+- F1798-279: 새 project의 save dialog가 `projectsFolder`에서 열린다.
+- F1798-280: `exposure.json`이 두 status bar group을 선언한다.
 - F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867, F1870, F1875, F1880, F1881, F1774-108-4를 담는다. view 페이지의 view component kit, 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
 - F1881: test runner는 `SOKSAK-SIGNAL-END`로 시작하는 줄에서만 signal 종료를 읽으므로, marker를 가진 test 이름이 signal 기록을 쓰지 않는다.
 - F1880: workspace의 끝난 copy를 치우는 sweep은 다른 sweep이 같은 때 지운 copy를 건너뛰므로, 임시 폴더를 함께 쓰는 여러 worktree의 실행이 서로를 실패시키지 않는다.
@@ -75,6 +125,222 @@
 - F1826: core 0.0.71을 릴리즈했다. v0.0.71은 application zip 세 개와 package 다섯 개를 나열한다.
 
 ## 2026-12-04
+- F1798-267: 쓸 수 없는 folder의 Rust `sok` test가 root에서 통과하고, 실패한 replacement write가 file을 이름한다.
+- F1798-268: 세 layout 구현이 rounding 안에서 minimum을 판단하고 거부된 dock을 기억하며 size 없는 sidebar card를 같게 정하고, `SoksakView.bleed`가 잘못된 값을 거부한다.
+- F1798-1-19: gpuikit component가 선언된 font stack을 가진 첫 family와 fallback으로 푼다.
+- F1798-1-5: gpuikit shell이 home, project space, settings를 조합하고 workbench는 `HOST_CALLS`로 host를 호출한다.
+- F1798-269: Linux activation이 X server time을 넘긴다.
+- F1798-271: Rust host가 Linux window facts의 null `pagelessProcesses`를 null로 읽는다.
+- F1798-1-18: gpuikit settings가 caption, choice, chip의 text를 기록하고 `MenuItem` type을 하나로 두며 code 줄을 mono token으로 그린다.
+- F1798-241: layout library가 JS, Go, Rust에서 잘못된 option을 명시적 오류로 거부한다.
+- F1798-242: window sidebar fallback이 JS, Go, Rust에서 minimum부터 가장 큰 정수 px size를 고른다.
+- F1798-257: 읽거나 쓸 수 없는 file의 Go `sok` test가 root에서 통과한다.
+- F1798-261: Rust `sok`이 replacement file로 shell profile을 쓴다.
+- F1798-262: Rust `sok` output test가 운영체제를 이름하지 않고, platform check가 `std::env::consts::OS`를 보고한다.
+- F1798-32: sidecar-vt 0.0.52와 sidecar-files 0.0.15가 `linux-x64` file을 release한다. registry entry는 publish를 기다린다.
+- F1798-1-5: gpuikit workbench는 settings의 special component와 debug의 progress bar를 그린다.
+- F1798-251: Linux responder case는 library move로 keyboard를 region에 옮긴다.
+- F1798-260: Node test가 Linux에서 통과한다.
+- F1798-1-5: gpuikit workbench는 element tree를 기록하고 첫 component part를 둔다.
+- F1798-1-12: Linux library는 workbench의 raw press를 관찰한다.
+- F1798-1-13: Linux refresh wait는 monitor의 rate를 읽는다.
+- F1798-1-14: gpuikit adapter는 transaction frame state를 지킨다.
+- F1798-1-15: Rust host library는 보고된 workbench dialog를 보관한다.
+- F1798-247: `sok`의 replacement file은 private이고 대상을 이름한다.
+- F1798-248: `sok`의 읽을 수 없는 file test는 root에서도 성립한다.
+- F1798-250: gpuikit와 Go layout은 저장된 groups를 그 text로 거부한다.
+- F1798-25: Linux native build가 Wails와 mygo test target을 돌린다.
+- F1798-243: host는 deep link를 도착 순서대로 실행한다.
+- F1798-244: Tauri adapter는 Linux에서 deep link plugin을 등록하지 않는다.
+- F1798-235: Linux host는 지정한 main web view를 등록한다.
+- F1798-236: Linux 창 닫기는 해제된 object에서 handler를 끊지 않는다.
+- F1798-249: 균등 배치는 끝난 card의 id를 내주지 않는다.
+- F1798-228: macOS의 Rust host는 native library를 부른다.
+- F1798-227: Linux host는 native library로 deep link를 받는다.
+- F1798-229: Linux library가 page process의 종료를 관찰한다.
+- F1798-233: Linux library가 fatal signal handler를 설치한다.
+- F1798-10-2-3: sok의 module이 test를 가진다.
+- F1798-10-2-5: 생성된 event class file이 생성됨으로 표시된다.
+- F1798-1-4: gpuikit layout model이 모든 layout case를 통과한다.
+- F1798-10-2-2: 공유, Linux, fault code의 host module이 test를 가진다.
+- F1798-223: host test library를 쓰는 Rust host test가 Linux에서 build된다.
+- F1798-1-4: gpuikit의 Rust layout model이 grid, invariant, window sidebars case를 통과한다.
+- F1798-41: raster probe sidecar가 Linux에서 build되고 돈다.
+- F1798-225: macOS의 Rust host는 native library로 shape를 만든다.
+- F1798-23: push range test는 전역 git 설정을 읽지 않는다.
+- F1798-222: process lock의 open 실패는 file과 이유를 쓴다.
+- F1798-224: 모든 Makefile target은 cargo target folder의 sok를 실행한다.
+- F1798-217: 한국어 process identity 명세는 영어 명세와 같다.
+- F1798-91: Rust crash child test가 Linux에서 돈다.
+- F1798-154: Linux 문서는 binary path로 온 upload를 저장한다.
+- F1798-213: Rust test가 surface sync의 close 순서를 검사한다.
+- F1798-209: 잡힌 lock의 읽기 실패는 Rust와 Go에서 같은 text를 쓴다.
+- F1798-210: Makefile은 cargo target folder에서 실행 파일을 복사한다.
+- F1798-220: binary path는 자기 plugin의 문서에만 답한다.
+- F1798-205: Linux activity observer는 foreign top-level window의 focus를 판정한다.
+- F1798-206: `launcher_test`는 launcher가 만든 application의 activation을 다룬다.
+- F1798-187: 검사가 Linux Go binding을 C 선언과 대조한다.
+- F1798-188: host file 검사에서 각 host file이 counterpart를 가진다.
+- F1798-211: process identity 명세는 version의 출처를 가리킨다.
+- F1798-212: native modal 명세는 Wails의 Linux web view를 쓴다.
+- F1798-215: Go host는 Linux arm64용으로 빌드된다.
+- F1798-48: gap 없는 window recording은 window frame마다 still을 찍는다.
+- F1798-174: Linux 화면 밖 window의 color space는 가장 가까운 monitor의 것이다.
+- F1798-195: surface를 빼는 Go sync는 surface 전에 region을 닫는다.
+- F1798-170: process identity package test는 system의 native test를 돌린다.
+- F1798-171: fixture sidecar는 cargo target folder에서 실행 파일을 가져온다.
+- F1798-186: Rust host는 Linux에서 web view input을 등록한다.
+- F1798-202: 실패한 process lock 호출은 Go처럼 reason을 쓴다.
+- F1798-203: `make check-fallbacks`가 fallback 검사를 돌린다.
+- F1798-72: Linux gpuikit의 child web view는 GDK critical message 없이 보인다.
+- F1798-182: Linux child web view의 close는 GtkWindow를 푼다.
+- F1798-183: X window 위에 만든 wry web view는 frame clock을 가진 GdkWindow를 가진다.
+- F1798-201: Linux gpuikit의 web view close는 파괴를 wry에 맡긴다.
+- F1798-185: Linux document region은 page focus를 무시한다.
+- F1798-197: `make check-unsupported-items`가 미구현 operation audit를 돌린다.
+- F1798-204: 미구현 operation audit는 test support를 읽는다고 명시한다.
+- F1798-181: Linux active application은 focus를 가진 GPUI window를 센다.
+- F1798-191: Linux gpuikit host의 activation 하나는 record 하나를 쓴다.
+- F1798-198: window observation test는 case 끝까지 foreign window를 연다.
+- F1798-199: Rust thread sample test는 한 번에 하나씩 sample한다.
+- F1798-168: Go process lock 실패는 모든 system에서 path와 reason을 밝힌다.
+- F1798-196: Linux sok start는 이름으로 activation variable을 찾는다.
+- F1798-165: Linux host는 web view의 JavaScript garbage를 수집한다.
+- F1798-166: Linux document region은 viewport marker와 covered drawing을 그린다.
+- F1798-192: Linux library는 주입된 key의 key record를 쓴다.
+- F1798-193: specification은 보내지 않은 press의 답을 명시한다.
+- F1798-169: display run은 자기 폴더를 지우고 실패한 run의 log를 남긴다.
+- F1798-175: Go test는 test platform의 title bar를 읽는다.
+- F1798-177: Go test는 test platform에서 거부를 가져온다.
+- F1798-178: full-screen test는 보이지 않는 window를 쓴다.
+- F1798-141: Linux host는 멈춘 process의 thread를 sample한다.
+- F1798-173: Linux data store는 network process 뒤에 끝난다.
+- F1798-176: Linux window fact는 document view의 blur를 보고한다.
+- F1798-184: core는 event check가 C source를 읽는 kit 0.0.22를 pin한다.
+- F1798-112: 끝난 web view로의 send는 그 end로 답한다.
+- F1798-113: 숨은 Linux window로의 scroll은 받지 않은 것이다.
+- F1798-114: Linux input record는 macOS 형식을 따른다.
+- F1798-115: foreign container helper는 wry의 순서로 container를 끝낸다.
+- F1798-116: specification은 닫히는 view의 keyboard 이동을 명시한다.
+- F1798-117: 닫힌 view는 press가 놓일 때 keyboard를 surface에 준다.
+- F1798-118: keyboard test는 keyboard를 가진 view와 document region을 닫는다.
+- F1798-119: 제거된 surface는 region 뒤에 닫힌다.
+- F1798-190: `make check-tests`가 통과한다.
+- F1798-179: native test interface는 host test의 WebKit process를 끝낸다.
+- F1798-172: Linux에서 handle 0의 window를 보이면 아무것도 보이지 않는다.
+- F1798-167: 모든 host가 application identifier를 받는 `installDockMenu`로 launcher action을 설치한다.
+- F1798-42: Linux window facts는 responder surface를 밝힌다.
+- F1798-52: Gpuikit 창의 wait와 still은 그것을 그리는 frame clock을 쓴다.
+- F1798-53: Gpuikit 창의 상태는 GPUI 창을 따른다.
+- F1798-54: Linux에서 gpuikit 창의 close는 web view를 먼저 닫는다.
+- F1798-55: Failure table check는 Linux source를 읽는다.
+- F1798-81: Linux view의 close는 그 process의 load를 기다린다.
+- F1798-87: Main-thread audit은 Linux layer를 읽는다.
+- F1798-89: 감시하는 Go entry의 read는 변경이 아니다.
+- F1798-110: Rust Linux recording에 unit test가 있다.
+- F1798-142: Linux host는 framework web view를 배치하고 순서를 정하고 둥글게 하고 격리한다.
+- F1798-162: Display session의 IBus portal이 시작한다.
+- F1798-163: Go host는 실패한 service receive를 보고한다.
+- F1798-164: Darwin binding check는 macOS에서만 돈다.
+- F1798-33: Go host test의 native test interface가 Linux에 있다.
+- F1798-35: Platform file check는 한 system의 test file 이름을 거부한다.
+- F1798-47: Linux library는 GDK가 display를 연 뒤 screen과 keymap을 관찰한다.
+- F1798-49: Still reader는 요청되지 않은 failed still을 받는다.
+- F1798-50: 명세는 system별 still clock을 밝힌다.
+- F1798-51: Linux activity 판단은 한 변경의 focus event를 기다린다.
+- F1798-41: Process identity library와 agent probe가 Linux에서 빌드된다.
+- F1798-45: Program run의 process group은 F1798-123으로 Linux에 있다.
+- F1798-46: Program run test는 run이 시작 전에 실패하면 바로 끝난다.
+- F1798-156: Setup test는 root에서 쓸 수 없는 skill file을 판단한다.
+- F1798-157: User PATH 등록은 다른 user의 home만 거부한다.
+- F1798-140: 두 host는 Linux launcher action을 Dock menu로 설치한다.
+- F1798-145: 두 host의 image test는 platform의 token을 쓴다.
+- F1798-152: Gpuikit host는 Linux file panel을 보인다.
+- F1798-153: 공유 native library는 Linux에서 document region을 capture한다.
+- F1798-155: Window check는 Linux processor의 performance core CPU 시간을 센다.
+- F1798-158: Makefile의 Go build flag는 system을 따른다.
+- F1798-159: Gpuikit build는 각 feature 목록을 통째로 넘긴다.
+- F1798-127: Group 종료 test는 system별 답을 판단한다.
+- F1798-130: Folder test는 uid 0에서 통과한다.
+- F1798-137: Footprint test는 system별 오류를 판단한다.
+- F1798-138: 두 Linux host는 두 번째 memory pressure start를 macOS처럼 거부한다.
+- F1798-136: Linux library는 상대 core pattern의 crash folder를 정한다.
+- F1798-132: Linux `sok` module은 process의 끝을 기다린다.
+- F1798-131: Linux `sok` module은 service process를 검사한다.
+- F1798-161: 2.54.2 전 WebKitGTK의 web view는 부분 다시 그리기를 바르게 그린다.
+- F1798-139: Linux에서 두 host는 IBus로 keyboard input source를 나열하고 고른다.
+- F1798-150: Linux에서 `sok app relaunch`와 두 host의 relaunch 준비는 application folder를 시작하고, activation 없는 start는 activation 변수를 넘기지 않는다.
+- F1798-149: 각 application의 Linux build는 application folder를 쓰고, release job은 그것을 gzip tar로 게시한다.
+- F1798-148: Linux에서 host test를 따로 또는 반복해 돌리는 make target은 Linux display에서 test를 돌린다.
+- F1798-147: main web view의 native 검사는 registration이 dispose에서 끝나고 web view가 그 뒤에 finalize되는지 판단한다.
+- F1798-146: 두 host의 sidecar 환경 test는 start file이 PATH 앞에 folder를 넣는 system에서도 통과한다.
+- F1798-151: `sok-test-app`의 window check는 gzip tar release의 Linux application을 실행하고, Linux process의 footprint, 그 peak, runnable 시간을 procfs에서 읽는다.
+- F1798-135: Linux에서 두 host는 sidecar의 memfd를 붙들어 lease된 image frame을 표시하고, 붙들기를 끝내는 각 frame을 알린다.
+- F1798-134: application update는 두 언어에서 gzip tar로 release되는 Linux application folder를 staging하고, 확인하고, 적용한다.
+- F1798-133: Linux에서 두 host의 setup은 `sok`를 사람의 login shell PATH에 두고, 그 기록을 XDG 설정 folder에 둔다.
+- F1798-129: debug state file은 운영체제 version을 `os`로 이름하고, workbench는 다른 형식의 state file을 이름을 대어 거부한다.
+- F1798-128: Go macOS module은 다른 module처럼 process group 연산을 `child_process.go`에 둔다.
+- F1798-126: 두 host의 activity test는 Linux에서 host의 GLib main context와 함께 돌고, 실행하는 system의 activity source를 판정한다.
+- F1798-121: 닫힌 document region의 native 검사는 web view와 web context가 dispose만이 아니라 finalize되었는지 판정한다.
+- F1798-144: 각 test를 자기 process에서 돌리는 Rust test runner는 `cargo test`처럼 `#[ignore]`가 표시한 test를 뺀다.
+- F1798-134: 공유 native library는 `hostBundleOriginalPath`를 공통 header에 선언하고, Linux에서는 application의 folder 자체를 준다. 그래서 macOS의 bundle location이 `host_api.h`에 들어온 뒤에도 Linux library가 다시 build된다.
+- F1798-125: Go host는 native event ring의 wake pipe 읽기 끝을 process가 끝날 때까지 열어 두므로, 두 번째 event log가 더 이상 broken pipe로 process를 끝내지 않는다.
+- F1798-122: 두 host의 endpoint test는 socket path 한도와 다른 사용자의 directory를 자기 system의 test support에서 가져오므로, Linux와 root에서도 두 검사를 판정한다.
+- F1798-120: Linux의 Rust test는 endpoint의 Unix socket에 연결한다.
+- F1798-88: Linux의 Rust test는 pidfd로 process의 종료를 기다리고, 공유 library의 native event ring으로 기록하고 깨운다.
+- F1798-124: Linux에서 두 host는 directory의 identity와 운영체제의 version을 주므로, Linux에서 project clone과 workspace가 동작한다.
+- F1798-123: Linux에서 두 host는 sidecar를 새 process group에서 시작하고, 그 group에 signal을 보내고 기다리며, service process의 끝을 기다린다.
+- F1798-84: Linux에서 surface host의 끝은 그것이 가진 view와 document region을 닫으므로, 열린 document의 기록이 끝난 web view를 가리키지 않는다.
+- F1798-83: Linux에서 keyboard를 가진 view나 document region의 close는 keyboard를 그 surface에 준다.
+- F1798-86: Linux에서 web view에 도착하지 않은 press나 release는 그 이유를 application log에 쓴다.
+- F1798-90-2-31: Windows에서 main thread가 넣는 첫 UI task가 Rust host의 task window를 시작하므로, endpoint 시작이 첫 web view 전에 넣는 task가 실행된다.
+- F1798-90-3-1: Tauri application이 Linux처럼 Windows에서 스스로 활성화하지 않고 launch한다. 다른 application을 무시하는 활성화는 Windows를 이름하는 오류로 거부한다.
+- F1798-92: `scripts/check-unsupported-items.mjs`가 platform이 미구현으로 답하는데 그것을 만드는 열린 checklist 항목이 없는 연산과, system을 이름하지 않는 공용 코드의 답을 나열한다. Windows 연산은 F1798-90의 항목으로 등재했고, Windows 답은 Windows를 이름하며, 새 창 녹화와 input reference는 Windows platform이 직접 답하므로 공용 코드가 대신 답하지 않는다.
+- F1798-90-2-7: Windows에서 Go와 Rust host의 event log가 시작한다. 그곳에서 어떤 라이브러리도 채우지 않는 native ring은 아무것도 돌려주지 않고 손실을 보고하지 않으며, boot 식별자와 policy는 다른 system처럼 검사된다.
+- F1798-90-2-5: Windows에서 Go와 Rust host는 console control event를 termination signal로 받는다. 첫 event는 quit을 요청하고 다음 event는 process를 끝낸다.
+- F1798-90-2-3: 창의 즉시 크기 변경이 Windows에서 성공한다. Windows에서는 process의 설정이 필요 없다.
+- F1798-90-2-2: Windows에서 Go host는 process의 main thread에서만 시작하고, 그 thread를 UI task의 thread로 만든다.
+- F1798-90-2-1: Go와 Rust host는 Windows에서 기록의 monotonic 시계를 `QueryUnbiasedInterruptTimePrecise`에서 읽는다.
+- F1798-11-9: check script, 그 test, 창 검사는 module 옆의 경로를 `fileURLToPath`로 얻으므로 Windows에서 저장소를 찾는다. 창 검사 source 감사는 그곳에서 파일을 forward slash로 이름한다.
+- F1798-111: gpuikit container window의 Linux focus test가 Rust format 검사를 통과한다.
+- F1798-11-10: run의 program 찾기는 PATH의 후보를 확인하지 못하면, program을 찾지 못했다고 보고하는 대신 platform의 error로 실패한다.
+- F1798-82: host file 검사가 모든 system에서 main-thread audit 전에 pair finding을 보고하고, host file 표가 host pair의 Linux file을 나열한다.
+- F1798-77: Linux에서 주입된 scroll은 그 web view의 presentation update를 기다리므로, 새 page의 첫 scroll이 page에 도착한다.
+- F1798-78: Linux에서 WebKitGTK가 unhandled로 돌려준 wheel event는 더 이상 사람의 동작으로 세지 않는다.
+- F1798-85: Rust host의 Linux source가 workspace의 clippy 검사를 통과한다.
+- F1798-11-6: Rust host의 test가 Windows용으로 컴파일된다. test의 system 호출은 host의 platform interface와 test support의 system module을 거치며, 이 module은 Windows가 구현하지 않은 연산을 이름한다.
+- F1798-80: Linux에서 view를 가진 surface는 keyboard를 그 view에 주고, view에서의 keyboard 이동은 더 이상 modal web view에서의 이동으로 거부되지 않는다.
+- F1798-73: Go host는 Rust host와 같이 Linux 통합 test에서 실제 창을 녹화하고 새 창을 hold한다.
+- F1798-11-7: Linux에서 Rust host는 파일의 permission bit, program이 시작하는 이름, process를 끝낸 signal을 platform interface로 구현한다.
+- F1798-11-7: Rust host library가 Windows용으로 컴파일된다. 파일의 permission bit, program이 시작하는 이름, process를 끝낸 signal은 platform interface의 method다.
+- F1798-20-15: Linux에서 공유 native library는 plugin surface의 view를 그 channel과 함께 만들고, 첫 document를 유지하며, plugin의 view 사이에 web process 하나를 공유하고, view의 끝과 responsiveness를 보고한다. Rust와 Go host가 이를 bind한다.
+- F1798-71: Tauri와 gpuikit host는 wry fork release `wry-v0.58.2-soksak.2`를 쓰며, Linux에서 외부 X window를 감싼 GtkWindow가 그 window의 focus와 key event를 받는다.
+- F1798-74: Go host의 document capture는 Linux와 Windows에서 process를 끝내는 대신 error를 돌려준다.
+- F1798-75: Linux에서 settled wait는 document region이 아니라 window composition의 native web view만 modal로 센다.
+- F1798-76: Go host의 `go vet`이 Linux와 Windows에서 통과하며, test의 system 호출은 `tests/platform`의 platform file에 있다.
+- F1798-79: Linux layout trace test는 GTK의 보정된 refresh time과 paint의 display time 사이 순서를 요구하지 않는다.
+- F1798-20-17: Linux에서 공유 native library는 diagnostic build의 input reference를 composition 위의 text view로 주고, process 안의 GDK event로 사람의 동작을 실행한다. Rust와 Go host가 둘을 bind한다.
+- F1798-70: Linux에서 Go host는 공유 native library로 window를 record하고 새 window의 show를 보류한다.
+- F1798-20-15: Linux에서 공유 native library는 native web view를 자체 위치, 순서, 모서리, message handler, script를 가진 main web view의 overlay child로 만들고, modal view를 설정하고 focus한다. Go host가 이를 bind한다.
+- F1798-68: Linux에서 cursor 관찰은 외부 top-level window 안의 web view에서도 widget tree로 web view의 window를 찾는다.
+- F1798-64: workbench의 shortcut label은 Linux와 Windows에서 `Ctrl`, `Alt`, `Shift`를 이름하고 macOS에서는 macOS 기호를 유지한다.
+- F1798-20-17: Linux에서 공유 native library는 window의 dialog를 보류하고 답하며, application menu를 읽고 실행하고 main window를 판단하며, recording을 위해 새 window의 show를 보류한다. Rust host는 이를 bind하고 Go host는 dialog와 menu를 bind한다.
+- F1798-66: Linux run의 display session은 run이 SIGKILL로 끝날 때도 그 Xvfb server, session bus, Secret Service를 끝낸다.
+- F1798-69: Linux에서 map되지 않은 window의 trace된 commit은 `surface_layout.trace_unmapped`로 센다.
+- F1798-63: Linux에서 주입된 pointer input은 외부 top-level window 안의 web view에서도 hit test와 같은 window 변환으로 top-level window의 window 좌표를 받는다.
+- F1798-65: Linux의 창 사실은 열린 document region의 web view를 `document` true로 표시하고 `documentWebviews`에 센다.
+- F1798-67: Linux에서 layout trace paint record는 그 window의 frame clock이 paint 전에 끝날 때도 해제되고, 그런 끝마다 `surface_layout.trace_clock_end`로 센다.
+- F1798-20-16: Linux에서 image region은 그 plane이 먼저 realize되었을 때도 빈 input region을 적용하므로, region 위의 press가 page에 도착한다.
+- F1798-20-16: Linux에서 공유 native library는 image region을 surface host의 native plane에 배치하고 memfd frame을 present하며 composition 단계를 region과 web view에 전달한다. Rust와 Go host는 각 envelope 줄을 그 descriptor와 함께 `recvmsg`로 읽고 `memfd` token을 받는다.
+- F1798-20-9: Linux에서 닫힌 view는 그 layout join을 끝내고, settled wait는 modal과 reveal 단계를 가지며, layout trace와 settle state가 transaction을 읽고, surface를 가진 창의 workbench에서 press를 놓으면 결정 wait가 열리며, `modalAligned`는 사각형을 device pixel에 맞춘다.
+- F1798-20-15: Linux에서 공유 native library는 document region을 data store directory마다 web context와 website data manager를 가진 WebKitGTK web view로 배치하고, `soksak://`로 plugin folder를 제공하며, 그 load, zoom, history, 배치, blur, appearance, close, page channel, binary store, session state를 구현한다. Rust와 Go host library가 이를 바인딩한다. WebKitGTK 2.52가 `Blob` body를 읽을 때 process를 끝내므로 binary path의 upload는 501로 거부된다.
+- F1798-20-17: Linux에서 공유 native library는 전달된 notification을 나열하고, pidfd로 process 종료를 기다리며, `/proc`에서 host process footprint를 읽고, page object와 window object 수와 그 대기를 제공하며, surface host 위 왼쪽 버튼 press를 감시한다. Rust와 Go host library가 이를 바인딩한다. WebKitGTK 4.1이 UI process에 호출을 주지 않으므로 Linux에서 JavaScript garbage collection은 구현되지 않은 채로 남는다.
+- F1798-61: Linux test target은 display를 열기 전에 `scripts/platform/linux/system-packages.json`이 선언한 command와 session bus service를 검사하고, 빠진 것마다 그 Debian package를 적는다.
+- F1798-62: Linux에서 hit test는 점을 받고 frame을 줄 때 top-level window의 window 좌표를 쓰며, 외부 top-level window 안의 web view에서도 그렇고 그 안의 overlay child를 찾는다.
+- F1798-57: Linux 창 검사의 display session은 run의 unlock된 keyring으로 `gnome-keyring-daemon`을 시작하고 그것이 `org.freedesktop.secrets`를 소유할 때까지 기다리므로, session에서 secret store가 동작한다. 이전에는 bus가 unlock된 default collection 없이 daemon을 활성화했다.
+- F1798-58: Linux에서 공유 native library는 process가 끝나기 전에 자신이 쓴 clipboard를 clipboard manager로 저장하므로, application이 끝난 뒤에도 text가 남는다. clipboard manager가 없으면 application log가 text가 process와 함께 끝난다고 기록한다.
+- F1798-59: Linux의 창 사실은 web view와 native surface의 위치를 top-level window 기준으로 주고, 그 container가 외부 top-level window 안에 있을 때도 그렇다. 위치를 읽지 못하면 이유와 함께 실패한다. 이전에는 실패한 변환이 (0, 0)을 주었다.
+- F1798-60: Linux에서 screen, window frame, pointer, window 이동은 primary display의 왼쪽 위를 원점으로 하는 좌표를 쓴다.
 - F1826-1: 버전 0.0.71을 선언한다.
 - F1825-3: mygo workbench가 메인 페이지처럼 탭 동작을 그리고 알리고 실행하며, 탭 측정에 버튼 너비를 두고, `status-values.json`의 기록된 `core.grid` 값은 `actions`를 담는다.
 - F1825-2: 메인 페이지가 불러온 플러그인의 탭 동작을 category와 프로그램 app이 맞는 탭에 `core.tab.action` 버튼으로 그리고, `core.grid`의 각 탭 `actions`로 알리고, `core.tab.action {tab, action}`을 탭의 카드에서 선언한 플러그인의 `core.layout.open`으로 실행한다. 그래서 동작은 그 플러그인의 page 없이도 있다. page-wire case `tab-actions-page`가 프로그램 상태의 watch를 담는다.
@@ -105,6 +371,44 @@
 - F1809: main thread의 sample은 leaf, prologue, epilogue에서 link register에만 있는 caller를 가리킨다.
 
 ## 2026-12-03
+- F1798-20-9: Linux에서 공유 native library는 window overlay와 DOM overlay, keyboard, shape를 가진 surface host를 main web view를 감싼 `GtkOverlay`에 두고, 주입한 pointer와 창의 hit test를 GDK가 사람의 pointer를 보내듯이 보내며, Rust와 Go host library가 이 operation들을 bind한다. 공유 Rust module은 shape frame을 page 좌표로 주고 macOS module이 변환하며, library가 만들지 않은 shape나 surface host는 두 언어에서 오류다. GPUI framework adapter의 Linux 창 test는 main web view를 그 composition 안에서 찾는다.
+- F1798-20-17: Linux에서 공유 native library는 XRandR로 주사율을 가진 화면 목록을 보고, 창의 주사율과 content 크기를 읽으며, 창을 hit test하고 옮기고 올리고 내리며, monitor의 ICC profile로 창의 colour space를 보고하고, `_NET_WM_STATE`로 창을 전체 화면으로 바꾼다. Rust와 Go host library가 이 operation들을 bind하며, 창 사실의 Go binding은 library의 error 인자를 넘긴다. unsupported test는 Linux에 대응하는 것이 없는 Dock menu를 부른다.
+- F1798-56: Linux test target은 display run으로 display를 시작한다. display run은 command 하나를 위해 창 검사의 display session을 열고, 실행의 SIGINT, SIGTERM, SIGHUP 뒤에도 command가 끝난 뒤 그것을 끝낸다. `xvfb-run`은 signal이 자신을 끝내면 Xvfb server를 남겼다.
+- F1798-20-17: Linux에서 공유 native library는 `GtkClipboard`로 clipboard를 읽고 쓰며(text, GdkPixbuf로 16 MiB까지 decode하는 `image/png`, `text/uri-list`의 file URL), owner가 없는 selection과 data를 주지 않은 owner를 구별한다. libsecret으로 Secret Service의 기본 collection에 schema `app.soksak.Secret`의 binary item으로 secret을 보관하며, native build와 CI가 그 development package를 선언한다. OpenURI portal로 link를 열고 portal의 응답을 기록한다. Rust와 Go host library가 Linux에서 이 operation들을 bind한다.
+- F1798-20-16: Linux host plan은 더 이상 frame 전송을 제안하지 않는다. specification이 그것을 정의하기 때문이다. 축소와 확장을 막는 seal을 한 memfd를 persistent socket의 `SCM_RIGHTS`로 보내며, 이는 Wayland의 shared memory buffer(`wl_shm`)가 쓰는 전송이다. plan은 열린 결정을 구현하는 항목이 그것을 측정하고, specification에 적고, plan에서 지운다고 적는다.
+- F1798-44: 검증: lavapipe를 쓰는 Xvfb 아래 `sok-gpuikit`의 page는 menu bar 아래의 GPUI 창을 왼쪽 위 모서리부터 채운다.
+- F1798-31: 실패한 window facts 읽기가 host API의 `char **error`로 그 이유를 돌려주고, host는 그것을 읽기의 오류로 보고한다. Linux에서 실패한 stacking이나 order 읽기는 더 이상 정상처럼 보이는 값을 내지 않는다.
+- F1798-20-16: Linux native library는 축소와 확장을 막는 seal을 한 memfd의 descriptor에서 image region의 frame을 받아, seal, 크기, raster, scale을 검사하고 자기가 가진 저장소로 복사해 창의 frame clock의 다음 paint에서 그린다. specification은 Linux image token(`memfd`, persistent socket에서 `SCM_RIGHTS`로 보냄)을 정한다.
+- F1798-44: Linux에서 공유 native library는 wry child web view의 container인 foreign `GdkWindow`를 감싼 `GtkWindow`에 대해, container를 GPUI 창 안에서 옮기는 대신 그 최상위 창을 배치하고, 올리고, focus를 주고, 다시 쌓고, 투명하게 한다. reveal은 main web view의 paint에서 끝나고, 창 사실은 최상위 창의 frame, content, on-screen 상태를 읽는다.
+- F1798-43: Linux에서 Rust host library의 file watch는 감시하는 항목을 열거나 읽거나 닫는 것을 보고하지 않는다. notify 9.0이 inotify에 생성, 삭제, rename, 쓰기, attribute 변경만 요청한다. 이전에는 `log-policy.json`을 읽을 때마다 정책 load가 하나 더 시작되어 process가 thread를 시작하지 못할 때까지 늘었고, plugins 폴더 목록을 읽을 때마다 폴더 감시가 다시 알렸다.
+- F1798-20-14: Linux에서 native library와 Rust host library가 창을 녹화한다(`diagnostics.capture.start`와 `stop`). still은 계획의 gap마다 composited pixmap에서 찍어 `stills.jsonl`과 sRGB profile과 함께 LZ4 frame으로 쓰고, X server가 display의 refresh를 보고하지 않으므로 `display-link.json`은 `unavailable`을 적으며, library는 liblz4, zlib, lcms2를 link한다.
+- F1798-30: Go Linux module이 거부된 key의 이유를 돌려준다.
+- F1798-20-10: Go host library에 purego로 공유 native library를 부르는 Linux module이 생겼으므로, Wails application은 `CGO_ENABLED=0`과 tag `purego gtk3`로 build되고 Linux에서 시작한다. host는 `Prepare`에서 GDK의 X11 backend를 고르고 첫 started 단계에서 display를 검사하며, library가 구현하지 않는 각 operation은 `<operation> is not implemented on linux`를 반환한다.
+- F1798-20-13: Linux에서 GPUI framework adapter는 main web view를 그것을 담은 `GtkWindow`로 등록하고, session bus의 `org.freedesktop.Application` `Open` 호출로 deep link를 받으며, application menu를 muda menu bar로 보여 주고, `gtk_init` 뒤에 display를 검사한다. Xvfb에서 `sok-gpuikit`는 `windows.list`에 `ready: true`로 답하고 시작 page를 그린다.
+- F1798-20-5: end-to-end runner가 Linux에서 자기 Xvfb display와 session bus로 application을 시작하고, `make test-app-start-linux`가 `sok-tauriv2`가 시작해 ready가 되고 Control+Q로 종료하며 process를 남기지 않는지 검사한다.
+- F1798-20-5: Makefile의 `.PHONY` 목록이 `test-app-capture-input-close`와 `test-app-host-go`를 두 target으로 적는다.
+- F1798-30: 거부된 key 입력은 일반 거부 대신 native library가 주는 이유(`the window is not shown`, `unknown key name` 등)를 알린다.
+- F1798-20-7: Linux에서 keyboard 이동은 열린 left press의 release를 기다리고, host는 `sp_window_focus_webview`로 web view에 keyboard를 준다.
+- F1798-40: `packages/native`의 Linux `test`, `repeat`, `repeat-suite` target이 command의 보고를 macOS처럼 standard error에 쓰고, `native-repeat.test.mjs`가 system의 test folder와 unit suite를 Makefile에서 읽는다.
+- F1798-29: Linux native library의 stall watch check가 자기가 읽는 wait을 붙잡으므로 부하에서도 통과하고, `make -C packages/native repeat`과 `repeat-suite`가 Linux에서 실행된다.
+- F1798-36: comment language 검사가 `go.mod`와 `go.work`를 Go의 comment 문법으로 읽고, `go.work`의 comment는 영어다.
+- F1798-27: Go language host library의 `src/` test는 한 운영체제의 package를 import하지 않는다. 창 facade와 main thread의 main loop는 `tests/platform`에서 온다(macOS에서는 main CFRunLoop, Linux에서는 default main context의 GLib main loop). 그래서 Linux에서 `go vet ./src/`가 통과하고 package test가 실행된다.
+- F1798-20-3: Xvfb 아래에서 `sok-tauriv2`는 미리 load한 library 없이 Linux에서 시작하고 `windows.list`에 `ready: true`로 답하며 workbench의 시작 화면을 그린다.
+- F1798-20-9: Linux library는 각 창의 layout transaction과 그 presentation wait를 page의 animation frame과 창의 frame clock으로 두고, press나 key down은 workbench의 결정을 기다리는 key가 가기 전에 열린 모든 transaction을 끝낸다. Rust host library가 이를 bind한다. 창의 update를 멈추면 WebKitGTK의 animation frame도 멈추므로 Linux는 transaction 동안 그리기를 붙잡지 않는다.
+- F1798-20-3: Linux library는 X server의 focus로 application과 창의 activity를 기록하고, application이 active인지 답하며, 창의 first responder, cursor, sheet, occlusion을 관찰하고, main web view에 drop된 file을 받으며, observe entrance로 GLib signal handler, emission hook, GDK filter를 등록한다. Rust host library는 occlusion 관찰을 bind한다.
+- F1798-20-4: Rust host library의 Linux platform test target은 host의 모든 Rust run에서 build된다. diagnostic build에만 있는 window number와 still의 test만 feature `diagnostics`를 요구하므로, 그것이 없는 run은 target을 건너뛰지 않고 나머지 test를 실행한다. Rust run의 검사가 건너뛴 target을 찾았다.
+- F1798-20-3: Linux library는 새 창을 application의 가장 앞 창이 있는 monitor에 두고, main web view의 첫 load 뒤에 보이며, title bar와 window controls가 없다고 답하고, transaction 없이 start title bar에 답하며, core root buffer를 page 단위로 만든다. Rust host library는 이것들과 main web view의 appearance를 bind한다. tao가 만든 창은 page 없이 background만 보였으므로, 창의 show는 main web view와 그 container를 map한다. `window_show_test`가 이 결함을 재현하고 변경 뒤에 통과한다.
+- F1798-9-11: Tauri framework adapter의 window race fixture가 native window 읽기와 launch, background activation 설정을 platform module로 하고, Linux의 Rust host library가 window facts, on-screen 상태, window numbers, still, pointer와 key input, activation, virtual key window의 끝을 bind한다. `make test-rust-linux`가 Xvfb에서 Rust host library의 Linux platform test를 실행한다. 검증: `window_race_test`는 Linux에서 `window on screen is not implemented on linux`로 실패했고 binding 뒤 2개 모두 통과한다. `make test-rust-linux`는 7개 모두 통과한다.
+- F1798-26: Go host library의 framework port의 `RecordSteps`가 오류를 돌려준다. host는 시작할 수 없는 step 기록의 오류를 place `step records`의 `error` record로 쓰고, listen은 그 오류를 돌려주며, main page 없는 `diagnostics.drag`는 그 오류로 실패한다. Wails framework adapter는 실행되지 않은 step을 lost로 세는 대신 없는 platform의 오류를 돌려준다. 검증: Linux에서 `packages/host/wailsv3/tests/`의 13개 test가 통과하고 record test는 `no platform implementation is registered`를 밝힌다. host library의 step 기록 test와 drag test가 통과한다.
+- F1798-24: `make check-linux-build`는 `soksak-linux.pc`를 읽는 Rust host library를 검사하기 전에 공유 native library를 build한다. CI의 `linux-node` job은 library가 link하는 Xlib, XInput2, XCB extension, json-glib의 development package를 설치하고, 어떤 Linux build도 link하지 않는 GTK 4와 WebKitGTK 6.0은 더 이상 설치하지 않는다. 검증: `scripts/test/workflows.test.mjs`는 변경 전에 실패했고 변경 후 30개 모두 통과한다. `make check-linux-build`는 실행 전에 `soksak-linux.pc`가 없어도 통과한다.
+- F1798-20-8: Linux test `frame_clock_presentation_test`가 Xvfb에서 toplevel frame clock의 `after-paint`가 WebKitWebView의 DOM change를 보이는지 측정한다. rendering update가 진행 중일 때 시작한 change에서는 script reply 후 두 개의 `after-paint`가 이전 color를 보이므로, Linux host의 presentation wait는 WebKit fork patch가 주는 다음 presentation update의 끝을 필요로 한다.
+- F1798-20-2: 공유 native library는 root에 host API 선언과 공유 header를, `src/platform/darwin/`에 macOS 구현을 둔 package `packages/native`다. Process identity library는 같은 배치에 npm 이름이 바뀌지 않은 `packages/process-identity`다. `scripts/check-platform-files.mjs`는 두 package를 검사하며 `platform/<os>/` 밖의 Objective-C source와 C 파일의 OS include와 OS 조건을 보고한다.
+- F1798-17: fixture registry build와 test runner가 지울 수 없는 폴더의 test는 모든 user에 대해 폴더를 잠근다. 쓰기 권한이 없는 mode를 주고, mode가 막지 않는 user에게는 immutable attribute를 설정하므로 두 test가 uid 0에서 통과한다.
+- F1798-20-1: 명세는 Linux 결정을 적는다. 네 application을 위한 GTK 3, WebKitGTK 4.1, X11 위의 공유 native library 하나이며, `make check-linux-build`는 Wails를 `gtk3` build tag로 build한다.
+- F1798-19: mygo workbench의 plugin page test는 F1790 이후 registry index처럼 plugin dependency를 그 package로 적는다.
+- F1798-18: GPUI와 Tauri adapter의 launch activation test는 adapter trait이 platform code를 둔 곳을 읽는다.
+- F1798-16: make 명령의 macOS minimum 검사는 macOS용 build만 판정하고, `make check-linux-build`의 application build는 `GOOS=linux`를 명시한다.
+- F1798-15: comment language 검사는 `docs/design/`의 design 문서를 읽지 않는다.
 - F1808: image region은 press 중에 focus 호출이 오면 press passthrough의 responder를 바로 되찾는다.
 - F1806: core 0.0.66을 릴리즈했다.
 - F1807: activation 시험은 activity state 대기의 completion이 돌기 전에 key window를 옮긴다.
@@ -125,6 +429,22 @@
 - F1787-1: 버전 0.0.63을 선언한다.
 - F1786: Go와 Rust의 sok manifest reader는 schema keyword `secret`을 받으므로, `sok plugin install`은 parameter에 secret을 단 command의 plugin을 받는다.
 - F1781-2: core 0.0.62가 릴리즈되었다.
+- F1798-9-6: `@soksak/window-check`는 Linux x64(glibc)용 addon도 담은 `@parcel/watcher` fork의 release `v2.6.0-soksak.2`에 의존하므로, core의 script가 Linux x64에서 실행된다.
+- F1798-13: `make check-boundaries`는 `docs/design/`의 design 문서를 core source로 읽지 않는다.
+- F1798-10-1: `make check-host-files`는 비교할 쌍을 verification specification의 language parity 표에서 읽는다.
+- F1798-12: `make check-tests`는 `docs/design/`의 design 문서를 구현으로 세지 않고, 지침 항목 F1798-3, F1798-5, F1798-7, F1798-8과 design 항목 F1798-6를 product behavior가 없는 완료로 둔다.
+- F1798-11-4: `make check-platform-files`는 `platform/<os>/` 밖의 모든 형태의 Rust 운영체제 조건과, `platform/platform.rs`에서 `mod`나 `use`가 아닌 항목의 운영체제 조건을 보고한다. Rust host와 command line은 그 항목으로만 platform 구현을 고른다.
+- F1798-9-5: CI의 `linux-node` job이 Linux build의 system library를 설치하고 `make check-linux-build`를 실행한다.
+- F1798-9-3: `make check-linux-build`가 Wails와 mygo application의 frontend를 stage하고 둘을 Linux용으로 빌드한다.
+- F1798-9-9: `native/darwin/process-identity`의 prepare의 make target은 선언된 동사로 시작하는 `build-on-darwin`이다.
+- F1798-9-2: Tauri framework adapter와 그 application이 Linux로 compile되며, Linux에서 platform module의 각 Tauri 함수는 not implemented on linux를 보고한다. `make check-linux-build`가 host, adapter, Tauri application을 Linux용으로 compile한다.
+- F1798-9-1: `native/darwin/process-identity`의 `prepare`는 Darwin에서만 빌드하고 다른 system에서는 package가 os darwin을 선언한다고 밝히므로, 일반 잠긴 install이 Linux에서 통과한다. `scripts/install-platform.mjs`는 제거되었고 모든 CI job이 같은 install을 실행한다.
+- F1798-8: 새 object는 먼저 set의 component를 재사용하고, 맞는 것이 없으면 그 변경이 새 component를 정해 한 번 선언하고 재사용한다.
+- F1798-7: 개발 지침은 보이는 모든 object가 design에서 모양을 가져오는 component instance이고 code가 모양을 창작하지 않는다고 정한다. design이 그리지 않은 object는 component로 조합하며 그 이유로 없애지 않는다.
+- F1798-6: 설정, 프로젝트 홈, 플러그인 페이지의 design을 `docs/design/settings-projects-plugins.html`로 추적하고, design의 모든 인용이 그 경로를 이름한다.
+- F1798-5: 개발 지침은 외부 library의 변경을 용도마다 patch branch 하나와, manifest가 그 release tag를 고정하는 merge branch 하나를 둔 fork에서 하고, upstream에 pull request를 보내지 않도록 정한다.
+- F1798-3: 개발 지침은 규칙을 따르기 전에 그 이유를 확인하게 하고, 기록이 지시를 자기 말로 적도록 정한다.
+- F1798: native GPUI 워크벤치, Linux build, host의 language parity, platform adapter의 항목은 main이 F1784부터 F1791을 다른 항목에 주었으므로 F1798의 하위 항목이다. 그 이전 커밋은 그것을 F1784 → F1798-1, F1785 → F1798-2, F1786 → F1798-3, F1787 → F1798-4, F1788 → F1798-5, F1789 → F1798-6, F1790 → F1798-7, F1791 → F1798-8, F1792 → F1798-9, F1793 → F1798-10, F1794 → F1798-11, F1795 → F1798-12, F1796 → F1798-13, F1797 → F1798-14로 이름한다.
 - F1783: checklist 시험 fixture의 active 항목이 남은 일을 적는다. kit 0.0.21이 이를 요구한다.
 - F1780: core는 kit 0.0.21을 고정한다. 그 checklist check는 남은 일이 없는 active 항목을 거부한다. 이로써 F1729가 완료된다.
 - F1781-1: 버전 0.0.62를 선언한다.
@@ -747,19 +1067,19 @@
 - F1217-18-9-16-1: 숨겨진 side의 edge 버튼은 디자인 `.edge`대로 배치된다. 변에서 2pt 떨어지고 양 끝이 30%씩 짧은 22pt 띠이며, plus 아이콘과 변의 이름을 보인다(왼쪽과 오른쪽은 글자를 한 줄에 하나씩 쌓는다). 내용 영역이 가리켜질 때 보이며, 휴지에서 fg3이고 버튼에서 포커스 테두리와 acc-soft 배경이다. 기하는 선언된 `sidebar-edge-w`, `sidebar-edge-inset`, `sidebar-edge-offset`에서 온다.
 - F1217-18-9-17-2: 오류 토스트의 본문 글자를 디자인의 `.c-toast`처럼 fg로 그린다.
 - F1217-18-9-17: mygo 글자 지점 27개를 8개 파일에서 디자인 class와 cascade 색에 맞춰 대조했다. 1개가 어긋나 F1217-18-9-18로 고쳤다.
-- F1217-18-9-18: 알림 센터의 닫기 글리프(머리 토글과 항목 제거 단추)는 mygo에서 쉬는 상태 fg2, 가리킨 상태 fg로 그린다. 디자인의 ghost 닫기 단추와 같다(settings-36 11.html, .c-btn.ghost).
+- F1217-18-9-18: 알림 센터의 닫기 글리프(머리 토글과 항목 제거 단추)는 mygo에서 쉬는 상태 fg2, 가리킨 상태 fg로 그린다. 디자인의 ghost 닫기 단추와 같다(docs/design/settings-projects-plugins.html, .c-btn.ghost).
 - F1403-6: 전역 키는 `settingsPages`에서 `scope`가 `"global"`인 설정 항목의 key다. `workbench.json` 사본 다섯 개에서 목록 `settings.global`을 지웠고, web workbench, 브라우저 런타임, Go와 Rust host, mygo가 항목에서 키를 얻으며, 각 reader는 목록을 가진 선언을 `workbench.json`을 적어 거부한다. host 거부 case는 `language`와 사이드바 크기 세 개를 다룬다.
 - F1217-18-9-5: 오류 토스트의 닫기 표시는 변경 전 글리프에서 실패하는 픽셀 Red로 시험한다. 휴지에서 fg2 픽셀이 없다.
 - F1403-7: 설정 선언이 핵심 설정의 선택지를 정한다. 저장소가 받아들이는 값이며 각각 선언된 라벨을 가진다. `language`는 `auto`와 `workbench.json`의 메뉴 언어를 쓴다.
-- F1290-11-1-8: 공간 줄은 두 host에서 선언된 `space-tabs-gap`의 디자인 간격 4px로 탭을 띄운다(settings-36 11.html, `.ptabs`).
+- F1290-11-1-8: 공간 줄은 두 host에서 선언된 `space-tabs-gap`의 디자인 간격 4px로 탭을 띄운다(docs/design/settings-projects-plugins.html, `.ptabs`).
 - F1424: 모든 host 호출과 view 메시지는 0인 generation을 두 host에서 `<call> source generation must be positive`로 거부하며, viewSidecarRoute와 view 메시지 문구는 viewSidecarSend 문구를 따른다.
-- F1290-11-1-9: 공간 줄은 두 host에서 선언된 `space-tabs-pad-x`로 양 끝을 가로 8 point 띄운다(settings-36 11.html, `.ptabs`). 세로 padding은 바꾸지 않는다.
-- F1290-11-1-10: 공간 탭은 두 host에서 선언된 `space-tab-pad`로 양쪽을 10 point 띄운다(settings-36 11.html, `.ptab`).
-- F1290-11-1-11: 공간 탭은 두 host에서 선언된 바 탭 radius로 네 모서리를 모두 둥글린다(settings-36 11.html, `.ptab`).
-- F1290-11-1-13: 카드 머리의 아래 선은 모든 seam 모드에서 두 host가 테마의 line 색으로 그린다(settings-36 11.html, `.card-h`).
-- F1290-11-1-14: 공간 줄은 두 host에서 디자인 `.ptabs`의 높이를 가진다. 22 point 탭, 위아래 4 point의 padding과 아래 1 point 선이며, padding은 선언된 `space-tabs-pad-y`에서 온다(settings-36 11.html). mygo 줄은 `chrome-row-h`가 아니라 탭 높이와 그 padding에서 얻는다.
-- F1290-11-1-17: 공간 줄 명세(projects.md, projects.ko.md)는 디자인 줄을 적는다: 22 point 탭, 위아래 4 point padding, 1 point 선(합 31 point), 양 끝 8 point padding(settings-36 11.html, .ptabs).
-- F1290-11-1-12: 선택된 공간 탭은 두 host에서 디자인 `.ptab.on`처럼 acc-soft 토큰을 카드 위에 얹는다(settings-36 11.html). 바 탭 채움 테스트가 그 채움을 기대한다.
+- F1290-11-1-9: 공간 줄은 두 host에서 선언된 `space-tabs-pad-x`로 양 끝을 가로 8 point 띄운다(docs/design/settings-projects-plugins.html, `.ptabs`). 세로 padding은 바꾸지 않는다.
+- F1290-11-1-10: 공간 탭은 두 host에서 선언된 `space-tab-pad`로 양쪽을 10 point 띄운다(docs/design/settings-projects-plugins.html, `.ptab`).
+- F1290-11-1-11: 공간 탭은 두 host에서 선언된 바 탭 radius로 네 모서리를 모두 둥글린다(docs/design/settings-projects-plugins.html, `.ptab`).
+- F1290-11-1-13: 카드 머리의 아래 선은 모든 seam 모드에서 두 host가 테마의 line 색으로 그린다(docs/design/settings-projects-plugins.html, `.card-h`).
+- F1290-11-1-14: 공간 줄은 두 host에서 디자인 `.ptabs`의 높이를 가진다. 22 point 탭, 위아래 4 point의 padding과 아래 1 point 선이며, padding은 선언된 `space-tabs-pad-y`에서 온다(docs/design/settings-projects-plugins.html). mygo 줄은 `chrome-row-h`가 아니라 탭 높이와 그 padding에서 얻는다.
+- F1290-11-1-17: 공간 줄 명세(projects.md, projects.ko.md)는 디자인 줄을 적는다: 22 point 탭, 위아래 4 point padding, 1 point 선(합 31 point), 양 끝 8 point padding(docs/design/settings-projects-plugins.html, .ptabs).
+- F1290-11-1-12: 선택된 공간 탭은 두 host에서 디자인 `.ptab.on`처럼 acc-soft 토큰을 카드 위에 얹는다(docs/design/settings-projects-plugins.html). 바 탭 채움 테스트가 그 채움을 기대한다.
 - F1415-1: `docs/spec/groups.md`의 최소 크기 규칙이 group corridor가 같은 몫마다 반복되고 plane 가장자리의 group card가 바깥 corridor를 빼는 것을 명시한다. 레이아웃 테스트 `TestARefusedLayoutOpenChangesNothing`과 `TestTwoGroupCardsBuiltByOneApplyKeepTheirIdentifiersWhenACardMovesIntoTheSecond`는 window 너비를 선언된 최소 너비, gap, sidebar 너비에서 구한다. 두 테스트 모두 공유 window 1200 point에서 실패했고, 구한 너비에서 통과한다.
 - F1415-2: `docs/spec/external-sidebars.md`가 창 plane과 thin window 너비를 각 항의 출처와 함께 명시한다. `thinWindow`는 다섯 gap(stage, 두 window sidebar corridor, 두 kid corridor)을 이름으로 드러낸다. Green: `TestARefusedLayoutOpenChangesNothing`이 1311 point에서 통과하고, 1310 point에서는 실패한다.
 - F1415-3: `stillFits`가 node를 최소 크기와 slack 0.01 point 없이 정확히 비교한다. `TestInsertionRefusesACardBelowItsMinimumWithinTheTolerance`가 그 slack이 받아들이던 삽입을 다룬다.

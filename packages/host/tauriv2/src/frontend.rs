@@ -3,7 +3,7 @@
 use std::ffi::c_void;
 use std::sync::mpsc;
 
-use soksak_host::application_log::log_info;
+use soksak_host::application_log::{log_error, log_info};
 use soksak_host::framework::{
     self as port, LogicalPosition, LogicalSize, PlatformWebview, PresentationDone, WebviewBuilder,
     WebviewUrl, WindowEvent,
@@ -43,8 +43,11 @@ impl Frontend {
             .ok_or_else(|| port::Error::from("the main webview is gone"))?;
         let (tx, rx) = mpsc::channel();
         main.with_webview(move |view| {
-            let view = crate::platform::platform_webview(&view);
-            if tx.send(work(&view)).is_err() {
+            let answer = crate::platform::current()
+                .platform_webview(&view)
+                .map_err(|error| error.to_string())
+                .and_then(|view| work(&view));
+            if tx.send(answer).is_err() {
                 log_info(
                     "frontend",
                     "the main web view ran a presentation request outside the main thread",
@@ -92,7 +95,7 @@ impl port::Frontend for Frontend {
     }
 
     fn show(&self) -> port::Result<()> {
-        crate::platform::show_window(&self.window)
+        crate::platform::current().show_window(&self.window)
     }
 
     fn focus(&self) -> port::Result<()> {
@@ -166,7 +169,7 @@ impl port::Frontend for Frontend {
     }
 
     fn native_window(&self) -> port::Result<*mut c_void> {
-        crate::platform::ns_window(&self.window)
+        crate::platform::current().ns_window(&self.window)
     }
 
     fn webviews(&self) -> Vec<String> {
@@ -273,7 +276,12 @@ impl port::Frontend for Frontend {
         work: Box<dyn FnOnce(PlatformWebview) + Send>,
     ) -> port::Result<()> {
         self.webview(webview)?
-            .with_webview(move |view| work(crate::platform::platform_webview(&view)))
+            .with_webview(
+                move |view| match crate::platform::current().platform_webview(&view) {
+                    Ok(view) => work(view),
+                    Err(error) => log_error("web view", error.to_string()),
+                },
+            )
             .map_err(error)
     }
 

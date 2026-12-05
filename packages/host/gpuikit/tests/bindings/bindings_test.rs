@@ -5,7 +5,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 use soksak_host::framework::{AppHandle, InvokeBody};
 
-use super::{Reply, dispatch};
+use super::{Reply, dispatch, stream_script};
 use crate::frontend::{Frontend, Record};
 
 /// Runs dispatch for method with the arguments args from the webview of label in a window of a record that no AppKit window
@@ -87,6 +87,24 @@ fn a_reply_without_a_value_carries_null() {
     let message = reply.message(&Ok(Value::Null));
     assert_eq!(message, json!({"epoch": "e", "id": 7, "result": null}));
     assert!(message.as_object().unwrap().contains_key("result"));
+}
+
+// contract: gpuikit.bindings.view-source-event-is-json-text
+#[test]
+fn a_view_source_event_reaches_the_page_as_the_json_text_that_the_call_channel_parses() {
+    // The call channel of the page parses the argument of stream with JSON.parse, so the argument is a string literal of the
+    // JSON text of the event, not the JSON text itself, which JavaScript reads as an object.
+    let text = r#"{"name":"view-call","value":{"surface":"tab-a","params":"a \"b\""}}"#;
+    let script = stream_script(text).unwrap();
+    let argument = script
+        .strip_prefix("window.__soksak && window.__soksak.stream(")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .unwrap_or_else(|| {
+            panic!("{script} does not call window.__soksak.stream with one argument")
+        });
+    let delivered: String = serde_json::from_str(argument)
+        .unwrap_or_else(|error| panic!("the argument {argument} is no string literal: {error}"));
+    assert_eq!(delivered, text);
 }
 
 // contract: settings.secret.host-calls

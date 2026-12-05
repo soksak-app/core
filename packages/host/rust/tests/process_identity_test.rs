@@ -9,7 +9,6 @@ use soksak_host_test_support::sidecar_recorder;
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
-use std::os::fd::FromRawFd;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
@@ -42,7 +41,7 @@ fn end(mut child: Child) {
 /// processes that it started, which it records before it answers the line that started them.
 fn process_sidecar_role() -> ! {
     // SAFETY: the script of the role opens descriptor 3 on the standard output of the sidecar, and nothing else owns it.
-    let mut output = unsafe { std::fs::File::from_raw_fd(3) };
+    let mut output = unsafe { soksak_host_test_support::test_system::inherited_file(3) };
     let mut write = |value: Value| {
         let mut line = serde_json::to_vec(&value).unwrap();
         line.push(b'\n');
@@ -108,7 +107,10 @@ fn process_sidecars(folder: &Path, manifest: &str) -> Sidecars<SidecarRecorder> 
     );
     let role = folder.join("role");
     std::fs::write(&role, script).unwrap();
-    std::fs::set_permissions(&role, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    soksak_host::platform::current()
+        .unwrap()
+        .set_file_mode(&role, 0o755)
+        .unwrap();
     Sidecars::new(
         &[SidecarDeclaration {
             name: SIDECAR.to_string(),

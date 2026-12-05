@@ -35,6 +35,14 @@ func (windows) BundleVersion(string) (string, error) {
 	return "", errors.New("application bundles are not implemented on windows")
 }
 
+func (windows) IsBundle(string) (bool, error) {
+	return false, errors.New("application bundles are not implemented on windows")
+}
+
+func (windows) ExecutableBundle(string) (string, error) {
+	return "", errors.New("application bundles are not implemented on windows")
+}
+
 func (windows) WaitProcessEnd(int) error {
 	return errors.New("waiting for a process end is not implemented on windows")
 }
@@ -71,6 +79,10 @@ func (windows) AppendLogFile(path string) (*os.File, error) {
 	return nil, fmt.Errorf("event log file %s is not implemented on windows", path)
 }
 
+func (windows) CreateReplacementFile(path string) (*os.File, error) {
+	return nil, fmt.Errorf("replacement file %s is not implemented on windows", path)
+}
+
 func (windows) OpenProcessLockFile(path string) (*os.File, error) {
 	return nil, fmt.Errorf("process lock file %s is not implemented on windows", path)
 }
@@ -92,5 +104,13 @@ func (windows) ReplaceProcess(string, []string, []string) error {
 }
 
 func (windows) UserPath() error {
-	return errors.New("the user PATH registration is not implemented on windows")
+	return errors.New("user PATH registration is not implemented on windows")
+}
+
+func (windows) OwnsFolder(path string) (bool, error) {
+	return false, fmt.Errorf("the owner of %s is not implemented on windows", path)
+}
+
+func (windows) UserConfigFolder(string, map[string]string) (string, error) {
+	return "", errors.New("user PATH registration is not implemented on windows")
 }

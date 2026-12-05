@@ -49,7 +49,7 @@ func TestWindowSidecarAnswerResolvesWithTheMatchingReply(t *testing.T) {
 	if sent.Surface != surface || len(sent.Cids) != 1 || sent.Cids[0] != "window-cid-1" {
 		t.Fatalf("window send line = %+v", sent)
 	}
-	if violation, handled := s.sidecars.handlePersistentLine(service, []byte(`{"surface":"window-surface","cids":["window-cid-1"],"body":{"session":"s1","cols":80,"rows":24}}`)); handled {
+	if violation, handled := s.sidecars.handlePersistentLine(service, []byte(`{"surface":"window-surface","cids":["window-cid-1"],"body":{"session":"s1","cols":80,"rows":24}}`), nil); handled {
 		t.Fatalf("reply: %s", violation)
 	}
 	got := receiveAnswer(t, done)

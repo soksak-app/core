@@ -75,7 +75,7 @@ export function blankFigures(cards, base, counts) {
 
 /**
  * The raster of the image region of the raster probe tab `surface` in the value `host` of host.window: its frame in device pixels,
- * each side rounded as the host rounds it (sp_region_raster of native/darwin/src/image_region.m). The size of the view
+ * each side rounded as the host rounds it (sp_region_raster of image_region.m of the shared native library). The size of the view
  * (rasterprobe.view) is no measure of it, because the view reports a whole point where the region stands a half point wider.
  */
 export function regionRaster(host, surface) {

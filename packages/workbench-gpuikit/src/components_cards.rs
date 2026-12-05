@@ -1,0 +1,870 @@
+//! The card components of the gpuikit workbench ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the
+//! frame, the head with its buttons and the status line of a content card, and the body, the header and the frame of a group card
+//! ([drawing](../../../docs/spec/groups.md#drawing)). Each component takes its measures from the chrome tokens of `workbench.json` and
+//! its colors from the look; the corner radius, the border width and the colors that follow the radius and the gap settings, the seam
+//! and the focus come from the caller, which reads those settings.
+
+use std::rc::Rc;
+
+use gpui_kit::{
+    App, Bounds, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    Rgba, SharedString, StatefulInteractiveElement, Styled, Toggled, Window,
+    base::Button as ButtonBase, div, prelude::FluentBuilder, px,
+};
+use serde_json::{Map, Value, json};
+
+use crate::{
+    binder::{Binder, Press},
+    components::{Icon, Look, hovered, mix, transparent},
+    components_binder::Bound,
+    declarations::declarations,
+    layout::head::{HeadWidths, TabsFit, ToolsFit, fold},
+};
+
+/// Frame is the frame of a card as the settings of the window give it: the width of its border and its corner radius, both 0 at the
+/// seam (`cardBorder` and `cardRadius` of `settings.js`), and the color of its border, edge or the mark of the focus.
+#[derive(Clone, Copy)]
+pub struct Frame {
+    pub border: Pixels,
+    pub radius: Pixels,
+    pub color: Rgba,
+}
+
+/// card_frame draws the frame of a content card of width by height, the `.card` of the design: the card fill, the border and the
+/// radius of frame, clipped to the card, with the parts of the card inside in a column: its header, its body and its status line.
+pub fn card_frame(
+    look: &Look,
+    frame: Frame,
+    width: Pixels,
+    height: Pixels,
+    parts: impl IntoIterator<Item = impl IntoElement>,
+) -> impl IntoElement {
+    div()
+        .w(width)
+        .h(height)
+        .flex()
+        .flex_col()
+        .overflow_hidden()
+        .bg(look.palette.card)
+        .border(frame.border)
+        .border_color(frame.color)
+        .rounded(frame.radius)
+        .children(parts)
+}
+
+/// radius_xs returns the small radius of the controls of a card head, the radius of the theme times `r-xs-ratio` in whole points
+/// (`--r-xs`).
+fn radius_xs(look: &Look) -> Pixels {
+    px((f32::from(look.palette.r) * declarations().number("r-xs-ratio")).round())
+}
+
+/// points returns the chrome length name as a number of points, the unit of the head fold.
+fn points(name: &str) -> f64 {
+    f64::from(f32::from(declarations().length(name)))
+}
+
+/// HeadTool is a tool of the head of a content card ([card tools](../../../docs/spec/example-model.md#card-tools)): its element name,
+/// the declared command that it runs, its member of the `acts` of `core.grid`, its declared icon, its title, which is also its
+/// accessible name, whether it is enabled, its pressed state for a switch, the fullscreen toggle and the leader tool, and its press.
+#[derive(Clone)]
+pub struct HeadTool {
+    pub name: &'static str,
+    pub command: &'static str,
+    pub status: &'static str,
+    pub icon: &'static str,
+    pub title: SharedString,
+    pub enabled: bool,
+    pub pressed: Option<bool>,
+    pub press: Press,
+}
+
+impl HeadTool {
+    /// kept returns whether the head keeps the tool beside ⋯ when the other tools fold into the menu: the fullscreen toggle and the
+    /// leader mark, the pressed leader tool ([group headers](../../../docs/spec/groups.md#headers)).
+    fn kept(&self) -> bool {
+        self.status == "fullscreen" || (self.status == "leader" && self.pressed == Some(true))
+    }
+}
+
+/// HeadButton is a button of a card head with a declared icon, the `.chrome__ham`, `.chrome__apps`, `.chrome__act` and
+/// `.chrome__more` of the page workbench: a square of `card-button` with the radius r-xs that draws its icon at `card-icon` with the
+/// stroke `icon-stroke` in the muted color, and in fg on fg mixed at inset-mix while the pointer stands on it; a pressed switch draws
+/// its icon in the focus color, and a disabled button fades to `disabled-opacity` and takes no press. Its title is its accessible
+/// name. A button that the head does not show is recorded out of the layout with its press, so a request still presses it.
+#[derive(IntoElement)]
+pub struct HeadButton {
+    binder: Rc<Binder>,
+    name: &'static str,
+    command: &'static str,
+    key: SharedString,
+    icon: &'static str,
+    title: SharedString,
+    enabled: bool,
+    pressed: Option<bool>,
+    shown: bool,
+    look: Look,
+    press: Press,
+}
+
+impl HeadButton {
+    /// new returns the button of the element name name of the card key, which runs the command command with press and draws the
+    /// declared icon icon under the title title.
+    pub fn new(
+        binder: &Rc<Binder>,
+        (name, command): (&'static str, &'static str),
+        key: impl Into<SharedString>,
+        (icon, title): (&'static str, impl Into<SharedString>),
+        look: Look,
+        press: Press,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name,
+            command,
+            key: key.into(),
+            icon,
+            title: title.into(),
+            enabled: true,
+            pressed: None,
+            shown: true,
+            look,
+            press,
+        }
+    }
+
+    /// tool returns the button of the tool tool of the card key.
+    pub fn tool(
+        binder: &Rc<Binder>,
+        key: impl Into<SharedString>,
+        tool: HeadTool,
+        look: Look,
+    ) -> Self {
+        Self {
+            enabled: tool.enabled,
+            pressed: tool.pressed,
+            ..Self::new(
+                binder,
+                (tool.name, tool.command),
+                key,
+                (tool.icon, tool.title),
+                look,
+                tool.press,
+            )
+        }
+    }
+
+    /// shown keeps the button in the layout when shown is true and out of it otherwise.
+    pub fn shown(mut self, shown: bool) -> Self {
+        self.shown = shown;
+        self
+    }
+}
+
+impl RenderOnce for HeadButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let press = self.enabled.then_some(self.press);
+        if !self.shown {
+            let absent = Bound::absent(self.binder, self.name)
+                .role("button")
+                .command(self.command);
+            return match press {
+                Some(press) => absent.on_press(press),
+                None => absent,
+            };
+        }
+        let p = self.look.palette;
+        let id = format!("{}/{}", self.name, self.key);
+        let (hover, on_hover) = hovered(ElementId::Name(format!("{id}/hover").into()), window, cx);
+        let hover = hover && self.enabled;
+        let color = match (self.pressed, hover) {
+            (Some(true), _) => p.focus,
+            (_, true) => p.fg,
+            _ => p.muted,
+        };
+        let button = ButtonBase::new(ElementId::Name(id.into()))
+            .accessibility_label(self.title.clone())
+            .disabled(!self.enabled)
+            .when_some(self.pressed, |button, pressed| {
+                button.aria_toggled(if pressed {
+                    Toggled::True
+                } else {
+                    Toggled::False
+                })
+            })
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(d.length("card-button"))
+            .rounded(radius_xs(&self.look))
+            .when(hover, |button| {
+                button.bg(mix(p.fg, d.share("inset-mix"), transparent()))
+            })
+            .when(!self.enabled, |button| {
+                button.opacity(d.number("disabled-opacity"))
+            })
+            .on_hover(on_hover)
+            .when_some(press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(Icon::new(self.icon, d.length("card-icon"), color).drawn("16", "icon-stroke"));
+        let bound = Bound::new(self.binder, self.name, button)
+            .role("button")
+            .command(self.command);
+        match press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+/// HeadPresses are the presses of the buttons that every card head has: ≡, the space apps button and ⋯.
+pub struct HeadPresses {
+    pub tab_list: Press,
+    pub space_apps: Press,
+    pub tools: Press,
+}
+
+/// CardHead is the head of a content card, the `.card-h` of the design: a band of width and height named `core.card.header` with the
+/// role `group`, with the side padding `card-head-pad`, the gap `card-head-gap` and the line of the theme border width in line under
+/// it (edge, and rule at the seam). It draws the accent dot of `card-head-dot` in the rail color, ≡ (`core.card.tab-list`), the tabs
+/// of the card and its tools, and folds them through the head fold by the widths that it draws: the widths of its tabs as they lay
+/// out, and the tool row, the kept tools and ⋯ of `card-button` ([card tabs](../../../docs/spec/example-model.md#card-tabs)). In the
+/// stage `bar` the tools stand in their row, the two group split tools in one frame ([headers](../../../docs/spec/groups.md#headers));
+/// in the stage `menu` ⋯ (`core.card.tools`) stands after the kept tools, and in the stage `all` alone. The space apps button, which
+/// a fullscreen card shows in place of ≡, and each tab and tool that the stage does not show are recorded out of the layout. The head
+/// reports for its card its stage and the state of each tool, the `acts` of `core.grid`.
+#[derive(IntoElement)]
+pub struct CardHead {
+    binder: Rc<Binder>,
+    key: SharedString,
+    look: Look,
+    line: Rgba,
+    size: (Pixels, Pixels),
+    presses: HeadPresses,
+    tabs: Vec<CardTab>,
+    tools: Vec<HeadTool>,
+}
+
+impl CardHead {
+    /// new returns the head of the card key, width by height (size) with its line in line, whose ≡, space apps button and ⋯ run
+    /// presses.
+    pub fn new(
+        binder: &Rc<Binder>,
+        key: impl Into<SharedString>,
+        look: Look,
+        line: Rgba,
+        size: (Pixels, Pixels),
+        presses: HeadPresses,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            key: key.into(),
+            look,
+            line,
+            size,
+            presses,
+            tabs: Vec::new(),
+            tools: Vec::new(),
+        }
+    }
+
+    /// tabs sets the tabs of the card in their order; the tab marked on is the active tab.
+    pub fn tabs(mut self, tabs: impl IntoIterator<Item = CardTab>) -> Self {
+        self.tabs = tabs.into_iter().collect();
+        self
+    }
+
+    /// tools sets the tools of the card in the order of the head.
+    pub fn tools(mut self, tools: Vec<HeadTool>) -> Self {
+        self.tools = tools;
+        self
+    }
+
+    /// paired returns the index of the group split tool toward right when the group split tool toward bottom follows it: one frame
+    /// holds the two.
+    fn paired(&self) -> Option<usize> {
+        self.tools
+            .windows(2)
+            .position(|pair| pair[0].status == "group-x" && pair[1].status == "group-y")
+    }
+
+    /// widths returns the widths of the head that the fold reads: the tabs as they lay out in window, the tool row with its border,
+    /// its padding, its gaps and the frame of the group split tools, and the kept tools, each with the head gap before ⋯.
+    fn widths(&self, window: &Window) -> HeadWidths {
+        let bw = f64::from(f32::from(self.look.palette.bw));
+        let button = points("card-button");
+        let gap = points("card-head-gap");
+        let count = self.tools.len() as f64;
+        let tools_width = if self.tools.is_empty() {
+            0.
+        } else {
+            let frame = if self.paired().is_some() {
+                2. * (points("card-group-frame-pad") + bw)
+            } else {
+                0.
+            };
+            count * button
+                + (count - 1.) * points("card-acts-gap")
+                + 2. * (points("card-acts-pad") + bw)
+                + frame
+        };
+        let kept = self.tools.iter().filter(|tool| tool.kept()).count() as f64;
+        HeadWidths {
+            width: f64::from(f32::from(self.size.0)),
+            padding_left: points("card-head-pad"),
+            padding_right: points("card-head-pad"),
+            lead: points("card-head-dot") + gap + button,
+            // The head draws the toggles of the tab overlays with F1798-302-6; until then it has none.
+            overlays_width: 0.,
+            gap,
+            tools_width,
+            more_width: button,
+            kept_width: kept * (button + gap),
+            tab_gap: points("card-tabs-gap"),
+            peek: points("tab-peek-w"),
+            min_tab: points("tab-min-w"),
+            grab: points("tab-grab-w"),
+            tab_widths: self.tabs.iter().map(|tab| tab.width(window)).collect(),
+        }
+    }
+}
+
+impl RenderOnce for CardHead {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let (fit, tools_fit, overlays) = fold(&self.widths(window));
+        let paired = self.paired();
+        let look = self.look;
+        let mut acts = Map::new();
+        for tool in &self.tools {
+            let hidden = match tools_fit {
+                ToolsFit::Bar => false,
+                ToolsFit::Menu => !tool.kept(),
+                ToolsFit::All => true,
+            };
+            acts.insert(
+                tool.status.to_string(),
+                json!({"enabled": tool.enabled, "hidden": hidden, "title": tool.title}),
+            );
+        }
+        acts.insert("fit".into(), json!(fit.name()));
+        acts.insert("tools".into(), json!(tools_fit.name()));
+        acts.insert("overlays".into(), json!(overlays.name()));
+        let tabs = self.tabs.into_iter().map(|mut tab| {
+            tab.shown = match fit {
+                TabsFit::Strip => true,
+                TabsFit::One => tab.on,
+                TabsFit::Ham => false,
+            };
+            tab.shrinks = fit == TabsFit::One;
+            tab
+        });
+        let binder = self.binder.clone();
+        let key = self.key.clone();
+        let button = |names, icon, title: &'static str, press: Press| {
+            HeadButton::new(&binder, names, key.clone(), (icon, title), look, press)
+        };
+        let tool_button = |tool: HeadTool, shown: bool| {
+            HeadButton::tool(&binder, key.clone(), tool, look).shown(shown)
+        };
+        let tools: Vec<_> = match tools_fit {
+            ToolsFit::Bar => {
+                let mut row = Vec::new();
+                let mut tools = self.tools.into_iter().enumerate().peekable();
+                while let Some((index, tool)) = tools.next() {
+                    match tools.next_if(|_| Some(index) == paired) {
+                        Some((_, next)) => row.push(
+                            pair_frame(&look, [tool_button(tool, true), tool_button(next, true)])
+                                .into_any_element(),
+                        ),
+                        None => row.push(tool_button(tool, true).into_any_element()),
+                    }
+                }
+                vec![tool_row(&look, row).into_any_element()]
+            }
+            stage => self
+                .tools
+                .into_iter()
+                .map(|tool| {
+                    let shown = stage == ToolsFit::Menu && tool.kept();
+                    tool_button(tool, shown).into_any_element()
+                })
+                .collect(),
+        };
+        let dot = d.length("card-head-dot");
+        let row = div()
+            .w(self.size.0)
+            .h(self.size.1)
+            .flex_shrink_0()
+            .flex()
+            .flex_row()
+            .items_center()
+            .px(d.length("card-head-pad"))
+            .gap(d.length("card-head-gap"))
+            .overflow_hidden()
+            .border_b(look.palette.bw)
+            .border_color(self.line)
+            .child(
+                div()
+                    .size(dot)
+                    .flex_shrink_0()
+                    .rounded(dot / 2.)
+                    .bg(look.palette.rail),
+            )
+            .child(
+                button(
+                    ("core.card.space-apps", "core.space.apps"),
+                    "card-tabs",
+                    SPACE_APPS,
+                    self.presses.space_apps,
+                )
+                .shown(false),
+            )
+            .child(button(
+                ("core.card.tab-list", "core.card.tab-list"),
+                "card-tabs",
+                TAB_LIST,
+                self.presses.tab_list,
+            ))
+            .child(card_tabs(tabs))
+            .children(tools)
+            .child(
+                button(
+                    ("core.card.tools", "core.card.tools"),
+                    "card-more",
+                    CARD_TOOLS,
+                    self.presses.tools,
+                )
+                .shown(tools_fit != ToolsFit::Bar),
+            );
+        Bound::new(binder, "core.card.header", row)
+            .role("group")
+            .report(key, Value::Object(acts))
+    }
+}
+
+/// The title of the space apps button of a card head.
+const SPACE_APPS: &str = "스페이스 앱";
+
+/// The title of ≡ of a card head.
+const TAB_LIST: &str = "탭 목록";
+
+/// The title of ⋯ of a card head, which is also the title of its menu.
+const CARD_TOOLS: &str = "카드 도구";
+
+/// tool_row draws the row of the tools of a card head, the `.chrome__acts` of the page workbench: the tools `card-acts-gap` apart
+/// inside the padding `card-acts-pad` and the border of the theme width in edge, with the radius r-xs.
+fn tool_row(look: &Look, tools: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
+    let d = declarations();
+    div()
+        .flex()
+        .flex_none()
+        .flex_row()
+        .items_center()
+        .gap(d.length("card-acts-gap"))
+        .p(d.length("card-acts-pad"))
+        .rounded(radius_xs(look))
+        .border(look.palette.bw)
+        .border_color(look.palette.edge)
+        .children(tools)
+}
+
+/// pair_frame draws the frame that holds the two group split tools of a card head, the `.chrome__pair` of the page workbench: the
+/// tools `card-acts-gap` apart inside the padding `card-group-frame-pad` and the border of the theme width in edge, with the radius
+/// `card-group-frame-radius` ([headers](../../../docs/spec/groups.md#headers)).
+fn pair_frame(look: &Look, tools: [HeadButton; 2]) -> impl IntoElement {
+    let d = declarations();
+    div()
+        .flex()
+        .flex_none()
+        .flex_row()
+        .items_center()
+        .gap(d.length("card-acts-gap"))
+        .p(d.length("card-group-frame-pad"))
+        .rounded(d.length("card-group-frame-radius"))
+        .border(look.palette.bw)
+        .border_color(look.palette.edge)
+        .children(tools)
+}
+
+/// card_status_row draws the status line of a content card of height, named `core.card.status` with the role `status`: a row with
+/// the side padding `space-2` and the line of the theme border width in line above it, which holds the state and the text of its
+/// active tab.
+pub fn card_status_row(
+    binder: &Rc<Binder>,
+    look: &Look,
+    line: Rgba,
+    height: Pixels,
+    content: impl IntoElement,
+) -> impl IntoElement {
+    Bound::new(
+        binder.clone(),
+        "core.card.status",
+        div()
+            .w_full()
+            .h(height)
+            .flex_shrink_0()
+            .flex()
+            .flex_row()
+            .items_center()
+            .px(declarations().length("space-2"))
+            .overflow_hidden()
+            .border_t(look.palette.bw)
+            .border_color(line)
+            .child(content),
+    )
+    .role("status")
+}
+
+/// status_note draws a text of a card status line in color, in the caption size on one line, cut with an ellipsis at the end of its
+/// room.
+pub fn status_note(look: &Look, text: impl Into<SharedString>, color: Rgba) -> impl IntoElement {
+    div()
+        .min_w_0()
+        .flex_shrink(1.)
+        .truncate()
+        .text_size(look.text("text-caption-at-base"))
+        .text_color(color)
+        .child(text.into())
+}
+
+/// GroupColors are the colors of a group card at its level (`groupLook` of `group-look.js`): its header, the line under its header
+/// and its body.
+#[derive(Clone, Copy)]
+pub struct GroupColors {
+    pub head: Rgba,
+    pub line: Rgba,
+    pub body: Rgba,
+}
+
+/// group_body draws the body of a group card of width by height, the area inside its frame around its members, in the body color and
+/// the radius of frame, with the members inside.
+pub fn group_body(
+    colors: GroupColors,
+    frame: Frame,
+    width: Pixels,
+    height: Pixels,
+    members: impl IntoElement,
+) -> impl IntoElement {
+    div()
+        .relative()
+        .w(width)
+        .h(height)
+        .bg(colors.body)
+        .rounded(frame.radius)
+        .child(members)
+}
+
+/// group_header draws the header row of a group card, a band of width and height named `core.group.header` with the role `group`,
+/// with the side padding pad and the gap `card-head-gap`, in the head color with the line of the theme border width under it.
+pub fn group_header(
+    binder: &Rc<Binder>,
+    look: &Look,
+    colors: GroupColors,
+    width: Pixels,
+    height: Pixels,
+    pad: Pixels,
+    content: impl IntoElement,
+) -> impl IntoElement {
+    Bound::new(
+        binder.clone(),
+        "core.group.header",
+        div()
+            .w(width)
+            .h(height)
+            .flex()
+            .flex_row()
+            .items_center()
+            .px(pad)
+            .gap(declarations().length("card-head-gap"))
+            .overflow_hidden()
+            .bg(colors.head)
+            .border_b(look.palette.bw)
+            .border_color(colors.line)
+            .child(content),
+    )
+    .role("group")
+}
+
+/// group_frame draws the frame of a group card at left and top in its parent, width by height, over the header, so the line runs
+/// around the whole card. With a border, frame draws the border and the radius of a card; at the seam the card has no border of its
+/// own, and the frame draws the line of the theme border width one line outside the rectangle, square, so the mark of the focus
+/// colors that line.
+pub fn group_frame(
+    look: &Look,
+    frame: Frame,
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    height: Pixels,
+) -> impl IntoElement {
+    let line = look.palette.bw;
+    let seam = frame.border == Pixels::ZERO;
+    div()
+        .absolute()
+        .when(seam, |outline| {
+            outline
+                .left(left - line)
+                .top(top - line)
+                .w(width + line * 2.)
+                .h(height + line * 2.)
+                .border(line)
+        })
+        .when(!seam, |outline| {
+            outline
+                .left(left)
+                .top(top)
+                .w(width)
+                .h(height)
+                .border(frame.border)
+                .rounded(frame.radius)
+        })
+        .border_color(frame.color)
+}
+
+/// stage draws the stage of the shown space, width by height: the box that holds the plane at its inset and every card and rule of
+/// the plane at its rectangle in the stage, each of which stands out of the flow of the stage.
+pub fn stage(
+    width: Pixels,
+    height: Pixels,
+    parts: impl IntoIterator<Item = impl IntoElement>,
+) -> impl IntoElement {
+    div()
+        .relative()
+        .flex_shrink_0()
+        .w(width)
+        .h(height)
+        .overflow_hidden()
+        .children(parts)
+}
+
+/// card_place draws a content card at its rectangle rect in the stage, the element `core.card` of the key key with the role `group`,
+/// which runs press when a person or the binder presses it; the card, the frame of [card_frame], fills the rectangle.
+pub fn card_place(
+    binder: &Rc<Binder>,
+    key: impl Into<SharedString>,
+    rect: Bounds<Pixels>,
+    press: Press,
+    card: impl IntoElement,
+) -> impl IntoElement {
+    let key: SharedString = key.into();
+    let click = press.clone();
+    div()
+        .absolute()
+        .left(rect.origin.x)
+        .top(rect.origin.y)
+        .w(rect.size.width)
+        .h(rect.size.height)
+        .child(
+            Bound::new(
+                binder.clone(),
+                "core.card",
+                div()
+                    .id(ElementId::Name(format!("core.card/{key}").into()))
+                    .size_full()
+                    .on_click(move |_, window, cx| click(window, cx))
+                    .child(card),
+            )
+            .role("group")
+            .on_press(press),
+        )
+}
+
+/// card_body draws the body of a content card below its header: the room that the header and the status line leave, where the view
+/// of its active tab stands.
+pub fn card_body() -> impl IntoElement {
+    div().relative().w_full().flex_grow(1.).min_h(px(0.))
+}
+
+/// card_tabs draws the row of the tabs of a card head, `card-tabs-gap` apart, which takes the room that the head leaves and clips the
+/// tabs that do not fit.
+fn card_tabs(tabs: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .flex_grow(1.)
+        .min_w(px(0.))
+        .overflow_hidden()
+        .gap(declarations().length("card-tabs-gap"))
+        .children(tabs)
+}
+
+/// The mark of the close control of a card tab.
+const TAB_CLOSE_MARK: &str = "✕";
+
+/// CardTab is a tab of a card head, the `.tab` of the design: the whole tab is the button `core.card.tab`, which shows the tab, with
+/// its name in the card tab text size inside the padding `tab-pad-y` and `tab-pad-x`, cut at `tab-max-w`, and the close control
+/// `core.card.tab-close` after the name. The tab in front takes fg mixed at `chip-sel-mix` as its fill and fg as its text; a tab behind
+/// has fg3, and fg while the pointer stands on it. The close mark stands at the opacity `tab-x-opacity`, and the pointer over it fills
+/// it with no mixed at `tab-x-hover-mix` ([card tabs](../../../docs/spec/example-model.md#card-tabs)). The head of its card decides
+/// whether the tab is shown, and the active tab of a head that shows one tab shrinks to the room of the head, cutting its name; a tab
+/// that the head does not show is recorded out of the layout with its close control.
+#[derive(IntoElement)]
+pub struct CardTab {
+    binder: Rc<Binder>,
+    key: SharedString,
+    title: SharedString,
+    on: bool,
+    look: Look,
+    press: Option<Press>,
+    close: Option<Press>,
+    shown: bool,
+    shrinks: bool,
+}
+
+impl CardTab {
+    /// new returns the tab key of a card with the title title.
+    pub fn new(
+        binder: &Rc<Binder>,
+        key: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            key: key.into(),
+            title: title.into(),
+            on: false,
+            look,
+            press: None,
+            close: None,
+            shown: true,
+            shrinks: false,
+        }
+    }
+
+    /// width returns the width in points that the tab lays out in window when it does not shrink: its padding, its name and its
+    /// close control at their text widths, at most `tab-max-w`. The text of the tab takes the font of the text style of window, which
+    /// the head reads where it draws the tab.
+    fn width(&self, window: &Window) -> f64 {
+        let size = self.look.text("card-tab-at-base");
+        let text = |text: &str| {
+            let run = window.text_style().to_run(text.len());
+            let line = window.text_system().layout_line(text, size, &[run], None);
+            // A text element lays out at the whole points above the width of its line.
+            f64::from(f32::from(line.width.ceil()))
+        };
+        let close = match self.close {
+            Some(_) => points("tab-gap") + 2. * points("tab-x-pad") + text(TAB_CLOSE_MARK),
+            None => 0.,
+        };
+        (2. * points("tab-pad-x") + text(&self.title) + close).min(points("tab-max-w"))
+    }
+
+    /// on marks the active tab of its card.
+    pub fn on(mut self, on: bool) -> Self {
+        self.on = on;
+        self
+    }
+
+    /// on_press sets the handler that a press of the tab runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// on_close sets the handler that a press of the close control runs.
+    pub fn on_close(mut self, close: Press) -> Self {
+        self.close = Some(close);
+        self
+    }
+}
+
+impl RenderOnce for CardTab {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if !self.shown {
+            let mut tab = Bound::absent(self.binder.clone(), "core.card.tab").role("button");
+            if let Some(press) = self.press {
+                tab = tab.on_press(press);
+            }
+            if let Some(close) = self.close {
+                tab = tab.part(
+                    Bound::absent(self.binder, "core.card.tab-close")
+                        .role("button")
+                        .on_press(close),
+                );
+            }
+            return tab;
+        }
+        let d = declarations();
+        let p = self.look.palette;
+        let size = self.look.text("card-tab-at-base");
+        let (hover, on_hover) = hovered(
+            ElementId::Name(format!("core.card.tab/{}/hover", self.key).into()),
+            window,
+            cx,
+        );
+        let color = if self.on || hover { p.fg } else { p.fg3 };
+        let radius = radius_xs(&self.look);
+        let line = px((f32::from(size) * d.number("line-height") + 1e-3).floor());
+        let hover_fill = mix(p.no, d.share("tab-x-hover-mix"), transparent());
+        let closing = self.close.clone().map(|close| {
+            let click = close.clone();
+            let mark = div()
+                .id(ElementId::Name(
+                    format!("core.card.tab-close/{}", self.key).into(),
+                ))
+                .flex_none()
+                .ml(d.length("tab-gap"))
+                .px(d.length("tab-x-pad"))
+                .rounded(radius)
+                .text_size(size)
+                .line_height(px(f32::from(size).floor()))
+                .text_color(color)
+                .opacity(d.number("tab-x-opacity"))
+                .hover(move |mark| mark.opacity(1.).bg(hover_fill))
+                .on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    click(window, cx)
+                })
+                .child(TAB_CLOSE_MARK);
+            Bound::new(self.binder.clone(), "core.card.tab-close", mark)
+                .role("button")
+                .on_press(close)
+        });
+        let press = self.press.clone();
+        let tab = div()
+            .id(ElementId::Name(
+                format!("core.card.tab/{}", self.key).into(),
+            ))
+            .flex()
+            .flex_row()
+            .items_center()
+            .map(|tab| {
+                if self.shrinks {
+                    tab.flex_shrink(1.).min_w(px(0.))
+                } else {
+                    tab.flex_none()
+                }
+            })
+            .max_w(d.length("tab-max-w"))
+            .py(d.length("tab-pad-y"))
+            .px(d.length("tab-pad-x"))
+            .rounded(radius)
+            .when(self.on, |tab| {
+                tab.bg(mix(p.fg, d.share("chip-sel-mix"), transparent()))
+            })
+            .on_hover(on_hover)
+            .when_some(press, |tab, press| {
+                tab.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                div()
+                    .min_w(px(0.))
+                    .truncate()
+                    .text_size(size)
+                    .line_height(line)
+                    .text_color(color)
+                    .child(self.title),
+            )
+            .children(closing);
+        let bound = Bound::new(self.binder, "core.card.tab", tab).role("button");
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}

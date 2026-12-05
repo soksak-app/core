@@ -231,6 +231,14 @@ test("each Rust list step reports its start and elapsed time, and a list that ex
 
 const fixtureRust = join(import.meta.dirname, "fixtures", "repeat-rust");
 
+/** The names of the files that cargo wrote for the debug profile of the target, in `debug/build/<package>/<16 hex digits>/out`. */
+function buildOutputs(target) {
+  return readdirSync(join(target, "debug", "build"), { recursive: true })
+    .map((path) => path.split("/"))
+    .filter((parts) => parts.length === 4 && parts[2] === "out")
+    .map((parts) => parts[3]);
+}
+
 test("Rust host discovery requires the existing locked dependency graph", { timeout: 240_000 }, async (t) => {
   const target = folder();
   t.after(() => rmSync(target, { recursive: true, force: true }));
@@ -254,9 +262,9 @@ test("a Rust discovery that only lists removes the executables of each run from 
     assert.deepEqual(run.tests.map((item) => item.testName).sort(), ["fixture::alpha", "fixture::beta", "fixture::deployment_target", "fixture::integration_case", "fixture::library_case"]);
   }
   // Each run removed its test executables; the libraries that the builds produced stay in the folder.
-  const deps = readdirSync(join(target, "debug", "deps"));
-  assert.deepEqual(deps.filter((name) => /^[a-z]+-[0-9a-f]{16}$/.test(name)), []);
-  assert.ok(deps.some((name) => /^libfixture-[0-9a-f]{16}\.rlib$/.test(name)), JSON.stringify(deps));
+  const outputs = buildOutputs(target);
+  assert.deepEqual(outputs.filter((name) => /^[a-z]+-[0-9a-f]{16}$/.test(name)), []);
+  assert.ok(outputs.some((name) => /^libfixture-[0-9a-f]{16}\.rlib$/.test(name)), JSON.stringify(outputs));
 });
 
 test("a Rust discovery that only lists fails and removes nothing when an executable is outside the target folder", { timeout: 240_000 }, async (t) => {
@@ -269,8 +277,8 @@ test("a Rust discovery that only lists fails and removes nothing when an executa
   assert.ok(failures.length > 0, "no failure for the executables outside the target folder");
   for (const failure of failures) assert.match(failure, new RegExp(`^outside: the executable .* is not in the target folder ${reported}$`), failure);
   // Nothing was removed: the executables of the build stay in the folder of the build.
-  const deps = readdirSync(join(target, "debug", "deps"));
-  assert.ok(deps.some((name) => /^fixture-[0-9a-f]{16}$/.test(name)), JSON.stringify(deps));
+  const outputs = buildOutputs(target);
+  assert.ok(outputs.some((name) => /^fixture-[0-9a-f]{16}$/.test(name)), JSON.stringify(outputs));
 });
 
 test("a cargo line that starts with a brace but is not JSON fails with the line", async () => {

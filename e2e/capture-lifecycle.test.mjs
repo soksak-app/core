@@ -57,8 +57,7 @@ for (const app of Object.values(APPS)) {
       const session = start.session;
       assert.ok(typeof session === "string" && session.length > 0, `the start record names no session: ${told}`);
       assert.deepEqual(lifecycle.filter((fields) => fields.session !== session), [], `records of another recording: ${told}`);
-      const { refreshRate } = await s.get("host.window");
-      assert.equal(start.gap, 1000 / refreshRate, `the recording took a still at another gap than each refresh: ${told}`);
+      assert.equal(start.gap, null, `the recording took its stills at a gap, not at each frame of the window: ${told}`);
       assert.equal(start.plannedStills, 4096, `the recording planned another number of stills: ${told}`);
       for (const phase of ["first-still", "stop", "end"]) {
         assert.equal(lifecycle.filter((fields) => fields.phase === phase).length, 1, `the recording lacks one ${phase}: ${told}`);

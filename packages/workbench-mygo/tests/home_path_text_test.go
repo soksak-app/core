@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// The path of each project row is drawn at 11 points, the design's .ln-path (settings-36 11.html, 11px mono), and the element tree holds
+// The path of each project row is drawn at 11 points, the design's .ln-path (docs/design/settings-projects-plugins.html, 11px mono), and the element tree holds
 // it, so the size of each path is measured there.
 func TestTheHomeRowPathIsDrawnAtTheDesignSize(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)

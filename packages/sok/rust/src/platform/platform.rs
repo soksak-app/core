@@ -42,31 +42,49 @@ pub trait Platform {
     /// Ok when this operating system has the user PATH registration, and otherwise the reason that it has none
     /// (docs/spec/cli.md#user-path-registration).
     fn user_path(&self) -> Result<(), String>;
-    /// Reads the desired state of PATH registration and the first command that the login shell can resolve.
-    fn user_path_state(
+    /// The user configuration folder of the person whose home is `home` and whose login shell has the variables, which holds the
+    /// setup record of the user PATH registration (docs/spec/cli.md#user-path-registration).
+    fn user_config_folder(
         &self,
-        environment: &crate::setup::Environment,
-    ) -> Result<crate::setup::Part, String>;
-    /// Changes PATH registration in the user's login shell to match its desired state.
-    fn configure_user_path(
+        home: &std::path::Path,
+        variables: &std::collections::BTreeMap<String, String>,
+    ) -> Result<PathBuf, String>;
+    /// Opens or creates the user setup lock with private access (mode 0600 on Unix) and refuses a symbolic link.
+    fn open_agent_setup_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String>;
+    /// Creates the missing folders of the path with private access (mode 0700 on Unix) and leaves the existing folders unchanged.
+    fn create_private_folders(&self, path: &std::path::Path) -> Result<(), String>;
+    /// Creates a symbolic link at `link` that names `target`.
+    fn create_symlink(
         &self,
-        environment: &crate::setup::Environment,
-        shell: &str,
-        executable: &std::path::Path,
-        enabled: Option<bool>,
-    ) -> Result<bool, String>;
+        target: &std::path::Path,
+        link: &std::path::Path,
+    ) -> std::io::Result<()>;
+    /// Whether the effective user of this process owns the folder at path, read without following a symbolic link at path.
+    fn owns_folder(&self, path: &std::path::Path) -> Result<bool, String>;
     /// Sets the mode of an unpacked file to 0755 for an executable and to 0644 otherwise.
     fn set_executable(&self, path: &std::path::Path, executable: bool) -> Result<(), String>;
     /// Closes the file at path and returns the result. The drop of the standard library discards the result of closing.
     fn close_file(&self, file: std::fs::File, path: &std::path::Path) -> Result<(), String>;
-    /// Extracts the zip of an application bundle into the folder.
-    fn extract_bundle(&self, zip: &std::path::Path, folder: &std::path::Path)
-    -> Result<(), String>;
-    /// The version that the application bundle at the path declares.
+    /// Extracts the release file of an application into the folder (docs/spec/installation.md#application-forms).
+    fn extract_bundle(
+        &self,
+        release: &std::path::Path,
+        folder: &std::path::Path,
+    ) -> Result<(), String>;
+    /// The version that the application at the path declares.
     fn bundle_version(&self, bundle: &std::path::Path) -> Result<String, String>;
+    /// Whether the folder at the path is an application of this platform: a bundle on macOS, an application folder on Linux. A
+    /// path that does not exist is no application; another error of reading the path is an error.
+    fn is_bundle(&self, path: &std::path::Path) -> Result<bool, String>;
+    /// The application that holds the executable at the path, or None when the executable runs outside an application.
+    fn executable_bundle(
+        &self,
+        executable: &std::path::Path,
+    ) -> Result<Option<std::path::PathBuf>, String>;
     /// Waits until the operating system reports that the process pid ended. It takes no time limit.
     fn wait_process_end(&self, pid: i32) -> Result<(), String>;
-    /// Copies an application bundle, also across volumes, keeping its modes and signature.
+    /// Copies an application to a destination that does not exist, also across volumes, keeping its modes and, on macOS, its
+    /// signature.
     fn copy_bundle(
         &self,
         source: &std::path::Path,
@@ -88,6 +106,12 @@ pub trait Platform {
     fn create_log_file(&self, path: &std::path::Path) -> Result<std::fs::File, String>;
     /// Opens an event-log file for appending, creating it with private access when absent.
     fn append_log_file(&self, path: &std::path::Path) -> Result<std::fs::File, String>;
+    /// Creates a new file with a unique name beside path, with private access (mode 0600 on Unix), and returns it with its path:
+    /// a replacement of path writes it and renames it over path (docs/spec/cli.md#operating-systems). A failure names path.
+    fn create_replacement_file(
+        &self,
+        path: &std::path::Path,
+    ) -> Result<(std::fs::File, PathBuf), String>;
     /// Opens or creates the configuration ownership lock with private access (mode 0600 on Unix).
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String>;
     /// Starts a new instance of the application bundle with the arguments. It activates the new instance only when
@@ -120,6 +144,16 @@ mod linux;
 #[path = "windows/windows.rs"]
 mod windows;
 
+// `native` returns the implementation of the current operating system.
+#[cfg(target_os = "macos")]
+use darwin::native;
+
+#[cfg(target_os = "linux")]
+use linux::native;
+
+#[cfg(windows)]
+use windows::native;
+
 /// The implementation that `register` set in place of the one of the operating system; a test of an operation registers one
 /// that records the calls of the operation, as the Go library does with platform.Register.
 static REGISTERED: std::sync::Mutex<Option<std::sync::Arc<dyn Platform + Send + Sync>>> =
@@ -140,12 +174,9 @@ pub fn current() -> Result<std::sync::Arc<dyn Platform + Send + Sync>, String> {
     if let Some(platform) = registered.clone() {
         return Ok(platform);
     }
-    #[cfg(target_os = "macos")]
-    return Ok(std::sync::Arc::new(darwin::Darwin));
-    #[cfg(target_os = "linux")]
-    return Ok(std::sync::Arc::new(linux::Linux));
-    #[cfg(windows)]
-    return Ok(std::sync::Arc::new(windows::Windows));
-    #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
-    return Err("no platform implementation exists for this operating system".into());
+    Ok(native())
 }
+
+#[cfg(test)]
+#[path = "platform_test.rs"]
+mod tests;

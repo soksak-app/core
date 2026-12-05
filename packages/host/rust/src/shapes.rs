@@ -40,15 +40,13 @@ pub fn set(window: &Window, request: ShapeRequest) -> Result<(), String> {
     let shapes = &context.shapes;
     let platform = platform::current()?;
 
-    // A shape is added directly to the content view, so its coordinates are AppKit coordinates with the origin at the
-    // lower left. Tauri converts the coordinates of a child webview, but a shape is converted here.
-    let content = window.size().map_err(|e| e.to_string())?.height;
-    let h = request.rect.h.max(1.0);
+    // The frame is in the coordinates of the page from its top left; each platform converts it into the coordinates of the
+    // view that holds its shapes, as the native library does for the Go host.
     let frame = (
         request.rect.x,
-        content - request.rect.y - h,
+        request.rect.y,
         request.rect.w.max(1.0),
-        h,
+        request.rect.h.max(1.0),
     );
     // default: a lock that a panicking thread poisoned still holds the shapes of the window, which the placement reads
     // and amends; the panic hook records the panic.
@@ -61,9 +59,6 @@ pub fn set(window: &Window, request: ShapeRequest) -> Result<(), String> {
         None => {
             let handle = native_owner(window)?;
             let view = platform.create_shape(handle, frame)?;
-            if view == 0 {
-                return Ok(());
-            }
             held.insert(request.id.clone(), view);
             platform.place_shape(view, frame)?;
             view

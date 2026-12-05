@@ -5,18 +5,18 @@ use soksak_host_test_support::folder;
 use soksak_host_test_support::records;
 
 use std::io::Read;
-use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, mpsc};
 
-use signal_hook::consts::SIGTERM;
-use signal_hook::low_level::raise;
 use soksak_host::event_log;
 use soksak_host::event_record::use_host_event_log;
 use soksak_host::page_process::page_process_ended;
 use soksak_host::quit::Quit;
 use soksak_host::termination;
+use soksak_host_test_support::test_system::{
+    ended_by_termination, own_termination_group, raise_termination,
+};
 
 /// The environment variable that says it is a child process.
 const CHILD: &str = "SOKSAK_TERMINATION_CHILD";
@@ -36,7 +36,9 @@ fn a_termination_signal_requests_quit_once_and_the_next_ends_the_process() {
     }
     // The child waits while it reads the standard input. The parent keeps the write side open, so the child does not
     // end without a signal.
-    let mut child = Command::new(std::env::current_exe().unwrap())
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    own_termination_group(&mut command);
+    let mut child = command
         .args(["--exact", NAME, "--nocapture", "--test-threads=1"])
         .env(CHILD, "1")
         .stdin(Stdio::piped())
@@ -53,9 +55,8 @@ fn a_termination_signal_requests_quit_once_and_the_next_ends_the_process() {
         .unwrap();
     let status = child.wait().unwrap();
     drop(stdin);
-    assert_eq!(
-        status.signal(),
-        Some(SIGTERM),
+    assert!(
+        ended_by_termination(status),
         "status {status}, output {output:?}"
     );
     assert!(output.contains("quit requested"), "output {output:?}");
@@ -72,10 +73,10 @@ fn terminate() {
         }),
     )
     .unwrap();
-    raise(SIGTERM).unwrap();
+    raise_termination().unwrap();
     quitted.recv().unwrap();
     println!("quit requested");
-    raise(SIGTERM).unwrap();
+    raise_termination().unwrap();
     let _ = std::io::stdin().read(&mut [0u8]);
     println!("the second signal did not end the process");
     std::process::exit(3);
@@ -88,7 +89,9 @@ fn a_termination_signal_records_log_closed_before_quit() {
         return record_closed_on_signal();
     }
     let directory = folder::Folder::new();
-    let mut child = Command::new(std::env::current_exe().unwrap())
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    own_termination_group(&mut command);
+    let mut child = command
         .args(["--exact", CLOSED_NAME, "--nocapture", "--test-threads=1"])
         .env(CHILD, "1")
         .env(DIRECTORY, directory.path())
@@ -170,7 +173,7 @@ fn record_closed_on_signal() {
         }),
     )
     .unwrap();
-    raise(SIGTERM).unwrap();
+    raise_termination().unwrap();
     quitted.recv().unwrap();
     log.flush().unwrap();
     use_host_event_log(None);
@@ -192,7 +195,9 @@ fn a_termination_signal_begins_the_quit_state_before_quit() {
     if std::env::var_os(QUIT_CHILD).is_some() {
         return quit_during_signal();
     }
-    let mut child = Command::new(std::env::current_exe().unwrap())
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    own_termination_group(&mut command);
+    let mut child = command
         .args(["--exact", QUIT_NAME, "--nocapture", "--test-threads=1"])
         .env(QUIT_CHILD, "1")
         .stdout(Stdio::piped())
@@ -222,7 +227,7 @@ fn quit_during_signal() {
         }),
     )
     .unwrap();
-    raise(SIGTERM).unwrap();
+    raise_termination().unwrap();
     quitted.recv().unwrap();
     match page_process_ended("main", observed.active()) {
         Some((place, text)) => {
@@ -248,7 +253,9 @@ fn the_exit_request_names_the_source_of_its_quit() {
     // The parent reads the records from the event log of the child and takes the pid of the child from its spawn, so the
     // check does not depend on how the test harness of the child lays out its output.
     let directory = folder::Folder::new();
-    let child = Command::new(std::env::current_exe().unwrap())
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    own_termination_group(&mut command);
+    let child = command
         .args(["--exact", SOURCE_NAME, "--nocapture", "--test-threads=1"])
         .env(SOURCE_CHILD, "1")
         .env(DIRECTORY, directory.path())
@@ -312,7 +319,7 @@ fn record_quit_sources() {
         }),
     )
     .unwrap();
-    raise(SIGTERM).unwrap();
+    raise_termination().unwrap();
     quitted.recv().unwrap();
     emit_exit_request(2, 1, || 10);
     emit_exit_request(0, 0, || -1);

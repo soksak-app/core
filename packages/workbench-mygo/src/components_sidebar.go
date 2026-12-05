@@ -61,7 +61,7 @@ func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) 
 	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
 }
 
-// sidebarEdgeButton draws the plus icon and the side name of the button of a hidden side's edge (design: .edge, settings-36 11.html,
+// sidebarEdgeButton draws the plus icon and the side name of the button of a hidden side's edge (design: .edge, docs/design/settings-projects-plugins.html,
 // line 1311). A left or right edge stacks the characters of the name one per line (vertical-rl); a top or bottom edge reads across.
 func (s *Shell) sidebarEdgeButton(c *ui.Context, button ui.Element, label string, vertical bool) {
 	color := s.sidebarEdgeLabelColor(button.Hovered())
@@ -85,7 +85,7 @@ func (s *Shell) sidebarEdgeButton(c *ui.Context, button ui.Element, label string
 }
 
 // sidebarEdgeLabelColor is the color of the label of the edge button: fg3 at rest and fg when the button is hovered, as the design's
-// .edge draws it (settings-36 11.html, line 72 and its :hover rule).
+// .edge draws it (docs/design/settings-projects-plugins.html, line 72 and its :hover rule).
 func (s *Shell) sidebarEdgeLabelColor(hovered bool) ui.Color {
 	if hovered {
 		return s.palette.Fg
@@ -93,7 +93,7 @@ func (s *Shell) sidebarEdgeLabelColor(hovered bool) ui.Color {
 	return s.palette.Fg3
 }
 
-// styleSidebarEdgeButton gives the button of a hidden sidebar edge its look as the design's .edge draws it (settings-36 11.html, lines
+// styleSidebarEdgeButton gives the button of a hidden sidebar edge its look as the design's .edge draws it (docs/design/settings-projects-plugins.html, lines
 // 77 to 81): the card background and the line2 border while the content area is hovered, and the focus border with the accent-soft
 // background while the button itself is hovered.
 func (s *Shell) styleSidebarEdgeButton(button ui.Element) {

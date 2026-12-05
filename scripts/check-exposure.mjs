@@ -14,8 +14,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { auditExposure, sourceFiles } from "../packages/plugin-api/exposure-check.js";
+import { urlPath } from "./url-path.mjs";
 
-const ROOT = new URL("../", import.meta.url).pathname;
+const ROOT = urlPath(new URL("../", import.meta.url));
 const WORKBENCH = join(ROOT, "packages/workbench");
 // A plugin repository reads the names of the core declarations from this file of plugin-api. It is created from the workbench declarations.
 const CORE_EXPOSURE = join(ROOT, "packages/plugin-api/core-exposure.json");
@@ -27,6 +28,9 @@ export const DECLARATION_COPIES = Object.freeze([
   { source: "packages/workbench/exposure.json", copy: "packages/workbench-mygo/src/exposure.json" },
   { source: "packages/workbench/shortcuts.json", copy: "packages/workbench-mygo/src/shortcuts.json" },
   { source: "packages/workbench/workbench.json", copy: "packages/workbench-mygo/src/workbench.json" },
+  { source: "packages/workbench/exposure.json", copy: "packages/workbench-gpuikit/src/exposure.json" },
+  { source: "packages/workbench/shortcuts.json", copy: "packages/workbench-gpuikit/src/shortcuts.json" },
+  { source: "packages/workbench/workbench.json", copy: "packages/workbench-gpuikit/src/workbench.json" },
   { source: "packages/plugin-api/contract/contributions.json", copy: "packages/workbench-mygo/tests/testdata/contributions.json" },
   { source: "packages/workbench/test/settings-search-cases.json", copy: "packages/workbench-mygo/tests/testdata/settings-search-cases.json" },
   { source: "packages/workbench/test/fixtures/plugin-host-answer.json", copy: "packages/workbench-mygo/tests/testdata/plugin-host-answer.json" },

@@ -15,6 +15,7 @@ import (
 	"unsafe"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
@@ -29,13 +30,30 @@ func configureImage(t *testing.T, images *host.Images, key host.ImageKey, width,
 	return configuration
 }
 
+// frameBody is the body of an image envelope with the transfer image that the token of the platform names, when it names one, as
+// the reader of a persistent connection gives it; the test closes a transfer image that the decision did not close.
+func frameBody(t *testing.T, body []byte) host.MessageBody {
+	t.Helper()
+	message := host.ReadMessageBody(body)
+	if image := testplatform.ImageFrameTransferImage(t); image != nil {
+		t.Cleanup(func() { closeTransferImage(t, image) })
+		message.GiveTransferImage(image)
+	}
+	return message
+}
+
+// closeTransferImage closes a transfer image of a test; the decision of a refused frame closed it already.
+func closeTransferImage(t *testing.T, image *os.File) {
+	if err := image.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
+		t.Errorf("close the transfer image: %v", err)
+	}
+}
+
 func configuredEnvelope(t *testing.T, configuration *host.ImageConfigure, sequence int) []byte {
 	t.Helper()
 	body, err := json.Marshal(map[string]any{"image": map[string]any{
-		"name": configuration.Name,
-		"token": map[string]any{
-			"kind": "iosurface-global", "id": uint32(12345), "nonce": "AAAAAAAAAAAAAAAAAAAAAA==",
-		},
+		"name":  configuration.Name,
+		"token": testplatform.ImageFrameToken(),
 		"width": configuration.Width, "height": configuration.Height, "scale": configuration.Scale,
 		"format": "bgra8", "generation": configuration.Generation, "raster": configuration.Raster,
 		"sequence": sequence,
@@ -67,15 +85,10 @@ func echoSidecarsForImages(t *testing.T) (*host.Sidecars, string) {
 // contract: images.envelope.rejects-unattached-image, images.envelope.refusal-echoes-name-and-sequence
 func TestUnattachedImageIsRefused(t *testing.T) {
 	images := host.NewImages()
-	nonce := "AAAAAAAAAAAAAAAAAAAAAA==" // 16 zero bytes
 	body := map[string]any{
 		"image": map[string]any{
-			"name": "view",
-			"token": map[string]any{
-				"kind":  "iosurface-global",
-				"id":    uint32(12345),
-				"nonce": nonce,
-			},
+			"name":       "view",
+			"token":      testplatform.ImageFrameToken(),
 			"width":      800,
 			"height":     600,
 			"scale":      2.0,
@@ -88,7 +101,7 @@ func TestUnattachedImageIsRefused(t *testing.T) {
 	bodyBytes, _ := json.Marshal(body)
 
 	// Since the image is not registered, it must return a notAttached error
-	decision := host.Decide(host.ReadMessageBody(bodyBytes), "sidecar-a", "tab-1", images)
+	decision := host.Decide(frameBody(t, bodyBytes), "sidecar-a", "tab-1", images)
 	reply, ok := decision.(*host.Reply)
 	if !ok {
 		t.Fatalf("expected Reply(notAttached), got %T", decision)
@@ -116,15 +129,10 @@ func TestImageFromAnotherSidecarIsRefused(t *testing.T) {
 	images.Set(key, unsafe.Pointer(&a))
 	configureImage(t, images, key, 800, 600, 2.0)
 
-	nonce := "AAAAAAAAAAAAAAAAAAAAAA=="
 	body := map[string]any{
 		"image": map[string]any{
-			"name": "view",
-			"token": map[string]any{
-				"kind":  "iosurface-global",
-				"id":    uint32(12345),
-				"nonce": nonce,
-			},
+			"name":       "view",
+			"token":      testplatform.ImageFrameToken(),
 			"width":      800,
 			"height":     600,
 			"scale":      2.0,
@@ -137,7 +145,7 @@ func TestImageFromAnotherSidecarIsRefused(t *testing.T) {
 	bodyBytes, _ := json.Marshal(body)
 
 	// When another sidecar sends the same image, it must return a notAttached error
-	decision := host.Decide(host.ReadMessageBody(bodyBytes), "sidecar-b", "tab-1", images)
+	decision := host.Decide(frameBody(t, bodyBytes), "sidecar-b", "tab-1", images)
 	reply, ok := decision.(*host.Reply)
 	if !ok {
 		t.Fatalf("expected Reply(notAttached) for different sidecar, got %T", decision)
@@ -161,16 +169,10 @@ func TestAttachedImageIsPresented(t *testing.T) {
 	images.Set(key, unsafe.Pointer(&a))
 	configured := configureImage(t, images, key, 800, 600, 2.0)
 
-	// 16 bytes from 0 to 15. The values must be non-zero so that a copy of the nonce can be told apart.
-	nonce := "AAECAwQFBgcICQoLDA0ODw=="
 	body := map[string]any{
 		"image": map[string]any{
-			"name": "view",
-			"token": map[string]any{
-				"kind":  "iosurface-global",
-				"id":    uint32(12345),
-				"nonce": nonce,
-			},
+			"name":       "view",
+			"token":      testplatform.ImageFrameToken(),
 			"width":      800,
 			"height":     600,
 			"scale":      2.0,
@@ -183,14 +185,20 @@ func TestAttachedImageIsPresented(t *testing.T) {
 	bodyBytes, _ := json.Marshal(body)
 
 	// When the same sidecar sends the same image, it must return Present
-	decision := host.Decide(host.ReadMessageBody(bodyBytes), "sidecar-a", "tab-1", images)
+	image := testplatform.ImageFrameTransferImage(t)
+	message := host.ReadMessageBody(bodyBytes)
+	if image != nil {
+		t.Cleanup(func() { closeTransferImage(t, image) })
+		message.GiveTransferImage(image)
+	}
+	decision := host.Decide(message, "sidecar-a", "tab-1", images)
 	present, ok := decision.(*host.Present)
 	if !ok {
 		t.Fatalf("expected Present, got %T", decision)
 	}
 
-	if present.ID != 12345 {
-		t.Fatalf("expected id 12345, got %d", present.ID)
+	if want := testplatform.ImageFrameTokenID(image); present.ID != want || present.Image != image {
+		t.Fatalf("expected id %d with the transfer image %v, got %d with %v", want, image, present.ID, present.Image)
 	}
 	if present.Width != 800 || present.Height != 600 {
 		t.Fatalf("expected 800x600, got %dx%d", present.Width, present.Height)
@@ -201,8 +209,8 @@ func TestAttachedImageIsPresented(t *testing.T) {
 	if present.Sequence != 1 {
 		t.Fatalf("expected sequence 1, got %d", present.Sequence)
 	}
-	if present.Nonce != [16]byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15} {
-		t.Fatalf("expected nonce 0..15, got %v", present.Nonce)
+	if want := testplatform.ImageFrameNonce(); present.Nonce != want {
+		t.Fatalf("expected nonce %v, got %v", want, present.Nonce)
 	}
 	if present.Scale != 2.0 {
 		t.Fatalf("expected scale 2, got %v", present.Scale)
@@ -263,10 +271,10 @@ func TestOnlyTheCurrentGenerationRasterAndSequenceCanBePresented(t *testing.T) {
 	if firstRaster.Generation != firstGeneration {
 		t.Fatalf("configuration generation %d, want %d", firstRaster.Generation, firstGeneration)
 	}
-	if _, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, firstRaster, 1)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
+	if _, ok := host.Decide(frameBody(t, configuredEnvelope(t, firstRaster, 1)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
 		t.Fatal("current first frame was rejected")
 	}
-	if reply, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, firstRaster, 1)), "sidecar-a", key.Surface, images).(*host.Reply); !ok || reply.JSON["image"].(map[string]interface{})["error"] != "stale" {
+	if reply, ok := host.Decide(frameBody(t, configuredEnvelope(t, firstRaster, 1)), "sidecar-a", key.Surface, images).(*host.Reply); !ok || reply.JSON["image"].(map[string]interface{})["error"] != "stale" {
 		t.Fatalf("duplicate sequence was not stale: %#v", reply)
 	}
 
@@ -274,10 +282,10 @@ func TestOnlyTheCurrentGenerationRasterAndSequenceCanBePresented(t *testing.T) {
 	if secondRaster.Raster <= firstRaster.Raster {
 		t.Fatalf("raster did not advance: %d -> %d", firstRaster.Raster, secondRaster.Raster)
 	}
-	if reply, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, firstRaster, 2)), "sidecar-a", key.Surface, images).(*host.Reply); !ok || reply.JSON["image"].(map[string]interface{})["error"] != "stale" {
+	if reply, ok := host.Decide(frameBody(t, configuredEnvelope(t, firstRaster, 2)), "sidecar-a", key.Surface, images).(*host.Reply); !ok || reply.JSON["image"].(map[string]interface{})["error"] != "stale" {
 		t.Fatalf("old raster was not stale: %#v", reply)
 	}
-	if _, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, secondRaster, 1)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
+	if _, ok := host.Decide(frameBody(t, configuredEnvelope(t, secondRaster, 1)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
 		t.Fatal("current resized raster was rejected")
 	}
 
@@ -293,7 +301,7 @@ func TestOnlyTheCurrentGenerationRasterAndSequenceCanBePresented(t *testing.T) {
 		t.Fatalf("attach second generation: %v", err)
 	}
 	configureImage(t, images, key, 800, 600, 2.0)
-	if reply, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, firstRaster, 3)), "sidecar-a", key.Surface, images).(*host.Reply); !ok || reply.JSON["image"].(map[string]interface{})["error"] != "notAttached" {
+	if reply, ok := host.Decide(frameBody(t, configuredEnvelope(t, firstRaster, 3)), "sidecar-a", key.Surface, images).(*host.Reply); !ok || reply.JSON["image"].(map[string]interface{})["error"] != "notAttached" {
 		t.Fatalf("old generation was not rejected: %#v", reply)
 	}
 }
@@ -314,7 +322,7 @@ func TestPresentationWaitTracksTheVisibleCurrentRaster(t *testing.T) {
 	}
 	// Handles the envelope with onMain, which replies that the main thread display succeeded.
 	var response map[string]interface{}
-	if !host.HandleEnvelope(host.ReadMessageBody(configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
+	if !host.HandleEnvelope(frameBody(t, configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
 		func(func() error) error { return nil },
 		func(_ string, value map[string]interface{}) error {
 			response = value
@@ -331,7 +339,7 @@ func TestPresentationWaitTracksTheVisibleCurrentRaster(t *testing.T) {
 	if !images.CurrentPresented() {
 		t.Fatal("presented current raster did not release the wait")
 	}
-	if _, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, first, 2)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
+	if _, ok := host.Decide(frameBody(t, configuredEnvelope(t, first, 2)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
 		t.Fatal("newer sequence on the current raster was rejected")
 	}
 	if images.CurrentPresented() {
@@ -480,7 +488,7 @@ func TestFrameThatBecomesStaleBeforeMainThreadPresentationIsRejected(t *testing.
 	first := configureImage(t, images, key, 800, 600, 2.0)
 	var response map[string]interface{}
 
-	host.HandleEnvelope(host.ReadMessageBody(configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
+	host.HandleEnvelope(frameBody(t, configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
 		func(work func() error) error {
 			if _, err := images.ConfigureRaster(key, 900, 600, 2.0, true); err != nil {
 				t.Fatal(err)
@@ -529,12 +537,8 @@ func TestUnsupportedImageIsRefused(t *testing.T) {
 	// The case of a wrong format
 	bodyWrongFormat := map[string]any{
 		"image": map[string]any{
-			"name": "view",
-			"token": map[string]any{
-				"kind":  "iosurface-global",
-				"id":    uint32(12345),
-				"nonce": "AAAAAAAAAAAAAAAAAAAAAA==",
-			},
+			"name":       "view",
+			"token":      testplatform.ImageFrameToken(),
 			"width":      800,
 			"height":     600,
 			"scale":      2.0,
@@ -546,7 +550,7 @@ func TestUnsupportedImageIsRefused(t *testing.T) {
 	}
 	bodyBytes, _ := json.Marshal(bodyWrongFormat)
 
-	decision := host.Decide(host.ReadMessageBody(bodyBytes), "sidecar-a", "tab-1", images)
+	decision := host.Decide(frameBody(t, bodyBytes), "sidecar-a", "tab-1", images)
 	reply, ok := decision.(*host.Reply)
 	if !ok {
 		t.Fatalf("expected Reply(unsupported) for wrong format, got %T", decision)
@@ -644,15 +648,10 @@ func TestNonImageBodyIsNotHandled(t *testing.T) {
 // contract: images.envelope.refusal-preserves-quoted-name
 func TestReplyEscapesNames(t *testing.T) {
 	images := host.NewImages()
-	nonce := "AAAAAAAAAAAAAAAAAAAAAA==" // 16 zero bytes
 	body := map[string]any{
 		"image": map[string]any{
-			"name": "a\"b",
-			"token": map[string]any{
-				"kind":  "iosurface-global",
-				"id":    uint32(12345),
-				"nonce": nonce,
-			},
+			"name":       "a\"b",
+			"token":      testplatform.ImageFrameToken(),
 			"width":      800,
 			"height":     600,
 			"scale":      2.0,
@@ -665,7 +664,7 @@ func TestReplyEscapesNames(t *testing.T) {
 	bodyBytes, _ := json.Marshal(body)
 
 	// The image is not registered, so Reply must be returned
-	decision := host.Decide(host.ReadMessageBody(bodyBytes), "sidecar-a", "tab-1", images)
+	decision := host.Decide(frameBody(t, bodyBytes), "sidecar-a", "tab-1", images)
 	reply, ok := decision.(*host.Reply)
 	if !ok {
 		t.Fatalf("expected Reply, got %T", decision)
@@ -785,15 +784,10 @@ func TestEnvelopeFromTheAttachedSidecarIsPresented(t *testing.T) {
 	images.Set(key, unsafe.Pointer(&a))
 	configured := configureImage(t, images, key, 800, 600, 2.0)
 
-	nonce := "AAAAAAAAAAAAAAAAAAAAAA=="
 	body := map[string]any{
 		"image": map[string]any{
-			"name": "view",
-			"token": map[string]any{
-				"kind":  "iosurface-global",
-				"id":    uint32(12345),
-				"nonce": nonce,
-			},
+			"name":       "view",
+			"token":      testplatform.ImageFrameToken(),
 			"width":      800,
 			"height":     600,
 			"scale":      2.0,
@@ -806,7 +800,7 @@ func TestEnvelopeFromTheAttachedSidecarIsPresented(t *testing.T) {
 	bodyBytes, _ := json.Marshal(body)
 
 	// When the same sidecar sends the same image, it must return Present
-	decision := host.Decide(host.ReadMessageBody(bodyBytes), "sidecar-a", "tab-1", images)
+	decision := host.Decide(frameBody(t, bodyBytes), "sidecar-a", "tab-1", images)
 	present, ok := decision.(*host.Present)
 	if !ok {
 		t.Fatalf("expected Present, got %T", decision)
@@ -824,7 +818,7 @@ func TestEnvelopeFromAnotherSidecarIsRefused(t *testing.T) {
 	// This is the configured current raster, so the only reason for rejection is the sidecar that sent it.
 	configured := configureImage(t, images, key, 800, 600, 2.0)
 	envelope := configuredEnvelope(t, configured, 1)
-	reply, ok := host.Decide(host.ReadMessageBody(envelope), "sidecar-b", key.Surface, images).(*host.Reply)
+	reply, ok := host.Decide(frameBody(t, envelope), "sidecar-b", key.Surface, images).(*host.Reply)
 	if !ok {
 		t.Fatal("an envelope from another sidecar was not refused")
 	}
@@ -832,7 +826,7 @@ func TestEnvelopeFromAnotherSidecarIsRefused(t *testing.T) {
 		t.Fatalf("another sidecar was answered %v, want notAttached", image)
 	}
 	// Contrast: the same envelope that the connected sidecar sent is displayed.
-	if _, ok := host.Decide(host.ReadMessageBody(envelope), "sidecar-a", key.Surface, images).(*host.Present); !ok {
+	if _, ok := host.Decide(frameBody(t, envelope), "sidecar-a", key.Surface, images).(*host.Present); !ok {
 		t.Fatal("the attaching sidecar's envelope for the configured raster was not presented")
 	}
 }
@@ -850,15 +844,10 @@ func TestPresentationFailureIsReported(t *testing.T) {
 	images.Set(key, unsafe.Pointer(&a))
 	configured := configureImage(t, images, key, 800, 600, 2.0)
 
-	nonce := "AAAAAAAAAAAAAAAAAAAAAA=="
 	body := map[string]any{
 		"image": map[string]any{
-			"name": "view",
-			"token": map[string]any{
-				"kind":  "iosurface-global",
-				"id":    uint32(12345),
-				"nonce": nonce,
-			},
+			"name":       "view",
+			"token":      testplatform.ImageFrameToken(),
 			"width":      800,
 			"height":     600,
 			"scale":      2.0,
@@ -873,7 +862,7 @@ func TestPresentationFailureIsReported(t *testing.T) {
 	// The main-thread function of the envelope reports that its task could not run.
 	var receivedImageName string
 	var receivedResponse map[string]interface{}
-	handled := host.HandleEnvelope(host.ReadMessageBody(bodyBytes), "sidecar-a", "tab-1", images,
+	handled := host.HandleEnvelope(frameBody(t, bodyBytes), "sidecar-a", "tab-1", images,
 		func(func() error) error {
 			// This is a presentation failure in which the main thread task could not run.
 			return errors.New("main thread unavailable")
@@ -966,13 +955,13 @@ func TestBeginningANewGenerationInvalidatesAQueuedOldFrame(t *testing.T) {
 	if first.Generation != firstGeneration {
 		t.Fatalf("configured generation %d, want %d", first.Generation, firstGeneration)
 	}
-	if _, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
+	if _, ok := host.Decide(frameBody(t, configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
 		t.Fatal("the current frame was rejected")
 	}
 	if next := images.BeginGeneration(key.Surface); next <= firstGeneration {
 		t.Fatalf("next generation %d is not after %d", next, firstGeneration)
 	}
-	reply, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, first, 2)), "sidecar-a", key.Surface, images).(*host.Reply)
+	reply, ok := host.Decide(frameBody(t, configuredEnvelope(t, first, 2)), "sidecar-a", key.Surface, images).(*host.Reply)
 	if !ok {
 		t.Fatal("a queued frame of the old generation was not invalidated")
 	}
@@ -988,7 +977,7 @@ func TestFrameDetachedBeforeMainThreadPresentationIsReportedAsStale(t *testing.T
 	attachImage(t, images, key)
 	first := configureImage(t, images, key, 800, 600, 2.0)
 	var response map[string]interface{}
-	host.HandleEnvelope(host.ReadMessageBody(configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
+	host.HandleEnvelope(frameBody(t, configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
 		func(work func() error) error {
 			images.RemoveSurface(key.Surface)
 			return work()
@@ -1012,7 +1001,7 @@ func TestMissingNativeSurfaceRequestsAFreshRasterConfiguration(t *testing.T) {
 	attachImage(t, images, key)
 	first := configureImage(t, images, key, 800, 600, 2.0)
 	var recovered *host.ImageConfigure
-	host.HandleEnvelope(host.ReadMessageBody(configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
+	host.HandleEnvelope(frameBody(t, configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
 		func(func() error) error { return errors.New("notFound") },
 		func(string, map[string]interface{}) error { return nil },
 		func(reason string) error {
@@ -1111,7 +1100,7 @@ func TestShownSurfacePresentsFromItsNewRaster(t *testing.T) {
 	}
 	first := configureImage(t, images, key, 800, 600, 2)
 	for sequence := 1; sequence <= 3; sequence++ {
-		if _, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, first, sequence)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
+		if _, ok := host.Decide(frameBody(t, configuredEnvelope(t, first, sequence)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
 			t.Fatalf("frame %d of the first raster was rejected", sequence)
 		}
 		if !images.MarkPresented(key, first.Generation, first.Raster, sequence) {
@@ -1122,7 +1111,7 @@ func TestShownSurfacePresentsFromItsNewRaster(t *testing.T) {
 	images.SetSurfaceVisible(key.Surface, false)
 	images.SetSurfaceVisible(key.Surface, true)
 	shown := configureImage(t, images, key, 800, 600, 2)
-	if _, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, shown, 1)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
+	if _, ok := host.Decide(frameBody(t, configuredEnvelope(t, shown, 1)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
 		t.Fatal("the first frame of the new raster was rejected")
 	}
 	if !images.MarkPresented(key, shown.Generation, shown.Raster, 1) {
@@ -1244,23 +1233,16 @@ func TestImageFrameNonceCauseIsRecorded(t *testing.T) {
 	onMain := func(run func() error) error { return run() }
 	recoverFrame := func(string) error { return nil }
 	frame := "generation=" + strconv.FormatUint(configured.Generation, 10) + " raster=" + strconv.FormatUint(configured.Raster, 10)
-	for _, tc := range []struct {
-		sequence int
-		nonce    string
-		want     string
-	}{
-		{3, "!!!", "nonce is not base64: "},
-		{4, "AAAA", "nonce is 3 bytes, want 16"},
-	} {
+	for index, cause := range testplatform.ImageTokenCauses() {
+		sequence := 3 + index
 		var envelope map[string]any
-		if err := json.Unmarshal(configuredEnvelope(t, configured, tc.sequence), &envelope); err != nil {
+		if err := json.Unmarshal(configuredEnvelope(t, configured, sequence), &envelope); err != nil {
 			t.Fatal(err)
 		}
-		token := envelope["image"].(map[string]any)["token"].(map[string]any)
-		token["nonce"] = tc.nonce
+		envelope["image"].(map[string]any)["token"] = cause.Token
 		body, _ := json.Marshal(envelope)
-		host.HandleEnvelope(host.ReadMessageBody(body), "sidecar-a", key.Surface, images, onMain, send, recoverFrame, func() bool { return true }, func() {})
-		want := " error host image frame: surface=tab-1 name=view sender=sidecar-a " + frame + " sequence=" + strconv.Itoa(tc.sequence) + " " + tc.want
+		host.HandleEnvelope(frameBody(t, body), "sidecar-a", key.Surface, images, onMain, send, recoverFrame, func() bool { return true }, func() {})
+		want := " error host image frame: " + cause.Line(frame, sequence)
 		if log := written(); !strings.Contains(log, want) {
 			t.Fatalf("the log has no %q:\n%s", want, log)
 		}
@@ -1281,7 +1263,7 @@ func TestImageFrameRefusalsAreRecorded(t *testing.T) {
 	recoverFrame := func(string) error { return nil }
 
 	// A sidecar that does not own the region.
-	host.HandleEnvelope(host.ReadMessageBody(configuredEnvelope(t, configured, 1)), "sidecar-b", key.Surface, images, onMain, send, recoverFrame, func() bool { return true }, func() {})
+	host.HandleEnvelope(frameBody(t, configuredEnvelope(t, configured, 1)), "sidecar-b", key.Surface, images, onMain, send, recoverFrame, func() bool { return true }, func() {})
 	// A format that the host does not present.
 	var unsupported map[string]any
 	if err := json.Unmarshal(configuredEnvelope(t, configured, 2), &unsupported); err != nil {
@@ -1289,7 +1271,7 @@ func TestImageFrameRefusalsAreRecorded(t *testing.T) {
 	}
 	unsupported["image"].(map[string]any)["format"] = "rgba8"
 	body, _ := json.Marshal(unsupported)
-	host.HandleEnvelope(host.ReadMessageBody(body), "sidecar-a", key.Surface, images, onMain, send, recoverFrame, func() bool { return true }, func() {})
+	host.HandleEnvelope(frameBody(t, body), "sidecar-a", key.Surface, images, onMain, send, recoverFrame, func() bool { return true }, func() {})
 	// An image field that is not an envelope is not handled as an image, and the record shows it.
 	if host.HandleEnvelope(host.ReadMessageBody([]byte(`{"image":{"name":5}}`)), "sidecar-a", key.Surface, images, onMain, send, recoverFrame, func() bool { return true }, func() {}) {
 		t.Fatal("a malformed envelope was handled as an image")
@@ -1323,7 +1305,7 @@ func TestPresentedFrameIdentityIsReported(t *testing.T) {
 		t.Fatalf("an image without a presented frame reports %+v", frame)
 	}
 	raster := configureImage(t, images, key, 800, 600, 2.0)
-	if _, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, raster, 2)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
+	if _, ok := host.Decide(frameBody(t, configuredEnvelope(t, raster, 2)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
 		t.Fatal("current frame was rejected")
 	}
 	images.MarkPresented(key, raster.Generation, raster.Raster, 2)
@@ -1333,7 +1315,7 @@ func TestPresentedFrameIdentityIsReported(t *testing.T) {
 			frame, ok, raster.Generation, raster.Raster)
 	}
 	// A newer frame that the host accepted and has not presented leaves the presented frame as it was.
-	if _, ok := host.Decide(host.ReadMessageBody(configuredEnvelope(t, raster, 3)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
+	if _, ok := host.Decide(frameBody(t, configuredEnvelope(t, raster, 3)), "sidecar-a", key.Surface, images).(*host.Present); !ok {
 		t.Fatal("newer frame was rejected")
 	}
 	if frame, ok := images.PresentedFrame(key); !ok || frame.Sequence != 2 {
@@ -1386,7 +1368,7 @@ func TestAFrameOfASidecarThatNoPluginDeclaresIsInvalidated(t *testing.T) {
 	first := configureImage(t, images, key, 800, 600, 2.0)
 	var answers []map[string]interface{}
 	presented := false
-	host.HandleEnvelope(host.ReadMessageBody(configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
+	host.HandleEnvelope(frameBody(t, configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
 		func(func() error) error { presented = true; return errors.New("notFound") },
 		func(_ string, response map[string]interface{}) error {
 			answers = append(answers, response)
@@ -1696,7 +1678,7 @@ func TestAFrameOfAnOlderNativeRasterRequestsTheCurrentRasterConfiguration(t *tes
 	first := configureImage(t, images, key, 800, 600, 2.0)
 	var response map[string]interface{}
 	var recovered *host.ImageConfigure
-	host.HandleEnvelope(host.ReadMessageBody(configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
+	host.HandleEnvelope(frameBody(t, configuredEnvelope(t, first, 1)), "sidecar-a", key.Surface, images,
 		// The native raster of the region changed before its refresh reached the host state.
 		func(func() error) error { return errors.New("staleRaster native=900x600@2 frame=800x600@2") },
 		func(_ string, value map[string]interface{}) error {

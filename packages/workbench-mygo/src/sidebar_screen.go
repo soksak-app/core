@@ -64,7 +64,7 @@ type SidebarMetrics struct {
 	SectionCapColor                                 ui.Color
 	// SectionTabText is the label color of an unselected section tab (fg2).
 	SectionTabText ui.Color
-	// The tabs of a tabs set are chips in a row that wraps, the design .sb-tabs and .sb-tab (settings-36 11): TabText is the size of the
+	// The tabs of a tabs set are chips in a row that wraps, the design .sb-tabs and .sb-tab (docs/design/settings-projects-plugins.html): TabText is the size of the
 	// text of a chip in the font stack TabFont, TabPadY and TabPadX its padding, TabRadius its radius and TabBg its background; TabGap
 	// is the gap between the chips, TabsMb the margin below the row, and TabMissOpacity the opacity of the chip of a missing section.
 	TabText, TabPadY, TabPadX, TabRadius, TabGap, TabsMb, TabMissOpacity float32
@@ -560,7 +560,7 @@ func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 		if badge != "" {
 			headBadge(c, badge, metrics, metrics.HeadDescColor)
 		}
-		// The spacer takes the free space of the head before the hide button, as the design's .sp does (settings-36 11.html).
+		// The spacer takes the free space of the head before the hide button, as the design's .sp does (docs/design/settings-projects-plugins.html).
 		statusSpacer(c)
 		icon, title := foldIcon(foldPaths[frame.Side], metrics.IconStroke), sideNames[frame.Side]+" 창 사이드바 숨기기"
 		params := settingChange{Key: frame.Side, Value: false, Scope: frame.Scope}

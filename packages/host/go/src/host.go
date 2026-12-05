@@ -18,8 +18,8 @@ import (
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	_ "github.com/soksak-app/core/packages/host/go/src/platform/darwin"
+	_ "github.com/soksak-app/core/packages/host/go/src/platform/linux"
 	_ "github.com/soksak-app/core/packages/host/go/src/platform/windows"
-	"github.com/soksak-app/core/packages/host/go/src/routine"
 	"github.com/soksak-app/core/packages/sok/go/src"
 	// The plugin work (plugins.go) uses the installer library of the command line, so its platform implementation is also registered.
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
@@ -99,6 +99,11 @@ func Prepare(adapter Framework, assets fs.FS, options Options) (_ *Session, fail
 	// The darwin layer runs each native call and each callback through the main-thread functions of the framework adapter, so the
 	// start fails when one is missing instead of running them on another thread (docs/spec/hosts.md, main thread of the Wails host).
 	if err := system.RequireMainThread(); err != nil {
+		return nil, err
+	}
+	// The display backend is selected before the framework initializes its toolkit, which its run does
+	// (docs/spec/hosts.md#x11-display).
+	if err := system.SelectDisplayBackend(); err != nil {
 		return nil, err
 	}
 	// The window zoom animation moves only the window frame, and the web document follows it. This shortens that duration before AppKit
@@ -274,9 +279,10 @@ func (s *Session) Assets(windowHeader, optional string) Middleware {
 // ShouldQuit answers the quit request of the framework.
 func (s *Session) ShouldQuit() bool { return s.host.shouldQuit() }
 
-// OpenDeepLink opens the deep link that the framework received (docs/spec/native-host.md#deep-links).
+// OpenDeepLink hands the deep link that the framework received to the queue of the host (docs/spec/native-host.md#deep-links). It
+// returns without waiting for the link to run, so the framework calls it for each link in arrival order.
 func (s *Session) OpenDeepLink(value string) {
-	routine.Go("deep-link", func() { s.host.openDeepLink(value) })
+	s.host.openDeepLink(value)
 }
 
 // Shutdown ends the services of the host when the framework shuts down.
@@ -366,6 +372,12 @@ func (s *Session) Started() []func() {
 	host := s.host
 	return []func(){
 		func() {
+			// The display that the framework opened is checked before the host uses it; a display that the host cannot use ends the
+			// application (docs/spec/hosts.md#x11-display).
+			if err := system.CheckDisplay(); err != nil {
+				StartupFailure("display", err, os.Exit)
+				return
+			}
 			RecordAppEvent("started")
 			close(s.started)
 			// When the notification center cannot be used, the application does not start (docs/spec/hosts.md).
@@ -441,10 +453,16 @@ func setupQuitRequest() {
 	})
 }
 
-// setupDockMenu registers the Dock menu once the application started.
+// setupDockMenu registers the Dock menu once the application started, with the title of the new window item of the menu table in
+// the menu language. On Linux the same registration receives the deep links of the desktop, which wait in the deep link queue until
+// the first window is ready (docs/spec/hosts.md#linux-deep-links).
 func setupDockMenu(host *Host) {
 	mainThreadStep(func() {
-		if err := framework.InstallDock(host.WindowNew); err != nil {
+		title, err := DockNewWindowTitle(currentMenuLanguage())
+		if err == nil {
+			err = framework.InstallDock(title, host.WindowNew, host.openDeepLink)
+		}
+		if err != nil {
 			fatalError("dock menu", err)
 		}
 	})

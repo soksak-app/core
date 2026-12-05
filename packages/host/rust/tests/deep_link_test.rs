@@ -1,5 +1,5 @@
-use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 
 use soksak_host::deep_link::{DeepLinkQueue, parse_deep_link};
 
@@ -94,27 +94,88 @@ fn deep_link_parse_rejects_empty_param_name() {
 // contract: deep-link.launch.kept-links-run-in-order-when-window-ready
 #[test]
 fn deep_link_queue_runs_kept_links_in_order_when_window_is_ready() {
-    let queue = DeepLinkQueue::new();
-    let ran = RefCell::new(Vec::new());
-    let run = |value: &str| ran.borrow_mut().push(value.to_string());
-    queue.keep("soksak://core/a".to_string(), &run);
-    queue.keep("soksak://core/b".to_string(), &run);
+    let queue = Arc::new(DeepLinkQueue::new());
+    let (sender, received) = mpsc::channel();
+    let run = move |value: &str| {
+        sender
+            .send(value.to_string())
+            .expect("the test receives the links");
+    };
+    queue.keep("soksak://core/a".to_string(), run.clone());
+    queue.keep("soksak://core/b".to_string(), run.clone());
     assert!(
-        ran.borrow().is_empty(),
+        received.try_recv().is_err(),
         "kept links ran before the window was ready"
     );
-    queue.ready(&run);
-    assert_eq!(*ran.borrow(), ["soksak://core/a", "soksak://core/b"]);
+    queue.ready(run);
+    let ran = [
+        received.recv().expect("the queue runs link a"),
+        received.recv().expect("the queue runs link b"),
+    ];
+    assert_eq!(ran, ["soksak://core/a", "soksak://core/b"]);
 }
 
 // contract: deep-link.launch.later-link-runs-at-once
 #[test]
 fn deep_link_queue_runs_later_link_at_once() {
-    let queue = DeepLinkQueue::new();
-    let ran = RefCell::new(Vec::new());
-    let run = |value: &str| ran.borrow_mut().push(value.to_string());
-    queue.ready(&run);
-    queue.keep("soksak://core/c".to_string(), &run);
-    queue.ready(&run);
-    assert_eq!(*ran.borrow(), ["soksak://core/c"]);
+    let queue = Arc::new(DeepLinkQueue::new());
+    let (sender, received) = mpsc::channel();
+    let run = move |value: &str| {
+        sender
+            .send(value.to_string())
+            .expect("the test receives the links");
+    };
+    queue.ready(run.clone());
+    queue.keep("soksak://core/c".to_string(), run.clone());
+    assert_eq!(
+        received.recv().expect("the queue runs link c"),
+        "soksak://core/c"
+    );
+    queue.ready(run.clone());
+    queue.keep("soksak://core/d".to_string(), run);
+    assert_eq!(
+        received.recv().expect("the queue runs link d"),
+        "soksak://core/d",
+        "a second ready notification ran a link again"
+    );
+}
+
+// contract: deep-link.launch.links-run-in-arrival-order
+// The function of the links holds the first link until every link was handed to the queue, so each handoff returns before a
+// link runs, and the links that wait run one at a time in arrival order.
+#[test]
+fn deep_link_queue_runs_links_in_arrival_order_without_waiting_for_them() {
+    let queue = Arc::new(DeepLinkQueue::new());
+    let links: Vec<String> = (0..64)
+        .map(|index| format!("soksak://core/open?index={index}"))
+        .collect();
+    let (release, released) = mpsc::channel::<()>();
+    let released = Arc::new(Mutex::new(released));
+    let (sender, received) = mpsc::channel();
+    let run = move |value: &str| {
+        // The test releases the links by dropping the sender, and a closed channel answers at once.
+        assert!(
+            released
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .recv()
+                .is_err(),
+            "the release sends no message"
+        );
+        sender
+            .send(value.to_string())
+            .expect("the test receives the links");
+    };
+    queue.ready(run.clone());
+    for link in &links {
+        queue.keep(link.clone(), run.clone());
+    }
+    drop(release);
+    for (index, want) in links.iter().enumerate() {
+        assert_eq!(
+            &received.recv().expect("the queue runs every link"),
+            want,
+            "link {index} of the queue"
+        );
+    }
 }

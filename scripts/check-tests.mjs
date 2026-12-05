@@ -14,6 +14,7 @@ const languages = {
   rust: new Set([".rs"]),
   go: new Set([".go"]),
   "objective-c": new Set([".m"]),
+  c: new Set([".c"]),
   "native-interface": new Set([".h"]),
   declaration: new Set([".json"]),
   // A build declaration is a Makefile, which has no extension, or the Cargo manifest of the Rust workspace and its profiles.
@@ -42,14 +43,18 @@ const lane = (capability, language, implementation, tests, options = {}) => ({
 const MATRIX = [
   lane("Makefile check targets", "build", ["Makefile"], ["scripts/test/repeat-rust.test.mjs", "scripts/test/repeat-go-package.test.mjs", "scripts/test/platform/darwin/system/repeat-rust.test.mjs", "scripts/test/check-windows-build.test.mjs", "scripts/test/host-debug-check.test.mjs", "scripts/test/create-test-certificates.test.mjs", "scripts/test/macos-minimum-commands.test.mjs", "scripts/test/makefile-recipes.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("macOS application bundle preparation", "js-ts", ["scripts/platform/darwin/prepare-app-bundle.mjs"], ["scripts/test/platform/darwin/bundle-preparation.test.mjs", "scripts/test/platform/darwin/system/bundle-installation.test.mjs", "scripts/test/platform/darwin/system/app-icon.test.mjs"], { sharedTests: true }),
-  lane("macOS application bundle exchange", "objective-c", ["native/darwin/src/tools/swap_bundle.m"], ["scripts/test/platform/darwin/system/bundle-installation.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Linux application folder preparation", "js-ts", ["scripts/platform/linux/prepare-app-folder.mjs"], ["scripts/test/platform/linux/folder-preparation.test.mjs"]),
+  lane("macOS application bundle exchange", "objective-c", ["packages/native/src/platform/darwin/tools/swap_bundle.m"], ["scripts/test/platform/darwin/system/bundle-installation.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("sok agent guidance", "document", ["packages/sok/go/src/agents/SKILL.md", "packages/sok/go/src/agents/mcp.json", "docs/spec/cli.md"], ["scripts/test/submit-guidance.test.mjs", "scripts/test/skill-groups.test.mjs", "scripts/test/message-report-guidance.test.mjs", "scripts/test/skill-captures.test.mjs", "scripts/test/skill-web-pages.test.mjs", "scripts/test/skill-delegation.test.mjs"], { testLanguage: "js-ts" }),
   lane("preflight check", "js-ts", ["scripts/check-preflight.mjs"], ["scripts/test/check-preflight.test.mjs"]),
   lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg", ".githooks/pre-push"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI workflows", "workflow", [".github/workflows/*.yml"], ["scripts/test/workflows.test.mjs", "scripts/test/test-kinds.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI toolchain setup actions", "workflow", [".github/actions/setup-*/action.yml"], ["scripts/test/workflow-setup.test.mjs"], { testLanguage: "js-ts" }),
   lane("Rust workspace release profile", "build", ["Cargo.toml"], ["scripts/test/rust-release-profile.test.mjs"], { testLanguage: "js-ts" }),
-  lane("native library build and pkg-config", "build", ["native/darwin/Makefile"], ["scripts/test/native-pkgconfig.test.mjs", "scripts/test/native-architecture.test.mjs"], { testLanguage: "js-ts" }),
+  // frame_clock_presentation_test measures the after-paint signal of GTK 3 and WebKitGTK 4.1 and tests no source of this
+  // repository: the Makefile of the package builds it and runs it with the Linux tests under Xvfb, and its result decides how the
+  // presentation wait of the Linux host ends.
+  lane("native library build and pkg-config", "build", ["packages/native/Makefile"], ["scripts/test/native-pkgconfig.test.mjs", "scripts/test/native-architecture.test.mjs", "packages/native/tests/platform/linux/frame_clock_presentation_test.c"], { testLanguage: "js-ts", testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
   lane("workspace audit scripts", "js-ts", [
     "scripts/check-app-tests.mjs",
     "scripts/check-e2e-host-parity.mjs",
@@ -61,10 +66,9 @@ const MATRIX = [
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
   lane("test inventory", "js-ts", ["scripts/check-tests.mjs"], ["scripts/test/check-tests.test.mjs", "scripts/test/check-tests-stand-ins.test.mjs"]),
-  lane("platform install", "js-ts", ["scripts/install-platform.mjs"], ["scripts/test/install-platform.test.mjs"]),
   lane("host contract audit", "js-ts", ["scripts/test-hosts.mjs"], ["scripts/test/test-hosts.test.mjs", "scripts/test/view-region-calls.test.mjs", "scripts/test/plugin-host-calls.test.mjs", "scripts/test/fixtures/host-contract-rust/**/*"], { testExtensions: new Set([".mjs", ".rs", ".toml", ".lock"]) }),
 lane("command supervision", "js-ts", ["scripts/test-command.mjs"], ["scripts/test/test-command.test.mjs", "scripts/test/fixtures/test-command/**/*"], { testExtensions: new Set([".mjs", ".cjs"]) }),
-lane("test runner", "js-ts", ["scripts/test-runner.mjs", "scripts/test-event-reporter.mjs", "scripts/rust-tests.mjs", "scripts/macos-minimum.mjs", "scripts/node-warnings.mjs", "scripts/signal-observation.mjs", "scripts/platform/darwin/signal-end.mjs", "scripts/platform/linux/signal-end.mjs"], ["scripts/test/test-runner.test.mjs", "scripts/test/signal-observation.test.mjs", "scripts/test/platform/darwin/system/signal-end.test.mjs", "scripts/test/platform/darwin/test-runner-temporary.test.mjs", "scripts/test/repeat-rust.test.mjs", "scripts/test/macos-minimum.test.mjs", "scripts/test/fixtures/repeat-rust/**/*", "scripts/test/fixtures/test-runner-temporary/**/*"], { sharedTests: true, testExtensions: new Set([".mjs", ".cjs", ".rs", ".c", ".toml", ".lock"]) }),
+lane("test runner", "js-ts", ["scripts/test-runner.mjs", "scripts/test-event-reporter.mjs", "scripts/rust-tests.mjs", "scripts/macos-minimum.mjs", "scripts/node-warnings.mjs", "scripts/signal-observation.mjs", "scripts/platform/darwin/signal-end.mjs", "scripts/platform/linux/signal-end.mjs"], ["scripts/test/test-runner.test.mjs", "scripts/test/signal-observation.test.mjs", "scripts/test/platform/darwin/system/signal-end.test.mjs", "scripts/test/platform/darwin/test-runner-temporary.test.mjs", "scripts/test/repeat-rust.test.mjs", "scripts/test/macos-minimum.test.mjs", "scripts/test/fixtures/repeat-rust/**/*", "scripts/test/fixtures/test-runner-temporary/**/*", "scripts/test/fixtures/test-runner/**/*.mjs", "scripts/test/fixtures/read-only-folder.mjs"], { sharedTests: true, testExtensions: new Set([".mjs", ".cjs", ".rs", ".c", ".toml", ".lock"]) }),
 lane("test discovery", "js-ts", ["scripts/test-discovery.mjs"], ["scripts/test/test-discovery.test.mjs"]),
 lane("node tests", "js-ts", ["scripts/node-tests.mjs"], ["scripts/test/node-tests.test.mjs"]),
 lane("Node execution evidence", "js-ts", ["scripts/node-test-evidence.mjs"], ["scripts/test/node-test-evidence.test.mjs"]),
@@ -81,7 +85,7 @@ lane("event source check", "declaration", ["scripts/event-sources.json"], ["scri
 lane("performance goals", "declaration", ["docs/spec/performance-goals.json"], ["scripts/test/performance-goals.test.mjs"], { testLanguage: "js-ts" }),
 lane("three-host benchmark judge", "js-ts", ["scripts/b3-judge.mjs"], ["scripts/test/b3-judge.test.mjs"]),
 lane("three-host benchmark", "js-ts", ["scripts/benchmark-b3.mjs"], ["scripts/test/benchmark-b3.test.mjs", "scripts/test/fixtures/b3/application.mjs", "scripts/test/fixtures/b3/sok.mjs"]),
-lane("process identity build", "build", ["native/darwin/process-identity/Makefile"], ["scripts/test/process-identity-build.test.mjs", "scripts/test/platform/darwin/system/process-identity-build.test.mjs"], { testLanguage: "js-ts" }),
+lane("process identity build", "build", ["packages/process-identity/Makefile"], ["scripts/test/process-identity-build.test.mjs", "scripts/test/platform/darwin/system/process-identity-build.test.mjs", "scripts/test/platform/linux/system/process-identity-build.test.mjs"], { testLanguage: "js-ts" }),
 lane("package bin audit", "js-ts", ["scripts/check-package-bins.mjs"], ["scripts/test/package-bins.test.mjs"]),
 lane("failure table", "js-ts", ["scripts/check-failure-table.mjs"], ["scripts/test/check-failure-table.test.mjs"]),
 lane("private API inventory", "js-ts", ["scripts/check-private-apis.mjs"], ["scripts/test/check-private-apis.test.mjs"]),
@@ -89,8 +93,15 @@ lane("language test adapters", "js-ts", ["scripts/language-test-adapters.mjs"], 
 lane("language test adapter manifest", "declaration", ["scripts/language-test-cases.json"], ["scripts/test/test-language-test-manifest.test.mjs"], { testLanguage: "js-ts" }),
 lane("test evidence", "js-ts", ["scripts/test-evidence.mjs", "scripts/platform/platform.js", "scripts/platform/darwin/process-executable.mjs", "scripts/platform/process.mjs",
   "scripts/platform/linux/linux.mjs", "scripts/platform/linux/process-executable.mjs", "scripts/platform/darwin/darwin.mjs", "scripts/platform/darwin/artifacts.mjs",
-  "scripts/platform/darwin/end-to-end.mjs", "scripts/platform/windows/windows.mjs"], ["scripts/test/test-evidence.test.mjs", "scripts/test/platform.test.mjs", "scripts/test/platform/darwin/process-evidence.test.mjs",
-  "scripts/test/platform/darwin/end-to-end.test.mjs", "scripts/test/fixtures/test-evidence/**/*"]),
+  "scripts/platform/darwin/end-to-end.mjs", "scripts/platform/windows/windows.mjs", "scripts/platform/endpoint-quit.mjs", "scripts/platform/linux/artifacts.mjs",
+  "scripts/platform/linux/end-to-end.mjs"], ["scripts/test/test-evidence.test.mjs", "scripts/test/platform.test.mjs",
+  "scripts/test/platform/darwin/process-evidence.test.mjs", "scripts/test/platform/darwin/end-to-end.test.mjs", "scripts/test/platform/linux/end-to-end.test.mjs",
+  "scripts/test/fixtures/test-evidence/**/*"], { sharedTests: true }),
+lane("Linux display run", "js-ts", ["scripts/platform/linux/display-run.mjs"], ["scripts/test/platform/linux/display-run.test.mjs"]),
+lane("Linux system packages", "js-ts", ["scripts/platform/linux/system-packages.mjs"], ["scripts/test/platform/linux/system-packages.test.mjs"]),
+// The display session: its files are judged by a script test, and its Secret Service by a native test that runs on the session bus
+// of the display run.
+lane("Linux display session", "js-ts", ["scripts/platform/linux/session.mjs"], ["scripts/test/platform/linux/end-to-end.test.mjs", "scripts/test/platform/linux/system/display-session.test.mjs", "packages/native/tests/platform/linux/display_session_secret_test.c"], { testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
 lane("candidate identity", "js-ts", ["scripts/candidate-identity.mjs"], ["scripts/test/candidate-identity.test.mjs"]),
 lane("candidate acceptance gate", "js-ts", ["scripts/candidate-acceptance.mjs"], ["scripts/test/candidate-acceptance.test.mjs"]),
 lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scripts/test/pack-release-packages.test.mjs"]),
@@ -118,7 +129,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   ], ["scripts/test/soksak-scripts.test.mjs"], { sharedTests: true }),
   lane("view channel script of the Go host tests", "js-ts", ["packages/host/go/src/testdata/view-channel.js"], ["packages/host/go/src/view_probe_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("view fixture pages of the Go host tests", "document", ["packages/host/go/src/testdata/view-plugin/ui/*.html"], ["packages/host/go/src/view_probe_test.go"], { testLanguage: "go", sharedTests: true }),
-  lane("sidecar fixture program", "shell", ["docs/spec/cases/sidecars/fixture.sh", "packages/plugin-api/contract/sidecars/fixture.sh"], ["packages/host/go/tests/platform/darwin/system/flush_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("sidecar fixture program", "shell", ["docs/spec/cases/sidecars/fixture.sh", "packages/plugin-api/contract/sidecars/fixture.sh"], ["packages/host/go/tests/flush_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("replay fixture program", "shell", ["docs/spec/cases/log-contract/replay/engine.sh"], ["packages/sok/go/tests/replay_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("setup fixture program", "shell", ["docs/spec/cases/setup/fixture.sh"], ["packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/platform/darwin/setup_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("build environment audit", "shell", ["scripts/check-tools.sh"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-tools.sh"], {
@@ -129,9 +140,12 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
     "packages/soksak/scripts/mutate.mjs",
     "packages/soksak/scripts/workspace-copy.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
-  lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"]),
-  lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs"], { sharedTests: true }),
+  lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
+  lane("component check Go reader", "go", ["scripts/go-syntax.go"], ["scripts/test/check-components.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("component check Rust reader", "rust", ["scripts/rust-syntax/src/main.rs"], ["scripts/test/check-components.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/check-host-files.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs", "scripts/test/platform/linux/system/main-thread-calls.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs"], { sharedTests: true }),
   lane("main-thread audit Go reader", "go", ["scripts/cgo-sources.go"], ["scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("binding audit Go reader", "go", ["scripts/purego-bindings.go"], ["scripts/test/platform/linux/system/purego-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("release diagnostic audit", "js-ts", ["scripts/check-release.mjs"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-release-paths.test.mjs"], { sharedTests: true }),
   lane("installed format mentions", "js-ts", ["scripts/test/format-mentions.test.mjs"], ["scripts/test/format-mentions.test.mjs"]),
   lane("page memory measurement", "js-ts", ["scripts/measure-page-memory.mjs"], ["scripts/test/measure-page-memory.test.mjs", "scripts/test/platform/darwin/system/measure-page-memory.test.mjs"]),
@@ -150,13 +164,15 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("frame records", "js-ts", ["scripts/frame-records.mjs"], ["scripts/test/frame-records.test.mjs"]),
   lane("application update check", "js-ts", ["scripts/check-app-update.mjs"], ["scripts/test/check-app-update.test.mjs"]),
   lane("Go native package declaration", "declaration", ["scripts/go-native-packages.json"], ["scripts/test/go-repeat-inputs.test.mjs", "scripts/test/repeat-go.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
-  lane("Go repeat tests", "js-ts", ["scripts/go-tests.mjs"], ["scripts/test/repeat-go.test.mjs", "scripts/test/platform/darwin/system/repeat-go.test.mjs", "scripts/test/fixtures/repeat-go/**/*"], { sharedTests: true, testExtensions: new Set([".mjs", ".go", ".mod", ".json", ".c", ".h"]) }),
+  lane("Go repeat tests", "js-ts", ["scripts/go-tests.mjs"], ["scripts/test/repeat-go.test.mjs", "scripts/test/platform/darwin/system/repeat-go.test.mjs", "scripts/test/platform/linux/system/repeat-go.test.mjs", "scripts/test/fixtures/repeat-go/**/*"], { sharedTests: true, testExtensions: new Set([".mjs", ".go", ".mod", ".json", ".c", ".h"]) }),
   lane("Node repeat tests", "js-ts", ["scripts/repeat-node.mjs"], ["scripts/test/repeat-node.test.mjs", "scripts/test/fixtures/repeat-node/**/*"]),
   lane("benchmark runner tests", "js-ts", ["scripts/benchmarks.mjs"], ["scripts/test/platform/darwin/system/benchmark-runner.test.mjs", "scripts/test/platform/darwin/system/benchmarks.test.mjs", "scripts/test/fixtures/benchmarks/**/*"], { testExtensions: new Set([".mjs", ".go", ".mod", ".c", ".h", ".rs", ".toml", ".lock"]) }),
   lane("Go repeat inputs", "js-ts", ["scripts/go-repeat-inputs.mjs"], ["scripts/test/go-repeat-inputs.test.mjs"], { sharedTests: true }),
   lane("Temporary folders of runs", "js-ts", ["scripts/temporary-folder.mjs"], ["scripts/test/temporary-folder.test.mjs"]),
   lane("fixture registry", "js-ts", ["scripts/fixture-registry.mjs"], ["scripts/test/fixture-registry.test.mjs", "scripts/test/fixtures/fixture-registry/**/*"], { testExtensions: new Set([".mjs", ".json", "worker"]) }),
-  lane("platform boundary audit", "js-ts", ["scripts/check-platform-files.mjs"], ["scripts/test/soksak-scripts.test.mjs"], { sharedTests: true }),
+  lane("platform boundary audit", "js-ts", ["scripts/check-platform-files.mjs"], ["scripts/test/check-platform-files.test.mjs"]),
+  lane("unimplemented operation audit", "js-ts", ["scripts/check-unsupported-items.mjs"], ["scripts/test/check-unsupported-items.test.mjs"]),
+  lane("file URL path", "js-ts", ["scripts/url-path.mjs"], ["scripts/test/url-path.test.mjs"]),
   lane("process tool audit", "js-ts", ["scripts/check-process-tools.mjs"], ["scripts/test/check-process-tools.test.mjs"]),
   lane("component boundary audit", "js-ts", ["scripts/check-boundaries.mjs"], ["scripts/test/check-boundaries.test.mjs", "scripts/test/soksak-scripts.test.mjs", "scripts/test/fixtures/check-boundaries/**/*"], { sharedTests: true }),
   lane("plugin API", "js-ts", ["packages/plugin-api/*.js"], ["packages/plugin-api/test/**/*.mjs", "packages/plugin-api/test/fixtures/**/*.js", "scripts/test/fixture-compositions.test.mjs", "scripts/test/surface-names.test.mjs"], { testExtensions: new Set([".js", ".mjs"]) }),
@@ -168,7 +184,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
     "packages/client/testing/**/*.js",
     "packages/client/bench/**/*.mjs",
   ], ["packages/client/test/**/*.mjs"]),
-  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/chrome_settings_chip_color_test.go", "packages/workbench-mygo/src/chrome_bar_gap_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/title_bar_chip_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go"]),
+  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/chrome_settings_chip_color_test.go", "packages/workbench-mygo/src/chrome_bar_gap_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/title_bar_chip_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go"]),
   // The C file is the fault injection library that test/folder-wait-stream-start.test.mjs compiles and loads into its child process.
   lane("window check harness", "js-ts", ["packages/window-check/*.mjs", "packages/window-check/platform/*.mjs", "packages/window-check/platform/*/*.mjs", "packages/window-check/fixtures/*.mjs", "packages/window-check/fixtures/*/*.mjs"], ["packages/window-check/test/**/*.mjs", "packages/window-check/test/platform/darwin/*.c", "packages/window-check/test/fixtures/*.json"], { testExtensions: new Set([".mjs", ".c", ".json"]), sharedTests: true }),
   // The start probe that @soksak/window-check ships for the checks of plugin repositories.
@@ -180,96 +196,156 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("browser runtime", "js-ts", ["apps/browser/runtime/**/*.js"], ["apps/browser/test/**/*.mjs", "apps/browser/check/**/*.mjs"], { sharedTests: true }),
   lane("Tauri runtime", "js-ts", ["apps/tauriv2/runtime/**/*.js"], ["apps/tauriv2/test/**/*.mjs"], { sharedTests: true }),
   lane("GPUI runtime", "js-ts", ["apps/gpuikit/runtime/**/*.js"], ["apps/gpuikit/test/**/*.mjs"], { sharedTests: true }),
-  lane("GPUI framework adapter", "rust", ["packages/host/gpuikit/src/**/*.rs"], ["packages/host/gpuikit/tests/**/*.rs"], { testExtensions: new Set([".rs"]) }),
-  lane("GPUI application bootstrap", "rust", ["apps/gpuikit/src/main.rs"], ["e2e/**/*.mjs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
+  lane("GPUI framework adapter", "rust", ["packages/host/gpuikit/src/**/*.rs", "packages/host/gpuikit/build.rs"], ["packages/host/gpuikit/tests/**/*.rs"], { testExtensions: new Set([".rs"]) }),
+  lane("gpuikit workbench layout", "rust", ["packages/workbench-gpuikit/src/**/*.rs", "packages/workbench-gpuikit/build.rs"], ["packages/workbench-gpuikit/tests/**/*.rs"], { testExtensions: new Set([".rs"]) }),
+  lane("GPUI application bootstrap", "rust", ["apps/gpuikit/src/main.rs", "apps/gpuikit/build.rs"], ["e2e/**/*.mjs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("GPUI environment declaration", "declaration", ["apps/gpuikit/environment.json"], ["apps/gpuikit/test/environment.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Wails runtime", "js-ts", ["apps/wailsv3/runtime/**/*.js"], ["apps/wailsv3/test/**/*.mjs"], { sharedTests: true }),
 
-  lane("Rust language host library", "rust", ["packages/host/rust/src/**/*.rs", "packages/host/rust/build.rs"], ["packages/host/rust/tests/**/*.rs", "apps/tauriv2/tests/**/*.rs", "packages/host/rust/tests/fixtures/plugin-surface/**/*.html", "packages/host/rust/src/workspace_global_test.rs", "packages/host/rust/src/appearance_test.rs", "packages/host/rust/src/program_run_test.rs", "packages/host/rust/src/window_background_test.rs", "packages/host/rust/src/framework_background_test.rs", "packages/host/rust/src/diagnostics_motion_test.rs", "packages/host/rust/src/sidecars_sessions_test.rs", "packages/host/rust/src/view_reload_test.rs", "packages/host/rust/src/view_call_record_test.rs", "packages/host/rust/src/documents_reload_bindings_test.rs", "packages/host/rust/src/documents_capture_test.rs", "packages/host/rust/src/menu_quit_test.rs", "packages/host/rust/src/view_sidecar_answer_test.rs", "packages/host/rust/src/window_sidecar_answer_test.rs", "packages/host/rust/src/endpoint_response_test.rs", "packages/host/rust/src/event_log_native_test.rs", "packages/host/rust/src/stall_watch_test.rs", "packages/host/rust/src/quit_owner_test.rs", "packages/host/rust/src/sidecars_environment_test.rs", "packages/host/rust/src/platform/darwin/peer_process_test.rs", "packages/host/rust/src/platform/darwin/secret_test.rs", "packages/host/rust/src/sidecar_root_admission_test.rs", "packages/host/rust/src/view_sidecar_cids_test.rs", "packages/host/rust/src/view_sidecar_enqueue_test.rs", "packages/host/rust/src/view_sidecar_project_test.rs", "packages/host/rust/src/view_sidecar_send_test.rs", "packages/host/rust/src/sidecar_grant_send_test.rs", "packages/host/rust/src/sidecar_grant_view_test.rs", "packages/host/rust/src/secret_test.rs", "packages/host/rust/src/binding_record_test.rs", "packages/host/rust/src/window_sidecar_admission_test.rs", "packages/host/rust/src/exposure_menu_executor_test.rs", "packages/host/rust/src/exposure_settled_test.rs", "packages/host/rust/src/documents_test.rs", "packages/host/rust/src/windows_front_test.rs", "packages/host/rust/src/sidecars_route_test.rs", "packages/host/rust/src/document_post_test.rs", "packages/host/rust/src/images_test.rs", "packages/host/rust/src/images_relay_test.rs", "packages/host/rust/src/object_counts_test.rs", "packages/host/rust/src/composition_overlay_test.rs", "packages/host/rust/src/platform/darwin/webview_overlay_test.rs", "packages/host/rust/src/platform/darwin/capture_layout_test.rs", "packages/host/rust/src/platform/darwin/document_test.rs", "packages/host/rust/src/sidecar_reply_test.rs", "packages/host/rust/src/surfaces_test.rs", "packages/host/rust/src/modals_readiness_test.rs", "packages/host/rust/src/exposure_webviews_test.rs", "packages/host/rust/src/exposure_status_test.rs", "packages/host/rust/src/notifications_test.rs", "packages/host/rust/src/notifications_off_test.rs", "packages/host/rust/src/project_removal_test.rs", "packages/host/rust/src/endpoint_lock_test.rs", "packages/host/rust/src/windows_records_test.rs", "packages/host/rust/src/page_end_test.rs", "packages/host/rust/src/responder_test.rs", "packages/host/rust/src/sidecars_lock_test.rs", "packages/host/rust/src/image_detach_test.rs", "packages/host/rust/src/start_test.rs", "packages/host/rust/src/performance_lock_test.rs", "packages/host/rust/src/workspace_lock_test.rs", "packages/host/rust/src/view_lifecycle_test.rs", "packages/host/rust/src/page_start_record_test.rs", "packages/host/rust/src/view_origin_test.rs", "packages/host/rust/src/view_responsiveness_test.rs", "packages/host/rust/src/view_theme_test.rs", "packages/host/rust/src/surface_close_test.rs", "packages/host/rust/src/presentation_end_test.rs", "packages/host/rust/src/view_start_test.rs", "packages/host/rust/src/log_policy_levels_test.rs", "packages/host/rust/src/view_call_peer_test.rs", "packages/host/rust/src/presentation_wait_test.rs", "packages/host/rust/src/view_join_test.rs", "packages/host/rust/benches/**/*.rs", "packages/host/rust/tests/fixtures/**/*.json", "packages/host/rust/src/diagnostics_lock_test.rs", "packages/host/rust/src/diagnostics_input_reference_test.rs", "packages/host/rust/src/diagnostics_input_person_test.rs", "packages/host/rust/src/diagnostics_input_source_test.rs", "packages/host/rust/src/diagnostics_new_window_test.rs", "packages/host/rust/src/diagnostics_test.rs", "packages/host/rust/src/window_activation_observation_test.rs", "packages/host/rust/src/window_pageless_processes_test.rs", "packages/host/rust/src/window_cursor_test.rs", "packages/host/rust/src/window_sheet_test.rs", "packages/host/rust/src/dialog_test.rs", "packages/host/rust/src/window_order_test.rs", "packages/host/rust/src/platform/darwin/input_reference_test.rs", "packages/host/rust/src/platform/darwin/input_test.rs", "packages/host/rust/src/platform/darwin/child_process_test.rs", "packages/host/rust/src/platform/darwin/login_shell_test.rs", "packages/host/rust/src/log_policy_watch_hook_lock_test.rs", "packages/host/rust/src/process_lock_hook_lock_test.rs", "packages/host/rust/src/assets_lock_test.rs", "packages/host/rust/src/deep_link_lock_test.rs", "packages/host/rust/src/log_query_lock_test.rs", "packages/host/rust/src/debug_follow_lock_test.rs", "packages/host/rust/src/debug_follow_notices_test.rs", "packages/host/rust/src/account_run_test.rs", "packages/host/rust/src/plugin_data_notice_test.rs", "packages/host/rust/src/plugins_request_test.rs", "packages/host/rust/src/source_origins_test.rs", "packages/host/rust/src/sidecar_routes_test.rs", "packages/host/rust/src/sidecars_session_retention_test.rs", "packages/host/rust/src/installed_reads_test.rs", "packages/host/rust/src/routine/async_runtime_test.rs", "packages/host/rust/src/platform/windows/devtools_input_test.rs", "packages/host/rust/src/platform/windows/show_test.rs", "packages/host/rust/src/platform/windows/mouse_watch_test.rs", "packages/host/rust/src/platform/windows/ui_queue_test.rs", "packages/host/rust/src/platform/windows/foreground_wait_test.rs", "packages/host/rust/src/platform/windows/process_failure_test.rs", "packages/host/rust/src/sidecars_stop_test.rs", "packages/host/rust/src/windows_removal_end_test.rs", "packages/host/rust/src/windows_ends_test.rs", "packages/host/rust/src/windows_facts_test.rs", "packages/host/rust/src/exposure_fullscreen_test.rs"], { testExtensions: new Set([".rs", ".json", ".html"]) }),
-  lane("Tauri framework adapter", "rust", ["packages/host/tauriv2/src/**/*.rs"], ["packages/host/tauriv2/tests/**/*.rs", "packages/host/tauriv2/src/plugins_starter_test.rs", "packages/host/tauriv2/src/bindings_surface_test.rs", "packages/host/tauriv2/src/bindings_secret_test.rs", "packages/host/tauriv2/src/document_capture_test.rs", "packages/host/tauriv2/tests/fixtures/window-race/Cargo.toml", "packages/host/tauriv2/tests/fixtures/window-race/tauri.conf.json", "packages/host/tauriv2/tests/fixtures/window-race/frontend/index.html", "packages/host/tauriv2/tests/fixtures/window-race/icons/icon.png"], { testExtensions: new Set([".rs", ".toml", ".json", ".html", ".png"]) }),
-  lane("Tauri application bootstrap", "rust", ["apps/tauriv2/src/main.rs", "apps/tauriv2/build.rs"], ["e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs", "e2e/fixtures/sidecars/*/tests/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
+  lane("Rust language host library", "rust", ["packages/host/rust/src/**/*.rs", "packages/host/rust/build.rs"], ["packages/host/rust/tests/**/*.rs", "apps/tauriv2/tests/**/*.rs", "packages/host/rust/tests/fixtures/plugin-surface/**/*.html", "packages/host/rust/src/workspace_global_test.rs", "packages/host/rust/src/appearance_test.rs", "packages/host/rust/src/program_run_test.rs", "packages/host/rust/src/window_background_test.rs", "packages/host/rust/src/framework_test.rs", "packages/host/rust/src/diagnostics_motion_test.rs", "packages/host/rust/src/sidecars_sessions_test.rs", "packages/host/rust/src/view_reload_test.rs", "packages/host/rust/src/view_call_record_test.rs", "packages/host/rust/src/documents_reload_bindings_test.rs", "packages/host/rust/src/documents_capture_test.rs", "packages/host/rust/src/menu_quit_test.rs", "packages/host/rust/src/sidecar_view_answer_test.rs", "packages/host/rust/src/window_sidecar_answer_test.rs", "packages/host/rust/src/endpoint_response_test.rs", "packages/host/rust/src/event_log_native_test.rs", "packages/host/rust/src/stall_watch_test.rs", "packages/host/rust/src/quit_owner_test.rs", "packages/host/rust/src/sidecars_environment_test.rs", "packages/host/rust/src/platform/darwin/peer_process_test.rs", "packages/host/rust/src/platform/linux/peer_process_test.rs", "packages/host/rust/src/platform/linux/callback_handlers_test.rs", "packages/host/rust/src/platform/darwin/callback_handlers_test.rs", "packages/host/rust/src/deep_link_order_test.rs", "packages/host/rust/src/platform/linux/input_test.rs", "packages/host/rust/src/platform/linux/input_person_test.rs", "packages/host/rust/src/platform/linux/input_reference_test.rs", "packages/host/rust/src/platform/linux/document_test.rs", "packages/host/rust/src/platform/linux/window_test.rs", "packages/host/rust/src/platform/linux/login_shell_test.rs", "packages/host/rust/src/platform/linux/file_watch_test.rs", "packages/host/rust/src/platform/linux/secret_test.rs", "packages/host/rust/src/platform/linux/webview_overlay_test.rs", "packages/host/rust/src/platform/darwin/secret_test.rs", "packages/host/rust/src/sidecar_root_admission_test.rs", "packages/host/rust/src/view_sidecar_cids_test.rs", "packages/host/rust/src/view_sidecar_enqueue_test.rs", "packages/host/rust/src/view_sidecar_project_test.rs", "packages/host/rust/src/view_sidecar_send_test.rs", "packages/host/rust/src/sidecar_grant_send_test.rs", "packages/host/rust/src/sidecar_grant_view_test.rs", "packages/host/rust/src/secret_test.rs", "packages/host/rust/src/binding_record_test.rs", "packages/host/rust/src/window_sidecar_admission_test.rs", "packages/host/rust/src/exposure_menu_executor_test.rs", "packages/host/rust/src/exposure_settled_test.rs", "packages/host/rust/src/documents_test.rs", "packages/host/rust/src/windows_front_test.rs", "packages/host/rust/src/sidecars_route_test.rs", "packages/host/rust/src/document_post_test.rs", "packages/host/rust/src/images_test.rs", "packages/host/rust/src/images_relay_test.rs", "packages/host/rust/src/object_counts_test.rs", "packages/host/rust/src/composition_test.rs", "packages/host/rust/src/stall_fault_release_test.rs", "packages/host/rust/src/stall_fault_test.rs", "packages/host/rust/src/routine/work_test.rs", "packages/host/rust/src/platform/linux/native_test.rs", "packages/host/rust/src/platform/darwin/native_startup_test.rs", "packages/host/rust/src/platform/linux/diagnostic_reports_test.rs", "packages/host/rust/src/platform/linux/connection_activity_test.rs", "packages/host/rust/src/platform/linux/bundle_location_test.rs", "packages/host/rust/src/platform/linux/processor_time_test.rs", "packages/host/rust/src/process_lock_hook_test.rs", "packages/host/rust/src/log_policy_watch_hook_test.rs", "packages/host/rust/src/theme_test.rs", "packages/host/rust/src/motion_test.rs", "packages/host/rust/src/message_body_test.rs", "packages/host/rust/src/platform/darwin/webview_overlay_test.rs", "packages/host/rust/src/platform/darwin/capture_layout_test.rs", "packages/host/rust/src/platform/darwin/capture_test.rs", "packages/host/rust/src/platform/darwin/document_test.rs", "packages/host/rust/src/sidecar_reply_test.rs", "packages/host/rust/src/surfaces_test.rs", "packages/host/rust/src/modals_readiness_test.rs", "packages/host/rust/src/modals_workbench_test.rs", "packages/host/rust/src/exposure_webviews_test.rs", "packages/host/rust/src/exposure_status_test.rs", "packages/host/rust/src/notifications_test.rs", "packages/host/rust/src/notifications_off_test.rs", "packages/host/rust/src/project_removal_test.rs", "packages/host/rust/src/endpoint_lock_test.rs", "packages/host/rust/src/endpoint_process_lock_test.rs", "packages/host/rust/src/windows_records_test.rs", "packages/host/rust/src/page_end_test.rs", "packages/host/rust/src/responder_test.rs", "packages/host/rust/src/sidecars_lock_test.rs", "packages/host/rust/src/image_detach_test.rs", "packages/host/rust/src/start_test.rs", "packages/host/rust/src/performance_lock_test.rs", "packages/host/rust/src/workspace_lock_test.rs", "packages/host/rust/src/view_lifecycle_test.rs", "packages/host/rust/src/page_start_record_test.rs", "packages/host/rust/src/view_origin_test.rs", "packages/host/rust/src/view_responsiveness_test.rs", "packages/host/rust/src/view_theme_test.rs", "packages/host/rust/src/surface_close_test.rs", "packages/host/rust/src/presentation_end_test.rs", "packages/host/rust/src/view_start_test.rs", "packages/host/rust/src/log_policy_levels_test.rs", "packages/host/rust/src/view_call_peer_test.rs", "packages/host/rust/src/presentation_wait_test.rs", "packages/host/rust/src/view_join_test.rs", "packages/host/rust/benches/**/*.rs", "packages/host/rust/tests/fixtures/**/*.json", "packages/host/rust/src/diagnostics_lock_test.rs", "packages/host/rust/src/diagnostics_input_reference_test.rs", "packages/host/rust/src/diagnostics_input_person_test.rs", "packages/host/rust/src/diagnostics_input_source_test.rs", "packages/host/rust/src/diagnostics_new_window_test.rs", "packages/host/rust/src/diagnostics_test.rs", "packages/host/rust/src/window_activation_observation_test.rs", "packages/host/rust/src/window_pageless_processes_test.rs", "packages/host/rust/src/window_cursor_test.rs", "packages/host/rust/src/window_sheet_test.rs", "packages/host/rust/src/dialog_test.rs", "packages/host/rust/src/window_order_test.rs", "packages/host/rust/src/platform/darwin/input_reference_test.rs", "packages/host/rust/src/platform/darwin/input_test.rs", "packages/host/rust/src/platform/darwin/child_process_test.rs", "packages/host/rust/src/platform/darwin/private_files_test.rs", "packages/host/rust/src/platform/linux/child_process_test.rs", "packages/host/rust/src/platform/linux/endpoint_test.rs", "packages/host/rust/src/platform/linux/private_files_test.rs", "packages/host/rust/src/platform/linux/identity_test.rs", "packages/host/rust/src/platform/linux/system_test.rs", "packages/host/rust/src/platform/darwin/login_shell_test.rs", "packages/host/rust/src/log_policy_watch_hook_lock_test.rs", "packages/host/rust/src/process_lock_hook_lock_test.rs", "packages/host/rust/src/assets_lock_test.rs", "packages/host/rust/src/deep_link_lock_test.rs", "packages/host/rust/src/log_query_lock_test.rs", "packages/host/rust/src/debug_follow_lock_test.rs", "packages/host/rust/src/debug_follow_notices_test.rs", "packages/host/rust/src/account_run_test.rs", "packages/host/rust/src/plugin_data_notice_test.rs", "packages/host/rust/src/plugins_request_test.rs", "packages/host/rust/src/source_origins_test.rs", "packages/host/rust/src/sidecar_routes_test.rs", "packages/host/rust/src/sidecars_session_retention_test.rs", "packages/host/rust/src/installed_reads_test.rs", "packages/host/rust/src/routine/async_runtime_test.rs", "packages/host/rust/src/platform/windows/devtools_input_test.rs", "packages/host/rust/src/platform/windows/show_test.rs", "packages/host/rust/src/platform/windows/mouse_watch_test.rs", "packages/host/rust/src/platform/windows/ui_queue_test.rs", "packages/host/rust/src/platform/windows/process_failure_test.rs", "packages/host/rust/src/platform/windows/events_test.rs", "packages/host/rust/src/platform/windows/ui_thread_test.rs", "packages/host/rust/src/platform/windows/window_test.rs", "packages/host/rust/src/sidecars_stop_test.rs", "packages/host/rust/src/windows_removal_end_test.rs", "packages/host/rust/src/windows_ends_test.rs", "packages/host/rust/src/windows_facts_test.rs", "packages/host/rust/src/exposure_fullscreen_test.rs", "packages/host/rust/src/platform/linux/capture_layout_test.rs", "packages/host/rust/src/platform/linux/layout_test.rs", "packages/host/rust/src/platform/linux/capture_test.rs", "packages/host/rust/src/platform/linux/stall_sample_test.rs", "packages/host/rust/src/platform/linux/standard_error_test.rs", "packages/host/rust/src/platform/windows/foreground_wait_test.rs"], { testExtensions: new Set([".rs", ".json", ".html"]) }),
+  lane("Tauri framework adapter", "rust", ["packages/host/tauriv2/src/**/*.rs", "packages/host/tauriv2/build.rs"], ["packages/host/tauriv2/tests/**/*.rs", "packages/host/tauriv2/src/plugins_starter_test.rs", "packages/host/tauriv2/src/bindings_surface_test.rs", "packages/host/tauriv2/src/bindings_secret_test.rs", "packages/host/tauriv2/src/document_capture_test.rs", "packages/host/tauriv2/tests/fixtures/window-race/Cargo.toml", "packages/host/tauriv2/tests/fixtures/window-race/tauri.conf.json", "packages/host/tauriv2/tests/fixtures/window-race/frontend/index.html", "packages/host/tauriv2/tests/fixtures/window-race/icons/icon.png"], { testExtensions: new Set([".rs", ".toml", ".json", ".html", ".png"]) }),
+  lane("Tauri application bootstrap", "rust", ["apps/tauriv2/src/main.rs", "apps/tauriv2/build.rs"], ["e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs", "e2e/fixtures/sidecars/*/src/platform/**/*.rs", "e2e/fixtures/sidecars/*/tests/*.rs", "e2e/fixtures/sidecars/*/tests/support/**/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
 
-  lane("Go language host library", "go", ["packages/host/go/src/**/*.go"], ["packages/host/go/tests/**/*.go", "packages/host/go/src/workspace_global_test.go", "packages/host/go/src/menu_quit_test.go", "packages/host/go/src/appearance_test.go", "packages/host/go/src/main_thread_deadline_test.go", "packages/host/go/src/document_capture_binding_test.go", "packages/host/go/src/notifications_identifier_test.go", "packages/host/go/src/notifications_off_test.go", "packages/host/go/src/window_background_test.go", "packages/host/go/src/framework_background_test.go", "packages/host/go/src/document_capture_test.go", "packages/host/go/src/window_start_test.go", "packages/host/go/src/projects_clone_test.go", "packages/host/go/src/main_thread_failure_test.go", "packages/host/go/src/program_run_test.go", "packages/host/go/src/diagnostics_motion_test.go", "packages/host/go/src/account_run_test.go", "packages/host/go/src/view_reload_test.go", "packages/host/go/src/documents_reload_bindings_test.go", "packages/host/go/src/view_sidecar_answer_test.go", "packages/host/go/src/view_sidecar_grant_test.go", "packages/host/go/src/sidecar_grant_test.go", "packages/host/go/src/sidecar_grant_send_test.go", "packages/host/go/src/sidecar_grant_view_test.go", "packages/host/go/src/window_sidecar_answer_test.go", "packages/host/go/src/sidecars_sessions_test.go", "packages/host/go/src/endpoint_response_test.go", "packages/host/go/src/endpoint_input_test.go", "packages/host/go/src/event_native_test.go", "packages/host/go/src/diagnostics_view_fault_test.go", "packages/host/go/src/endpoint_presses_test.go", "packages/host/go/src/endpoint_ended_test.go", "packages/host/go/src/quit_owner_test.go", "packages/host/go/src/sidecars_environment_test.go", "packages/host/go/src/sidecar_root_admission_test.go", "packages/host/go/src/view_sidecar_cids_test.go", "packages/host/go/src/view_sidecar_enqueue_test.go", "packages/host/go/src/view_sidecar_project_test.go", "packages/host/go/src/view_sidecar_send_test.go", "packages/host/go/src/window_sidecar_admission_test.go", "packages/host/go/src/main_test.go", "packages/host/go/src/main_thread_step_test.go", "packages/host/go/src/platform/darwin/main_test.go", "packages/host/go/src/platform/darwin/main_diagnostics_test.go", "packages/host/go/src/platform/darwin/native_startup_test.go", "packages/host/go/src/platform/darwin/abi/memory_test.go", "packages/host/go/tests/fixtures/**/*.json", "packages/host/go/src/platform/windows/devtools_input_test.go", "packages/host/go/src/platform/windows/mouse_watch_test.go", "packages/host/go/src/platform/windows/process_failure_test.go", "packages/host/go/src/platform/windows/show_test.go", "packages/host/go/src/platform/windows/ui_queue_test.go", "packages/host/go/src/platform/windows/foreground_wait_test.go", "packages/host/go/src/step_records_test.go", "packages/host/go/src/diagnostics_gc_loop_test.go", "packages/host/go/src/diagnostics_cpu_profile_test.go", "packages/host/go/src/diagnostics_no_main_page_test.go", "packages/host/go/src/exposure_settled_test.go", "packages/host/go/src/modals_workbench_test.go", "packages/host/go/src/window_frames_test.go", "packages/host/go/src/window_page_process_test.go", "packages/host/go/src/window_pageless_processes_test.go", "packages/host/go/src/window_cursor_test.go", "packages/host/go/src/window_sheet_test.go", "packages/host/go/src/dialog_test.go", "packages/host/go/src/menu_contract_test.go", "packages/host/go/src/debug_follow_notices_test.go", "packages/host/go/src/window_activation_observation_test.go", "packages/host/go/src/event_log_wake_test.go", "packages/host/go/src/projects_test.go", "packages/host/go/src/plugin_data_notice_test.go", "packages/host/go/src/windows_main_page_test.go", "packages/host/go/src/fatal_exit_test.go", "packages/host/go/src/surface_elements_test.go", "packages/host/go/src/open_layout_test.go", "packages/host/go/src/surface_created_bounds_test.go", "packages/host/go/src/surfaces_test.go", "packages/host/go/src/surfaces_layout_trace_test.go", "packages/host/go/src/document_post_test.go", "packages/host/go/src/images_relay_test.go", "packages/host/go/src/image_detach_test.go", "packages/host/go/src/responder_test.go", "packages/host/go/src/start_test.go", "packages/host/go/src/diagnostics_test.go", "packages/host/go/src/diagnostics_hold_end_test.go", "packages/host/go/src/diagnostics_hold_window_test.go", "packages/host/go/src/diagnostics_native_wait_test.go", "packages/host/go/src/diagnostics_new_window_test.go", "packages/host/go/src/diagnostics_recording_e2e_test.go", "packages/host/go/src/diagnostics_input_reference_test.go", "packages/host/go/src/diagnostics_input_person_test.go", "packages/host/go/src/diagnostics_input_source_test.go", "packages/host/go/src/diagnostics_clock_test.go", "packages/host/go/src/composition_overlay_test.go", "packages/host/go/src/platform/darwin/webview_overlay_test.go", "packages/host/go/src/platform/darwin/capture_layout_test.go", "packages/host/go/src/platform/darwin/document_test.go", "packages/host/go/src/platform/darwin/input_reference_test.go", "packages/host/go/src/platform/darwin/input_test.go", "packages/host/go/src/platform/darwin/child_process_test.go", "packages/host/go/src/platform/darwin/login_shell_test.go", "packages/host/go/src/platform/darwin/peer_process_test.go", "packages/host/go/src/page_end_test.go", "packages/host/go/src/exposure_status_test.go", "packages/host/go/src/exposure_webviews_test.go", "packages/host/go/src/modals_readiness_test.go", "packages/host/go/src/object_counts_test.go", "packages/host/go/src/view_lifecycle_test.go", "packages/host/go/src/page_start_record_test.go", "packages/host/go/src/view_responsiveness_test.go", "packages/host/go/src/view_theme_test.go", "packages/host/go/src/view_start_test.go", "packages/host/go/src/log_policy_levels_test.go", "packages/host/go/src/view_call_peer_test.go", "packages/host/go/src/view_call_record_test.go", "packages/host/go/src/view_error_test.go", "packages/host/go/src/view_binary_test.go", "packages/host/go/src/documents_test.go", "packages/host/go/src/presentation_wait_test.go", "packages/host/go/src/view_join_test.go", "packages/host/go/src/sidecar_reply_test.go", "packages/host/go/src/view_origin_test.go", "packages/host/go/src/source_origins_test.go", "packages/host/go/src/sidecar_routes_test.go", "packages/host/go/src/sidecars_session_retention_test.go", "packages/host/go/src/plugins_starter_test.go", "packages/host/go/src/plugins_request_test.go", "packages/host/go/src/images_test.go", "packages/host/go/src/windows_front_test.go", "packages/host/go/src/windows_show_test.go", "packages/host/go/src/windows_removal_end_test.go", "packages/host/go/src/sidecars_stop_test.go", "packages/host/go/src/exposure_wait_ends_test.go", "packages/host/go/src/exposure_request_ends_test.go", "packages/host/go/src/layout_watch_test.go", "packages/host/go/src/page_start_main_thread_test.go", "packages/host/go/src/window_order_test.go", "packages/host/go/src/windows_facts_test.go", "packages/host/go/src/stall_watch_test.go", "packages/host/go/src/view_probe_test.go", "packages/host/go/src/view_host_call_test.go", "packages/host/go/src/secret_test.go", "packages/host/go/src/surface_host_calls_test.go", "packages/host/go/src/exposure_settled_failure_test.go", "packages/host/go/src/view_reply_fault_test.go", "packages/host/go/src/view_wire_test.go", "packages/host/go/src/window_native_test.go"], { sharedTests: true, testExtensions: new Set([".go", ".json"]) }),
+  lane("Go language host library", "go", ["packages/host/go/src/**/*.go"], ["packages/host/go/tests/**/*.go", "packages/host/go/src/workspace_global_test.go", "packages/host/go/src/menu_quit_test.go", "packages/host/go/src/endpoint_process_lock_test.go", "packages/host/go/src/appearance_test.go", "packages/host/go/src/main_thread_deadline_test.go", "packages/host/go/src/document_capture_binding_test.go", "packages/host/go/src/notifications_identifier_test.go", "packages/host/go/src/notifications_off_test.go", "packages/host/go/src/window_background_test.go", "packages/host/go/src/framework_test.go", "packages/host/go/src/documents_capture_test.go", "packages/host/go/src/window_start_test.go", "packages/host/go/src/projects_clone_test.go", "packages/host/go/src/main_thread_failure_test.go", "packages/host/go/src/program_run_test.go", "packages/host/go/src/diagnostics_motion_test.go", "packages/host/go/src/account_run_test.go", "packages/host/go/src/view_reload_test.go", "packages/host/go/src/documents_reload_bindings_test.go", "packages/host/go/src/sidecar_view_answer_test.go", "packages/host/go/src/view_sidecar_grant_test.go", "packages/host/go/src/sidecar_grant_test.go", "packages/host/go/src/sidecar_grant_send_test.go", "packages/host/go/src/sidecar_grant_view_test.go", "packages/host/go/src/window_sidecar_answer_test.go", "packages/host/go/src/sidecars_sessions_test.go", "packages/host/go/src/endpoint_response_test.go", "packages/host/go/src/endpoint_input_test.go", "packages/host/go/src/event_native_test.go", "packages/host/go/src/diagnostics_view_fault_test.go", "packages/host/go/src/endpoint_presses_test.go", "packages/host/go/src/endpoint_ended_test.go", "packages/host/go/src/quit_owner_test.go", "packages/host/go/src/sidecars_environment_test.go", "packages/host/go/src/sidecar_root_admission_test.go", "packages/host/go/src/view_sidecar_cids_test.go", "packages/host/go/src/view_sidecar_enqueue_test.go", "packages/host/go/src/view_sidecar_project_test.go", "packages/host/go/src/view_sidecar_send_test.go", "packages/host/go/src/window_sidecar_admission_test.go", "packages/host/go/src/main_test.go", "packages/host/go/src/main_thread_step_test.go", "packages/host/go/src/platform/darwin/main_test.go", "packages/host/go/src/platform/darwin/main_diagnostics_test.go", "packages/host/go/src/platform/darwin/native_startup_test.go", "packages/host/go/src/platform/darwin/abi/memory_test.go", "packages/host/go/tests/fixtures/**/*.json", "packages/host/go/src/platform/windows/devtools_input_test.go", "packages/host/go/src/platform/windows/mouse_watch_test.go", "packages/host/go/src/platform/windows/process_failure_test.go", "packages/host/go/src/platform/windows/show_test.go", "packages/host/go/src/platform/windows/ui_queue_test.go", "packages/host/go/src/platform/windows/events_test.go", "packages/host/go/src/platform/windows/window_test.go", "packages/host/go/src/step_records_test.go", "packages/host/go/src/diagnostics_gc_loop_test.go", "packages/host/go/src/diagnostics_cpu_profile_test.go", "packages/host/go/src/diagnostics_no_main_page_test.go", "packages/host/go/src/exposure_settled_test.go", "packages/host/go/src/modals_workbench_test.go", "packages/host/go/src/window_frames_test.go", "packages/host/go/src/window_page_process_test.go", "packages/host/go/src/window_pageless_processes_test.go", "packages/host/go/src/window_cursor_test.go", "packages/host/go/src/window_sheet_test.go", "packages/host/go/src/dialog_test.go", "packages/host/go/src/menu_contract_test.go", "packages/host/go/src/debug_follow_notices_test.go", "packages/host/go/src/window_activation_observation_test.go", "packages/host/go/src/event_log_wake_test.go", "packages/host/go/src/projects_test.go", "packages/host/go/src/plugin_data_notice_test.go", "packages/host/go/src/windows_main_page_test.go", "packages/host/go/src/fatal_exit_test.go", "packages/host/go/src/surface_elements_test.go", "packages/host/go/src/open_layout_test.go", "packages/host/go/src/surface_created_bounds_test.go", "packages/host/go/src/surfaces_test.go", "packages/host/go/src/surfaces_layout_trace_test.go", "packages/host/go/src/document_post_test.go", "packages/host/go/src/images_relay_test.go", "packages/host/go/src/image_detach_test.go", "packages/host/go/src/responder_test.go", "packages/host/go/src/start_test.go", "packages/host/go/src/diagnostics_test.go", "packages/host/go/src/diagnostics_hold_end_test.go", "packages/host/go/src/diagnostics_hold_window_test.go", "packages/host/go/src/diagnostics_native_wait_test.go", "packages/host/go/src/diagnostics_new_window_test.go", "packages/host/go/src/diagnostics_recording_e2e_test.go", "packages/host/go/src/diagnostics_input_reference_test.go", "packages/host/go/src/diagnostics_input_person_test.go", "packages/host/go/src/diagnostics_input_source_test.go", "packages/host/go/src/diagnostics_clock_test.go", "packages/host/go/src/composition_test.go", "packages/host/go/src/deep_link_order_test.go", "packages/host/go/src/stall_fault_release_test.go", "packages/host/go/src/stall_fault_test.go", "packages/host/go/src/layout_begin_record_release_test.go", "packages/host/go/src/layout_begin_record_test.go", "packages/host/go/src/viewport_marker_fault_test.go", "packages/host/go/src/window_on_screen_fault_release_test.go", "packages/host/go/src/window_on_screen_fault_test.go", "packages/host/go/src/view_fault_release_test.go", "packages/host/go/src/view_fault_test.go", "packages/host/go/src/document_fault_release_test.go", "packages/host/go/src/document_fault_test.go", "packages/host/go/src/routine/work_test.go", "packages/host/go/src/platform/linux/native_test.go", "packages/host/go/src/platform/linux/diagnostic_reports_test.go", "packages/host/go/src/platform/linux/connection_activity_test.go", "packages/host/go/src/platform/linux/bundle_location_test.go", "packages/host/go/src/platform/linux/processor_time_test.go", "packages/host/go/src/process_lock_hook_test.go", "packages/host/go/src/log_policy_watch_hook_test.go", "packages/host/go/src/theme_test.go", "packages/host/go/src/motion_test.go", "packages/host/go/src/message_body_test.go", "packages/host/go/src/platform/darwin/webview_overlay_test.go", "packages/host/go/src/platform/darwin/capture_layout_test.go", "packages/host/go/src/platform/darwin/capture_test.go", "packages/host/go/src/platform/darwin/document_test.go", "packages/host/go/src/platform/darwin/input_reference_test.go", "packages/host/go/src/platform/darwin/input_test.go", "packages/host/go/src/platform/darwin/child_process_test.go", "packages/host/go/src/platform/darwin/private_files_test.go", "packages/host/go/src/platform/darwin/login_shell_test.go", "packages/host/go/src/platform/darwin/peer_process_test.go", "packages/host/go/src/platform/linux/callback_handlers_test.go", "packages/host/go/src/platform/linux/callback_handlers_diagnostics_test.go", "packages/host/go/src/platform/linux/input_test.go", "packages/host/go/src/platform/linux/private_files_test.go", "packages/host/go/src/platform/linux/input_person_test.go", "packages/host/go/src/platform/linux/input_reference_test.go", "packages/host/go/src/platform/linux/document_test.go", "packages/host/go/src/platform/linux/input_watch_test.go", "packages/host/go/src/platform/linux/login_shell_test.go", "packages/host/go/src/platform/linux/peer_process_test.go", "packages/host/go/src/platform/linux/child_process_test.go", "packages/host/go/src/platform/linux/endpoint_test.go", "packages/host/go/src/platform/linux/secret_test.go", "packages/host/go/src/platform/linux/window_test.go", "packages/host/go/src/platform/linux/webview_test.go", "packages/host/go/src/platform/linux/webview_overlay_test.go", "packages/host/go/src/platform/linux/clipboard_test.go", "packages/host/go/src/platform/linux/link_test.go", "packages/host/go/src/platform/linux/capture_test.go", "packages/host/go/src/platform/linux/process_exit_test.go", "packages/host/go/src/platform/linux/process_footprint_test.go", "packages/host/go/src/platform/linux/page_objects_test.go", "packages/host/go/src/platform/linux/window_objects_test.go", "packages/host/go/src/page_end_test.go", "packages/host/go/src/exposure_status_test.go", "packages/host/go/src/exposure_webviews_test.go", "packages/host/go/src/modals_readiness_test.go", "packages/host/go/src/object_counts_test.go", "packages/host/go/src/view_lifecycle_test.go", "packages/host/go/src/page_start_record_test.go", "packages/host/go/src/view_responsiveness_test.go", "packages/host/go/src/view_theme_test.go", "packages/host/go/src/view_start_test.go", "packages/host/go/src/log_policy_levels_test.go", "packages/host/go/src/file_watch_test.go", "packages/host/go/src/view_call_peer_test.go", "packages/host/go/src/view_call_record_test.go", "packages/host/go/src/view_error_test.go", "packages/host/go/src/view_binary_test.go", "packages/host/go/src/documents_test.go", "packages/host/go/src/presentation_wait_test.go", "packages/host/go/src/view_join_test.go", "packages/host/go/src/sidecar_reply_test.go", "packages/host/go/src/view_origin_test.go", "packages/host/go/src/source_origins_test.go", "packages/host/go/src/sidecar_routes_test.go", "packages/host/go/src/sidecars_session_retention_test.go", "packages/host/go/src/plugins_starter_test.go", "packages/host/go/src/plugins_request_test.go", "packages/host/go/src/images_test.go", "packages/host/go/src/windows_front_test.go", "packages/host/go/src/windows_show_test.go", "packages/host/go/src/windows_removal_end_test.go", "packages/host/go/src/sidecars_stop_test.go", "packages/host/go/src/exposure_wait_ends_test.go", "packages/host/go/src/exposure_request_ends_test.go", "packages/host/go/src/layout_watch_test.go", "packages/host/go/src/page_start_main_thread_test.go", "packages/host/go/src/window_order_test.go", "packages/host/go/src/windows_facts_test.go", "packages/host/go/src/stall_watch_test.go", "packages/host/go/src/view_probe_test.go", "packages/host/go/src/view_host_call_test.go", "packages/host/go/src/secret_test.go", "packages/host/go/src/surface_host_calls_test.go", "packages/host/go/src/exposure_settled_failure_test.go", "packages/host/go/src/view_reply_fault_test.go", "packages/host/go/src/view_wire_test.go", "packages/host/go/src/window_native_test.go", "packages/host/go/src/platform/linux/image_test.go", "packages/host/go/src/platform/linux/image_frames_test.go", "packages/host/go/src/platform/linux/capture_layout_test.go", "packages/host/go/src/platform/linux/layout_test.go", "packages/host/go/src/platform/linux/dock_test.go", "packages/host/go/src/platform/linux/identity_test.go", "packages/host/go/src/platform/linux/system_test.go", "packages/host/go/src/platform/linux/stall_sample_test.go", "packages/host/go/src/platform/linux/standard_error_test.go", "packages/host/go/src/platform/windows/ui_thread_test.go", "packages/host/go/src/platform/windows/foreground_wait_test.go"], { sharedTests: true, testExtensions: new Set([".go", ".json"]) }),
   lane("Wails framework adapter", "go", ["packages/host/wailsv3/src/**/*.go"], ["packages/host/wailsv3/tests/**/*.go", "packages/host/wailsv3/src/frontend_background_test.go", "packages/host/wailsv3/src/window_background_test.go", "packages/host/wailsv3/src/bindings_secret_test.go", "packages/host/wailsv3/src/document_capture_test.go"], { sharedTests: true }),
   lane("mygo framework adapter", "go", ["packages/host/mygo/src/**/*.go"], ["packages/host/mygo/tests/**/*.go", "packages/host/mygo/src/frames_test.go", "packages/host/mygo/src/window_background_test.go", "packages/host/mygo/src/frontend_test.go", "packages/host/mygo/src/workbench_test.go"], { sharedTests: true }),
   lane("empty mygo window benchmark", "go", ["packages/host/mygo/benchmark/empty_window.go", "packages/host/mygo/benchmark/platform/darwin/main.go"], ["packages/host/mygo/benchmark/empty_window_test.go"], { sharedTests: true }),
-  lane("Wails command line", "go", ["packages/sok/go/src/**/*.go"], ["packages/sok/go/tests/**/*.go", "packages/sok/go/src/manifest_programs_test.go", "packages/sok/go/src/manifest_values_test.go", "packages/sok/go/src/registry_test.go", "packages/sok/go/src/manifest_section_rules_test.go", "packages/sok/go/src/manifest_depends_on_test.go", "packages/sok/go/src/manifest_accounts_test.go", "packages/sok/go/src/manifest_grants_test.go", "packages/sok/go/src/manifest_setup_status_test.go", "packages/sok/go/src/manifest_secret_test.go", "packages/sok/go/src/diagnostics_test.go", "packages/sok/go/src/dev_test.go", "packages/sok/go/src/wailsv3_test.go", "packages/sok/go/src/mygo_test.go", "packages/sok/go/src/identity_test.go", "packages/sok/go/src/debug_test.go", "packages/sok/go/src/event_log_loss_test.go", "packages/sok/go/src/event_log_idle_test.go"], { sharedTests: true }),
-  lane("Tauri command line", "rust", ["packages/sok/rust/src/**/*.rs"], ["packages/sok/rust/tests/**/*.rs", "packages/sok/rust/src/manifest_programs_test.rs", "packages/sok/rust/src/manifest_values_test.rs", "packages/sok/rust/src/manifest_accounts_test.rs", "packages/sok/rust/src/manifest_grants_test.rs", "packages/sok/rust/src/manifest_section_rules_test.rs", "packages/sok/rust/src/manifest_depends_on_test.rs", "packages/sok/rust/src/manifest_secret_test.rs", "packages/sok/rust/src/manifest_categories_test.rs", "packages/sok/rust/src/manifest_setup_status_test.rs", "packages/sok/rust/src/event_log_lock_test.rs", "packages/sok/rust/src/event_log_flush_test.rs", "packages/sok/rust/src/event_log_placed_test.rs", "packages/sok/rust/src/debug_test.rs", "packages/sok/rust/src/registry_test.rs", "packages/sok/rust/src/event_log_loss_test.rs", "packages/sok/rust/src/process_wait_test.rs", "packages/sok/rust/src/platform/*/process_wait_signal_test.rs"]),
-  lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["apps/wailsv3/tests/**/*.go", "e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
+  lane("Wails command line", "go", ["packages/sok/go/src/**/*.go"], ["packages/sok/go/tests/**/*.go", "packages/sok/go/src/manifest_programs_test.go", "packages/sok/go/src/ownership_lock_test.go", "packages/sok/go/src/manifest_values_test.go", "packages/sok/go/src/registry_test.go", "packages/sok/go/src/manifest_section_rules_test.go", "packages/sok/go/src/manifest_depends_on_test.go", "packages/sok/go/src/manifest_accounts_test.go", "packages/sok/go/src/manifest_grants_test.go", "packages/sok/go/src/manifest_setup_status_test.go", "packages/sok/go/src/manifest_secret_test.go", "packages/sok/go/src/diagnostics_test.go", "packages/sok/go/src/dev_test.go", "packages/sok/go/src/wailsv3_test.go", "packages/sok/go/src/mygo_test.go", "packages/sok/go/src/identity_test.go", "packages/sok/go/src/debug_test.go", "packages/sok/go/src/event_log_loss_test.go", "packages/sok/go/src/event_log_idle_test.go", "packages/sok/go/src/platform/linux/application_test.go", "packages/sok/go/src/files_test.go", "packages/sok/go/src/output_test.go", "packages/sok/go/src/routine_test.go", "packages/sok/go/src/event_bounds_test.go", "packages/sok/go/src/process_test.go", "packages/sok/go/src/command_test.go", "packages/sok/go/src/endpoint_test.go", "packages/sok/go/src/logged_test.go", "packages/sok/go/src/registration_test.go", "packages/sok/go/src/manifest_test.go", "packages/sok/go/src/cmd/sok/main_test.go", "packages/sok/go/src/platform/platform_test.go"], { sharedTests: true }),
+  lane("Tauri command line", "rust", ["packages/sok/rust/src/**/*.rs"], ["packages/sok/rust/tests/**/*.rs", "packages/sok/rust/src/manifest_programs_test.rs", "packages/sok/rust/src/ownership_lock_test.rs", "packages/sok/rust/src/manifest_values_test.rs", "packages/sok/rust/src/manifest_accounts_test.rs", "packages/sok/rust/src/manifest_grants_test.rs", "packages/sok/rust/src/manifest_section_rules_test.rs", "packages/sok/rust/src/manifest_depends_on_test.rs", "packages/sok/rust/src/manifest_secret_test.rs", "packages/sok/rust/src/manifest_categories_test.rs", "packages/sok/rust/src/manifest_setup_status_test.rs", "packages/sok/rust/src/event_log_lock_test.rs", "packages/sok/rust/src/event_log_flush_test.rs", "packages/sok/rust/src/event_log_placed_test.rs", "packages/sok/rust/src/debug_test.rs", "packages/sok/rust/src/registry_test.rs", "packages/sok/rust/src/event_log_loss_test.rs", "packages/sok/rust/src/process_wait_test.rs", "packages/sok/rust/src/platform/*/process_wait_signal_test.rs", "packages/sok/rust/src/platform/linux/application_test.rs", "packages/sok/rust/src/files_test.rs", "packages/sok/rust/src/output_test.rs", "packages/sok/rust/src/routine_test.rs", "packages/sok/rust/src/event_bounds_test.rs", "packages/sok/rust/src/process_test.rs", "packages/sok/rust/src/command_test.rs", "packages/sok/rust/src/endpoint_test.rs", "packages/sok/rust/src/logged_test.rs", "packages/sok/rust/src/registration_test.rs", "packages/sok/rust/src/manifest_test.rs", "packages/sok/rust/src/identity_test.rs", "packages/sok/rust/src/diagnostics_test.rs", "packages/sok/rust/src/release_server_test.rs", "packages/sok/rust/src/platform/platform_test.rs"]),
+  lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["apps/wailsv3/tests/**/*.go", "e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs", "e2e/fixtures/sidecars/*/src/platform/**/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("grant probe sidecar", "go", ["e2e/fixtures/sidecars/grantprobe/main.go"], ["e2e/grant-folder.test.mjs", "e2e/fixtures/sidecars/grantprobe/main.go", "e2e/fixtures/sidecars/grantprobe/resolve_test.go"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("mygo application bootstrap", "go", ["apps/mygo/src/main.go"], ["packages/host/mygo/tests/framework_test.go"], { sharedTests: true }),
 
-  lane("Darwin secret store", "objective-c", ["native/darwin/src/secret.m"], ["packages/host/go/src/platform/darwin/secret_test.go"], { testLanguage: "go", testExtensions: new Set([".go"]) }),
-  lane("Darwin clipboard", "objective-c", ["native/darwin/src/clipboard.m"], ["native/darwin/tests/clipboard_test.m"], { sharedTests: true }),
-  lane("Darwin link open", "objective-c", ["native/darwin/src/link.m"], ["native/darwin/tests/link_test.m"], { sharedTests: true }),
-  lane("Darwin diagnostic reports folder", "objective-c", ["native/darwin/src/diagnostic_reports.m"], ["native/darwin/tests/diagnostic_reports_test.m"], { sharedTests: true }),
-  lane("Darwin activity observers", "objective-c", ["native/darwin/src/activity_observers.m"], ["native/darwin/tests/activity_observers_test.m"], { sharedTests: true }),
-  lane("Darwin notifications", "objective-c", ["native/darwin/src/notifications.m"], ["native/darwin/tests/notifications_test.m", "native/darwin/tests/notifications_authorization_test.m"], { sharedTests: true }),
+  lane("Darwin secret store", "objective-c", ["packages/native/src/platform/darwin/secret.m"], ["packages/host/go/src/platform/darwin/secret_test.go"], { testLanguage: "go", testExtensions: new Set([".go"]) }),
+  lane("Darwin clipboard", "objective-c", ["packages/native/src/platform/darwin/clipboard.m"], ["packages/native/tests/platform/darwin/clipboard_test.m"], { sharedTests: true }),
+  lane("Darwin link open", "objective-c", ["packages/native/src/platform/darwin/link.m"], ["packages/native/tests/platform/darwin/link_test.m"], { sharedTests: true }),
+  lane("Darwin diagnostic reports folder", "objective-c", ["packages/native/src/platform/darwin/diagnostic_reports.m"], ["packages/native/tests/platform/darwin/diagnostic_reports_test.m"], { sharedTests: true }),
+  lane("Darwin activity observers", "objective-c", ["packages/native/src/platform/darwin/activity_observers.m"], ["packages/native/tests/platform/darwin/activity_observers_test.m"], { sharedTests: true }),
+  lane("Darwin notifications", "objective-c", ["packages/native/src/platform/darwin/notifications.m"], ["packages/native/tests/platform/darwin/notifications_test.m", "packages/native/tests/platform/darwin/notifications_authorization_test.m"], { sharedTests: true }),
   lane("Darwin document and surface", "objective-c", [
-    "native/darwin/src/document_view.m",
-    "native/darwin/src/image_region.m",
-    "native/darwin/src/declared_color_space.m",
-    "native/darwin/src/surface_layout.m",
-    "native/darwin/src/webview_geometry.m",
+    "packages/native/src/platform/darwin/document_view.m",
+    "packages/native/src/platform/darwin/image_region.m",
+    "packages/native/src/platform/darwin/declared_color_space.m",
+    "packages/native/src/platform/darwin/surface_layout.m",
+    "packages/native/src/platform/darwin/webview_geometry.m",
   ], [
-    "native/darwin/tests/document_view_test.m",
-    "native/darwin/tests/image_region_test.m",
-    "native/darwin/tests/image_nonce_ownership_test.m",
-    "native/darwin/tests/presentation_order_test.m",
-    "native/darwin/tests/surface_layout_test.m",
-    "native/darwin/tests/webview_geometry_test.m",
-    "native/darwin/tests/window_cursor_rects_test.m",
-    "native/darwin/tests/webview_inspector_test.m",
-    "native/darwin/tests/surface_host_test.m",
-    "native/darwin/tests/surface_keyboard_test.m",
-    "native/darwin/tests/press_tracking_test.m",
-    "native/darwin/tests/surface_container_test.m",
-    "native/darwin/tests/surface_layout_observe_test.m",
+    "packages/native/tests/platform/darwin/document_view_test.m",
+    "packages/native/tests/platform/darwin/image_region_test.m",
+    "packages/native/tests/platform/darwin/image_nonce_ownership_test.m",
+    "packages/native/tests/platform/darwin/presentation_order_test.m",
+    "packages/native/tests/platform/darwin/surface_layout_test.m",
+    "packages/native/tests/platform/darwin/webview_geometry_test.m",
+    "packages/native/tests/platform/darwin/window_cursor_rects_test.m",
+    "packages/native/tests/platform/darwin/webview_inspector_test.m",
+    "packages/native/tests/platform/darwin/surface_host_test.m",
+    "packages/native/tests/platform/darwin/surface_keyboard_test.m",
+    "packages/native/tests/platform/darwin/press_tracking_test.m",
+    "packages/native/tests/platform/darwin/surface_container_test.m",
+    "packages/native/tests/platform/darwin/surface_layout_observe_test.m",
   ], { sharedTests: true }),
   lane("Darwin input", "objective-c", [
-    "native/darwin/src/input_inject.m",
-    "native/darwin/src/input_virtual.m",
-    "native/darwin/src/input_source.m",
-    "native/darwin/src/input_reference.m",
-    "native/darwin/src/input_person.m",
-    "native/darwin/src/webview_input.m",
+    "packages/native/src/platform/darwin/input_inject.m",
+    "packages/native/src/platform/darwin/input_virtual.m",
+    "packages/native/src/platform/darwin/input_source.m",
+    "packages/native/src/platform/darwin/input_reference.m",
+    "packages/native/src/platform/darwin/input_person.m",
+    "packages/native/src/platform/darwin/webview_input.m",
   ], [
-    "native/darwin/tests/image_region_ime_test.m",
-    "native/darwin/tests/input_activate_test.m",
-    "native/darwin/tests/input_reference_test.m",
-    "native/darwin/tests/input_person_test.m",
-    "native/darwin/tests/input_inject_test.m",
-    "native/darwin/tests/input_virtual_test.m",
-    "native/darwin/tests/input_cursor_rect_test.m",
-    "native/darwin/tests/webview_focus_test.m",
-    "native/darwin/tests/webview_virtual_typing_test.m",
-    "native/darwin/tests/webview_input_test.m",
+    "packages/native/tests/platform/darwin/image_region_ime_test.m",
+    "packages/native/tests/platform/darwin/input_activate_test.m",
+    "packages/native/tests/platform/darwin/input_reference_test.m",
+    "packages/native/tests/platform/darwin/input_person_test.m",
+    "packages/native/tests/platform/darwin/input_inject_test.m",
+    "packages/native/tests/platform/darwin/input_virtual_test.m",
+    "packages/native/tests/platform/darwin/input_cursor_rect_test.m",
+    "packages/native/tests/platform/darwin/webview_focus_test.m",
+    "packages/native/tests/platform/darwin/webview_virtual_typing_test.m",
+    "packages/native/tests/platform/darwin/webview_input_test.m",
   ], { sharedTests: true }),
-  lane("Darwin window", "objective-c", ["native/darwin/src/window_*.m"], ["native/darwin/tests/window_*_test.m"], { sharedTests: true }),
-  lane("Darwin host callbacks", "objective-c", ["native/darwin/src/host_callbacks.m"], ["native/darwin/tests/host_callbacks_test.m"], { sharedTests: true }),
+  lane("Darwin window", "objective-c", ["packages/native/src/platform/darwin/window_*.m"], ["packages/native/tests/platform/darwin/window_*_test.m"], { sharedTests: true }),
+  lane("Darwin host callbacks", "objective-c", ["packages/native/src/platform/darwin/host_callbacks.m"], ["packages/native/tests/platform/darwin/host_callbacks_test.m"], { sharedTests: true }),
   lane("Host callback binding generation", "js-ts", ["scripts/check-host-callbacks.mjs"], ["scripts/test/host-callbacks.test.mjs", "scripts/test/fixtures/host-callbacks/**/*"], { testExtensions: new Set([".mjs", ".h"]) }),
   lane("Host native API binding generation", "js-ts", ["scripts/check-host-api.mjs"], ["scripts/test/host-api.test.mjs"]),
-  lane("Darwin signal masks", "objective-c", ["native/darwin/src/signals.m"], ["native/darwin/tests/signals_test.m"], { sharedTests: true }),
-  lane("Darwin main-thread dispatch", "objective-c", ["native/darwin/src/main_thread.m"], ["native/darwin/tests/main_thread_test.m"], { sharedTests: true }),
-  lane("Darwin UI queue", "objective-c", ["native/darwin/src/ui_queue.m"], ["native/darwin/tests/ui_queue_test.m"], { sharedTests: true }),
-  lane("Darwin process exit", "objective-c", ["native/darwin/src/process_exit.m"], ["native/darwin/tests/process_exit_test.m"], { sharedTests: true }),
-  lane("Darwin application log", "objective-c", ["native/darwin/src/application_log.m"], ["native/darwin/tests/application_log_test.m"], { sharedTests: true }),
-  lane("Darwin event ring", "objective-c", ["native/darwin/src/event_ring.m"], ["native/darwin/tests/event_ring_test.m", "native/darwin/tests/event_gate_wait_test.m", "native/darwin/tests/event_wake_early_test.m"], { sharedTests: true }),
-  lane("Darwin observe", "objective-c", ["native/darwin/src/observe.m"], ["native/darwin/tests/observe_test.m"], { sharedTests: true }),
-  lane("Darwin mouse buttons", "objective-c", ["native/darwin/src/mouse_buttons.m"], ["native/darwin/tests/mouse_buttons_test.m"], { sharedTests: true }),
-  lane("Darwin quit request", "objective-c", ["native/darwin/src/quit_request.m"], ["native/darwin/tests/quit_request_test.m"], { sharedTests: true }),
-  lane("Darwin stall watch", "objective-c", ["native/darwin/src/stall_watch.m"], ["native/darwin/tests/stall_watch_test.m"], { sharedTests: true }),
-  lane("Darwin connection activity", "objective-c", ["native/darwin/src/connection_activity.m"], ["native/darwin/tests/connection_activity_test.m"], { sharedTests: true }),
-  lane("Darwin memory pressure", "objective-c", ["native/darwin/src/memory_pressure.m"], ["native/darwin/tests/memory_pressure_test.m", "native/darwin/tests/document_backforward_test.m"], { sharedTests: true }),
-  lane("Darwin process identity", "objective-c", ["native/darwin/process-identity/src/process_identity.m"], ["native/darwin/process-identity/tests/**/*.m", "native/darwin/process-identity/tests/**/*.sh"], { testExtensions: new Set([".m", ".sh"]) }),
-  lane("Darwin process identity Node test entrypoint", "js-ts", ["native/darwin/process-identity/tests/package.test.mjs"], ["native/darwin/process-identity/tests/package.test.mjs"]),
-  lane("Darwin webview navigation", "objective-c", ["native/darwin/src/webview_navigation.m"], ["native/darwin/tests/webview_navigation_test.m"], { sharedTests: true }),
-  lane("Darwin webview dialogs", "objective-c", ["native/darwin/src/webview_dialogs.m"], ["native/darwin/tests/webview_dialogs_test.m"], { sharedTests: true }),
-  lane("Darwin capture", "objective-c", ["native/darwin/src/capture.m"], ["native/darwin/tests/capture_test.m", "native/darwin/tests/capture_covered_test.m", "native/darwin/tests/capture_pressure_test.m", "native/darwin/tests/capture_metadata_test.m", "native/darwin/tests/capture_resize_test.m", "native/darwin/tests/capture_checker_test.m", "native/darwin/tests/capture_file_checker_test.m", "native/darwin/tests/capture_storage_test.m", "native/darwin/tests/capture_frame_test.m", "native/darwin/tests/capture_preparation_test.m", "native/darwin/tests/capture_cleanup_test.m"], { sharedTests: true }),
-  lane("Darwin dock menu", "objective-c", ["native/darwin/src/dock_menu.m"], ["native/darwin/tests/dock_menu_test.m"], { sharedTests: true }),
-  lane("Darwin appearance", "objective-c", ["native/darwin/src/appearance.m"], ["native/darwin/tests/appearance_test.m"], { sharedTests: true }),
-  lane("Darwin host appearance bridge", "objective-c", ["native/darwin/src/host_api_appearance.m"], ["native/darwin/tests/appearance_test.m"], { sharedTests: true }),
-  lane("Darwin native interfaces", "native-interface", ["native/darwin/src/**/*.h", "native/darwin/process-identity/**/*.h"], ["native/darwin/tests/**/*.m", "native/darwin/tests/support/*.h", "native/darwin/tests/fixtures/*.html"], { testLanguage: "objective-c", sharedTests: true, testExtensions: new Set([".m", ".mm", ".h", ".html"]) }),
+  lane("Darwin signal masks", "objective-c", ["packages/native/src/platform/darwin/signals.m"], ["packages/native/tests/platform/darwin/signals_test.m"], { sharedTests: true }),
+  lane("Darwin main-thread dispatch", "objective-c", ["packages/native/src/platform/darwin/main_thread.m"], ["packages/native/tests/platform/darwin/main_thread_test.m"], { sharedTests: true }),
+  lane("Darwin UI queue", "objective-c", ["packages/native/src/platform/darwin/ui_queue.m"], ["packages/native/tests/platform/darwin/ui_queue_test.m"], { sharedTests: true }),
+  lane("Linux main-thread dispatch", "c", ["packages/native/src/platform/linux/main_thread.c", "packages/native/src/platform/linux/host_api_ui_queue.c"], ["packages/native/tests/platform/linux/main_thread_test.c", "packages/native/tests/platform/linux/host_callbacks_test.c"], { sharedTests: true }),
+  lane("Linux host callbacks", "c", ["packages/native/src/platform/linux/host_callbacks.c"], ["packages/native/tests/platform/linux/host_callbacks_test.c"], { sharedTests: true }),
+  lane("Linux UI queue", "c", ["packages/native/src/platform/linux/ui_queue.c"], ["packages/native/tests/platform/linux/ui_queue_test.c", "packages/native/tests/platform/linux/support/event_wait.c"], { sharedTests: true }),
+  lane("Linux signal masks", "c", ["packages/native/src/platform/linux/signals.c"], ["packages/native/tests/platform/linux/signals_test.c"], { sharedTests: true }),
+  lane("Linux X11 display", "c", ["packages/native/src/platform/linux/x11_display.c"], ["packages/native/tests/platform/linux/x11_display_test.c"], { sharedTests: true }),
+  lane("Linux main web view", "c", ["packages/native/src/platform/linux/webview.c", "packages/native/src/platform/linux/window_facts.c", "packages/native/src/platform/linux/host_api_webview.c"], ["packages/native/tests/platform/linux/window_set_main_webview_test.c", "packages/native/tests/platform/linux/input_inject_test.c", "packages/native/tests/platform/linux/window_configure_main_test.c", "packages/native/tests/platform/linux/window_prepare_test.c", "packages/native/tests/platform/linux/surface_layout_observe_test.c", "packages/native/tests/platform/linux/window_facts_test.c", "packages/native/tests/platform/linux/window_foreign_toplevel_test.c", "packages/native/tests/platform/linux/capture_test.c", "packages/native/tests/platform/linux/window_keyboard_test.c", "packages/native/tests/platform/linux/window_start_page_test.c", "packages/native/tests/platform/linux/modal_aligned_test.c", "packages/native/tests/platform/linux/native_webview_test.c", "packages/native/tests/platform/linux/support/main_window.c"], { sharedTests: true }),
+  lane("Linux window show", "c", ["packages/native/src/platform/linux/window_reveal.c", "packages/native/src/platform/linux/host_api_window.c"], ["packages/native/tests/platform/linux/window_show_test.c", "packages/native/tests/platform/linux/window_resize_instant_test.c", "packages/native/tests/platform/linux/window_facts_test.c", "packages/native/tests/platform/linux/window_foreign_toplevel_test.c", "packages/native/tests/platform/linux/window_place_new_test.c", "packages/native/tests/platform/linux/window_reveal_test.c", "packages/native/tests/platform/linux/window_controls_test.c", "packages/native/tests/platform/linux/support/main_window.c"], { sharedTests: true }),
+  lane("Linux window controls", "c", ["packages/native/src/platform/linux/window_controls.c"], ["packages/native/tests/platform/linux/window_controls_test.c", "packages/native/tests/platform/linux/window_start_page_test.c"], { sharedTests: true }),
+  lane("Linux layout transaction", "c", ["packages/native/src/platform/linux/surface_layout.c", "packages/native/src/platform/linux/host_api_layout.c"], ["packages/native/tests/platform/linux/surface_layout_observe_test.c", "packages/native/tests/platform/linux/surface_layout_test.c", "packages/native/tests/platform/linux/support/main_window.c", "packages/native/tests/platform/linux/document_view_held_close_test.c"], { sharedTests: true }),
+  lane("Linux window still", "c", ["packages/native/src/platform/linux/capture.c", "packages/native/src/platform/linux/host_api_capture.c"], ["packages/native/tests/platform/linux/capture_test.c", "packages/native/tests/platform/linux/notifications_test.c", "packages/native/tests/platform/linux/support/main_window.c"], { sharedTests: true }),
+  lane("Linux input", "c", ["packages/native/src/platform/linux/input_inject.c", "packages/native/src/platform/linux/input_virtual.c", "packages/native/src/platform/linux/webview_input.c", "packages/native/src/platform/linux/host_api_input.c", "packages/native/src/platform/linux/input_person.c", "packages/native/src/platform/linux/host_api_input_person.c", "packages/native/src/platform/linux/input_reference.c", "packages/native/src/platform/linux/host_api_input_reference.c", "packages/native/src/platform/linux/input_source.c", "packages/native/src/platform/linux/host_api_input_source.c"], ["packages/native/tests/platform/linux/input_inject_test.c", "packages/native/tests/platform/linux/input_pointers_test.c", "packages/native/tests/platform/linux/input_activate_test.c", "packages/native/tests/platform/linux/input_virtual_test.c", "packages/native/tests/platform/linux/mouse_watch_test.c", "packages/native/tests/platform/linux/window_keyboard_test.c", "packages/native/tests/platform/linux/support/input_page.c", "packages/native/tests/platform/linux/input_text_test.c", "packages/native/tests/platform/linux/input_person_test.c", "packages/native/tests/platform/linux/input_reference_test.c", "packages/native/tests/platform/linux/input_source_test.c", "packages/native/tests/platform/linux/document_view_held_close_test.c"], { sharedTests: true }),
+  lane("Linux keyboard of the workbench", "c", ["packages/native/src/platform/linux/window_keyboard.c"], ["packages/native/tests/platform/linux/window_keyboard_test.c", "packages/native/tests/platform/linux/support/input_page.c"], { sharedTests: true }),
+  lane("Linux composition window", "c", ["packages/native/src/platform/linux/composition_window.c"], ["packages/native/tests/platform/linux/composition_window_test.c", "packages/native/tests/platform/linux/support/main_window.c"], { sharedTests: true }),
+  lane("Linux activity", "c", ["packages/native/src/platform/linux/activity_observers.c", "packages/native/src/platform/linux/host_api_events.c", "packages/native/src/platform/linux/host_api_system.c"], ["packages/native/tests/platform/linux/activity_observers_test.c", "packages/native/tests/platform/linux/support/main_window.c"], { sharedTests: true }),
+  lane("Linux window observations", "c", ["packages/native/src/platform/linux/window_observation.c", "packages/native/src/platform/linux/host_api_window_observation.c"], ["packages/native/tests/platform/linux/window_observation_test.c", "packages/native/tests/platform/linux/support/main_window.c"], { sharedTests: true }),
+  lane("Linux file drop", "c", ["packages/native/src/platform/linux/file_drop.c", "packages/native/src/platform/linux/host_api_file_drop.c"], ["packages/native/tests/platform/linux/file_drop_test.c", "packages/native/tests/platform/linux/support/main_window.c"], { sharedTests: true }),
+  lane("Linux image frames", "c", ["packages/native/src/platform/linux/image_frame.c"], ["packages/native/tests/platform/linux/image_frame_test.c", "packages/native/tests/platform/linux/image_region_test.c", "packages/native/tests/platform/linux/support/main_window.c"], { sharedTests: true }),
+  lane("Linux image regions", "c", ["packages/native/src/platform/linux/image_region.c", "packages/native/src/platform/linux/host_api_image.c"], ["packages/native/tests/platform/linux/image_region_test.c", "packages/native/tests/platform/linux/input_text_test.c", "packages/native/tests/platform/linux/support/input_page.c"], { sharedTests: true }),
+  lane("Linux web view input method", "c", ["packages/native/src/platform/linux/webview_input_method.c"], ["packages/native/tests/platform/linux/input_text_test.c", "packages/native/tests/platform/linux/support/input_page.c"], { sharedTests: true }),
+  lane("Linux mouse buttons", "c", ["packages/native/src/platform/linux/mouse_buttons.c", "packages/native/src/platform/linux/host_api_mouse_buttons.c"], ["packages/native/tests/platform/linux/mouse_buttons_test.c"], { sharedTests: true }),
+  lane("Linux raw events", "c", ["packages/native/src/platform/linux/raw_events.c"], ["packages/native/tests/platform/linux/mouse_buttons_test.c", "packages/native/tests/platform/linux/workbench_presses_test.c"], { sharedTests: true }),
+  lane("Linux workbench presses", "c", ["packages/native/src/platform/linux/workbench_presses.c"], ["packages/native/tests/platform/linux/workbench_presses_test.c"], { sharedTests: true }),
+  lane("Linux event ring", "c", ["packages/native/src/platform/linux/event_ring.c"], ["packages/native/tests/platform/linux/event_ring_test.c"], { sharedTests: true }),
+  lane("Linux observe entrance", "c", ["packages/native/src/platform/linux/observe.c"], ["packages/native/tests/platform/linux/observe_test.c"], { sharedTests: true }),
+  lane("Linux application log", "c", ["packages/native/src/platform/linux/application_log.c"], ["packages/native/tests/platform/linux/application_log_fatal_test.c", "packages/native/tests/platform/linux/appearance_test.c", "packages/native/tests/platform/linux/quit_request_test.c", "packages/native/tests/platform/linux/notifications_test.c", "packages/native/tests/platform/linux/diagnostic_reports_test.c"], { sharedTests: true }),
+  lane("Linux memory pressure", "c", ["packages/native/src/platform/linux/memory_pressure.c", "packages/native/src/platform/linux/host_api_memory_pressure.c"], ["packages/native/tests/platform/linux/memory_pressure_test.c"], { sharedTests: true }),
+  lane("Linux appearance", "c", ["packages/native/src/platform/linux/appearance.c", "packages/native/src/platform/linux/host_api_appearance.c"], ["packages/native/tests/platform/linux/appearance_test.c"], { sharedTests: true }),
+  lane("Linux quit request", "c", ["packages/native/src/platform/linux/quit_request.c", "packages/native/src/platform/linux/host_api_termination.c"], ["packages/native/tests/platform/linux/quit_request_test.c", "packages/native/tests/platform/linux/clipboard_store_test.c"], { sharedTests: true }),
+  lane("Linux process exit", "c", ["packages/native/src/platform/linux/process_exit.c", "packages/native/src/platform/linux/host_api_process_exit.c"], ["packages/native/tests/platform/linux/process_exit_test.c"], { sharedTests: true }),
+  lane("Linux process footprint", "c", ["packages/native/src/platform/linux/host_api_process_footprint.c"], ["packages/native/tests/platform/linux/host_api_process_footprint_test.c"], { sharedTests: true }),
+  lane("Linux page objects", "c", ["packages/native/src/platform/linux/host_api_page_objects.c"], ["packages/native/tests/platform/linux/page_objects_test.c"], { sharedTests: true }),
+  lane("Linux window objects", "c", ["packages/native/src/platform/linux/window_objects.c", "packages/native/src/platform/linux/host_api_window_objects.c"], ["packages/native/tests/platform/linux/window_objects_test.c"], { sharedTests: true }),
+  lane("Linux application menu", "c", ["packages/native/src/platform/linux/application_menu.c"], ["packages/native/tests/platform/linux/application_menu_test.c", "packages/native/tests/platform/linux/support/main_window.c"], { sharedTests: true }),
+  lane("Linux dialogs", "c", ["packages/native/src/platform/linux/webview_dialogs.c"], ["packages/native/tests/platform/linux/webview_dialogs_test.c", "packages/native/tests/platform/linux/support/main_window.c"], { sharedTests: true }),
+  lane("Linux notifications", "c", ["packages/native/src/platform/linux/notifications.c", "packages/native/src/platform/linux/host_api_notifications.c"], ["packages/native/tests/platform/linux/notifications_test.c"], { sharedTests: true }),
+  lane("Linux surface hosts and shapes", "c", ["packages/native/src/platform/linux/webview_geometry.c", "packages/native/src/platform/linux/host_api_shapes.c"], ["packages/native/tests/platform/linux/webview_geometry_test.c", "packages/native/tests/platform/linux/surface_keyboard_test.c", "packages/native/tests/platform/linux/image_region_test.c", "packages/native/tests/platform/linux/host_api_shapes_test.c", "packages/native/tests/platform/linux/native_webview_test.c"], { sharedTests: true }),
+  lane("Linux web view paint", "c", ["packages/native/src/platform/linux/webview_paint.c"], ["packages/native/tests/platform/linux/webview_paint_test.c"], { sharedTests: true }),
+  lane("Linux document region diagnostics", "c", ["packages/native/src/platform/linux/document_viewport_marker.c", "packages/native/src/platform/linux/document_draw_covered.c", "packages/native/src/platform/linux/host_api_document_viewport_marker.c", "packages/native/src/platform/linux/host_api_document_draw_covered.c"], ["packages/native/tests/platform/linux/document_viewport_marker_test.c", "packages/native/tests/platform/linux/document_draw_covered_test.c"], { sharedTests: true }),
+  lane("Linux web process extension", "c", ["packages/native/src/platform/linux/web_process_extension.c", "packages/native/src/platform/linux/web_process/extension.c"], ["packages/native/tests/platform/linux/webview_collect_garbage_test.c"], { sharedTests: true }),
+  lane("Linux web process end", "c", ["packages/native/src/platform/linux/webview_process_end.c"], ["packages/native/tests/platform/linux/webview_process_end_test.c"], { sharedTests: true }),
+  lane("Linux full screen", "c", ["packages/native/src/platform/linux/window_fullscreen.c"], ["packages/native/tests/platform/linux/window_fullscreen_test.c"], { sharedTests: true }),
+  lane("Linux foreign top-level window", "c", ["packages/native/src/platform/linux/foreign_top.c"], ["packages/native/tests/platform/linux/foreign_top_test.c"], { sharedTests: true }),
+  lane("Linux clipboard", "c", ["packages/native/src/platform/linux/clipboard.c", "packages/native/src/platform/linux/host_api_clipboard.c"], ["packages/native/tests/platform/linux/clipboard_test.c", "packages/native/tests/platform/linux/clipboard_store_test.c"], { sharedTests: true }),
+  lane("Linux link opening", "c", ["packages/native/src/platform/linux/link.c", "packages/native/src/platform/linux/host_api_link.c"], ["packages/native/tests/platform/linux/link_test.c"], { sharedTests: true }),
+  lane("Linux secret store", "c", ["packages/native/src/platform/linux/secret.c"], ["packages/native/tests/platform/linux/secret_test.c"], { sharedTests: true }),
+  lane("Linux kept application location", "c", ["packages/native/src/platform/linux/host_api_bundle_location.c"], ["packages/native/tests/platform/linux/host_api_bundle_location_test.c"], { sharedTests: true }),
+  lane("Linux preferred language", "c", ["packages/native/src/platform/linux/host_api_dock.c"], ["packages/native/tests/platform/linux/host_api_dock_test.c", "packages/native/tests/platform/linux/launcher_test.c"], { sharedTests: true }),
+  lane("Linux launcher actions", "c", ["packages/native/src/platform/linux/launcher.c"], ["packages/native/tests/platform/linux/launcher_test.c"], { sharedTests: true }),
+  lane("Linux view import map and core root", "c", ["packages/native/src/platform/linux/document_view.c", "packages/native/src/platform/linux/host_api_document.c"], ["packages/native/tests/platform/linux/document_view_import_map_test.c", "packages/native/tests/platform/linux/core_root_buffer_test.c", "packages/native/tests/platform/linux/document_region_test.c", "packages/native/tests/platform/linux/document_page_test.c", "packages/native/tests/platform/linux/document_binary_test.c", "packages/native/tests/platform/linux/document_session_test.c"], { sharedTests: true }),
+  lane("Linux document regions", "c", ["packages/native/src/platform/linux/document_region.c", "packages/native/src/platform/linux/document_scheme.c", "packages/native/src/platform/linux/document_blur.c"], ["packages/native/tests/platform/linux/document_region_test.c", "packages/native/tests/platform/linux/document_session_test.c", "packages/native/tests/platform/linux/view_channel_test.c", "packages/native/tests/platform/linux/document_view_held_close_test.c"], { sharedTests: true }),
+  lane("Linux document page channel", "c", ["packages/native/src/platform/linux/document_page.c"], ["packages/native/tests/platform/linux/document_page_test.c"], { sharedTests: true }),
+  lane("Linux document binary store", "c", ["packages/native/src/platform/linux/document_binary.c"], ["packages/native/tests/platform/linux/document_binary_test.c"], { sharedTests: true }),
+  lane("Linux document capture", "c", ["packages/native/src/platform/linux/document_capture.c"], ["packages/native/tests/platform/linux/document_capture_test.c"], { sharedTests: true }),
+  lane("Linux stall watch", "c", ["packages/native/src/platform/linux/stall_watch.c"], ["packages/native/tests/platform/linux/stall_watch_test.c"], { sharedTests: true }),
+  lane("Linux thread sample", "c", ["packages/native/src/platform/linux/stall_sample.c"], ["packages/native/tests/platform/linux/stall_sample_test.c", "packages/native/tests/platform/linux/signals_test.c"], { sharedTests: true }),
+  lane("Linux connection activity", "c", ["packages/native/src/platform/linux/connection_activity.c"], ["packages/native/tests/platform/linux/connection_activity_test.c"], { sharedTests: true }),
+  lane("Linux diagnostic reports", "c", ["packages/native/src/platform/linux/diagnostic_reports.c"], ["packages/native/tests/platform/linux/diagnostic_reports_test.c"], { sharedTests: true }),
+  lane("Linux native interfaces", "native-interface", ["packages/native/src/platform/linux/**/*.h"], ["packages/native/tests/platform/linux/**/*.c", "packages/native/tests/platform/linux/support/*.h", "packages/native/tests/platform/linux/fixtures/*.html"], { testLanguage: "c", sharedTests: true, testExtensions: new Set([".c", ".h", ".html"]) }),
+  lane("Darwin process exit", "objective-c", ["packages/native/src/platform/darwin/process_exit.m"], ["packages/native/tests/platform/darwin/process_exit_test.m"], { sharedTests: true }),
+  lane("Darwin application log", "objective-c", ["packages/native/src/platform/darwin/application_log.m"], ["packages/native/tests/platform/darwin/application_log_test.m"], { sharedTests: true }),
+  lane("Darwin event ring", "objective-c", ["packages/native/src/platform/darwin/event_ring.m"], ["packages/native/tests/platform/darwin/event_ring_test.m", "packages/native/tests/platform/darwin/event_gate_wait_test.m", "packages/native/tests/platform/darwin/event_wake_early_test.m"], { sharedTests: true }),
+  lane("Darwin observe", "objective-c", ["packages/native/src/platform/darwin/observe.m"], ["packages/native/tests/platform/darwin/observe_test.m"], { sharedTests: true }),
+  lane("Darwin mouse buttons", "objective-c", ["packages/native/src/platform/darwin/mouse_buttons.m"], ["packages/native/tests/platform/darwin/mouse_buttons_test.m"], { sharedTests: true }),
+  lane("Darwin quit request", "objective-c", ["packages/native/src/platform/darwin/quit_request.m"], ["packages/native/tests/platform/darwin/quit_request_test.m"], { sharedTests: true }),
+  lane("Darwin stall watch", "objective-c", ["packages/native/src/platform/darwin/stall_watch.m"], ["packages/native/tests/platform/darwin/stall_watch_test.m"], { sharedTests: true }),
+  lane("Darwin connection activity", "objective-c", ["packages/native/src/platform/darwin/connection_activity.m"], ["packages/native/tests/platform/darwin/connection_activity_test.m"], { sharedTests: true }),
+  lane("Darwin memory pressure", "objective-c", ["packages/native/src/platform/darwin/memory_pressure.m"], ["packages/native/tests/platform/darwin/memory_pressure_test.m", "packages/native/tests/platform/darwin/document_backforward_test.m"], { sharedTests: true }),
+  lane("Darwin process identity", "objective-c", ["packages/process-identity/src/platform/darwin/process_identity.m"], ["packages/process-identity/tests/platform/darwin/**/*.m", "packages/process-identity/tests/platform/darwin/**/*.sh"], { testExtensions: new Set([".m", ".sh"]) }),
+  lane("Linux process identity", "c", ["packages/process-identity/src/platform/linux/process_identity.c"], ["packages/process-identity/tests/platform/linux/**/*.c"]),
+  lane("Darwin process identity Node test entrypoint", "js-ts", ["packages/process-identity/tests/package.test.mjs"], ["packages/process-identity/tests/package.test.mjs"]),
+  lane("Darwin webview navigation", "objective-c", ["packages/native/src/platform/darwin/webview_navigation.m"], ["packages/native/tests/platform/darwin/webview_navigation_test.m"], { sharedTests: true }),
+  lane("Darwin webview dialogs", "objective-c", ["packages/native/src/platform/darwin/webview_dialogs.m"], ["packages/native/tests/platform/darwin/webview_dialogs_test.m"], { sharedTests: true }),
+  lane("Darwin capture", "objective-c", ["packages/native/src/platform/darwin/capture.m"], ["packages/native/tests/platform/darwin/capture_test.m", "packages/native/tests/platform/darwin/capture_covered_test.m", "packages/native/tests/platform/darwin/capture_pressure_test.m", "packages/native/tests/platform/darwin/capture_metadata_test.m", "packages/native/tests/platform/darwin/capture_resize_test.m", "packages/native/tests/platform/darwin/capture_checker_test.m", "packages/native/tests/platform/darwin/capture_file_checker_test.m", "packages/native/tests/platform/darwin/capture_storage_test.m", "packages/native/tests/platform/darwin/capture_frame_test.m", "packages/native/tests/platform/darwin/capture_preparation_test.m", "packages/native/tests/platform/darwin/capture_cleanup_test.m"], { sharedTests: true }),
+  lane("Darwin dock menu", "objective-c", ["packages/native/src/platform/darwin/dock_menu.m"], ["packages/native/tests/platform/darwin/dock_menu_test.m"], { sharedTests: true }),
+  lane("Darwin appearance", "objective-c", ["packages/native/src/platform/darwin/appearance.m"], ["packages/native/tests/platform/darwin/appearance_test.m"], { sharedTests: true }),
+  lane("Darwin host appearance bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_appearance.m"], ["packages/native/tests/platform/darwin/appearance_test.m"], { sharedTests: true }),
+  lane("Darwin native interfaces", "native-interface", ["packages/native/include/*.h", "packages/native/src/platform/darwin/**/*.h", "packages/process-identity/**/*.h"], ["packages/native/tests/platform/darwin/**/*.m", "packages/native/tests/platform/darwin/support/*.h", "packages/native/tests/platform/darwin/fixtures/*.html"], { testLanguage: "objective-c", sharedTests: true, testExtensions: new Set([".m", ".mm", ".h", ".html"]) }),
   lane("browser environment declaration", "declaration", ["apps/browser/environment.json"], ["apps/browser/test/environment.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Tauri environment declaration", "declaration", ["apps/tauriv2/environment.json"], ["apps/tauriv2/test/environment.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Wails environment declaration", "declaration", ["apps/wailsv3/environment.json"], ["apps/wailsv3/test/environment.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
@@ -278,25 +354,26 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 
   // These are ownership links: native-operation tests and real host consumers retain their distinct scopes.
   // The host-structure audit lane separately owns the AST thread-boundary guard; it is not runtime evidence.
-  lane("Darwin host dispatch callbacks", "objective-c", ["native/darwin/src/host_api_ui_queue.m", "native/darwin/src/host_api_dock.m", "native/darwin/src/host_api_memory_pressure.m", "native/darwin/src/host_api_termination.m"], ["packages/host/wailsv3/tests/platform/darwin/main_thread_stack_test.go", "packages/host/mygo/tests/platform/darwin/main_thread_stack_test.go", "packages/host/go/tests/platform/darwin/system/main_thread_test.go", "packages/host/go/tests/termination_test.go"], { testLanguage: "go", sharedTests: true }),
-  lane("Darwin host event bridge", "objective-c", ["native/darwin/src/host_api_events.m"], ["packages/host/go/tests/event_native_platform_test.go"], { testLanguage: "go", sharedTests: true }),
-  lane("Darwin host document bridge", "objective-c", ["native/darwin/src/host_api_document.m"], ["packages/host/go/src/platform/darwin/document_test.go", "e2e/document-typing.test.mjs", "e2e/save-close.test.mjs"], { testLanguage: "go", testExtensions: new Set([".go", ".mjs"]), sharedTests: true }),
-  lane("Darwin host document diagnostic bridges", "objective-c", ["native/darwin/src/host_api_document_draw_covered.m", "native/darwin/src/host_api_document_viewport_marker.m"], ["native/darwin/tests/document_draw_covered_test.m", "native/darwin/tests/document_viewport_marker_test.m", "e2e/design-hosts.test.mjs", "e2e/view-display.test.mjs"], { testLanguage: "objective-c", testExtensions: new Set([".m", ".mjs"]), sharedTests: true }),
-  lane("Darwin host view and layout bridges", "objective-c", ["native/darwin/src/host_api_webview.m", "native/darwin/src/host_api_window.m", "native/darwin/src/host_api_layout.m", "native/darwin/src/host_api_shapes.m", "native/darwin/src/host_api_system.m", "native/darwin/src/webview.m"], ["e2e/projects.test.mjs", "e2e/modal.test.mjs", "e2e/controls.test.mjs", "e2e/view-restart.test.mjs", "e2e/native-window-color-space.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
-  lane("Darwin host image bridge", "objective-c", ["native/darwin/src/host_api_image.m"], ["e2e/view-display.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
-  lane("Darwin host input bridges", "objective-c", ["native/darwin/src/host_api_input.m", "native/darwin/src/host_api_input_reference.m", "native/darwin/src/host_api_input_person.m", "native/darwin/src/host_api_input_source.m", "native/darwin/src/host_api_mouse_buttons.m"], ["e2e/two-pointers.test.mjs", "e2e/native-drag.test.mjs", "e2e/input-person.test.mjs", "e2e/activation/view-focus.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
-  lane("Darwin host capture bridge", "objective-c", ["native/darwin/src/host_api_capture.m"], ["e2e/capture-display-link.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
-  lane("Darwin host clipboard bridge", "objective-c", ["native/darwin/src/host_api_clipboard.m"], ["native/darwin/tests/clipboard_test.m"], { testLanguage: "objective-c", testExtensions: new Set([".m", ".mjs"]), sharedTests: true }),
-  lane("Darwin host link bridge", "objective-c", ["native/darwin/src/host_api_link.m"], ["native/darwin/tests/link_test.m"], { testLanguage: "objective-c", sharedTests: true }),
-  lane("Darwin host notification bridge", "objective-c", ["native/darwin/src/host_api_notifications.m"], ["native/darwin/tests/notifications_test.m"], { testLanguage: "objective-c", sharedTests: true }),
-  lane("Darwin host object and exit bridges", "objective-c", ["native/darwin/src/host_api_page_objects.m", "native/darwin/src/host_api_window_objects.m", "native/darwin/src/host_api_process_exit.m"], ["e2e/modal-release.test.mjs", "e2e/reload-memory.test.mjs", "e2e/benchmark/main-page-footprint.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
-  lane("Darwin host bundle location bridge", "objective-c", ["native/darwin/src/host_api_bundle_location.m"], ["native/darwin/tests/host_api_bundle_location_test.m"], { testLanguage: "objective-c", sharedTests: true }),
-  lane("Darwin host process footprint bridge", "objective-c", ["native/darwin/src/host_api_process_footprint.m"], ["native/darwin/tests/host_api_process_footprint_test.m"], { testLanguage: "objective-c", sharedTests: true }),
-  lane("Darwin test native fixture", "objective-c", ["native/darwin/tests/support/host_test_api.m"], ["native/darwin/tests/host_test_api_test.m"], { sharedTests: true }),
+  lane("Darwin host dispatch callbacks", "objective-c", ["packages/native/src/platform/darwin/host_api_ui_queue.m", "packages/native/src/platform/darwin/host_api_dock.m", "packages/native/src/platform/darwin/host_api_memory_pressure.m", "packages/native/src/platform/darwin/host_api_termination.m"], ["packages/host/wailsv3/tests/platform/darwin/main_thread_stack_test.go", "packages/host/mygo/tests/platform/darwin/main_thread_stack_test.go", "packages/host/go/tests/platform/darwin/system/main_thread_test.go", "packages/host/go/tests/termination_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("Darwin host event bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_events.m"], ["packages/host/go/tests/event_native_platform_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("Darwin host document bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_document.m"], ["packages/host/go/src/platform/darwin/document_test.go", "e2e/document-typing.test.mjs", "e2e/save-close.test.mjs"], { testLanguage: "go", testExtensions: new Set([".go", ".mjs"]), sharedTests: true }),
+  lane("Darwin host document diagnostic bridges", "objective-c", ["packages/native/src/platform/darwin/host_api_document_draw_covered.m", "packages/native/src/platform/darwin/host_api_document_viewport_marker.m"], ["packages/native/tests/platform/darwin/document_draw_covered_test.m", "packages/native/tests/platform/darwin/document_viewport_marker_test.m", "e2e/design-hosts.test.mjs", "e2e/view-display.test.mjs"], { testLanguage: "objective-c", testExtensions: new Set([".m", ".mjs"]), sharedTests: true }),
+  lane("Darwin host view and layout bridges", "objective-c", ["packages/native/src/platform/darwin/host_api_webview.m", "packages/native/src/platform/darwin/host_api_window.m", "packages/native/src/platform/darwin/host_api_layout.m", "packages/native/src/platform/darwin/host_api_shapes.m", "packages/native/src/platform/darwin/host_api_system.m", "packages/native/src/platform/darwin/webview.m"], ["e2e/projects.test.mjs", "e2e/modal.test.mjs", "e2e/controls.test.mjs", "e2e/view-restart.test.mjs", "e2e/native-window-color-space.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Darwin host image bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_image.m"], ["e2e/view-display.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Darwin host input bridges", "objective-c", ["packages/native/src/platform/darwin/host_api_input.m", "packages/native/src/platform/darwin/host_api_input_reference.m", "packages/native/src/platform/darwin/host_api_input_person.m", "packages/native/src/platform/darwin/host_api_input_source.m", "packages/native/src/platform/darwin/host_api_mouse_buttons.m"], ["e2e/two-pointers.test.mjs", "e2e/native-drag.test.mjs", "e2e/input-person.test.mjs", "e2e/activation/view-focus.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Darwin host capture bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_capture.m"], ["e2e/capture-display-link.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Darwin host clipboard bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_clipboard.m"], ["packages/native/tests/platform/darwin/clipboard_test.m"], { testLanguage: "objective-c", testExtensions: new Set([".m", ".mjs"]), sharedTests: true }),
+  lane("Darwin host link bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_link.m"], ["packages/native/tests/platform/darwin/link_test.m"], { testLanguage: "objective-c", sharedTests: true }),
+  lane("Darwin host notification bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_notifications.m"], ["packages/native/tests/platform/darwin/notifications_test.m"], { testLanguage: "objective-c", sharedTests: true }),
+  lane("Darwin host object and exit bridges", "objective-c", ["packages/native/src/platform/darwin/host_api_page_objects.m", "packages/native/src/platform/darwin/host_api_window_objects.m", "packages/native/src/platform/darwin/host_api_process_exit.m"], ["e2e/modal-release.test.mjs", "e2e/reload-memory.test.mjs", "e2e/benchmark/main-page-footprint.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Darwin host bundle location bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_bundle_location.m"], ["packages/native/tests/platform/darwin/host_api_bundle_location_test.m"], { testLanguage: "objective-c", sharedTests: true }),
+  lane("Darwin host process footprint bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_process_footprint.m"], ["packages/native/tests/platform/darwin/host_api_process_footprint_test.m"], { testLanguage: "objective-c", sharedTests: true }),
+  lane("Darwin test native fixture", "objective-c", ["packages/native/tests/platform/darwin/support/host_test_api.m"], ["packages/native/tests/platform/darwin/host_test_api_test.m"], { sharedTests: true }),
   lane("Darwin test native facade", "go", ["packages/host/go/tests/platform/darwin/stack_sampler.go"], ["packages/host/go/tests/platform/darwin/stack_sampler_test.go", "packages/host/mygo/tests/platform/darwin/main_thread_stack_test.go", "packages/host/wailsv3/tests/platform/darwin/main_thread_stack_test.go"], { sharedTests: true }),
   lane("Workbench styles", "stylesheet", ["packages/workbench/app.css", "packages/workbench/home.css", "packages/workbench/settings.css"], ["packages/workbench/test/background.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Workbench declarations", "declaration", ["packages/workbench/exposure.json"], ["packages/workbench/test/exposure.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("mygo workbench declarations", "declaration", ["packages/workbench-mygo/src/exposure.json"], ["scripts/test/check-exposure.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("gpuikit workbench declarations", "declaration", ["packages/workbench-gpuikit/src/exposure.json"], ["scripts/test/check-exposure.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Workbench shortcuts", "declaration", ["packages/workbench/shortcuts.json"], ["scripts/test/shortcut-table.test.mjs"], { testLanguage: "js-ts" }),
   lane("Workbench documents", "document", ["packages/workbench/index.html", "packages/workbench/overlay.html"], ["packages/workbench/test/published-imports.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
 ];
@@ -566,8 +643,8 @@ const FEATURE_LINKS = [
   {
     id: "F1693",
     expected: "A keyboard move that waits for the release of a press gives the keyboard to the workbench when its surface closed meanwhile.",
-    implementation: [{ file: "native/darwin/src/webview_geometry.m", symbol: "static void runKeyboardMove(NSWindow *window, SPKeyboardMove *move)" }],
-    tests: [{ file: "native/darwin/tests/surface_keyboard_test.m", id: "the move to a surface that closed during the press records no error" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "static void runKeyboardMove(NSWindow *window, SPKeyboardMove *move)" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "the move to a surface that closed during the press records no error" }],
     levels: ["unit"],
   },
   {
@@ -784,11 +861,11 @@ const FEATURE_LINKS = [
     id: "F1510",
     implementation: [
       { file: "apps/gpuikit/runtime/index.js", symbol: "secretSet: (request) =>" },
-      { file: "packages/host/rust/src/framework_background_test.rs", symbol: "fn frontend_port_has_set_background" },
+      { file: "packages/host/rust/src/framework_test.rs", symbol: "fn frontend_port_has_set_background" },
     ],
     tests: [
       { file: "apps/gpuikit/test/secret-host-calls.test.mjs", id: "gpuikit host.call sends each secret host call to its command with the request" },
-      { file: "packages/host/rust/src/framework_background_test.rs", id: "frontend_port_has_set_background" },
+      { file: "packages/host/rust/src/framework_test.rs", id: "frontend_port_has_set_background" },
     ],
     expected: "The gpuikit runtime sends each secret host call with its request object, and the Rust Frontend port has the set_background signature.",
     levels: ["unit"],
@@ -1016,7 +1093,7 @@ const FEATURE_LINKS = [
   {
     id: "F1447",
     implementation: [
-      { file: "native/darwin/src/observe.m", symbol: "sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, \"native.observe.removed\", text.UTF8String);" },
+      { file: "packages/native/src/platform/darwin/observe.m", symbol: "sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, \"native.observe.removed\", text.UTF8String);" },
     ],
     tests: [
       { file: "scripts/test/check-events.test.mjs", id: "the event catalog declares the removal of a native local monitor with its fields" },
@@ -1075,7 +1152,7 @@ const FEATURE_LINKS = [
   {
     id: "F1415-3",
     implementation: [
-      { file: "packages/workbench-mygo/src/layout/grid.go", symbol: "if now < math.Min(g.minOn(axis), was) {" },
+      { file: "packages/workbench-mygo/src/layout/grid.go", symbol: "if now < floor-floor*1e-9 {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/layout/minimum_test.go", id: "TestInsertionRefusesACardBelowItsMinimumWithinTheTolerance" },
@@ -1086,12 +1163,12 @@ const FEATURE_LINKS = [
   {
     id: "F1415-4",
     implementation: [
-      { file: "packages/workbench-mygo/src/layout/sidebars.go", symbol: "size = fittingSize(g, axis, line, minWidth, size)" },
+      { file: "packages/workbench-mygo/src/layout/sidebars.go", symbol: "fitting, err := fittingSize(g, axis, line, minWidth, size)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/layout/minimum_test.go", id: "TestAFittingSidebarBelowTheMinimumIsRefused" },
     ],
-    expected: "A window sidebar stands at a size from sidebarMinWidth up to the largest size that the insertion holds, and a plane that holds no size from the minimum refuses the sidebar.",
+    expected: "A window sidebar stands at the largest whole px size from sidebarMinWidth up that the insertion holds, and a plane that holds no size from the minimum refuses the sidebar.",
     levels: ["unit"],
   },
   {
@@ -1219,7 +1296,7 @@ const FEATURE_LINKS = [
   {
     id: "F1520",
     implementation: [
-      { file: "native/darwin/src/activity_observers.m", symbol: "sp_observe_activity" },
+      { file: "packages/native/src/platform/darwin/activity_observers.m", symbol: "sp_observe_activity" },
       { file: "packages/host/go/src/platform/darwin/events.go", symbol: "func (implementation) ObserveActivity(" },
     ],
     tests: [
@@ -1566,7 +1643,7 @@ const FEATURE_LINKS = [
   {
     id: "F1439",
     implementation: [
-      { file: "packages/window-check/package.json", symbol: "parcel-watcher-2.6.0-soksak.1-prebuilt.tgz" },
+      { file: "packages/window-check/package.json", symbol: "parcel-watcher-2.6.0-soksak.2-prebuilt.tgz" },
     ],
     tests: [
       { file: "scripts/test/pack-release-packages.test.mjs", id: "a dependency named by an address is held by the release file as its installed copy" },
@@ -2664,6 +2741,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1798-280",
+    implementation: [
+      { file: "packages/workbench-mygo/src/statusbar.go", symbol: "workStatusBar = \"core.statusbar\"" },
+      { file: "packages/workbench/exposure.json", symbol: "\"name\": \"core.home.status\"," },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/statusbar_names_test.go", id: "TestStatusBarNamesAreDeclared" },
+    ],
+    expected: "The groups of the status bar of the work screen and of the status line of the project home carry declared element names.",
+    levels: ["unit"],
+  },
+  {
     id: "F1311",
     implementation: [
       { file: "packages/workbench/package.json", symbol: "components-bars.js" },
@@ -2702,10 +2791,10 @@ const FEATURE_LINKS = [
   {
     id: "F1268",
     implementation: [
-      { file: "native/darwin/src/observe.h", symbol: "void sp_observe_remove_local_monitor(const char *source, id token);" },
+      { file: "packages/native/src/platform/darwin/observe_objc.h", symbol: "void sp_observe_remove_local_monitor(const char *source, id token);" },
     ],
     tests: [
-      { file: "native/darwin/tests/observe_test.m", id: "a removal is one event at the level info after its registration, with its count, and a nil token is one error event" },
+      { file: "packages/native/tests/platform/darwin/observe_test.m", id: "a removal is one event at the level info after its registration, with its count, and a nil token is one error event" },
     ],
     expected: "Each removal of a local event monitor of a document view stores native.observe.removed through sp_observe_remove_local_monitor, so the log pairs it with its registration.",
     levels: ["native"],
@@ -2735,10 +2824,10 @@ const FEATURE_LINKS = [
   {
     id: "F1273",
     implementation: [
-      { file: "native/darwin/src/window_reveal.m", symbol: "bool sp_window_reveal_after_load(void *handle, char **error) {" },
+      { file: "packages/native/src/platform/darwin/window_reveal.m", symbol: "bool sp_window_reveal_after_load(void *handle, char **error) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_reveal_test.m", id: "a window whose page already loaded is prepared without an exception" },
+      { file: "packages/native/tests/platform/darwin/window_reveal_test.m", id: "a window whose page already loaded is prepared without an exception" },
     ],
     expected: "sp_window_reveal_after_load prepares and reveals a window whose page finished its load before the reveal, without an exception.",
     levels: ["native"],
@@ -2804,10 +2893,10 @@ const FEATURE_LINKS = [
   {
     id: "F1280",
     implementation: [
-      { file: "native/darwin/src/host_callbacks.m", symbol: "const char *sp_host_callbacks_install(" },
+      { file: "packages/native/src/platform/darwin/host_callbacks.m", symbol: "const char *sp_host_callbacks_install(" },
     ],
     tests: [
-      { file: "native/darwin/tests/host_callbacks_test.m", id: "the native ABI declares 45 base and 7 diagnostic callbacks" },
+      { file: "packages/native/tests/platform/darwin/host_callbacks_test.m", id: "the native ABI declares 45 base and 7 diagnostic callbacks" },
     ],
     expected: "The native test of the host callbacks counts the 42 base callbacks that host_callbacks.h declares, document_boxed included.",
     levels: ["native"],
@@ -2978,7 +3067,7 @@ const FEATURE_LINKS = [
     id: "F1227-4-2",
     implementation: [
       { file: "packages/host/go/src/platform/darwin/secret.go", symbol: "func (implementation) SecretSet" },
-      { file: "native/darwin/src/secret.m", symbol: "sp_secret_set" },
+      { file: "packages/native/src/platform/darwin/secret.m", symbol: "sp_secret_set" },
     ],
     tests: [
       { file: "packages/host/go/src/platform/darwin/secret_test.go", id: "TestSecretItemIsWrittenReadOverwrittenAndRemoved" },
@@ -3015,7 +3104,7 @@ const FEATURE_LINKS = [
       { file: "docs/spec/hosts.md", symbol: "| C19 | `tests/plugin_category_test.go` | `src/manifest_categories_test.rs` |" },
     ],
     tests: [
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
     ],
     expected: "The allowed differences of the host specification pair the sok Go test plugin_category_test.go with the Rust test manifest_categories_test.rs, so the host file audit lists neither as unpaired.",
     levels: ["unit"],
@@ -3038,7 +3127,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/workbench/test/sidebar-toggle.test.mjs", id: "the shortcut table holds one row of core.sidebar.toggle for each side, with its side parameter" },
-      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo workbench hold their copies of the declarations" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo and gpuikit workbenches hold their copies of the declarations" },
     ],
     expected: "The shortcut rows with parameters hold one when text in the declaration, its mygo copy and the side key test.",
     levels: ["unit"],
@@ -3050,7 +3139,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/host/rust/src/diagnostics_motion_test.rs", id: "diagnostics_motion_accepts_a_boolean_or_null_and_refuses_any_other_value" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
     ],
     expected: "The Rust test of the diagnostics motion has the name of its Go counterpart, diagnostics_motion_test, so the host file audit pairs them.",
     levels: ["unit"],
@@ -3062,7 +3151,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/workbench.json", symbol: "\"badge-warn\"" },
     ],
     tests: [
-      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo workbench hold their copies of the declarations" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo and gpuikit workbenches hold their copies of the declarations" },
     ],
     expected: "The copies of packages/workbench/workbench.json in the Go and Rust host libraries and in the mygo workbench equal their source.",
     levels: ["unit"],
@@ -3097,7 +3186,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/host/go/src/documents_reload_bindings_test.go", id: "TestAReloadKeepsEachViewBoundToItsOwnSurface" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
     ],
     expected: "The Go test of the reload bindings has the name of its Rust counterpart, documents_reload_bindings_test, and keeps each view bound to its own surface after a reload.",
     levels: ["unit"],
@@ -3153,11 +3242,11 @@ const FEATURE_LINKS = [
   {
     id: "F1237-2",
     implementation: [
-      { file: "native/darwin/src/document_view.h", symbol: "bool sp_document_store_is_open(const char *directory);" },
-      { file: "native/darwin/src/document_view.h", symbol: "void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context);" },
+      { file: "packages/native/src/platform/darwin/document_view.h", symbol: "bool sp_document_store_is_open(const char *directory);" },
+      { file: "packages/native/src/platform/darwin/document_view.h", symbol: "void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context);" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_store_end_test.m", id: "closing a directory without a data store is refused with its path" },
+      { file: "packages/native/tests/platform/darwin/document_store_end_test.m", id: "closing a directory without a data store is refused with its path" },
     ],
     expected: "Closing a directory without a data store calls the completion with an error that names the directory as the caller gave it, and every spelling of one folder ends the same store.",
     levels: ["native"],
@@ -3730,11 +3819,11 @@ const FEATURE_LINKS = [
   {
     id: "F1209",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "bool sp_surface_pass_unused_wheel(void *webviewHandle, void *eventHandle) {" },
-      { file: "native/darwin/src/webview_dialogs.m", symbol: "- (void)_webView:(WKWebView *)webView didNotHandleWheelEvent:(NSEvent *)event {" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "bool sp_surface_pass_unused_wheel(void *webviewHandle, void *eventHandle) {" },
+      { file: "packages/native/src/platform/darwin/webview_dialogs.m", symbol: "- (void)_webView:(WKWebView *)webView didNotHandleWheelEvent:(NSEvent *)event {" },
     ],
     tests: [
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "checkUnusedWheel" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "checkUnusedWheel" },
     ],
     expected: "A wheel that the page of a surface does not use scrolls the content behind the surface, and a dialog host passes none.",
     levels: ["unit"],
@@ -3743,7 +3832,7 @@ const FEATURE_LINKS = [
     id: "F1205",
     implementation: [
       { file: "packages/host/mygo/src/frontend.go", symbol: "system.SetSurfaceClip(handle, true, clip.X-view.Box.X, clip.Y-view.Box.Y, clip.W, clip.H)" },
-      { file: "native/darwin/src/webview_geometry.m", symbol: "void sp_surface_set_clip(void *handle, bool clipped, double x, double y, double width, double height) {" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "void sp_surface_set_clip(void *handle, bool clipped, double x, double y, double width, double height) {" },
     ],
     tests: [{ file: "packages/host/mygo/src/frames_test.go", id: "TestASurfaceHostShowsOnlyTheClipOfItsElement" }],
     expected: "A surface host of the mygo application shows only the clip of its native view element.",
@@ -3996,7 +4085,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/plane.js", symbol: "errorToasts(document).watch(() => { if (grid) settle(); });" },
       { file: "packages/host/go/src/surfaces.go", symbol: "window overlay needs cut" },
       { file: "packages/host/rust/src/surfaces.rs", symbol: "let cut = overlay.cut.ok_or(\"window overlay needs cut\")?;" },
-      { file: "native/darwin/src/webview_geometry.m", symbol: "- (void)applyCuts" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "- (void)applyCuts" },
     ],
     tests: [
       { file: "packages/workbench/test/overlay-routing.test.mjs", id: "native surface synchronization cuts each error toast out of the container of the surface hosts" },
@@ -4147,7 +4236,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/host/go/src/modals.go", symbol: "func (s *Surfaces) placedDialog(placed []Placement) {" },
       { file: "packages/host/rust/src/modals.rs", symbol: "pub fn placed_dialog(&self, placed: &[crate::surfaces::Placement]) -> DialogPlacement {" },
-      { file: "native/darwin/src/webview_geometry.m", symbol: "void sp_surface_mark_dialog(void *handle) {" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "void sp_surface_mark_dialog(void *handle) {" },
       { file: "packages/host/go/src/view_lifecycle.go", symbol: "func viewStopReason(surface string) string {" },
       { file: "packages/host/rust/src/view_lifecycle.rs", symbol: "pub fn view_stop_reason(surface: &str) -> String {" },
     ],
@@ -4155,7 +4244,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/modals_workbench_test.go", id: "TestAPlacedDialogSurfaceBlursTheOtherDocumentsButNotItsOwn" },
       { file: "packages/host/rust/src/modals.rs", id: "a_placed_dialog_surface_is_a_dialog_that_blurs_the_other_surfaces" },
       { file: "packages/host/rust/src/documents_test.rs", id: "a_dialog_surface_blurs_the_regions_of_the_other_surfaces_only" },
-      { file: "native/darwin/tests/surface_container_test.m", id: "checkDialogHostOrder" },
+      { file: "packages/native/tests/platform/darwin/surface_container_test.m", id: "checkDialogHostOrder" },
       { file: "packages/host/go/src/view_lifecycle_test.go", id: "TestViewStopReasonOfADialogNamesTheDialog" },
       { file: "packages/host/rust/tests/documents_test.rs", id: "view_stop_reason_of_a_dialog_names_the_dialog" },
     ],
@@ -4285,10 +4374,10 @@ const FEATURE_LINKS = [
   {
     id: "F1111",
     implementation: [
-      { file: "native/darwin/src/input_virtual.m", symbol: "void sp_input_virtual_order_front_regardless(void *handle) {" },
+      { file: "packages/native/src/platform/darwin/input_virtual.m", symbol: "void sp_input_virtual_order_front_regardless(void *handle) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_order_test.m", id: "the raise did not put the window in front of the window of the other" },
+      { file: "packages/native/tests/platform/darwin/window_order_test.m", id: "the raise did not put the window in front of the window of the other" },
     ],
     expected: "The raise of the host puts the virtual key window in front of the windows of other applications at its level.",
     levels: ["unit"],
@@ -4615,13 +4704,13 @@ const FEATURE_LINKS = [
     id: "F1030-1",
     implementation: [
       { file: "packages/sok/go/src/user_path.go", symbol: "func ConfigureUserPath(" },
-      { file: "packages/sok/rust/src/platform/darwin/user_path.rs", symbol: "fn configure(" },
+      { file: "packages/sok/rust/src/user_path.rs", symbol: "fn configure(" },
       { file: "packages/workbench/setup-exposure.js", symbol: 'registry.command("core.setup.change"' },
       { file: "packages/workbench-mygo/src/setup_parts.go", symbol: 'later(s, "core.setup.change"' },
     ],
     tests: [
       { file: "packages/sok/go/tests/user_path_test.go", id: "TestUserPathRegistrationInstallsOnceAndStaysDisabled" },
-      { file: "packages/sok/rust/tests/platform/darwin/setup_test.rs", id: "user_path_is_installed_once_and_stays_disabled_after_removal" },
+      { file: "packages/sok/rust/tests/user_path_test.rs", id: "user_path_is_installed_once_and_stays_disabled_after_removal" },
       { file: "packages/host/go/tests/setup_test.go", id: "TestSetupRegistersUserPathOnStart" },
       { file: "packages/host/rust/tests/setup_test.rs", id: "setup_registers_user_path_on_start" },
       { file: "packages/workbench/test/settings-setup.test.mjs", id: "changing the desired PATH setup" },
@@ -4632,9 +4721,26 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1030-1.1",
-    implementation: [{ file: "packages/sok/rust/src/platform/darwin/user_path.rs", symbol: "remove_block(file)?;" }],
-    tests: [{ file: "packages/sok/rust/tests/platform/darwin/setup_test.rs", id: "user_path_is_installed_once_and_stays_disabled_after_removal" }],
+    implementation: [{ file: "packages/sok/rust/src/user_path.rs", symbol: "remove_block(file)?;" }],
+    tests: [{ file: "packages/sok/rust/tests/user_path_test.rs", id: "user_path_is_installed_once_and_stays_disabled_after_removal" }],
     expected: "Rust PATH reconciliation reports a change after writing the list of managed shell files.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1798-133",
+    implementation: [
+      { file: "packages/sok/go/src/platform/linux/process.go", symbol: "func (linux) UserConfigFolder(" },
+      { file: "packages/sok/rust/src/platform/linux/process.rs", symbol: "fn user_config_folder(" },
+      { file: "packages/sok/go/src/user_path.go", symbol: 'case "sh", "dash", "ksh", "mksh":' },
+      { file: "packages/sok/rust/src/user_path.rs", symbol: 'Some("sh" | "dash" | "ksh" | "mksh")' },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/platform/linux/setup_test.go", id: "TestTheSetupRecordIsInTheXdgConfigurationFolder" },
+      { file: "packages/sok/rust/tests/platform/linux/setup_test.rs", id: "the_setup_record_is_in_the_xdg_configuration_folder" },
+      { file: "packages/sok/go/tests/user_path_test.go", id: "TestUserPathEditsTheStartupFilesOfTheLoginShell" },
+      { file: "packages/sok/rust/tests/user_path_test.rs", id: "user_path_edits_the_startup_files_of_the_login_shell" },
+    ],
+    expected: "On Linux the user PATH registration keeps its setup record in the XDG configuration folder of the login shell, and the registration edits the startup files that each login shell reads.",
     levels: ["unit"],
   },
   {
@@ -4687,10 +4793,10 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1031-6",
-    implementation: [{ file: "packages/host/go/tests/platform/darwin/system/buffer_bounds_test.go", symbol: "func blockedSidecar(" }],
+    implementation: [{ file: "packages/host/go/tests/buffer_bounds_test.go", symbol: "func blockedSidecar(" }],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/buffer_bounds_test.go", id: "TestThePendingRepliesOfASidecarHoldAtMostFourMebibytes" },
-      { file: "packages/host/go/tests/platform/darwin/system/buffer_bounds_test.go", id: "TestAPendingCloseBeyondTheBoundIsDroppedAndTheSurfaceIsNotWaitedFor" },
+      { file: "packages/host/go/tests/buffer_bounds_test.go", id: "TestThePendingRepliesOfASidecarHoldAtMostFourMebibytes" },
+      { file: "packages/host/go/tests/buffer_bounds_test.go", id: "TestAPendingCloseBeyondTheBoundIsDroppedAndTheSurfaceIsNotWaitedFor" },
     ],
     expected: "The sidecar buffer checks end and verify the reply and close limits.",
     levels: ["unit"],
@@ -4755,10 +4861,10 @@ const FEATURE_LINKS = [
   {
     id: "F1043-2",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "void (^earlier)(void) = objc_getAssociatedObject(window, &keyboardPendingKey);" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "void (^earlier)(void) = objc_getAssociatedObject(window, &keyboardPendingKey);" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "the region that the press asked for holds the" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "the region that the press asked for holds the" },
     ],
     expected: "The keyboard moves that wait for the release of a press run in the order they came, so the region that a press on a terminal page asked for keeps the keyboard.",
     levels: ["unit"],
@@ -5112,10 +5218,10 @@ const FEATURE_LINKS = [
   {
     id: "F1009",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "static IOSurfaceRef takeKeptSurface(" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "static IOSurfaceRef takeKeptSurface(" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_lease_test.m", id: "a frame of a kept surface is presented without a lookup" },
+      { file: "packages/native/tests/platform/darwin/image_region_lease_test.m", id: "a frame of a kept surface is presented without a lookup" },
     ],
     expected: "An image region presents a frame of a surface that it looked up for the same generation and raster revision without a new lookup, and drops its kept surfaces at another raster revision or generation and at its close.",
     levels: ["unit"],
@@ -5140,12 +5246,12 @@ const FEATURE_LINKS = [
   {
     id: "F958-1",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "WKWebView *view = final == SP_INPUT_DELIVERED ? target : nil;" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "WKWebView *view = final == SP_INPUT_DELIVERED ? target : nil;" },
       { file: "packages/host/go/src/exposure.go", symbol: "s.press(got.view)" },
       { file: "packages/host/rust/src/surfaces.rs", symbol: "pub(crate) fn surface_of_view" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_layout_test.m", id: "press attribution: the press is attributed to the web view" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_test.m", id: "press attribution: the press is attributed to the web view" },
       { file: "packages/host/go/src/platform/darwin/input_test.go", id: "TestADeliveredPressAnswersTheViewThatItReached" },
       { file: "packages/host/rust/src/platform/darwin/input_test.rs", id: "a_delivered_press_answers_the_view_that_it_reached" },
     ],
@@ -5896,10 +6002,10 @@ const FEATURE_LINKS = [
   {
     id: "F973",
     implementation: [
-      { file: "native/darwin/src/surface_layout.m", symbol: "if (event.type != NSEventTypeKeyUp && event.type != NSEventTypeFlagsChanged) endHoldByInput();" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "if (event.type != NSEventTypeKeyUp && event.type != NSEventTypeFlagsChanged) endHoldByInput();" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_layout_observe_test.m", id: "checkKeyUpLeavesTheHold" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_observe_test.m", id: "checkKeyUpLeavesTheHold" },
     ],
     expected: "A press or a key down ends the layout hold; a key up or a modifier change ends none.",
     levels: ["unit"],
@@ -5932,10 +6038,10 @@ const FEATURE_LINKS = [
   {
     id: "F1007",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "sp_event(SP_CLASS_FRAME, SP_EVENT_DEBUG, \"native.image.present\", fields);" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "sp_event(SP_CLASS_FRAME, SP_EVENT_DEBUG, \"native.image.present\", fields);" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_lease_test.m", id: "a %@ present stores one record of its steps" },
+      { file: "packages/native/tests/platform/darwin/image_region_lease_test.m", id: "a %@ present stores one record of its steps" },
     ],
     expected: "An accepted present of an image region stores native.image.present with its mode, size, copied bytes and the time of each of its steps.",
     levels: ["unit"],
@@ -6077,7 +6183,7 @@ const FEATURE_LINKS = [
     id: "F975",
     implementation: [
       { file: "scripts/platform/darwin/prepare-app-bundle.mjs", symbol: "export function installBundle(" },
-      { file: "native/darwin/src/tools/swap_bundle.m", symbol: "renamex_np(staged, target, RENAME_SWAP)" },
+      { file: "packages/native/src/platform/darwin/tools/swap_bundle.m", symbol: "renamex_np(staged, target, RENAME_SWAP)" },
       { file: "Makefile", symbol: "staging = $(dir $(1)).staging/$(notdir $(1))" },
       { file: "scripts/platform/darwin/artifacts.mjs", symbol: "export async function verifyApplicationArtifact(artifact)" },
       { file: "scripts/test-app.mjs", symbol: "else if (item.kind === 'verify') await verifyApplicationArtifact(item.artifact, { platform: item.platform });" },
@@ -6105,14 +6211,14 @@ const FEATURE_LINKS = [
   {
     id: "F983",
     implementation: [
-      { file: "native/darwin/src/surface_layout.m", symbol: "if (!layoutOf(owner) && ![returning containsObject:[NSValue valueWithPointer:owner]]) releaseInput(owner);" },
-      { file: "native/darwin/src/webview_geometry.m", symbol: "if (!holding || window.firstResponder == holding) return NO;" },
-      { file: "native/darwin/src/surface_layout.m", symbol: "sp_event(SP_CLASS_INPUT, SP_EVENT_DEBUG, \"native.input.held\", fields.UTF8String);" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "if (!layoutOf(owner) && ![returning containsObject:[NSValue valueWithPointer:owner]]) releaseInput(owner);" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "if (!holding || window.firstResponder == holding) return NO;" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "sp_event(SP_CLASS_INPUT, SP_EVENT_DEBUG, \"native.input.held\", fields.UTF8String);" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_layout_observe_test.m", id: "checkCommitDuringAReturnKeepsTheKeyOrder" },
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "a surface that holds the keyboard for its region keeps it through a hide" },
-      { file: "native/darwin/tests/surface_layout_observe_test.m", id: "checkHeldKeysRecordTheirSteps" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_observe_test.m", id: "checkCommitDuringAReturnKeepsTheKeyOrder" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a surface that holds the keyboard for its region keeps it through a hide" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_observe_test.m", id: "checkHeldKeysRecordTheirSteps" },
     ],
     expected: "Keys typed right after a press on a tab reach its image region whole and in order: a commit during a return keeps the key order (F983-1) and a surface that holds the keyboard keeps it through a hide (F983-2), and each step of a held key is recorded as native.input.held.",
     levels: ["unit"],
@@ -6120,10 +6226,10 @@ const FEATURE_LINKS = [
   {
     id: "F983-1",
     implementation: [
-      { file: "native/darwin/src/surface_layout.m", symbol: "if (!layoutOf(owner) && ![returning containsObject:[NSValue valueWithPointer:owner]]) releaseInput(owner);" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "if (!layoutOf(owner) && ![returning containsObject:[NSValue valueWithPointer:owner]]) releaseInput(owner);" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_layout_observe_test.m", id: "checkCommitDuringAReturnKeepsTheKeyOrder" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_observe_test.m", id: "checkCommitDuringAReturnKeepsTheKeyOrder" },
     ],
     expected: "A commit during the return of earlier keys gives no later key back ahead of them.",
     levels: ["unit"],
@@ -6131,14 +6237,14 @@ const FEATURE_LINKS = [
   {
     id: "F983-2",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "if (!holding || window.firstResponder == holding) return NO;" },
-      { file: "native/darwin/src/image_region.m", symbol: "sp_view_set_hidden(self, !self.wanted || width < 1 || height < 1);" },
-      { file: "native/darwin/src/document_view.m", symbol: "sp_view_set_hidden(self, !self.wanted || width < 1 || height < 1 || surface.isHiddenOrHasHiddenAncestor);" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "if (!holding || window.firstResponder == holding) return NO;" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "sp_view_set_hidden(self, !self.wanted || width < 1 || height < 1);" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "sp_view_set_hidden(self, !self.wanted || width < 1 || height < 1 || surface.isHiddenOrHasHiddenAncestor);" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "the hide of another surface leaves the keyboard with the hidden surface that holds it" },
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "a surface that holds the keyboard for its region keeps it through a hide" },
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "the hide of a region of another surface leaves the keyboard with the hidden surface that holds it" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "the hide of another surface leaves the keyboard with the hidden surface that holds it" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a surface that holds the keyboard for its region keeps it through a hide" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "the hide of a region of another surface leaves the keyboard with the hidden surface that holds it" },
     ],
     expected: "A hide of a surface, an image region or a document view leaves the keyboard with a surface that holds it for its region, shown or hidden.",
     levels: ["unit"],
@@ -6311,12 +6417,12 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench-mygo/src/cards.go", symbol: "planeX, planeY := shiftX-shareLeft+inset, shiftY-shareTop+inset" },
       { file: "packages/workbench/text-size.js", symbol: "export function pressesFrame(target)" },
-      { file: "native/darwin/src/host_api_input.m", symbol: "NSEventMask mask = NSEventMaskLeftMouseDown | NSEventMaskLeftMouseDragged | NSEventMaskLeftMouseUp;" },
+      { file: "packages/native/src/platform/darwin/host_api_input.m", symbol: "NSEventMask mask = NSEventMaskLeftMouseDown | NSEventMaskLeftMouseDragged | NSEventMaskLeftMouseUp;" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/text_size_test.go", id: "TestAPressOnTheOutlineKeepsTheFrameScopeForTwoChanges" },
       { file: "packages/workbench/test/text-size.test.mjs", id: "a press on the stage around the plane or on a bar presses the frame, and a press inside the plane does not" },
-      { file: "native/darwin/tests/surface_monitor_test.m", id: "a key down whose first responder is in a surface reports no press" },
+      { file: "packages/native/tests/platform/darwin/surface_monitor_test.m", id: "a key down whose first responder is in a surface reports no press" },
     ],
     expected: "A press on the stage around the plane makes the frame the scope of the text size in both workbenches, and the native input monitor reports no press for a key input.",
     levels: ["unit"],
@@ -6777,7 +6883,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F894",
-    implementation: [{ file: "packages/soksak/src/soksak.ts", symbol: "  arrange(mode: 'even'): boolean {" }],
+    implementation: [{ file: "packages/soksak/src/soksak.ts", symbol: "  arrange(mode: 'even', init: { id?: string } = {}): boolean {" }],
     tests: [
       { file: "packages/soksak/test/even.test.mjs", id: "the even arrangement gives every cell the same drawn size" },
       { file: "packages/soksak/test/even.test.mjs", id: "the even arrangement places the cards in their current order, row by row" },
@@ -6816,7 +6922,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/endpoint.go", symbol: "func (e *Endpoint) releasePresses(c *endpointConn) {" },
       { file: "packages/host/go/src/endpoint.go", symbol: "func (e *Endpoint) ProducerEnded(window, surface, reason string) {" },
       { file: "packages/host/rust/src/endpoint.rs", symbol: "pub fn ended(&self, window: &str, surface: Option<&str>, reason: &str) {" },
-      { file: "native/darwin/src/webview_geometry.m", symbol: "static void giveKeyboardAfterPress(NSWindow *window, void (^give)(void)) {" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "static void giveKeyboardAfterPress(NSWindow *window, void (^give)(void)) {" },
       { file: "packages/plugin-api/image-region.js", symbol: "the input handler is the input of composition.create" },
     ],
     tests: [
@@ -6837,9 +6943,9 @@ const FEATURE_LINKS = [
       { file: "packages/sok/rust/tests/sok_test.rs", id: "a_gesture_sends_one_press_on_one_connection" },
       { file: "packages/sok/rust/tests/sok_test.rs", id: "a_failed_gesture_step_ends_the_command" },
       { file: "packages/sok/rust/tests/sok_test.rs", id: "an_interrupt_ends_a_watch_that_waits_in_a_write" },
-      { file: "native/darwin/tests/press_tracking_test.m", id: "a key after a double click on the title bar reaches the region at once" },
-      { file: "native/darwin/tests/press_tracking_test.m", id: "the move runs at the first turn of the default mode after the tracking loop took the release" },
-      { file: "native/darwin/tests/webview_input_receipts_test.m", id: "a down returns at its receipt while WebKit holds pending mouse work" },
+      { file: "packages/native/tests/platform/darwin/press_tracking_test.m", id: "a key after a double click on the title bar reaches the region at once" },
+      { file: "packages/native/tests/platform/darwin/press_tracking_test.m", id: "the move runs at the first turn of the default mode after the tracking loop took the release" },
+      { file: "packages/native/tests/platform/darwin/webview_input_receipts_test.m", id: "a down returns at its receipt while WebKit holds pending mouse work" },
       { file: "packages/client/test/client.test.mjs", id: "status.ended rejects the watch with ENDED and a later watch subscribes again" },
       { file: "packages/workbench/test/overlay-refused.test.mjs", id: "a refused overlayShow closes the modal it showed and calls refused with the reason" },
       { file: "packages/plugin-api/test/view.test.mjs", id: "a message whose listener throws is reported and the next message is still passed" },
@@ -6895,8 +7001,8 @@ const FEATURE_LINKS = [
       { file: "Makefile", symbol: "@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system" },
       { file: "Makefile", symbol: "@$(CARGO_ENV) $(CARGO) check --locked -p soksak-host --target $(WINDOWS_RUST_TARGET) --features diagnostics" },
       { file: ".github/workflows/ci.yml", symbol: "run: make -C core test-headless-owners" },
-      { file: ".github/workflows/ci.yml", symbol: "run: node core/scripts/install-platform.mjs linux" },
-      { file: "scripts/install-platform.mjs", symbol: "export function installArguments(projects, platform, options = []) {" },
+      { file: ".github/workflows/ci.yml", symbol: "run: pnpm -C core install --frozen-lockfile" },
+      { file: "packages/process-identity/Makefile", symbol: "build-on-darwin:" },
     ],
     tests: [
       { file: "scripts/test/node-tests.test.mjs", id: "a repeated only selects the files that contain any of its values" },
@@ -6904,12 +7010,11 @@ const FEATURE_LINKS = [
       { file: "scripts/test/workflows.test.mjs", id: "make test-headless-owners runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system" },
       { file: "scripts/test/workflows.test.mjs", id: "every system owner under platform/darwin/system runs in a macOS job of CI and in no Linux job" },
       { file: "scripts/test/node-tests.test.mjs", id: "an excluded folder removes its files under every folder of the workspace and nothing else" },
-      { file: "scripts/test/install-platform.test.mjs", id: "the install of a platform filters out every project whose os field excludes it and keeps the others" },
-      { file: "scripts/test/install-platform.test.mjs", id: "the Linux install of the workspace leaves out every project of native/darwin and every other project whose os field excludes Linux" },
+      { file: "packages/process-identity/tests/package.test.mjs", id: "the prepare of the package builds nothing on a system other than Darwin and states the declared os" },
       { file: "scripts/test/workflows.test.mjs", id: "make check-windows-rust checks the Rust host library for x86_64-pc-windows-msvc with and without diagnostics without installing the target" },
       { file: "scripts/test/workflows.test.mjs", id: "ci keeps language host checks independent and gates release on every required job" },
     ],
-    expected: "A Linux job of CI installs the locked Node dependencies of every workspace project whose os field admits Linux and runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system through make test-headless-owners; every system owner placed in platform/darwin/system runs in a macOS job, and the required gate fails unless it succeeds. make check-windows-rust compiles the Rust host library for x86_64-pc-windows-msvc in the default and the diagnostic build on a host that has the target and the MSVC tools, and fails by name when the target is not installed.",
+    expected: "A Linux job of CI installs the locked Node dependencies of the workspace, where the prepare of a project whose os field excludes Linux builds nothing, and runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system through make test-headless-owners; every system owner placed in platform/darwin/system runs in a macOS job, and the required gate fails unless it succeeds. make check-windows-rust compiles the Rust host library for x86_64-pc-windows-msvc in the default and the diagnostic build on a host that has the target and the MSVC tools, and fails by name when the target is not installed.",
     levels: ["unit"],
   },
   {
@@ -6925,16 +7030,19 @@ const FEATURE_LINKS = [
       { file: "packages/window-check/test/platform.test.mjs", id: "the release platform of the run is the system and the architecture of the computer that runs it" },
       { file: "packages/window-check/test/platform.test.mjs", id: "on macOS the application of an extracted zip is its bundle, whose Contents/MacOS holds the application and sok" },
       { file: "packages/window-check/test/platform.test.mjs", id: "on macOS the run extracts with ditto and waits for a lock with lockf" },
+      { file: "packages/window-check/test/platform.test.mjs", id: "on Linux the application of an extracted gzip tar is its folder soksak, which holds the application and sok" },
+      { file: "packages/window-check/test/platform.test.mjs", id: "on Linux the run waits for a lock with flock" },
+      { file: "packages/window-check/test/platform/linux/test-app-application.test.mjs", id: "the application folder of a Linux release is downloaded and extracted once, with mode 0755 for an entry with an execute bit and 0644 otherwise" },
       { file: "packages/window-check/test/platform.test.mjs", id: "the process list holds this process with its command line" },
       { file: "packages/window-check/test/platform.test.mjs", id: "an operation that the platform does not implement rejects with its name and runs nothing" },
       { file: "packages/window-check/test/platform.test.mjs", id: "the package ships the platform operations of the run" },
-      { file: "packages/window-check/test/test-app.test.mjs", id: "the run uses the published application zip of the core release of this package for the platform that runs it" },
+      { file: "packages/window-check/test/test-app.test.mjs", id: "the run uses the published application release of the core release of this package for the platform that runs it" },
       { file: "packages/window-check/test/platform/darwin/system/test-app-bundle.test.mjs", id: "the bundle of an application is downloaded and extracted by ditto once into the cache" },
       { file: "packages/window-check/test/test-app.test.mjs", id: "on a platform that declares no application artifact the run fails by the operation before any download" },
       { file: "packages/window-check/test/test-app.test.mjs", id: "the remaining processes are those whose command line names a path of the run, except this one" },
       { file: "packages/window-check/test/test-app.test.mjs", id: "the run module names no macOS program, bundle layout or quit key of its own" },
     ],
-    expected: "sok-test-app names the application zip by the release platform of the computer that runs it and takes the application, its executables, the extraction, the quit keys, the lock wait and the process list from the platform operations of @soksak/window-check. macOS implements them with the bundle soksak.app, ditto, Command+Q, lockf and ps; on Linux and Windows each operation rejects with PlatformOperationNotImplemented, runs no program, and the run fails before any download.",
+    expected: "sok-test-app names the application release by the release platform of the computer that runs it and takes the extension of the release file, the application, its executables, the extraction, the quit keys, the lock wait and the process list from the platform operations of @soksak/window-check. macOS implements them with the zip of the bundle soksak.app, ditto, Command+Q, lockf and the process table; Linux with the gzip tar of the folder soksak, node-tar, Control+Q, flock and the process table; on Windows each operation rejects with PlatformOperationNotImplemented, runs no program, and the run fails before any download.",
     levels: ["unit"],
   },
   {
@@ -6973,12 +7081,12 @@ const FEATURE_LINKS = [
   {
     id: "F692",
     implementation: [
-      { file: "native/darwin/src/host_api_input.m", symbol: 'sp_observe_local_monitor("host_input.surface", SP_OBSERVE_COUNT, mask,' },
+      { file: "packages/native/src/platform/darwin/host_api_input.m", symbol: 'sp_observe_local_monitor("host_input.surface", SP_OBSERVE_COUNT, mask,' },
     ],
     tests: [
-      { file: "native/darwin/tests/observe_test.m", id: "the host input monitor registers through the observer entrance in count mode" },
-      { file: "native/darwin/tests/observe_test.m", id: "the host input monitor counts one delivered event" },
-      { file: "native/darwin/tests/observe_test.m", id: "removing the host input monitor ends its counted deliveries" },
+      { file: "packages/native/tests/platform/darwin/observe_test.m", id: "the host input monitor registers through the observer entrance in count mode" },
+      { file: "packages/native/tests/platform/darwin/observe_test.m", id: "the host input monitor counts one delivered event" },
+      { file: "packages/native/tests/platform/darwin/observe_test.m", id: "removing the host input monitor ends its counted deliveries" },
       { file: "scripts/test/event-sources.test.mjs", id: "the extracted host input monitor uses the observer entrance and direct registration stays forbidden there" },
     ],
     expected: "The extracted host input monitor registers through the existing observer entrance, records its source in count mode, counts deliveries and ends those deliveries when its token is removed. Direct registration in the host bridge remains rejected by the unchanged event-source rule.",
@@ -6991,8 +7099,8 @@ const FEATURE_LINKS = [
       { file: "scripts/test-hosts.mjs", symbol: "const cgoEnabled = host === 'mygo' ? '0' : '1';" },
       { file: "scripts/test-discovery.mjs", symbol: "const { env: selectedEnv } = resolveGoNativeInputs({ patterns, tags, cwd, env });" },
       { file: "scripts/go-tests.mjs", symbol: "export async function runGoTests(" },
-      { file: "native/darwin/Makefile", symbol: "dynamic_library=$(MYGO_LIBRARY)" },
-      { file: "native/darwin/Makefile", symbol: "dynamic_library=$(HOST_TEST_DYNAMIC)" },
+      { file: "packages/native/Makefile", symbol: "dynamic_library=$(MYGO_LIBRARY)" },
+      { file: "packages/native/Makefile", symbol: "dynamic_library=$(HOST_TEST_DYNAMIC)" },
       { file: "Makefile", symbol: "test-mygo: build-native-mygo build-native-tests" },
     ],
     tests: [
@@ -7014,7 +7122,7 @@ const FEATURE_LINKS = [
     id: "F687",
     implementation: [
       { file: "packages/host/go/src/platform/darwin/native.go", symbol: "func ensureNative() error {" },
-      { file: "native/darwin/tests/support/host_test_api.h", symbol: "sp_host_test_install_stall_functions" },
+      { file: "packages/native/tests/platform/darwin/support/host_test_api.h", symbol: "sp_host_test_install_stall_functions" },
       { file: "scripts/go-repeat-inputs.mjs", symbol: "export function resolveGoNativeInputs(" },
       { file: "Makefile", symbol: "test-mygo: build-native-mygo build-native-tests" },
     ],
@@ -7059,15 +7167,15 @@ const FEATURE_LINKS = [
   {
     id: "F690",
     implementation: [
-      { file: "native/darwin/src/host_api_process_footprint.m", symbol: "bool hostProcessFootprintValues(const int64_t *ledgers" },
-      { file: "native/darwin/src/host_api_process_footprint.m", symbol: "if (hostProcessFootprintValues(ledgers, values, negativeLedger, negativeValue)) {" },
+      { file: "packages/native/src/platform/darwin/host_api_process_footprint.m", symbol: "bool hostProcessFootprintValues(const int64_t *ledgers" },
+      { file: "packages/native/src/platform/darwin/host_api_process_footprint.m", symbol: "if (hostProcessFootprintValues(ledgers, values, negativeLedger, negativeValue)) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/host_api_process_footprint_test.m", id: "all eight KB values preserve pair sums before rounding and unsigned range" },
-      { file: "native/darwin/tests/host_api_process_footprint_test.m", id: "all thirteen negative SDK ledger positions preserve exact metadata without partial output" },
-      { file: "native/darwin/tests/host_api_process_footprint_test.m", id: "the first negative SDK ledger wins in declared order" },
-      { file: "native/darwin/tests/host_api_process_footprint_test.m", id: "invalid pid reports the actual task-name failure and revision count metadata" },
-      { file: "native/darwin/tests/host_api_process_footprint_test.m", id: "own process produces a nonzero physical footprint through the conversion contract" },
+      { file: "packages/native/tests/platform/darwin/host_api_process_footprint_test.m", id: "all eight KB values preserve pair sums before rounding and unsigned range" },
+      { file: "packages/native/tests/platform/darwin/host_api_process_footprint_test.m", id: "all thirteen negative SDK ledger positions preserve exact metadata without partial output" },
+      { file: "packages/native/tests/platform/darwin/host_api_process_footprint_test.m", id: "the first negative SDK ledger wins in declared order" },
+      { file: "packages/native/tests/platform/darwin/host_api_process_footprint_test.m", id: "invalid pid reports the actual task-name failure and revision count metadata" },
+      { file: "packages/native/tests/platform/darwin/host_api_process_footprint_test.m", id: "own process produces a nonzero physical footprint through the conversion contract" },
     ],
     expected: "The real Mach footprint query uses the tested ledger conversion: all eight KB outputs preserve sum-before-rounding and unsigned pair arithmetic, every negative ledger preserves output values and reports its exact position/value in order, and invalid/self process queries retain real status and revision metadata.",
     levels: ["native"],
@@ -7075,11 +7183,11 @@ const FEATURE_LINKS = [
   {
     id: "F675",
     implementation: [
-      { file: "native/darwin/src/input_virtual.m", symbol: "bool sp_input_virtual_send_key_to_web_view(void *handle, void *event, bool *inputContextAbsent) {" },
+      { file: "packages/native/src/platform/darwin/input_virtual.m", symbol: "bool sp_input_virtual_send_key_to_web_view(void *handle, void *event, bool *inputContextAbsent) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/webview_virtual_typing_test.m", id: "Backspace deletes the last character" },
-      { file: "native/darwin/tests/webview_virtual_typing_test.m", id: "the web view takes the key down without an input context" },
+      { file: "packages/native/tests/platform/darwin/webview_virtual_typing_test.m", id: "Backspace deletes the last character" },
+      { file: "packages/native/tests/platform/darwin/webview_virtual_typing_test.m", id: "the web view takes the key down without an input context" },
     ],
     expected: "A named key and a key with a stated text of the virtual key window reach a web view without its input context, so Backspace runs deleteBackward: and no key down reaches the input method.",
     levels: ["native"],
@@ -7121,7 +7229,7 @@ const FEATURE_LINKS = [
     id: "F740",
     implementation: [
       { file: "docs/spec/hosts.md", symbol: "| H83 | `src/layout_watch_test.go` | none |" },
-      { file: "docs/spec/hosts.md", symbol: "| H84 | none | `tests/fatal_exception_test.rs` |" },
+      { file: "docs/spec/hosts.md", symbol: "| H84 | none | `tests/platform/darwin/fatal_exception_test.rs` |" },
     ],
     tests: [
       { file: "scripts/test/platform/darwin/system/host-structure.test.mjs", id: "host structure audit reports a clean paired-host graph" },
@@ -7136,8 +7244,8 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/support/child.rs", symbol: "pub fn wait_for_end() -> ! {" },
     ],
     tests: [
-      { file: "packages/host/go/tests/routine_test.go", id: "TestAPanicOfAGoroutineIsRecordedAsAnEventBeforeTheProcessEnds" },
-      { file: "packages/host/rust/tests/routine_test.rs", id: "a_panic_of_a_thread_is_recorded_as_an_event_before_the_process_ends" },
+      { file: "packages/host/go/tests/routine/routine_test.go", id: "TestAPanicOfAGoroutineIsRecordedAsAnEventBeforeTheProcessEnds" },
+      { file: "packages/host/rust/tests/routine/routine_test.rs", id: "a_panic_of_a_thread_is_recorded_as_an_event_before_the_process_ends" },
     ],
     expected: "A child process of the panic checks that its entrance ends waits for the end of its standard input, which the parent holds open, instead of a sleep after which it fails.",
     levels: ["unit"],
@@ -7160,10 +7268,10 @@ const FEATURE_LINKS = [
   {
     id: "F767-5",
     implementation: [
-      { file: "native/darwin/tests/presentation_order_test.m", symbol: "if ((int)waits.count < draws) [webview evaluateJavaScript:@\"draw()\" completionHandler:nil];" },
+      { file: "packages/native/tests/platform/darwin/presentation_order_test.m", symbol: "if ((int)waits.count < draws) [webview evaluateJavaScript:@\"draw()\" completionHandler:nil];" },
     ],
     tests: [
-      { file: "native/darwin/tests/presentation_order_test.m", id: "each draw message arrives after the acknowledgement of the draw before it " },
+      { file: "packages/native/tests/platform/darwin/presentation_order_test.m", id: "each draw message arrives after the acknowledgement of the draw before it " },
     ],
     expected: "The page of the presentation order check starts each draw at the acknowledgement of the draw before it, and the check judges that each draw message arrives after that acknowledgement.",
     levels: ["native"],
@@ -7238,10 +7346,10 @@ const FEATURE_LINKS = [
   {
     id: "F766",
     implementation: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", symbol: "func TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput(t *testing.T) {" },
+      { file: "packages/host/go/tests/sidecars_test.go", symbol: "func TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput(t *testing.T) {" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
     ],
     expected: "The second perl process of the Go check leaves the group before the script reads the request, so the end of the group does not kill it before it writes its process id.",
     levels: ["unit"],
@@ -7250,10 +7358,10 @@ const FEATURE_LINKS = [
   {
     id: "F765",
     implementation: [
-      { file: "native/darwin/tests/input_panels_test.m", symbol: "static void whileTracking(NSMenu *menu, NSString *what, BOOL ends, BOOL *tracked, void (^attempt)(void)) {" },
+      { file: "packages/native/tests/platform/darwin/input_panels_test.m", symbol: "static void whileTracking(NSMenu *menu, NSString *what, BOOL ends, BOOL *tracked, void (^attempt)(void)) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_panels_test.m", id: "the release over the item of a context menu runs the item" },
+      { file: "packages/native/tests/platform/darwin/input_panels_test.m", id: "the release over the item of a context menu runs the item" },
     ],
     expected: "The panel check cancels only a menu that its input does not end, so a context menu runs the item of its release.",
     levels: ["native"],
@@ -7262,11 +7370,11 @@ const FEATURE_LINKS = [
   {
     id: "F764",
     implementation: [
-      { file: "native/darwin/tests/image_region_test.m", symbol: "static NSEvent *dispatchQueuedEvent(NSEvent *event, NSEventMask mask) {" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", symbol: "static NSEvent *dispatchQueuedEvent(NSEvent *event, NSEventMask mask) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_test.m", id: "press focus: queued physical press records its exact origin once" },
-      { file: "native/darwin/tests/image_region_test.m", id: "press focus: queued outside-release gesture records its inside press origin once" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "press focus: queued physical press records its exact origin once" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "press focus: queued outside-release gesture records its inside press origin once" },
     ],
     expected: "The press focus checks compare a recorded press origin with the location of the event that the application dispatched.",
     levels: ["native"],
@@ -7275,11 +7383,11 @@ const FEATURE_LINKS = [
   {
     id: "F763",
     implementation: [
-      { file: "native/darwin/tests/surface_layout_test.m", symbol: "static BOOL refreshNotAfter(double refresh, double other, double period) {" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_test.m", symbol: "static BOOL refreshNotAfter(double refresh, double other, double period) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_layout_test.m", id: "a refresh time rounded past the settled refresh names the settled refresh" },
-      { file: "native/darwin/tests/surface_layout_test.m", id: "the refresh after the settled refresh is after it" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_test.m", id: "a refresh time rounded past the settled refresh names the settled refresh" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_test.m", id: "the refresh after the settled refresh is after it" },
     ],
     expected: "The layout check compares the refresh of a trace record with the settled refresh by refresh, so two times of one refresh name the same refresh.",
     levels: ["native"],
@@ -7288,10 +7396,10 @@ const FEATURE_LINKS = [
   {
     id: "F762",
     implementation: [
-      { file: "native/darwin/src/surface_layout.m", symbol: "static NSString *actionContent(NSEvent *event)" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "static NSString *actionContent(NSEvent *event)" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_layout_observe_test.m", id: "the kept key is told once, also after it came back" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_observe_test.m", id: "the kept key is told once, also after it came back" },
     ],
     expected: "A key that the end of a layout hold gives back is told once whatever the location of the pointer at its new dispatch.",
     levels: ["native"],
@@ -7300,10 +7408,10 @@ const FEATURE_LINKS = [
   {
     id: "F761",
     implementation: [
-      { file: "native/darwin/tests/window_titlebar_reload_test.m", symbol: "self->set = CACurrentMediaTime() * 1000;" },
+      { file: "packages/native/tests/platform/darwin/window_titlebar_reload_test.m", symbol: "self->set = CACurrentMediaTime() * 1000;" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_titlebar_reload_test.m", id: "the trace records the start transaction begun before the title bar change and committed " },
+      { file: "packages/native/tests/platform/darwin/window_titlebar_reload_test.m", id: "the trace records the start transaction begun before the title bar change and committed " },
     ],
     expected: "The reload check reads the time of the title bar change in the ready answer of the start and judges begun, set, committed and ended in that order.",
     levels: ["native"],
@@ -7312,11 +7420,11 @@ const FEATURE_LINKS = [
   {
     id: "F760",
     implementation: [
-      { file: "native/darwin/tests/support/no_activation.m", symbol: "- (void)handleOpenApplication:(NSAppleEventDescriptor *)event withReplyEvent:(NSAppleEventDescriptor *)reply {" },
+      { file: "packages/native/tests/platform/darwin/support/no_activation.m", symbol: "- (void)handleOpenApplication:(NSAppleEventDescriptor *)event withReplyEvent:(NSAppleEventDescriptor *)reply {" },
     ],
     tests: [
-      { file: "native/darwin/tests/capture_test.m", id: "recording an unchanged window does not activate the application" },
-      { file: "native/darwin/tests/window_facts_test.m", id: "application stays inactive" },
+      { file: "packages/native/tests/platform/darwin/capture_test.m", id: "recording an unchanged window does not activate the application" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "application stays inactive" },
     ],
     expected: "A native check that dispatches its events handles the open-application Apple event of its launch without activating its process.",
     levels: ["native"],
@@ -7339,7 +7447,7 @@ const FEATURE_LINKS = [
   {
     id: "F748",
     implementation: [
-      { file: "Cargo.toml", symbol: "wry = { git = \"https://github.com/min-0-max/wry\", tag = \"wry-v0.57.0-soksak.1\" }" },
+      { file: "Cargo.toml", symbol: "wry = { git = \"https://github.com/min-0-max/wry\", tag = " },
     ],
     tests: [
       { file: "e2e/window-occlusion.test.mjs", id: "a covered window is occluded and hides the document of its tab" },
@@ -7368,30 +7476,30 @@ const FEATURE_LINKS = [
       { file: "packages/window-check/stills.mjs", symbol: "export function requireNoLostStills(rows, what, { from = -Infinity, to = Infinity } = {}) {" },
       { file: "packages/window-check/stills.mjs", symbol: "export function stillCounts(path) {" },
       { file: "packages/window-check/stills.mjs", symbol: "export const PROFILE_FILE = /^color-[0-9a-f]{16}\\.icc$/;" },
-      { file: "packages/window-check/app.mjs", symbol: "async function recordingOf(s, params) {" },
+      { file: "packages/window-check/app.mjs", symbol: "function recordingOf(params) {" },
       { file: "packages/window-check/app.mjs", symbol: "export function recordedWindow(reply, asked, which) {" },
       { file: "packages/window-check/app.mjs", symbol: "export function requireStillsArtifact(result, frames, asked, after, window) {" },
       { file: "packages/window-check/app.mjs", symbol: "s.noteRecording(() => requireNoLostStills(requireStillsArtifact(stopped, result.frames, recording, displayed," },
-      { file: "native/darwin/src/webview_geometry.m", symbol: "void webviewSetFrame(void *handle, double x, double y, double width, double height) {" },
-      { file: "native/darwin/src/webview_geometry.m", symbol: "self.layer.masksToBounds = YES;" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "void webviewSetFrame(void *handle, double x, double y, double width, double height) {" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "self.layer.masksToBounds = YES;" },
       { file: "packages/host/rust/src/surfaces.rs", symbol: "fn begin_and_apply_layout(" },
-      { file: "native/darwin/src/capture.m", symbol: "static void refuseStill(SPCaptureRecording *recording, NSUInteger index, uint64_t requested) {" },
-      { file: "native/darwin/src/capture.m", symbol: "- (void)readWindowsOfNextStill {" },
-      { file: "native/darwin/src/capture.m", symbol: "static bool reservePending(size_t bytes) {" },
-      { file: "native/darwin/src/capture.m", symbol: "static uint8_t *mapBuffer(size_t bytes) {" },
-      { file: "native/darwin/src/capture.m", symbol: "static uint8_t *encodeFrame(const uint8_t *frame, size_t pixels, size_t *bytes, size_t *mapped, NSString **failure) {" },
-      { file: "native/darwin/src/capture.m", symbol: "    dispatch_sync(captureRequests, ^{ @autoreleasepool {" },
-      { file: "native/darwin/src/window_facts.m", symbol: "void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow) {" },
-      { file: "native/darwin/src/host_api_window.m", symbol: "    return ON_MAIN(void *, sp_window_facts_begin((void *)window, sp_window_composition((void *)window), order));" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "static void refuseStill(SPCaptureRecording *recording, NSUInteger index, uint64_t requested) {" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "- (void)readWindowsOfNextStill {" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "static bool reservePending(size_t bytes) {" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "static uint8_t *mapBuffer(size_t bytes) {" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "static uint8_t *encodeFrame(const uint8_t *frame, size_t pixels, size_t *bytes, size_t *mapped, NSString **failure) {" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "    dispatch_sync(captureRequests, ^{ @autoreleasepool {" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, char **error) {" },
+      { file: "packages/native/src/platform/darwin/host_api_window.m", symbol: "    return ON_MAIN(void *, sp_window_facts_begin((void *)window, sp_window_composition((void *)window), order, error));" },
       { file: "packages/host/rust/src/surfaces.rs", symbol: "fn commit_presentation<T>(" },
-      { file: "native/darwin/src/image_region.m", symbol: "static void spRecordPagePress(NSWindow *window, int button, uint64_t token, NSPoint windowPoint) {" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "static void spRecordPagePress(NSWindow *window, int button, uint64_t token, NSPoint windowPoint) {" },
       { file: "packages/window-check/stall-sample.mjs", symbol: "export function plannedLength(method, params, displayed) {" },
     ],
     tests: [
       { file: "packages/window-check/test/stall-sample.test.mjs", id: "a drag being measured is not sampled before 3 s after the end of its planned length" },
       { file: "packages/window-check/test/platform/darwin/system/stall-sample.test.mjs", id: "a session request of a drag names the planned length of the drag in its stall line" },
       { file: "packages/window-check/test/stall-sample.test.mjs", id: "the planned length of a request is the length of its drag or the wait of its stop, and none for any other" },
-      { file: "native/darwin/tests/press_release_test.m", id: "a release of a press that a boundary over a region took waits for no receipt of the page " },
+      { file: "packages/native/tests/platform/darwin/press_release_test.m", id: "a release of a press that a boundary over a region took waits for no receipt of the page " },
       { file: "packages/window-check/test/recording.test.mjs", id: "a recording whose start names no recorded window is told, and its judgment fails" },
       { file: "packages/window-check/test/recording.test.mjs", id: "a recording of the display takes no recorded window" },
       { file: "packages/window-check/test/recording.test.mjs", id: "a captured drag whose reply names no recorded window tells it" },
@@ -7401,8 +7509,7 @@ const FEATURE_LINKS = [
       { file: "packages/window-check/test/frame.test.mjs", id: "frames are listed in the order of their stills, with the stills that wrote no frame left out" },
       { file: "packages/window-check/test/frame.test.mjs", id: "frames refuse a name that is not the four digits of a still index" },
       { file: "packages/window-check/test/recording.test.mjs", id: "a recording that the check did not stop tells a still that it lost as a diagnostic" },
-      { file: "packages/window-check/test/recording.test.mjs", id: "a recording asks for one still each refresh of the display of its window and the most stills a recording holds" },
-      { file: "packages/window-check/test/recording.test.mjs", id: "a recording of a window on no display is told and does not start" },
+      { file: "packages/window-check/test/recording.test.mjs", id: "a recording asks for one still at each frame of its window and the most stills a recording holds" },
       { file: "packages/window-check/test/recording.test.mjs", id: "a recording stop for a plan of more stills than a recording holds fails" },
       { file: "packages/window-check/test/recording.test.mjs", id: "a recording whose plan ends before the time that it is stopped after fails" },
       { file: "packages/window-check/test/recording.test.mjs", id: "a captured drag whose recording lost a still tells it" },
@@ -7431,21 +7538,21 @@ const FEATURE_LINKS = [
       { file: "packages/window-check/test/recording.test.mjs", id: "[\"whose count and missed stills do not make the plan\"," },
       { file: "packages/window-check/test/recording.test.mjs", id: "[\"whose count is not its written rows\"," },
       { file: "packages/window-check/test/recording.test.mjs", id: "[\"whose rows leave the order of the plan\"," },
-      { file: "packages/window-check/test/recording.test.mjs", id: "[\"whose stills were taken at another gap\"," },
+      { file: "packages/window-check/test/recording.test.mjs", id: "[\"whose stills were taken at a gap\"," },
       { file: "packages/window-check/test/recording.test.mjs", id: "[\"without the frame of a written still\"," },
       { file: "packages/window-check/test/recording.test.mjs", id: "[\"with a frame file of no written still\"," },
-      { file: "native/darwin/tests/surface_layout_test.m", id: "clips its content to the slot of the move at its commit" },
-      { file: "native/darwin/tests/surface_layout_test.m", id: "commits its native frame with the presentation of the page that drew it" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_test.m", id: "clips its content to the slot of the move at its commit" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_test.m", id: "commits its native frame with the presentation of the page that drew it" },
       { file: "packages/host/go/src/surfaces_layout_trace_test.go", id: "TestTheGeometryOfAPreparationIsCommittedWithItsTicketAfterThePresentationNotice" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "still 9 fails at its request while stills 1 to 8 wait for their image" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "the writer limit is the smallest power of two that holds one incompressible still of a 7680x4320 display" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "the writer admits a still whose encoded bytes fit and refuses one byte more" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "the written stills give back every reserved byte" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "a written still gives back its bytes, and its encoded frame is far smaller than its pixels" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "the refused still is an error of the recording, and the held stills are written" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "a still stays in flight until its compression ends: a request fails while 8 stills with their image compress" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "the released stills are written and leave the limit" },
-      { file: "native/darwin/tests/capture_metadata_test.m", id: "a callback whose window read finds an earlier read waiting for the window server reads no windows and is counted" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "still 9 fails at its request while stills 1 to 8 wait for their image" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "the writer limit is the smallest power of two that holds one incompressible still of a 7680x4320 display" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "the writer admits a still whose encoded bytes fit and refuses one byte more" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "the written stills give back every reserved byte" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "a written still gives back its bytes, and its encoded frame is far smaller than its pixels" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "the refused still is an error of the recording, and the held stills are written" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "a still stays in flight until its compression ends: a request fails while 8 stills with their image compress" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "the released stills are written and leave the limit" },
+      { file: "packages/native/tests/platform/darwin/capture_metadata_test.m", id: "a callback whose window read finds an earlier read waiting for the window server reads no windows and is counted" },
       { file: "packages/host/rust/src/surfaces_test.rs", id: "the_geometry_of_a_preparation_is_committed_with_its_ticket_after_the_presentation_notice" },
     ],
     expected: "A window recording is a still of the window and its child windows at each multiple of its gap: a check reads the request and completion time of each still, judges a state shown no later than the completion of the first still requested at or after it, checks the still rows of the stop against the plan and each row against its own fields, and fails a recording that lost a still in the time that its judgment sees, naming the lost stills. In place of a judgment on the pixels of a recording, at the commit of each move of a drag the surface host stands on the slot of the move, masks its content to its bounds and holds the clip view of its image region in its native plane, and the move commits through the presentation of the page that drew it; each host sets the frames of a preparation only in the layout transaction of its ticket and commits that ticket with those frames unchanged only after the presentation notice of the page calls back. A still whose request finds 8 stills in flight, from the request of their image until they release their pixels after compression, fails at once with `capture in-flight capacity exceeded (8 stills)`, an error of the recording, instead of adding a request to a window server that has not answered. A display-link callback reads only the AppKit windows on the main thread and asks the window server on a capture queue; while an earlier read waits, the callback reads none and the skip is counted in the lifecycle events. The window facts read AppKit on the main thread and the order of the window from the window server on the calling thread. A stop requests every still whose planned time has come before it closes the requests, also when the timer has not fired yet. A still is compressed on its worker and its pixels are unmapped at once; the encoded frames waiting for the writer hold at most 128 MiB, in buffers mapped from the system and unmapped when written.",
@@ -7454,11 +7561,11 @@ const FEATURE_LINKS = [
   {
     id: "F741",
     implementation: [
-      { file: "native/darwin/tests/support/run_until.h", symbol: "static inline void sp_run_until(const char *what, BOOL (^done)(void)) {" },
+      { file: "packages/native/tests/platform/darwin/support/run_until.h", symbol: "static inline void sp_run_until(const char *what, BOOL (^done)(void)) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/capture_cycles_test.m", id: "the window server shows the capture window" },
-      { file: "native/darwin/tests/capture_test.m", id: "native capture acceptance" },
+      { file: "packages/native/tests/platform/darwin/capture_cycles_test.m", id: "the window server shows the capture window" },
+      { file: "packages/native/tests/platform/darwin/capture_test.m", id: "native capture acceptance" },
     ],
     expected: "A wait of a native check dispatches the queued application events before it judges its condition, so a change of a window that the window server reports by an event, such as its occlusion state, ends the wait.",
     levels: ["native"],
@@ -7466,7 +7573,7 @@ const FEATURE_LINKS = [
   {
     id: "F738",
     implementation: [
-      { file: "native/darwin/src/application_log.m", symbol: "void sp_log_fatal_exception(void *thrown) {" },
+      { file: "packages/native/src/platform/darwin/application_log.m", symbol: "void sp_log_fatal_exception(void *thrown) {" },
       { file: "packages/host/rust/src/platform/darwin/standard_error.rs", symbol: "match objc2::exception::catch(std::panic::AssertUnwindSafe(body)) {" },
       { file: "packages/host/rust/src/routine/routine.rs", symbol: ".spawn(move || crate::platform::end_on_exception(body))" },
       { file: "packages/host/rust/src/framework.rs", symbol: ".post(Box::new(move || crate::platform::end_on_exception(task)))" },
@@ -7474,8 +7581,8 @@ const FEATURE_LINKS = [
       { file: "docs/spec/hosts.md", symbol: "| H86 | `src/page_start_main_thread_test.go` | `tests/page_start_main_thread_test.rs` |" },
     ],
     tests: [
-      { file: "native/darwin/tests/application_log_fatal_test.m", id: "an exception handed to the fatal end writes one fatal line and ends by the abort" },
-      { file: "packages/host/rust/tests/fatal_exception_test.rs", id: "an_exception_that_leaves_a_thread_of_the_host_writes_the_error_line_of_an_uncaught_exception" },
+      { file: "packages/native/tests/platform/darwin/application_log_fatal_test.m", id: "an exception handed to the fatal end writes one fatal line and ends by the abort" },
+      { file: "packages/host/rust/tests/platform/darwin/fatal_exception_test.rs", id: "an_exception_that_leaves_a_thread_of_the_host_writes_the_error_line_of_an_uncaught_exception" },
       { file: "packages/host/go/src/layout_watch_test.go", id: "TestTheWatchOfTheLayoutEndsRegistersInAStepOfTheMainThread" },
       { file: "packages/host/wailsv3/tests/framework_test.go", id: "TestAStepOfWailsBeforeTheRunIsTheCallOfItsTask" },
       { file: "packages/host/rust/tests/page_start_main_thread_test.rs", id: "the_start_of_a_page_runs_as_a_step_of_the_main_thread" },
@@ -7563,10 +7670,10 @@ const FEATURE_LINKS = [
   {
     id: "F732",
     implementation: [
-      { file: "native/darwin/src/window_facts.m", symbol: "static BOOL lives(pid_t process) {" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "static BOOL lives(pid_t process) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_facts_test.m", id: "a process without a page that exited is no longer reported" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "a process without a page that exited is no longer reported" },
     ],
     expected: "The window facts judge a WebContent process by its state, so a process that is exiting or a zombie is not reported as a process without a page, and the check judges the row of the process that it closes.",
     levels: ["unit"],
@@ -7599,11 +7706,11 @@ const FEATURE_LINKS = [
   {
     id: "F727",
     implementation: [
-      { file: "native/darwin/tests/input_virtual_test.m", symbol: "static BOOL stayedBehind(void) {" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", symbol: "static BOOL stayedBehind(void) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_virtual_test.m", id: "the application has not taken the front at the end" },
-      { file: "native/darwin/tests/capture_covered_test.m", id: "the capture does not bring the application to the front" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "the application has not taken the front at the end" },
+      { file: "packages/native/tests/platform/darwin/capture_covered_test.m", id: "the capture does not bring the application to the front" },
     ],
     expected: "A native check judges only this process at the front: the application is not the frontmost application and the system does not hold it as active; which other application is in front judges nothing.",
     levels: ["unit"],
@@ -7690,10 +7797,10 @@ const FEATURE_LINKS = [
   {
     id: "F718-3",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "startPointerRequests" },
-      { file: "native/darwin/src/host_api_input.m", symbol: "sp_surface_is_host(view)" },
-      { file: "native/darwin/src/capture.m", symbol: "static void closeRequests(SPCaptureRecording *recording, NSString *failure)" },
-      { file: "native/darwin/src/capture.m", symbol: "void sp_capture_end_wait(uint64_t token, const char *reason) {" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "startPointerRequests" },
+      { file: "packages/native/src/platform/darwin/host_api_input.m", symbol: "sp_surface_is_host(view)" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "static void closeRequests(SPCaptureRecording *recording, NSString *failure)" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "void sp_capture_end_wait(uint64_t token, const char *reason) {" },
       { file: "packages/host/go/src/endpoint.go", symbol: "func (c *endpointConn) onClose(end func()) (remove func()) {" },
       { file: "packages/host/rust/src/endpoint.rs", symbol: "pub fn watch(&self, on_end: impl FnOnce() + Send + 'static) -> ConnectionWatch {" },
       { file: "packages/host/go/src/platform/darwin/input.go", symbol: "goHost_surface_pressed" },
@@ -7704,10 +7811,10 @@ const FEATURE_LINKS = [
       { file: "scripts/check-host-files.mjs", symbol: "\"sp_capture_*\"" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_inject_test.m", id: "a request does not start while the request before it has not answered" },
-      { file: "native/darwin/tests/surface_monitor_test.m", id: "a key down whose first responder is in no surface enters no Go step" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "a plan that ends before the stop time fails the stop" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "an end of its token ends the wait of the start for still 0" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "a request does not start while the request before it has not answered" },
+      { file: "packages/native/tests/platform/darwin/surface_monitor_test.m", id: "a key down whose first responder is in no surface enters no Go step" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "a plan that ends before the stop time fails the stop" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "an end of its token ends the wait of the start for still 0" },
       { file: "packages/host/go/src/diagnostics_test.go", id: "TestTheEndOfTheConnectionEndsTheCaptureWaitsOnlyWhileItsRequestRuns" },
       { file: "packages/host/rust/src/endpoint_response_test.rs", id: "the_end_of_the_connection_runs_the_watches_of_the_requests_that_still_run" },
       { file: "packages/host/go/src/platform/darwin/input_test.go", id: "TestAnInjectionReturnsBeforeTheDeliveryOfTheInjectionBeforeIt" },
@@ -7733,7 +7840,7 @@ const FEATURE_LINKS = [
   {
     id: "F718-8",
     implementation: [
-      { file: "native/darwin/src/event_ring.m", symbol: "if (atomic_load_explicit(&wakePending, memory_order_seq_cst)) {" },
+      { file: "packages/native/src/platform/darwin/event_ring.m", symbol: "if (atomic_load_explicit(&wakePending, memory_order_seq_cst)) {" },
       { file: "packages/host/go/src/diagnostics.go", symbol: "func diagnosticSurfaceHold(e *Endpoint, c *endpointConn, params json.RawMessage, scope *ReplyScope) (any, error) {" },
       { file: "packages/host/go/src/diagnostics.go", symbol: "func endWindowHolds(s *Surfaces) {" },
       { file: "packages/host/rust/src/endpoint.rs", symbol: "pub struct ConnectionEnd(Arc<Mutex<ConnectionEndState>>);" },
@@ -7743,20 +7850,20 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/diagnostics.go", symbol: "func awaitNative[T any](s *Surfaces, c *endpointConn, start func(answer func(T)) (end func(reason string))) (T, string) {" },
       { file: "packages/host/go/src/diagnostics.go", symbol: "func awaitCapture[T any](c platformCapture, call func(token uint64) T) T {" },
       { file: "packages/host/rust/src/diagnostics.rs", symbol: "fn await_capture<T>(" },
-      { file: "native/darwin/src/capture.m", symbol: "void sp_capture_end_wait(uint64_t token, const char *reason) {" },
-      { file: "native/darwin/src/host_api_capture.m", symbol: "void scheduleCaptureStop(double after, uint64_t token, uintptr_t context) {" },
-      { file: "native/darwin/src/window_facts.m", symbol: "static NSArray *pagelessProcesses(void) {" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "void sp_capture_end_wait(uint64_t token, const char *reason) {" },
+      { file: "packages/native/src/platform/darwin/host_api_capture.m", symbol: "void scheduleCaptureStop(double after, uint64_t token, uintptr_t context) {" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "static NSArray *pagelessProcesses(void) {" },
       { file: "packages/host/go/src/platform/darwin/capture.go", symbol: "func awaitCaptureAnswer(schedule func(context uintptr)) captureAnswer {" },
-      { file: "native/darwin/src/input_source.m", symbol: "void sp_input_source_selection_end(const void *key, const char *reason) {" },
-      { file: "native/darwin/src/input_reference.m", symbol: "void sp_input_reference_end(void *pointer, const char *reason) {" },
+      { file: "packages/native/src/platform/darwin/input_source.m", symbol: "void sp_input_source_selection_end(const void *key, const char *reason) {" },
+      { file: "packages/native/src/platform/darwin/input_reference.m", symbol: "void sp_input_reference_end(void *pointer, const char *reason) {" },
       { file: "packages/host/go/src/endpoint.go", symbol: "func (c *endpointConn) onClose(end func()) (remove func()) {" },
-      { file: "native/darwin/src/process_exit.m", symbol: "void sp_process_exit_end(void *context) {" },
-      { file: "native/darwin/src/window_objects.m", symbol: "void sp_window_objects_end(void *context) {" },
+      { file: "packages/native/src/platform/darwin/process_exit.m", symbol: "void sp_process_exit_end(void *context) {" },
+      { file: "packages/native/src/platform/darwin/window_objects.m", symbol: "void sp_window_objects_end(void *context) {" },
       { file: "packages/workbench/surface-reply-hold.js", symbol: "released(surface) {" },
       { file: "packages/workbench-mygo/src/transcript.go", symbol: "func (h *SurfaceReplyHold) Released(surface string) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/event_wake_early_test.m", id: "a pipe that opens while the ring holds a record is readable" },
+      { file: "packages/native/tests/platform/darwin/event_wake_early_test.m", id: "a pipe that opens while the ring holds a record is readable" },
       { file: "packages/host/go/src/diagnostics_hold_end_test.go", id: "TestAModalHoldEndsWithTheConnectionThatTurnedItOn" },
       { file: "packages/host/go/src/diagnostics_hold_end_test.go", id: "TestTheCloseOfTheConnectionOfASurfaceHoldReleasesTheSurface" },
       { file: "packages/host/go/src/diagnostics_hold_end_test.go", id: "TestAPageDragSendsEveryStep" },
@@ -7775,24 +7882,24 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/diagnostics_native_wait_test.go", id: "TestANativeWaitOfAnotherWindowKeepsWaiting" },
       { file: "packages/host/go/src/diagnostics_native_wait_test.go", id: "TestUnreachedWindowObjectsAnswerTheEndOfTheirWait" },
       { file: "packages/host/go/src/diagnostics_native_wait_test.go", id: "TestAProcessExitAnswerNamesTheEndOfItsWait" },
-      { file: "native/darwin/tests/process_exit_test.m", id: "native.process.exit_wait_ended" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "an end from another thread ends the wait of the stop" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "the end of a returned call does not end a later wait" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "a still that came before the end answers the wait" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "the end of another call does not end this wait" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "the main thread closes a window while a scheduled stop waits" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "the close of the window ends the scheduled stop, which answers its context once" },
+      { file: "packages/native/tests/platform/darwin/process_exit_test.m", id: "native.process.exit_wait_ended" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "an end from another thread ends the wait of the stop" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "the end of a returned call does not end a later wait" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "a still that came before the end answers the wait" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "the end of another call does not end this wait" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "the main thread closes a window while a scheduled stop waits" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "the close of the window ends the scheduled stop, which answers its context once" },
       { file: "packages/window-check/test/view-metrics-collection.test.mjs", id: "the reclaim close reads the processes that remain and awaits only the exit of the processes that host.window reports ending" },
       { file: "packages/window-check/test/view-metrics-collection.test.mjs", id: "the reclaim close refuses a host.window that does not report the processes without a page" },
-      { file: "native/darwin/tests/window_facts_test.m", id: "the process whose page closed is reported without a page and ending" },
-      { file: "native/darwin/tests/window_facts_test.m", id: "a process without a page that exited is no longer reported" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "the process whose page closed is reported without a page and ending" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "a process without a page that exited is no longer reported" },
       { file: "packages/host/go/src/window_pageless_processes_test.go", id: "TestWindowReportsTheProcessesWithoutAPage" },
       { file: "packages/host/rust/src/window_pageless_processes_test.rs", id: "host_window_reports_the_processes_without_a_page" },
       { file: "packages/window-check/test/view-metrics-collection.test.mjs", id: "the end of a reclaim exit wait fails the close with its reason" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "stop reports the separate end of its wait" },
-      { file: "native/darwin/tests/input_source_test.m", id: "the end of another key leaves the selection waiting" },
-      { file: "native/darwin/tests/input_reference_test.m", id: "an unmet document keeps its wait without a limit" },
-      { file: "native/darwin/tests/input_reference_test.m", id: "the end of the request fails the unmet wait with its end and the state" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "stop reports the separate end of its wait" },
+      { file: "packages/native/tests/platform/darwin/input_source_test.m", id: "the end of another key leaves the selection waiting" },
+      { file: "packages/native/tests/platform/darwin/input_reference_test.m", id: "an unmet document keeps its wait without a limit" },
+      { file: "packages/native/tests/platform/darwin/input_reference_test.m", id: "the end of the request fails the unmet wait with its end and the state" },
       { file: "packages/host/go/src/diagnostics_native_wait_test.go", id: "TestACaptureWaitEndsWithTheConnectionOfItsRequest" },
       { file: "packages/host/go/src/diagnostics_native_wait_test.go", id: "TestACaptureWaitEndsWithItsWindowAndItsPage" },
       { file: "packages/host/go/src/diagnostics_native_wait_test.go", id: "TestAnAnsweredCaptureOperationTakesBackItsEnds" },
@@ -7860,7 +7967,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/surfaces.go", symbol: "h.removals.Abandon(s.name)" },
       { file: "packages/host/rust/src/windows.rs", symbol: "pub(crate) fn removal_page_ended(window: &Window) {" },
       { file: "packages/host/go/src/sidecars.go", symbol: "type exitOutput struct {" },
-      { file: "packages/host/go/src/platform/darwin/endpoint.go", symbol: "func (implementation) EndProcessGroup(pid int) error {" },
+      { file: "packages/host/go/src/platform/darwin/child_process.go", symbol: "func (implementation) EndProcessGroup(pid int) error {" },
       { file: "packages/host/rust/src/platform/darwin/child_process.rs", symbol: "pub fn wait_process_exit(pid: u32) -> Result<(), String> {" },
       { file: "packages/host/rust/src/platform/darwin/child_process.rs", symbol: "impl Read for ExitOutput {" },
       { file: "packages/host/rust/src/sidecars.rs", symbol: "fn end_transport(outbox: &SyncSender<Outgoing>, socket: &PersistentSocket, name: &str) {" },
@@ -7872,9 +7979,9 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/host/go/src/windows_removal_end_test.go", id: "TestARemovalRequestEndsWithTheEndOfTheOwnerPage" },
       { file: "packages/host/rust/src/windows_removal_end_test.rs", id: "a_removal_request_ends_with_the_end_of_the_owner_page" },
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileItsChildKeepsTheOutput" },
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestAStopEndsBySidecarExitWhileItsChildKeepsTheOutput" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileItsChildKeepsTheOutput" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestAStopEndsBySidecarExitWhileItsChildKeepsTheOutput" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_sidecar_that_exits_fails_while_its_child_keeps_the_output" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_sidecar_that_exits_fails_while_a_process_outside_its_group_keeps_the_output" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_stop_ends_by_the_sidecar_exit_and_ends_its_process_group" },
@@ -7988,8 +8095,8 @@ const FEATURE_LINKS = [
   {
     id: "F704",
     implementation: [{ file: "Makefile", symbol: "build-wailsv3: check-host-callbacks check-host-api build-native copy-frontend-wailsv3" }],
-    tests: [{ file: "scripts/test/host-callbacks.test.mjs", id: "the Go binding checks run with the builds that compile Go, and the native library build needs no Go toolchain" }],
-    expected: "The native library build and the Tauri builds and tests run no Go command, and the checks of the Go bindings run with the builds and tests of the Go hosts.",
+    tests: [{ file: "scripts/test/host-callbacks.test.mjs", id: "the Go binding checks run with the macOS builds that compile Go, and no Linux build and no native library build runs them" }],
+    expected: "The native library build and the Tauri builds and tests run no Go command, and the checks of the darwin Go bindings run with the macOS builds and tests of the Go hosts and with no build or test on Linux.",
     levels: ["unit"],
   },
   {
@@ -8020,7 +8127,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F794",
-    implementation: [{ file: "native/darwin/Makefile", symbol: "repeat-suite: $(addprefix $(BUILD)/,$(NATIVE_TEST_EXECUTABLES))" }],
+    implementation: [{ file: "packages/native/Makefile", symbol: "repeat-suite: $(addprefix $(BUILD)/,$(NATIVE_TEST_EXECUTABLES))" }],
     tests: [{ file: "scripts/test/native-repeat.test.mjs", id: "make repeat-suite shows the runner output of every run of the suite, and passes when each test passes" }],
     expected: "The test of make repeat-suite runs every entry of NATIVE_TESTS with the limit that the runner gives each run and no limit over the whole suite.",
     levels: ["unit"],
@@ -8075,11 +8182,11 @@ const FEATURE_LINKS = [
   {
     id: "F774-2",
     implementation: [
-      { file: "native/darwin/src/connection_activity.m", symbol: "void sp_connection_activity_hold(bool held) {" },
+      { file: "packages/native/src/platform/darwin/connection_activity.m", symbol: "void sp_connection_activity_hold(bool held) {" },
       { file: "packages/host/go/src/endpoint.go", symbol: "func (e *Endpoint) drop(c *endpointConn, reason string) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/connection_activity_test.m", id: "the begin and the end of the activity leave one record each, and the repeated calls none" },
+      { file: "packages/native/tests/platform/darwin/connection_activity_test.m", id: "the begin and the end of the activity leave one record each, and the repeated calls none" },
       { file: "packages/host/go/tests/endpoint_activity_test.go", id: "TestTheEndpointHoldsTheActivityWhileAConnectionIsOpen" },
       { file: "packages/host/rust/tests/endpoint_activity_test.rs", id: "the_endpoint_holds_the_activity_while_a_connection_is_open" },
     ],
@@ -8089,13 +8196,13 @@ const FEATURE_LINKS = [
   {
     id: "F774",
     implementation: [
-      { file: "native/darwin/src/connection_activity.m", symbol: "void sp_connection_activity_hold(bool held) {" },
+      { file: "packages/native/src/platform/darwin/connection_activity.m", symbol: "void sp_connection_activity_hold(bool held) {" },
       { file: "packages/host/go/src/endpoint.go", symbol: "func holdConnectionActivity(held bool) bool {" },
       { file: "packages/host/rust/src/endpoint.rs", symbol: "fn hold_connection_activity(held: bool) -> bool {" },
-      { file: "native/darwin/src/stall_watch.m", symbol: "int sp_stall_schedule(int32_t *priority, uint64_t *cpu_ns) {" },
+      { file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "int sp_stall_schedule(int32_t *priority, uint64_t *cpu_ns) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/connection_activity_test.m", id: "the hold begins the activity" },
+      { file: "packages/native/tests/platform/darwin/connection_activity_test.m", id: "the hold begins the activity" },
       { file: "packages/host/go/tests/endpoint_activity_test.go", id: "TestTheEndpointHoldsTheActivityWhileAConnectionIsOpen" },
       { file: "packages/host/rust/tests/endpoint_activity_test.rs", id: "the_endpoint_holds_the_activity_while_a_connection_is_open" },
       { file: "packages/host/go/src/stall_watch_test.go", id: "TestStallStepDecidesEachBeatFromItsReadings" },
@@ -8285,9 +8392,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F769",
-    implementation: [{ file: "native/darwin/tests/support/no_activation.m", symbol: "static void typeWithoutCorrection(void) {" }],
+    implementation: [{ file: "packages/native/tests/platform/darwin/support/no_activation.m", symbol: "static void typeWithoutCorrection(void) {" }],
     tests: [
-      { file: "native/darwin/tests/document_report_test.m", id: "the check types with automatic spelling correction off" },
+      { file: "packages/native/tests/platform/darwin/document_report_test.m", id: "the check types with automatic spelling correction off" },
       { file: "scripts/test/test-runner.test.mjs", id: "a test with samplesAtLimit leaves the stacks of its processes and of their services at its limit" },
     ],
     expected: "A native check types with automatic spelling correction off, and a native check that reaches its limit leaves the stacks of its process and the state of its web content processes.",
@@ -8513,15 +8620,15 @@ const FEATURE_LINKS = [
   {
     id: "F679",
     implementation: [
-      { file: "native/darwin/process-identity/Makefile", symbol: "MACOS_MINIMUM := $(shell sed -n 's/^MACOS_MINIMUM = //p' $(CURDIR)/../../../Makefile)" },
-      { file: "native/darwin/Makefile", symbol: "@$(MAKE) -C $(CURDIR)/process-identity MACOS_MINIMUM=$(MACOS_MINIMUM) build" },
-      { file: "Makefile", symbol: "@$(MAKE) -C native/darwin MACOS_MINIMUM=$(MACOS_MINIMUM)" },
+      { file: "packages/process-identity/Makefile", symbol: "MACOS_MINIMUM := $(shell sed -n 's/^MACOS_MINIMUM = //p' $(CURDIR)/../../Makefile)" },
+      { file: "packages/native/Makefile", symbol: "@$(MAKE) -C $(CURDIR)/../process-identity MACOS_MINIMUM=$(MACOS_MINIMUM) build" },
+      { file: "Makefile", symbol: "@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM)" },
     ],
     tests: [
       { file: "scripts/test/macos-minimum-commands.test.mjs", id: "the process identity package compiles and declares the macOS minimum that its caller passes, and alone the one of the Makefile of the repository" },
       { file: "scripts/test/macos-minimum-commands.test.mjs", id: "the native library passes its macOS minimum to the build of the process identity package" },
     ],
-    expected: "The process identity package compiles and declares in its pkg-config file the MACOS_MINIMUM that native/darwin passes, which the root Makefile passes to it, and alone the one of the root Makefile.",
+    expected: "The process identity package compiles and declares in its pkg-config file the MACOS_MINIMUM that packages/native passes, which the root Makefile passes to it, and alone the one of the root Makefile.",
     levels: ["unit"],
   },
   {
@@ -8569,7 +8676,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "Makefile", symbol: "go-env       = MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM)" },
       { file: "Makefile", symbol: "GO_LINK      = -extldflags=-mmacosx-version-min=$(MACOS_MINIMUM)" },
-      { file: "native/darwin/Makefile", symbol: "MACOS_MINIMUM := $(shell sed -n 's/^MACOS_MINIMUM = //p'" },
+      { file: "packages/native/Makefile", symbol: "MACOS_MINIMUM := $(shell sed -n 's/^MACOS_MINIMUM = //p'" },
       { file: "scripts/macos-minimum.mjs", symbol: "export function macosMinimum(" },
       { file: "scripts/macos-minimum.mjs", symbol: "export function linkerWarnings(" },
       { file: "scripts/macos-minimum.mjs", symbol: "export function runBuild(" },
@@ -8716,7 +8823,7 @@ const FEATURE_LINKS = [
       { file: "scripts/fixture-registry.mjs", symbol: "platform = releasePlatform()" },
     ],
     tests: [
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
       { file: "scripts/test/platform.test.mjs", id: "evidence dispatch refuses unsupported and unknown process platforms explicitly" },
       { file: "scripts/test/platform.test.mjs", id: "metadata-only evidence remains importable on a platform without process lookup" },
       { file: "scripts/test/platform.test.mjs", id: "release platform keys match declared operating systems and architectures" },
@@ -8954,7 +9061,7 @@ const FEATURE_LINKS = [
   {
     id: "F724",
     implementation: [
-      { file: "packages/window-check/package.json", symbol: "\"@parcel/watcher\": \"https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz\"" },
+      { file: "packages/window-check/package.json", symbol: "\"@parcel/watcher\": \"https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz\"" },
     ],
     tests: [
       { file: "packages/window-check/test/platform/darwin/system/folder-wait-overlap.test.mjs", id: "waits whose watches end while the next watches start leave no stream open and the process continues" },
@@ -8966,11 +9073,11 @@ const FEATURE_LINKS = [
   {
     id: "F560",
     implementation: [
-      { file: "native/darwin/src/webview_input.m", symbol: "static void pointerLeft(WKWebView *view, NSEvent *event)" },
+      { file: "packages/native/src/platform/darwin/webview_input.m", symbol: "static void pointerLeft(WKWebView *view, NSEvent *event)" },
     ],
     tests: [
-      { file: "native/darwin/tests/webview_input_test.m", id: "a move off the view on top leaves it before its exit comes" },
-      { file: "native/darwin/tests/webview_input_test.m", id: "overlapping areas hover the view on top" },
+      { file: "packages/native/tests/platform/darwin/webview_input_test.m", id: "a move off the view on top leaves it before its exit comes" },
+      { file: "packages/native/tests/platform/darwin/webview_input_test.m", id: "overlapping areas hover the view on top" },
     ],
     expected: "A page that loses the pointer stops hovering, in any order of the moves and of the tracking events.",
     levels: ["native"],
@@ -9015,17 +9122,17 @@ const FEATURE_LINKS = [
   {
     id: "F399",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "fetchDataRecordsOfTypes" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "fetchDataRecordsOfTypes" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_store_end_test.m", id: "no process writes into the folder of a store that loaded nothing" },
+      { file: "packages/native/tests/platform/darwin/document_store_end_test.m", id: "no process writes into the folder of a store that loaded nothing" },
     ],
     expected: "The end of a store whose document loaded nothing also ends the network process of the store, so no process writes into its folder after the end.",
     levels: ["unit"],
   },
   {
     id: "F515",
-    implementation: [{ file: "rust-toolchain.toml", symbol: "channel = \"1.98.0\"" }],
+    implementation: [{ file: "rust-toolchain.toml", symbol: "channel = " }],
     tests: [{ file: "scripts/test/workflow-setup.test.mjs", id: "setup-rust installs the repository toolchain with format and lint components" }],
     expected: "rust-toolchain.toml declares the Rust toolchain of every cargo command of the repository, and the setup action of the workflows installs the version and the components that it declares.",
     levels: ["unit"],
@@ -9119,11 +9226,11 @@ const FEATURE_LINKS = [
   {
     id: "F516",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "\"  if (resources !== null) { resources.disconnect(); resources = null; }\"" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "\"  if (resources !== null) { resources.disconnect(); resources = null; }\"" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_page_cache_test.m", id: "the element stream sends a snapshot of the restored page after its reset" },
-      { file: "native/darwin/tests/document_page_cache_test.m", id: "the request stream sends the navigation and style sheet entries of the restored page after its reset" },
+      { file: "packages/native/tests/platform/darwin/document_page_cache_test.m", id: "the element stream sends a snapshot of the restored page after its reset" },
+      { file: "packages/native/tests/platform/darwin/document_page_cache_test.m", id: "the request stream sends the navigation and style sheet entries of the restored page after its reset" },
     ],
     expected: "A page that a document region restores from its back-forward cache sends a snapshot and its navigation and resource entries after the reset of its streams.",
     levels: ["unit"],
@@ -9295,7 +9402,7 @@ const FEATURE_LINKS = [
       { file: "scripts/benchmark-b3.mjs", symbol: "export async function runUnit(unit, context) {" },
       { file: "Makefile", symbol: "benchmark-b3:" },
       { file: "Makefile", symbol: "check-b3:" },
-      { file: "scripts/test-app.mjs", symbol: "async function startApplication(item, children) {" },
+      { file: "scripts/test-app.mjs", symbol: "async function startApplication(item, children, sessionEnv) {" },
     ],
     tests: [
       { file: "scripts/test/performance-goals.test.mjs", id: "docs/spec/performance-goals.json names each value once and compares a value only with a value that it holds" },
@@ -9422,12 +9529,12 @@ const FEATURE_LINKS = [
   {
     id: "F633",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "bool sp_webview_render_occluded(" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "bool sp_webview_render_occluded(" },
       { file: "packages/host/go/src/diagnostics.go", symbol: "func captureStill(" },
       { file: "packages/host/rust/src/diagnostics.rs", symbol: "fn capture_still(" },
     ],
     tests: [
-      { file: "native/darwin/tests/webview_render_occluded_test.m", id: "the modal web view does not detect the occlusion of its window" },
+      { file: "packages/native/tests/platform/darwin/webview_render_occluded_test.m", id: "the modal web view does not detect the occlusion of its window" },
     ],
     expected: "Still captures include rendered child modals at their device-pixel geometry, both normally and while covered, after the declared WebKit modal document has loaded.",
     levels: ["unit", "application"],
@@ -9563,7 +9670,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/check-hosts-same.test.mjs", id: "the global keys of the hosts and the workbench are read from their sources" },
       { file: "packages/host/go/tests/workspace_test.go", id: "TestGlobalKeysAreTheDeclaredList" },
       { file: "packages/host/rust/tests/workspace_test.rs", id: "global_keys_are_the_declared_list" },
-      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo workbench hold their copies of the declarations" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo and gpuikit workbenches hold their copies of the declarations" },
       { file: "scripts/test/check-exposure.test.mjs", id: "a copy of workbench.json in a language host library that differs from its source fails" },
       { file: "scripts/test/workflows.test.mjs", id: "make test-mygo runs the unit tests of the Go packages of the mygo host" },
     ],
@@ -9575,7 +9682,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/host/go/src/host.go", symbol: "if err := system.RequireMainThread(); err != nil {" },
       { file: "packages/host/go/src/platform/darwin/ui_queue.go", symbol: "func (implementation) RequireMainThread() error {" },
-      { file: "native/darwin/src/main_thread.m", symbol: "static void hostAbortMissing(const char *name) {" },
+      { file: "packages/native/src/platform/darwin/main_thread.m", symbol: "static void hostAbortMissing(const char *name) {" },
     ],
     tests: [
       { file: "packages/host/go/tests/platform/darwin/system/main_thread_test.go", id: "TestTheStartRequiresBothMainThreadFunctions" },
@@ -9587,7 +9694,7 @@ const FEATURE_LINKS = [
   {
     id: "F674",
     implementation: [
-      { file: "native/darwin/src/stall_watch.m", symbol: "void sp_stall_counts(" },
+      { file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "void sp_stall_counts(" },
       { file: "packages/host/go/tests/platform/darwin/stack_sampler.go", symbol: "func CheckStallWatch(" },
     ],
     tests: [
@@ -9673,13 +9780,13 @@ const FEATURE_LINKS = [
   {
     id: "F686-6",
     implementation: [
-      { file: "native/darwin/src/host_callbacks.h", symbol: "Contexts are integer handle tokens, never Go pointers" },
+      { file: "packages/native/include/host_callbacks.h", symbol: "Contexts are integer handle tokens, never Go pointers" },
       { file: "packages/host/go/src/platform/darwin/image.go", symbol: "func goHost_image_changed(context uintptr" },
       { file: "packages/host/go/src/platform/darwin/document.go", symbol: "func goHost_core_root_serve(context uintptr" },
     ],
     tests: [
       { file: "packages/host/mygo/tests/platform/darwin/nativecallback/callbacks_test.go", id: "TestNativeCallbacksPreserveTheDeclaredABI" },
-      { file: "native/darwin/tests/host_callbacks_test.m", id: "integer token, unsigned 64-bit and signed callback arguments keep their values" },
+      { file: "packages/native/tests/platform/darwin/host_callbacks_test.m", id: "integer token, unsigned 64-bit and signed callback arguments keep their values" },
     ],
     expected: "Integer handle cookies enter Go as integers rather than GC-visible pointers, survive callback stack growth and collection with low and high-bit values, and preserve real native pointer types.",
     levels: ["unit"],
@@ -9687,14 +9794,14 @@ const FEATURE_LINKS = [
   {
     id: "F686-5",
     implementation: [
-      { file: "native/darwin/src/signals.m", symbol: "int sp_block_async_signals(void)" },
-      { file: "native/darwin/tests/host_callback_worker.m", symbol: "int sp_test_worker_probe(" },
-      { file: "native/darwin/tests/host_callback_worker.m", symbol: "void sp_test_worker_present(" },
+      { file: "packages/native/src/platform/darwin/signals.m", symbol: "int sp_block_async_signals(void)" },
+      { file: "packages/native/tests/platform/darwin/host_callback_worker.m", symbol: "int sp_test_worker_probe(" },
+      { file: "packages/native/tests/platform/darwin/host_callback_worker.m", symbol: "void sp_test_worker_present(" },
       { file: "packages/host/go/src/platform/darwin/termination.go", symbol: "native.SpBlockAsyncSignals()" },
     ],
     tests: [
-      { file: "native/darwin/tests/signals_test.m", id: "main-thread asynchronous signals are blocked without changing fault masks" },
-      { file: "native/darwin/tests/signals_test.m", id: "asynchronous signal setup rejects another thread" },
+      { file: "packages/native/tests/platform/darwin/signals_test.m", id: "main-thread asynchronous signals are blocked without changing fault masks" },
+      { file: "packages/native/tests/platform/darwin/signals_test.m", id: "asynchronous signal setup rejects another thread" },
       { file: "packages/host/mygo/tests/platform/darwin/nativeworker/worker_test.go", id: "TestNativeCallbacksUseTheFrameworkWorker" },
       { file: "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", id: "main-thread audit accepts native startup signal masking without dispatch" },
     ],
@@ -9707,7 +9814,7 @@ const FEATURE_LINKS = [
       { file: "scripts/check-host-callbacks.mjs", symbol: "function renderPuregoCallbacks" },
       { file: "packages/host/mygo/src/platform/darwin/nativecallback/callback_bindings.go", symbol: "func Bind(callbacks abi.Callbacks)" },
       { file: "packages/host/mygo/src/platform/darwin/nativecallback/callback_bindings_diagnostics.go", symbol: "func BindDiagnostic(callbacks abi.DiagnosticCallbacks)" },
-      { file: "native/darwin/tests/host_callback_abi.m", symbol: "int sp_test_callback_run(void)" },
+      { file: "packages/native/tests/platform/darwin/host_callback_abi.m", symbol: "int sp_test_callback_run(void)" },
     ],
     tests: [
       { file: "scripts/test/host-callbacks.test.mjs", id: "cgo-free callback bindings preserve native types and reject unsupported declarations" },
@@ -9721,17 +9828,17 @@ const FEATURE_LINKS = [
   {
     id: "F686-3",
     implementation: [
-      { file: "native/darwin/src/host_callbacks.m", symbol: "const char *sp_host_callbacks_install(" },
-      { file: "native/darwin/src/host_callbacks.m", symbol: "const char *sp_host_diagnostic_callbacks_install(" },
-      { file: "native/darwin/src/host_callbacks.m", symbol: "void sp_host_presentation_complete(" },
+      { file: "packages/native/src/platform/darwin/host_callbacks.m", symbol: "const char *sp_host_callbacks_install(" },
+      { file: "packages/native/src/platform/darwin/host_callbacks.m", symbol: "const char *sp_host_diagnostic_callbacks_install(" },
+      { file: "packages/native/src/platform/darwin/host_callbacks.m", symbol: "void sp_host_presentation_complete(" },
       { file: "scripts/check-host-callbacks.mjs", symbol: "export function createHostCallbacks(" },
     ],
     tests: [
-      { file: "native/darwin/tests/host_callbacks_test.m", id: "the native ABI declares 45 base and 7 diagnostic callbacks" },
-      { file: "native/darwin/tests/host_callbacks_test.m", id: "the native owner copies the table and passes the owner and pointer arguments" },
-      { file: "native/darwin/tests/host_callbacks_test.m", id: "the diagnostic owner copies its table and dispatches the registered callback" },
-      { file: "native/darwin/tests/host_callbacks_test.m", id: "a rejected diagnostic replacement preserves its installed callback" },
-      { file: "native/darwin/tests/host_callbacks_test.m", id: "presentation completion invokes and releases its transferred block on the main thread" },
+      { file: "packages/native/tests/platform/darwin/host_callbacks_test.m", id: "the native ABI declares 45 base and 7 diagnostic callbacks" },
+      { file: "packages/native/tests/platform/darwin/host_callbacks_test.m", id: "the native owner copies the table and passes the owner and pointer arguments" },
+      { file: "packages/native/tests/platform/darwin/host_callbacks_test.m", id: "the diagnostic owner copies its table and dispatches the registered callback" },
+      { file: "packages/native/tests/platform/darwin/host_callbacks_test.m", id: "a rejected diagnostic replacement preserves its installed callback" },
+      { file: "packages/native/tests/platform/darwin/host_callbacks_test.m", id: "presentation completion invokes and releases its transferred block on the main thread" },
       { file: "scripts/test/host-callbacks.test.mjs", id: "callback bindings follow the declared native entries and a repeated write preserves the artifact" },
       { file: "scripts/test/host-callbacks.test.mjs", id: "a header without callback entry points is rejected by its path" },
       { file: "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", id: "main-thread audit protects registered native callback entries with the same worker boundary" },
@@ -10022,12 +10129,12 @@ const FEATURE_LINKS = [
   {
     id: "F584-3",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "sp_input_pointer_current_name" },
-      { file: "native/darwin/src/webview_input.m", symbol: "NSMapTable<NSWindow *, NSMapTable<NSString *, WKWebView *> *> *pointerHolders" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "sp_input_pointer_current_name" },
+      { file: "packages/native/src/platform/darwin/webview_input.m", symbol: "NSMapTable<NSWindow *, NSMapTable<NSString *, WKWebView *> *> *pointerHolders" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_pointers_test.m", id: "same-window foreign hover move is refused" },
-      { file: "native/darwin/tests/input_pointers_test.m", id: "same-window first page drag" },
+      { file: "packages/native/tests/platform/darwin/input_pointers_test.m", id: "same-window foreign hover move is refused" },
+      { file: "packages/native/tests/platform/darwin/input_pointers_test.m", id: "same-window first page drag" },
       { file: "e2e/two-pointers.test.mjs", id: "${app.name}: two pointers press and drag at once on two pages of one window" },
       { file: "e2e/two-pointers.test.mjs", id: "${app.name}: two pointers press and drag at once in two windows" },
     ],
@@ -10037,12 +10144,12 @@ const FEATURE_LINKS = [
   {
     id: "F584-2",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "*equivalent = [NSApp.mainMenu performKeyEquivalent:event] || [window performKeyEquivalent:event];" },
-      { file: "native/darwin/src/input_virtual.m", symbol: "bool sp_input_virtual_send_key_to_web_view(" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "*equivalent = [NSApp.mainMenu performKeyEquivalent:event] || [window performKeyEquivalent:event];" },
+      { file: "packages/native/src/platform/darwin/input_virtual.m", symbol: "bool sp_input_virtual_send_key_to_web_view(" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_virtual_key_equivalent_test.m", id: "Command+C runs copy: once through the Copy item" },
-      { file: "native/darwin/tests/input_virtual_key_equivalent_test.m", id: "Command+V runs paste: once through the Paste item" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_key_equivalent_test.m", id: "Command+C runs copy: once through the Copy item" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_key_equivalent_test.m", id: "Command+V runs paste: once through the Paste item" },
       { file: "e2e/edit-menu-keys.test.mjs", id: "${app.name}: injected Command+C and Command+V run the Edit menu like a person's keys" },
     ],
     expected: "Virtual-key Command+C and Command+V take the menu/responder equivalent path once while another application remains active, with actual copy/paste verified on mygo, Wails and Tauri.",
@@ -10051,14 +10158,14 @@ const FEATURE_LINKS = [
   {
     id: "F584-4",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "sp_document_draw_covered" },
-      { file: "native/darwin/src/webview_geometry.m", symbol: "sp_webview_render_occluded" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "sp_document_draw_covered" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "sp_webview_render_occluded" },
       { file: "packages/host/go/src/diagnostics.go", symbol: "documentDrawCoveredPlatform" },
       { file: "packages/host/rust/src/diagnostics.rs", symbol: "draw_documents_covered" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_draw_covered_test.m", id: "the region shows its document when the state is set while the window is covered" },
-      { file: "native/darwin/tests/document_draw_covered_test.m", id: "the region of the other window still hides its document" },
+      { file: "packages/native/tests/platform/darwin/document_draw_covered_test.m", id: "the region shows its document when the state is set while the window is covered" },
+      { file: "packages/native/tests/platform/darwin/document_draw_covered_test.m", id: "the region of the other window still hides its document" },
       { file: "e2e/capture-covered.test.mjs", id: "a covered window keeps the document of its tab shown and its changes, and its stills are written" }
     ],
     expected: "While a window draws covered, a still of the covered window holds the region document of its tab as before the cover and the changes made while covered; the regions of other windows keep hiding their documents.",
@@ -10067,14 +10174,14 @@ const FEATURE_LINKS = [
   {
     id: "F609",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "deliverKeptKeys" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "deliverKeptKeys" },
       { file: "packages/host/go/src/surfaces.go", symbol: "declaresImageRegion" },
       { file: "packages/host/rust/src/surfaces.rs", symbol: "declares_image_region" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "the region receives the keys in order" },
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "the region receives the 256 kept keys" },
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "a surface that closes without a region records the keys it drops" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "the region receives the keys in order" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "the region receives the 256 kept keys" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a surface that closes without a region records the keys it drops" },
       { file: "packages/host/go/src/view_join_test.go", id: "TestAnImageRegionDeclarationKeepsTheKeysOfItsSurface" },
       { file: "packages/host/rust/src/surfaces_test.rs", id: "an_image_region_declaration_keeps_the_keys_of_its_surface" },
       { file: "e2e/new-tab-keys.test.mjs", id: "keys typed as a new tab opens reach its image region whole" },
@@ -10084,36 +10191,36 @@ const FEATURE_LINKS = [
   },
   {
     id: "F598",
-    implementation: [{ file: "native/darwin/src/input_inject.m", symbol: "keyInput" }],
-    tests: [{ file: "native/darwin/tests/input_inject_test.m", id: "a key that answers delivered reaches the first responder" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/input_inject.m", symbol: "keyInput" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "a key that answers delivered reaches the first responder" }],
     expected: "A key passes the application only while the application is active, so a key that answers delivered reaches the first responder.",
     levels: ["unit"],
   },
   {
     id: "F595",
-    implementation: [{ file: "native/darwin/src/surface_layout.m", symbol: "surfaceLayoutHoldCall" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "surfaceLayoutHoldCall" }],
     tests: [
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "an injected press reaches the view before the injected key behind it" },
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "a person's press reaches the view before the injected key after it" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "an injected press reaches the view before the injected key behind it" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "a person's press reaches the view before the injected key after it" },
     ],
     expected: "Injected input waits in the one hold with the events of the window system and reaches the view in the order it arrived.",
     levels: ["unit"],
   },
   {
     id: "F593",
-    implementation: [{ file: "native/darwin/src/surface_layout.m", symbol: "object_getClass([NSApplication sharedApplication])" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "object_getClass([NSApplication sharedApplication])" }],
     tests: [
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "the press ends the hold and the override sees each event once and in order" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "the press ends the hold and the override sees each event once and in order" },
     ],
     expected: "The hold stands in front of an override of sendEvent: on the class of the application: the press that ends the hold reaches it first (F718-2), and every later pointer and key event of the window reaches it once and in order.",
     levels: ["unit"],
   },
   {
     id: "F589",
-    implementation: [{ file: "native/darwin/src/surface_layout.m", symbol: "sendEventAfterLayout" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "sendEventAfterLayout" }],
     tests: [
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "every monitor sees the press and its release once each" },
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "no monitor sees a press or a release while the transaction it ended is open" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "every monitor sees the press and its release once each" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "no monitor sees a press or a release while the transaction it ended is open" },
     ],
     expected: "A press ends the layout transaction of its window before any local monitor sees it (F718-2), so no monitor sees a press or a release while that transaction is open, and each sees them once.",
     levels: ["unit"],
@@ -10131,32 +10238,32 @@ const FEATURE_LINKS = [
   },
   {
     id: "F611",
-    implementation: [{ file: "native/darwin/src/image_region.m", symbol: "spRegionShowsPoint" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/image_region.m", symbol: "spRegionShowsPoint" }],
     tests: [
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "a press over the frame of a hidden region stays with the view that it reached" },
-      { file: "native/darwin/tests/press_release_test.m", id: "the release does not wait for the page of a hidden surface" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a press over the frame of a hidden region stays with the view that it reached" },
+      { file: "packages/native/tests/platform/darwin/press_release_test.m", id: "the release does not wait for the page of a hidden surface" },
     ],
     expected: "A region that does not show takes no press, so a press over the frame of a hidden region leaves the first responder with the view that it reached.",
     levels: ["unit"],
   },
   {
     id: "F585",
-    implementation: [{ file: "native/darwin/src/webview_geometry.m", symbol: "void sp_surface_region_shown" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "void sp_surface_region_shown" }],
     tests: [
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "the first region that shows after a hide takes the keyboard from the page" },
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "a region that showed behind the hidden surface takes the keyboard when the surface shows" },
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "a call in a press does not undo the region that showed in it" },
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "a region that shows again takes back the keyboard it lost to its hide" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "the first region that shows after a hide takes the keyboard from the page" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a region that showed behind the hidden surface takes the keyboard when the surface shows" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a call in a press does not undo the region that showed in it" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a region that shows again takes back the keyboard it lost to its hide" },
     ],
     expected: "A region takes the keyboard from the page that waited for it after a hide of the surface and in a press, and a region that hid with the keyboard takes it back when it shows, unless the keyboard moved on.",
     levels: ["unit"],
   },
   {
     id: "F583",
-    implementation: [{ file: "native/darwin/src/webview_geometry.m", symbol: "sp_observe_notification(\"webview_geometry.window_close\"" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "sp_observe_notification(\"webview_geometry.window_close\"" }],
     tests: [
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "a surface of a closed window does not take the keyboard" },
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "a call that waited for the release of a press does not move in a closed window" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a surface of a closed window does not take the keyboard" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a call that waited for the release of a press does not move in a closed window" },
     ],
     expected: "The first responder of a closed window stays until the window shows again, and the close of a window drops the keyboard call that waits for a release.",
     levels: ["unit"],
@@ -10164,7 +10271,7 @@ const FEATURE_LINKS = [
   {
     id: "F526-2",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "sp_observe_local_monitor(\"webview_geometry.press_release\"" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "sp_observe_local_monitor(\"webview_geometry.press_release\"" },
       { file: "packages/workbench-mygo/src/declarations.go", symbol: "func (d *Declarations) ChromeNumber(name, unit string) float64 {" },
       { file: "packages/host/rust/tests/support/platform/native_event.rs", symbol: "pub use implementation::*;" },
     ],
@@ -10172,7 +10279,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/event-sources.test.mjs", id: "the repository passes the event source check of its enabled rules and prints every pending rule with its item and count" },
       { file: "scripts/test/test-kinds.test.mjs", id: "every script of the e2e package that drives an application is run by a root target of its kind" },
       { file: "scripts/test/fallbacks.test.mjs", id: "the repository states a reason for every default and discarded error in product code" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
       { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestAChromeNumberThatIsNotDeclaredIsRefusedWithItsName" },
       { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestEveryChromeNameThatASourceReadsIsDeclared" },
       { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestEveryThemeHoldsTheShapeThatItsPreviewReads" },
@@ -10221,7 +10328,7 @@ const FEATURE_LINKS = [
   {
     id: "F880",
     implementation: [
-      { file: "native/darwin/src/stall_watch.m", symbol: "sendHeartbeat" },
+      { file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "sendHeartbeat" },
       { file: "packages/host/go/tests/platform/darwin/system/stall_watch_test.go", symbol: "func waitsScenario(config string, lateWatch time.Duration) error {" },
     ],
     tests: [
@@ -10260,7 +10367,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "scripts/test/fallbacks.test.mjs", id: "the repository states a reason for every default and discarded error in product code" },
       { file: "scripts/test/event-sources.test.mjs", id: "the repository passes the event source check of its enabled rules and prints every pending rule with its item and count" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
     ],
     expected: "The Rust host reports a failed volume UUID read as errno <n> or the system error text without a value of its own, and the tests of the macOS folder identity sit under platform/darwin/, so the default, event source and platform file checks pass.",
     levels: ["unit"],
@@ -10315,14 +10422,14 @@ const FEATURE_LINKS = [
   {
     id: "F883",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "static SPDocumentView *sharingView(NSString *plugin, WKWebsiteDataStore *store) {" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "static SPDocumentView *sharingView(NSString *plugin, WKWebsiteDataStore *store) {" },
       { file: "packages/host/go/src/surfaces.go", symbol: "func checkViewProcess(surface, process string) error {" },
       { file: "packages/host/rust/src/surfaces.rs", symbol: "pub(crate) fn check_view_process(surface: &str, process: Option<&str>) -> Result<(), String> {" },
       { file: "packages/workbench/surface-modules.js", symbol: "process: settingValue(\"viewProcess\")," },
     ],
     tests: [
-      { file: "native/darwin/tests/view_process_test.m", id: "two sharing views of one plugin run in one WebContent process" },
-      { file: "native/darwin/tests/view_process_test.m", id: "a sharing view joins the process of an open view of its plugin that does not share" },
+      { file: "packages/native/tests/platform/darwin/view_process_test.m", id: "two sharing views of one plugin run in one WebContent process" },
+      { file: "packages/native/tests/platform/darwin/view_process_test.m", id: "a sharing view joins the process of an open view of its plugin that does not share" },
       { file: "packages/host/go/src/view_start_test.go", id: "TestSyncRequestRefusesAViewWithoutAnOriginDirectory" },
       { file: "packages/host/rust/tests/surfaces_geometry_test.rs", id: "sync_request_check_refuses_a_process_of_another_form" },
       { file: "packages/workbench/test/surface-view.test.mjs", id: "the start values of a view carry the process that the setting viewProcess chooses" },
@@ -10363,7 +10470,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/host.go", symbol: "<-session.started" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/termination_test.go", id: "TestATerminationSignalAfterTheStartQuitsTheFramework" },
+      { file: "packages/host/go/tests/termination_test.go", id: "TestATerminationSignalAfterTheStartQuitsTheFramework" },
     ],
     expected: "The first termination signal after the start of the application reaches the quit of the framework.",
     levels: ["unit"],
@@ -10371,10 +10478,10 @@ const FEATURE_LINKS = [
   {
     id: "F522",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "@interface SPRegionInputContext : NSTextInputContext" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "@interface SPRegionInputContext : NSTextInputContext" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_input_document_test.m", id: "the region makes its input context" },
+      { file: "packages/native/tests/platform/darwin/image_region_input_document_test.m", id: "the region makes its input context" },
     ],
     expected: "The input context of an image region states no document access, so Korean composes from its first syllable.",
     levels: ["native"],
@@ -10386,7 +10493,7 @@ const FEATURE_LINKS = [
       { file: "packages/sok/rust/src/event_log.rs", symbol: "let sleep = || -> Option<Instant> {" },
       { file: "packages/host/go/src/event_log.go", symbol: "func nativeWake(" },
       { file: "packages/host/rust/src/event_log.rs", symbol: "fn native_wake(" },
-      { file: "native/darwin/src/event_ring.m", symbol: "int sp_event_wake_fd(void) {" },
+      { file: "packages/native/src/platform/darwin/event_ring.m", symbol: "int sp_event_wake_fd(void) {" },
     ],
     tests: [
       { file: "packages/sok/go/src/event_log_idle_test.go", id: "TestWriterSleepsWithNothingToWrite" },
@@ -10397,7 +10504,7 @@ const FEATURE_LINKS = [
       { file: "packages/sok/rust/tests/event_log_idle_test.rs", id: "close_stores_what_waits_and_what_the_source_holds" },
       { file: "packages/host/go/src/event_log_wake_test.go", id: "TestNativeWakeTurnsThePipeIntoTheWakeOfTheWriter" },
       { file: "packages/host/rust/tests/event_native_wake_test.rs", id: "a_native_event_ends_the_wait_of_the_platform" },
-      { file: "native/darwin/tests/event_ring_test.m", id: "a burst of events writes the pipe once" },
+      { file: "packages/native/tests/platform/darwin/event_ring_test.m", id: "a burst of events writes the pipe once" },
     ],
     expected: "A writer with nothing to write sleeps, what wakes it is stored at once, and a flush or a close stores what waits.",
     levels: ["unit", "native"],
@@ -10690,12 +10797,12 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/sok/go/src/event_log.go", symbol: "func (l *EventLog) rouseForCount() {" },
       { file: "packages/sok/rust/src/event_log.rs", symbol: "pub(crate) fn nudge_for_count(&self) {" },
-      { file: "native/darwin/src/event_ring.m", symbol: "static void wakeWriterForCount(void) {" },
+      { file: "packages/native/src/platform/darwin/event_ring.m", symbol: "static void wakeWriterForCount(void) {" },
     ],
     tests: [
       { file: "packages/sok/go/src/event_log_idle_test.go", id: "TestACountWaitsForTheNextWrite" },
       { file: "packages/sok/rust/tests/event_log_idle_test.rs", id: "a_count_waits_for_the_next_write" },
-      { file: "native/darwin/tests/event_gate_wait_test.m", id: "a count leaves the pipe quiet during its wait" },
+      { file: "packages/native/tests/platform/darwin/event_gate_wait_test.m", id: "a count leaves the pipe quiet during its wait" },
     ],
     expected: "A count of the gate alone makes no write: a writer that sleeps keeps it until the next event, for at most a minute.",
     levels: ["unit", "native"],
@@ -10715,7 +10822,7 @@ const FEATURE_LINKS = [
   {
     id: "F536",
     implementation: [
-      { file: "native/darwin/src/stall_watch.m", symbol: "void sp_stall_await_awake(void)" },
+      { file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "void sp_stall_await_awake(void)" },
       { file: "packages/host/go/src/stall_watch.go", symbol: "func StartStallWatch" },
       { file: "packages/host/rust/src/stall_watch.rs", symbol: "pub fn start_stall_watch" },
     ],
@@ -10789,10 +10896,10 @@ const FEATURE_LINKS = [
   {
     id: "F549",
     implementation: [
-      { file: "native/darwin/src/observe.m", symbol: "if (!sp_event_enabled(SP_CLASS_FRAME, SP_EVENT_DEBUG)) return;" },
+      { file: "packages/native/src/platform/darwin/observe.m", symbol: "if (!sp_event_enabled(SP_CLASS_FRAME, SP_EVENT_DEBUG)) return;" },
     ],
     tests: [
-      { file: "native/darwin/tests/observe_test.m", id: "a summary that a closed gate leaves due is no refused event" },
+      { file: "packages/native/tests/platform/darwin/observe_test.m", id: "a summary that a closed gate leaves due is no refused event" },
     ],
     expected: "A source of the mode count holds its summary back while the gate is closed, so the gate refuses nothing, and the first summary after the gate opens holds every delivery.",
     levels: ["native"],
@@ -10833,11 +10940,11 @@ const FEATURE_LINKS = [
   {
     id: "F557",
     implementation: [
-      { file: "native/darwin/src/webview_input.m", symbol: "static void pointerLeft(WKWebView *view, NSEvent *event)" },
+      { file: "packages/native/src/platform/darwin/webview_input.m", symbol: "static void pointerLeft(WKWebView *view, NSEvent *event)" },
     ],
     tests: [
-      { file: "native/darwin/tests/webview_input_test.m", id: "a move before the enter hovers the view at the point" },
-      { file: "native/darwin/tests/webview_input_test.m", id: "a move off the view on top leaves it before its exit comes" },
+      { file: "packages/native/tests/platform/darwin/webview_input_test.m", id: "a move before the enter hovers the view at the point" },
+      { file: "packages/native/tests/platform/darwin/webview_input_test.m", id: "a move off the view on top leaves it before its exit comes" },
     ],
     expected: "In each order of the enter, the exit and the move, only the view at the point hovers, and a view that loses the pointer hovers nothing.",
     levels: ["native"],
@@ -10873,11 +10980,11 @@ const FEATURE_LINKS = [
   {
     id: "F543",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "static void deliverGesture(NSView *hit, NSEvent *event, BOOL throughApplication) {" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static void deliverGesture(NSView *hit, NSEvent *event, BOOL throughApplication) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_inject_test.m", id: "a local monitor sees the drag of a key window once" },
-      { file: "native/darwin/tests/input_inject_test.m", id: "the gesture of a window that is not key passes no monitor" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "a local monitor sees the drag of a key window once" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "the gesture of a window that is not key passes no monitor" },
     ],
     expected: "A press, drag, and release of a key window pass -[NSApplication sendEvent:], so a local monitor sees each, and a window that is not the key window keeps direct delivery.",
     levels: ["native"],
@@ -10885,11 +10992,11 @@ const FEATURE_LINKS = [
   {
     id: "F539",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "static void gatherAreas(" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static void gatherAreas(" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_inject_test.m", id: "each owner of a tracking area at the point hears the move" },
-      { file: "native/darwin/tests/input_inject_test.m", id: "the owners hear the point of a press before the press" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "each owner of a tracking area at the point hears the move" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "the owners hear the point of a press before the press" },
     ],
     expected: "A driven move reaches every owner of a tracking area that holds the point, with its enter and its exit, and a press sends this move first.",
     levels: ["native"],
@@ -10988,12 +11095,12 @@ const FEATURE_LINKS = [
   {
     id: "F544",
     implementation: [
-      { file: "native/darwin/src/input_press_context.h", symbol: "bool sp_input_press_open(void *window, int button);" },
-      { file: "native/darwin/src/webview_input.m", symbol: "BOOL answered = NO, unsent = NO;" },
+      { file: "packages/native/src/platform/darwin/input_press_context.h", symbol: "bool sp_input_press_open(void *window, int button);" },
+      { file: "packages/native/src/platform/darwin/webview_input.m", symbol: "BOOL answered = NO, unsent = NO;" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "an origin that outlives its release does not hold the keyboard" },
-      { file: "native/darwin/tests/webview_input_receipts_test.m", id: "one receipt answers every wait of its type" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "an origin that outlives its release does not hold the keyboard" },
+      { file: "packages/native/tests/platform/darwin/webview_input_receipts_test.m", id: "one receipt answers every wait of its type" },
     ],
     expected: "Only an open press holds a keyboard move, and one receipt answers every wait of its type.",
     levels: ["native"],
@@ -11167,11 +11274,11 @@ const FEATURE_LINKS = [
   {
     id: "F534",
     implementation: [
-      { file: "native/darwin/src/surface_layout.m", symbol: "near60 = [feature retain];" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "near60 = [feature retain];" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_facts_test.m", id: "a later read of the window facts reads no feature list" },
-      { file: "native/darwin/tests/window_facts_test.m", id: "a later read reports the rendering preference of the view" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "a later read of the window facts reads no feature list" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "a later read reports the rendering preference of the view" },
     ],
     expected: "A read of the window facts reads no WebKit feature list, and each view reports its own rendering preference.",
     levels: ["native"],
@@ -11191,20 +11298,20 @@ const FEATURE_LINKS = [
   {
     id: "F520",
     implementation: [
-      { file: "native/darwin/tests/support/site_cost.m", symbol: "NSString *siteCostSummarize(const double *values, int count, SiteCostSummary *summary) {" },
-      { file: "native/darwin/tests/support/site_cost.m", symbol: "NSString *siteCostParseRuns(const char *text, int *runs) {" },
-      { file: "native/darwin/tests/support/site_cost.m", symbol: "NSString *siteCostCheckRun(const SiteCostRun *run) {" },
-      { file: "native/darwin/tests/support/site_cost.m", symbol: "NSString *siteCostDecodeRun(NSData *data, SiteCostRun *run) {" },
-      { file: "native/darwin/tests/support/site_cost.m", symbol: "NSString *siteCostReport(const SiteCostRun *runs, int runCount, NSString **error) {" },
-      { file: "native/darwin/tests/site_cost_benchmark.m", symbol: "static void measureRun(const SiteCostSite *site, NSString *output) {" },
+      { file: "packages/native/tests/platform/darwin/support/site_cost.m", symbol: "NSString *siteCostSummarize(const double *values, int count, SiteCostSummary *summary) {" },
+      { file: "packages/native/tests/platform/darwin/support/site_cost.m", symbol: "NSString *siteCostParseRuns(const char *text, int *runs) {" },
+      { file: "packages/native/tests/platform/darwin/support/site_cost.m", symbol: "NSString *siteCostCheckRun(const SiteCostRun *run) {" },
+      { file: "packages/native/tests/platform/darwin/support/site_cost.m", symbol: "NSString *siteCostDecodeRun(NSData *data, SiteCostRun *run) {" },
+      { file: "packages/native/tests/platform/darwin/support/site_cost.m", symbol: "NSString *siteCostReport(const SiteCostRun *runs, int runCount, NSString **error) {" },
+      { file: "packages/native/tests/platform/darwin/site_cost_benchmark.m", symbol: "static void measureRun(const SiteCostSite *site, NSString *output) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/site_cost_test.m", id: "the fixed list has seven sites" },
-      { file: "native/darwin/tests/site_cost_test.m", id: "five values have the quartiles 2, 4 and 5" },
-      { file: "native/darwin/tests/site_cost_test.m", id: "four values are refused" },
-      { file: "native/darwin/tests/site_cost_test.m", id: "five runs are accepted" },
-      { file: "native/darwin/tests/site_cost_test.m", id: "a run survives its file" },
-      { file: "native/darwin/tests/site_cost_test.m", id: "the refusal names the site, the run and the metric" },
+      { file: "packages/native/tests/platform/darwin/site_cost_test.m", id: "the fixed list has seven sites" },
+      { file: "packages/native/tests/platform/darwin/site_cost_test.m", id: "five values have the quartiles 2, 4 and 5" },
+      { file: "packages/native/tests/platform/darwin/site_cost_test.m", id: "four values are refused" },
+      { file: "packages/native/tests/platform/darwin/site_cost_test.m", id: "five runs are accepted" },
+      { file: "packages/native/tests/platform/darwin/site_cost_test.m", id: "a run survives its file" },
+      { file: "packages/native/tests/platform/darwin/site_cost_test.m", id: "the refusal names the site, the run and the metric" },
     ],
     expected: "A tracked benchmark target measures each site of a fixed list in a document region, with a page that changes its tree without pause among them, and reports per site the memory increase of the content, graphics and network processes over a baseline without the tab, the CPU at rest and in the background, the load time and the input delay, as the median and interquartile range of at least five runs.",
     levels: ["unit"],
@@ -11212,15 +11319,15 @@ const FEATURE_LINKS = [
   {
     id: "F518",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "char *sp_document_binary_put(void *handle, const void *bytes, size_t length, const char *type, char id[33]) {" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "char *sp_document_binary_put(void *handle, const void *bytes, size_t length, const char *type, char id[33]) {" },
       { file: "packages/host/go/src/clipboard.go", symbol: "func (s *Surfaces) readViewPNG(surface string) (ClipboardViewReadResponse, error) {" },
       { file: "packages/host/rust/src/clipboard.rs", symbol: "pub fn put_view_png(" },
       { file: "packages/plugin-api/view-answer.js", symbol: "const persisted = await runtime.clipboard.persistPNG(fields.binary);" },
       { file: "packages/plugin-api/view.js", symbol: "const uploadBinary = async (bytes, type) => {" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_binary_test.m", id: "a native put stores the bytes under a new id" },
-      { file: "native/darwin/tests/document_binary_test.m", id: "a put over the page limit of 64 MiB is refused and stores nothing" },
+      { file: "packages/native/tests/platform/darwin/document_binary_test.m", id: "a native put stores the bytes under a new id" },
+      { file: "packages/native/tests/platform/darwin/document_binary_test.m", id: "a put over the page limit of 64 MiB is refused and stores nothing" },
       { file: "packages/host/go/src/view_binary_test.go", id: "TestViewPNGReadAnswersFromTheValueOfTheClipboard" },
       { file: "packages/host/go/src/view_binary_test.go", id: "TestViewPNGPersistTakesTheIdAndSavesItsBytes" },
       { file: "packages/host/rust/tests/support/platform/darwin/view_binary.rs", id: "a_view_png_read_puts_the_clipboard_png_into_the_view_store" },
@@ -11235,13 +11342,13 @@ const FEATURE_LINKS = [
   {
     id: "F982-9",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "- (void)observeWindow:(NSWindow *)window {" },
-      { file: "native/darwin/src/image_region.m", symbol: "- (void)windowKeyChanged:(NSNotification *)notification {" },
-      { file: "native/darwin/src/image_region.m", symbol: "BOOL focused = self.hasFocus && !self.closed && self.window.isKeyWindow;" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (void)observeWindow:(NSWindow *)window {" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (void)windowKeyChanged:(NSNotification *)notification {" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "BOOL focused = self.hasFocus && !self.closed && self.window.isKeyWindow;" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_test.m", id: "TEST 7b: the region reports the loss of the focus when its window resigns the key status" },
-      { file: "native/darwin/tests/image_region_test.m", id: "TEST 7b: the region reports the focus when its window becomes key again" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "TEST 7b: the region reports the loss of the focus when its window resigns the key status" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "TEST 7b: the region reports the focus when its window becomes key again" },
     ],
     expected: "The image region reports the loss of its focus when its window resigns the key status and the focus again when the window becomes key, in mygo, Wails and Tauri alike.",
     levels: ["unit"],
@@ -11249,12 +11356,12 @@ const FEATURE_LINKS = [
   {
     id: "F982-11",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "- (void)reportFocusState {" },
-      { file: "native/darwin/src/image_region.m", symbol: "BOOL opened = [self enterInput];" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (void)reportFocusState {" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "BOOL opened = [self enterInput];" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_test.m", id: "TEST 7b: the region reports the loss of the focus when its window resigns the key status" },
-      { file: "native/darwin/tests/image_region_test.m", id: "TEST 7b: the region reports the focus when its window becomes key again" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "TEST 7b: the region reports the loss of the focus when its window resigns the key status" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "TEST 7b: the region reports the focus when its window becomes key again" },
     ],
     expected: "A focus change that the key status of a window causes reaches the page inside one input transaction, as the callbacks of the first responder report it.",
     levels: ["unit"],
@@ -11262,12 +11369,12 @@ const FEATURE_LINKS = [
   {
     id: "F519",
     implementation: [
-      { file: "native/darwin/src/declared_color_space.m", symbol: "CGColorSpaceRef sp_declared_color_space_create(CFTypeRef declaration, CFStringRef *error) {" },
+      { file: "packages/native/src/platform/darwin/declared_color_space.m", symbol: "CGColorSpaceRef sp_declared_color_space_create(CFTypeRef declaration, CFStringRef *error) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_test.m", id: "TEST 23: accepted snapshot preserves the IOSurface sRGB color-space tag" },
-      { file: "native/darwin/tests/image_region_test.m", id: "as the declared color space rejects the frame with an error naming" },
-      { file: "native/darwin/tests/image_region_test.m", id: "TEST 23: a DisplayP3 name string as the declared color space is accepted" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "TEST 23: accepted snapshot preserves the IOSurface sRGB color-space tag" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "as the declared color space rejects the frame with an error naming" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "TEST 23: a DisplayP3 name string as the declared color space is accepted" },
     ],
     expected: "A declared color space that is a property list, a name or the number of a named space is decoded, and every other declaration rejects the frame with an error naming kIOSurfaceColorSpace and the type of its value instead of stopping the process.",
     levels: ["unit"],
@@ -11300,23 +11407,23 @@ const FEATURE_LINKS = [
   {
     id: "F502-4",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "void *sp_surface_create(void *handle) {" },
-      { file: "native/darwin/src/webview_geometry.m", symbol: "- (void)cursorUpdate:(NSEvent *)event { sendPointerMove(self.superview); }" },
-      { file: "native/darwin/src/window_facts.m", symbol: "void *sp_window_set_main_webview(void *handle, void *mainHandle) {" },
-      { file: "native/darwin/src/window_facts.m", symbol: "char *sp_window_hit(void *handle, void *surfaceView, double x, double y) {" },
-      { file: "native/darwin/src/surface_layout.m", symbol: "void surfaceLayoutObserve(void (^started)(void *), void (^ended)(void *)) {" },
-      { file: "native/darwin/src/surface_layout.m", symbol: "surfaceLayoutPresent surfaceLayoutMainPresentation(void *handle) {" },
-      { file: "native/darwin/src/webview.m", symbol: "surfaceLayoutAfterSettled(handle, (surfaceLayoutPresent)present, " },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "void *sp_surface_create(void *handle) {" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "- (void)cursorUpdate:(NSEvent *)event { sendPointerMove(self.superview); }" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "void *sp_window_set_main_webview(void *handle, void *mainHandle) {" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "char *sp_window_hit(void *handle, void *surfaceView, double x, double y) {" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "void surfaceLayoutObserve(void (^started)(void *), void (^ended)(void *)) {" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "surfaceLayoutPresent surfaceLayoutMainPresentation(void *handle) {" },
+      { file: "packages/native/src/platform/darwin/webview.m", symbol: "surfaceLayoutAfterSettled(handle, (surfaceLayoutPresent)present, " },
       { file: "packages/host/rust/src/platform/darwin/layout.rs", symbol: "surfaceLayoutAfterSettled(window as *mut c_void, present as *mut c_void, &done)" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_container_test.m", id: "a surface host is created in an NSView that is not a web view" },
-      { file: "native/darwin/tests/surface_container_test.m", id: "the web view of a surface host takes the backing scale of the window of the container" },
-      { file: "native/darwin/tests/surface_container_test.m", id: "a cursorUpdate: of a web view of a surface host reaches the tracking area owner of that web view as a pointer move at the current position" },
-      { file: "native/darwin/tests/surface_layout_observe_test.m", id: "started precedes ready of each preparation, a newer preparation of the same window included" },
-      { file: "native/darwin/tests/surface_layout_observe_test.m", id: "ended of a deferred commit follows the joined view" },
-      { file: "native/darwin/tests/surface_layout_observe_test.m", id: "the wait does not ask the block while a transaction of the window is open" },
-      { file: "native/darwin/tests/surface_host_test.m", id: "the registration returns the window composition around the main web view" },
+      { file: "packages/native/tests/platform/darwin/surface_container_test.m", id: "a surface host is created in an NSView that is not a web view" },
+      { file: "packages/native/tests/platform/darwin/surface_container_test.m", id: "the web view of a surface host takes the backing scale of the window of the container" },
+      { file: "packages/native/tests/platform/darwin/surface_container_test.m", id: "a cursorUpdate: of a web view of a surface host reaches the tracking area owner of that web view as a pointer move at the current position" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_observe_test.m", id: "started precedes ready of each preparation, a newer preparation of the same window included" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_observe_test.m", id: "ended of a deferred commit follows the joined view" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_observe_test.m", id: "the wait does not ask the block while a transaction of the window is open" },
+      { file: "packages/native/tests/platform/darwin/surface_host_test.m", id: "the registration returns the window composition around the main web view" },
     ],
     expected: "The native library places surface hosts in any NSView that holds their container, and window facts and window hits take that view; the registration of a main web view returns its window composition; the layout observer reports the start and the end of a transaction; and a settled wait takes the block that presents the content of the window.",
     levels: ["native"],
@@ -11371,11 +11478,11 @@ const FEATURE_LINKS = [
   {
     id: "F507",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "bool sp_surface_place_view(void *surfaceHandle, void *viewHandle) {" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "bool sp_surface_place_view(void *surfaceHandle, void *viewHandle) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "the placed view webview uses the main webview's canonical composition" },
-      { file: "native/darwin/tests/window_objects_test.m", id: "one window with a logical surface and a surface with a placed view webview counts" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "the placed view webview uses the main webview's canonical composition" },
+      { file: "packages/native/tests/platform/darwin/window_objects_test.m", id: "one window with a logical surface and a surface with a placed view webview counts" },
     ],
     expected: "The native tests build each surface with sp_surface_create and place its view web view with sp_surface_place_view, as the hosts do through sp_document_create, and no source attaches a web view through another path.",
     levels: ["native"],
@@ -11390,12 +11497,12 @@ const FEATURE_LINKS = [
   {
     id: "F506",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "static void *documentCreationFails(NSString *cause) {" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "static void *documentCreationFails(NSString *cause) {" },
       { file: "packages/host/go/src/platform/darwin/document.go", symbol: "const missingNativeCause = \"the native layer stated no cause\"" },
       { file: "packages/host/rust/src/platform/darwin/document.rs", symbol: "const MISSING_NATIVE_CAUSE: &str = \"the native layer stated no cause\";" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_cause_test.m", id: "the surface has no native plane" },
+      { file: "packages/native/tests/platform/darwin/document_cause_test.m", id: "the surface has no native plane" },
       { file: "packages/host/go/src/platform/darwin/document_test.go", id: "TestCreateDocumentReportsAMissingNativeCause" },
       { file: "packages/host/rust/src/platform/darwin/document_test.rs", id: "create_reports_a_missing_native_cause" },
     ],
@@ -11408,8 +11515,8 @@ const FEATURE_LINKS = [
       { file: "docs/spec/native-surfaces.md", symbol: "**Image consumption**" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_spare_test.m", id: "the spare is released when no frame arrives for the delay" },
-      { file: "native/darwin/tests/image_region_spare_test.m", id: "frames within the delay keep the spare" },
+      { file: "packages/native/tests/platform/darwin/image_region_spare_test.m", id: "the spare is released when no frame arrives for the delay" },
+      { file: "packages/native/tests/platform/darwin/image_region_spare_test.m", id: "frames within the delay keep the spare" },
     ],
     expected: "An image region in the copy mode releases its spare copy when no frame arrives for the spare delay, keeps the frame on screen, and allocates the copy of the next frame within the time of one frame.",
     levels: ["native"],
@@ -11429,11 +11536,11 @@ const FEATURE_LINKS = [
   {
     id: "F500",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "view._windowOcclusionDetectionEnabled = !render;" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "view._windowOcclusionDetectionEnabled = !render;" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_occlusion_test.m", id: "the covered surface document stays visible" },
-      { file: "native/darwin/tests/window_occlusion_test.m", id: "the covered surface document runs an animation frame" },
+      { file: "packages/native/tests/platform/darwin/window_occlusion_test.m", id: "the covered surface document stays visible" },
+      { file: "packages/native/tests/platform/darwin/window_occlusion_test.m", id: "the covered surface document runs an animation frame" },
     ],
     expected: "A view page that sp_surface_place_view places keeps its document visible and its animation frames running while its window is occluded.",
     levels: ["native"],
@@ -11441,8 +11548,8 @@ const FEATURE_LINKS = [
   {
     id: "F505",
     implementation: [
-      { file: "native/darwin/Makefile", symbol: "CFLAGS     := -arch $(ARCH)" },
-      { file: "native/darwin/process-identity/Makefile", symbol: "CFLAGS := -arch $(ARCH)" },
+      { file: "packages/native/Makefile", symbol: "CFLAGS     := -arch $(ARCH)" },
+      { file: "packages/process-identity/Makefile", symbol: "CFLAGS := -arch $(ARCH)" },
     ],
     tests: [
       { file: "scripts/test/native-architecture.test.mjs", id: "every clang call of the native Makefiles reads the flags that name the architecture" },
@@ -11454,10 +11561,10 @@ const FEATURE_LINKS = [
   {
     id: "F396",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "application active at the press: %s, window key at the press: %s" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "application active at the press: %s, window key at the press: %s" },
     ],
     tests: [
-      { file: "native/darwin/tests/press_release_test.m", id: "a release that the page does not receive reports the state of its press" },
+      { file: "packages/native/tests/platform/darwin/press_release_test.m", id: "a release that the page does not receive reports the state of its press" },
     ],
     expected: "The error of a pointer release that the page did not receive names the button and whether the application was active and the window key at the press.",
     levels: ["unit"],
@@ -11470,7 +11577,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/host/rust/tests/flush_test.rs", id: "a_close_that_finds_room_writes_no_buffered_record" },
-      { file: "packages/host/go/tests/platform/darwin/system/flush_test.go", id: "TestACloseThatFindsRoomWritesNoBufferedRecord" },
+      { file: "packages/host/go/tests/flush_test.go", id: "TestACloseThatFindsRoomWritesNoBufferedRecord" },
     ],
     expected: "A closed notice that finds room in the queue of a sidecar is sent at once and writes no buffered record.",
     levels: ["unit"],
@@ -11498,10 +11605,10 @@ const FEATURE_LINKS = [
   {
     id: "F239-303-2",
     implementation: [
-      { file: "native/darwin/Makefile", symbol: "webview_geometry_test,-AppleShowScrollBars,Always" },
+      { file: "packages/native/Makefile", symbol: "webview_geometry_test,-AppleShowScrollBars,Always" },
     ],
     tests: [
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "the native surface keeps the fractional height" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "the native surface keeps the fractional height" },
     ],
     expected: "The web view geometry test measures the frame size under both scroller styles.",
     levels: ["unit"],
@@ -11520,8 +11627,8 @@ const FEATURE_LINKS = [
   {
     id: "F239-303-8",
     implementation: [
-      { file: "native/darwin/Makefile", symbol: "NATIVE_E2E_TESTS" },
-      { file: ".github/workflows/ci.yml", symbol: "run: make -C core/native/darwin test" },
+      { file: "packages/native/Makefile", symbol: "NATIVE_E2E_TESTS" },
+      { file: ".github/workflows/ci.yml", symbol: "run: make -C core/packages/native test" },
     ],
     tests: [
       { file: "scripts/test/workflows.test.mjs", id: "the hosted native job runs the native unit tests" },
@@ -11536,7 +11643,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/plugin-api/test/document-region.test.mjs", id: "a scroll bar of a right-to-left root on the left keeps the insets measured from the frame edges" },
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "root with a 17 point scroll bar has its client origin" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "root with a 17 point scroll bar has its client origin" },
     ],
     expected: "The left inset of a right-to-left root adds the scroll bar that the web view places on the left.",
     levels: ["unit"],
@@ -11566,10 +11673,10 @@ const FEATURE_LINKS = [
   {
     id: "F239-303-7",
     implementation: [
-      { file: "native/darwin/tests/webview_geometry_test.m", symbol: "pressSurface" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", symbol: "pressSurface" },
     ],
     tests: [
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "reports its point at the pointer precision of WebKit" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "reports its point at the pointer precision of WebKit" },
     ],
     expected: "The last device pixel press is expected at the pointer precision that the WebKit of the run reports.",
     levels: ["unit"],
@@ -11577,10 +11684,10 @@ const FEATURE_LINKS = [
   {
     id: "F239-297-1",
     implementation: [
-      { file: "native/darwin/src/window_facts.m", symbol: "static void emitResponderChange(NSInteger windowNumber, id from, id to)" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "static void emitResponderChange(NSInteger windowNumber, id from, id to)" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_responder_test.m", id: "two moves record two changes of the first responder" },
+      { file: "packages/native/tests/platform/darwin/window_responder_test.m", id: "two moves record two changes of the first responder" },
     ],
     expected: "Each change of an observed first responder writes one native.window.first_responder record.",
     levels: ["unit"],
@@ -11648,14 +11755,14 @@ const FEATURE_LINKS = [
   {
     id: "F239-297",
     implementation: [
-      { file: "native/darwin/src/window_facts.m", symbol: "void *sp_window_observe_responder(" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "void *sp_window_observe_responder(" },
       { file: "packages/host/go/src/responder.go", symbol: "func (r *responderState) send(" },
       { file: "packages/host/rust/src/responder.rs", symbol: "pub fn send_changed_responder(" },
       { file: "packages/plugin-api/view.js", symbol: "calls.request(\"tab.focus\", value)" },
       { file: "packages/workbench/focus-state.js", symbol: "export function focusState(" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_responder_test.m", id: "an ended observation calls back no more" },
+      { file: "packages/native/tests/platform/darwin/window_responder_test.m", id: "an ended observation calls back no more" },
       { file: "packages/host/go/src/responder_test.go", id: "TestTheResponderEventFollowsTheFirstResponderAfterThePageIsReady" },
       { file: "packages/host/rust/src/responder_test.rs", id: "the_responder_event_follows_the_first_responder_after_the_page_is_ready" },
       { file: "packages/plugin-api/test/view-document.test.mjs", id: "the bridge reports each change of the focused exposed element of the view with tab.focus" },
@@ -12000,14 +12107,14 @@ const FEATURE_LINKS = [
   {
     id: "F239-219",
     implementation: [
-      { file: "native/darwin/src/input_reference.m", symbol: "void sp_input_reference(" },
+      { file: "packages/native/src/platform/darwin/input_reference.m", symbol: "void sp_input_reference(" },
       { file: "e2e/activation/ime-reference-steps.mjs", symbol: "export async function compareAppKitReference(" },
       { file: "packages/host/go/src/diagnostics.go", symbol: "func parseInputReference(" },
       { file: "packages/host/rust/src/diagnostics.rs", symbol: "fn parse_input_reference(" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_reference_test.m", id: "wait-document completes at the expected document while marked text remains" },
-      { file: "native/darwin/tests/input_reference_test.m", id: "the ready AppKit reference composes ㅎ" },
+      { file: "packages/native/tests/platform/darwin/input_reference_test.m", id: "wait-document completes at the expected document while marked text remains" },
+      { file: "packages/native/tests/platform/darwin/input_reference_test.m", id: "the ready AppKit reference composes ㅎ" },
       { file: "e2e/test/activation/ime-reference-steps.test.mjs", id: "reference keys wait for selected-source readiness on the newly focused client" },
       { file: "e2e/test/activation/ime-reference-steps.test.mjs", id: "reference steps await a delayed document update while marked text remains" },
       { file: "packages/host/go/src/diagnostics_input_reference_test.go", id: "TestInputReferenceValidatesDocument" },
@@ -12220,13 +12327,13 @@ const FEATURE_LINKS = [
     id: "F239-174",
     implementation: [
       {
-        file: "native/darwin/src/capture.m",
+        file: "packages/native/src/platform/darwin/capture.m",
         symbol: "if (count > 4096) return [NSString stringWithFormat:@\"the recording plans %.0f stills, more than 4096\", count];"
       }
     ],
     tests: [
       {
-        file: "native/darwin/tests/capture_pressure_test.m",
+        file: "packages/native/tests/platform/darwin/capture_pressure_test.m",
         id: "the last still of a plan of 4096 is written under its index"
       }
     ],
@@ -12381,10 +12488,10 @@ const FEATURE_LINKS = [
   {
     id: "F239-166",
     implementation: [
-      { file: "native/darwin/src/capture.m", symbol: "uint64_t writerStarted = captureTicks();" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "uint64_t writerStarted = captureTicks();" },
     ],
     tests: [
-      { file: "native/darwin/tests/capture_metadata_test.m", id: "the frame artifact preserves actual enqueue and asynchronous writer bounds as ordered raw ticks" },
+      { file: "packages/native/tests/platform/darwin/capture_metadata_test.m", id: "the frame artifact preserves actual enqueue and asynchronous writer bounds as ordered raw ticks" },
     ],
     expected: "Capture metadata records actual ordered asynchronous writer intervals separately from the synchronous processing of each still.",
     levels: ["unit"],
@@ -12624,21 +12731,21 @@ const FEATURE_LINKS = [
   {
     id: "F239-282",
     implementation: [
-      { file: "native/darwin/tests/document_throttle_test.m", symbol: "[window setReleasedWhenClosed:NO]" },
-      { file: "native/darwin/tests/document_throttle_test.m", symbol: "[window release]" },
-      { file: "native/darwin/tests/document_throttle_test.m", symbol: "if (fflush(stdout) != 0)" },
+      { file: "packages/native/tests/platform/darwin/document_throttle_test.m", symbol: "[window setReleasedWhenClosed:NO]" },
+      { file: "packages/native/tests/platform/darwin/document_throttle_test.m", symbol: "[window release]" },
+      { file: "packages/native/tests/platform/darwin/document_throttle_test.m", symbol: "if (fflush(stdout) != 0)" },
     ],
-    tests: [{ file: "native/darwin/tests/document_throttle_test.m", id: "PASS: document_throttle_test" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/document_throttle_test.m", id: "PASS: document_throttle_test" }],
     expected: "The document throttle owner judges a shown, a hidden and a covered region without activating the application, reports output flush failures, and explicitly closes and releases its owned window before the autorelease pool drains.",
     levels: ["native"],
   },
   {
     id: "F726",
-    implementation: [{ file: "native/darwin/tests/document_throttle_test.m", symbol: "static void judgeHidden(NSString *name, NSDictionary *before, NSDictionary *hidden, NSDictionary *visible) {" }],
+    implementation: [{ file: "packages/native/tests/platform/darwin/document_throttle_test.m", symbol: "static void judgeHidden(NSString *name, NSDictionary *before, NSDictionary *hidden, NSDictionary *visible) {" }],
     tests: [
-      { file: "native/darwin/tests/document_throttle_test.m", id: "region receives visibilitychange with hidden" },
-      { file: "native/darwin/tests/document_throttle_test.m", id: "region runs no animation frame while its document is hidden" },
-      { file: "native/darwin/tests/document_throttle_test.m", id: "the shown document runs animation frames" },
+      { file: "packages/native/tests/platform/darwin/document_throttle_test.m", id: "region receives visibilitychange with hidden" },
+      { file: "packages/native/tests/platform/darwin/document_throttle_test.m", id: "region runs no animation frame while its document is hidden" },
+      { file: "packages/native/tests/platform/darwin/document_throttle_test.m", id: "the shown document runs animation frames" },
     ],
     expected: "A region placed as not visible and a region of a covered window receive visibilitychange with hidden and run no animation frame while the document is hidden, until it is visible again, which the check judges by the state that each animation frame of the page reads and by the changes that the page reports, not by rates over a fixed time; every wait of the check ends by its event.",
     levels: ["native"],
@@ -12684,8 +12791,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-213",
-    implementation: [{ file: "native/darwin/src/input_inject.m", symbol: "static unsigned short characterKeyCode(" }],
-    tests: [{ file: "native/darwin/tests/input_inject_test.m", id: "the equal character keeps its physical ANSI key identity" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static unsigned short characterKeyCode(" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "the equal character keeps its physical ANSI key identity" }],
     expected: "Equal and Minus native keys preserve their physical ANSI identity without a text override.",
     levels: ["native"],
   },
@@ -12722,15 +12829,15 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-206",
-    implementation: [{ file: "native/darwin/tests/view_focus_test.m", symbol: "@implementation MainPageReadiness" }],
-    tests: [{ file: "native/darwin/tests/view_focus_test.m", id: "the registered app DOM web view finishes its main page before activation" }],
+    implementation: [{ file: "packages/native/tests/platform/darwin/view_focus_test.m", symbol: "@implementation MainPageReadiness" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/view_focus_test.m", id: "the registered app DOM web view finishes its main page before activation" }],
     expected: "The registered main document finishes navigation before native focus activation, with explicit failure reporting.",
     levels: ["native"],
   },
   {
     id: "F212.12-2-1-2",
-    implementation: [{ file: "native/darwin/tests/view_focus_test.m", symbol: "@implementation MainPageReadiness" }],
-    tests: [{ file: "native/darwin/tests/view_focus_test.m", id: "the page of the view receives the key x" }],
+    implementation: [{ file: "packages/native/tests/platform/darwin/view_focus_test.m", symbol: "@implementation MainPageReadiness" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/view_focus_test.m", id: "the page of the view receives the key x" }],
     expected: "The initialized registered main document and plugin view complete activation, receive native press and key input, preserve first-responder ownership and restore the prior frontmost app.",
     levels: ["native"],
   },
@@ -12803,7 +12910,7 @@ const FEATURE_LINKS = [
   {
     id: "F212.13",
     implementation: [
-      { file: "native/darwin/src/input_reference.m", symbol: "void sp_input_reference(" },
+      { file: "packages/native/src/platform/darwin/input_reference.m", symbol: "void sp_input_reference(" },
       { file: "e2e/activation/ime.test.mjs", symbol: "await compareAppKitReference(s, keys, documents.at(-1), documents);" },
     ],
     tests: [
@@ -12821,7 +12928,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/plugin-api/test/view.test.mjs", id: "the injected script posts the ready message with a document identifier at document start" },
       { file: "packages/plugin-api/test/view.test.mjs", id: "host messages posted before createViewChannel() are delivered in order after the attach" },
-      { file: "native/darwin/tests/view_channel_test.m", id: "the view configuration runs the channel script at document start" },
+      { file: "packages/native/tests/platform/darwin/view_channel_test.m", id: "the view configuration runs the channel script at document start" },
       { file: "e2e/view-start-handoff.test.mjs", id: "file-open parameters reach the pages of the opened files" },
     ],
     expected: "The view composition uses the staged document-start channel with ready and ordered queued delivery and completes two-host page start-value handoff.",
@@ -12836,7 +12943,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/plugin-api/test/view.test.mjs", id: "the injected script posts the ready message with a document identifier at document start" },
       { file: "packages/plugin-api/test/view.test.mjs", id: "host messages posted before createViewChannel() are delivered in order after the attach" },
-      { file: "native/darwin/tests/view_channel_test.m", id: "the view configuration runs the channel script at document start" },
+      { file: "packages/native/tests/platform/darwin/view_channel_test.m", id: "the view configuration runs the channel script at document start" },
       { file: "e2e/view-start-handoff.test.mjs", id: "file-open parameters reach the pages of the opened files" },
     ],
     expected: "The view composition uses the staged document-start channel with ready and ordered queued delivery and completes two-host page start-value handoff.",
@@ -12884,7 +12991,7 @@ const FEATURE_LINKS = [
   {
     id: "F239-81",
     implementation: [
-      { file: "native/darwin/src/capture.m", symbol: "if (captureRecording == recording) {" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "if (captureRecording == recording) {" },
     ],
     tests: [
       { file: "e2e/capture-lifecycle.test.mjs", id: "consecutive captures preserve finalized recordings" },
@@ -12922,16 +13029,16 @@ const FEATURE_LINKS = [
   {
     id: "F239-100",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "- (NSArray<NSString *> *)finish" },
-      { file: "native/darwin/src/input_inject.m", symbol: "NSString *sp_input_activity_end_message" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "- (NSArray<NSString *> *)finish" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "NSString *sp_input_activity_end_message" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_inject_test.m", id: "duplicate completion for one webview does not complete another pending webview" },
-      { file: "native/darwin/tests/input_inject_test.m", id: "the end of the step identifies only the unresolved webview" },
-      { file: "native/darwin/tests/input_inject_test.m", id: "an ended wait registers no WebKit activity callbacks when its queued block runs late" },
-      { file: "native/darwin/tests/input_inject_test.m", id: "an end before callback registration reports its exact stage and its event" },
-      { file: "native/darwin/tests/input_inject_test.m", id: "a registered end reports only actual unresolved identifiers and its event" },
-      { file: "native/darwin/tests/view_focus_test.m", id: "the test output preserves captured activation errors from each source (%@)" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "duplicate completion for one webview does not complete another pending webview" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "the end of the step identifies only the unresolved webview" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "an ended wait registers no WebKit activity callbacks when its queued block runs late" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "an end before callback registration reports its exact stage and its event" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "a registered end reports only actual unresolved identifiers and its event" },
+      { file: "packages/native/tests/platform/darwin/view_focus_test.m", id: "the test output preserves captured activation errors from each source (%@)" },
     ],
     expected: "Activation waits identify only unresolved visible webviews, report whether callback registration started, reject late enrollment after timeout, and preserve emitted errors in the owner test output without retaining webviews.",
     levels: ["unit"],
@@ -13011,7 +13118,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/sok/go/tests/process_lock_cases_test.go", id: "TestAWritingCommandReadsTheProcessLockCaseTable" },
       { file: "packages/sok/rust/tests/process_lock_cases_test.rs", id: "a_writing_command_reads_the_process_lock_case_table" },
-      { file: "packages/host/go/tests/platform/darwin/system/process_lock_cases_test.go", id: "TestTheHostRefusesAHeldLockOfEachCaseWithItsText" },
+      { file: "packages/host/go/tests/process_lock_cases_test.go", id: "TestTheHostRefusesAHeldLockOfEachCaseWithItsText" },
       { file: "packages/host/rust/tests/process_lock_cases_test.rs", id: "the_host_refuses_a_held_lock_of_each_case_with_its_text" },
     ],
     expected: "A writing command of sok holds the advisory lock on process.lock for the whole command, refuses a held lock with the host text of its case, and takes over a free lock file, in both sok implementations; the host refuses the same held cases with the same texts.",
@@ -13296,7 +13403,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "G2-1",
-    implementation: [{ file: "scripts/check-host-files.mjs", symbol: "PAIRS" }],
+    implementation: [{ file: "scripts/check-host-files.mjs", symbol: "export function languagePairs(verificationMarkdown)" }],
     tests: [{ file: "scripts/test/platform/darwin/system/host-structure.test.mjs", id: "host structure audit reports a clean paired-host graph" }],
     expected: "The paired Tauri/Wails host and application structure contains only declared differences and no missing counterpart or obsolete process path.",
     levels: ["unit"],
@@ -13345,7 +13452,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/check-tests.test.mjs", id: "inventory reports uncovered implementations and tests as separate results" },
       { file: "scripts/test/test-language-test-adapters.test.mjs", id: "parses each language result and rejects zero, skipped, and crashed outcomes" },
       { file: "scripts/test/test-evidence.test.mjs", id: "evidence records content hashes, dirty state, expected/actual result, and retry history" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit rejects a missing host and a missing counterpart" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit rejects a missing host and a missing counterpart" },
     ],
     expected: "Structural and execution audits reject missing implementation or test files, excluded or skipped execution, invalid evidence links, stale evidence and missing host counterparts. Product behavior remains the responsibility of the owning behavior tests.",
     levels: ["unit"],
@@ -13516,12 +13623,12 @@ const FEATURE_LINKS = [
   {
     id: "F4",
     implementation: [
-      { file: "native/darwin/src/window_facts.m", symbol: "focused" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "focused" },
       { file: "packages/host/rust/src/exposure.rs", symbol: "documents" },
       { file: "packages/host/go/src/exposure.go", symbol: "WindowDocument" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_facts_test.m", id: "document webview focus is reported" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "document webview focus is reported" },
     ],
     expected: "A single click inside a browser document makes that document the native first responder, and a later click in another document transfers focus without leaving the first document focused.",
     levels: ["native", "application"],
@@ -13587,12 +13694,12 @@ const FEATURE_LINKS = [
   {
     id: "F0.1",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "sp_input_pointer" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "sp_input_pointer" },
       { file: "packages/host/rust/src/platform/darwin/input.rs", symbol: "pointer" },
     ],
     tests: [
       { file: "e2e/view-surfaces.test.mjs", id: "three image regions" },
-      { file: "native/darwin/tests/input_inject_test.m", id: "keys reach the focused field" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "keys reach the focused field" },
     ],
     expected: "Native input reaches each of three terminal surfaces with exact focus, text, Enter, and isolation behavior.",
     levels: ["native", "application"],
@@ -13600,10 +13707,10 @@ const FEATURE_LINKS = [
   {
     id: "F0.1.2",
     implementation: [
-      { file: "native/darwin/src/webview_input.m", symbol: "webviewInputSendThen" },
+      { file: "packages/native/src/platform/darwin/webview_input.m", symbol: "webviewInputSendThen" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_inject_test.m", id: "a click focuses the field" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "a click focuses the field" },
     ],
     expected: "The first native click focuses a terminal and the next character is accepted without a second click.",
     levels: ["unit", "native", "application"],
@@ -13611,11 +13718,11 @@ const FEATURE_LINKS = [
   {
     id: "F0.2",
     implementation: [
-      { file: "native/darwin/src/appearance.m", symbol: "sp_webview_set_appearance" },
+      { file: "packages/native/src/platform/darwin/appearance.m", symbol: "sp_webview_set_appearance" },
       { file: "packages/host/rust/src/platform/darwin/webview.rs", symbol: "sp_webview_set_appearance" },
     ],
     tests: [
-      { file: "native/darwin/tests/appearance_test.m", id: "dark appearance is applied" },
+      { file: "packages/native/tests/platform/darwin/appearance_test.m", id: "dark appearance is applied" },
       { file: "apps/tauriv2/test/runtime-contract.test.mjs", id: "composition places geometry" },
     ],
     expected: "Dark and light appearance assignment uses the compiled native helper and rejects a null view explicitly.",
@@ -13625,12 +13732,12 @@ const FEATURE_LINKS = [
   {
     id: "F0.4",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "webviewInputSendThen" },
-      { file: "native/darwin/src/webview_input.m", symbol: "webviewInputSendThen" },
-      { file: "native/darwin/src/input_inject.m", symbol: "startPointerRequests" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "webviewInputSendThen" },
+      { file: "packages/native/src/platform/darwin/webview_input.m", symbol: "webviewInputSendThen" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "startPointerRequests" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_inject_test.m", id: "a click after keyboard input synthesizes one DOM click" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "a click after keyboard input synthesizes one DOM click" },
       { file: "e2e/sidebar.test.mjs", id: "a combined set mounts every section in list layout and switches sections in tabs layout" },
     ],
     expected: "A native pointer click reaches the DOM control under it on both macOS hosts: a header click folds its section and a tab click shows its section.",
@@ -13696,12 +13803,12 @@ const FEATURE_LINKS = [
   {
     id: "F0.4-1.4",
     implementation: [
-      { file: "native/darwin/src/capture.m", symbol: "sp_capture_error" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "sp_capture_error" },
       { file: "packages/host/rust/src/platform/darwin/capture.rs", symbol: "last_error" },
       { file: "scripts/check-tests.mjs", symbol: "auditNativeFailurePropagation" },
     ],
     tests: [
-      { file: "native/darwin/tests/support/capture_boundary.m", id: "open failure is observable to the caller" },
+      { file: "packages/native/tests/platform/darwin/support/capture_boundary.m", id: "open failure is observable to the caller" },
       { file: "scripts/test/check-tests.test.mjs", id: "Darwin native failure audit rejects log-only capture boundaries" },
     ],
     expected: "Darwin capture open, start, stop, and still failures cross the native boundary as explicit errors; invalid directory input and frame-write failures are not silently discarded.",
@@ -13726,7 +13833,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/sidecars.rs", symbol: "fn fail<O: Owner>" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestOversizeSidecarMessageTerminatesAndNotifies" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestOversizeSidecarMessageTerminatesAndNotifies" },
       { file: "packages/host/go/tests/sidecars_test.go", id: "TestSidecarOutputCloseNotifiesEachSurface" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "an_oversize_message_terminates_and_notifies" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "an_output_close_notifies_each_surface" },
@@ -13740,7 +13847,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/sidecars.rs", symbol: "unknown surface {}" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "closed_surface_messages_are_discarded_and_unknown_ones_fail" },
     ],
     expected: "A stdio sidecar message for a surface the host closed is discarded, and a message for a surface the host never sent to that process fails the sidecar with unknown surface on both hosts.",
@@ -13877,7 +13984,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/host/tauriv2/src/bindings.rs", symbol: "project_open" },
       { file: "packages/host/go/src/projects.go", symbol: "ProjectOpen" },
-      { file: "native/darwin/src/webview.m", symbol: "nativeWindowPrepare" },
+      { file: "packages/native/src/platform/darwin/webview.m", symbol: "nativeWindowPrepare" },
     ],
     tests: [
       { file: "e2e/projects.test.mjs", id: "project windows persist files, inherit settings, and isolate native state" },
@@ -13961,7 +14068,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/text-size.js", symbol: "nextTextSize" },
       { file: "packages/workbench/plane.js", symbol: "changeTextSize" },
-      { file: "native/darwin/src/document_view.m", symbol: "sp_document_zoom" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "sp_document_zoom" },
     ],
     tests: [
       { file: "e2e/text-size.test.mjs", id: "text size commands enlarge the pressed card or the frame and keep the plane in the window" },
@@ -14067,7 +14174,8 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/page_process.rs", symbol: "pub fn page_process_ended" },
       { file: "packages/host/rust/src/sidecars.rs", symbol: "pub fn connection_loss_report" },
       { file: "packages/host/rust/src/application_log.rs", symbol: "pub fn install_panic_hook" },
-      { file: "native/darwin/src/application_log.m", symbol: "void sp_log_install_fatal_handlers" },
+      { file: "packages/native/src/platform/darwin/application_log.m", symbol: "void sp_log_install_fatal_handlers" },
+      { file: "packages/native/src/platform/linux/application_log.c", symbol: "void sp_log_install_fatal_handlers" },
     ],
     tests: [
       { file: "packages/host/go/tests/page_process_test.go", id: "TestThePageProcessEndIsAnErrorLine" },
@@ -14075,9 +14183,10 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/tests/sidecars_transport_test.go", id: "TestPersistentTransportWritesAnErrorLineForALostConnection" },
       { file: "packages/host/rust/tests/sidecars_transport_test.rs", id: "a_lost_connection_is_reported_as_an_error_line" },
       { file: "packages/host/rust/tests/panic_hook_test.rs", id: "the_panic_hook_does_not_wait_for_the_writer_and_the_record_is_stored_before_the_process_ends" },
-      { file: "packages/host/go/tests/routine_test.go", id: "TestAPanicOfAGoroutineIsRecordedAsAnEventBeforeTheProcessEnds" },
-      { file: "packages/host/rust/tests/routine_test.rs", id: "a_panic_of_a_thread_is_recorded_as_an_event_before_the_process_ends" },
+      { file: "packages/host/go/tests/routine/routine_test.go", id: "TestAPanicOfAGoroutineIsRecordedAsAnEventBeforeTheProcessEnds" },
+      { file: "packages/host/rust/tests/routine/routine_test.rs", id: "a_panic_of_a_thread_is_recorded_as_an_event_before_the_process_ends" },
       { file: "packages/host/rust/tests/fatal_signal_test.rs", id: "a_fatal_signal_writes_an_error_line_to_the_standard_error_file" },
+      { file: "packages/native/tests/platform/linux/application_log_fatal_test.c", id: "a segmentation fault writes one fatal line and ends by the signal without a core file" },
     ],
     expected: "The end of a page process, a lost connection to a persistent service, a fatal signal each write one error line to the application log, and a panic of a goroutine or a thread is the event `host.panic`.",
     levels: ["unit", "application"],
@@ -14195,7 +14304,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/event_relay.go", symbol: "func LogCommand" },
       { file: "packages/host/rust/src/event_relay.rs", symbol: "pub fn log_command" },
       { file: "packages/window-check/event-log.mjs", symbol: "export function eventLine" },
-      { file: "native/darwin/src/application_log.m", symbol: "void sp_log_info" },
+      { file: "packages/native/src/platform/darwin/application_log.m", symbol: "void sp_log_info" },
     ],
     tests: [
       { file: "packages/host/go/tests/event_relay_test.go", id: "TestARelayedBatchReturnsTheTranscriptLinesOfItsWorkbenchRecords" },
@@ -14292,10 +14401,10 @@ const FEATURE_LINKS = [
   {
     id: "F150.3.3",
     implementation: [
-      { file: "native/darwin/src/application_log.m", symbol: "static void storeRecord" },
+      { file: "packages/native/src/platform/darwin/application_log.m", symbol: "static void storeRecord" },
     ],
     tests: [
-      { file: "native/darwin/tests/application_log_test.m", id: "an error is the event native.record.error with where and text" },
+      { file: "packages/native/tests/platform/darwin/application_log_test.m", id: "an error is the event native.record.error with where and text" },
       { file: "e2e/input-records.test.mjs", id: "a typed key leaves a record in every layer of the input path" },
     ],
     expected: "The records of the native library are events of the ring of the process with where and text, and a running application stores them in the event log.",
@@ -14350,11 +14459,11 @@ const FEATURE_LINKS = [
   {
     id: "F150.2.6.1",
     implementation: [
-      { file: "native/darwin/src/event_ring.m", symbol: "bool sp_event(" },
+      { file: "packages/native/src/platform/darwin/event_ring.m", symbol: "bool sp_event(" },
     ],
     tests: [
-      { file: "native/darwin/tests/event_ring_test.m", id: "a pulled record holds the time, the level, the name and the fields" },
-      { file: "native/darwin/tests/event_ring_test.m", id: "each refused event is counted" },
+      { file: "packages/native/tests/platform/darwin/event_ring_test.m", id: "a pulled record holds the time, the level, the name and the fields" },
+      { file: "packages/native/tests/platform/darwin/event_ring_test.m", id: "each refused event is counted" },
     ],
     expected: "The process ring stores the time, the level, the name and the fields of an event from any thread, returns the records in order, and counts the events it refuses.",
     levels: ["native"],
@@ -14375,7 +14484,7 @@ const FEATURE_LINKS = [
   {
     id: "F150.2.4.5",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "sp_input_result sp_input_key" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "sp_input_result sp_input_key" },
     ],
     tests: [
       { file: "e2e/input-latency.test.mjs", id: "input latency from the injected key to its arrival, trace off and on" },
@@ -14462,11 +14571,11 @@ const FEATURE_LINKS = [
   {
     id: "F150.2.1",
     implementation: [
-      { file: "native/darwin/src/event_ring.m", symbol: "bool sp_event_ring_push" },
+      { file: "packages/native/src/platform/darwin/event_ring.m", symbol: "bool sp_event_ring_push" },
     ],
     tests: [
-      { file: "native/darwin/tests/event_ring_test.m", id: "producers deliver every event once and in order" },
-      { file: "native/darwin/tests/event_ring_test.m", id: "a full ring counts the lost events and bytes" },
+      { file: "packages/native/tests/platform/darwin/event_ring_test.m", id: "producers deliver every event once and in order" },
+      { file: "packages/native/tests/platform/darwin/event_ring_test.m", id: "a full ring counts the lost events and bytes" },
     ],
     expected: "Many producer threads push events into the ring without a lock, one consumer drains them whole and in order, and a full ring counts the loss.",
     levels: ["native"],
@@ -14542,7 +14651,7 @@ const FEATURE_LINKS = [
   {
     id: "F149.1",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "static void logPointer" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static void logPointer" },
     ],
     tests: [
       { file: "e2e/input-records.test.mjs", id: "a typed key leaves a record in every layer of the input path" },
@@ -14553,12 +14662,12 @@ const FEATURE_LINKS = [
   {
     id: "F153",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "responderName" },
-      { file: "native/darwin/src/image_region.m", symbol: "NSApp.isActive ? @\"true\"" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "responderName" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "NSApp.isActive ? @\"true\"" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_inject_test.m", id: "a key record names the first responder that receives the key" },
-      { file: "native/darwin/tests/image_region_test.m", id: "TEST 8: callback before/after state records AppKit active and key-window booleans" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "a key record names the first responder that receives the key" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "TEST 8: callback before/after state records AppKit active and key-window booleans" },
     ],
     expected: "The records of the input path name the first responder, the active state of the application and the key window.",
     levels: ["unit"],
@@ -14686,7 +14795,7 @@ const FEATURE_LINKS = [
       { file: "docs/spec/native-surfaces.md", symbol: "**Image lease**" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_lease_test.m", id: "a later frame releases exactly the surface that it replaced" },
+      { file: "packages/native/tests/platform/darwin/image_region_lease_test.m", id: "a later frame releases exactly the surface that it replaced" },
     ],
     expected: "An image region declares its presentation mode, and in the lease mode the host presents the supplier's IOSurface without a copy and reports each surface that it releases.",
     levels: ["unit"],
@@ -14708,7 +14817,7 @@ const FEATURE_LINKS = [
       { file: "docs/spec/native-surfaces.md", symbol: "clears that mark at the latest once a later surface is presented" },
     ],
     tests: [
-      { file: "native/darwin/tests/iosurface_use_count_test.m", id: "the window server clears the mark of a replaced surface once a later surface is presented" },
+      { file: "packages/native/tests/platform/darwin/iosurface_use_count_test.m", id: "the window server clears the mark of a replaced surface once a later surface is presented" },
     ],
     expected: "The window server clears the in-use mark of a replaced surface at the latest once a later surface is presented.",
     levels: ["unit"],
@@ -14743,10 +14852,10 @@ const FEATURE_LINKS = [
   {
     id: "F386-2",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "void sp_region_lease(void *handle, sp_region_released released, void *context) {" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "void sp_region_lease(void *handle, sp_region_released released, void *context) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_lease_test.m", id: "a later frame releases exactly the surface that it replaced" },
+      { file: "packages/native/tests/platform/darwin/image_region_lease_test.m", id: "a later frame releases exactly the surface that it replaced" },
     ],
     expected: "A region in the lease mode presents the surface of its supplier and reports each surface that it stops holding.",
     levels: ["unit"],
@@ -14754,10 +14863,10 @@ const FEATURE_LINKS = [
   {
     id: "F386-1",
     implementation: [
-      { file: "native/darwin/Makefile", symbol: "iosurface_use_count_test" },
+      { file: "packages/native/Makefile", symbol: "iosurface_use_count_test" },
     ],
     tests: [
-      { file: "native/darwin/tests/iosurface_use_count_test.m", id: "the window server marks the presented surface in use" },
+      { file: "packages/native/tests/platform/darwin/iosurface_use_count_test.m", id: "the window server marks the presented surface in use" },
     ],
     expected: "The window server marks a presented IOSurface in use and clears the mark after another surface replaces it; the host lookup does not mark it.",
     levels: ["unit"],
@@ -14765,10 +14874,10 @@ const FEATURE_LINKS = [
   {
     id: "F384",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "globalThis.soksakSnapshot = () => {" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "globalThis.soksakSnapshot = () => {" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_view_test.m", id: "each element keeps its node identity across snapshots and no two elements share one" },
+      { file: "packages/native/tests/platform/darwin/document_view_test.m", id: "each element keeps its node identity across snapshots and no two elements share one" },
     ],
     expected: "Each element of an elements snapshot carries an identity that stays while the element exists.",
     levels: ["unit"],
@@ -14780,8 +14889,8 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/windows.rs", symbol: "window.on_closing(move || {" },
     ],
     tests: [
-      { file: "native/darwin/tests/application_end_processes_test.m", id: "the native library offers no operation that kills a WebContent process" },
-      { file: "native/darwin/tests/application_end_processes_test.m", id: "the WebContent process %d ends after its application ends" },
+      { file: "packages/native/tests/platform/darwin/application_end_processes_test.m", id: "the native library offers no operation that kills a WebContent process" },
+      { file: "packages/native/tests/platform/darwin/application_end_processes_test.m", id: "the WebContent process %d ends after its application ends" },
     ],
     expected: "An application that ends through its termination command leaves no WebContent process, and no host kills a WebContent process.",
     levels: ["unit"],
@@ -14789,11 +14898,11 @@ const FEATURE_LINKS = [
   {
     id: "F145.10.2",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "void sp_webview_log_process_end" },
-      { file: "native/darwin/src/webview.m", symbol: "webViewWebContentProcessDidTerminate" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "void sp_webview_log_process_end" },
+      { file: "packages/native/src/platform/darwin/webview.m", symbol: "webViewWebContentProcessDidTerminate" },
     ],
     tests: [
-      { file: "native/darwin/tests/webview_process_test.m", id: "the end of the WebContent process is recorded with the address" },
+      { file: "packages/native/tests/platform/darwin/webview_process_test.m", id: "the end of the WebContent process is recorded with the address" },
     ],
     expected: "The end of the WebContent process of a native web view is recorded with its address.",
     levels: ["unit"],
@@ -14801,10 +14910,10 @@ const FEATURE_LINKS = [
   {
     id: "F145.10.1",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "webViewWebContentProcessDidTerminate" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "webViewWebContentProcessDidTerminate" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_view_test.m", id: "a failed navigation is recorded with its address" },
+      { file: "packages/native/tests/platform/darwin/document_view_test.m", id: "a failed navigation is recorded with its address" },
     ],
     expected: "The native library records the failures and refusals of a document view and the end of its WebContent process.",
     levels: ["unit"],
@@ -14816,9 +14925,9 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/sidecars.rs", symbol: "fn drop_message" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_dropped_sidecar_message_is_recorded" },
-      { file: "packages/host/go/tests/platform/darwin/system/flush_test.go", id: "TestEveryPendingReplyIsFlushedAfterTheQueueDrains" },
+      { file: "packages/host/go/tests/flush_test.go", id: "TestEveryPendingReplyIsFlushedAfterTheQueueDrains" },
       { file: "packages/host/rust/tests/flush_test.rs", id: "a_buffered_close_is_recorded" },
     ],
     expected: "Both hosts record a sidecar message that no window owns and a closed notice that waits for a full queue.",
@@ -14878,10 +14987,10 @@ const FEATURE_LINKS = [
   {
     id: "F145.4",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "static void logPointer" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static void logPointer" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_inject_test.m", id: "a rejected key is recorded with its reason" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "a rejected key is recorded with its reason" },
     ],
     expected: "The native library records each injected pointer and key input with its arguments, its result and the reason of a refusal.",
     levels: ["unit"],
@@ -14889,10 +14998,10 @@ const FEATURE_LINKS = [
   {
     id: "F145.3",
     implementation: [
-      { file: "native/darwin/src/webview_input.m", symbol: "endWithout" },
+      { file: "packages/native/src/platform/darwin/webview_input.m", symbol: "endWithout" },
     ],
     tests: [
-      { file: "native/darwin/tests/webview_input_receipts_test.m", id: "the next input is recorded as the end of the wait" },
+      { file: "packages/native/tests/platform/darwin/webview_input_receipts_test.m", id: "the next input is recorded as the end of the wait" },
     ],
     expected: "The native library records why a wait for a webview input receipt ends.",
     levels: ["unit"],
@@ -14900,10 +15009,10 @@ const FEATURE_LINKS = [
   {
     id: "F145.2",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "native.input.report" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "native.input.report" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_test.m", id: "TEST 8: reporting through a closed region is recorded as dropped" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "TEST 8: reporting through a closed region is recorded as dropped" },
     ],
     expected: "The native library records an input that a region drops with its reason.",
     levels: ["unit"],
@@ -14935,11 +15044,11 @@ const FEATURE_LINKS = [
   {
     id: "F143",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "- (void)handleSetMarkedText:(id)string selectedRange:(NSRange)selectedRange replacementRange:(NSRange)replacementRange" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (void)handleSetMarkedText:(id)string selectedRange:(NSRange)selectedRange replacementRange:(NSRange)replacementRange" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_hangul_test.m", id: "Korean resyllabification replaces the local marked syllable" },
-      { file: "native/darwin/tests/image_region_hangul_test.m", id: "the resolved Korean syllables commit once in order" },
+      { file: "packages/native/tests/platform/darwin/image_region_hangul_test.m", id: "Korean resyllabification replaces the local marked syllable" },
+      { file: "packages/native/tests/platform/darwin/image_region_hangul_test.m", id: "the resolved Korean syllables commit once in order" },
     ],
     expected: "The controlled marked-buffer test applies a Korean resyllabification replacement to the local marked syllable and commits the resolved syllables once in order. It does not establish the separate real input-source acceptance.",
     levels: ["unit"],
@@ -15081,7 +15190,7 @@ const FEATURE_LINKS = [
     id: "F172",
     implementation: [
       { file: "packages/host/go/src/deep_link.go", symbol: "func (q *DeepLinkQueue) Ready" },
-      { file: "packages/host/rust/src/deep_link.rs", symbol: "pub fn ready(&self" },
+      { file: "packages/host/rust/src/deep_link.rs", symbol: "pub fn ready(self: &Arc<Self>" },
     ],
     tests: [
       { file: "packages/host/go/tests/deep_link_test.go", id: "TestDeepLinkQueueRunsKeptLinksInOrderWhenWindowIsReady" },
@@ -15119,8 +15228,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F135",
-    implementation: [{ file: "native/darwin/src/document_view.h", symbol: "sp_document_load" }],
-    tests: [{ file: "native/darwin/tests/document_typing_test.m", id: "the region loads the page" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/document_view.h", symbol: "sp_document_load" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/document_typing_test.m", id: "the region loads the page" }],
     expected: "The difference between an inactive plain window and the hosts that take typed text in a document region is explained in the specification.",
     levels: ["unit"],
   },
@@ -15342,8 +15451,8 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/panic_hook_test.rs", id: "a_panic_before_the_writer_exists_is_stored_when_the_writer_opens" },
       { file: "packages/host/rust/tests/panic_hook_test.rs", id: "a_panic_that_no_writer_stores_is_written_to_the_standard_error_in_full" },
       { file: "packages/host/rust/tests/buttons_test.rs", id: "a_poisoned_button_state_is_recovered_and_the_next_report_is_announced" },
-      { file: "packages/host/go/tests/routine_test.go", id: "TestAPanicBeforeTheWriterExistsIsRecordedWhenTheWriterOpens" },
-      { file: "packages/host/go/tests/routine_test.go", id: "TestAPanicThatNoWriterStoresIsWrittenToTheStandardErrorInFull" },
+      { file: "packages/host/go/tests/routine/routine_test.go", id: "TestAPanicBeforeTheWriterExistsIsRecordedWhenTheWriterOpens" },
+      { file: "packages/host/go/tests/routine/routine_test.go", id: "TestAPanicThatNoWriterStoresIsWrittenToTheStandardErrorInFull" },
     ],
     expected: "A panic before the writer exists is stored when the writer opens, a panic that no writer stores is written to the standard error in full, and a poisoned button state is recovered by the next report.",
     levels: ["unit"],
@@ -15559,12 +15668,12 @@ const FEATURE_LINKS = [
   {
     id: "F239-47-1",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "sp_input_press_context_push(&context, window, point.x, point.y)" },
-      { file: "native/darwin/src/image_region.m", symbol: "sp_input_press_context_point(view.window, &x, &y)" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "sp_input_press_context_push(&context, window, point.x, point.y)" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "sp_input_press_context_point(view.window, &x, &y)" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_test.m", id: "direct pointer focus: a press inside the focused region does not report focus loss" },
-      { file: "native/darwin/tests/image_region_test.m", id: "direct pointer focus: the region remains first responder after the click" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "direct pointer focus: a press inside the focused region does not report focus loss" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "direct pointer focus: the region remains first responder after the click" },
     ],
     expected: "A diagnostic pointer press dispatched directly to the hit view supplies a scoped synthetic press context, so an in-region press retains image-region focus without modifying NSApp.currentEvent.",
     levels: ["native"],
@@ -15572,13 +15681,13 @@ const FEATURE_LINKS = [
   {
     id: "F239-47-3",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "- (NSString *)preeditSnapshotJSON:(BOOL *)changedOut" },
-      { file: "native/darwin/src/image_region.m", symbol: "- (void)handleSetMarkedText:(id)string selectedRange:(NSRange)selectedRange replacementRange:(NSRange)replacementRange" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (NSString *)preeditSnapshotJSON:(BOOL *)changedOut" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (void)handleSetMarkedText:(id)string selectedRange:(NSRange)selectedRange replacementRange:(NSRange)replacementRange" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_input_transaction_test.m", id: "the transaction carries only the final marked snapshot" },
-      { file: "native/darwin/tests/image_region_input_transaction_test.m", id: "input query returns exact marked-buffer UTF-16 text" },
-      { file: "native/darwin/tests/image_region_input_transaction_test.m", id: "partial mark replacement keeps both surrounding characters visible" },
+      { file: "packages/native/tests/platform/darwin/image_region_input_transaction_test.m", id: "the transaction carries only the final marked snapshot" },
+      { file: "packages/native/tests/platform/darwin/image_region_input_transaction_test.m", id: "input query returns exact marked-buffer UTF-16 text" },
+      { file: "packages/native/tests/platform/darwin/image_region_input_transaction_test.m", id: "partial mark replacement keeps both surrounding characters visible" },
     ],
     expected: "The input client reports the complete local marked buffer and its UTF-16 marked and selected ranges in the final input transaction; it does not retain already committed terminal text as composition state.",
     levels: ["native"],
@@ -15655,15 +15764,15 @@ const FEATURE_LINKS = [
   },
   {
     id: "F201",
-    implementation: [{ file: "native/darwin/src/document_view.m", symbol: "void sp_document_store_close(" }],
-    tests: [{ file: "native/darwin/tests/document_view_test.m", id: "the data stores end without an error" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/document_view.m", symbol: "void sp_document_store_close(" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/document_view_test.m", id: "the data stores end without an error" }],
     expected: "A check ends the data store of its document directory before it removes the folder, so nothing writes into it afterward.",
     levels: ["unit"],
   },
   {
     id: "F202",
-    implementation: [{ file: "native/darwin/src/document_view.m", symbol: "@interface SPHiddenDelay : NSObject" }],
-    tests: [{ file: "native/darwin/tests/window_release_test.m", id: "the closed window releases its" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/document_view.m", symbol: "@interface SPHiddenDelay : NSObject" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/window_release_test.m", id: "the closed window releases its" }],
     expected: "A closed document region is released before its hidden clear delay passes.",
     levels: ["unit"],
   },
@@ -15761,8 +15870,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F186",
-    implementation: [{ file: "native/darwin/src/observe.m", symbol: "id sp_observe_workspace_notification" }],
-    tests: [{ file: "native/darwin/tests/activity_observers_test.m", id: "the activation names the application that was frontmost before it" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/observe.m", symbol: "id sp_observe_workspace_notification" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/activity_observers_test.m", id: "the activation names the application that was frontmost before it" }],
     expected: "The activation of the application records the application that was frontmost before it.",
     levels: ["unit"],
   },
@@ -15823,13 +15932,13 @@ const FEATURE_LINKS = [
       { file: "packages/sok/rust/src/event_log.rs", symbol: "const GATED_REPORT_INTERVAL" },
       { file: "packages/sok/go/src/event_log.go", symbol: "const gatedReportInterval" },
       { file: "packages/plugin-api/log-batch.js", symbol: "const GATED_REPORT_MS" },
-      { file: "native/darwin/src/event_ring.m", symbol: "static const uint64_t GATED_REPORT_NS" },
+      { file: "packages/native/src/platform/darwin/event_ring.m", symbol: "static const uint64_t GATED_REPORT_NS" },
     ],
     tests: [
       { file: "packages/host/rust/tests/producer_gate_test.rs", id: "the_counts_of_a_closed_gate_are_reported_each_second_and_at_a_flush" },
       { file: "packages/host/go/tests/producer_gate_test.go", id: "TestTheCountsOfAClosedGateAreReportedEachSecondAndAtAFlush" },
       { file: "packages/workbench/test/log-gate.test.mjs", id: "the counts of a closed gate leave each second and at a flush, not with each batch" },
-      { file: "native/darwin/tests/event_ring_test.m", id: "a drain within a second of the earlier report reports no count" },
+      { file: "packages/native/tests/platform/darwin/event_ring_test.m", id: "a drain within a second of the earlier report reports no count" },
     ],
     expected: "The counts of refused events leave each second and at a flush in every writer.",
     levels: ["unit"],
@@ -15853,9 +15962,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F176",
-    implementation: [{ file: "native/darwin/src/image_region.m", symbol: "- (void)failInput:(NSString *)reason" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (void)failInput:(NSString *)reason" }],
     tests: [
-      { file: "native/darwin/tests/image_region_test.m", id: "silent input method: the error with marked text" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "silent input method: the error with marked text" },
       { file: "packages/log-contract/test/audit.test.mjs", id: "a chain ends at an error event that carries its correlation identifier" },
     ],
     expected: "A key that the input method does not answer is reported as an error that carries the identifier of the key, and its chain ends at that error.",
@@ -15945,7 +16054,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F144",
-    implementation: [{ file: "native/darwin/src/image_region.m", symbol: "[self logInput:@\"insertText\" fields:fields before:before];" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/image_region.m", symbol: "[self logInput:@\"insertText\" fields:fields before:before];" }],
     tests: [{ file: "e2e/input-records.test.mjs", id: "a typed key leaves a record in every layer of the input path" }],
     expected: "Each layer of the input path records what it received, decided and sent with the typed text and every field, so a defect of the input is located from the files alone.",
     levels: ["application"],
@@ -16068,15 +16177,15 @@ const FEATURE_LINKS = [
   {
     id: "F756-1",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "static BOOL windowPressOpen(NSWindow *window) {" },
-      { file: "native/darwin/src/input_virtual.m", symbol: "static BOOL answerPrivateIsKey(NSWindow *self, SEL selector) {" },
-      { file: "native/darwin/src/input_virtual.m", symbol: "static NSWindow *answerPrivateKeyWindow(id self, SEL selector) {" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static BOOL windowPressOpen(NSWindow *window) {" },
+      { file: "packages/native/src/platform/darwin/input_virtual.m", symbol: "static BOOL answerPrivateIsKey(NSWindow *self, SEL selector) {" },
+      { file: "packages/native/src/platform/darwin/input_virtual.m", symbol: "static NSWindow *answerPrivateKeyWindow(id self, SEL selector) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_virtual_test.m", id: "a local monitor sees the press, the release and the key of a virtual key window (%lu)" },
-      { file: "native/darwin/tests/input_virtual_test.m", id: "the gesture reaches the page (%@)" },
-      { file: "native/darwin/tests/input_virtual_test.m", id: "the key state that AppKit reads in its event handling answers the virtual key window" },
-      { file: "native/darwin/tests/input_virtual_test.m", id: "the key window that AppKit reads in its event handling is the virtual key window" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "a local monitor sees the press, the release and the key of a virtual key window (%lu)" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "the gesture reaches the page (%@)" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "the key state that AppKit reads in its event handling answers the virtual key window" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "the key window that AppKit reads in its event handling is the virtual key window" },
     ],
     expected: "A press, its release and a key of the covered virtual key window of an application that is not active pass the application as a person's input does: a local monitor sees each, and the page still receives the first click and the key.",
     levels: ["unit"],
@@ -16084,12 +16193,12 @@ const FEATURE_LINKS = [
   {
     id: "F756-2",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "sp_input_result sp_input_text(void *handle, sp_input_text_phase phase, const char *text, long selectionStart, long selectionLength," },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "sp_input_result sp_input_text(void *handle, sp_input_text_phase phase, const char *text, long selectionStart, long selectionLength," },
       { file: "packages/host/go/src/endpoint.go", symbol: "func inputText(e *Endpoint, _ *endpointConn, params json.RawMessage, _ *ReplyScope) (any, error) {" },
       { file: "packages/host/rust/src/exposure.rs", symbol: "pub fn text_input(params: &Map<String, Value>) -> Result<TextInput, Failure> {" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_virtual_test.m", id: "the composition types into the page (%@)" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "the composition types into the page (%@)" },
       { file: "packages/host/go/src/endpoint_input_test.go", id: "TestTextInputReadsParams" },
       { file: "packages/host/rust/tests/exposure_test.rs", id: "a_text_input_reaches_the_platform_as_one_step_of_a_composition" },
       { file: "packages/sok/go/tests/sok_test.go", id: "TestTheOnlyWindowIsUsedAndParametersAreSent" },
@@ -16101,15 +16210,15 @@ const FEATURE_LINKS = [
   {
     id: "F756-3",
     implementation: [
-      { file: "native/darwin/src/input_virtual.m", symbol: "static void moveMakeKeyWindow(NSWindow *self, SEL selector) {" },
-      { file: "native/darwin/src/input_inject.m", symbol: "static void activateWindow(NSWindow *window, WKWebView *target, BOOL waitForAll, sp_activate_done done, void *context) {" },
+      { file: "packages/native/src/platform/darwin/input_virtual.m", symbol: "static void moveMakeKeyWindow(NSWindow *self, SEL selector) {" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static void activateWindow(NSWindow *window, WKWebView *target, BOOL waitForAll, sp_activate_done done, void *context) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_virtual_test.m", id: "a key request of the application moves the virtual key window" },
-      { file: "native/darwin/tests/input_virtual_test.m", id: "an activation asks the system for no activation (%lu)" },
-      { file: "native/darwin/tests/input_virtual_test.m", id: "an activation makes a covered window the virtual key window (%d)" },
-      { file: "native/darwin/tests/input_virtual_test.m", id: "a window that the host shows beside the virtual key window becomes the virtual key window (%lu)" },
-      { file: "native/darwin/tests/input_activate_test.m", id: "an activation completes without the system (%d, frontmost %s)" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "a key request of the application moves the virtual key window" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "an activation asks the system for no activation (%lu)" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "an activation makes a covered window the virtual key window (%d)" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "a window that the host shows beside the virtual key window becomes the virtual key window (%lu)" },
+      { file: "packages/native/tests/platform/darwin/input_activate_test.m", id: "an activation completes without the system (%d, frontmost %s)" },
       { file: "packages/window-check/test/session-activate.test.mjs", id: "a session sends an activating move to the host only" },
       { file: "scripts/test/soksak-scripts.test.mjs", id: "window-source audit allows an emulated activation and no input pacing" },
     ],
@@ -16119,17 +16228,17 @@ const FEATURE_LINKS = [
   {
     id: "F756-4",
     implementation: [
-      { file: "native/darwin/src/input_virtual.m", symbol: "static void keepCursor(NSCursor *self, SEL selector) {" },
-      { file: "native/darwin/src/input_inject.m", symbol: "static bool moveTo(NSWindow *window, NSPoint point) {" },
+      { file: "packages/native/src/platform/darwin/input_virtual.m", symbol: "static void keepCursor(NSCursor *self, SEL selector) {" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static bool moveTo(NSWindow *window, NSPoint point) {" },
       { file: "packages/host/go/src/windows.go", symbol: "s.cursorObservation, observed = system.ObserveCursor(win.NativeWindow(), s.windowChanged)" },
       { file: "packages/host/rust/src/exposure.rs", symbol: "fn window_cursor(facts: &Value) -> Result<Value, String> {" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_virtual_test.m", id: "host.window reports the cursor (%@)" },
-      { file: "native/darwin/tests/input_virtual_test.m", id: "the observation hears each change of the cursor (%lu)" },
-      { file: "native/darwin/tests/input_virtual_test.m", id: "AppKit never held a cursor of a page of the virtual key window" },
-      { file: "native/darwin/tests/input_virtual_test.m", id: "a tracking area that the point enters updates the cursor (%s)" },
-      { file: "native/darwin/tests/input_virtual_test.m", id: "the cursor rect sets its cursor again (%s)" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "host.window reports the cursor (%@)" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "the observation hears each change of the cursor (%lu)" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "AppKit never held a cursor of a page of the virtual key window" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "a tracking area that the point enters updates the cursor (%s)" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "the cursor rect sets its cursor again (%s)" },
       { file: "packages/host/go/src/window_cursor_test.go", id: "TestWindowReportsTheCursorOfTheVirtualKeyWindow" },
       { file: "packages/host/go/src/windows_main_page_test.go", id: "TestAWindowWithoutAMainPageCallsNoMainWebViewOperation" },
       { file: "packages/host/rust/src/window_cursor_test.rs", id: "host_window_reports_the_cursor_of_the_virtual_key_window" },
@@ -16140,33 +16249,33 @@ const FEATURE_LINKS = [
   {
     id: "F756-5",
     implementation: [
-      { file: "native/darwin/src/window_facts.m", symbol: "static id sheetFact(NSWindow *window) {" },
-      { file: "native/darwin/src/window_facts.m", symbol: "void *sp_window_observe_sheet(void *handle, void (^changed)(void)) {" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "static id sheetFact(NSWindow *window) {" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "void *sp_window_observe_sheet(void *handle, void (^changed)(void)) {" },
       { file: "packages/host/go/src/exposure.go", symbol: "func validateWindowSheet(sheet *WindowSheet) error {" },
       { file: "packages/host/go/src/windows.go", symbol: "s.sheetObservation, observed = system.ObserveSheet(win.NativeWindow(), s.windowChanged)" },
       { file: "packages/host/rust/src/exposure.rs", symbol: "fn window_sheet(facts: &Value) -> Result<Value, String> {" },
       { file: "e2e/fixture.mjs", symbol: "export async function holdDialogs(s) {" },
-      { file: "native/darwin/src/input_inject.m", symbol: "static NSSavePanel *systemPanelOf(NSWindow *window) {" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static NSSavePanel *systemPanelOf(NSWindow *window) {" },
       { file: "packages/host/go/src/dialog.go", symbol: "func (d *Dialogs) Answer(window string, answer DialogAnswer) error {" },
       { file: "packages/host/go/src/dialog.go", symbol: "func DialogChoice(request DialogRequest, answer DialogAnswer) ([]string, error) {" },
       { file: "packages/host/rust/src/dialog.rs", symbol: "pub fn answer(&self, window: &str, answer: Answer) -> Result<(), String> {" },
       { file: "packages/host/rust/src/dialog.rs", symbol: "pub fn choice(request: &Request, answer: &Answer) -> Result<Vec<String>, String> {" },
       { file: "packages/host/rust/src/exposure.rs", symbol: "pub fn dialog_answer(" },
-      { file: "native/darwin/src/webview_dialogs.m", symbol: "void sp_dialog_answer(" },
-      { file: "native/darwin/src/webview_dialogs.m", symbol: "    return selector == @selector(webView:decidePolicyForNavigationAction:decisionHandler:) ||" },
-      { file: "native/darwin/src/webview_dialogs.m", symbol: "    decisionHandler(WKPermissionDecisionPrompt);" },
+      { file: "packages/native/src/platform/darwin/webview_dialogs.m", symbol: "void sp_dialog_answer(" },
+      { file: "packages/native/src/platform/darwin/webview_dialogs.m", symbol: "    return selector == @selector(webView:decidePolicyForNavigationAction:decisionHandler:) ||" },
+      { file: "packages/native/src/platform/darwin/webview_dialogs.m", symbol: "    decisionHandler(WKPermissionDecisionPrompt);" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_facts_test.m", id: "a window without a sheet reports no sheet" },
-      { file: "native/darwin/tests/window_facts_test.m", id: "a %@ sheet is reported with its kind and frame only (%@, expected %@)" },
-      { file: "native/darwin/tests/input_panels_test.m", id: "the key %s of %@ is refused with the reason (results %s, %s, records %@)" },
-      { file: "native/darwin/tests/input_panels_test.m", id: "a text of %@ is refused" },
-      { file: "native/darwin/tests/input_panels_test.m", id: "a press of the content of %@ is refused" },
-      { file: "native/darwin/tests/input_panels_test.m", id: "%@ stays as it was after the refused input (response %ld)" },
-      { file: "native/darwin/tests/window_facts_test.m", id: "the begin of a %@ sheet is one change whose facts hold the sheet (%d changes, %@)" },
-      { file: "native/darwin/tests/window_facts_test.m", id: "a window whose %@ sheet ended reports no sheet" },
-      { file: "native/darwin/tests/window_facts_test.m", id: "the end of a %@ sheet is one change whose facts hold no sheet (%d changes, %@)" },
-      { file: "native/darwin/tests/window_facts_test.m", id: "an ended sheet observation reports no change" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "a window without a sheet reports no sheet" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "a %@ sheet is reported with its kind and frame only (%@, expected %@)" },
+      { file: "packages/native/tests/platform/darwin/input_panels_test.m", id: "the key %s of %@ is refused with the reason (results %s, %s, records %@)" },
+      { file: "packages/native/tests/platform/darwin/input_panels_test.m", id: "a text of %@ is refused" },
+      { file: "packages/native/tests/platform/darwin/input_panels_test.m", id: "a press of the content of %@ is refused" },
+      { file: "packages/native/tests/platform/darwin/input_panels_test.m", id: "%@ stays as it was after the refused input (response %ld)" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "the begin of a %@ sheet is one change whose facts hold the sheet (%d changes, %@)" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "a window whose %@ sheet ended reports no sheet" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "the end of a %@ sheet is one change whose facts hold no sheet (%d changes, %@)" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "an ended sheet observation reports no change" },
       { file: "packages/host/go/src/window_sheet_test.go", id: "TestWindowReportsItsSheet" },
       { file: "packages/host/go/src/windows_main_page_test.go", id: "TestAWindowWithoutAMainPageCallsNoMainWebViewOperation" },
       { file: "packages/host/rust/src/window_sheet_test.rs", id: "host_window_reports_its_sheet" },
@@ -16179,18 +16288,18 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/tests/endpoint_cases_test.go", id: "TestEndpointScriptedCases" },
       { file: "packages/host/go/src/endpoint_input_test.go", id: "TestDialogAnswerInputReadsParams" },
       { file: "packages/host/rust/tests/exposure_test.rs", id: "a_dialog_answer_reaches_the_host_as_paths_or_a_cancel" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "without a hold the open panel of a file input is the panel of the framework" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "a window holds its dialogs once" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "a held file input shows no panel" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "a held file input is the request {kind: open, multiple: false, directories: false} (%@)" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "the answer of a held file input gives the input its files (%@, %@)" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "the end of a hold answers its waiting request as cancelled" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "a held download is the request {kind: download, suggestedName, url} (%@)" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "the answer of a held download returns after it replaced the chosen file (%@, %@)" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "without a hold a download goes where the framework puts it" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "without a framework that places it a download goes into the download folder and keeps the file there (%@)" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "the route gives the navigation to the framework delegate that decides it (%ld decisions)" },
-      { file: "native/darwin/tests/webview_dialogs_test.m", id: "a navigation whose framework delegate is gone is decided by the route and loads" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "without a hold the open panel of a file input is the panel of the framework" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "a window holds its dialogs once" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "a held file input shows no panel" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "a held file input is the request {kind: open, multiple: false, directories: false} (%@)" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "the answer of a held file input gives the input its files (%@, %@)" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "the end of a hold answers its waiting request as cancelled" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "a held download is the request {kind: download, suggestedName, url} (%@)" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "the answer of a held download returns after it replaced the chosen file (%@, %@)" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "without a hold a download goes where the framework puts it" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "without a framework that places it a download goes into the download folder and keeps the file there (%@)" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "the route gives the navigation to the framework delegate that decides it (%ld decisions)" },
+      { file: "packages/native/tests/platform/darwin/webview_dialogs_test.m", id: "a navigation whose framework delegate is gone is decided by the route and loads" },
       { file: "packages/host/rust/src/dialog_test.rs", id: "a_watched_window_holds_the_save_and_folder_panels_of_the_host" },
       { file: "packages/host/rust/src/dialog_test.rs", id: "the_end_of_the_watch_cancels_the_held_dialogs" },
       { file: "packages/host/rust/src/dialog_test.rs", id: "an_answer_passes_the_checks_of_the_panel" },
@@ -16205,14 +16314,14 @@ const FEATURE_LINKS = [
   {
     id: "F756-6",
     implementation: [
-      { file: "native/darwin/src/window_facts.m", symbol: "bool sp_window_raise(void *handle) {" },
-      { file: "native/darwin/src/window_facts.m", symbol: "bool sp_window_lower(void *handle) {" },
-      { file: "native/darwin/src/window_facts.m", symbol: "NSDictionary *sp_window_order_in(NSArray<NSDictionary *> *windows, NSInteger number, pid_t pid) {" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "bool sp_window_raise(void *handle) {" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "bool sp_window_lower(void *handle) {" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "NSDictionary *sp_window_order_in(NSArray<NSDictionary *> *windows, NSInteger number, pid_t pid) {" },
       { file: "packages/host/rust/src/exposure.rs", symbol: "pub fn window_place(facts: &Value) -> Result<(Value, Value), String> {" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_order_test.m", id: "the raise changes neither the active application, the front application nor the key window" },
-      { file: "native/darwin/tests/window_order_test.m", id: "the lower changes neither the active application, the front application nor the key window" },
+      { file: "packages/native/tests/platform/darwin/window_order_test.m", id: "the raise changes neither the active application, the front application nor the key window" },
+      { file: "packages/native/tests/platform/darwin/window_order_test.m", id: "the lower changes neither the active application, the front application nor the key window" },
       { file: "packages/host/go/src/window_order_test.go", id: "TestWindowReportsItsDisplayAndItsPlaceAmongTheWindowsOnTheScreen" },
       { file: "packages/host/go/src/window_order_test.go", id: "TestRaiseAndLowerOrderTheNativeWindow" },
       { file: "packages/host/rust/src/window_order_test.rs", id: "the_window_reports_its_display_and_its_place_among_the_windows_on_the_screen" },
@@ -16226,27 +16335,27 @@ const FEATURE_LINKS = [
   {
     id: "F756-7",
     implementation: [
-      { file: "native/darwin/tests/document_draw_covered_test.m", symbol: "[cover orderWindow:NSWindowAbove relativeTo:first.window.windowNumber];" },
-      { file: "native/darwin/tests/document_throttle_test.m", symbol: "[cover orderWindow:NSWindowAbove relativeTo:window.windowNumber];" },
-      { file: "native/darwin/src/window_reveal.m", symbol: "bool sp_window_show_hold_next(void (^held)(void *window)) {" },
-      { file: "native/darwin/src/capture.m", symbol: "long sp_capture_wait_new_window(uint64_t token) {" },
+      { file: "packages/native/tests/platform/darwin/document_draw_covered_test.m", symbol: "[cover orderWindow:NSWindowAbove relativeTo:first.window.windowNumber];" },
+      { file: "packages/native/tests/platform/darwin/document_throttle_test.m", symbol: "[cover orderWindow:NSWindowAbove relativeTo:window.windowNumber];" },
+      { file: "packages/native/src/platform/darwin/window_reveal.m", symbol: "bool sp_window_show_hold_next(void (^held)(void *window)) {" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "long sp_capture_wait_new_window(uint64_t token) {" },
       { file: "packages/host/go/src/recording.go", symbol: "func (r *Recording) StartNewWindow(capture NewWindowCapture, directory string, plan CapturePlan) error {" },
       { file: "packages/host/rust/src/recording.rs", symbol: "pub fn start_new_window(" },
       { file: "packages/window-check/app.mjs", symbol: "const end = await holdCovered(this);" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_draw_covered_test.m", id: "the region of the covered window shows its document when the state was set before the cover" },
-      { file: "native/darwin/tests/document_draw_covered_test.m", id: "the region of the other covered window hides its document" },
-      { file: "native/darwin/tests/document_throttle_test.m", id: "a covered region that draws covered again runs animation frames" },
-      { file: "native/darwin/tests/window_occlusion_test.m", id: "the covered window is not on screen" },
-      { file: "native/darwin/tests/document_viewport_marker_test.m", id: "the window server shows the inactive capture window" },
-      { file: "native/darwin/tests/capture_preparation_test.m", id: "the window server lists the ordered fixture window on screen with its bounds (%@)" },
-      { file: "native/darwin/tests/window_facts_test.m", id: "the observation of a hidden window reports that it is not on screen" },
-      { file: "native/darwin/tests/window_show_hold_test.m", id: "a window shown without a hold is on screen when the show returns" },
-      { file: "native/darwin/tests/window_show_hold_test.m", id: "the held show leaves the window off the screen" },
-      { file: "native/darwin/tests/window_show_hold_test.m", id: "the start put the held window on screen, and the window server lists it with its bounds" },
-      { file: "native/darwin/tests/window_show_hold_test.m", id: "the release puts the held window on screen, and the window server lists it with its bounds" },
-      { file: "native/darwin/tests/window_show_hold_test.m", id: "a failed still 0 puts the held window on screen" },
+      { file: "packages/native/tests/platform/darwin/document_draw_covered_test.m", id: "the region of the covered window shows its document when the state was set before the cover" },
+      { file: "packages/native/tests/platform/darwin/document_draw_covered_test.m", id: "the region of the other covered window hides its document" },
+      { file: "packages/native/tests/platform/darwin/document_throttle_test.m", id: "a covered region that draws covered again runs animation frames" },
+      { file: "packages/native/tests/platform/darwin/window_occlusion_test.m", id: "the covered window is not on screen" },
+      { file: "packages/native/tests/platform/darwin/document_viewport_marker_test.m", id: "the window server shows the inactive capture window" },
+      { file: "packages/native/tests/platform/darwin/capture_preparation_test.m", id: "the window server lists the ordered fixture window on screen with its bounds (%@)" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "the observation of a hidden window reports that it is not on screen" },
+      { file: "packages/native/tests/platform/darwin/window_show_hold_test.m", id: "a window shown without a hold is on screen when the show returns" },
+      { file: "packages/native/tests/platform/darwin/window_show_hold_test.m", id: "the held show leaves the window off the screen" },
+      { file: "packages/native/tests/platform/darwin/window_show_hold_test.m", id: "the start put the held window on screen, and the window server lists it with its bounds" },
+      { file: "packages/native/tests/platform/darwin/window_show_hold_test.m", id: "the release puts the held window on screen, and the window server lists it with its bounds" },
+      { file: "packages/native/tests/platform/darwin/window_show_hold_test.m", id: "a failed still 0 puts the held window on screen" },
       { file: "packages/host/go/src/diagnostics_new_window_test.go", id: "TestCaptureStartNewWindowIsAStrictBooleanWithoutDisplay" },
       { file: "packages/host/go/src/diagnostics_recording_e2e_test.go", id: "TestE2EANewWindowRecordingAnswersOnceTheHoldIsSetAndRecordsTheHeldWindow" },
       { file: "packages/host/go/src/diagnostics_new_window_test.go", id: "TestAFailedHoldStartsNoRecording" },
@@ -16686,7 +16795,7 @@ const FEATURE_LINKS = [
   {
     id: "F35.1",
     implementation: [
-      { file: "native/darwin/src/surface_layout.m", symbol: "surfaceLayoutStartPage" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "surfaceLayoutStartPage" },
       { file: "packages/workbench/frame-text.js", symbol: "frameLayout" },
     ],
     tests: [
@@ -16792,7 +16901,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/platform/darwin/endpoint.rs", symbol: "pub fn new_session" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_transport_test.go", id: "TestPersistentServiceStartsInANewSession" },
+      { file: "packages/host/go/tests/sidecars_transport_test.go", id: "TestPersistentServiceStartsInANewSession" },
       { file: "packages/host/rust/tests/sidecars_transport_test.rs", id: "persistent_service_starts_in_a_new_session" },
     ],
     expected: "Both hosts start a persistent service as the leader of a new session.",
@@ -17138,10 +17247,10 @@ const FEATURE_LINKS = [
   {
     id: "F88",
     implementation: [
-      { file: "native/darwin/src/window_controls.m", symbol: "windowSetTitlebarHeight" },
+      { file: "packages/native/src/platform/darwin/window_controls.m", symbol: "windowSetTitlebarHeight" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_controls_test.m", id: "the buttons are centred within one device pixel" },
+      { file: "packages/native/tests/platform/darwin/window_controls_test.m", id: "the buttons are centred within one device pixel" },
     ],
     expected: "AppKit centres the window buttons in a title bar of the requested height within one device pixel at every backing scale.",
     levels: ["native"],
@@ -17236,10 +17345,10 @@ const FEATURE_LINKS = [
   {
     id: "F113",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "SPDocumentView" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "SPDocumentView" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_typing_test.m", id: "the field takes the typed text" },
+      { file: "packages/native/tests/platform/darwin/document_typing_test.m", id: "the field takes the typed text" },
       { file: "e2e/document-typing.test.mjs", id: "the virtual key window gives a document region typed text" },
     ],
     expected: "A document region takes typed characters in the field that a native press focuses, in a plain AppKit window and in the virtual key window of both hosts.",
@@ -17248,10 +17357,10 @@ const FEATURE_LINKS = [
   {
     id: "F115",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "SPDocumentView" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "SPDocumentView" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_press_test.m", id: "the first press reaches the page and the drag selects text" },
+      { file: "packages/native/tests/platform/darwin/document_press_test.m", id: "the first press reaches the page and the drag selects text" },
     ],
     expected: "The first press on a document region that does not hold the keyboard focus reaches its page, and a drag selects text.",
     levels: ["native"],
@@ -17296,10 +17405,10 @@ const FEATURE_LINKS = [
   {
     id: "F95.1",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "[main.window disableCursorRects];" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "[main.window disableCursorRects];" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_cursor_rects_test.m", id: "the window composition turns cursor rectangles off" },
+      { file: "packages/native/tests/platform/darwin/window_cursor_rects_test.m", id: "the window composition turns cursor rectangles off" },
     ],
     expected: "The window composition keeps cursor rectangles off through window changes.",
     levels: ["native"],
@@ -17318,10 +17427,10 @@ const FEATURE_LINKS = [
   {
     id: "F76",
     implementation: [
-      { file: "native/darwin/src/capture.m", symbol: "sp_capture_stop" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "sp_capture_stop" },
     ],
     tests: [
-      { file: "native/darwin/tests/capture_resize_test.m", id: "native capture follows a growing window" },
+      { file: "packages/native/tests/platform/darwin/capture_resize_test.m", id: "native capture follows a growing window" },
     ],
     expected: "A recording of a growing window ends with a frame of the grown window at device pixels.",
     levels: ["native"],
@@ -17398,12 +17507,12 @@ const FEATURE_LINKS = [
   {
     id: "F14",
     implementation: [
-      { file: "native/darwin/src/quit_request.m", symbol: "sp_quit_request_install" },
+      { file: "packages/native/src/platform/darwin/quit_request.m", symbol: "sp_quit_request_install" },
       { file: "packages/host/go/src/platform/darwin/termination.go", symbol: "OnQuitRequest" },
       { file: "packages/host/rust/src/platform/darwin/termination.rs", symbol: "on_quit_request" },
     ],
     tests: [
-      { file: "native/darwin/tests/quit_request_test.m", id: "the quit event does not reach applicationShouldTerminate:" },
+      { file: "packages/native/tests/platform/darwin/quit_request_test.m", id: "the quit event does not reach applicationShouldTerminate:" },
     ],
     expected: "The operating system's quit request runs the host's quit and is answered without an error after the saves, in both hosts.",
     levels: ["unit", "application"],
@@ -17439,7 +17548,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/endpoint.rs", symbol: "already owned by a live process" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/endpoint_test.go", id: "TestEndpointRefusesAHeldLockWithAnotherForm" },
+      { file: "packages/host/go/tests/endpoint_test.go", id: "TestEndpointRefusesAHeldLockWithAnotherForm" },
       { file: "packages/host/rust/tests/endpoint_test.rs", id: "a_held_lock_with_another_form_is_refused_and_kept" },
     ],
     expected: "Both hosts refuse a held process.lock whose contents are not the current form, with the same text.",
@@ -17639,11 +17748,11 @@ const FEATURE_LINKS = [
   {
     id: "F3.1",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "sp_document_appearance" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "sp_document_appearance" },
       { file: "packages/host/rust/src/theme.rs", symbol: "set" },
       { file: "packages/host/go/src/theme.go", symbol: "SetTheme" },
     ],
-    tests: [{ file: "native/darwin/tests/document_view_test.m", id: "the document renderer follows the owner's light appearance change" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/document_view_test.m", id: "the document renderer follows the owner's light appearance change" }],
     expected: "Existing native browser documents follow explicit host dark/light appearance changes on both hosts.",
     levels: ["native", "application"],
   },
@@ -17699,7 +17808,7 @@ const FEATURE_LINKS = [
   {
     id: "F6.3-2",
     implementation: [
-      { file: "native/darwin/src/surface_layout.m", symbol: "surfaceLayoutAfterSettled" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "surfaceLayoutAfterSettled" },
       { file: "packages/host/rust/src/exposure.rs", symbol: "pub fn presented" },
       { file: "packages/host/go/src/exposure.go", symbol: "func (s *Surfaces) presented" },
     ],
@@ -17715,7 +17824,7 @@ const FEATURE_LINKS = [
     id: "F6.3-3",
     implementation: [
       { file: "packages/host/rust/src/surfaces.rs", symbol: "pub async fn present" },
-      { file: "native/darwin/src/surface_layout.m", symbol: "surfaceLayoutCancel" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "surfaceLayoutCancel" },
     ],
     tests: [
       { file: "e2e/view-surfaces.test.mjs", id: "native presentation failure is explicit and the next split remains usable" },
@@ -17745,11 +17854,11 @@ const FEATURE_LINKS = [
   {
     id: "F8",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "- (void)commitPending" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (void)commitPending" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_ime_test.m", id: "image region: Backspace during a composition edits it to 하 without PTY input" },
-      { file: "native/darwin/tests/image_region_ime_test.m", id: "image region: Enter commits the edited syllable once and is reported after it" },
+      { file: "packages/native/tests/platform/darwin/image_region_ime_test.m", id: "image region: Backspace during a composition edits it to 하 without PTY input" },
+      { file: "packages/native/tests/platform/darwin/image_region_ime_test.m", id: "image region: Enter commits the edited syllable once and is reported after it" },
       { file: "e2e/activation/ime.test.mjs", id: "a Korean syllable typed right after an input-source switch reaches the sidecar once" },
     ],
     expected: "The image-region client commits its local marked buffer once before following input, while Backspace can edit the current composition without sending a PTY key. The real-input-source result remains separately verified by its activation case.",
@@ -17758,7 +17867,7 @@ const FEATURE_LINKS = [
   {
     id: "F6.5",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "SPFileDropView" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "SPFileDropView" },
       { file: "packages/workbench/core-exposure.js", symbol: "dropFiles" },
     ],
     tests: [
@@ -17922,42 +18031,42 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-47-23",
-    implementation: [{ file: "native/darwin/src/image_region.m", symbol: "- (void)drawRect:(NSRect)dirtyRect" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (void)drawRect:(NSRect)dirtyRect" }],
     tests: [
-      { file: "native/darwin/tests/image_region_decoration_test.m", id: "the native input view paints no blue marked-text underline" },
-      { file: "native/darwin/tests/image_region_decoration_test.m", id: "repeated input paints no blue native underline pixels" },
-      { file: "native/darwin/tests/image_region_decoration_test.m", id: "the offscreen image-region composite shows the sidecar sentinel at the image-layer center" },
+      { file: "packages/native/tests/platform/darwin/image_region_decoration_test.m", id: "the native input view paints no blue marked-text underline" },
+      { file: "packages/native/tests/platform/darwin/image_region_decoration_test.m", id: "repeated input paints no blue native underline pixels" },
+      { file: "packages/native/tests/platform/darwin/image_region_decoration_test.m", id: "the offscreen image-region composite shows the sidecar sentinel at the image-layer center" },
     ],
     expected: "The native input document paints no marked-text underline while retaining the sidecar image in the offscreen region composite and preserving composition state.",
     levels: ["native"],
   },
   {
     id: "F239-47-25",
-    implementation: [{ file: "native/darwin/src/image_region.m", symbol: "- (void)publishInput" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (void)publishInput" }],
     tests: [
-      { file: "native/darwin/tests/image_region_input_transaction_test.m", id: "one physical key publishes one input transaction" },
-      { file: "native/darwin/tests/image_region_input_transaction_test.m", id: "insert and deleteBackward command remain ordered in one transaction" },
-      { file: "native/darwin/tests/image_region_input_transaction_test.m", id: "post-error callback is rejected without buffer mutation" },
+      { file: "packages/native/tests/platform/darwin/image_region_input_transaction_test.m", id: "one physical key publishes one input transaction" },
+      { file: "packages/native/tests/platform/darwin/image_region_input_transaction_test.m", id: "insert and deleteBackward command remain ordered in one transaction" },
+      { file: "packages/native/tests/platform/darwin/image_region_input_transaction_test.m", id: "post-error callback is rejected without buffer mutation" },
     ],
     expected: "One physical input scope publishes ordered actions and one final strict preedit snapshot, and callbacks after a latched error cannot mutate it.",
     levels: ["native"],
   },
   {
     id: "F239-47-28",
-    implementation: [{ file: "native/darwin/src/image_region.m", symbol: "- (void)handleSetMarkedText:(id)string selectedRange:(NSRange)selectedRange replacementRange:(NSRange)replacementRange" }],
-    tests: [{ file: "native/darwin/tests/image_region_input_transaction_test.m", id: "invalid marked replacement and later callback are explicitly rejected without mutation" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (void)handleSetMarkedText:(id)string selectedRange:(NSRange)selectedRange replacementRange:(NSRange)replacementRange" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/image_region_input_transaction_test.m", id: "invalid marked replacement and later callback are explicitly rejected without mutation" }],
     expected: "A setMarkedText replacement outside the owned marked buffer is rejected before mutation, and later callbacks in that input scope are rejected without changing the buffer.",
     levels: ["native"],
   },
   {
     id: "F239-47-30-1",
     implementation: [
-      { file: "native/darwin/src/window_facts.m", symbol: "sp_window_color_space_facts(void *handle)" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "sp_window_color_space_facts(void *handle)" },
       { file: "packages/host/go/src/diagnostics.go", symbol: "diagnostics.native.window-color-space" },
       { file: "packages/host/rust/src/diagnostics.rs", symbol: "native_window_color_space(window)" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_facts_test.m", id: "the one-shot facts report the actual AppKit color space and ICC digest without changing it" },
+      { file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "the one-shot facts report the actual AppKit color space and ICC digest without changing it" },
       { file: "packages/host/go/src/diagnostics_test.go", id: "TestNativeWindowColorSpaceMethodIsDeclared" },
       { file: "packages/host/rust/src/endpoint.rs", id: "diagnostics.native-window-color-space.reports-appkit-profile" },
     ],
@@ -17974,18 +18083,18 @@ const FEATURE_LINKS = [
   {
     id: "F239-47-30-3",
     implementation: [
-      { file: "native/darwin/src/capture.m", symbol: "- (void)startDisplayLinkObservation {" },
-      { file: "native/darwin/src/capture.m", symbol: "- (NSMutableDictionary *)recordDisplayLinkTimestamp:(double)timestamp targetTimestamp:(double)targetTimestamp duration:(double)duration" },
-      { file: "native/darwin/src/capture.m", symbol: "static bool finalizeCaptureArtifacts(SPCaptureRecording *recording)" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "- (void)startDisplayLinkObservation {" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "- (NSMutableDictionary *)recordDisplayLinkTimestamp:(double)timestamp targetTimestamp:(double)targetTimestamp duration:(double)duration" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "static bool finalizeCaptureArtifacts(SPCaptureRecording *recording)" },
       { file: "packages/host/go/src/diagnostics.go", symbol: "func captureStopPayload(" },
       { file: "packages/host/rust/src/recording.rs", symbol: "pub fn stop_payload(" },
     ],
     tests: [
-      { file: "native/darwin/tests/capture_metadata_test.m", id: "finalization reports an explicit unavailable display-link trace when no observation was recorded" },
-      { file: "native/darwin/tests/capture_metadata_test.m", id: "the finalized display-link trace preserves ordered timestamps, raw callback clock, timebase, and window state" },
-      { file: "native/darwin/tests/capture_metadata_test.m", id: "hidden and off-display observations remain recorded but cannot claim available refresh coverage" },
-      { file: "native/darwin/tests/capture_metadata_test.m", id: "the display-link trace records its 4096 bound, omitted count, incomplete state, and explicit error" },
-      { file: "native/darwin/tests/capture_resize_test.m", id: "stopping the capture invalidates its retained display link" },
+      { file: "packages/native/tests/platform/darwin/capture_metadata_test.m", id: "finalization reports an explicit unavailable display-link trace when no observation was recorded" },
+      { file: "packages/native/tests/platform/darwin/capture_metadata_test.m", id: "the finalized display-link trace preserves ordered timestamps, raw callback clock, timebase, and window state" },
+      { file: "packages/native/tests/platform/darwin/capture_metadata_test.m", id: "hidden and off-display observations remain recorded but cannot claim available refresh coverage" },
+      { file: "packages/native/tests/platform/darwin/capture_metadata_test.m", id: "the display-link trace records its 4096 bound, omitted count, incomplete state, and explicit error" },
+      { file: "packages/native/tests/platform/darwin/capture_resize_test.m", id: "stopping the capture invalidates its retained display link" },
       { file: "packages/host/go/src/diagnostics_test.go", id: "TestCaptureStopPayloadReportsStills" },
       { file: "packages/host/rust/tests/recording_test.rs", id: "the_stop_payload_reports_the_stills" },
     ],
@@ -18059,13 +18168,12 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-57",
-    implementation: [{ file: "native/darwin/process-identity/tests/package.test.mjs", symbol: "function runNativeTarget" }],
+    implementation: [{ file: "packages/process-identity/tests/package.test.mjs", symbol: "function runNativeTarget" }],
     tests: [
       { file: "scripts/test/node-tests.test.mjs", id: "the native process identity package exposes its owning tests through Node discovery" },
-      { file: "native/darwin/process-identity/tests/package.test.mjs", id: "the native process identity test target passes" },
-      { file: "native/darwin/process-identity/tests/package.test.mjs", id: "the native package relocation test target passes" },
+      { file: "packages/process-identity/tests/package.test.mjs", id: "the native test target of the system that runs it passes" },
     ],
-    expected: "The workspace discovers a Node test entrypoint that delegates each native process identity test to its existing owner target and preserves each target's result.",
+    expected: "The workspace discovers a Node test entrypoint that delegates the native process identity tests to the test target of the Makefile, which names the tests of the system that runs it, and preserves the result of that target.",
     levels: ["unit", "native"],
   },
   {
@@ -18156,20 +18264,20 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-69",
-    implementation: [{ file: "native/darwin/src/observe.m", symbol: "sp_observe_timer(" }],
-    tests: [{ file: "native/darwin/tests/observe_test.m", id: "a timer registration is recorded and its delivery is counted before its handler runs" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/observe.m", symbol: "sp_observe_timer(" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/observe_test.m", id: "a timer registration is recorded and its delivery is counted before its handler runs" }],
     expected: "A native timer registers through observe.m: its registration is recorded and its delivery is counted before the handler runs.",
     levels: ["native"],
   },
   {
     id: "F239-70",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "- (void)commitPending {" },
-      { file: "native/darwin/tests/capture_checker_test.m", symbol: "captureAcceptanceMain" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "- (void)commitPending {" },
+      { file: "packages/native/tests/platform/darwin/capture_checker_test.m", symbol: "captureAcceptanceMain" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_decoration_test.m", id: "unmark and Enter-equivalent command transactions commit marked text once, retain newline, and finish clean" },
-      { file: "native/darwin/tests/capture_checker_test.m", id: "capture acceptance rejects a positive frame count with a stop error" },
+      { file: "packages/native/tests/platform/darwin/image_region_decoration_test.m", id: "unmark and Enter-equivalent command transactions commit marked text once, retain newline, and finish clean" },
+      { file: "packages/native/tests/platform/darwin/capture_checker_test.m", id: "capture acceptance rejects a positive frame count with a stop error" },
     ],
     expected: "Input commits preserve marked text and newline exactly once, and capture acceptance rejects a positive frame count when stop reports an error.",
     levels: ["native"],
@@ -18208,7 +18316,7 @@ const FEATURE_LINKS = [
   {
     id: "F285-3",
     implementation: [{ file: "scripts/check-host-files.mjs", symbol: "const FRAMEWORK_ARGUMENT" }],
-    tests: [{ file: "scripts/test/soksak-scripts.test.mjs", id: "command argument audit accepts the application handle of a command that is generic over the runtime" }],
+    tests: [{ file: "scripts/test/check-host-files.test.mjs", id: "command argument audit accepts the application handle of a command that is generic over the runtime" }],
     expected: "The command argument check accepts AppHandle<R> as the framework application handle.",
     levels: ["unit"],
   },
@@ -18235,7 +18343,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-303",
-    implementation: [{ file: ".github/workflows/ci.yml", symbol: "run: make -C core/native/darwin test" }],
+    implementation: [{ file: ".github/workflows/ci.yml", symbol: "run: make -C core/packages/native test" }],
     tests: [{ file: "scripts/test/workflows.test.mjs", id: "the hosted native job runs the native unit tests" }],
     expected: "The build-native job runs every native test that a hosted runner can run, and the presentation tests run in the local checks.",
     levels: ["unit"],
@@ -18296,7 +18404,7 @@ const FEATURE_LINKS = [
   {
     id: "F292-12",
     implementation: [
-      { file: "packages/host/go/src/exposure.go", symbol: "func windowDocument(key DocumentKey, order int, view windowWebviewFacts) WindowDocument {" },
+      { file: "packages/host/go/src/exposure.go", symbol: "func windowDocument(key DocumentKey, order int, view windowWebviewFacts) (WindowDocument, error) {" },
       { file: "packages/host/rust/src/exposure.rs", symbol: "fn window_document(" },
     ],
     tests: [
@@ -18408,8 +18516,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F281",
-    implementation: [{ file: "native/darwin/src/window_facts.m", symbol: "void sp_window_end_responder_observation(void *observation)" }],
-    tests: [{ file: "native/darwin/tests/window_responder_test.m", id: "an observation ends after its window was released" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/window_facts.m", symbol: "void sp_window_end_responder_observation(void *observation)" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/window_responder_test.m", id: "an observation ends after its window was released" }],
     expected: "The first responder observation ends through its own observation, without using the window that AppKit may have released.",
     levels: ["unit"],
   },
@@ -18461,8 +18569,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1773",
-    implementation: [{ file: "native/darwin/src/document_view.m", symbol: "requests of the page" }],
-    tests: [{ file: "native/darwin/tests/view_channel_test.m", id: "the report of a file that failed to load names the outcome of each request" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/document_view.m", symbol: "requests of the page" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/view_channel_test.m", id: "the report of a file that failed to load names the outcome of each request" }],
     expected: "A view page that fails to load a file reports the outcome of each request of the page.",
     levels: ["unit"],
   },
@@ -18608,8 +18716,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F277-1",
-    implementation: [{ file: "native/darwin/process-identity/src/process_identity.m", symbol: "LaunchServices display name readback found %s, expected" }],
-    tests: [{ file: "native/darwin/process-identity/tests/process_identity_test.m", id: "a mismatched display-name readback fails and names the value it found" }],
+    implementation: [{ file: "packages/process-identity/src/platform/darwin/process_identity.m", symbol: "LaunchServices display name readback found %s, expected" }],
+    tests: [{ file: "packages/process-identity/tests/platform/darwin/process_identity_test.m", id: "a mismatched display-name readback fails and names the value it found" }],
     expected: "A failed display-name readback names the value that LaunchServices returned: no value, a value of another type, or another name.",
     levels: ["unit"],
   },
@@ -18653,7 +18761,7 @@ const FEATURE_LINKS = [
   {
     id: "F298-5",
     implementation: [
-      { file: "native/darwin/Makefile", symbol: "NATIVE_E2E_TESTS = " },
+      { file: "packages/native/Makefile", symbol: "NATIVE_E2E_TESTS = " },
       { file: "Makefile", symbol: "test-app: check-docs check-app-tests check-exposure $(E2E_BUILD)" },
       { file: "e2e/package.json", symbol: "\"test\": \"node --test test/\"" },
     ],
@@ -18970,7 +19078,7 @@ const FEATURE_LINKS = [
   {
     id: "F350",
     implementation: [
-      { file: "scripts/test-app.mjs", symbol: "async function runCommand(item, interrupted)" },
+      { file: "scripts/test-app.mjs", symbol: "async function runCommand(item, interrupted, sessionEnv)" },
     ],
     tests: [
       { file: "scripts/test/test-app.test.mjs", id: "an interrupting signal ends the running step, runs the cleanup steps and fails the run with the signal" },
@@ -19047,10 +19155,10 @@ const FEATURE_LINKS = [
   {
     id: "F374-3",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "bool sp_document_post(void *handle, const char *json)" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "bool sp_document_post(void *handle, const char *json)" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_plugin_test.m", id: "a text that is not JSON is reported as a failed post" },
+      { file: "packages/native/tests/platform/darwin/document_plugin_test.m", id: "a text that is not JSON is reported as a failed post" },
     ],
     expected: "A document post passes the JSON text and the document parses it, and a text that is not JSON is reported through the message receiver.",
     levels: ["unit"],
@@ -19058,10 +19166,10 @@ const FEATURE_LINKS = [
   {
     id: "F374-2",
     implementation: [
-      { file: "native/darwin/src/image_region.m", symbol: "static IOSurfaceRef copyPresentation(SPImageRegion *view, IOSurfaceRef source, char *declaredColorSpaceName, size_t nameCapacity)" },
+      { file: "packages/native/src/platform/darwin/image_region.m", symbol: "static IOSurfaceRef copyPresentation(SPImageRegion *view, IOSurfaceRef source, char *declaredColorSpaceName, size_t nameCapacity)" },
     ],
     tests: [
-      { file: "native/darwin/tests/image_region_test.m", id: "TEST 1: the layer presents a host-owned IOSurface" },
+      { file: "packages/native/tests/platform/darwin/image_region_test.m", id: "TEST 1: the layer presents a host-owned IOSurface" },
     ],
     expected: "The image region presents each accepted frame as a host-owned IOSurface copy with the declared color space, so Core Animation does not convert a CGImage on the CPU at each commit.",
     levels: ["unit"],
@@ -19082,10 +19190,10 @@ const FEATURE_LINKS = [
   {
     id: "F371",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "if (self.pluginRootView && self.viewDocumentCommitted && action.targetFrame.isMainFrame && !sameDocument(action, view.URL))" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "if (self.pluginRootView && self.viewDocumentCommitted && action.targetFrame.isMainFrame && !sameDocument(action, view.URL))" },
     ],
     tests: [
-      { file: "native/darwin/tests/view_channel_test.m", id: "the view refuses a reload of its document" },
+      { file: "packages/native/tests/platform/darwin/view_channel_test.m", id: "the view refuses a reload of its document" },
     ],
     expected: "A view keeps its first document: a main-frame navigation after its commit, a reload included, is refused and logged.",
     levels: ["unit"],
@@ -19183,10 +19291,10 @@ const FEATURE_LINKS = [
   {
     id: "F343-1",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "bool sp_surface_place_view(void *surfaceHandle, void *viewHandle)" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "bool sp_surface_place_view(void *surfaceHandle, void *viewHandle)" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_host_test.m", id: "a view placed in a shown surface paints no opaque backing" },
+      { file: "packages/native/tests/platform/darwin/surface_host_test.m", id: "a view placed in a shown surface paints no opaque backing" },
     ],
     expected: "A view placed in a shown surface paints no opaque backing from its first frame.",
     levels: ["unit"],
@@ -19322,7 +19430,7 @@ const FEATURE_LINKS = [
   {
     id: "F380",
     implementation: [
-      { file: "scripts/test-app.mjs", symbol: "async function startApplication(item, children) {" },
+      { file: "scripts/test-app.mjs", symbol: "async function startApplication(item, children, sessionEnv) {" },
     ],
     tests: [
       { file: "scripts/test/test-app.test.mjs", id: "a start step ends when endpoint.json is written before the watch of the folder is active" },
@@ -19333,12 +19441,12 @@ const FEATURE_LINKS = [
   {
     id: "F381",
     implementation: [
-      { file: "native/darwin/src/window_facts.m", symbol: "bool sp_window_on_screen(void *handle) {" },
+      { file: "packages/native/src/platform/darwin/window_facts.m", symbol: "bool sp_window_on_screen(void *handle) {" },
       { file: "packages/host/go/src/images.go", symbol: "func (i *Images) DrawingChanges() []ImageDrawing {" },
       { file: "packages/host/rust/src/images.rs", symbol: "pub fn drawing_changes(&self) -> Vec<Drawing> {" },
     ],
     tests: [
-      { file: "native/darwin/tests/window_occlusion_test.m", id: "the covered window is not on screen" },
+      { file: "packages/native/tests/platform/darwin/window_occlusion_test.m", id: "the covered window is not on screen" },
       { file: "packages/host/go/tests/images_test.go", id: "TestDrawingStateIsSentAtAttachAndOnChange" },
       { file: "packages/host/rust/tests/images_test.rs", id: "drawing_state_is_sent_at_attach_and_on_change" },
     ],
@@ -19457,7 +19565,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/performance.go", symbol: "func surfaceRecord(phase, surface string, placement *Placement) map[string]any {" },
       { file: "packages/host/rust/src/surfaces.rs", symbol: "pub(crate) fn backing_scale(scale: f64) -> Result<f64, String> {" },
       { file: "packages/host/rust/src/performance.rs", symbol: "pub(crate) fn surface_record(" },
-      { file: "native/darwin/src/host_api_webview.m", symbol: "out[4] = parent.backingScaleFactor;" },
+      { file: "packages/native/src/platform/darwin/host_api_webview.m", symbol: "out[4] = parent.backingScaleFactor;" },
       { file: "packages/workbench-mygo/src/verify.go", symbol: "func gridDelta(a, b layout.Rect, scale float64) float64 {" },
       { file: "packages/workbench-mygo/src/plane_verify.go", symbol: "return fmt.Errorf(\"surface placement %s has invalid scale %v\", placement.ID, placement.Scale)" },
       { file: "e2e/fixtures/raster-probe/probe/ui/raster-probe.js", symbol: "const presented = (body) => {" },
@@ -19488,7 +19596,7 @@ const FEATURE_LINKS = [
       { file: "e2e/fixture.mjs", symbol: "export async function pluginChangeStarted(" },
       { file: "packages/workbench-mygo/src/shell.go", symbol: "for _, refused := range []*string{snapshot.ProjectsError, snapshot.SettingsError} {" },
       { file: "packages/workbench-mygo/src/events.go", symbol: "func (e *Events) emit(at time.Time, level sok.Level, event string, fields func() map[string]any, cids []string) {" },
-      { file: "native/darwin/src/input_inject.m", symbol: "static bool stampNow(CGEventRef event) {" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static bool stampNow(CGEventRef event) {" },
       { file: "packages/workbench-mygo/src/settings_store.go", symbol: "func (s *SettingsStore) Check(" },
       { file: "packages/workbench-mygo/src/events.go", symbol: "func (e *Events) Trace(" },
       { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "func (s *Shell) switchTrace(" },
@@ -19497,7 +19605,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/transcript.go", symbol: "func (t *Transcript) Record(name string, argument, value any, failure error) {" },
       { file: "packages/workbench-mygo/src/transcript.go", symbol: "func (s *Shell) registerTranscript() {" },
       { file: "packages/workbench-mygo/src/transcript.go", symbol: "func (h *SurfaceReplyHold) Closed(surface string) {" },
-      { file: "native/darwin/src/document_view.m", symbol: "self.committedURL = view.URL;" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "self.committedURL = view.URL;" },
       { file: "packages/workbench-mygo/src/shell_exposure.go", symbol: "func (s *Shell) traceRegistration(phase, surface string, names []string, fields map[string]any) {" },
       { file: "packages/workbench-mygo/src/focus.go", symbol: "func (f *Focus) writeTransition() {" },
       { file: "packages/workbench-mygo/src/app_tabs.go", symbol: "func (f shellSurfaces) Keeps(tab string) []string {" },
@@ -19508,8 +19616,8 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/requests.go", symbol: "func (q *Requests) Answered(mark int, then func()) {" },
       { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "func (s *Shell) afterSettingsWrites(from int, done func(err error)) {" },
       { file: "packages/workbench-mygo/src/project_data.go", symbol: "func (s *Shell) compareData(value any) error {" },
-      { file: "scripts/platform/darwin/end-to-end.mjs", symbol: "if (error.code !== WINDOW_GONE && !client.closed) throw error;" },
-      { file: "native/darwin/src/input_source.m", symbol: "- (BOOL)hasActiveTextClient {" },
+      { file: "scripts/platform/endpoint-quit.mjs", symbol: "if (error.code !== WINDOW_GONE && !client.closed) throw error;" },
+      { file: "packages/native/src/platform/darwin/input_source.m", symbol: "- (BOOL)hasActiveTextClient {" },
       { file: "e2e/fixture.mjs", symbol: "export async function paintProbeDocument(" },
       { file: "packages/workbench-mygo/src/view_calls.go", symbol: "s.calls.withContext(call.ctx).CallInOrder(" },
       { file: "packages/workbench/surface-modules.js", symbol: "export function holdCompositionDeclarations(surfaceIds, place) {" },
@@ -19535,7 +19643,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/shell.go", symbol: "func (s *Shell) StartFailed(err error) {" },
       { file: "packages/workbench-mygo/src/view_calls.go", symbol: "s.surfaces.compositionRevision++" },
       { file: "packages/client/client.js", symbol: "if (typeof ok !== \"boolean\") {" },
-      { file: "native/darwin/src/webview_geometry.m", symbol: "- (void)setOwner:(NSView *)owner { objc_storeWeak(&_owner, owner); }" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "- (void)setOwner:(NSView *)owner { objc_storeWeak(&_owner, owner); }" },
       { file: "packages/host/go/src/surface_elements.go", symbol: "func OpenLayout(h *Host, window Frontend) (uint64, error) {" },
       { file: "packages/host/mygo/src/frontend.go", symbol: "func (f *Frontend) OpenLayout() (uint64, error) {" },
       { file: "packages/workbench-mygo/src/surfaces.go", symbol: "func (s *Shell) openLayout() {" },
@@ -19553,14 +19661,14 @@ const FEATURE_LINKS = [
       { file: "e2e/window-show-behind.mjs", symbol: "export async function firstWindowPlace(" },
       { file: "packages/host/mygo/src/frontend.go", symbol: "func (f *Frontend) windowClosed() {" },
       { file: "packages/host/go/src/surfaces.go", symbol: "func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {" },
-      { file: "native/darwin/src/webview_input.m", symbol: "static void endWithout(SPInputWait *wait, NSString *reason) {" },
-      { file: "native/darwin/src/input_inject.m", symbol: "static void logUnreceived(NSWindow *window, WKWebView *target, NSView *reached, NSString *type, double x, double y) {" },
+      { file: "packages/native/src/platform/darwin/webview_input.m", symbol: "static void endWithout(SPInputWait *wait, NSString *reason) {" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static void logUnreceived(NSWindow *window, WKWebView *target, NSView *reached, NSString *type, double x, double y) {" },
       { file: "packages/workbench-mygo/src/surfaces.go", symbol: "defer s.cancelOpened()" },
       { file: "packages/host/go/src/surfaces.go", symbol: "func (s *Surfaces) cancelOpenedLayout(ticket uint64, failure error) error {" },
       { file: "scripts/test-runner.mjs", symbol: "const atLimit = (decide, ms) => {" },
       { file: "packages/host/go/src/windows.go", symbol: "set = ErrNoStartWindow" },
       { file: "packages/host/mygo/src/frontend.go", symbol: "if err := f.framework.start(h, f, shown); errors.Is(err, host.ErrNoStartWindow) {" },
-      { file: "native/darwin/src/document_view.m", symbol: "if (!self.pluginRootView) {" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "if (!self.pluginRootView) {" },
       { file: "packages/host/mygo/src/frontend.go", symbol: "func (f *Frontend) frameEnded(outcome ui.FrameOutcome) {" },
       { file: "packages/host/mygo/src/frontend.go", symbol: "func (f *Frontend) opensLayout(owner platform.Window) bool {" },
       { file: "packages/host/mygo/src/frontend.go", symbol: "func (f *Frontend) openedInFrame() {" },
@@ -19573,7 +19681,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) statusesAfterFrame() {" },
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDrawer) {" },
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "body := func(c *ui.Context, place SidebarSeat) {" },
-      { file: "native/darwin/src/window_reveal.m", symbol: "static void keepFrame(NSWindow *window, BOOL wasVisible, NSRect given) {" },
+      { file: "packages/native/src/platform/darwin/window_reveal.m", symbol: "static void keepFrame(NSWindow *window, BOOL wasVisible, NSRect given) {" },
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {" },
       { file: "packages/workbench-mygo/src/surfaces.go", symbol: "\"titlebar\": s.surfaces.row" },
       { file: "packages/workbench-mygo/src/shell.go", symbol: "func (s *Shell) adopt(value any, chrome windowChrome) error {" },
@@ -19598,24 +19706,24 @@ const FEATURE_LINKS = [
       { file: "packages/window-check/host-exit.mjs", symbol: "function endingAfterError(log) {" },
       { file: "packages/host/go/src/event_record.go", symbol: "func EmitExitRequest(windows, ready int, eventType func() int) {" },
       { file: "packages/host/rust/src/event_record.rs", symbol: "pub fn emit_exit_request(windows: usize, ready: usize, event_type: impl FnOnce() -> i32) {" },
-      { file: "native/darwin/src/quit_request.m", symbol: "    int senderPid = [event attributeDescriptorForKeyword:keySenderPIDAttr].int32Value;" },
-      { file: "native/darwin/src/signals.m", symbol: "static void recordTermination(int signal, siginfo_t *info, void *context) {" },
+      { file: "packages/native/src/platform/darwin/quit_request.m", symbol: "    int senderPid = [event attributeDescriptorForKeyword:keySenderPIDAttr].int32Value;" },
+      { file: "packages/native/src/platform/darwin/signals.m", symbol: "static void recordTermination(int signal, siginfo_t *info, void *context) {" },
       { file: "packages/host/go/src/application_log.go", symbol: "\tEmitClosed(\"exit\", map[string]any{\"code\": 1})" },
       { file: "packages/host/go/src/event_record.go", symbol: "\tEmitClosed(\"exit\", map[string]any{\"code\": routine.PanicStatus})" },
       { file: "packages/host/rust/src/routine/routine.rs", symbol: "            crate::event_record::emit_closed(\"exit\", code);" },
       { file: "packages/window-check/test/session-frontmost.test.mjs", symbol: "test.after(() => rmSync(root, { recursive: true, force: true }));" },
       { file: "scripts/test-runner.mjs", symbol: "function endTemporary(folder, result) {" },
       { file: "scripts/test-runner.mjs", symbol: "function temporaryEnv(folder) {" },
-      { file: "native/darwin/Makefile", symbol: "ACTIVATION_REPEAT_EVIDENCE ?= $(abspath $(CURDIR)/../../target/activation-repeat)" },
+      { file: "packages/native/Makefile", symbol: "ACTIVATION_REPEAT_EVIDENCE ?= $(abspath $(CURDIR)/../../target/activation-repeat)" },
       { file: "packages/soksak/scripts/mutation-runner.mjs", symbol: "export function evidenceFolder(root, prefix, env = process.env) {" },
       { file: "scripts/platform/darwin/darwin.mjs", symbol: "export function processFolderRoot()" },
       { file: "packages/host/mygo/tests/support/support.go", symbol: "func ChildTemporary(t *testing.T) string" },
       { file: "packages/host/mygo/tests/support/support.go", symbol: "func HostTemporary() (end func() error, err error)" },
-      { file: "native/darwin/src/webview_geometry.m", symbol: "sp_window_focus_workbench" },
-      { file: "native/darwin/src/window_reveal.m", symbol: "sp_window_after_reveal" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "sp_window_focus_workbench" },
+      { file: "packages/native/src/platform/darwin/window_reveal.m", symbol: "sp_window_after_reveal" },
       { file: "packages/window-check/app.mjs", symbol: "writeFileSync(join(frames, \"stop.json\"), JSON.stringify(result))" },
-      { file: "native/darwin/src/surface_layout.m", symbol: "traceValue(sent.unsignedLongLongValue, 6, openTransactions - (holdOpen ? 1 : 0));" },
-      { file: "native/darwin/src/surface_layout.m", symbol: "finishDeferredCommit(owner, SURFACE_LAYOUT_COMMIT_VIEW_JOIN);" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "traceValue(sent.unsignedLongLongValue, 6, openTransactions - (holdOpen ? 1 : 0));" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "finishDeferredCommit(owner, SURFACE_LAYOUT_COMMIT_VIEW_JOIN);" },
       { file: "packages/host/go/src/platform/darwin/capture.go", symbol: "func layoutRecords(values []float64, count int) ([]platform.LayoutRecord, error) {" },
       { file: "packages/host/rust/src/platform/darwin/capture.rs", symbol: "fn layout_records(values: &[f64], count: usize) -> Result<Vec<LayoutRecord>, String> {" },
       { file: "packages/workbench-mygo/src/sidebars.go", symbol: "func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {" },
@@ -19661,8 +19769,8 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/app_test.go", id: "TestAStartThatFailsShowsItsFailureAsItsFirstScreen" },
       { file: "packages/workbench-mygo/tests/app_test.go", id: "TestAStartWithRefusedStoredFilesShowsTheirErrorsAndStarts" },
       { file: "packages/workbench-mygo/tests/events_test.go", id: "TestAHostCallIsRecordedAtItsEndAndNotAtTheStepOfItsAnswer" },
-      { file: "native/darwin/tests/input_key_time_test.m", id: "the named key Enter carries the uptime of its injection" },
-      { file: "native/darwin/tests/input_key_time_test.m", id: "the key with a stated text a carries the uptime of its injection" },
+      { file: "packages/native/tests/platform/darwin/input_key_time_test.m", id: "the named key Enter carries the uptime of its injection" },
+      { file: "packages/native/tests/platform/darwin/input_key_time_test.m", id: "the key with a stated text a carries the uptime of its injection" },
       { file: "packages/host/mygo/tests/framework_test.go", id: "TestAWindowGoesOnTheScreenWithTheFirstScreenOfItsWorkbench" },
       { file: "packages/workbench-mygo/tests/app_test.go", id: "TestAStartAtTheHomeShowsItsFirstScreenBeforeTheWindowIsReady" },
       { file: "packages/workbench-mygo/tests/shell_statuses_test.go", id: "TestFullscreenCoversThePlaneAndKeepsTheLayout" },
@@ -19679,7 +19787,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/transcript_test.go", id: "TestASurfaceReplyHoldSendsTheHeldRepliesAfterTheSurfaceClosed" },
       { file: "packages/workbench-mygo/tests/transcript_test.go", id: "TestDiagnosticsSurfaceHoldRefusesASurfaceThatIsNotMounted" },
       { file: "packages/workbench-mygo/tests/transcript_test.go", id: "TestTheTabReportsOfAViewGiveTheKeepReasonsOfTheMemorySaver" },
-      { file: "native/darwin/tests/document_plugin_test.m", id: "a plugin document whose load has not committed has no message channel, although the web view reports its address" },
+      { file: "packages/native/tests/platform/darwin/document_plugin_test.m", id: "a plugin document whose load has not committed has no message channel, although the web view reports its address" },
       { file: "packages/workbench-mygo/tests/trace_test.go", id: "TestTheTraceRecordsTheRegistrationsOfASurfaceAndItsClose" },
       { file: "packages/workbench-mygo/tests/trace_test.go", id: "TestTheTraceRecordsNoRegistrationWhileItIsOff" },
       { file: "packages/workbench-mygo/tests/home_test.go", id: "TestTheHomeRemovalAnswersAfterTheHostRemovesTheProject" },
@@ -19692,14 +19800,14 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/app_test.go", id: "TestAPluginChangeStartsAfterTheReplyOfARunningCommand" },
       { file: "packages/workbench-mygo/tests/operations_test.go", id: "TestASettingsCommandAnswersAfterTheWrite" },
       { file: "packages/workbench-mygo/tests/shell_tabs_test.go", id: "TestAStoreChangeGivesTheStoredLayoutOfAProjectThatTheWindowDoesNotHold" },
-      { file: "native/darwin/tests/surface_container_test.m", id: "a hit on the workbench of a window without a main web view is the workbench" },
-      { file: "native/darwin/tests/surface_container_test.m", id: "a hit on the view that holds the surface hosts is not the workbench" },
+      { file: "packages/native/tests/platform/darwin/surface_container_test.m", id: "a hit on the workbench of a window without a main web view is the workbench" },
+      { file: "packages/native/tests/platform/darwin/surface_container_test.m", id: "a hit on the view that holds the surface hosts is not the workbench" },
       { file: "packages/workbench-mygo/tests/home_test.go", id: "TestAProjectThatAnotherWindowRemovedLeavesTheWindow" },
       { file: "packages/workbench-mygo/tests/picker_test.go", id: "TestAWindowWhoseProjectAnotherWindowRemovedClosesWithoutAQuestion" },
       { file: "packages/host/mygo/tests/presentation_test.go", id: "TestE2EAWindowMovedBeforeItsFirstScreenKeepsItsFrame" },
       { file: "packages/host/mygo/tests/platform/darwin/system/view_surface_test.go", id: "TestE2EAReloadRequestStartsTheWorkbenchAgain" },
       { file: "scripts/test/platform.test.mjs", id: "a quit by the key completes when the quit that the key down started closed the window before the key up" },
-      { file: "native/darwin/tests/input_source_test.m", id: "a text input client without an input context is not an active text client" },
+      { file: "packages/native/tests/platform/darwin/input_source_test.m", id: "a text input client without an input context is not an active text client" },
       { file: "e2e/test/fixture.test.mjs", id: "the document region of a layout probe tab is painted after its document reports and is ready once it reports the colour" },
       { file: "packages/workbench-mygo/tests/app_tabs_test.go", id: "TestAnAttachThatWaitsForTheSessionOfAClosedTabEndsWithItsView" },
       { file: "e2e/test/unload-probe-fixture.test.mjs", id: "the document region of the unload probe page fills the height of its view" },
@@ -19731,12 +19839,12 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/app_test.go", id: "TestAStartThatTheHostRefusedShowsItsFailureAsItsFirstScreen" },
       { file: "e2e/controls.test.mjs", id: "full screen keeps the first row height" },
       { file: "e2e/window-occlusion.test.mjs", id: "a covered window is occluded and hides the document of its tab" },
-      { file: "native/darwin/tests/input_source_test.m", id: "an inactive application's key responder with an input context selects globally and completes once" },
+      { file: "packages/native/tests/platform/darwin/input_source_test.m", id: "an inactive application's key responder with an input context selects globally and completes once" },
       { file: "packages/workbench-mygo/tests/view_exposure_test.go", id: "TestAViewCreatedAgainPlacesAboveTheRevisionsOfItsSurface" },
       { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestKoreanTextBreaksAtTheSpaces" },
       { file: "packages/client/test/client.test.mjs", id: "a predicate that answers anything but true or false ends the watch with an error and unwatches" },
-      { file: "native/darwin/tests/document_hidden_keyboard_release_test.m", id: "a document that closes while its hidden surface notes it as the keyboard owner is released" },
-      { file: "native/darwin/tests/document_hidden_keyboard_release_test.m", id: "a document that holds the keyboard and closes on a shown surface is released" },
+      { file: "packages/native/tests/platform/darwin/document_hidden_keyboard_release_test.m", id: "a document that closes while its hidden surface notes it as the keyboard owner is released" },
+      { file: "packages/native/tests/platform/darwin/document_hidden_keyboard_release_test.m", id: "a document that holds the keyboard and closes on a shown surface is released" },
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAFrameThatMovesASurfaceOpensTheLayoutBeforeItsPlacement" },
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAFrameThatMovesASurfaceDuringAPlacementIsPlacedAtItsAnswer" },
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAPlacementThatFailsBeforeItsPreparationCancelsTheOpenedLayout" },
@@ -19778,9 +19886,9 @@ const FEATURE_LINKS = [
       { file: "e2e/test/window-show-behind.test.mjs", id: "the first window is measured at its show, after a relaunch that starts the application in the background" },
       { file: "packages/host/mygo/src/frontend_test.go", id: "TestAWaitForTheReleaseOfAWindowEndsWhenTheWindowCloses" },
       { file: "packages/host/go/src/open_layout_test.go", id: "TestAPreparationOfAClosedWindowBeginsNoLayout" },
-      { file: "native/darwin/tests/webview_input_receipts_test.m", id: "a missed receipt records the receipt listener of the document" },
-      { file: "native/darwin/tests/webview_input_receipts_test.m", id: "a receipt after the end of its wait records its delay" },
-      { file: "native/darwin/tests/input_inject_test.m", id: "a press the document did not receive names the awaited and the reached view" },
+      { file: "packages/native/tests/platform/darwin/webview_input_receipts_test.m", id: "a missed receipt records the receipt listener of the document" },
+      { file: "packages/native/tests/platform/darwin/webview_input_receipts_test.m", id: "a receipt after the end of its wait records its delay" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "a press the document did not receive names the awaited and the reached view" },
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAFrameThatOpensTheLayoutWithoutAPreparationDoesNotHoldTheNext" },
       { file: "packages/host/go/src/open_layout_test.go", id: "TestAPreparationThatFailsCancelsTheLayoutThatAFrameOpened" },
       { file: "scripts/test/test-runner.test.mjs", id: "a test that exited while the runner stalled past its limit has its own result, not a timeout" },
@@ -19788,8 +19896,8 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/surface_elements_test.go", id: "TestAStartThatReachesAClosedWindowSetsNoTitleBar" },
       { file: "packages/host/mygo/src/workbench_test.go", id: "TestAStartWhoseWindowClosedEndsWithoutAFailure" },
       { file: "packages/host/mygo/tests/presentation_test.go", id: "TestE2EAPreparationThatTakesOverTheLayoutOfAFrameHearsItsFrame" },
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "is the CSS viewport of its page" },
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "the half point that the whole points of the region leave above its bottom inset shows the view page" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "is the CSS viewport of its page" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "the half point that the whole points of the region leave above its bottom inset shows the view page" },
       { file: "packages/host/mygo/src/frames_test.go", id: "TestAPreparationThatTakesOverTheLayoutOfAPresentedFrameHearsThatFrame" },
       { file: "packages/host/mygo/src/frames_test.go", id: "TestTheFrameThatOpensTheLayoutIsItsFrameOnceItPresented" },
       { file: "packages/host/mygo/src/frames_test.go", id: "TestTheReportOfAFrameAfterItsLayoutChangesNothing" },
@@ -19806,11 +19914,11 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/tab_drag_test.go", id: "TestTheMoveCommandRefusesWhatADropCannotDo" },
       { file: "packages/workbench-mygo/tests/tab_drag_test.go", id: "TestATabCommandRefusesATabThatNoCardHolds" },
       { file: "packages/workbench-mygo/tests/app_update_test.go", id: "TestTheRegistryCommandAnswersAfterTheFrameThatShowsTheApplicationUpdate" },
-      { file: "native/darwin/tests/webview_geometry_test.m", id: "the view web view keeps the fractional height of its surface and its last device pixel row" },
+      { file: "packages/native/tests/platform/darwin/webview_geometry_test.m", id: "the view web view keeps the fractional height of its surface and its last device pixel row" },
       { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet" },
       { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestTheSectionOfAnUnselectedTabStaysWithoutAPlace" },
       { file: "packages/workbench-mygo/tests/home_test.go", id: "TestTheHomeKeyHintFollowsTheListWhenItScrolls" },
-      { file: "native/darwin/tests/window_show_test.m", id: "the window showed with the frame" },
+      { file: "packages/native/tests/platform/darwin/window_show_test.m", id: "the window showed with the frame" },
       { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestASelectWithALongChoiceKeepsTheWidthOfItsColumn" },
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAPlacementAtTheAnswerGivesTheFirstRowItsFrameDrew" },
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestTheFirstScreenGivesItsRowToAWindowWithAnotherTitleBar" },
@@ -19842,12 +19950,12 @@ const FEATURE_LINKS = [
       { file: "e2e/test/host-exit.test.mjs", id: "an exit after an error record without a record of its end names that record and the code it could not read" },
       { file: "packages/host/go/tests/termination_test.go", id: "TestTheExitRequestNamesTheSourceOfItsQuit" },
       { file: "packages/host/rust/tests/termination_test.rs", id: "the_exit_request_names_the_source_of_its_quit" },
-      { file: "native/darwin/tests/quit_request_test.m", id: "a sent quit event names its sender process and its name" },
-      { file: "native/darwin/tests/quit_request_test.m", id: "an event that names no sending process gives the sender 0 and no name" },
-      { file: "native/darwin/tests/signals_test.m", id: "a termination signal records the process that sent it and reaches the earlier handler" },
+      { file: "packages/native/tests/platform/darwin/quit_request_test.m", id: "a sent quit event names its sender process and its name" },
+      { file: "packages/native/tests/platform/darwin/quit_request_test.m", id: "an event that names no sending process gives the sender 0 and no name" },
+      { file: "packages/native/tests/platform/darwin/signals_test.m", id: "a termination signal records the process that sent it and reaches the earlier handler" },
       { file: "packages/host/go/src/fatal_exit_test.go", id: "TestAFatalErrorRecordsTheExitCodeAfterItsErrorRecord" },
-      { file: "packages/host/go/tests/routine_test.go", id: "TestAPanicOfAGoroutineIsRecordedAsAnEventBeforeTheProcessEnds" },
-      { file: "packages/host/rust/tests/routine_test.rs", id: "a_panic_of_a_thread_is_recorded_as_an_event_before_the_process_ends" },
+      { file: "packages/host/go/tests/routine/routine_test.go", id: "TestAPanicOfAGoroutineIsRecordedAsAnEventBeforeTheProcessEnds" },
+      { file: "packages/host/rust/tests/routine/routine_test.rs", id: "a_panic_of_a_thread_is_recorded_as_an_event_before_the_process_ends" },
       { file: "packages/window-check/test/session-roots.test.mjs", id: "session-frontmost.test.mjs removes the folder of the file when a selection runs none of its tests" },
       { file: "scripts/test/test-runner.test.mjs", id: "a test process killed at its limit leaves no folder that it made in its temporary folder" },
       { file: "scripts/test/test-runner.test.mjs", id: "a test process that passes and leaves an entry in its temporary folder fails and names the entry" },
@@ -19856,10 +19964,10 @@ const FEATURE_LINKS = [
       { file: "packages/soksak/test/mutation-runner.test.mjs", id: "the evidence folder of a mutation run lies under target/mutation-runs of the repository unless the run folder names another" },
       { file: "scripts/test/platform/darwin/test-runner-temporary.test.mjs", id: "the temporary folder of a test process leaves room for the longest socket path of the host tests and is private to the user" },
       { file: "packages/host/mygo/tests/framework_test.go", id: "TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal" },
-      { file: "packages/host/go/tests/platform/darwin/system/termination_test.go", id: "TestATerminationSignalAfterTheStartQuitsTheFramework" },
+      { file: "packages/host/go/tests/termination_test.go", id: "TestATerminationSignalAfterTheStartQuitsTheFramework" },
       { file: "packages/host/mygo/tests/host_temporary_test.go", id: "TestAHostInTheTestProcessMakesItsSocketFolderInAFolderThatEndsWithIt" },
-      { file: "native/darwin/tests/surface_keyboard_test.m", id: "a move to the workbench of a closing window whose view is gone records no error" },
-      { file: "native/darwin/tests/window_reveal_test.m", id: "the settled wait of a window ends after its reveal" },
+      { file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a move to the workbench of a closing window whose view is gone records no error" },
+      { file: "packages/native/tests/platform/darwin/window_reveal_test.m", id: "the settled wait of a window ends after its reveal" },
       { file: "packages/window-check/test/recording.test.mjs", id: "a stopped recording keeps its stop reply and the values that the check keeps" },
       { file: "packages/host/go/src/platform/darwin/capture_layout_test.go", id: "TestANativeLayoutRecordNamesItsCommitPath" },
       { file: "packages/host/go/src/platform/darwin/capture_layout_test.go", id: "TestANativeLayoutRecordWithAnUnknownCommitPathFails" },
@@ -19879,13 +19987,13 @@ const FEATURE_LINKS = [
     id: "F725",
     implementation: [
       { file: "scripts/check-tests.mjs", symbol: "export function auditFixedTemporaryPaths(files, readSource" },
-      { file: "native/darwin/tests/support/temporary_folder.m", symbol: "NSString *temporaryFolder(NSString *prefix) {" },
-      { file: "native/darwin/tests/support/temporary_folder.m", symbol: "void keepTemporaryFolder(NSString *folder) {" },
+      { file: "packages/native/tests/platform/darwin/support/temporary_folder.m", symbol: "NSString *temporaryFolder(NSString *prefix) {" },
+      { file: "packages/native/tests/platform/darwin/support/temporary_folder.m", symbol: "void keepTemporaryFolder(NSString *folder) {" },
     ],
     tests: [
       { file: "scripts/test/check-tests.test.mjs", id: "a test source creates its temporary folders and files in TMPDIR, not under a fixed temporary path" },
-      { file: "native/darwin/tests/temporary_folder_test.m", id: "the exit moves a kept folder with its files into NATIVE_TEST_EVIDENCE and names it" },
-      { file: "native/darwin/tests/temporary_folder_test.m", id: "a process without NATIVE_TEST_EVIDENCE removes its kept folder and fails" },
+      { file: "packages/native/tests/platform/darwin/temporary_folder_test.m", id: "the exit moves a kept folder with its files into NATIVE_TEST_EVIDENCE and names it" },
+      { file: "packages/native/tests/platform/darwin/temporary_folder_test.m", id: "a process without NATIVE_TEST_EVIDENCE removes its kept folder and fails" },
     ],
     expected: "A test source creates each temporary folder and file in TMPDIR, which the test runner removes with the process folder, and the test inventory check refuses a mkdtemp or mkstemp template under /tmp, /private/tmp or /var/folders and a creation call whose folder is such a path. A native check keeps the folders of the evidence of its failure with keepTemporaryFolder, which moves them at exit into NATIVE_TEST_EVIDENCE, target/native-test-evidence by default, and a process without it removes the kept folder and fails.",
     levels: ["unit", "native"],
@@ -19899,24 +20007,24 @@ const FEATURE_LINKS = [
   },
   {
     id: "F317-2",
-    implementation: [{ file: "native/darwin/tests/support/temporary_folder.m", symbol: "static int writeRefusedEntry(removefile_state_t state, const char *path, void *context)" }],
-    tests: [{ file: "native/darwin/tests/temporary_folder_test.m", id: "the message names the path that refused the removal with its error number" }],
+    implementation: [{ file: "packages/native/tests/platform/darwin/support/temporary_folder.m", symbol: "static int writeRefusedEntry(removefile_state_t state, const char *path, void *context)" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/temporary_folder_test.m", id: "the message names the path that refused the removal with its error number" }],
     expected: "A temporary folder that a native test cannot remove names each path that refused the removal with its error number and each remaining entry with its owner.",
     levels: ["native"],
   },
   {
     id: "F317-1",
-    implementation: [{ file: "native/darwin/tests/support/temporary_folder.m", symbol: "static void writeRemainingEntries(const char *folder)" }],
-    tests: [{ file: "native/darwin/tests/temporary_folder_test.m", id: "the message names the entry that remains with its mode, flags and owner" }],
+    implementation: [{ file: "packages/native/tests/platform/darwin/support/temporary_folder.m", symbol: "static void writeRemainingEntries(const char *folder)" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/temporary_folder_test.m", id: "the message names the entry that remains with its mode, flags and owner" }],
     expected: "A temporary folder that a native test cannot remove fails the process with each remaining entry, its mode and its flags.",
     levels: ["native"],
   },
   {
     id: "F315",
-    implementation: [{ file: "native/darwin/Makefile", symbol: "NATIVE_E2E_TESTS = " }],
+    implementation: [{ file: "packages/native/Makefile", symbol: "NATIVE_E2E_TESTS = " }],
     tests: [
       { file: "scripts/test/test-kinds.test.mjs", id: "a native unit test records no window of the screen" },
-      { file: "native/darwin/tests/support/capture_boundary.m", id: "starting without a capture target is rejected" },
+      { file: "packages/native/tests/platform/darwin/support/capture_boundary.m", id: "starting without a capture target is rejected" },
     ],
     expected: "Every native test that records a real window runs in NATIVE_E2E_TESTS, and the capture boundary cases run in NATIVE_TESTS through capture_boundary_test.",
     levels: ["unit", "native"],
@@ -19925,11 +20033,11 @@ const FEATURE_LINKS = [
     id: "F313",
     implementation: [
       { file: "packages/host/go/tests/platform/darwin/standalone/handled_crash.go", symbol: "func SpawnHandledCrashChild(" },
-      { file: "packages/host/rust/tests/support/crash_child.rs", symbol: "pub fn spawn(" },
+      { file: "packages/host/rust/tests/support/platform/darwin/crash_child.rs", symbol: "pub fn spawn(" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" },
-      { file: "packages/host/rust/tests/fatal_exception_test.rs", id: "an_exception_that_leaves_a_thread_of_the_host_writes_the_error_line_of_an_uncaught_exception" },
+      { file: "packages/host/go/tests/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" },
+      { file: "packages/host/rust/tests/platform/darwin/fatal_exception_test.rs", id: "an_exception_that_leaves_a_thread_of_the_host_writes_the_error_line_of_an_uncaught_exception" },
     ],
     expected: "The host tests that crash a child judge only the crash file the host writes and the SIGABRT end of the child; the child's exception is answered by the test so that no system crash report is written.",
     levels: ["unit"],
@@ -20027,8 +20135,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F419",
-    implementation: [{ file: "native/darwin/src/surface_layout.m", symbol: "static void afterModalsPresented" }],
-    tests: [{ file: "native/darwin/tests/surface_layout_test.m", id: "the settled wait does not end before a shown modal has presented" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "static void afterModalsPresented" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/surface_layout_test.m", id: "the settled wait does not end before a shown modal has presented" }],
     expected: "The settled wait ends after a shown modal has presented and does not ask a hidden modal.",
     levels: ["unit"],
   },
@@ -20055,8 +20163,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F423",
-    implementation: [{ file: "native/darwin/src/window_facts.m", symbol: "callback(sp_window_on_screen(notification.object))" }],
-    tests: [{ file: "native/darwin/tests/window_facts_test.m", id: "the observation of a hidden window reports that it is not on screen" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/window_facts.m", symbol: "callback(sp_window_on_screen(notification.object))" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "the observation of a hidden window reports that it is not on screen" }],
     expected: "An occlusion notice passes the state of the notified window.",
     levels: ["unit"],
   },
@@ -20094,8 +20202,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F410",
-    implementation: [{ file: "native/darwin/src/window_facts.m", symbol: "callback(sp_window_on_screen(notification.object))" }],
-    tests: [{ file: "native/darwin/tests/window_facts_test.m", id: "the observation of a hidden window reports that it is not on screen" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/window_facts.m", symbol: "callback(sp_window_on_screen(notification.object))" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/window_facts_test.m", id: "the observation of a hidden window reports that it is not on screen" }],
     expected: "An occlusion notice of a closing window reports no failure.",
     levels: ["unit"],
   },
@@ -20223,7 +20331,7 @@ const FEATURE_LINKS = [
   {
     id: "F311",
     implementation: [{ file: "packages/host/go/src/application_log.go", symbol: "func StartStandardError(" }],
-    tests: [{ file: "packages/host/go/tests/platform/darwin/system/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" }],
+    tests: [{ file: "packages/host/go/tests/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" }],
     expected: "The child of the crash file test ends only through its crash, so the test checks the crash file and the signal SIGABRT.",
     levels: ["unit"],
   },
@@ -20303,11 +20411,11 @@ const FEATURE_LINKS = [
     id: "F300",
     implementation: [
       { file: "packages/host/go/src/application_log.go", symbol: "func StartStandardError(" },
-      { file: "native/darwin/src/document_view.m", symbol: "@property(retain) NSView *webSurface;" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "@property(retain) NSView *webSurface;" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" },
-      { file: "native/darwin/tests/document_surface_lifetime_test.m", id: "a surface that closes before its document stays alive while the document observes it" },
+      { file: "packages/host/go/tests/application_log_test.go", id: "TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash" },
+      { file: "packages/native/tests/platform/darwin/document_surface_lifetime_test.m", id: "a surface that closes before its document stays alive while the document observes it" },
     ],
     expected: "A fatal error of the Wails host writes the crash file and the system crash report, and a document region keeps its surface until it closes.",
     levels: ["unit"],
@@ -20403,15 +20511,15 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-88",
-    implementation: [{ file: "native/darwin/src/capture.m", symbol: "static NSString *tickString(uint64_t ticks)" }],
-    tests: [{ file: "native/darwin/tests/capture_metadata_test.m", id: "the still row preserves stage ticks as decimal strings, absent stages as null, and the actual mach timebase" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/capture.m", symbol: "static NSString *tickString(uint64_t ticks)" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/capture_metadata_test.m", id: "the still row preserves stage ticks as decimal strings, absent stages as null, and the actual mach timebase" }],
     expected: "Still record Mach ticks remain exact decimal strings or explicit null values and preserve the actual timebase.",
     levels: ["native"],
   },
   {
     id: "F239-91",
-    implementation: [{ file: "native/darwin/tests/support/ime_wire_document.h", symbol: "sp_ime_wire_document(" }],
-    tests: [{ file: "native/darwin/tests/ime_wire_document_test.m", id: "current input transaction applies its ordered insert and Backspace command" }],
+    implementation: [{ file: "packages/native/tests/platform/darwin/support/ime_wire_document.h", symbol: "sp_ime_wire_document(" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/ime_wire_document_test.m", id: "current input transaction applies its ordered insert and Backspace command" }],
     expected: "The IME wire document helper applies current ordered input actions, including Backspace, and reads the transaction preedit state.",
     levels: ["native"],
   },
@@ -20424,15 +20532,15 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-94",
-    implementation: [{ file: "native/darwin/src/input_inject.m", symbol: "held->front = [NSWorkspace.sharedWorkspace.frontmostApplication retain]" }],
-    tests: [{ file: "native/darwin/tests/view_focus_test.m", id: "the saved frontmost description survives the callback autorelease pool" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/input_inject.m", symbol: "held->front = [NSWorkspace.sharedWorkspace.frontmostApplication retain]" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/view_focus_test.m", id: "the saved frontmost description survives the callback autorelease pool" }],
     expected: "The activation callback retains its frontmost application description beyond the callback autorelease pool.",
     levels: ["native"],
   },
   {
     id: "F239-95",
-    implementation: [{ file: "native/darwin/tests/support/event_wait.m", symbol: "void eventWait(NSString *what, BOOL (^done)(void)) {" }],
-    tests: [{ file: "native/darwin/tests/view_focus_test.m", id: "the wait dispatches a queued AppKit application event" }],
+    implementation: [{ file: "packages/native/tests/platform/darwin/support/event_wait.m", symbol: "void eventWait(NSString *what, BOOL (^done)(void)) {" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/view_focus_test.m", id: "the wait dispatches a queued AppKit application event" }],
     expected: "The wait of the native checks dispatches queued AppKit application events while waiting.",
     levels: ["native"],
   },
@@ -20491,10 +20599,10 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-108",
-    implementation: [{ file: "native/darwin/tests/view_focus_test.m", symbol: "static NSString *inputActivityErrorReport(" }],
+    implementation: [{ file: "packages/native/tests/platform/darwin/view_focus_test.m", symbol: "static NSString *inputActivityErrorReport(" }],
     tests: [
-      { file: "native/darwin/tests/view_focus_test.m", id: "the test output preserves captured activation errors from each source" },
-      { file: "native/darwin/tests/view_focus_test.m", id: "the activation fixture registers its app DOM web view" },
+      { file: "packages/native/tests/platform/darwin/view_focus_test.m", id: "the test output preserves captured activation errors from each source" },
+      { file: "packages/native/tests/platform/darwin/view_focus_test.m", id: "the activation fixture registers its app DOM web view" },
     ],
     expected: "The activation fixture registers its main webview before creating the surface and reports captured errors from every source.",
     levels: ["native"],
@@ -20602,10 +20710,10 @@ const FEATURE_LINKS = [
   },
   {
     id: "F927",
-    implementation: [{ file: "native/darwin/src/surface_layout.m", symbol: "if (takeInputEnded(owner, ticket)) return true;" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "if (takeInputEnded(owner, ticket)) return true;" }],
     tests: [
-      { file: "native/darwin/tests/surface_layout_observe_test.m", id: "the presentation of ticket 91, whose transaction the key committed, commits after ticket 92 began" },
-      { file: "native/darwin/tests/surface_layout_observe_test.m", id: "a cancelled ticket whose transaction the key committed does not commit" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_observe_test.m", id: "the presentation of ticket 91, whose transaction the key committed, commits after ticket 92 began" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_observe_test.m", id: "a cancelled ticket whose transaction the key committed does not commit" },
     ],
     expected: "A presentation whose layout transaction a press or key event committed answers that commit once, also after a newer layout of the window began.",
     levels: ["unit"],
@@ -20613,12 +20721,12 @@ const FEATURE_LINKS = [
   {
     id: "F965",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "static const char *resizeEdgeAt(NSWindow *window, NSPoint point)" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static const char *resizeEdgeAt(NSWindow *window, NSPoint point)" },
       { file: "packages/host/go/src/platform/darwin/input.go", symbol: "done(platform.PointerResizeEdge, resizeEdge(held), 0)" },
       { file: "packages/host/rust/src/platform/darwin/input.rs", symbol: "SP_INPUT_RESIZE_EDGE => Delivery::ResizeEdge(resize_edge(" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_resize_edge_test.m", id: "is refused with the %s resize edge" },
+      { file: "packages/native/tests/platform/darwin/input_resize_edge_test.m", id: "is refused with the %s resize edge" },
       { file: "packages/host/go/src/platform/darwin/input_test.go", id: "TestAResizeEdgeRefusalCarriesTheMessageOfTheLibrary" },
       { file: "packages/host/rust/src/platform/darwin/input_test.rs", id: "a_resize_edge_refusal_carries_the_message_of_the_library" },
     ],
@@ -20628,12 +20736,12 @@ const FEATURE_LINKS = [
   {
     id: "F962-1",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "static NSUInteger pressedButtonsWithSynthetic(id self, SEL selector)" },
-      { file: "native/darwin/src/input_inject.m", symbol: "static void handleEventInDelivery(id self, SEL selector, NSEvent *event, void (^completion)(BOOL))" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static NSUInteger pressedButtonsWithSynthetic(id self, SEL selector)" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static void handleEventInDelivery(id self, SEL selector, NSEvent *event, void (^completion)(BOOL))" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_inject_test.m", id: "outside a delivery an open press is not in the mask that AppKit answers" },
-      { file: "native/darwin/tests/input_pointers_test.m", id: "outside a delivery AppKit answers the buttons of a person, not of the pointers" },
+      { file: "packages/native/tests/platform/darwin/input_inject_test.m", id: "outside a delivery an open press is not in the mask that AppKit answers" },
+      { file: "packages/native/tests/platform/darwin/input_pointers_test.m", id: "outside a delivery AppKit answers the buttons of a person, not of the pointers" },
     ],
     expected: "Outside the delivery of a synthetic event the pressed buttons that AppKit answers are the buttons of the person.",
     levels: ["unit"],
@@ -20641,12 +20749,12 @@ const FEATURE_LINKS = [
   {
     id: "F962-2",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "static void interruptGestures(NSEvent *event)" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static void interruptGestures(NSEvent *event)" },
       { file: "packages/host/go/src/platform/darwin/input.go", symbol: "done(platform.PointerInterrupted, interruption(held), 0)" },
       { file: "packages/host/rust/src/platform/darwin/input.rs", symbol: "SP_INPUT_INTERRUPTED => Delivery::Interrupted(interruption(" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_person_press_test.m", id: "the press of the person releases the gesture of pointer a before it reaches the view" },
+      { file: "packages/native/tests/platform/darwin/input_person_press_test.m", id: "the press of the person releases the gesture of pointer a before it reaches the view" },
       { file: "packages/host/go/src/platform/darwin/input_test.go", id: "TestAnInterruptionCarriesTheMessageOfTheLibrary" },
       { file: "packages/host/rust/src/platform/darwin/input_test.rs", id: "an_interruption_carries_the_message_of_the_library" },
     ],
@@ -20656,12 +20764,12 @@ const FEATURE_LINKS = [
   {
     id: "F962-3",
     implementation: [
-      { file: "native/darwin/src/surface_layout.m", symbol: "void surfaceInputPointerObserve(void (^observer)(NSEvent *event))" },
-      { file: "native/darwin/src/input_inject.m", symbol: "surfaceInputPointerObserve(^(NSEvent *event) { interruptGestures(event); });" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "void surfaceInputPointerObserve(void (^observer)(NSEvent *event))" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "surfaceInputPointerObserve(^(NSEvent *event) { interruptGestures(event); });" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_layout_observe_test.m", id: "the kept move and scroll are told once, also after they came back" },
-      { file: "native/darwin/tests/input_person_press_test.m", id: "the move of the person releases the gesture of pointer a" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_observe_test.m", id: "the kept move and scroll are told once, also after they came back" },
+      { file: "packages/native/tests/platform/darwin/input_person_press_test.m", id: "the move of the person releases the gesture of pointer a" },
     ],
     expected: "A move or a scroll of a person ends every open synthetic gesture at once without ending the layout hold.",
     levels: ["unit"],
@@ -20669,12 +20777,12 @@ const FEATURE_LINKS = [
   {
     id: "F962-4",
     implementation: [
-      { file: "native/darwin/src/input_person.m", symbol: "bool sp_input_person(void *handle, const char *action, double x, double y, char **error)" },
+      { file: "packages/native/src/platform/darwin/input_person.m", symbol: "bool sp_input_person(void *handle, const char *action, double x, double y, char **error)" },
       { file: "packages/host/go/src/diagnostics.go", symbol: "func diagnosticInputPerson(" },
       { file: "packages/host/rust/src/diagnostics.rs", symbol: "fn input_person(" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_person_test.m", id: "each action reaches -[NSApplication sendEvent:] at its point" },
+      { file: "packages/native/tests/platform/darwin/input_person_test.m", id: "each action reaches -[NSApplication sendEvent:] at its point" },
       { file: "packages/host/go/src/diagnostics_input_person_test.go", id: "TestInputPersonRefusesParametersOutOfTheirForm" },
       { file: "packages/host/rust/src/diagnostics_input_person_test.rs", id: "input_person_refuses_parameters_out_of_their_form" },
       { file: "packages/window-check/test/pointer-presses.test.mjs", id: "a gesture that an action of a person ended leaves no open press" },
@@ -20752,7 +20860,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/event_record.go", symbol: "func NotifyStartBegan() {" },
       { file: "packages/host/go/src/event_record.go", symbol: "return \"no writer is attached and no start of the host runs\"" },
     ],
-    tests: [{ file: "packages/host/go/tests/routine_test.go", id: "TestAPanicInAProcessThatRunsNoStartEndsTheProcessAtThePanic" }],
+    tests: [{ file: "packages/host/go/tests/routine/routine_test.go", id: "TestAPanicInAProcessThatRunsNoStartEndsTheProcessAtThePanic" }],
     expected: "A goroutine panic of the Go host while no start runs and no writer is attached writes its record to the standard error and ends the process at once.",
     levels: ["unit"],
   },
@@ -21000,18 +21108,18 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1846",
-    implementation: [{ file: "native/darwin/src/stall_watch.m", symbol: "static bool sendHeartbeat(bool inWaitInjection) {" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "static bool sendHeartbeat(bool inWaitInjection) {" }],
     tests: [
-      { file: "native/darwin/tests/stall_watch_test.m", id: "a turn of work has at least 3 samples that name the function of the work" },
-      { file: "native/darwin/tests/stall_watch_test.m", id: "the turn that a heartbeat was sent into answers it before its wait" },
+      { file: "packages/native/tests/platform/darwin/stall_watch_test.m", id: "a turn of work has at least 3 samples that name the function of the work" },
+      { file: "packages/native/tests/platform/darwin/stall_watch_test.m", id: "the turn that a heartbeat was sent into answers it before its wait" },
     ],
     expected: "The stall watch test judges the samples taken during the sampled work and answers a heartbeat sent into a source turn in that turn, on a loaded machine too.",
     levels: ["unit"],
   },
   {
     id: "F1847",
-    implementation: [{ file: "native/darwin/src/observe.m", symbol: "id sp_observe_extension_matching(const char *source, sp_observe_mode mode, NSDictionary *attributes, void (^handler)(void)) {" }],
-    tests: [{ file: "native/darwin/tests/activity_observers_test.m", id: "the system calls both watchers of the installation within 10 s of their start" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/observe.m", symbol: "id sp_observe_extension_matching(const char *source, sp_observe_mode mode, NSDictionary *attributes, void (^handler)(void)) {" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/activity_observers_test.m", id: "the system calls both watchers of the installation within 10 s of their start" }],
     expected: "An extension watcher counts its delivery after its handler stored its record, so a check that waits for the count reads the records.",
     levels: ["unit"],
   },
@@ -21437,10 +21545,10 @@ const FEATURE_LINKS = [
   {
     id: "F1863",
     implementation: [
-      { file: "native/darwin/src/webview_geometry.m", symbol: "void webviewSetSurfaceHidden(void *handle, bool hidden) {" },
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "void webviewSetSurfaceHidden(void *handle, bool hidden) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/surface_host_test.m", id: "a transient surface hide keeps the document's keyboard focus" },
+      { file: "packages/native/tests/platform/darwin/surface_host_test.m", id: "a transient surface hide keeps the document's keyboard focus" },
     ],
     expected: "The keyboard check of a hidden surface judges the keyboard of its own window in the virtual key window, with a press of the person held, whatever the mouse of the machine is.",
     levels: ["unit"],
@@ -21448,7 +21556,7 @@ const FEATURE_LINKS = [
   {
     id: "F1862",
     implementation: [
-      { file: "packages/host/rust/src/program_run_test.rs", symbol: "fn wait_for_child(marker: &Path) -> u32 {" },
+      { file: "packages/host/rust/src/program_run_test.rs", symbol: "fn start_holding(" },
       { file: "packages/host/rust/src/account_run_test.rs", symbol: "fn wait_for(marker: &Path) -> String {" },
     ],
     tests: [
@@ -21719,11 +21827,11 @@ const FEATURE_LINKS = [
   {
     id: "F1834",
     implementation: [
-      { file: "native/darwin/tests/document_caches_test.m", symbol: "static BOOL growthBounded(const long *early, const long *late) {" },
+      { file: "packages/native/tests/platform/darwin/document_caches_test.m", symbol: "static BOOL growthBounded(const long *early, const long *late) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_caches_test.m", id: "the medians hold a window with one high reading" },
-      { file: "native/darwin/tests/document_caches_test.m", id: "the medians refuse a window that grew in every reading" },
+      { file: "packages/native/tests/platform/darwin/document_caches_test.m", id: "the medians hold a window with one high reading" },
+      { file: "packages/native/tests/platform/darwin/document_caches_test.m", id: "the medians refuse a window that grew in every reading" },
     ],
     expected: "The cache check of a document region compares the medians of five footprint readings at pages 16 to 20 and 56 to 60, so one reading that the system moves does not decide it, and a growth in every reading fails it.",
     levels: ["unit"],
@@ -21852,7 +21960,7 @@ const FEATURE_LINKS = [
   {
     id: "F1812",
     implementation: [{ file: "packages/window-check/platform/darwin/processes.mjs", symbol: "if (fields.peakFootprintBytes) row.peakFootprintBytes = Number(figures.getBigUint64(RUSAGE.peakFootprint, true));" }],
-    tests: [{ file: "packages/window-check/test/platform/darwin/system/process-footprint.test.mjs", id: "the physical footprint and its lifetime peak of a process grow by the memory that it touched" }],
+    tests: [{ file: "packages/window-check/test/process-footprint.test.mjs", id: "the physical footprint and its lifetime peak of a process grow by the memory that it touched" }],
     expected: "The footprint and the lifetime peak of one process grow by at least the memory that it touched between two readings.",
     levels: ["unit"],
   },
@@ -21871,7 +21979,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1811-2",
-    implementation: [{ file: "scripts/check-components.mjs", symbol: "const MYGO_PAINTER = /\\*ui\\.Painter\\b/;" }],
+    implementation: [{ file: "scripts/check-components.mjs", symbol: "const GO_PAINTER = \"Painter\";" }],
     tests: [{ file: "scripts/test/check-components.test.mjs", id: "a mygo function or callback that takes a Painter paints in a draw source and is a finding, and in a component file is not" }],
     expected: "A Painter outside a mygo component file is a finding, and the rail, the focus mark, the rules, the grips, the spinner, the grip dots and the focus ring are drawn by components.",
     levels: ["unit"],
@@ -21888,22 +21996,22 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1809",
-    implementation: [{ file: "native/darwin/src/stall_watch.m", symbol: "static int addLinkFrame(uintptr_t *frames, int depth, uintptr_t link) {" }],
-    tests: [{ file: "native/darwin/tests/stall_watch_test.m", id: "a sample in a frameless leaf names the function that called the leaf" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "static int addLinkFrame(uintptr_t *frames, int depth, uintptr_t link) {" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/stall_watch_test.m", id: "a sample in a frameless leaf names the function that called the leaf" }],
     expected: "A sample of the main thread names the caller that only the link register holds.",
     levels: ["unit"],
   },
   {
     id: "F1808",
-    implementation: [{ file: "native/darwin/src/image_region.m", symbol: "if ([view takeBackPassthroughResponder]) return;" }],
-    tests: [{ file: "native/darwin/tests/image_region_test.m", id: "press focus: a page command that arrives before the next main queue turn focuses the region" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/image_region.m", symbol: "if ([view takeBackPassthroughResponder]) return;" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/image_region_test.m", id: "press focus: a page command that arrives before the next main queue turn focuses the region" }],
     expected: "A focus call for an image region during its own press takes back the responder of the press passthrough at once.",
     levels: ["unit"],
   },
   {
     id: "F1807",
-    implementation: [{ file: "native/darwin/tests/input_activate_test.m", symbol: "[super _doAfterActivityStateUpdate:^{" }],
-    tests: [{ file: "native/darwin/tests/input_activate_test.m", id: "a window that loses key status before the state is applied reports lost" }],
+    implementation: [{ file: "packages/native/tests/platform/darwin/input_activate_test.m", symbol: "[super _doAfterActivityStateUpdate:^{" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/input_activate_test.m", id: "a window that loses key status before the state is applied reports lost" }],
     expected: "The activation test moves the key window before the completion of the activity state wait runs.",
     levels: ["unit"],
   },
@@ -21916,23 +22024,23 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1803",
-    implementation: [{ file: "native/darwin/src/host_api_bundle_location.m", symbol: "CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8 *)bundle" }],
-    tests: [{ file: "native/darwin/tests/host_api_bundle_location_test.m", id: "a bundle that macOS did not translocate is its own original path" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/host_api_bundle_location.m", symbol: "CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8 *)bundle" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/host_api_bundle_location_test.m", id: "a bundle that macOS did not translocate is its own original path" }],
     expected: "The bundle location call sends no Objective-C message on the calling thread.",
     levels: ["unit"],
   },
   {
     id: "F1801",
     implementation: [
-      { file: "native/darwin/src/host_api_bundle_location.m", symbol: "SecTranslocateCreateOriginalPathForURL" },
+      { file: "packages/native/src/platform/darwin/host_api_bundle_location.m", symbol: "SecTranslocateCreateOriginalPathForURL" },
       { file: "packages/host/go/src/app_update.go", symbol: "current.BundleOriginalPath(running)" },
       { file: "packages/host/rust/src/app_update.rs", symbol: "platform.bundle_original_path(running)" },
     ],
     tests: [
       { file: "packages/host/go/tests/app_update_test.go", id: "TestTheUpdateFailsWithoutTheOriginalBundleBeforeItCopiesSok" },
       { file: "packages/host/rust/tests/app_update_test.rs", id: "the_update_fails_without_the_original_bundle_before_it_copies_sok" },
-      { file: "native/darwin/tests/host_api_bundle_location_test.m", id: "a bundle that macOS did not translocate is its own original path" },
-      { file: "native/darwin/tests/host_api_bundle_location_test.m", id: "a path that cannot be read fails with the reason of SecTranslocateIsTranslocatedURL" },
+      { file: "packages/native/tests/platform/darwin/host_api_bundle_location_test.m", id: "a bundle that macOS did not translocate is its own original path" },
+      { file: "packages/native/tests/platform/darwin/host_api_bundle_location_test.m", id: "a path that cannot be read fails with the reason of SecTranslocateIsTranslocatedURL" },
     ],
     expected: "The application update targets the bundle that the person keeps, the original bundle of a translocated run.",
     levels: ["unit"],
@@ -21997,7 +22105,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1780",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.21, whose checklist check refuses an active item without remaining work, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
@@ -22011,7 +22119,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1015",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
@@ -22207,7 +22315,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1352",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
@@ -22302,8 +22410,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-145",
-    implementation: [{ file: "native/darwin/src/activity_observers.m", symbol: "void sp_observe_activity(void)" }],
-    tests: [{ file: "native/darwin/tests/activity_observers_test.m", id: "deactivation records the event-time frontmost process" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/activity_observers.m", symbol: "void sp_observe_activity(void)" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/activity_observers_test.m", id: "deactivation records the event-time frontmost process" }],
     expected: "Native deactivation events record the event-time frontmost process without changing input acceptance.",
     levels: ["native"],
   },
@@ -22316,10 +22424,10 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-150",
-    implementation: [{ file: "native/darwin/src/capture.m", symbol: "int sp_capture_stop(double after, uint64_t token)" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/capture.m", symbol: "int sp_capture_stop(double after, uint64_t token)" }],
     tests: [
-      { file: "native/darwin/tests/capture_stop_intake_test.m", id: "the stills after the last request stay not requested, with no request time and no frame" },
-      { file: "native/darwin/tests/capture_stop_intake_test.m", id: "the still in flight when the requests closed is written before stills.jsonl" },
+      { file: "packages/native/tests/platform/darwin/capture_stop_intake_test.m", id: "the stills after the last request stay not requested, with no request time and no frame" },
+      { file: "packages/native/tests/platform/darwin/capture_stop_intake_test.m", id: "the still in flight when the requests closed is written before stills.jsonl" },
     ],
     expected: "The stop closes the requests of the recording, so no still is requested after it, and every requested still settles before stills.jsonl is written.",
     levels: ["native"],
@@ -22397,15 +22505,15 @@ const FEATURE_LINKS = [
   {
     id: "F212.14-5-4",
     implementation: [{ file: "packages/window-check/platform/darwin/processes.mjs", symbol: "function rusage(pid)" }],
-    tests: [{ file: "packages/window-check/test/platform/darwin/system/process-footprint.test.mjs", id: "the physical footprint and its lifetime peak of a process grow by the memory that it touched" }],
+    tests: [{ file: "packages/window-check/test/process-footprint.test.mjs", id: "the physical footprint and its lifetime peak of a process grow by the memory that it touched" }],
     expected: "The process table reads the physical footprint of the requested process from the kernel.",
     levels: ["unit"],
   },
   {
     id: "F239-47-32",
-    implementation: [{ file: "native/darwin/src/image_region.m", symbol: "@implementation SPImageRegion" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/image_region.m", symbol: "@implementation SPImageRegion" }],
     tests: [
-      { file: "native/darwin/tests/image_region_input_transaction_test.m", id: "NSNotFound insertion matches the AppKit text-view reference" },
+      { file: "packages/native/tests/platform/darwin/image_region_input_transaction_test.m", id: "NSNotFound insertion matches the AppKit text-view reference" },
       { file: "e2e/activation/manual/native-ime-lifecycle.test.mjs", id: "F143 gksk resyllabifies to the word hana" },
     ],
     expected: "The marked buffer preserves replacement and single-commit semantics and passes OS resyllabification.",
@@ -22413,9 +22521,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-47-33",
-    implementation: [{ file: "native/darwin/src/image_region.m", symbol: "@implementation SPImageRegion" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/image_region.m", symbol: "@implementation SPImageRegion" }],
     tests: [
-      { file: "native/darwin/tests/image_region_input_transaction_test.m", id: "close commits the pending text exactly once" },
+      { file: "packages/native/tests/platform/darwin/image_region_input_transaction_test.m", id: "close commits the pending text exactly once" },
       { file: "e2e/activation/manual/native-ime-lifecycle.test.mjs", id: "F8-9 ddd and Korean 2-Set sequence commits Hangul once" },
     ],
     expected: "The client commits pending input once on close and the approved sequence and lifecycle conditions retain their scoped acceptance evidence.",
@@ -22423,22 +22531,22 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-204",
-    implementation: [{ file: "native/darwin/src/input_source.m", symbol: "void sp_input_source_select_and_await(" }],
-    tests: [{ file: "native/darwin/tests/input_source_test.m", id: "an active context that reports the new property before its queued notification is not reported ready early" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/input_source.m", symbol: "void sp_input_source_select_and_await(" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/input_source_test.m", id: "an active context that reports the new property before its queued notification is not reported ready early" }],
     expected: "Input-source selection observes before changing source and completes once after active-context adoption and notification.",
     levels: ["unit"],
   },
   {
     id: "F212.12-2-4",
-    implementation: [{ file: "native/darwin/src/document_view.m", symbol: "- (BOOL)performKeyEquivalent:(NSEvent *)event" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/document_view.m", symbol: "- (BOOL)performKeyEquivalent:(NSEvent *)event" }],
     tests: [{ file: "e2e/view-shortcut.test.mjs", id: "Command-zero in a focused view runs the native text-size menu command" }],
     expected: "A native menu shortcut from the focused view resets its owning card text size without inserting address text.",
     levels: ["native", "application"],
   },
   {
     id: "F239-205",
-    implementation: [{ file: "native/darwin/src/document_view.m", symbol: "- (BOOL)performKeyEquivalent:(NSEvent *)event" }],
-    tests: [{ file: "native/darwin/tests/document_menu_key_equivalent_test.m", id: "the document view handles Command+0 through the application menu" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/document_view.m", symbol: "- (BOOL)performKeyEquivalent:(NSEvent *)event" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/document_menu_key_equivalent_test.m", id: "the document view handles Command+0 through the application menu" }],
     expected: "Native document responders give the application menu priority and retain unmatched key fallthrough.",
     levels: ["unit"],
   },
@@ -22457,12 +22565,12 @@ const FEATURE_LINKS = [
   {
     id: "F212.14-5-30",
     implementation: [
-      { file: "native/darwin/src/document_view.m", symbol: "bool sp_document_viewport_marker(" },
+      { file: "packages/native/src/platform/darwin/document_view.m", symbol: "bool sp_document_viewport_marker(" },
       { file: "packages/host/go/src/diagnostics.go", symbol: "func diagnosticDocumentViewportMarker(" },
       { file: "packages/host/rust/src/diagnostics.rs", symbol: "fn document_viewport_marker(" },
     ],
     tests: [
-      { file: "native/darwin/tests/document_viewport_marker_test.m", id: "the enabled marker reports cyan RGB and a 2-point border" },
+      { file: "packages/native/tests/platform/darwin/document_viewport_marker_test.m", id: "the enabled marker reports cyan RGB and a 2-point border" },
       { file: "packages/host/go/src/diagnostics_test.go", id: "TestDiagnosticViewportMarkerValidatesAndRunsOnUI" },
       { file: "packages/host/go/src/diagnostics_test.go", id: "TestDiagnosticViewportMarkerIsDeclared" },
       { file: "packages/host/go/src/diagnostics_test.go", id: "TestDiagnosticViewportMarkerRejectsInvalidAndUnownedTargets" },
@@ -22480,15 +22588,15 @@ const FEATURE_LINKS = [
   },
   {
     id: "F212.14-5-28",
-    implementation: [{ file: "native/darwin/src/document_view.m", symbol: "if (!surfaceLayoutRenderAtDisplayRate(view))" }],
-    tests: [{ file: "native/darwin/tests/document_core_root_test.m", id: "a document region renders at the display refresh rate (preference %d)" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/document_view.m", symbol: "if (!surfaceLayoutRenderAtDisplayRate(view))" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/document_core_root_test.m", id: "a document region renders at the display refresh rate (preference %d)" }],
     expected: "Attached document regions use the display-rate policy while background plugin-host creation remains independent.",
     levels: ["unit"],
   },
   {
     id: "F212.14-5-27",
-    implementation: [{ file: "native/darwin/src/document_view.m", symbol: "surfaceLayoutRenderAtDisplayRate(view)" }],
-    tests: [{ file: "native/darwin/tests/document_core_root_test.m", id: "a plugin root view renders at the display refresh rate (preference %d)" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/document_view.m", symbol: "surfaceLayoutRenderAtDisplayRate(view)" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/document_core_root_test.m", id: "a plugin root view renders at the display refresh rate (preference %d)" }],
     expected: "Plugin root creation disables near-60fps rendering without changing document-region policy.",
     levels: ["unit"],
   },
@@ -22565,7 +22673,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-191",
-    implementation: [{ file: "native/darwin/Makefile", symbol: "test-app-activation:" }],
+    implementation: [{ file: "packages/native/Makefile", symbol: "test-app-activation:" }],
     tests: [{ file: "scripts/test/native-tests.test.mjs", id: "activation target builds and runs its cases through the native test runner" }],
     expected: "Activation cases build their declared executables and use the sequential bounded native runner without changing their order.",
     levels: ["unit"],
@@ -22579,8 +22687,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-187",
-    implementation: [{ file: "native/darwin/src/document_view.m", symbol: "NSString *sp_document_view_message_json(id body)" }],
-    tests: [{ file: "native/darwin/tests/view_channel_test.m", id: "view message encoding releases its temporary JSON string" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/document_view.m", symbol: "NSString *sp_document_view_message_json(id body)" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/view_channel_test.m", id: "view message encoding releases its temporary JSON string" }],
     expected: "The view-channel encoder releases its temporary JSON string while preserving the complete message.",
     levels: ["unit"],
   },
@@ -22603,15 +22711,15 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-160",
-    implementation: [{ file: "native/darwin/src/image_region.m", symbol: "if (nonceRef) CFRelease(nonceRef);" }],
-    tests: [{ file: "native/darwin/tests/image_nonce_ownership_test.m", id: "nonce ownership mode" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/image_region.m", symbol: "if (nonceRef) CFRelease(nonceRef);" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/image_nonce_ownership_test.m", id: "nonce ownership mode" }],
     expected: "Accepted and refused native image frames release the owned nonce property copy after authentication.",
     levels: ["unit"],
   },
   {
     id: "F212.7b",
     implementation: [
-      { file: "native/darwin/src/surface_layout.m", symbol: "surfaceLayoutJoinView" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "surfaceLayoutJoinView" },
       { file: "packages/host/go/src/presentation_wait.go", symbol: "joinShownViews" },
       { file: "packages/host/rust/src/presentation_wait.rs", symbol: "PresentationWait" },
     ],
@@ -22625,7 +22733,7 @@ const FEATURE_LINKS = [
   {
     id: "F212.7b-1",
     implementation: [
-      { file: "native/darwin/src/surface_layout.m", symbol: "surfaceLayoutJoinView" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "surfaceLayoutJoinView" },
       { file: "packages/host/go/src/presentation_wait.go", symbol: "joinShownViews" },
       { file: "packages/host/rust/src/presentation_wait.rs", symbol: "PresentationWait" },
     ],
@@ -22678,9 +22786,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-111",
-    implementation: [{ file: "native/darwin/tests/input_reference_test.m", symbol: "static void drain(void)" }],
+    implementation: [{ file: "packages/native/tests/platform/darwin/input_reference_test.m", symbol: "static void drain(void)" }],
     tests: [
-      { file: "native/darwin/tests/input_reference_test.m", id: "text-storage changes complete the pending wait once" },
+      { file: "packages/native/tests/platform/darwin/input_reference_test.m", id: "text-storage changes complete the pending wait once" },
     ],
     expected: "The input-reference owner test pump dispatches queued AppKit events so main-queue document checks complete before the drain returns.",
     levels: ["native"],
@@ -22805,7 +22913,7 @@ const FEATURE_LINKS = [
   {
     id: "F239-252",
     implementation: [
-      { file: "native/darwin/src/capture.m", symbol: "static bool recordingActive(void)" },
+      { file: "packages/native/src/platform/darwin/capture.m", symbol: "static bool recordingActive(void)" },
       { file: "packages/host/go/src/recording.go", symbol: "func (r *Recording) Finish" },
       { file: "packages/host/rust/src/recording.rs", symbol: "pub fn finish" },
     ],
@@ -22814,7 +22922,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/tests/recording_test.go", id: "TestAbortRetiredStopFailureCleanupRetrySkipsStop" },
       { file: "packages/host/rust/tests/recording_test.rs", id: "a_retired_stop_failure_preserves_folder_and_releases_owner" },
       { file: "packages/host/rust/tests/recording_test.rs", id: "an_abort_retries_retired_folder_cleanup_without_repeating_stop" },
-      { file: "native/darwin/tests/capture_pressure_test.m", id: "a stop error retires the current recording" },
+      { file: "packages/native/tests/platform/darwin/capture_pressure_test.m", id: "a stop error retires the current recording" },
     ],
     expected: "Stop errors remain observable, and a stop ends the native recording also when it fails: finish then releases the recording and keeps its folder, abort removes the folder, another start is permitted, and removal retries do not repeat stop.",
     levels: ["unit", "native"],
@@ -22984,12 +23092,12 @@ const FEATURE_LINKS = [
   {
     id: "F844",
     implementation: [
-      { file: "native/darwin/src/input_inject.m", symbol: "static bool moveTo(NSWindow *window, NSPoint point) {" },
+      { file: "packages/native/src/platform/darwin/input_inject.m", symbol: "static bool moveTo(NSWindow *window, NSPoint point) {" },
     ],
     tests: [
-      { file: "native/darwin/tests/input_cursor_rect_test.m", id: "a page cursor that answers an earlier move after the move onto the cursor rect leaves the cursor of the rect (%@)" },
-      { file: "native/darwin/tests/input_cursor_rect_test.m", id: "a move onto a cursor rect sets its cursor (%@)" },
-      { file: "native/darwin/tests/input_virtual_test.m", id: "the change of the cursor is recorded with its setter (%@)" },
+      { file: "packages/native/tests/platform/darwin/input_cursor_rect_test.m", id: "a page cursor that answers an earlier move after the move onto the cursor rect leaves the cursor of the rect (%@)" },
+      { file: "packages/native/tests/platform/darwin/input_cursor_rect_test.m", id: "a move onto a cursor rect sets its cursor (%@)" },
+      { file: "packages/native/tests/platform/darwin/input_virtual_test.m", id: "the change of the cursor is recorded with its setter (%@)" },
     ],
     expected: "An injected move of the virtual key window sets the cursor of the cursor rect under the point through AppKit, which keeps it as the cursor of the cursor rect, so a page cursor that answers an earlier move later leaves it, and over a page the page sets its cursor again.",
     levels: ["unit"],
@@ -23198,19 +23306,43 @@ const FEATURE_LINKS = [
       { file: "scripts/check-hosts-same.mjs", symbol: "export function auditGlobalKeys(keys) {" },
     ],
     tests: [
-      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo workbench hold their copies of the declarations" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo and gpuikit workbenches hold their copies of the declarations" },
       { file: "scripts/test/check-hosts-same.test.mjs", id: "the global keys of the hosts and the workbench are read from their sources" },
     ],
     expected: "The declaration copies of the exposure check and the global keys of the parity check match the declarations on main, so both tests pass.",
     levels: ["unit"],
   },
   {
-    id: "F1248",
+    id: "F1798-13",
     implementation: [
-      { file: "packages/host/rust/tests/support/platform/platform.rs", symbol: "pub const SIDECAR_OS: &str = \"darwin\";" },
+      { file: "scripts/check-boundaries.mjs", symbol: "export function boundarySources(tracked) {" },
     ],
     tests: [
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-boundaries.test.mjs", id: "the boundary rule covers the specification cases and leaves out the design document" },
+      { file: "scripts/test/soksak-scripts.test.mjs", id: "boundary audit reports a clean component graph" },
+    ],
+    expected: "The boundary rule reads no design document of docs/design as a core source, so the names of its sample data are no finding and make check-boundaries passes.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1798-12",
+    implementation: [
+      { file: "scripts/check-tests.mjs", symbol: "if (file.startsWith(DESIGN_ROOT)) continue;" },
+    ],
+    tests: [
+      { file: "scripts/test/check-tests.test.mjs", id: "the design documents of docs/design are no implementation of the inventory" },
+      { file: "scripts/test/check-tests.test.mjs", id: "completed capability entries all have feature evidence links" },
+    ],
+    expected: "The test inventory counts no design document of docs/design as an implementation, and each completed item without product behavior is named as such, so make check-tests passes.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1248",
+    implementation: [
+      { file: "packages/host/rust/tests/support/platform/darwin/installation.rs", symbol: "pub const SIDECAR_OS: &str = \"darwin\";" },
+    ],
+    tests: [
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
     ],
     expected: "The Rust surface test fixture reads the sidecar OS key from platform/<os>/ and no cfg of the fixture selects it, so the platform audit reports no selector outside platform directories.",
     levels: ["unit"],
@@ -23314,7 +23446,7 @@ const FEATURE_LINKS = [
   {
     id: "F1589",
     implementation: [
-      { file: "scripts/test-hosts.mjs", symbol: "export function staticCheck(cases, write) {" },
+      { file: "scripts/test-hosts.mjs", symbol: "export function staticCheck(cases, write, { root = ROOT, writeError = (text) => process.stderr.write(text) } = {}) {" },
     ],
     tests: [
       { file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the declared contract cases of every host without building a Rust target" },
@@ -23348,7 +23480,7 @@ const FEATURE_LINKS = [
   {
     id: "F1591",
     implementation: [
-      { file: "scripts/test-hosts.mjs", symbol: "export function staticCheck(cases, write) {" },
+      { file: "scripts/test-hosts.mjs", symbol: "export function staticCheck(cases, write, { root = ROOT, writeError = (text) => process.stderr.write(text) } = {}) {" },
     ],
     tests: [
       { file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the declared contract cases of every host without building a Rust target" },
@@ -23590,6 +23722,10 @@ const FEATURE_LINKS = [
 const GENERATED_ROOTS = new Map([
   ["packages/soksak/dist/", "generated library output; verified by make test-all"],
 ]);
+
+// The design that the component tests take their measures from is a document of docs/, as the specifications are; no build or
+// check runs it, so it is no implementation of the inventory.
+const DESIGN_ROOT = "docs/design/";
 
 const sourceLanguages = new Map([
   [".js", "js-ts"], [".mjs", "js-ts"], [".cjs", "js-ts"], [".ts", "js-ts"], [".tsx", "js-ts"],
@@ -23849,9 +23985,9 @@ export function auditRustFailurePropagation(files, readSource, scope) {
 /** Require the Darwin capture FFI to return native failures instead of logging and succeeding. */
 export function auditNativeFailurePropagation(files, readSource = (file) => readFileSync(`${ROOT}${file}`, "utf8")) {
   const errors = [];
-  const header = "native/darwin/src/capture.h";
+  const header = "packages/native/include/capture.h";
   const bridge = "packages/host/rust/src/platform/darwin/capture.rs";
-  const implementation = "native/darwin/src/capture.m";
+  const implementation = "packages/native/src/platform/darwin/capture.m";
   if (!files.includes(header) || !files.includes(bridge) || !files.includes(implementation)) return errors;
   let headerSource, bridgeSource, implementationSource;
   try {
@@ -23928,6 +24064,7 @@ export function discoverInventory(files) {
       generated.push({ file, reason: excluded[1] });
       continue;
     }
+    if (file.startsWith(DESIGN_ROOT)) continue;
     const name = file.split("/").at(-1);
     if (manifestNames.has(name)) manifests.push(file);
     const language = declarationNames.has(name) ? "declaration" : sourceLanguages.get(extname(file));
@@ -23966,7 +24103,7 @@ function topLevelBlocks(text, head) {
  * The number of tests that a language case runs, counted from the declarations of its test files in the way that the adapter of
  * its language counts results (scripts/language-test-adapters.mjs): a passed or failed top-level `test()` of node:test, a
  * `#[test]` function without `#[ignore]`, a Go test function that the `-run` or `-test.run` pattern selects, and a `PASS:` line of an
- * Objective-C or shell test, written once by each call of the function that writes it or by each line that writes it. Returns
+ * Objective-C, C or shell test, written once by each call of the function that writes it or by each line that writes it. Returns
  * `{ tests }`, or `{ reason }` when the declarations do not fix the count, such as a test declared in a loop or a subtest.
  */
 export function declaredLanguageCaseTests({ language, args = [], testFiles = [] }, readText) {
@@ -24006,7 +24143,7 @@ export function declaredLanguageCaseTests({ language, args = [], testFiles = [] 
         if (/\bt\.Run\(/.test(block[2])) return { reason: `${file}:${line(block.index)} ${block[1]} runs subtests, which go test -json reports as tests` };
         tests += 1;
       }
-    } else if (language === "objective-c" || language === "shell") {
+    } else if (language === "objective-c" || language === "c" || language === "shell") {
       const writers = topLevelBlocks(text, language === "shell" ? "([\\w]+)\\(\\)\\s*" : "static\\s+\\w+\\s+(\\w+)\\s*\\([^)]*\\)\\s*")
         .filter((block) => /PASS:/.test(block[2]));
       let outside = text;
@@ -24503,7 +24640,8 @@ export function auditFeatureLinks(features, files, readSource = (file) => readFi
 // F1546 records the page-wire cases again from their tests and adds no product behavior.
 // F1811 closes the parent of F1811-1, F1811-2 and F1811-3, which hold the tests.
 // F1410 and F1410-2 connect settings and surface tests to their page-wire cases and add no product behavior.
-const NON_CAPABILITY_COMPLETIONS = new Set(["F1849", "F1849-2", "F1845", "F1845-2", "F1843", "F1841", "F1841-2", "F1832", "F1832-2", "F1826", "F1826-2", "F1819", "F1819-2", "F1815", "F1815-2", "F1784", "F1811", "F1810", "F1810-2", "F1806", "F1806-2", "F1802", "F1802-2", "F1804", "F1791", "F1791-2", "F1787", "F1787-2", "F1781", "F1781-2", "F1233", "F1253", "F1282", "F1283", "F1283-2", "F1650", "F1452", "F1652", "F1546", "F1410", "F1410-2", "F1464", "F1662", "F1669", "F1368", "F1227", "F1716", "F1289-2", "F1289-2-9", "F1289-2-9-5", "F1561", "F1555-1", "F1289-2-9-10", "F1289-2-9-11", "F1289-2-9-9", "F1289-2-9-8", "F1711", "F1715", "F1699", "F1714", "F1713", "F1712", "F1710", "F1709", "F1708", "F1707", "F1706", "F1334", "F1695", "F1661", "F1669-1", "F1661-2", "F1217-18-16-3", "F1217-18-16-2", "F1250-4-9-1", "F1691-1", "F1691","F1690","F1690-5", "F1690-8", "F1690-7", "F1690-6", "F1690-4", "F1690-3", "F1690-2", "F1690-1", "F1689", "F1682", "F1688", "F1687", "F1686", "F1685", "F1684", "F1683", "F1681", "F1680", "F1679", "F1678", "F1677", "F1675", "F1674", "F1673", "F1671", "F1437", "F1651", "F1250", "F909", "F1264", "F1426-4", "F1426-2","F1423", "F1414", "F1361", "F1349", "F1384", "F1381", "F1358", "F1391", "F1377", "F1366", "F1296-1", "F1330", "F1329", "F1333", "F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863","F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258"]);
+// F1798-3, F1798-5, F1798-7 and F1798-8 state rules of the development guidance, and F1798-6 tracks the design document; they add no product behavior.
+const NON_CAPABILITY_COMPLETIONS = new Set(["F1849", "F1849-2", "F1845", "F1845-2", "F1843", "F1841", "F1841-2", "F1832", "F1832-2", "F1826", "F1826-2", "F1819", "F1819-2", "F1815", "F1815-2", "F1784", "F1811", "F1810", "F1810-2", "F1806", "F1806-2", "F1802", "F1802-2", "F1804", "F1791", "F1791-2", "F1787", "F1787-2", "F1781", "F1781-2", "F1233", "F1253", "F1282", "F1283", "F1283-2", "F1650", "F1452", "F1652", "F1546", "F1410", "F1410-2", "F1464", "F1662", "F1669", "F1368", "F1227", "F1716", "F1289-2", "F1289-2-9", "F1289-2-9-5", "F1561", "F1555-1", "F1289-2-9-10", "F1289-2-9-11", "F1289-2-9-9", "F1289-2-9-8", "F1711", "F1715", "F1699", "F1714", "F1713", "F1712", "F1710", "F1709", "F1708", "F1707", "F1706", "F1334", "F1695", "F1661", "F1669-1", "F1661-2", "F1217-18-16-3", "F1217-18-16-2", "F1250-4-9-1", "F1691-1", "F1691", "F1690", "F1690-5", "F1690-8", "F1690-7", "F1690-6", "F1690-4", "F1690-3", "F1690-2", "F1690-1", "F1689", "F1682", "F1688", "F1687", "F1686", "F1685", "F1684", "F1683", "F1681", "F1680", "F1679", "F1678", "F1677", "F1675", "F1674", "F1673", "F1671", "F1437", "F1651", "F1250", "F909", "F1264", "F1426-4", "F1426-2", "F1423", "F1414", "F1361", "F1349", "F1384", "F1381", "F1358", "F1391", "F1377", "F1366", "F1296-1", "F1330", "F1329", "F1333", "F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863", "F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258", "F1798-3", "F1798-5", "F1798-6", "F1798-7", "F1798-8"]);
 
 // Completed capabilities whose implementation and tests are in a plugin or sidecar repository: those that
 // moved there (R1-5, docs/spec/plugins.md#repositories) and changes made there (F98, F100, F101, F109, and F203, the service exits of vt item S66), the window checks of plugins (F110) and the registry listing of the hwp plugin (F141, registry items G37 and G38). Core cannot read

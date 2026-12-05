@@ -104,9 +104,31 @@ pub(crate) struct Overlay {
     dialog_surface: Mutex<Option<String>>,
     /// Whether the keys of the window wait for the dialog surface to take the keyboard.
     dialog_keys: Mutex<bool>,
+    /// Whether a dialog that the workbench draws itself is open (set_dialog_background).
+    workbench_dialog: Mutex<bool>,
 }
 
 impl Overlay {
+    /// Records whether a dialog that the workbench draws itself is open. It is a claim of its own beside the modal and the
+    /// dialog surface, so its end keeps the dialog of another owner.
+    pub fn set_workbench_dialog(&self, enabled: bool) {
+        *self
+            .workbench_dialog
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the claim, which this call replaces; the panic
+            // hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner) = enabled;
+    }
+
+    fn workbench_dialog(&self) -> bool {
+        *self
+            .workbench_dialog
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the claim, which is only read; the panic hook
+            // records the panic.
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// Records that the webview of the modal id and instance presented its frame, and wakes the paint waits.
     pub fn mark_painted(&self, id: &str, instance: u64) {
         // default: a lock that a panicking thread poisoned still holds the modal record, which this call amends; the
@@ -212,8 +234,10 @@ impl Overlay {
         self.dialog_surface().as_deref() == Some(surface) && self.take_dialog_keys()
     }
 
-    /// Ends the dialog surface of a workbench whose main page ended, and returns whether its key wait was open.
+    /// Ends the dialog that a workbench whose main page ended drew itself and its dialog surface, and returns whether the key
+    /// wait of the dialog surface was open.
     pub fn end_dialog(&self) -> bool {
+        self.set_workbench_dialog(false);
         *self
             .dialog_surface
             .lock()
@@ -287,12 +311,15 @@ impl Overlay {
         self.dialog() && self.dialog_surface().as_deref() != Some(surface)
     }
 
-    /// Returns whether a dialog is open: a modal in dialog mode or a shown dialog surface.
+    /// Returns whether a dialog is open: a dialog that the workbench draws itself, a modal in dialog mode or a shown dialog
+    /// surface.
     pub fn dialog(&self) -> bool {
         // default: a lock that a panicking thread poisoned still holds the modal record, which is only read; the panic
         // hook records the panic.
         let open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
-        open.as_ref().is_some_and(|m| m.content.mode == "dialog") || self.dialog_surface().is_some()
+        self.workbench_dialog()
+            || open.as_ref().is_some_and(|m| m.content.mode == "dialog")
+            || self.dialog_surface().is_some()
     }
 
     /// Removes the modal record and the modal webview.
@@ -541,6 +568,22 @@ fn close_holding(
 /// the previous page with it.
 pub(crate) fn discard(window: &Window, overlay: &Overlay) -> Result<(), String> {
     close_holding(|| overlay.discard(), || modal_hold(window, false))
+}
+
+/// The argument of [`set_dialog_background`].
+#[derive(Debug, Deserialize)]
+pub struct DialogBackground {
+    pub enabled: bool,
+}
+
+/// Records whether a dialog that the workbench of window draws itself is open, and blurs the document and image regions as a
+/// modal of the mode dialog does. A workbench that draws its dialogs itself calls it (docs/spec/hosts.md#gpuikit-decisions,
+/// K2), as the mygo workbench calls it on the Go language host library.
+pub fn set_dialog_background(window: &Window, request: DialogBackground) -> Result<(), String> {
+    let data = window_data(window)?;
+    data.overlay.set_workbench_dialog(request.enabled);
+    documents::set_background(window, data.overlay.dialog());
+    Ok(())
 }
 
 /// Draws one modal element in a webview inside the main window. The view stays hidden until the document reports that
@@ -1199,3 +1242,7 @@ mod tests {
 #[cfg(test)]
 #[path = "modals_readiness_test.rs"]
 mod readiness_test;
+
+#[cfg(test)]
+#[path = "modals_workbench_test.rs"]
+mod workbench_test;

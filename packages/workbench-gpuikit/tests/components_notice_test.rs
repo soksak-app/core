@@ -1,0 +1,157 @@
+//! The notice components in a window of the GPUI test platform: the panel of the center keeps its declared width, and its head
+//! button, its entry and the notice line of a card record their names and roles and run their press
+//! ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+
+use std::{cell::RefCell, rc::Rc};
+
+use gpui_kit::{App, Context, IntoElement, ParentElement, Render, TestAppContext, Window, div, px};
+use soksak_workbench_gpuikit::{
+    binder::{Binder, Press},
+    components::{Icon, Look, Palette},
+    components_binder::Root,
+    components_notice::{
+        HeadButton, Section, notice_bar, notice_card_line, notice_column, notice_entry,
+        notice_head_button, notice_heading, notice_icon, notice_panel, notice_scroll,
+        notice_title_text,
+    },
+    declarations::declarations,
+};
+
+fn look() -> Look {
+    Look {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+    }
+}
+
+struct Notices {
+    binder: Rc<Binder>,
+    log: Rc<RefCell<Vec<&'static str>>>,
+}
+
+impl Notices {
+    fn press(&self, entry: &'static str) -> Press {
+        let log = self.log.clone();
+        Rc::new(move |_: &mut Window, _: &mut App| log.borrow_mut().push(entry))
+    }
+}
+
+impl Render for Notices {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let binder = &self.binder;
+        let look = look();
+        let head = |name: &'static str, disabled: bool| HeadButton {
+            name: name.into(),
+            label: name.into(),
+            icon: "notice-read".into(),
+            disabled,
+        };
+        Root::new(binder.clone())
+            .child(notice_panel(
+                binder,
+                &look,
+                false,
+                px(30.),
+                px(600.),
+                notice_scroll([div()
+                    .child(notice_bar(
+                        Section::Head,
+                        [div()
+                            .child(notice_heading(&look, "Notices"))
+                            .child(notice_head_button(
+                                binder,
+                                &look,
+                                head("core.notices.read-all", false),
+                                self.press("read"),
+                            ))
+                            .child(notice_head_button(
+                                binder,
+                                &look,
+                                head("core.notices.clear", true),
+                                self.press("clear"),
+                            ))],
+                    ))
+                    .child(notice_entry(
+                        binder,
+                        &look,
+                        "n1",
+                        false,
+                        Some(look.palette.focus),
+                        self.press("entry"),
+                        notice_column([notice_title_text(&look, "The build ended.")]),
+                    ))]),
+            ))
+            .child(notice_card_line(
+                binder,
+                &look,
+                Some(look.palette.warn),
+                "The disk is almost full.",
+                div(),
+            ))
+    }
+}
+
+#[test]
+fn the_center_keeps_its_width_and_its_controls_record_their_roles_and_press() {
+    let binder = Rc::new(Binder::default());
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Notices {
+        binder: binder.clone(),
+        log: log.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let tree = binder.tree();
+    let find = |name: &str| {
+        tree.iter()
+            .find(|element| element.name == name)
+            .unwrap_or_else(|| panic!("the tree holds no {name}"))
+    };
+    let declared = declarations();
+    let panel = find("core.notices.panel");
+    assert_eq!(panel.role, Some("group"));
+    let bounds = panel.bounds.expect("the panel has no bounds");
+    assert_eq!(bounds.size.width, declared.length("notice-center-w"));
+    assert_eq!(bounds.origin.y, px(30.));
+    assert_eq!(
+        bounds.size.height,
+        declared.length("notice-center-max-h").min(px(600.))
+    );
+
+    let line = find("core.card.notice");
+    assert_eq!(line.role, Some("status"));
+    assert_eq!(
+        line.bounds.map(|bounds| bounds.size.height),
+        Some(declared.length("notice-line-h"))
+    );
+    assert!(line.press.is_none(), "the notice line takes a press");
+
+    let clear = find("core.notices.clear");
+    assert_eq!(clear.role, Some("button"));
+    assert!(
+        clear.press.is_none(),
+        "a disabled head button takes a press"
+    );
+    for name in ["core.notices.read-all", "core.notices.entry"] {
+        let element = find(name);
+        assert_eq!(element.role, Some("button"), "{name} is no button");
+        let press = element.press.clone().expect("a control has no press");
+        cx.update(|window, cx| press(window, cx));
+    }
+    assert_eq!(*log.borrow(), ["read", "entry"]);
+}
+
+/// A notice icon is the declared icon of `workbench.json` on the box 24 with the stroke width icon-stroke, as the page workbench draws
+/// the icons of the notices (`.notice-center__mark svg` and the other notice icons of `app.css`).
+#[test]
+fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
+    let look = look();
+    let size = declarations().length("notice-glyph");
+    for name in ["bell", "notice-read", "close"] {
+        assert_eq!(
+            notice_icon(name, size, look.palette.muted),
+            Icon::new(name, size, look.palette.muted).drawn("24", "icon-stroke"),
+            "{name}"
+        );
+    }
+}

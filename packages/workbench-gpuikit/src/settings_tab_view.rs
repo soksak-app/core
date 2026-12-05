@@ -1,0 +1,220 @@
+//! The settings tab of a window ([pages](../../../docs/spec/settings.md#pages)): the menu of the declared pages with its find field,
+//! and beside it the page head, the pane with the sections of the shown page and the foot. The pages, the sections and the items
+//! come from `settingsPages` and `settingsMenu` of `workbench.json`, and each item shows the value of its default.
+
+use std::rc::Rc;
+
+use gpui_kit::{IntoElement, SharedString};
+use serde_json::{Value, json};
+
+use crate::{
+    components_controls::{Caption, Choice, Search, Segmented, Select, SelectOption, Toggle},
+    components_settings::{
+        MenuGroup, MenuItem, PageHead, SettingsPane, foot, main_column, menu, page_column,
+        page_head, pane, section, settings_row, settings_tab as tab,
+    },
+    declarations::declarations,
+    shell::Draw,
+};
+
+/// settings_tab draws the settings tab with the page of the model in its pane.
+pub fn settings_tab(draw: &Draw) -> impl IntoElement {
+    let model = draw.model;
+    let look = SettingsPane::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
+        .unwrap_or_else(|error| panic!("the settings pane: {error}"));
+    let page = declared_page(&model.settings.page);
+    let groups = declarations()
+        .settings_menu()
+        .iter()
+        .map(|group| MenuGroup {
+            label: text(&group["label"]).into(),
+            items: group["pages"]
+                .as_array()
+                .map(|pages| {
+                    pages
+                        .iter()
+                        .map(|id| menu_item(draw, &declared_page(text(id))))
+                        .collect()
+                })
+                .unwrap_or_default(),
+        })
+        .collect();
+    let find = Search::new(
+        draw.binder,
+        "core.settings-tab.find",
+        draw.fields.settings_find.state(),
+        draw.look,
+    );
+    let sections = page["sections"].as_array().cloned().unwrap_or_default();
+    let count = sections.len();
+    let body = sections
+        .iter()
+        .enumerate()
+        .map(|(index, declared)| page_section(draw, &look, declared, index + 1 == count));
+    let column = main_column(
+        page_head(
+            draw.binder,
+            &look,
+            PageHead::page(text(&page["title"]), text(&page["description"])),
+        ),
+        pane(
+            draw.binder,
+            &look,
+            &draw.fields.settings_scroll,
+            model.settings.page.clone(),
+            page_column(body),
+        ),
+        foot(
+            &look,
+            "icons/badge-ok.svg",
+            "바꾼 값은 바로 저장된다",
+            None::<Caption>,
+        ),
+    );
+    tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element()
+}
+
+/// declared_page returns the declaration of the settings page id, which the model holds only when it is declared.
+fn declared_page(id: &str) -> Value {
+    declarations()
+        .settings_pages()
+        .iter()
+        .find(|page| page["id"] == id)
+        .cloned()
+        .unwrap_or_else(|| panic!("workbench.json declares no settings page {id}"))
+}
+
+/// text returns value as text, empty when it is none.
+fn text(value: &Value) -> &str {
+    value.as_str().unwrap_or_default()
+}
+
+/// menu_item returns the item of the menu that shows page.
+fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
+    let id = text(&page["id"]).to_string();
+    MenuItem::new(
+        "core.settings-tab.nav",
+        id.clone(),
+        text(&page["label"]).to_string(),
+        format!("icons/{}.svg", text(&page["icon"])),
+        draw.press("core.settings-tab.nav", json!({"page": id})),
+    )
+    .selected(draw.model.settings.page == id)
+}
+
+/// page_section draws a section of the shown page with a row for each item that a plain control of the component set shows, a
+/// Toggle, a Segmented or a Select, at the value of its default; the items of the special components of the tab have no row yet.
+fn page_section(
+    draw: &Draw,
+    look: &SettingsPane,
+    declared: &Value,
+    last: bool,
+) -> impl IntoElement {
+    let row = |item: &Value| {
+        let key = text(&item["key"]).to_string();
+        let value = default_value(draw, item)?;
+        let name = text(&item["label"]);
+        let description = text(&item["description"]);
+        let change =
+            |value: Value| draw.press("core.settings.change", json!({"key": key, "value": value}));
+        let choices: Vec<(String, String)> = item["values"]
+            .as_array()
+            .map(|values| {
+                values
+                    .iter()
+                    .map(|choice| {
+                        (
+                            value_text(&choice["value"]),
+                            text(&choice["label"]).to_string(),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let now = value_text(&value);
+        let chosen = choices.iter().any(|(choice, _)| *choice == now);
+        let control = match text(&item["component"]) {
+            "Toggle" => {
+                let on = value.as_bool()?;
+                let press = change(json!(!on));
+                Toggle::new(
+                    draw.binder,
+                    "core.settings-tab.set",
+                    name.to_string(),
+                    on,
+                    draw.look,
+                )
+                .key(key.clone())
+                .on_change(Rc::new(move |_, window, cx| press(window, cx)))
+                .into_any_element()
+            }
+            "Segmented" if chosen => Segmented::new(
+                draw.binder,
+                "core.settings-tab.segmented",
+                "core.settings-tab.choice",
+                choices
+                    .into_iter()
+                    .map(|(value, label)| Choice {
+                        value: value.into(),
+                        text: label.into(),
+                        icon: None,
+                    })
+                    .collect(),
+                now,
+                draw.look,
+            )
+            .key(key.clone())
+            .into_any_element(),
+            "Select" if chosen => Select::new(
+                draw.binder,
+                "core.settings-tab.choice",
+                choices
+                    .into_iter()
+                    .map(|(value, label)| SelectOption {
+                        value: SharedString::from(value),
+                        text: label.into(),
+                        hint: None,
+                    })
+                    .collect(),
+                now,
+                draw.look,
+            )
+            .key(key.clone())
+            .into_any_element(),
+            _ => return None,
+        };
+        Some(settings_row(look, name, description, control).into_any_element())
+    };
+    let rows: Vec<_> = declared["items"]
+        .as_array()
+        .map(|items| items.iter().filter_map(row).collect())
+        .unwrap_or_default();
+    section(
+        look,
+        text(&declared["label"]),
+        text(&declared["description"]),
+        rows,
+        None::<Caption>,
+        last,
+    )
+}
+
+/// default_value returns the default of item: its declared value, or the value of the shape of the applied theme that it names.
+fn default_value(draw: &Draw, item: &Value) -> Option<Value> {
+    let default = item.get("default")?;
+    let Some(shape) = default.get("theme").and_then(Value::as_str) else {
+        return Some(default.clone());
+    };
+    declarations()
+        .theme_shape_value(&draw.applied.theme, shape)
+        .ok()
+        .cloned()
+}
+
+/// value_text returns the text of a declared value: a text as it is, any other value as JSON.
+fn value_text(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    }
+}

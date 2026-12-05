@@ -10,7 +10,7 @@ import (
 	"time"
 	"unsafe"
 
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 type imageDetachMessageOwner struct {
@@ -614,7 +614,7 @@ func TestAReleaseThatFailsInAnOpenWindowReportsTheFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	runOnMainThread(func() { system.PlaceImage(region, 0, 0, 0, 0, true) })
-	support.PresentLeaseFrame(t, runOnMainThread, region, 1, 2, 3)
+	testplatform.PresentLeaseFrame(t, runOnMainThread, region, 1, 2, 3)
 	surfaces.sidecars.mu.Lock()
 	surfaces.sidecars.stopped = true
 	surfaces.sidecars.mu.Unlock()
@@ -725,7 +725,7 @@ func TestAMalformedImageDetachAcknowledgementNamesItsMember(t *testing.T) {
 // regionsOfSurface returns the number of the image region views that the native window of the probe holds.
 func regionsOfSurface(t *testing.T, p *viewProbe) int {
 	t.Helper()
-	return int(support.ImageRegions(t, runOnMainThread, p.window))
+	return int(testplatform.ImageRegions(t, runOnMainThread, p.window))
 }
 
 // shownRegionScenario builds a window whose surface holds one image region of a sidecar that is hidden while the page attaches

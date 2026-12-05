@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: native runs make -C native/darwin repeat; rust runs make repeat-rust
+        description: native runs make -C packages/native repeat; rust runs make repeat-rust
         type: choice
         options: [native, rust]
         required: true
@@ -54,7 +54,7 @@ jobs:
           SOKSAK_NATIVE_TEST_RUN_FOLDER: ${{ runner.temp }}/soksak-native-darwin
           TEST: ${{ inputs.test }}
           COUNT: ${{ inputs.count }}
-        run: make -C core/native/darwin repeat TEST="$TEST" COUNT="$COUNT"
+        run: make -C core/packages/native repeat TEST="$TEST" COUNT="$COUNT"
       - name: Resolve user DiagnosticReports directory
         if: failure()
         id: native-diagnostic-reports
@@ -98,7 +98,7 @@ jobs:
       - name: Repeat the Rust test
         env:
           CARGO_NET_OFFLINE: 'true'
-          PKG_CONFIG_PATH: ${{ github.workspace }}/core/native/darwin/build
+          PKG_CONFIG_PATH: ${{ github.workspace }}/core/packages/native/build
           PACKAGE: ${{ inputs.package }}
           TEST_TARGET: ${{ inputs.test_target }}
           TEST: ${{ inputs.test }}

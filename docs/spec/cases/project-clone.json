@@ -1,0 +1,13 @@
+{
+  "description": "The clone of a git address that the project home imports (docs/spec/projects.md#project-folder). A test runs core.home.clone {address} while the system folder dialog chooses destination. A case with target expects one projectClone with the address without its surrounding spaces and that target; a case with error expects that error through the error display and no projectClone.",
+  "destination": "/chosen",
+  "addresses": [
+    { "name": "an https address names the last element without .git", "address": "https://example.com/acme/widget.git", "target": "/chosen/widget" },
+    { "name": "surrounding spaces and a trailing slash are removed", "address": "  https://example.com/acme/widget/  ", "target": "/chosen/widget" },
+    { "name": "an scp-like address names the part after its colon", "address": "git@example.com:widget.git", "target": "/chosen/widget" },
+    { "name": "an ssh address keeps a dot inside the name", "address": "ssh://git@example.com/acme/tool.kit.git", "target": "/chosen/tool.kit" },
+    { "name": "an address of spaces is empty", "address": "   ", "error": "the address is empty" },
+    { "name": "an address that starts with a dash is refused", "address": " --upload-pack=touch", "error": "the address starts with -" },
+    { "name": "an address without a name after its last slash is refused", "address": "https://example.com/.git", "error": "the address has no repository name" }
+  ]
+}

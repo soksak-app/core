@@ -1,4 +1,4 @@
-//! The mouse button watch calls of native/darwin.
+//! The mouse button watch calls of packages/native.
 
 use std::ffi::c_void;
 use std::sync::OnceLock;
@@ -18,7 +18,7 @@ extern "C" fn changed(_context: *mut c_void, mask: u64) {
     }
 }
 
-/// Installs the watch with sp_mouse_buttons_watch of native/darwin. Call it on the main thread.
+/// Installs the watch with sp_mouse_buttons_watch of packages/native. Call it on the main thread.
 pub fn watch(receive: Box<dyn Fn(u64) + Send + Sync>) -> Result<(), String> {
     RECEIVER
         .set(receive)

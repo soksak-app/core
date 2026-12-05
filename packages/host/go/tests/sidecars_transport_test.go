@@ -18,7 +18,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
 
@@ -598,8 +597,10 @@ func replacesTheEndpointOfAnotherProcess(t *testing.T, pid int, published time.T
 // contract: sidecars-transport.endpoint.replaces-the-endpoint-of-a-reused-pid
 func TestPersistentTransportReplacesTheEndpointOfAReusedPID(t *testing.T) {
 	// The process that holds the pid of the endpoint starts after the publication time, which the modification time of the
-	// endpoint states. It reads its input, whose write end the check holds, so it runs until the check ends it.
-	published := time.Now()
+	// endpoint states. It reads its input, whose write end the check holds, so it runs until the check ends it. The publication
+	// precedes the start by a second, more than the clock tick in which Linux records a start time
+	// (docs/spec/persistent-services.md#endpoint-publisher).
+	published := time.Now().Add(-time.Second)
 	other := exec.Command("cat")
 	if _, err := other.StdinPipe(); err != nil {
 		t.Fatal(err)
@@ -612,10 +613,23 @@ func TestPersistentTransportReplacesTheEndpointOfAReusedPID(t *testing.T) {
 }
 
 // An endpoint whose pid names a live process of another user is stale, although that process started before the publication:
-// the service runs as the user of the host. 1 is launchd, which root runs.
+// the service runs as the user of the host. A check that root does not run uses process 1, the first process of the system,
+// which root runs; a check that root runs starts a process of the user nobody (65534).
 // contract: sidecars-transport.endpoint.foreign-process-is-not-the-publisher
 func TestPersistentTransportReplacesTheEndpointOfAProcessOfAnotherUser(t *testing.T) {
-	replacesTheEndpointOfAnotherProcess(t, 1, time.Now())
+	if os.Geteuid() != 0 {
+		replacesTheEndpointOfAnotherProcess(t, 1, time.Now())
+		return
+	}
+	other := exec.Command("sleep", "30")
+	if err := testplatform.RunAsNobody(other); err != nil {
+		t.Fatal(err)
+	}
+	if err := other.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { other.Process.Kill(); other.Wait() }()
+	replacesTheEndpointOfAnotherProcess(t, other.Process.Pid, time.Now().Add(time.Minute))
 }
 
 // contract: sidecars-transport.endpoint.live-unreachable-reported-without-replacement
@@ -2024,25 +2038,13 @@ func serveReplaceService(t *testing.T, root, oldVersion, installedVersion string
 			t.Errorf("installed service pid file: %v", err)
 			return
 		}
-		// default: a process that already ended gives os.ErrProcessDone, and the check below reports only a process that remains.
-		if remaining, err := os.FindProcess(pid); err == nil {
-			_ = remaining.Kill()
-		}
 		// The host starts a persistent service and does not wait for it after its endpoint line, because the service lives longer
 		// than the host; the host runs in the test process, so the service is a child of that process, and the wait returns at its
 		// exit and reaps it. ECHILD answers for a service that the host reaped when it stopped the service before its endpoint
 		// line. A process that the kill does not end leaves the check to the limit of its runner; the return of the wait is the end
 		// of the service.
-		var status syscall.WaitStatus
-		for {
-			_, err := syscall.Wait4(pid, &status, 0, nil)
-			if errors.Is(err, syscall.EINTR) {
-				continue
-			}
-			if err != nil && !errors.Is(err, syscall.ECHILD) {
-				t.Errorf("wait for the installed service %d: %v", pid, err)
-			}
-			break
+		if err := testplatform.EndChildProcess(pid); err != nil {
+			t.Errorf("installed service: %v", err)
 		}
 	})
 	service := &replaceService{listener: listener, second: make(chan struct{}), process: process, folder: folder}
@@ -3292,5 +3294,97 @@ func TestAnOutdatedServiceConnectionRecordsItsEvent(t *testing.T) {
 				t.Fatalf("host.sidecar.outdated fields = %s, want %s", got, want)
 			}
 		})
+	}
+}
+
+// A service that the host started is the leader of a new session. So it does not receive the signals of the process group and the terminal of the application.
+// The service writes its number to a file, prints the endpoint, and remains until the check ends it.
+// contract: sidecars-transport.persistent.starts-in-new-session
+func TestPersistentServiceStartsInANewSession(t *testing.T) {
+	t.Setenv("SOKSAK_SIDECAR_DISPLAY_NAME", "inherited-value")
+	executableDir := t.TempDir()
+	socketDir := support.SocketParent(t)
+	socket := filepath.Join(socketDir, "service.sock")
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	pidPath := filepath.Join(executableDir, "pid")
+	environmentPath := filepath.Join(executableDir, "display-name")
+	support.Fixture(t, executableDir, "service", "record-pid "+pidPath+"\nrecord-env SOKSAK_SIDECAR_DISPLAY_NAME "+environmentPath+"\nendpoint "+socket+" harness-token\nsleep 600\n")
+	serverDone := make(chan error, 1)
+	go func() {
+		connection, err := listener.Accept()
+		if err != nil {
+			serverDone <- err
+			return
+		}
+		defer connection.Close()
+		reader := bufio.NewReader(connection)
+		if _, err := reader.ReadBytes('\n'); err != nil {
+			serverDone <- err
+			return
+		}
+		if _, err := io.WriteString(connection, `{"operation":"hello","protocol":1,"ok":true}`+"\n"); err != nil {
+			serverDone <- err
+			return
+		}
+		line, err := reader.ReadBytes('\n')
+		if err != nil {
+			serverDone <- err
+			return
+		}
+		if _, err := connection.Write(line); err != nil {
+			serverDone <- err
+			return
+		}
+		// The stop ends the connection and sends no close-owner (docs/spec/persistent-services.md#service-transport).
+		if line, err := reader.ReadBytes('\n'); err != io.EOF {
+			serverDone <- fmt.Errorf("the stop sent %q (%v) instead of ending the connection", line, err)
+			return
+		}
+		serverDone <- nil
+	}()
+	sidecars, err := host.NewSidecars(support.HarnessDeclarations(executableDir), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner := support.NewSidecarRecorder(t, "/session")
+	if err := support.SendOpen(sidecars, owner); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(environmentPath); err != nil {
+		t.Fatal(err)
+	} else if string(data) != "inherited-value" {
+		t.Fatalf("persistent child display-name environment = %q, want inherited value unchanged", data)
+	}
+	// The service wrote its number before it printed the endpoint.
+	data, err := os.ReadFile(pidPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(string(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := testplatform.KillProcess(pid); err != nil {
+			t.Errorf("end the service %d: %v", pid, err)
+		}
+	}()
+	session, err := testplatform.SessionOf(pid)
+	if err != nil {
+		t.Fatalf("session of the service %d: %v", pid, err)
+	}
+	if session != pid {
+		own, _ := testplatform.SessionOf(0)
+		t.Fatalf("the service %d is in session %d (the test is in session %d), want its own session", pid, session, own)
+	}
+	// The stop ends the connection at once, so the test takes the echo of the open before it stops.
+	owner.Next(t)
+	sidecars.Stop()
+	if err := <-serverDone; err != nil {
+		t.Fatal(err)
 	}
 }
