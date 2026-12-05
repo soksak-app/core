@@ -7,8 +7,8 @@
 use std::{cell::RefCell, collections::HashMap, ffi::OsStr, path::Path, rc::Rc};
 
 use gpui_kit::{
-    App, Context, IntoElement, Pixels, Render, ScrollHandle, SharedString, Size, Task, WeakEntity,
-    Window, px,
+    App, Context, Global, IntoElement, Pixels, Render, ScrollHandle, SharedString, Size, Task,
+    WeakEntity, Window, px,
 };
 use serde_json::{Map, Value, json};
 
@@ -1038,14 +1038,24 @@ pub struct Shell {
     /// plane is the size of the plane that the last frame that drew the work area gave it, which the plane keeps while the settings
     /// tab or the project home stands in front of it; None before the window drew the work area.
     plane: Option<Size<Pixels>>,
+    /// drawn is the screen that the last frame drew, None before the first frame: the search field of the project home takes the
+    /// focus in the frame that draws the home after another screen or as the first screen.
+    drawn: Option<Screen>,
 }
+
+/// KeysBound marks an application whose keymap holds the key bindings of the workbench, which the first shell adds: a key binding
+/// belongs to the application, and a second copy of a binding would be one more binding of the same key.
+struct KeysBound;
+
+impl Global for KeysBound {}
 
 impl Shell {
     /// new returns the shell of a window that shows model, whose elements record into binder and whose commands call the host through
     /// calls. It reads the font families of the text system on the thread of the window, from which the components choose the family
     /// of each font stack when they draw, and reads the appearance of the system through the host call `appearance`, as the page
     /// reads it when its settings connect; an appearance that the host published before the answer is newer and stays
-    /// ([theme](../../../docs/spec/settings.md#theme)).
+    /// ([theme](../../../docs/spec/settings.md#theme)). The first shell of the application adds the key bindings of the workbench to
+    /// the keymap of the application.
     pub fn new(
         binder: Rc<Binder>,
         model: Model,
@@ -1054,6 +1064,11 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Self {
         read_font_families(cx);
+        if !cx.has_global::<KeysBound>() {
+            let bindings = home_page::key_bindings(cx);
+            cx.bind_keys(bindings);
+            cx.set_global(KeysBound);
+        }
         let mut shell = Self {
             binder,
             model,
@@ -1062,6 +1077,7 @@ impl Shell {
             statuses: Statuses::default(),
             changes: Rc::default(),
             plane: None,
+            drawn: None,
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
@@ -1529,6 +1545,16 @@ impl Render for Shell {
         else {
             return Root::new(self.binder.clone());
         };
+        let screen = match (model.screen(), model.opened()) {
+            (Screen::Work, None) => Screen::Home,
+            (screen, _) => screen,
+        };
+        // The search field takes the focus when the home is shown, so the keys of the home run while it holds the keyboard
+        // ([project home](../../../docs/spec/projects.md#project-home)).
+        if screen == Screen::Home && self.drawn != Some(Screen::Home) {
+            self.fields.home_search.focus(window, cx);
+        }
+        self.drawn = Some(screen);
         let palette = Palette::declared(&applied.theme, &applied.scheme)
             .unwrap_or_else(|error| panic!("the applied theme: {error}"));
         let size = declarations().number("text-base") * applied.text_size;
@@ -1552,7 +1578,7 @@ impl Render for Shell {
         let bar = chrome::status_bar_height(&draw);
         let content = (height - top - bar).max(px(0.));
         let root = WindowRoot::new((width, height), frame).part(chrome_bar(&draw, width));
-        let root = match (model.screen(), model.opened()) {
+        let root = match (screen, model.opened()) {
             (Screen::Settings, _) => root.part(settings_tab_host(
                 width,
                 content,

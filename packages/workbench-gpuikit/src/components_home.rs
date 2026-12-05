@@ -8,8 +8,9 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    App, ElementId, Entity, Focusable, FontWeight, Hsla, InteractiveElement, IntoElement,
-    ParentElement, RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window,
+    Action, App, ElementId, Entity, Focusable, FontWeight, Hsla, InteractiveElement, IntoElement,
+    KeyBinding, KeyBindingContextPredicate, ParentElement, RenderOnce, SharedString,
+    StatefulInteractiveElement, Styled, Window,
     base::{
         Button, TestTextExt,
         input::{Input, InputState},
@@ -203,15 +204,76 @@ impl HomeLook {
     }
 }
 
+/// HOME_KEY_CONTEXT is the key context of the launcher of the project home, in which the keys of the home are bound.
+pub const HOME_KEY_CONTEXT: &str = "Home";
+
+gpui_kit::actions!(
+    home,
+    [
+        /// SelectPrevious is the action of the key that selects the row above.
+        SelectPrevious,
+        /// SelectNext is the action of the key that selects the row below.
+        SelectNext,
+        /// OpenSelected is the action of the key that opens the selected row.
+        OpenSelected
+    ]
+);
+
+/// home_key_bindings returns the key bindings of the keys of the project home: keys holds the keystrokes of GPUI of the selection
+/// of the row above, of the row below and of the open of the selected row. Each key is bound in the key context of the launcher, and
+/// again in the input of its search field, the key context `Input` of gpui-base, which binds ↑, ↓ and Enter to actions of its own:
+/// GPUI takes the binding of the deepest context first and, of two bindings at one depth, the one added later, so the binding of the
+/// home in the field comes before the binding of the input, which the application added at its start. A keystroke that GPUI cannot
+/// read is an error that names it.
+pub fn home_key_bindings(keys: [&str; 3], cx: &App) -> Result<Vec<KeyBinding>, String> {
+    let [previous, next, open] = keys;
+    let mut bindings = Vec::new();
+    for context in [HOME_KEY_CONTEXT, "Home > Input"] {
+        let predicate = KeyBindingContextPredicate::parse(context)
+            .map_err(|error| format!("the key context {context}: {error}"))?;
+        let predicate: Rc<KeyBindingContextPredicate> = Rc::new(predicate);
+        let actions: [(&str, Box<dyn Action>); 3] = [
+            (previous, Box::new(SelectPrevious)),
+            (next, Box::new(SelectNext)),
+            (open, Box::new(OpenSelected)),
+        ];
+        for (key, action) in actions {
+            let binding = KeyBinding::load(key, action, Some(predicate.clone()), false, None, cx)
+                .map_err(|error| format!("the keystroke {key}: {error}"))?;
+            bindings.push(binding);
+        }
+    }
+    Ok(bindings)
+}
+
+/// HomeKeys holds the presses that the keys of the project home run: the selection of the row above and of the row below and the
+/// open of the selected row.
+pub struct HomeKeys {
+    pub previous: Press,
+    pub next: Press,
+    pub open: Press,
+}
+
 /// home_frame draws the launcher of the project home at width by height: the scroll area on the home background, and in it the
-/// column of the home width, centred inside its padding, whose children stand the gap apart.
+/// column of the home width, centred inside its padding, whose children stand the gap apart. The launcher is the key context
+/// [`HOME_KEY_CONTEXT`], whose actions run the presses of keys while the keyboard is inside the launcher.
 pub fn home_frame(
     width: f32,
     height: f32,
     look: &HomeLook,
+    keys: HomeKeys,
     body: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
+    let HomeKeys {
+        previous,
+        next,
+        open,
+    } = keys;
     div()
+        .key_context(HOME_KEY_CONTEXT)
+        .on_action(move |_: &SelectPrevious, window, cx| previous(window, cx))
+        .on_action(move |_: &SelectNext, window, cx| next(window, cx))
+        .on_action(move |_: &OpenSelected, window, cx| open(window, cx))
         .flex()
         .flex_col()
         .w(px(width))

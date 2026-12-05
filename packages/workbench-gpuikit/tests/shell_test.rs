@@ -1827,3 +1827,38 @@ fn removing_the_shown_project_shows_the_next_held_project_or_the_project_home() 
         )]
     );
 }
+
+/// selected returns the project id of the selected row of the project home.
+fn selected(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Option<String> {
+    cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .selected_row()
+            .map(|project| project.id.clone())
+    })
+}
+
+/// The keys ↓ and ↑ of the project home run `core.home.select` with the step of their row of `shortcuts.json`, and Enter runs
+/// `core.home.open`, which opens the selected row; the search field takes the focus when the home is shown and holds the keyboard
+/// while the keys run ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn the_arrow_keys_and_enter_of_the_home_select_a_row_and_open_it() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let mut model = workspace();
+    model.common.insert("projectOpening".into(), json!("tabs"));
+    let (_, shell, cx) = open_on(&mut app, model, &host);
+    assert_eq!(selected(&shell, cx), Some("p".to_string()));
+    let keys = |key: &str, cx: &mut VisualTestContext| {
+        cx.simulate_keystrokes(key);
+        redraw(cx);
+        selected(&shell, cx)
+    };
+    assert_eq!(keys("down", cx), Some("q".to_string()));
+    assert_eq!(keys("down", cx), Some("p".to_string()), "the step wraps");
+    assert_eq!(keys("up", cx), Some("q".to_string()), "the step wraps");
+    keys("enter", cx);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(screen(&shell, cx), (Screen::Work, Some("q".to_string())));
+}

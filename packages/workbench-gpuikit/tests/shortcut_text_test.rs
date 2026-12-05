@@ -1,10 +1,11 @@
 //! The key text of a shortcut is the key of its one entry of `shortcuts.json` in the key text of the platform
 //! ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts), [controls](../../../docs/spec/settings.md#controls)).
 
+use serde_json::json;
 use soksak_workbench_gpuikit::{
     declarations::{Shortcut, declarations},
     platform::MAC_KEYS,
-    shortcuts::{key_text, shortcut_text},
+    shortcuts::{key_text, keystroke, shortcut_row, shortcut_text},
 };
 
 /// platform_key returns mac on macOS and other on Linux and Windows.
@@ -142,4 +143,48 @@ fn the_keys_of_the_project_home_have_a_key_text_in_the_declarations() {
             "{name}"
         );
     }
+}
+
+/// The keystroke of GPUI of a key of `shortcuts.json` joins its modifiers and its key with `-`: cmd is the Command key on macOS and
+/// the Control key on Linux and Windows, and a named key takes the name that GPUI reads.
+#[test]
+fn the_keystroke_of_a_shortcut_is_the_gpui_form_of_its_key() {
+    for (shortcut, mac, other) in [
+        ("ArrowUp", "up", "up"),
+        ("ArrowDown", "down", "down"),
+        ("Enter", "enter", "enter"),
+        ("cmd+o", "cmd-o", "ctrl-o"),
+        ("shift+cmd+n", "shift-cmd-n", "shift-ctrl-n"),
+        ("opt+cmd+b", "alt-cmd-b", "alt-ctrl-b"),
+        ("cmd+Backspace", "cmd-backspace", "ctrl-backspace"),
+        (" ", "space", "space"),
+    ] {
+        assert_eq!(keystroke("probe", shortcut, true), Ok(mac.to_string()));
+        assert_eq!(keystroke("probe", shortcut, false), Ok(other.to_string()));
+    }
+    assert_eq!(
+        keystroke("probe", "cmd+F13", true),
+        Err("the shortcut probe has the key F13, which has no keystroke".to_string())
+    );
+    assert_eq!(
+        keystroke("probe", "fn+a", true),
+        Err("the shortcut probe has the modifier fn, which has no keystroke".to_string())
+    );
+}
+
+/// The row of a command with its parameters is the one entry of the table with that command and those parameters.
+#[test]
+fn the_row_of_a_command_is_its_one_entry_with_the_parameters() {
+    let table = declarations().shortcuts();
+    let row = shortcut_row(table, "core.home.select", &json!({"step": 1}));
+    assert_eq!(row.map(|row| row.key.as_str()), Ok("ArrowDown"));
+    let row = shortcut_row(table, "core.home.open", &json!({}));
+    assert_eq!(row.map(|row| row.key.as_str()), Ok("Enter"));
+    assert_eq!(
+        shortcut_row(table, "core.home.select", &json!({"step": 2})).map(drop),
+        Err(
+            "the shortcut core.home.select with the parameters {\"step\":2} has 0 entries in shortcuts.json, not one"
+                .to_string()
+        )
+    );
 }

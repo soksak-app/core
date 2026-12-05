@@ -1064,6 +1064,11 @@ impl FieldState {
     pub fn state(&self) -> &Entity<InputState> {
         &self.0
     }
+
+    /// focus moves the focus of window to the field, which then takes the keys of the window.
+    pub fn focus(&self, window: &mut Window, cx: &mut App) {
+        self.0.update(cx, |state, cx| state.focus(window, cx));
+    }
 }
 
 /// Search is the search field of the component set: the search icon at its start, the hint of its shortcut at its end and no clear

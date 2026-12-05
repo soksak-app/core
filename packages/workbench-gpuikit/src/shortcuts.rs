@@ -1,6 +1,8 @@
 //! The key text of the shortcuts of `shortcuts.json` ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)):
 //! the text of a key on the platform, such as ⌘F on macOS and Ctrl+F on Linux and Windows, which a hint of a control shows
-//! ([controls](../../../docs/spec/settings.md#controls)).
+//! ([controls](../../../docs/spec/settings.md#controls)), and the keystroke of GPUI of a key, which a key binding of the workbench binds.
+
+use serde_json::{Value, json};
 
 use crate::declarations::{Shortcut, declarations};
 use crate::platform::MAC_KEYS;
@@ -75,6 +77,73 @@ pub fn shortcut_text(table: &[Shortcut], name: &str) -> Result<String, String> {
 pub fn shortcut_hint(name: &str) -> String {
     shortcut_text(declarations().shortcuts(), name)
         .unwrap_or_else(|error| panic!("shortcuts.json: {error}"))
+}
+
+/// shortcut_row returns the one entry of table whose command is name and whose parameters are params, which a key binding of the
+/// workbench runs. No such entry or more than one is an error that names the command and the parameters.
+pub fn shortcut_row<'a>(
+    table: &'a [Shortcut],
+    name: &str,
+    params: &Value,
+) -> Result<&'a Shortcut, String> {
+    let rows: Vec<&Shortcut> = table
+        .iter()
+        .filter(|entry| entry.command == name)
+        .filter(|entry| entry.params.clone().map_or(json!({}), Value::Object) == *params)
+        .collect();
+    match rows[..] {
+        [row] => Ok(row),
+        _ => Err(format!(
+            "the shortcut {name} with the parameters {params} has {} entries in shortcuts.json, not one",
+            rows.len()
+        )),
+    }
+}
+
+/// keystroke returns the keystroke of GPUI of shortcut, a key in the form of `shortcuts.json` that name names in errors, as
+/// [`gpui_kit::KeyBinding`] reads it: the modifiers and the key joined by `-`. cmd is the Command key on macOS, which mac selects,
+/// and the Control key on Linux and Windows, as the key text names it.
+pub fn keystroke(name: &str, shortcut: &str, mac: bool) -> Result<String, String> {
+    let parts: Vec<&str> = shortcut.split('+').collect();
+    let (key, modifiers) = parts.split_last().expect("split gives at least one part");
+    if !mac && modifiers.contains(&"cmd") && modifiers.contains(&"ctrl") {
+        return Err(format!(
+            "the shortcut {name} has cmd and ctrl, which are both the Control key on Linux and Windows"
+        ));
+    }
+    let mut keys = Vec::new();
+    for modifier in modifiers {
+        keys.push(match *modifier {
+            "cmd" if mac => "cmd",
+            "cmd" | "ctrl" => "ctrl",
+            "opt" => "alt",
+            "shift" => "shift",
+            unknown => {
+                return Err(format!(
+                    "the shortcut {name} has the modifier {unknown}, which has no keystroke"
+                ));
+            }
+        });
+    }
+    let key = match *key {
+        "ArrowUp" => "up".to_string(),
+        "ArrowDown" => "down".to_string(),
+        "ArrowLeft" => "left".to_string(),
+        "ArrowRight" => "right".to_string(),
+        "Enter" => "enter".to_string(),
+        "Escape" => "escape".to_string(),
+        "Tab" => "tab".to_string(),
+        "Backspace" => "backspace".to_string(),
+        " " => "space".to_string(),
+        key if key.chars().count() == 1 => key.to_lowercase(),
+        key => {
+            return Err(format!(
+                "the shortcut {name} has the key {key}, which has no keystroke"
+            ));
+        }
+    };
+    keys.push(&key);
+    Ok(keys.join("-"))
 }
 
 /// key_text returns the key text of shortcut, a key in the form of `shortcuts.json` that name names in errors, or an empty text when

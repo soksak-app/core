@@ -2,21 +2,47 @@
 //! line, the search field, the action buttons, the list of the projects that the search matches in their groups or the line that
 //! stands in for them, and the key hint line, which the page composes from the home components.
 
-use gpui_kit::{IntoElement, Pixels, px};
-use serde_json::json;
+use gpui_kit::{App, IntoElement, KeyBinding, Pixels, px};
+use serde_json::{Value, json};
 
 use crate::{
     components::{Icon, Logo},
     components_controls::{Badge, Button, Tone, Variant},
     components_home::{
-        HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions,
-        home_clone_progress, home_confirm_row, home_frame, home_git_row, home_group, home_keys,
-        home_list, home_no_results, home_path, home_row, home_start, is_git_address,
+        HomeKeys, HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions,
+        home_clone_progress, home_confirm_row, home_frame, home_git_row, home_group,
+        home_key_bindings, home_keys, home_list, home_no_results, home_path, home_row, home_start,
+        is_git_address,
     },
     declarations::declarations,
+    platform::MAC_KEYS,
     shell::{Draw, Project},
-    shortcuts::shortcut_hint,
+    shortcuts::{keystroke, shortcut_hint, shortcut_row},
 };
+
+/// key_rows returns the commands and the parameters of the rows of `shortcuts.json` whose keys the project home binds, in the order
+/// of [`HomeKeys`]: ↑ runs `core.home.select {step: -1}`, ↓ runs `core.home.select {step: 1}` and Enter runs `core.home.open`, which
+/// opens the selected row ([project home](../../../docs/spec/projects.md#project-home)).
+fn key_rows() -> [(&'static str, Value); 3] {
+    [
+        ("core.home.select", json!({"step": -1})),
+        ("core.home.select", json!({"step": 1})),
+        ("core.home.open", json!({})),
+    ]
+}
+
+/// key_bindings returns the key bindings of the project home, each with the key of its row of `shortcuts.json` as a keystroke of
+/// GPUI. The declarations are part of the build, and a test presses each key, so an error is a defect of the build.
+pub fn key_bindings(cx: &App) -> Vec<KeyBinding> {
+    let table = declarations().shortcuts();
+    let keys = key_rows().map(|(command, params)| {
+        shortcut_row(table, command, &params)
+            .and_then(|row| keystroke(command, &row.key, MAC_KEYS))
+            .unwrap_or_else(|error| panic!("shortcuts.json: {error}"))
+    });
+    home_key_bindings(keys.each_ref().map(String::as_str), cx)
+        .unwrap_or_else(|error| panic!("the keys of the project home: {error}"))
+}
 
 /// home draws the project home of width by height, with the group titles and the rows of the list: the projects that the search
 /// matches, the pinned projects under the title Pinned and the others under the title Recent, each group in the order of the
@@ -114,10 +140,17 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         (settings.as_str(), "설정 · 플러그인"),
     ];
     let keys = home_keys(&look, &pairs);
+    let [previous, next, open] = key_rows().map(|(command, params)| draw.press(command, params));
+    let bound = HomeKeys {
+        previous,
+        next,
+        open,
+    };
     home_frame(
         f32::from(width),
         f32::from(height),
         &look,
+        bound,
         [
             home_start(&look, logo).into_any_element(),
             search.into_any_element(),

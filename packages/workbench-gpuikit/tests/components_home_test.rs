@@ -22,9 +22,9 @@ use soksak_workbench_gpuikit::{
     components::{FontStack, Look, Palette},
     components_controls::{Button, Variant},
     components_home::{
-        HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame, home_git_row,
-        home_keys, home_list, home_no_results, home_path, home_row, is_git_address, mark_color,
-        mark_hue,
+        HomeKeys, HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame,
+        home_git_row, home_keys, home_list, home_no_results, home_path, home_row, is_git_address,
+        mark_color, mark_hue,
     },
     declarations::declarations,
 };
@@ -56,6 +56,11 @@ fn the_launcher_column_stands_at_the_home_width_inside_its_padding() {
             1000.,
             700.,
             &look,
+            HomeKeys {
+                previous: Rc::new(|_, _| {}),
+                next: Rc::new(|_, _| {}),
+                open: Rc::new(|_, _| {}),
+            },
             [soksak_workbench_gpuikit::components_binder::Bound::new(
                 binder.clone(),
                 "core.home.no-results",
