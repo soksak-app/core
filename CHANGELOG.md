@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1798-290: gpuikit stores a setting change through the host, and the three workbenches run the shared home search cases.
 - F1798-292, F1798-293: `soksak-host-gpuikit` passes clippy without `test-seam`, and a gpuikit window loads its own address.
 - F1798-291: The snapshot layout frames and the arrangement plan frames are in window points.
 - F1798-270, F1798-278: A press at an element rectangle hits the element in the Linux gpuikit app, and gpuikit delivers view-source events as JSON text.
