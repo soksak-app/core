@@ -10,7 +10,7 @@ use std::{
 
 use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
-use soksak_host::{arguments::decode, windows, workspace};
+use soksak_host::{arguments::decode, file_place, projects, windows, workspace};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     declarations::declarations,
@@ -64,6 +64,8 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "projectShown" => decode::<windows::ProjectShown>("request", argument).map(drop),
         "projectRelease" => decode::<String>("id", argument).map(drop),
         "folderChoose" if argument.is_null() => Ok(()),
+        "folderSave" => decode::<file_place::FolderSaveRequest>("request", argument).map(drop),
+        "projectCreate" => decode::<projects::CreateProject>("request", argument).map(drop),
         _ => Err(format!(
             "the test host decodes no argument {argument} of {name}"
         )),
@@ -749,6 +751,86 @@ fn a_refused_path_shows_its_error_and_adds_nothing() {
         [("projectFolder".to_string(), json!("/work/none"))]
     );
     assert_eq!(screen(&shell, cx), (Screen::Home, None));
+}
+
+/// names returns the names of the host calls that host took, in their order.
+fn names(host: &Host) -> Vec<String> {
+    host.made().into_iter().map(|(name, _)| name).collect()
+}
+
+/// `core.home.open-folder` adds the folder that the system folder dialog chooses as a project and opens it, and a cancelled dialog
+/// adds nothing ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn opening_a_folder_adds_the_chosen_folder_as_a_project() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open-folder", 0);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(names(&host), ["folderChoose"], "a cancelled dialog");
+    host.answer("folderChoose", json!("/work/omega"));
+    host.answer(
+        "projectFolder",
+        json!({"root": "/work/omega", "identity": "8:8"}),
+    );
+    press(&binder, cx, "core.home.open-folder", 0);
+    assert_eq!(failures(&shell, cx), []);
+    let made = host.made();
+    assert_eq!(made[1], ("folderChoose".to_string(), Value::Null));
+    assert_eq!(made[2], ("projectFolder".to_string(), json!("/work/omega")));
+    assert_eq!(made[3].1["project"]["root"], "/work/omega");
+    let shown = cx.update(|_, cx| shell.read(cx).model().opened().map(|p| p.title.clone()));
+    assert_eq!(shown.as_deref(), Some("omega"));
+}
+
+/// `core.home.add` asks the save panel of the host for the full path of a new folder, creates the folder with `projectCreate` in
+/// its parent and opens it as a project; a cancelled panel creates nothing, and a refused folder shows its error and adds nothing
+/// ([project folder](../../../docs/spec/projects.md#project-folder)).
+#[test]
+fn a_new_project_creates_the_folder_that_the_save_panel_names_and_opens_it() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.add", 0);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(
+        host.made(),
+        [(
+            "folderSave".to_string(),
+            json!({"suggestedName": "my-project"})
+        )],
+        "a cancelled panel"
+    );
+    host.answer("folderSave", json!("/home/someone/Projects/new one"));
+    host.refuse("projectCreate", "File exists (os error 17)");
+    press(&binder, cx, "core.home.add", 0);
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.home.add".to_string(),
+            "File exists (os error 17)".to_string()
+        )]
+    );
+    assert_eq!(names(&host), ["folderSave", "folderSave", "projectCreate"]);
+    press(&binder, cx, "core.notices.close", 0);
+    host.refused.lock().expect("the refusals").clear();
+    host.answer(
+        "projectCreate",
+        json!({"root": "/home/someone/Projects/new one", "identity": "9:9"}),
+    );
+    press(&binder, cx, "core.home.add", 0);
+    assert_eq!(failures(&shell, cx), []);
+    let made = host.made();
+    assert_eq!(
+        made[4],
+        (
+            "projectCreate".to_string(),
+            json!({"parent": "/home/someone/Projects", "name": "new one"})
+        )
+    );
+    assert_eq!(made[5].1["kind"], "add");
+    let shown = cx.update(|_, cx| shell.read(cx).model().opened().map(|p| p.title.clone()));
+    assert_eq!(shown.as_deref(), Some("new one"));
 }
 
 /// perform runs the declared command command with params on the shell, as a request runs it, and draws the next frame after the host

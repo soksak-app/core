@@ -4,7 +4,7 @@
 //! chrome bar, the project home or the work area with the space row and the plane of the shown space, the settings tab, the status
 //! bar, and over them the error toasts, the notice center and the debug view.
 
-use std::{collections::HashMap, rc::Rc};
+use std::{collections::HashMap, ffi::OsStr, path::Path, rc::Rc};
 
 use gpui_kit::{
     App, Context, IntoElement, Render, ScrollHandle, SharedString, Task, WeakEntity, Window, px,
@@ -26,7 +26,8 @@ use crate::{
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
     projects::{
-        Added, NewProject, Opened, Opening, add_through, issue_id, open_through, project_color,
+        Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, add_through, issue_id, open_through,
+        project_color,
     },
     screens, settings_tab_view, settings_values,
 };
@@ -696,6 +697,34 @@ impl Shell {
                     })
                 })
             }
+            "core.home.open-folder" => self.add_folder(command, cx, |calls| {
+                match calls("folderChoose", Value::Null)? {
+                    Value::Null => Ok(None),
+                    Value::String(root) => calls("projectFolder", json!(root)).map(Some),
+                    chosen => Err(format!(
+                        "folderChoose answered {chosen}, which is no folder"
+                    )),
+                }
+            }),
+            "core.home.add" => self.add_folder(command, cx, |calls| {
+                let saved = calls("folderSave", json!({"suggestedName": NEW_FOLDER_NAME}))?;
+                let path = match saved {
+                    Value::Null => return Ok(None),
+                    Value::String(path) => path,
+                    saved => return Err(format!("folderSave answered {saved}, which is no path")),
+                };
+                let path = Path::new(&path);
+                let (Some(parent), Some(name)) = (
+                    path.parent().and_then(Path::to_str),
+                    path.file_name().and_then(OsStr::to_str),
+                ) else {
+                    return Err(format!(
+                        "folderSave answered {}, which has no parent folder and name",
+                        path.display()
+                    ));
+                };
+                calls("projectCreate", json!({"parent": parent, "name": name})).map(Some)
+            }),
             _ => self.model.run(command, params),
         };
         if let Err(error) = ran {

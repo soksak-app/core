@@ -7,6 +7,7 @@ use std::sync::Arc;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use soksak_host::arguments::decode;
+use soksak_host::file_place::{self, FolderSaveRequest};
 use soksak_host::framework::{Manager, Window};
 use soksak_host::projects::{CloneProject, CreateProject};
 use soksak_host::shapes::ShapeRequest;
@@ -33,6 +34,10 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     }),
     ("folderChoose", |window, _| {
         projects::folder_choose(window).map(|folder| json!(folder))
+    }),
+    ("folderSave", |window, argument| {
+        let request: FolderSaveRequest = take("request", &argument)?;
+        file_place::folder_save(window, request).map(|path| json!(path))
     }),
     ("projectCreate", |window, argument| {
         let request: CreateProject = take("request", &argument)?;

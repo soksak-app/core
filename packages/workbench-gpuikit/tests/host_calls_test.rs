@@ -64,3 +64,13 @@ fn a_name_outside_the_table_has_no_handler() {
         Err("unknown host call: overlayShow".into())
     );
 }
+
+/// folderSave runs the folder save of the host with the suggested name of its request, so that the project home names a new
+/// project folder through the save panel of the window ([native host](../../../docs/spec/native-host.md)).
+#[test]
+fn folder_save_runs_the_folder_save_of_the_host_with_its_request() {
+    assert_eq!(
+        call(&window(), "folderSave", json!({"suggestedName": "a/b"})),
+        Err("folder save: name a/b is not a file name".into())
+    );
+}

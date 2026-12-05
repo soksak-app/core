@@ -9,6 +9,9 @@ use serde_json::{Map, Value, json};
 
 use crate::{host_calls::Calls, shell::Project};
 
+/// NEW_FOLDER_NAME is the folder name that the save panel of `core.home.add` suggests for a new project folder.
+pub const NEW_FOLDER_NAME: &str = "my-project";
+
 /// TINTS are the colors of new projects in the order in which a new project takes them.
 pub const TINTS: [&str; 5] = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
 
