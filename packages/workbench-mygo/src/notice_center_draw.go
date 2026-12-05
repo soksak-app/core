@@ -303,9 +303,15 @@ func noticeGlyphName(kind string, icons map[string]string) (string, error) {
 	return name, nil
 }
 
+// noticeIconPaint is the paint of the notice icons on their 24 point viewBox: strokes of the declared chrome metric icon-stroke, as the
+// page workbench draws the icons of the notices.
+func (s *Shell) noticeIconPaint() string {
+	return fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
+}
+
 // noticeGlyph is the declared icon of a kind. A kind without a declared icon is reported as an error and draws no icon.
 func (s *Shell) noticeGlyph(kind string) *ui.SVG {
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0)
+	paint := s.noticeIconPaint()
 	name, err := noticeGlyphName(kind, s.options.Declared.Icons)
 	if err != nil {
 		s.fail(err)

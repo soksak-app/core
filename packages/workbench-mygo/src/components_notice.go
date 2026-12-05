@@ -1,10 +1,6 @@
 package workbench
 
-import (
-	"fmt"
-
-	"github.com/egoist/mygo/ui"
-)
+import "github.com/egoist/mygo/ui"
 
 // The components of the notice center and of the notice mark of a tab (F1290-13). Each one draws one object of the center, and the page
 // functions of notice_center_draw.go and tab_notifications.go compose them. The metrics and colors of the shell are read here.
@@ -75,10 +71,9 @@ func noticeTitleText(c *ui.Context, s *Shell, text string) {
 	ui.Text(c, text).Wrap().TextColor(s.palette.Fg).Label(text)
 }
 
-// noticeCloseIcon draws the close glyph of the center and of a card notice.
 // noticeReadIcon draws the read-all icon of the head: the declared notice-read icon on the 24 viewBox.
 func noticeReadIcon(c *ui.Context, s *Shell) {
-	ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["notice-read"])).
+	ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["notice-read"])).
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
 }
 
@@ -86,7 +81,7 @@ func noticeReadIcon(c *ui.Context, s *Shell) {
 func noticeEmpty(c *ui.Context, s *Shell, text string) {
 	pad := s.metrics.noticeEmptyPad
 	ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(pad[0], pad[1], pad[2], pad[3]).Gap(s.metrics.toastGap).TextColor(s.palette.Muted).Children(func() {
-		ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["bell"])).
+		ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["bell"])).
 			Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
 		noticeMutedLine(c, s, text)
 	})
@@ -97,8 +92,9 @@ func noticeSideColumn(c *ui.Context, s *Shell, children func()) {
 	ui.Column(c).Shrink(0).Gap(s.metrics.toastGap).AlignItems(ui.End).Children(children)
 }
 
+// noticeCloseIcon draws the close glyph of the center and of a card notice.
 func noticeCloseIcon(c *ui.Context, s *Shell, color ui.Color) {
-	ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["close"])).
+	ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["close"])).
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(color)
 }
 
