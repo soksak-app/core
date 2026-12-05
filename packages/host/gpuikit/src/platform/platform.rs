@@ -60,12 +60,14 @@ pub(crate) trait Platform: Send + Sync {
     fn is_minimized(&self, window: *mut c_void) -> Result<bool, String>;
     /// Reports the resize, move, focus and close of the window to listener for as long as the window lives.
     fn observe_window(&self, window: *mut c_void, listener: WindowListener) -> Result<(), String>;
-    /// Creates the main web view of the window in the GPUI window and registers it as the main web view of the native window.
+    /// Creates the main web view of the window in the GPUI window at the page address address and registers it as the main web
+    /// view of the native window.
     fn main_webview(
         &self,
         window: &gpui::Window,
         app: AppHandle,
         label: &str,
+        address: String,
         background: Option<Color>,
     ) -> Result<*mut WebView, String>;
     /// Adds a child web view to the window of the main web view main, in the configuration of the main web view.

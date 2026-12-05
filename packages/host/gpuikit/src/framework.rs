@@ -244,8 +244,13 @@ fn open_window(
     let created = handle
         .update(cx, |_shell, window, _cx| {
             let platform = crate::platform::current();
-            let view =
-                platform.main_webview(window, app.clone(), &options.label, options.background);
+            let view = platform.main_webview(
+                window,
+                app.clone(),
+                &options.label,
+                page_address(&options.url),
+                options.background,
+            );
             let window = platform.native_window(window);
             let host_window = view
                 .as_ref()
@@ -301,6 +306,11 @@ fn open_window(
     Ok(Arc::new(Frontend::new(record)))
 }
 
+/// The page address at which the main web view of a window loads url, the address of the window relative to the page files.
+fn page_address(url: &str) -> String {
+    format!("{}/{url}", crate::PAGE_APP_ORIGIN)
+}
+
 #[cfg(test)]
 mod main_window_tests {
     use super::*;
@@ -309,5 +319,18 @@ mod main_window_tests {
     #[test]
     fn the_main_window_is_created_without_a_colour() {
         assert!(main_window_options().background.is_none());
+    }
+
+    // The library opens a project in a separate window at the address index.html?project=<id>, and the page of that window reads
+    // the project from its address (docs/spec/projects.md#project-opening).
+    // contract: gpuikit.framework.main-web-view-loads-the-window-address
+    #[test]
+    fn the_main_web_view_loads_the_address_of_the_window() {
+        assert_eq!(page_address(""), "app://localhost/");
+        assert_eq!(page_address("index.html"), "app://localhost/index.html");
+        assert_eq!(
+            page_address("index.html?project=p"),
+            "app://localhost/index.html?project=p"
+        );
     }
 }

@@ -130,26 +130,19 @@ fn shared_configuration(main: *mut WebView) -> Retained<objc2_web_kit::WKWebView
     unsafe { (*main).webview().configuration() }
 }
 
-/// Creates the main web view of the window in the GPUI window and registers it as the main web view of the native
-/// window.
+/// Creates the main web view of the window in the GPUI window at the page address address and registers it as the main web
+/// view of the native window.
 fn main_webview(
     window: &gpui::Window,
     app: port::AppHandle,
     label: &str,
+    address: String,
     background: Option<port::Color>,
 ) -> Result<*mut WebView, String> {
     let ns_window = ns_window_of(window)?;
     let parent = ParentView(content_view(ns_window)?);
     let content = content_size(ns_window)?;
-    let view = build_webview(
-        parent,
-        app,
-        label,
-        format!("{}/", crate::PAGE_APP_ORIGIN),
-        background,
-        true,
-        None,
-    )?;
+    let view = build_webview(parent, app, label, address, background, true, None)?;
     let platform = soksak_host::platform::current()?;
     platform
         .set_main_webview(ns_window as usize, raw_wk(view) as usize)
@@ -568,9 +561,10 @@ impl Platform for Darwin {
         window: &gpui::Window,
         app: port::AppHandle,
         label: &str,
+        address: String,
         background: Option<port::Color>,
     ) -> Result<*mut WebView, String> {
-        main_webview(window, app, label, background)
+        main_webview(window, app, label, address, background)
     }
 
     fn add_child(

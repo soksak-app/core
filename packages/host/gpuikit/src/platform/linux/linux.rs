@@ -480,6 +480,7 @@ impl Platform for Linux {
         window: &gpui::Window,
         app: AppHandle,
         label: &str,
+        address: String,
         background: Option<Color>,
     ) -> Result<*mut WebView, String> {
         let window = parent_window(window)?.0;
@@ -488,7 +489,7 @@ impl Platform for Linux {
             window,
             app,
             label,
-            format!("{}/", crate::PAGE_APP_ORIGIN),
+            address,
             background,
             logical_bounds(LogicalPosition::new(0.0, 0.0), size),
         )?;
