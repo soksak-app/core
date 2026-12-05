@@ -122,6 +122,10 @@ program이 답을 기다린다는 것과 얼마나 기다리는지는 `blocked` 
 
 각 terminal plugin은 각 terminal surface에 status `<plugin>.program`(`terminal.program`, `term.program`)을 선언한다. 그 값은 [program status event](#program-status-event)의 의미를 가진 `{records, notice, sequence}`다: 첫 읽기의 답 전에는 `{records: [], notice: false, sequence: 0}`, 그다음 읽기의 답, 그다음 각 변화 event다. 이 형식이 아닌 event는 sidecar의 오류다: page는 그것을 session의 오류 경로로 보고하고 이전 값을 지닌다. surface의 새 session은 다시 첫 읽기 전의 값에서 시작한다.
 
+## 프로그램 상태 값
+
+session의 프로그램 상태 값([프로그램 상태](program-state.ko.md#값))은 누가 읽든 record에서 한 규칙으로 나온다: mount된 tab에 대한 terminal plugin의 선언된 program status, [background session](persistent-services.ko.md#background-session-messages)의 event `program.state`, [소유 세션](persistent-services.ko.md#소유-세션)의 event `session.program`이 모두 이 규칙을 따른다. `state`는 `blocked`인 record가 있으면 `blocked`, 그렇지 않고 `working`인 record가 있으면 `working`, 그렇지 않고 `idle`, `done`, `error`인 record가 있으면 `idle`이다. record가 하나도 없을 때처럼 이 상태 중 어느 것도 가진 record가 없으면 상태가 없고 값은 `null`이다. `error` record는 `idle`을 준다. 실패를 보고한 program은 일을 끝냈고 자기 prompt에서 아무 답도 기다리지 않기 때문이다. 실패는 activity `failed`가 보여 준다. `pid`는 session의 마지막 process list에서 foreground program의 process id이거나 `null`이고, `app`은 record 순서에서 program 이름을 밝힌 첫 record의 그 이름이거나 `null`이다. notice는 program이 기다리는지 말하지 않으므로 프로그램 상태를 주지 않는다.
+
 ## Activity
 
 각 terminal plugin은 각 terminal surface에 status `<plugin>.activity`(`terminal.activity`, `term.activity`)도 선언하며, core가 tab, 그 card, space, project의 activity를 모으도록 `activity: true`로 core에 선언한다(core F982). 그 값은 core activity level이거나 activity가 없음을 뜻하는 `null`이다. plugin이 상태, exit code, program status를 알기 때문에 level은 plugin이 정하고, core는 level을 모으기만 한다. 값은 `<plugin>.state`와 `<plugin>.program`의 각 값을 이 순서로 따른다:

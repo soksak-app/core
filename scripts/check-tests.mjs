@@ -21131,6 +21131,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1876",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "  if (!PROGRAM_STATES.includes(state) && state !== null) {" },
+      { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) program(owner string, members map[string]json.RawMessage) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-program.test.mjs", id: "session.program applies the shared cases: it refuses an invalid state, an unknown session and another owner's session, and publishes each accepted change" },
+      { file: "packages/workbench-mygo/tests/owned_sessions_io_test.go", id: "TestSessionProgramMeetsTheSharedCases" },
+    ],
+    expected: "Both workbenches apply the shared program state reports of the owners of owned sessions, and the state null of records without a state gives the program null.",
+    levels: ["unit"],
+  },
+  {
     id: "F1869",
     implementation: [
       { file: "packages/workbench/plane.js", symbol: "export async function readBackgroundTab(tab) {" },

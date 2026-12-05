@@ -34,6 +34,8 @@ The value of the status is `null` when the tab has no program state, or an objec
 
 A value that is neither `null` nor an object whose only members are `state`, one of the three values, `pid`, a positive integer or `null`, and `app`, a text of 1 to 64 characters or `null`, is an error of the plugin. The tab then has no program state, and the workbench shows the text `<plugin> exposes <status> on tab <tab>: program value <value> is not null or an object with only the members state, pid and app, where state is one of idle, working, blocked, pid is a positive integer or null and app is a text of 1 to 64 characters or null`, where `<value>` is the JSON text of the value, in the error banner of the window through the error display path with the source `program <tab>`. The error is withdrawn when the status reports a valid value again or the tab leaves the window.
 
+A terminal plugin and a terminal sidecar derive the value from the records of the program by one rule, the [program state value](terminal-state.md#program-state-value), for a mounted tab, a background session and an owned session alike.
+
 ## Following
 
 The workbench follows the status on the surface of each tab of the projects of its window by a watch of that surface, as it follows the activity statuses ([activity of a tab](activity.md#activity-of-a-tab)). A surface that has not registered the status has the value `null`. The workbench sends no request on a timer and derives the program state again at each value that a watch delivers. A tab whose plugin declares no `surface.program` has the value `null`, and the watch of a tab starts and ends with the tab.

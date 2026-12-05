@@ -34,6 +34,8 @@ status의 값은 탭에 프로그램 상태가 없을 때 `null`이고, 그렇�
 
 `null`도 아니고 member가 `state`(세 값 중 하나), `pid`(양의 정수 또는 `null`), `app`(1자에서 64자의 글 또는 `null`)뿐인 객체가 아닌 값은 plugin의 오류다. 그 탭은 프로그램 상태가 없고, 워크벤치는 창의 오류 banner에 오류 표시 경로로 `<plugin> exposes <status> on tab <tab>: program value <value> is not null or an object with only the members state, pid and app, where state is one of idle, working, blocked, pid is a positive integer or null and app is a text of 1 to 64 characters or null` 글을 원인 `program <tab>`과 함께 보인다. `<value>`는 값의 JSON 글이다. status가 다시 올바른 값을 보고하거나 탭이 창을 떠나면 오류가 사라진다.
 
+terminal plugin과 terminal sidecar는 mount된 tab, background session, 소유 세션 모두에 같은 한 규칙인 [프로그램 상태 값](terminal-state.ko.md#프로그램-상태-값)으로 program의 record에서 값을 얻는다.
+
 ## 따라가기
 
 워크벤치는 자기 창 project들의 각 탭 표면에서 그 status를 표면의 watch로 따라간다. activity status를 따라가는 방식과 같다([탭의 activity](activity.ko.md#tab의-activity)). 표면이 status를 등록하지 않았으면 값은 `null`이다. 워크벤치는 timer로 요청하지 않으며, watch가 값을 전할 때마다 프로그램 상태를 다시 구한다. `surface.program`을 선언하지 않은 plugin의 탭은 값이 `null`이고, 탭의 watch는 탭과 함께 시작하고 끝난다.

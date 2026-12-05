@@ -376,7 +376,8 @@ function programMessage(owner, body) {
     report("core.session.program: invalid session.program body: session");
     return;
   }
-  if (!PROGRAM_STATES.includes(state)) {
+  // The state null is the value of records without a state (docs/spec/terminal-state.md#program-state-value).
+  if (!PROGRAM_STATES.includes(state) && state !== null) {
     report("core.session.program: invalid session.program body: state");
     return;
   }
@@ -390,8 +391,9 @@ function programMessage(owner, body) {
     return;
   }
   // A report of the state that the session already has changes nothing and publishes nothing.
-  if (entry.program?.state === state) return;
-  entry.program = { state };
+  // default: a session without a program state has the state null.
+  if ((entry.program?.state ?? null) === state) return;
+  entry.program = state === null ? null : { state };
   emitEvent("info", "workbench.session.program", { session, state });
 }
 

@@ -83,7 +83,8 @@ type OwnedSession struct {
 	Session, Plugin, Owner string
 	Size                   Size
 	ShownBy                string
-	// Program is the program state reported by the sidecar (idle, working or blocked), or "" while none is reported.
+	// Program is the program state reported by the sidecar (idle, working or blocked), or "" while none is reported or the reported
+	// state is null.
 	Program string
 	// Params are the decoded parameters of the open request, which the sidecar stores and lists; nil when the open named none.
 	Params any
@@ -814,8 +815,10 @@ func (o *OwnedSessions) program(owner string, members map[string]json.RawMessage
 		o.ports.Fail("core.session.program", "invalid session.program body: session")
 		return
 	}
-	var state string
-	if err := json.Unmarshal(members["state"], &state); err != nil || !slices.Contains([]string{"idle", "working", "blocked"}, state) {
+	// The state null is the value of records without a state (docs/spec/terminal-state.md#program-state-value), which the empty
+	// state of a session stands for.
+	var state *string
+	if err := json.Unmarshal(members["state"], &state); err != nil || (state != nil && !slices.Contains([]string{"idle", "working", "blocked"}, *state)) {
 		o.ports.Fail("core.session.program", "invalid session.program body: state")
 		return
 	}
@@ -829,10 +832,14 @@ func (o *OwnedSessions) program(owner string, members map[string]json.RawMessage
 		return
 	}
 	// A report of the state that the session already has changes nothing and publishes nothing.
-	if entry.Program == state {
+	value := ""
+	if state != nil {
+		value = *state
+	}
+	if entry.Program == value {
 		return
 	}
-	entry.Program = state
+	entry.Program = value
 	o.ports.Emit("info", "workbench.session.program", map[string]any{"session": session, "state": state})
 	o.ports.Changed()
 }
