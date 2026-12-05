@@ -255,6 +255,7 @@ fn run_head(_: &CaseFile, case: &Case) -> Result<(), String> {
         padding_left: number(head, "paddingLeft")?,
         padding_right: number(head, "paddingRight")?,
         lead: number(head, "lead")?,
+        overlays_width: number(head, "overlaysWidth")?,
         gap: number(head, "gap")?,
         tools_width: number(head, "toolsWidth")?,
         more_width: number(head, "moreWidth")?,
@@ -270,11 +271,13 @@ fn run_head(_: &CaseFile, case: &Case) -> Result<(), String> {
             .filter_map(Value::as_f64)
             .collect(),
     };
-    let (fit, tools) = head::fold(&widths);
+    let (fit, tools, overlays) = head::fold(&widths);
     expect(
         "fold",
         &case.fields,
-        Ok(Some(json!({"fit": fit.name(), "tools": tools.name()}))),
+        Ok(Some(
+            json!({"fit": fit.name(), "tools": tools.name(), "overlays": overlays.name()}),
+        )),
     )
 }
 
