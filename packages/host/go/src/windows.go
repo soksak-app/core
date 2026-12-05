@@ -600,8 +600,8 @@ func (h *Host) newWindow(name, url string) *Surfaces {
 	if win.NativeWindow() != 0 {
 		s.prepareNative()
 	}
-	// Tells the connections that watch host.window about changes of the window position, size, key state and occlusion state. A framework sends the occlusion
-	// state change of macOS as WindowShow (visible) and WindowHide (completely covered). read runs in the main-thread step of the
+	// Tells the connections that watch host.window about changes of the window position, size, key state and occlusion state. A framework adapter reports the
+	// occlusion state change as WindowShow (visible) and WindowHide (completely covered). read runs in the main-thread step of the
 	// change, where the window state can be read, before the step reads the on-screen state.
 	changed := func(read func()) {
 		// An occluded or minimized window draws no image region (docs/spec/native-surfaces.md#image-regions).

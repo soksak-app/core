@@ -58,8 +58,6 @@ func TestEachWindowEventOfTheFrontendIsAnEventOfWails(t *testing.T) {
 		host.WindowMove:      events.Common.WindowDidMove,
 		host.WindowFocus:     events.Common.WindowFocus,
 		host.WindowFocusLost: events.Common.WindowLostFocus,
-		host.WindowShow:      events.Common.WindowShow,
-		host.WindowHide:      events.Common.WindowHide,
 	} {
 		if got := adapter.WailsWindowEvent(event); got != want {
 			t.Errorf("window event %d is the Wails event %d, want %d", event, got, want)
@@ -95,6 +93,21 @@ func TestTheLayerOfTheSystemNamesTheEventOfTheCommitOfThePage(t *testing.T) {
 func TestTheLayerOfTheSystemWatchesTheScaleOfTheWindow(t *testing.T) {
 	if event := adapter.WailsWindowEvent(host.WindowScaleChanged); event != 0 {
 		t.Fatalf("the change of the scale is the Wails event %d, want the watch of the layer", event)
+	}
+	if _, err := adapterplatform.Current(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Wails sends its common events WindowShow and WindowHide from the occlusion of the NSWindow on macOS, and on Linux it sends
+// WindowShow only when a page finished loading and never WindowHide, so the adapter takes the occlusion of the window from the layer
+// of the system, which delivers the events of Wails on macOS (tests/platform/darwin/occlusion_test.go) and observes the GtkWindow
+// through the native library on Linux.
+func TestTheLayerOfTheSystemWatchesTheOcclusionOfTheWindow(t *testing.T) {
+	for _, event := range []host.WindowEvent{host.WindowShow, host.WindowHide} {
+		if got := adapter.WailsWindowEvent(event); got != 0 {
+			t.Errorf("window event %d is the Wails event %d, want the watch of the layer", event, got)
+		}
 	}
 	if _, err := adapterplatform.Current(); err != nil {
 		t.Fatal(err)

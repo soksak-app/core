@@ -18,6 +18,9 @@ type Platform interface {
 	PageCommitEvent() events.WindowEventType
 	// WatchScaleChange calls changed each time the backing scale of window changes.
 	WatchScaleChange(window *application.WebviewWindow, changed func())
+	// WatchOcclusion calls changed each time window becomes visible, when visible is true, or completely covered, when visible is
+	// false.
+	WatchOcclusion(window *application.WebviewWindow, visible bool, changed func())
 }
 
 var (

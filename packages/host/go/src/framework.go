@@ -68,6 +68,8 @@ const (
 	WindowMove
 	WindowFocus
 	WindowFocusLost
+	// WindowShow reports that the occlusion state of the window changed to visible, and WindowHide that the window became completely
+	// covered.
 	WindowShow
 	WindowHide
 	// WindowScaleChanged reports that the backing scale of the window changed.

@@ -113,6 +113,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | 호스트가 창의 first responder를 읽지 못하거나 `window-responder` event를 전달하지 못한다([exposure](exposure.ko.md#키보드-포커스)) | `error host window responder: <failure>` |
 | 호스트가 자신의 show 로 창을 화면에 올리지 못한다([launch activation](hosts.ko.md#launch-activation)) | `error host window show: <failure>` |
 | Linux에서 Wails host가 창의 scale factor를 관찰하지 못하거나, Wails host에 이를 감시할 자기 system의 layer가 없다([framework table](hosts.ko.md#framework-표), H157) | `error host window scale: <window>: <reason>` |
+| Linux에서 Wails host가 창이 화면에 있는지 관찰하지 못하거나, Wails host에 창의 occlusion을 감시할 자기 system의 layer가 없다([framework table](hosts.ko.md#framework-표), H157) | `error host window occlusion: <window>: <reason>` |
 | Tauri host가 main thread 감시의 heartbeat를 그 thread에 보내지 못한다 | `error host stall watch: heartbeat: <reason>`, 그리고 감시가 끝난다([logging](logging.ko.md), 정지) |
 | `diagnostics.input.source`의 선택한 input source 대기가 응답이 끝난 뒤에 답한다(Tauri host) | `error host input source: the wait answered after its reply ended: <result>` |
 | Windows 에서 입력 대기 timer 가 시작되거나 멈추지 않거나, WebView2 의 pointer 입력이 실패한다 (Tauri host) | `error host input wait: <reason>`, `error host input.pointer: <failure>` |
