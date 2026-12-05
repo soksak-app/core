@@ -7,6 +7,7 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-378: ArrowDown and ArrowUp move the keyboard focus between the items of a picker layer on the page, in mygo and in gpuikit through `core.picker.focus`.
 - F1798-347, F1798-365: The rows of the gpuikit settings tab show the stored value of the shown scope, and the look rows show the shape of the default theme as their default.
 - F1798-366: The gpuikit settings tab shows and changes its scope, and mygo counts an overridden theme in the scope caption.
 - F1798-348: The gpuikit look page draws the look preview, checked by a shared case on the page, in mygo and in gpuikit.
