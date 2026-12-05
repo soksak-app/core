@@ -7,6 +7,7 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-352: The mygo test application refuses on Linux with the reason that mygo runs its GTK handlers on the main thread without a worker, so the run ends instead of waiting for a resize event of a hidden window.
 - F1798-350: The gpuikit adapter wakes the GLib main context after it queues the close of a window, so a window ends without another event and a window test that fails early reports its error.
 - F1798-302-6: The ⋯ menu of gpuikit lists the folded tab overlay toggles first and runs a picked one.
 - F1798-335: The menu layer of gpuikit draws the icons of its items, closes on Escape and Tab, and `core.card.focus` restores the arrangement, checked by shared cases on the page, in mygo and in gpuikit.
