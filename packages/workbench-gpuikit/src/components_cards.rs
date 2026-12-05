@@ -15,7 +15,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, hovered, mix, transparent},
+    components::{Icon, Look, Tipped, hovered, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -91,7 +91,7 @@ impl HeadTool {
 /// stroke `icon-stroke` and the half of a split icon filled at `card-act-half-opacity`, or filled without a stroke for the tool menu
 /// button, in the muted color, and in fg on fg mixed at inset-mix while the pointer stands on it; a pressed switch draws
 /// its icon in the focus color, and a disabled button fades to `disabled-opacity` and takes no press. Its title is its accessible
-/// name. A button that the head does not show is recorded out of the layout with its press, so a request still presses it.
+/// name and its Tooltip, which a disabled button shows too. A button that the head does not show is recorded out of the layout with its press, so a request still presses it.
 #[derive(IntoElement)]
 pub struct HeadButton {
     binder: Rc<Binder>,
@@ -214,6 +214,7 @@ impl RenderOnce for HeadButton {
                 button.opacity(d.number("disabled-opacity"))
             })
             .on_hover(on_hover)
+            .tipped(self.title.clone(), self.look)
             .when_some(press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
@@ -532,8 +533,9 @@ fn overlays_width(overlays: &[OverlayToggle], window: &Window) -> f64 {
 /// workbench button, the border of the theme width in edge, rail under the pointer, the fill bg and the radius r-xs, at the height
 /// `card-button`, with its label in fg at the small text size inside the padding `space-2` on each side. While its overlay is shown
 /// it is pressed and takes the fill rail mixed with bg at `chip-on-mix` and the border rail. It runs `core.tab.overlay` with its
-/// press, its label is its accessible name, and it is a stop of the Tab key. A toggle that the head folds into ⋯ is recorded out of
-/// the layout with its press ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+/// press, its label is its accessible name, its Tooltip names what a press shows, the overlay while it is hidden and the tab while
+/// it is shown, and it is a stop of the Tab key. A toggle that the head folds into ⋯ is recorded out of the layout with its press
+/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 #[derive(IntoElement)]
 pub struct OverlayToggle {
     binder: Rc<Binder>,
@@ -601,6 +603,11 @@ impl RenderOnce for OverlayToggle {
                 (p.bg, p.edge)
             };
             let press = self.press.clone();
+            let tip = if self.shown {
+                format!("{} 닫고 탭 보기", self.label)
+            } else {
+                format!("{} 보기", self.label)
+            };
             let button = ButtonBase::new(ElementId::Name(
                 format!("core.tab.overlay/{}", self.key).into(),
             ))
@@ -625,6 +632,7 @@ impl RenderOnce for OverlayToggle {
             .line_height(px(f32::from(size) * d.number("line-height-tight")))
             .text_color(p.fg)
             .whitespace_nowrap()
+            .tipped(tip, self.look)
             .on_click(move |_, window, cx| press(window, cx))
             .child(self.label);
             Bound::new(self.binder, "core.tab.overlay", button)

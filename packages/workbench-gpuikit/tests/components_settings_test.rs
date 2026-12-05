@@ -1693,7 +1693,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
         let account = |id: &str, login: Option<bool>| {
             Account::new(
                 id.to_string(),
-                "claude",
+                ("claude", "Claude Code"),
                 login,
                 counter(log, &format!("login {id}")),
                 counter(log, &format!("cancel {id}")),
@@ -2214,7 +2214,7 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
                 PluginRow::installed("git", "Git", mark(binder, "mark git")).meta("git - v0.0.3");
             let accounts = vec![Account::new(
                 "work",
-                "claude",
+                ("claude", "Claude Code"),
                 Some(true),
                 none(),
                 none(),
@@ -2328,4 +2328,66 @@ fn the_category_counts_and_the_line_keys_take_the_ui_mono_font() {
         }
     }
     assert!(findings.is_empty(), "{}", findings.join("\n"));
+}
+
+/// The kind value of an account shows the label of the kind as its tooltip at the pointer after the delay, as the page workbench
+/// gives `.set-account__kind` the label as its `title` (docs/spec/settings.md#plugin-page).
+#[gpui_kit::test]
+fn the_kind_value_of_an_account_shows_the_label_of_the_kind_as_its_tooltip(
+    app: &mut TestAppContext,
+) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|binder| {
+            let none = || Rc::new(|_: &mut Window, _: &mut App| {}) as Press;
+            let accounts = vec![Account::new(
+                "work",
+                ("claude", "Claude Code"),
+                Some(true),
+                none(),
+                none(),
+                none(),
+                none(),
+            )];
+            div()
+                .w(px(600.))
+                .child(account_list(binder, &look(), accounts))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    let frame = |cx: &mut gpui_kit::VisualTestContext| {
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            test_support::begin_frame(window);
+            window.refresh();
+            window.draw(cx).clear(cx);
+            test_support::texts(window)
+        })
+    };
+    let kind = frame(cx)
+        .into_iter()
+        .find(|snapshot| snapshot.text() == "claude")
+        .expect("the row draws the kind value");
+    // The pointer stands on whole points, which the device pixels of the tooltip place keep.
+    let center = kind.bounds().center();
+    let at = gpui_kit::point(
+        px(f32::from(center.x).round()),
+        px(f32::from(center.y).round()),
+    );
+    cx.simulate_mouse_move(at, None, gpui_kit::Modifiers::none());
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(500));
+    let tooltips: Vec<_> = frame(cx)
+        .into_iter()
+        .filter(|snapshot| snapshot.text() == "Claude Code" && snapshot.visible())
+        .map(|snapshot| snapshot.bounds().origin)
+        .collect();
+    assert_eq!(
+        tooltips,
+        [at + gpui_kit::point(px(1.), px(1.))],
+        "the label of the kind stands one point right of and below the pointer"
+    );
 }

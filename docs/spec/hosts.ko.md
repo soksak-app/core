@@ -1080,13 +1080,22 @@ component는 element tree에서 표의 role을 보고한다(element rectangle의
 | Text, Search, Slider의 value box, rename field | `textbox` | `gpui_base::Input` | 편집, input method(`EntityInputHandler`), selection, clipboard, undo |
 | Slider | `slider` | `gpui_base::Slider` | thumb의 drag와 key |
 | sidebar의 tab strip | `tab`을 담은 `tablist` | `gpui_base::Tabs`와 `Tab` | arrow key, Home, End로 움직이는 focus |
-| card의 menu, picker, tooltip | `menu`, `dialog`, `tooltip` | `gpui_base::Popover`, `Tooltip`, `Positioner` | trigger에 대한 anchoring과 dismissal |
+| card의 menu, picker | `menu`, `dialog` | `gpui_base::Popover`, `Positioner` | trigger에 대한 anchoring과 dismissal |
+| Tooltip | `tooltip` | popup `gpui_base::Tooltip`을 쓰는 GPUI element의 tooltip(`StatefulInteractiveElement::tooltip`) | platform tooltip의 delay, pointer 위치, dismissal; popup이 role을 준다 |
 | debug view와 다른 dialog | `dialog` | `gpui_base::Dialog` | focus trap과 Escape |
 | logs folder 저장의 progress bar (`core.debug.progress`) | `progressbar` | `gpui_base::Progress` | page workbench의 HTML `progress` element가 알리는 것처럼 0부터 100 사이의 bar 값과 그 accessible range; primitive는 look을 그리지 않으므로 bar는 `workbench.json`이 선언한 유일한 progress bar인 notice entry의 progress bar look(`notice-prog-h`, `notice-prog-radius`)을 쓴다 |
 | pane과 긴 list | 없음 | `gpui_base`의 scrollbar와 `VirtualList` | scroll과 보이는 row. design이 scrollbar를 선언하지 않으므로 그 geometry는 primitive의 것이다: 폭 16 point, thumb 6 point(active일 때 8), inset 4, thumb 최소 48(`scrollbar.rs`) |
 | boundary의 grab area(`core.divider`) | `separator` | GPUI element | workbench의 layout model이 plane의 geometry를 정하는데, `gpui_base`의 resizable panel은 panel 크기를 스스로 정한다 |
 | toast | `alert` | GPUI element | toast가 스스로 닫히는 지연은 notice model에 속하고 redraw가 그것을 다시 시작하지 않는다([exposure](exposure.ko.md)). `gpui_base`의 `ToastManager`는 자기 lifecycle timer를 가지므로 그 지연의 두 번째 출처가 된다 |
 | Badge, Caption, Status row, KeyLine, card의 frame, plane, notice, surface의 native view element | 없음, Status row는 `status` | GPUI element | 안의 Button이 주는 press 외의 동작이 없다 |
+
+page workbench는 element의 tooltip을 HTML attribute `title`로 주고, web view가 그것을 platform의 tooltip으로 그린다. `workbench.json`도 page의 stylesheet도 tooltip의 look, delay, 위치를 선언하지 않고, design(`docs/design/settings-projects-plugins.html`)도 tooltip을 그리지 않는다. 그래서 `src/components`의 component Tooltip은 동작을 platform tooltip처럼 동작하는 GPUI element의 tooltip에서 받고, look을 design의 floating surface에서 받는다:
+
+- text는 page가 element에 주는 `title`이다: card head tool, ≡, space apps button, ⋯의 이름([card tools](example-model.ko.md#카드-도구)), overlay toggle의 tooltip인 overlay가 숨었을 때의 `<label> 보기`와 보일 때의 `<label> 닫고 탭 보기`([tab overlays](plugins.ko.md#탭-오버레이)), account의 kind label([plugin page](settings.ko.md#플러그인-페이지)). page가 disabled tool의 이유를 보이듯 disabled element도 tooltip을 보인다.
+- pointer가 element 위에 500 ms 머문 뒤 보인다. 이것은 GPUI tooltip의 delay(gpui-pre 0.3.15 `div.rs`의 `DEFAULT_TOOLTIP_SHOW_DELAY`)이고, GTK(`gtktooltip.c`의 `HOVER_TIMEOUT`)와 Windows(tooltip control의 `TTDT_INITIAL`, double-click time 500 ms) platform tooltip의 기본 delay와 같다. page는 delay를 읽지 않으므로 delay는 platform의 것이다.
+- `title`의 platform tooltip처럼 pointer에 선다: GPUI는 그 왼쪽 위 모서리를 pointer의 오른쪽 아래 1 point에 두고, window에 자리가 없는 쪽에서는 pointer의 반대쪽에 둔다(`window.rs`의 `prepaint_tooltip`).
+- platform tooltip처럼 pointer가 element를 떠날 때, press, scroll에서 숨고, key press에서도 숨는다: key down은 window의 input을 keyboard로 바꾸고 window를 다시 그리며, 마지막 input이 keyboard인 동안 element는 tooltip에 대해 hover되지 않으므로(`div.rs`의 `check_is_hovered_during_prepaint`), tooltip은 pointer가 움직이고 delay가 지난 뒤에만 다시 보인다.
+- look은 design의 popover `.set-pop`의 frame이다. tooltip은 popover처럼 content 위의 surface이기 때문이다: edge의 theme 폭 border, radius `set-pop-r`, fill card, shadow `set-pop-shadow-y`, `set-pop-shadow-blur`, `set-pop-shadow-opacity`. 위아래 padding `space-1`과 양옆 `space-2` 안에 text가 fg, card head label의 크기인 small text size `text-small-at-base`, line height `line-height-tight`로 text의 줄마다 한 줄씩 서고, font는 family 없는 GPUI text의 font, 곧 platform이 tooltip을 그리는 system UI font `.SystemUIFont`이다.
 
 답한 반론:
 
@@ -1095,6 +1104,8 @@ component는 element tree에서 표의 role을 보고한다(element rectangle의
 - *component는 `exposure.json`의 영역마다 file 하나여야 한다.* [Language parity](verification.ko.md#language-parity)는 Go와 Rust workbench의 file을 path로 비교하고, Go workbench는 component를 영역이 아닌 위의 part에 둔다. 둘에 한 file set을 두면 allowed difference 없이 비교가 유지되고, component는 그 object의 이름으로 찾는다.
 - *Segmented, Number, sidebar의 tab strip은 `ToggleGroup`, `Input`, `Button`을 받는다.* 그것들은 role `toolbar`, `textbox`, `button`을 주는데, page workbench는 `radiogroup`, type `number`의 input(`spinbutton`), `tablist`를 그린다. `RadioGroup`, `NumberInput`, `Tabs`가 그 role과 key를 준다.
 - *`gpui-base`의 scrollbar는 모양을 가진다.* design이 scrollbar를 선언하지 않으므로, 표가 적는 고정 geometry를 가진다.
+- *`gpui-base`의 managed tooltip(`TooltipOverlay`)은 delay, grace period, 명시적 hide를 준다.* 그것은 tooltip을 trigger의 한 쪽에 두는데 page의 platform tooltip은 pointer에 서고, 모든 trigger가 가리킬 수 있는 overlay가 각 window에 필요하다. GPUI element의 tooltip은 pointer 위치, delay, platform tooltip의 각 dismissal을 주므로 component는 popup만 만든다.
+- *GPUI tooltip은 key를 눌러도 남는다.* key down은 window의 input을 keyboard로 바꾸고 다시 그리며, 마지막 input이 keyboard인 동안 element의 tooltip은 숨는다. component test가 보인 tooltip 위에서 key를 누른다.
 - *toast는 press 외의 동작이 없다.* toast는 redraw가 다시 시작하지 않는 지연 뒤에 스스로 닫힌다. 표가 `gpui-base`가 그 지연을 갖지 않는 이유를 적는다.
 - *page는 check가 모르는 이름으로 그릴 수 있다: crate의 alias, import의 group이나 glob, 이름을 바꾼 constructor, component file의 re-export, 다시 꾸민 component, prelude의 trait, 여러 줄에 걸친 qualified path.* check는 금지 이름 list 대신 allowlist로 page의 import를 읽으므로 그 각각이 finding이 되고, allowlist가 빼는 trait 없이 page가 더하는 style이나 child는 compiler가 거부한다.
 - *component file은 extern crate item이나 public type alias로 GPUI crate나 element를 re-export할 수 있다(`pub extern crate gpui_kit as gk;`, `pub type Block = gpui_kit::Div;`).* 그 각각과, type이나 값이 GPUI item을 이름하는 public constant나 static은 component file의 finding이다.

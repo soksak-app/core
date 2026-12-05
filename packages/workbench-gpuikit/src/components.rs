@@ -6,8 +6,11 @@
 use std::{borrow::Cow, cell::RefCell, collections::HashSet};
 
 use gpui_kit::{
-    App, AssetSource, ElementId, FontFallbacks, IntoElement, Pixels, RenderOnce, Rgba,
-    SharedString, Styled, Window, base::TypographyTokens, img, px, svg,
+    App, AppContext, AssetSource, BoxShadow, Context, ElementId, FontFallbacks, Hsla, IntoElement,
+    ParentElement, Pixels, Render, RenderOnce, Rgba, SharedString, StatefulInteractiveElement,
+    Styled, Window,
+    base::{TestTextExt, Tooltip as TooltipBase, TypographyTokens},
+    img, point, px, svg,
 };
 use svgtypes::FontFamily;
 
@@ -228,6 +231,68 @@ pub fn hovered(
     };
     (now, listener)
 }
+
+/// pop_shadow returns the shadow of the popover of the design, `.set-pop`: black at `set-pop-shadow-opacity`, `set-pop-shadow-y`
+/// below the surface and blurred by `set-pop-shadow-blur`.
+pub fn pop_shadow() -> BoxShadow {
+    let d = declarations();
+    BoxShadow {
+        color: Hsla::from(gpui_kit::rgba(0x000000ff)).opacity(d.number("set-pop-shadow-opacity")),
+        offset: point(px(0.), d.length("set-pop-shadow-y")),
+        blur_radius: d.length("set-pop-shadow-blur"),
+        spread_radius: px(0.),
+        inset: false,
+    }
+}
+
+/// Tooltip is the tooltip of an element, the `title` of the page workbench, which the web view draws as the tooltip of the platform
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the popup `gpui_base::Tooltip`, which gives the role
+/// `tooltip`, in the frame of the popover of the design, the border of the theme width in edge, the radius `set-pop-r`, the fill card
+/// and the shadow of [pop_shadow], around its text in fg at the small text size with the line height `line-height-tight`, inside
+/// the padding `space-1` above and below and `space-2` at the sides, one line for each line of the text. An element takes it through
+/// [Tipped], so GPUI shows it at the pointer after its delay and hides it on a leave, a press, a scroll and a key press.
+pub struct Tooltip {
+    text: SharedString,
+    look: Look,
+}
+
+impl Render for Tooltip {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let size = self.look.text("text-small-at-base");
+        TooltipBase::new("tooltip")
+            .py(d.length("space-1"))
+            .px(d.length("space-2"))
+            .border(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("set-pop-r"))
+            .bg(p.card)
+            .shadow(vec![pop_shadow()])
+            .text_size(size)
+            .line_height(px(f32::from(size) * d.number("line-height-tight")))
+            .text_color(p.fg)
+            .whitespace_nowrap()
+            .child(self.text.clone())
+            .test_text(self.text.clone())
+    }
+}
+
+/// Tipped gives an element the [Tooltip] of a text through the tooltip of a GPUI element, which shows it 500 ms after the pointer
+/// rests on the element, one point right of and below the pointer, and hides it on a leave, a press, a scroll and a key press, as the
+/// platform tooltip of a `title` behaves.
+pub trait Tipped: StatefulInteractiveElement + Sized {
+    /// tipped gives the element the tooltip text in the look look.
+    fn tipped(self, text: impl Into<SharedString>, look: Look) -> Self {
+        let text = text.into();
+        self.tooltip(move |_, cx| {
+            let text = text.clone();
+            cx.new(|_| Tooltip { text, look }).into()
+        })
+    }
+}
+
+impl<E: StatefulInteractiveElement> Tipped for E {}
 
 thread_local! {
     /// The font families that the text system of the application of this thread holds, which [read_font_families] reads.

@@ -1,14 +1,25 @@
 //! The shared base of the component set: the declarations that the components read, the colors of a theme, the color mix of CSS, the
 //! text color on the accent and the declared icons ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
 
-use std::collections::HashSet;
+// Each test crate uses a part of the shared window support.
+#[allow(dead_code)]
+#[path = "support/window.rs"]
+mod window;
 
-use gpui_kit::{AssetSource, Rgba, SharedString, base::TypographyTokens, div, px};
+use std::{collections::HashSet, time::Duration};
+
+use gpui_kit::{
+    AssetSource, InteractiveElement, IntoElement, Modifiers, MouseButton, Pixels, Point, Rgba,
+    SharedString, Styled, TestAppContext, VisualTestContext,
+    base::{TypographyTokens, test_support},
+    div, point, px,
+};
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     components::{
-        DeclaredIcons, FontStack, FrameLook, Icon, Look, Palette, StackFont, accent_foreground,
-        head_icon_svg, hex, icon_on_box, icon_svg, logo_shape, logo_svg, mix, transparent,
+        DeclaredIcons, FontStack, FrameLook, Icon, Look, Palette, StackFont, Tipped,
+        accent_foreground, head_icon_svg, hex, icon_on_box, icon_svg, logo_shape, logo_svg, mix,
+        transparent,
     },
     declarations::declarations,
 };
@@ -394,5 +405,134 @@ fn a_stack_font_before_the_families_are_read_is_refused() {
         Some(
             "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
         )
+    );
+}
+
+/// The text of the tooltip of the tests of the Tooltip component.
+const TIP: &str = "카드 도구";
+
+/// tooltip returns the origin of each visible tooltip of the text text that the last drawn frame of the window painted.
+fn tooltip(cx: &mut VisualTestContext, text: &str) -> Vec<Point<Pixels>> {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.text() == text && snapshot.visible())
+            .map(|snapshot| snapshot.bounds().origin)
+            .collect()
+    })
+}
+
+/// rest moves the pointer to at and lets the delay of a tooltip, 500 ms, pass.
+fn rest(cx: &mut VisualTestContext, at: Point<Pixels>) {
+    cx.simulate_mouse_move(at, None, Modifiers::none());
+    cx.executor().advance_clock(Duration::from_millis(500));
+}
+
+/// An element with a tooltip shows the tooltip after the pointer rested on it for 500 ms, with its top left corner one point right
+/// of and below the pointer, and hides it when the pointer leaves, on a press and on a key press, as the platform tooltip of a
+/// `title` of the page workbench does ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+#[gpui_kit::test]
+fn a_tooltip_shows_at_the_pointer_after_the_delay_and_hides_on_leave_press_and_key(
+    app: &mut TestAppContext,
+) {
+    let look = Look {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+    };
+    let (_, _, cx) = window::draw(app, (0, 300.), move |_, _| {
+        vec![
+            div()
+                .id("tipped")
+                .w(px(80.))
+                .h(px(20.))
+                .tipped(TIP, look)
+                .into_any_element(),
+        ]
+    });
+    let at = point(px(30.), px(10.));
+    cx.simulate_mouse_move(at, None, Modifiers::none());
+    cx.executor().advance_clock(Duration::from_millis(499));
+    assert_eq!(tooltip(cx, TIP), [], "no tooltip before the delay");
+    cx.executor().advance_clock(Duration::from_millis(1));
+    assert_eq!(
+        tooltip(cx, TIP),
+        [point(px(31.), px(11.))],
+        "the tooltip stands one point right of and below the pointer after the delay"
+    );
+    cx.simulate_mouse_move(point(px(200.), px(100.)), None, Modifiers::none());
+    assert_eq!(
+        tooltip(cx, TIP),
+        [],
+        "the tooltip hides when the pointer leaves"
+    );
+
+    rest(cx, at);
+    assert_eq!(tooltip(cx, TIP).len(), 1, "the tooltip shows again");
+    cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+    assert_eq!(tooltip(cx, TIP), [], "the tooltip hides on a press");
+    cx.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+
+    rest(cx, point(px(32.), px(10.)));
+    assert_eq!(
+        tooltip(cx, TIP).len(),
+        1,
+        "the tooltip shows after the press"
+    );
+    cx.simulate_keystrokes("a");
+    assert_eq!(tooltip(cx, TIP), [], "the tooltip hides on a key press");
+    cx.executor().advance_clock(Duration::from_millis(1000));
+    assert_eq!(
+        tooltip(cx, TIP),
+        [],
+        "the tooltip stays hidden until the pointer moves"
+    );
+    rest(cx, point(px(33.), px(10.)));
+    assert_eq!(
+        tooltip(cx, TIP),
+        [point(px(34.), px(11.))],
+        "the tooltip shows again after the pointer moved and the delay passed"
+    );
+}
+
+/// The tooltip draws the frame of the popover of the design around its text: the border of the theme width, the padding space-1
+/// above and below and space-2 at the sides, and the text at the small text size with the line height line-height-tight.
+#[gpui_kit::test]
+fn a_tooltip_draws_its_text_inside_the_frame_of_the_popover(app: &mut TestAppContext) {
+    let look = Look {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+    };
+    let (_, _, cx) = window::draw(app, (0, 300.), move |_, _| {
+        vec![
+            div()
+                .id("tipped")
+                .w(px(80.))
+                .h(px(20.))
+                .tipped("first line\nsecond line", look)
+                .into_any_element(),
+        ]
+    });
+    rest(cx, point(px(30.), px(10.)));
+    let sizes = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.text() == "first line\nsecond line")
+            .map(|snapshot| snapshot.bounds().size.height)
+            .collect::<Vec<_>>()
+    });
+    let d = declarations();
+    let line = f32::from(look.text("text-small-at-base")) * d.number("line-height-tight");
+    let frame = 2. * f32::from(look.palette.bw) + 2. * f32::from(d.length("space-1"));
+    assert_eq!(
+        sizes,
+        [px(frame + 2. * line)],
+        "the tooltip holds two lines of text inside its padding and border"
     );
 }

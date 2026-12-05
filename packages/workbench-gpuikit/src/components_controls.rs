@@ -31,7 +31,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Value},
-    components::{Icon, Look, StackFont, mix, mono_font, transparent},
+    components::{Icon, Look, StackFont, mix, mono_font, pop_shadow, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -1927,17 +1927,6 @@ impl RenderOnce for Select {
             .then_some(trigger)
             .flatten()
             .map(|trigger| {
-                let shadow = BoxShadow {
-                    color: gpui_kit::rgba(0x000000ff).into(),
-                    offset: point(px(0.), d.length("set-pop-shadow-y")),
-                    blur_radius: d.length("set-pop-shadow-blur"),
-                    spread_radius: px(0.),
-                    inset: false,
-                };
-                let shadow = BoxShadow {
-                    color: shadow.color.opacity(d.number("set-pop-shadow-opacity")),
-                    ..shadow
-                };
                 let options = self.options.iter().enumerate().map(|(index, option)| {
                     let chosen = index == now;
                     let row = div()
@@ -2003,7 +1992,7 @@ impl RenderOnce for Select {
                     .border_color(p.edge)
                     .rounded(d.length("set-pop-r"))
                     .bg(p.card)
-                    .shadow(vec![shadow])
+                    .shadow(vec![pop_shadow()])
                     .text_size(d.length("set-text"))
                     .on_mouse_down_out({
                         let set_open = set_open.clone();

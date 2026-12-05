@@ -7,7 +7,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use crate::{
     binder::{Binder, Press},
-    components::Palette,
+    components::{Palette, Tipped},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -3072,12 +3072,13 @@ pub fn browse_more(binder: &Rc<Binder>, look: &Look, next: usize, more: Press) -
     .on_press(more)
 }
 
-/// Account is one row of AccountList: the identifier, the kind value, the login state (`None` while unknown), whether a login runs,
+/// Account is one row of AccountList: the identifier, the kind value with its label, the login state (`None` while unknown), whether a login runs,
 /// the day until which the login holds, the source of the account, the usage lines, the error of the last status run, which the page
 /// draws through the error display path, and the handlers of its buttons.
 pub struct Account {
     id: SharedString,
     kind: SharedString,
+    kind_label: SharedString,
     login: Option<bool>,
     running: bool,
     until: Option<SharedString>,
@@ -3091,11 +3092,11 @@ pub struct Account {
 }
 
 impl Account {
-    /// new returns the row of the account id of the kind kind in the login state login, whose buttons run on_login, on_cancel,
-    /// on_logout and on_remove.
+    /// new returns the row of the account id of the kind value kind with the label kind_label in the login state login, whose
+    /// buttons run on_login, on_cancel, on_logout and on_remove.
     pub fn new(
         id: impl Into<SharedString>,
-        kind: impl Into<SharedString>,
+        (kind, kind_label): (impl Into<SharedString>, impl Into<SharedString>),
         login: Option<bool>,
         on_login: Press,
         on_cancel: Press,
@@ -3105,6 +3106,7 @@ impl Account {
         Self {
             id: id.into(),
             kind: kind.into(),
+            kind_label: kind_label.into(),
             login,
             running: false,
             until: None,
@@ -3151,7 +3153,7 @@ impl Account {
 
 /// account_row draws one account, the design's .set-account: the element core.settings-tab.account with the role group, a column of
 /// lines space-2 apart. The head holds, space-1 apart, in the UI mono font the identifier at set-text and the kind value in
-/// set-account-kind-w at set-text-help in fg3, and the login badge core.settings-tab.account-state: Logging in (acc) while a login runs,
+/// set-account-kind-w at set-text-help in fg3 with the label of the kind as its Tooltip, and the login badge core.settings-tab.account-state: Logging in (acc) while a login runs,
 /// Logged in (ok), Not logged in (neutral) or `-` (neutral) while unknown. The lines under it are until <until> while logged in, the source
 /// core.settings-tab.account-source, the error and the usage lines; the buttons, space-1 apart, are Cancel
 /// (core.settings-tab.account-login-cancel) while a login runs, Log in (sm, core.settings-tab.account-login) while logged out or Log out
@@ -3214,14 +3216,19 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
                     d.length("set-text"),
                     p.fg,
                 ))
-                .child(special_text(
+                .child(
                     div()
-                        .w(d.length("set-account-kind-w"))
-                        .stack_font(&mono_font()),
-                    account.kind,
-                    d.length("set-text-help"),
-                    p.fg3,
-                ))
+                        .id(ElementId::Name(format!("account/{id}/kind").into()))
+                        .tipped(account.kind_label, *look)
+                        .child(special_text(
+                            div()
+                                .w(d.length("set-account-kind-w"))
+                                .stack_font(&mono_font()),
+                            account.kind,
+                            d.length("set-text-help"),
+                            p.fg3,
+                        )),
+                )
                 .child(
                     controls::Badge::new(state, tone, *look)
                         .named(binder, "core.settings-tab.account-state"),

@@ -876,3 +876,118 @@ fn the_toggles_of_a_card_head_are_stops_of_the_tab_key(app: &mut TestAppContext)
         );
     }
 }
+
+/// hover_tooltips rests the pointer on the middle of each drawn element of the names names in turn and returns, for each, the text of
+/// the tooltip that the frame after the delay of 500 ms shows one point right of and below the pointer among the texts texts.
+fn hover_tooltips(
+    cx: &mut VisualTestContext,
+    binder: &Binder,
+    names: &[&str],
+    texts: &[&str],
+) -> Vec<Vec<String>> {
+    let mut shown = Vec::new();
+    for name in names {
+        for element in named(binder, name) {
+            let Some(bounds) = element.bounds else {
+                continue;
+            };
+            // The pointer stands on whole points, which the device pixels of the tooltip place keep.
+            let center = bounds.center();
+            let at = point(
+                px(f32::from(center.x).round()),
+                px(f32::from(center.y).round()),
+            );
+            cx.simulate_mouse_move(at, None, gpui_kit::Modifiers::none());
+            cx.executor()
+                .advance_clock(std::time::Duration::from_millis(500));
+            cx.run_until_parked();
+            let drawn = cx.update(|window, cx| {
+                test_support::begin_frame(window);
+                window.refresh();
+                window.draw(cx).clear(cx);
+                test_support::texts(window)
+            });
+            shown.push(
+                drawn
+                    .into_iter()
+                    .filter(|snapshot| {
+                        snapshot.visible()
+                            && texts.contains(&snapshot.text())
+                            && snapshot.bounds().origin == at + point(px(1.), px(1.))
+                    })
+                    .map(|snapshot| snapshot.text().to_string())
+                    .collect(),
+            );
+        }
+    }
+    shown
+}
+
+/// Each button of a card head shows its title as its tooltip at the pointer after the delay, the refused close its reason, as the
+/// page workbench shows the `title` of each ([card tools](../../../docs/spec/example-model.md#card-tools)).
+#[gpui_kit::test]
+fn each_button_of_a_card_head_shows_its_title_as_its_tooltip(app: &mut TestAppContext) {
+    let width = Rc::new(Cell::new(900.));
+    let (binder, cx) = head(app, width.clone(), Rc::new(Cell::new(0)));
+    let d = declarations();
+    let mut titles: Vec<&str> = vec!["탭 목록", "스페이스 앱"];
+    titles.extend(TOOLS.iter().map(|&(_, _, status, _, enabled)| {
+        d.card_tool(if enabled { status } else { "close-refused" })
+    }));
+    titles.push("카드 도구");
+    let mut names: Vec<&str> = vec!["core.card.tab-list", "core.card.space-apps"];
+    names.extend(TOOLS.iter().map(|&(name, ..)| name));
+    names.push("core.card.tools");
+    let drawn: Vec<(&str, &str)> = names
+        .iter()
+        .zip(&titles)
+        .filter(|&(name, _)| shown(&binder, name, 0))
+        .map(|(&name, &title)| (name, title))
+        .collect();
+    assert!(
+        drawn.len() >= TOOLS.len(),
+        "the head draws its tools beside ≡: {drawn:?}"
+    );
+    let names: Vec<&str> = drawn.iter().map(|&(name, _)| name).collect();
+    assert_eq!(
+        hover_tooltips(cx, &binder, &names, &titles),
+        drawn
+            .iter()
+            .map(|&(_, title)| vec![title.to_string()])
+            .collect::<Vec<_>>(),
+        "each drawn button shows its title, and only it, at the pointer"
+    );
+    width.set(200.);
+    redraw(cx);
+    assert!(
+        shown(&binder, "core.card.tools", 0),
+        "a narrow head draws ⋯"
+    );
+    assert_eq!(
+        hover_tooltips(cx, &binder, &["core.card.tools"], &titles),
+        [vec!["카드 도구".to_string()]],
+        "⋯ shows its title"
+    );
+}
+
+/// An overlay toggle shows the tooltip that names what a press shows, the tab while its overlay is shown and the overlay while it is
+/// hidden ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+#[gpui_kit::test]
+fn an_overlay_toggle_shows_what_a_press_shows_as_its_tooltip(app: &mut TestAppContext) {
+    let (binder, cx) = overlay_head(app, Rc::new(Cell::new(900.)), Rc::new(Cell::new(0)));
+    let texts = [
+        "GUI 닫고 탭 보기",
+        "GUI 보기",
+        "Log 닫고 탭 보기",
+        "Log 보기",
+    ];
+    let shown = hover_tooltips(cx, &binder, &["core.tab.overlay"], &texts);
+    assert_eq!(
+        shown,
+        [
+            vec!["GUI 닫고 탭 보기".to_string()],
+            vec!["Log 보기".to_string()]
+        ],
+        "the shown overlay GUI and the hidden overlay Log"
+    );
+}
