@@ -10,7 +10,7 @@ import { basename, dirname, join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 // The process table reader of the command supervisor: a process group is read from the table, because kill(-pgid, 0) on macOS
 // also answers for a group that holds only zombies (test-command.mjs).
-import { processes } from '@soksak/window-check/platform/platform.mjs';
+import { processes, usageFields } from '@soksak/window-check/platform/platform.mjs';
 import { hasEnded, killGroup, processTable, runningMembers, stopGroup } from '@soksak/window-check/process-group.mjs';
 import { EVENT_PREFIX } from './test-event-reporter.mjs';
 import { createNodeTestEvidence } from './node-test-evidence.mjs';
@@ -531,10 +531,10 @@ function signalLogFile(options) {
 export const SAMPLE_MS = 1000;
 
 /**
- * The rows of the process table with the sizes and the CPU time that the samples read; the lifetime peak of the footprint is a figure
- * of the macOS kernel only.
+ * The rows of the process table with the sizes and the CPU time that the samples read, the usage fields of the platform; the lifetime
+ * peak of the footprint is a figure of the macOS kernel only.
  */
-const sampleProcesses = () => processes({ residentKb: true, cpuSeconds: true, ...(process.platform === 'darwin' ? { peakFootprintBytes: true } : {}) });
+const sampleProcesses = () => processes(usageFields());
 
 /**
  * The samples of the use of memory and CPU of the running test processes, which the record of a process that a signal ended names
@@ -622,7 +622,7 @@ export function usageSampler({ sample, intervalMs }) {
  * names with a `SOKSAK-SIGNAL-END` line, is recorded with `SIGNAL <name>:` and its detail (scripts/signal-observation.mjs,
  * docs/operations/examples.md#signal-ends). Those lines also go to `signalLog`, which defaults to the file that SOKSAK_SIGNAL_LOG names
  * or to `signal-ends.log` in the folder of the run. `sample()` (default: the process table with sizes and CPU times) is read every
- * `sampleMs` (default SAMPLE_MS) while a process runs, and `signalProbes` (`{memory, processes, kernel}`) replaces the readings of the
+ * `sampleMs` (default SAMPLE_MS) while a process runs, and `signalProbes` (`{memory, processes, kernel, kernelCommand}`) replaces the readings of the
  * system of a record.
  */
 export async function runTests(options) {

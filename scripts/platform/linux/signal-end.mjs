@@ -18,6 +18,11 @@ export async function memoryState() {
   return `${fields}; pressure ${pressure}`;
 }
 
+/** The command that shows the whole kernel log of the journal from `sinceMs` (ms since the epoch) on. */
+export function kernelLogCommand(sinceMs) {
+  return `journalctl -k --no-pager -o short-iso --since @${Math.floor(sinceMs / 1000)}`;
+}
+
 /** The kernel lines of the journal from `sinceMs` to now that name the pid `pid`, a memory kill or a kill. */
 export async function kernelLog({ sinceMs, pid }) {
   const { stdout } = await run('journalctl', ['-k', '--no-pager', '-o', 'short-iso', '--since', `@${Math.floor(sinceMs / 1000)}`],

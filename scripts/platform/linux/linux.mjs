@@ -3,7 +3,7 @@
 import { realpathSync } from 'node:fs';
 
 export { processExecutable } from './process-executable.mjs';
-export { kernelLog, memoryState } from './signal-end.mjs';
+export { kernelLog, kernelLogCommand, memoryState } from './signal-end.mjs';
 
 /**
  * The folder of the temporary folders of a test run: `/tmp` with its symbolic links resolved, as on macOS, so that the sockets of

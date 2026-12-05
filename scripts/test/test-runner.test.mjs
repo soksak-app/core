@@ -8,7 +8,7 @@ import { spawn, spawnSync } from "node:child_process";
 import test from "node:test";
 
 import { EVENT_PREFIX } from "../test-event-reporter.mjs";
-import { processes } from "@soksak/window-check/platform/platform.mjs";
+import { processes, usageFields } from "@soksak/window-check/platform/platform.mjs";
 import { killGroup, processTable, stopGroup } from "@soksak/window-check/process-group.mjs";
 import { eventWatchdog, runTests } from "../test-runner.mjs";
 
@@ -850,7 +850,7 @@ test("a test process that another process kills with SIGKILL is recorded with th
   let killed = null;
   // The first sample that finds the process kills it from outside the runner, after the runner took the sample.
   const sample = () => {
-    const rows = processes({ command: true, residentKb: true, cpuSeconds: true, ...(process.platform === "darwin" ? { peakFootprintBytes: true } : {}) });
+    const rows = processes({ command: true, ...usageFields() });
     const row = rows.find((entry) => entry.command?.includes(token));
     if (row !== undefined && killed === null) {
       killed = row.pid;

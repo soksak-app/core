@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1774-108-3: The signal record keeps its operating-system code in platform/<os>/: the fields of a usage sample, the command of the whole kernel log (`log show` on macOS, `journalctl -k` on Linux) and the unit of the peak resident size of a Rust `sok` test; its tests expect a sanitized command, so they also pass where the account is `runner`.
 - F1774-108-2: The kernel lines of a signal record name the process `sok` by `[sok]` or `sok[<pid>]` and leave out the notes `has no CMS blob?` and `Unrecoverable CT signature issue, bailing out.` that the kernel writes with the path of each new ad-hoc signed `sok` at its first start, which filled the record and named no kill.
 - F1774-108-1: The test runner announces each kill of a process group with its reason, limit and elapsed time before it sends it (`KILL`), and records each test process that a signal ended, and each `sok` of a Rust test that a signal ended, with the sender, its peak memory and CPU time, the memory state of the system, the processes alive and the kernel lines of the system log of its span (`SIGNAL`); the host test jobs of CI keep the record as the artifact `signal-ends-<job>` when they fail.
 - F1841-1: Declare version 0.0.73.

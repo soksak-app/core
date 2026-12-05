@@ -57,14 +57,21 @@ test("the processes of a reading are the tree of the runner and the largest othe
     { pid: 11, ppid: 10, pgid: 11, residentKb: 1024, state: "running", command: "test" },
     { pid: 20, ppid: 1, pgid: 20, residentKb: 4096, state: "running", command: "large" },
   ];
+  // The command of a row is sanitized, so a command that holds the name of the account, such as `runner` on a CI runner, names it
+  // `<user>`.
   assert.deepEqual(processLines(rows, 10), [
     "processes: 4 alive; the tree of the runner (2):",
-    "  pid 10 ppid 1 pgid 10 2.0 MiB running runner",
-    "  pid 11 ppid 10 pgid 11 1.0 MiB running test",
+    `  pid 10 ppid 1 pgid 10 2.0 MiB running ${sanitize("runner")}`,
+    `  pid 11 ppid 10 pgid 11 1.0 MiB running ${sanitize("test")}`,
     "the 2 largest others by resident size:",
-    "  pid 20 ppid 1 pgid 20 4.0 MiB running large",
-    "  pid 1 ppid 0 pgid 1 0.0 MiB running launchd",
+    `  pid 20 ppid 1 pgid 20 4.0 MiB running ${sanitize("large")}`,
+    `  pid 1 ppid 0 pgid 1 0.0 MiB running ${sanitize("launchd")}`,
   ]);
+});
+
+test("a process whose command holds the name of the account names it <user>", { skip: userInfo().username.length <= 2 && "the sanitizer keeps a name of at most two characters" }, () => {
+  const row = { pid: 2, ppid: 0, pgid: 2, residentKb: 1024, state: "running", command: `/opt/${userInfo().username}/tool` };
+  assert.equal(processLines([row], 2)[1], "  pid 2 ppid 0 pgid 2 1.0 MiB running /opt/<user>/tool");
 });
 
 test("a reading of the system that fails is stated as not read, and the record still names the signal and the sender", async () => {

@@ -10,6 +10,9 @@ use std::os::unix::process::ExitStatusExt;
 use std::process::{Command, ExitStatus};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+#[path = "platform/platform.rs"]
+mod platform;
+
 /// The start of the line that names a program that a signal ended; the test runner reads the JSON after it.
 pub const SIGNAL_END_PREFIX: &str = "SOKSAK-SIGNAL-END ";
 
@@ -90,8 +93,6 @@ pub fn run(command: &mut Command) -> Ended {
     }
     let elapsed = started.elapsed();
     let ended_us = now_us();
-    // ru_maxrss counts bytes on macOS and KiB on Linux.
-    let unit: u64 = if cfg!(target_os = "macos") { 1 } else { 1024 };
     Ended {
         pid,
         status: ExitStatus::from_raw(status),
@@ -101,7 +102,7 @@ pub fn run(command: &mut Command) -> Ended {
         started_us,
         ended_us,
         usage: Usage {
-            peak_resident_bytes: usage.ru_maxrss as u64 * unit,
+            peak_resident_bytes: usage.ru_maxrss as u64 * platform::MAX_RESIDENT_UNIT_BYTES,
             user_seconds: seconds(usage.ru_utime),
             system_seconds: seconds(usage.ru_stime),
         },

@@ -31,6 +31,11 @@ export async function memoryState() {
     + `pages of ${page} bytes: ${counts.join(', ')}`;
 }
 
+/** The command that shows the whole kernel log of the unified log from `sinceMs` (ms since the epoch) on. */
+export function kernelLogCommand(sinceMs) {
+  return `log show --start '${logTime(sinceMs)}' --predicate 'process == "kernel"'`;
+}
+
 /** The local time of `ms` as `log show` reads it: `YYYY-MM-DD HH:MM:SS`. */
 export function logTime(ms) {
   const at = new Date(ms);

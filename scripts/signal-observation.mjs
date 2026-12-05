@@ -9,7 +9,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { constants, homedir, userInfo } from 'node:os';
 import { dirname } from 'node:path';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
-import { kernelLog, memoryState } from './platform/platform.js';
+import { kernelLog, kernelLogCommand, memoryState } from './platform/platform.js';
 
 /** The start of the line by which a test names a program that a signal ended; the rest of the line is JSON. */
 export const SIGNAL_END_PREFIX = 'SOKSAK-SIGNAL-END ';
@@ -110,6 +110,7 @@ const DEFAULT_PROBES = {
   memory: () => memoryState(),
   processes: () => processes({ command: true, residentKb: true }),
   kernel: (options) => kernelLog(options),
+  kernelCommand: (sinceMs) => kernelLogCommand(sinceMs),
 };
 
 /**
@@ -161,10 +162,7 @@ export function signalRecorder({ write, file = process.env[SIGNAL_LOG_VARIABLE],
           const kept = keptLines(all, pid);
           detail.push(`system log: ${kept.length} of ${all.length} kernel lines since ${new Date(sinceMs).toISOString()} that name the pid, a memory, code signing or other kill, or sok:`);
           detail.push(...kept.map((line) => `  ${sanitize(line, 400)}`));
-          if (process.platform === 'darwin') {
-            const local = new Date(sinceMs - new Date(sinceMs).getTimezoneOffset() * 60_000).toISOString().slice(0, 19).replace('T', ' ');
-            detail.push(`the whole kernel log of the span: log show --start '${local}' --predicate 'process == "kernel"'`);
-          }
+          detail.push(`the whole kernel log of the span: ${await read.kernelCommand(sinceMs)}`);
         } catch (error) {
           detail.push(`system log: not read: ${error.message}`);
         }

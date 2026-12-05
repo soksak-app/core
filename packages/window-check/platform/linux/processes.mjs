@@ -5,6 +5,9 @@ import { readFileSync, readdirSync, readlinkSync } from "node:fs";
 // The clock ticks of the CPU times of /proc/<pid>/stat. USER_HZ is 100 on every architecture that Linux supports for user space.
 const USER_HZ = 100;
 
+/** The fields of a usage sample (platform.mjs usageFields): the resident size and the CPU time; procfs gives no footprint. */
+export const USAGE_FIELDS = Object.freeze({ residentKb: true, cpuSeconds: true });
+
 /** The contents of a file of /proc/<pid>, or null when the process ended or the file is not readable by this user. */
 function read(path, reader = readFileSync) {
   try {

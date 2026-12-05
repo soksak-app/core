@@ -84,6 +84,15 @@ export function processes(fields = {}) {
   return processTable.processes(fields);
 }
 
+/**
+ * The fields of `processes` that a sample of the use of memory and CPU of a process reads on the computer of the run: `residentKb` and
+ * `cpuSeconds`, and on macOS also `peakFootprintBytes`, the lifetime peak of the footprint, which only the macOS kernel gives.
+ */
+export function usageFields() {
+  if (processTable === undefined) throw new PlatformOperationNotImplemented("usageFields", runPlatform());
+  return { ...processTable.USAGE_FIELDS };
+}
+
 /** The working directory of the process pid, or null when it ended. */
 export function workingDirectory(pid) {
   if (processTable === undefined) throw new PlatformOperationNotImplemented("workingDirectory", runPlatform());

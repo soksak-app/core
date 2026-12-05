@@ -148,3 +148,8 @@ export async function memoryState({ platform = process.platform } = {}) {
 export async function kernelLog({ sinceMs, pid }, { platform = process.platform } = {}) {
   return (await implementation('kernelLog', platform))({ sinceMs, pid });
 }
+
+/** The command line that shows the whole kernel log of the system from `sinceMs` (ms since the epoch) on, for a person to run. */
+export async function kernelLogCommand(sinceMs, { platform = process.platform } = {}) {
+  return (await implementation('kernelLogCommand', platform))(sinceMs);
+}
