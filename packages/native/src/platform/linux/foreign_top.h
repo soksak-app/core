@@ -84,11 +84,22 @@ enum {
 // The call of a change of top.
 typedef void (*sp_foreign_top_changed)(void *context, uint32_t top, int change);
 
-// Reports each change of top to changed(context, top, change) on the thread that runs the default GLib main context, until the X
-// server destroys top. The function selects the structure and focus events of top on the connection of GDK, which leaves the event
+// Reports each change of top to changed(context, top, change) in a task of hostRunOnWorker (main_thread_linux.h) while the thread
+// that runs the default GLib main context waits, until the X server destroys top. The function selects the structure and focus events of top on the connection of GDK, which leaves the event
 // selection of every other client of the window as it is, and reads them in a filter of the GdkWindow that GDK makes for top
 // (source `foreign_top.changes`). A focus change counts as GDK counts the focus of a toplevel: the XInput 2 details Ancestor,
 // Virtual, Nonlinear and NonlinearVirtual; a focus change between windows inside top changes no focus of top. A ConfigureNotify
 // reports RESIZED before MOVED when it gives both. A later call for the same top replaces changed and context. Returns false when
 // the X server has no X Input extension or GDK makes no GdkWindow for top, for a window that the X server no longer knows.
 bool sp_foreign_top_observe(uint32_t top, sp_foreign_top_changed changed, void *context, char **failure);
+
+// The functions above for the framework adapters, which run them on the thread of the default main context (main_thread_linux.h).
+bool main_sp_foreign_top_read(uint32_t top, sp_foreign_top_state *state, char **failure);
+bool main_sp_foreign_top_title(uint32_t top, char **title, char **failure);
+bool main_sp_foreign_top_set_title(uint32_t top, const char *title, char **failure);
+bool main_sp_foreign_top_focus(uint32_t top, char **failure);
+bool main_sp_foreign_top_close(uint32_t top, char **failure);
+bool main_sp_foreign_top_resize(uint32_t top, uint32_t width, uint32_t height, char **failure);
+bool main_sp_foreign_top_move(uint32_t top, int32_t x, int32_t y, char **failure);
+bool main_sp_foreign_top_maximize(uint32_t top, bool maximized, char **failure);
+bool main_sp_foreign_top_observe(uint32_t top, sp_foreign_top_changed changed, void *context, char **failure);

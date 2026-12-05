@@ -4,6 +4,7 @@
 // the library requests, the check sets _NET_WM_STATE as a window manager sets it, and the check selects the redirection of the
 // root window to read the requests that the library sends a window manager.
 #include "foreign_top.h"
+#include "main_thread_linux.h"
 #include "support/event_wait.h"
 #include "support/main_window.h"
 
@@ -64,15 +65,26 @@ static char *propertyText(Display *client, Window window, const char *name, Atom
     return text;
 }
 
-// The changes that the observation reported, in order.
+// The installed worker runs each task on the calling thread and records that a task of the worker runs.
+static bool inWorkerTask;
+static void worker(sp_main_thread_task task, void *context) {
+    inWorkerTask = true;
+    task(context);
+    inWorkerTask = false;
+}
+static void mainThread(sp_main_thread_task task, void *context) { task(context); }
+
+// The changes that the observation reported, in order, and the changes that it reported outside a task of the worker.
 typedef struct {
     int changes[64];
     int count;
+    int outsideWorker;
 } observed;
 static void changed(void *context, uint32_t top, int change) {
     (void)top;
     observed *seen = context;
     if (seen->count < 64) seen->changes[seen->count++] = change;
+    if (!inWorkerTask) seen->outsideWorker++;
 }
 typedef struct {
     observed *seen;
@@ -106,6 +118,7 @@ static XClientMessageEvent nextMessage(Display *client, const char *type) {
 
 int main(int argc, char **argv) {
     mainWindowStart(&argc, &argv);
+    hostInstallMainThread(worker, mainThread);
 
     // The top-level window of the framework, which a client of its own creates and maps, as GPUI does.
     Display *framework = XOpenDisplay(NULL);
@@ -155,7 +168,7 @@ int main(int argc, char **argv) {
     check(title != NULL && strcmp(title, text) == 0, "the title reads _NET_WM_NAME");
     free(title);
 
-    observed seen = {{0}, 0};
+    observed seen = {{0}, 0, 0};
     succeeded(sp_foreign_top_observe((uint32_t)top, changed, &seen, &failure), failure, "the observation");
 
     // Without a window manager the focus request focuses the window from the X server.
@@ -213,6 +226,9 @@ int main(int argc, char **argv) {
     XDestroyWindow(framework, top);
     XSync(framework, False);
     waitChange(&seen, SP_FOREIGN_TOP_DESTROYED, from, "the destruction of the window");
+    char outside[96];
+    snprintf(outside, sizeof outside, "%d of %d changes outside a task of the worker", seen.outsideWorker, seen.count);
+    check(seen.outsideWorker == 0, seen.outsideWorker == 0 ? "every change runs in a task of the worker" : outside);
     sp_foreign_top_state gone;
     check(!sp_foreign_top_read((uint32_t)top, &gone, &failure) && failure != NULL,
           "the state of a window that the X server no longer knows is refused with a reason");

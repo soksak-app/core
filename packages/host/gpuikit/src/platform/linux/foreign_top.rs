@@ -36,15 +36,28 @@ const DESTROYED: c_int = 4;
 type Changed = extern "C" fn(context: *mut c_void, top: u32, change: c_int);
 
 unsafe extern "C" {
-    fn sp_foreign_top_read(top: u32, state: *mut State, failure: *mut *mut c_char) -> bool;
-    fn sp_foreign_top_title(top: u32, title: *mut *mut c_char, failure: *mut *mut c_char) -> bool;
-    fn sp_foreign_top_set_title(top: u32, title: *const c_char, failure: *mut *mut c_char) -> bool;
-    fn sp_foreign_top_focus(top: u32, failure: *mut *mut c_char) -> bool;
-    fn sp_foreign_top_close(top: u32, failure: *mut *mut c_char) -> bool;
-    fn sp_foreign_top_resize(top: u32, width: u32, height: u32, failure: *mut *mut c_char) -> bool;
-    fn sp_foreign_top_move(top: u32, x: i32, y: i32, failure: *mut *mut c_char) -> bool;
-    fn sp_foreign_top_maximize(top: u32, maximized: bool, failure: *mut *mut c_char) -> bool;
-    fn sp_foreign_top_observe(
+    fn main_sp_foreign_top_read(top: u32, state: *mut State, failure: *mut *mut c_char) -> bool;
+    fn main_sp_foreign_top_title(
+        top: u32,
+        title: *mut *mut c_char,
+        failure: *mut *mut c_char,
+    ) -> bool;
+    fn main_sp_foreign_top_set_title(
+        top: u32,
+        title: *const c_char,
+        failure: *mut *mut c_char,
+    ) -> bool;
+    fn main_sp_foreign_top_focus(top: u32, failure: *mut *mut c_char) -> bool;
+    fn main_sp_foreign_top_close(top: u32, failure: *mut *mut c_char) -> bool;
+    fn main_sp_foreign_top_resize(
+        top: u32,
+        width: u32,
+        height: u32,
+        failure: *mut *mut c_char,
+    ) -> bool;
+    fn main_sp_foreign_top_move(top: u32, x: i32, y: i32, failure: *mut *mut c_char) -> bool;
+    fn main_sp_foreign_top_maximize(top: u32, maximized: bool, failure: *mut *mut c_char) -> bool;
+    fn main_sp_foreign_top_observe(
         top: u32,
         changed: Changed,
         context: *mut c_void,
@@ -111,7 +124,7 @@ fn state(window: u32) -> Result<State, String> {
     let mut state = State::default();
     let mut failure = std::ptr::null_mut();
     // SAFETY: the library writes the state and the failure.
-    let done = unsafe { sp_foreign_top_read(window, &mut state, &mut failure) };
+    let done = unsafe { main_sp_foreign_top_read(window, &mut state, &mut failure) };
     answered("window state", done, failure)?;
     Ok(state)
 }
@@ -120,7 +133,7 @@ fn state(window: u32) -> Result<State, String> {
 pub fn title(window: u32) -> Result<String, String> {
     let (mut title, mut failure) = (std::ptr::null_mut(), std::ptr::null_mut());
     // SAFETY: the library writes the title and the failure.
-    let done = unsafe { sp_foreign_top_title(window, &mut title, &mut failure) };
+    let done = unsafe { main_sp_foreign_top_title(window, &mut title, &mut failure) };
     answered("title", done, failure)?;
     Ok(owned_text(title))
 }
@@ -131,7 +144,7 @@ pub fn set_title(window: u32, title: &str) -> Result<(), String> {
         .map_err(|_| "title: the title holds a NUL character".to_string())?;
     let mut failure = std::ptr::null_mut();
     // SAFETY: the text lives during the call, and the library writes the failure.
-    let done = unsafe { sp_foreign_top_set_title(window, text.as_ptr(), &mut failure) };
+    let done = unsafe { main_sp_foreign_top_set_title(window, text.as_ptr(), &mut failure) };
     answered("title", done, failure)
 }
 
@@ -139,7 +152,7 @@ pub fn set_title(window: u32, title: &str) -> Result<(), String> {
 pub fn focus(window: u32) -> Result<(), String> {
     let mut failure = std::ptr::null_mut();
     // SAFETY: the library writes the failure.
-    let done = unsafe { sp_foreign_top_focus(window, &mut failure) };
+    let done = unsafe { main_sp_foreign_top_focus(window, &mut failure) };
     answered("focus", done, failure)
 }
 
@@ -153,7 +166,7 @@ pub fn is_focused(window: u32) -> Result<bool, String> {
 pub fn close(window: u32) -> Result<(), String> {
     let mut failure = std::ptr::null_mut();
     // SAFETY: the library writes the failure.
-    let done = unsafe { sp_foreign_top_close(window, &mut failure) };
+    let done = unsafe { main_sp_foreign_top_close(window, &mut failure) };
     answered("close", done, failure)
 }
 
@@ -183,7 +196,7 @@ pub fn set_size(window: u32, size: LogicalSize) -> Result<(), String> {
     let height = pixels(size.height, scale, "height")?;
     let mut failure = std::ptr::null_mut();
     // SAFETY: the library writes the failure.
-    let done = unsafe { sp_foreign_top_resize(window, width, height, &mut failure) };
+    let done = unsafe { main_sp_foreign_top_resize(window, width, height, &mut failure) };
     answered("size", done, failure)
 }
 
@@ -193,7 +206,7 @@ pub fn set_position(window: u32, position: LogicalPosition) -> Result<(), String
     let y = pixels(position.y, scale, "y")?;
     let mut failure = std::ptr::null_mut();
     // SAFETY: the library writes the failure.
-    let done = unsafe { sp_foreign_top_move(window, x, y, &mut failure) };
+    let done = unsafe { main_sp_foreign_top_move(window, x, y, &mut failure) };
     answered("position", done, failure)
 }
 
@@ -201,7 +214,7 @@ pub fn set_position(window: u32, position: LogicalPosition) -> Result<(), String
 pub fn set_maximized(window: u32, maximized: bool) -> Result<(), String> {
     let mut failure = std::ptr::null_mut();
     // SAFETY: the library writes the failure.
-    let done = unsafe { sp_foreign_top_maximize(window, maximized, &mut failure) };
+    let done = unsafe { main_sp_foreign_top_maximize(window, maximized, &mut failure) };
     answered("maximize", done, failure)
 }
 
@@ -238,7 +251,7 @@ pub fn observe(window: u32, listener: Option<WindowListener>) -> Result<(), Stri
         let mut failure = std::ptr::null_mut();
         // SAFETY: the callback is a function of the process, which takes no context, and the library writes the failure.
         let done = unsafe {
-            sp_foreign_top_observe(window, top_changed, std::ptr::null_mut(), &mut failure)
+            main_sp_foreign_top_observe(window, top_changed, std::ptr::null_mut(), &mut failure)
         };
         if let Err(error) = answered("window events", done, failure) {
             observed().remove(&window);

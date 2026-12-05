@@ -1,6 +1,7 @@
 // The state and the operations of a foreign top-level window (foreign_top.h, docs/spec/hosts.md#linux-state).
 #define _GNU_SOURCE
 #include "foreign_top.h"
+#include "main_thread_linux.h"
 #include "observe_glib.h"
 #include "window_reveal.h"
 
@@ -291,6 +292,22 @@ static const char *const observationKey = "sp-foreign-top-observation";
 // The major opcode of the X Input extension, whose focus events GDK selects for GDK_FOCUS_CHANGE_MASK.
 static int inputOpcode;
 
+typedef struct {
+    observation *watched;
+    int change;
+} changeDelivery;
+
+static void changeOnWorker(void *context) {
+    changeDelivery *delivery = context;
+    delivery->watched->changed(delivery->watched->context, delivery->watched->top, delivery->change);
+}
+
+// Reports a change of the window to the function of the observation in a task of the worker (main_thread_linux.h).
+static void report(observation *watched, int change) {
+    changeDelivery delivery = {watched, change};
+    hostRunOnWorker(changeOnWorker, &delivery);
+}
+
 static GdkFilterReturn topChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
     (void)event;
     XEvent *x = xevent;
@@ -304,18 +321,17 @@ static GdkFilterReturn topChanged(GdkXEvent *xevent, GdkEvent *event, gpointer d
         watched->y = x->xconfigure.y;
         watched->width = (unsigned)x->xconfigure.width;
         watched->height = (unsigned)x->xconfigure.height;
-        if (resized) watched->changed(watched->context, watched->top, SP_FOREIGN_TOP_RESIZED);
-        if (moved) watched->changed(watched->context, watched->top, SP_FOREIGN_TOP_MOVED);
+        if (resized) report(watched, SP_FOREIGN_TOP_RESIZED);
+        if (moved) report(watched, SP_FOREIGN_TOP_MOVED);
     } else if (x->type == DestroyNotify && x->xdestroywindow.window == watched->top) {
-        watched->changed(watched->context, watched->top, SP_FOREIGN_TOP_DESTROYED);
+        report(watched, SP_FOREIGN_TOP_DESTROYED);
     } else if (x->type == GenericEvent && x->xcookie.extension == inputOpcode && x->xcookie.data != NULL &&
                (x->xcookie.evtype == XI_FocusIn || x->xcookie.evtype == XI_FocusOut)) {
         const XIFocusInEvent *focus = x->xcookie.data;
         bool counted = focus->detail == XINotifyAncestor || focus->detail == XINotifyVirtual ||
             focus->detail == XINotifyNonlinear || focus->detail == XINotifyNonlinearVirtual;
         if (focus->event == watched->top && counted)
-            watched->changed(watched->context, watched->top,
-                x->xcookie.evtype == XI_FocusIn ? SP_FOREIGN_TOP_FOCUSED : SP_FOREIGN_TOP_UNFOCUSED);
+            report(watched, x->xcookie.evtype == XI_FocusIn ? SP_FOREIGN_TOP_FOCUSED : SP_FOREIGN_TOP_UNFOCUSED);
     }
     return GDK_FILTER_CONTINUE;
 }
