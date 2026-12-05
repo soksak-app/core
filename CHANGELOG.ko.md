@@ -7,6 +7,7 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-333: gpuikit이 `core.card.add-tab`, `core.card.split`, `core.group.create`를 실행하며, 각 command의 공유 case를 page, mygo, gpuikit이 검사한다.
 - F1798-338: Go Linux host가 native library의 `sp_x11_display_select`로 X11 backend를 고르고, binding audit가 host의 toolkit 직접 binding을 거부한다.
 - F1798-302-5: gpuikit이 program state 값을 경계에서 검사하고 surface status watch나 background session에서 받는다. 공유 case `program-values.json`을 세 workbench가 실행한다.
 - F1798-328-2: Wails fork가 Go의 Linux GTK3 callback을 worker thread에서 실행하고 각 toolkit 호출을 main thread로 넘기며, purego GTK3 build를 거부한다. release tag `v3.1.0-soksak.3`은 아직 없다.

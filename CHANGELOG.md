@@ -7,6 +7,7 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-333: gpuikit runs `core.card.add-tab`, `core.card.split` and `core.group.create`, checked by the shared cases of each command on the page, in mygo and in gpuikit.
 - F1798-338: The Go Linux host selects the X11 backend through `sp_x11_display_select` of the native library, and the binding audit refuses a direct toolkit binding of a host.
 - F1798-302-5: gpuikit checks a program state value at the boundary and takes it from a surface status watch or a background session; the shared case `program-values.json` runs in the three workbenches.
 - F1798-328-2: The Wails fork runs the Linux GTK3 callbacks of Go on a worker thread and forwards each toolkit call to the main thread, and refuses the purego GTK3 build; the release tag `v3.1.0-soksak.3` is pending.
