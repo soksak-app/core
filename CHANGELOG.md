@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1798-306 to F1798-309: The Go request tests set their framework, the view page comment names no native path, the page tests declare their shared case files, and the Rust syntax reader is named `sok-rust-syntax`.
 - F1798-234: The hosts pass the title of the new window item of the dock from their menu table, and no platform source holds Hangul.
 - F1798-259-1, F1798-259-2, F1798-299: A contract case scope names platforms, and the shared Go tests, the Rust host library tests, the gpuikit adapter tests and the Go Linux platform tests declare their contract cases.
 - F1798-295: The gpuikit workbench opens, adds and clones a project through the host, and its host calls send their arguments in the form the host decodes.
