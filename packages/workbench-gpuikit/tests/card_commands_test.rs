@@ -13,7 +13,10 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use gpui_kit::{AssetSource, Entity, TestAppContext, VisualTestContext, px, size};
+use gpui_kit::{
+    AssetSource, Bounds, Entity, Pixels, Role, TestAppContext, VisualTestContext,
+    base::test_support, px, size,
+};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
@@ -1293,6 +1296,58 @@ fn tab_closes_the_open_menu_of_the_card_head() {
         false,
         "Tab closes the menu"
     );
+}
+
+/// focused_button returns the label and the bounds of the button that holds the keyboard focus in the last frame, or None.
+fn focused_button(cx: &mut VisualTestContext) -> Option<(String, Bounds<Pixels>)> {
+    cx.update(|window, _| {
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(Role::Button))
+            .find(|snapshot| snapshot.focused() == Some(true))
+            .and_then(|snapshot| {
+                snapshot
+                    .label()
+                    .map(|label| (label.to_string(), snapshot.bounds()))
+            })
+    })
+}
+
+/// The close of the menu layer gives the keyboard focus back to the element that held it when the layer opened, as the main document
+/// of the page keeps its focused element while the layer holds the keyboard: a close by Escape and a close by `core.picker.close`.
+#[test]
+fn the_close_of_the_menu_gives_the_keyboard_back_to_the_element_that_held_it() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    let held = (0..60)
+        .find_map(|_| {
+            cx.update(|window, cx| window.focus_next(cx));
+            redraw(cx);
+            focused_button(cx).filter(|(label, _)| label == "탭 목록")
+        })
+        .expect("the Tab order stops at ≡");
+    for close in ["escape", "core.picker.close"] {
+        perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+        assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+        assert_ne!(
+            focused_button(cx).as_ref(),
+            Some(&held),
+            "the open layer holds the keyboard"
+        );
+        match close {
+            "escape" => {
+                cx.simulate_keystrokes("escape");
+                redraw(cx);
+            }
+            command => perform(&shell, cx, command, json!({})),
+        }
+        assert_eq!(status(&shell, cx, "core.picker")["open"], false);
+        assert_eq!(
+            focused_button(cx),
+            Some(held.clone()),
+            "the close by {close} gives the keyboard back to ≡"
+        );
+    }
 }
 
 // contract: card.focus.restores-the-arrangement

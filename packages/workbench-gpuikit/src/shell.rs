@@ -13,8 +13,8 @@ use std::{
 };
 
 use gpui_kit::{
-    App, Context, Global, IntoElement, Pixels, Render, ScrollHandle, SharedString, Size, Task,
-    WeakEntity, Window, px,
+    App, Context, FocusHandle, Global, IntoElement, Pixels, Render, ScrollHandle, SharedString,
+    Size, Task, WeakEntity, Window, px,
 };
 use serde_json::{Map, Value, json};
 
@@ -1191,6 +1191,9 @@ pub struct Shell {
     /// drawn is the screen that the last frame drew, None before the first frame: the search field of the project home takes the
     /// focus in the frame that draws the home after another screen or as the first screen.
     drawn: Option<Screen>,
+    /// layer_held is the focus that the window held when the menu layer opened, None while no layer is open: the element that held
+    /// the keyboard, or None for no element.
+    layer_held: Option<Option<FocusHandle>>,
 }
 
 /// KeysBound marks an application whose keymap holds the key bindings of the workbench, which the first shell adds: a key binding
@@ -1228,6 +1231,7 @@ impl Shell {
             changes: Rc::default(),
             plane: None,
             drawn: None,
+            layer_held: None,
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
@@ -1741,11 +1745,29 @@ fn read_status(
     }
 }
 
+impl Shell {
+    /// give_back_focus keeps the focus of the window when the menu layer opens, before the layer takes the keyboard in the elements
+    /// of the frame, and gives it back when the layer has closed: to the element that held it, or to no element when none held it. The
+    /// main document of the page keeps its focused element while the layer holds the keyboard in its own web view, so its close gives
+    /// the keyboard back to that element ([card tools](../../../docs/spec/example-model.md#card-tools)).
+    fn give_back_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match (self.model.picker.is_some(), self.layer_held.is_some()) {
+            (true, false) => self.layer_held = Some(window.focused(cx)),
+            (false, true) => match self.layer_held.take().flatten() {
+                Some(held) => window.focus(&held, cx),
+                None => window.blur(cx),
+            },
+            _ => {}
+        }
+    }
+}
+
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
         // and its reports.
         cx.defer_in(window, |shell, _, cx| shell.publish(cx));
+        self.give_back_focus(window, cx);
         let model = &self.model;
         // A window whose look is not known yet, because its mode is system and the host has not reported the appearance yet, draws
         // nothing, as the page applies no theme before the appearance read.
