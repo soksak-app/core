@@ -10,7 +10,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, hovered, mix, transparent},
+    components::{FrameLook, Look, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
     declarations::declarations,
@@ -215,10 +215,13 @@ impl RenderOnce for BarTab {
             .when_some(self.activity, |chip, (name, activity)| {
                 chip.child(div().flex_none().mr(gap).child(ActivityIcon::new(
                     &self.binder,
-                    name,
+                    (name, self.key.clone()),
                     activity,
                     icon,
-                    look.palette,
+                    Look {
+                        palette: look.palette,
+                        size: look.size,
+                    },
                 )))
             })
             .child(

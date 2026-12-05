@@ -56,6 +56,8 @@ pub struct Declarations {
     icons: Map<String, Value>,
     /// card_tools holds the names of the card tools and the reasons of their refusals (`cardTools`).
     card_tools: Map<String, Value>,
+    /// activities holds the names of the activities (`activities`), which an activity icon carries as its label and its tooltip.
+    activities: Map<String, Value>,
     fonts: HashMap<String, String>,
     defaults: Map<String, Value>,
     /// settings holds the tables of the setting forms (`settings` without `defaults`): the choices, the switches, the orders, the
@@ -202,6 +204,7 @@ impl Declarations {
         let themes = list("workbench.json", &mut workbench, "themes")?;
         let icons = object("workbench.json", &mut workbench, "icons")?;
         let card_tools = object("workbench.json", &mut workbench, "cardTools")?;
+        let activities = object("workbench.json", &mut workbench, "activities")?;
         let mut settings = object("workbench.json", &mut workbench, "settings")?;
         let defaults = object("workbench.json", &mut settings, "defaults")?;
         let languages = list("workbench.json", &mut workbench, "menuLanguages")?
@@ -234,6 +237,7 @@ impl Declarations {
             themes,
             icons,
             card_tools,
+            activities,
             fonts,
             defaults,
             settings,
@@ -509,6 +513,16 @@ impl Declarations {
             Some(Value::String(text)) => text,
             Some(other) => panic!("workbench.json: cardTools {name} is {other}, not a text"),
             None => panic!("workbench.json declares no cardTools {name}"),
+        }
+    }
+
+    /// activity_name returns the name of the activity activity of `activities`
+    /// ([drawing](../../../docs/spec/activity.md#drawing)).
+    pub fn activity_name(&self, activity: &str) -> &str {
+        match self.activities.get(activity) {
+            Some(Value::String(name)) => name,
+            Some(other) => panic!("workbench.json: activities {activity} is {other}, not a text"),
+            None => panic!("workbench.json declares no activities {activity}"),
         }
     }
 

@@ -4,11 +4,14 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{App, IntoElement, Pixels, RenderOnce, Rgba, SharedString, Window};
+use gpui_kit::{
+    App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Rgba, Role,
+    SharedString, StatefulInteractiveElement, Window, base::TestSupportExt, div,
+};
 
 use crate::{
     binder::Binder,
-    components::{Icon, Palette},
+    components::{Icon, Look, Palette, Tipped},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -41,41 +44,55 @@ pub fn activity_mark(text: Pixels) -> (Pixels, Pixels) {
     (text * em("activity-icon-em"), text * em("activity-gap-em"))
 }
 
-/// ActivityIcon is the icon of the activity of a project or a space: an image of the side size with the declared name of the activity
-/// as its label, recorded as the element of its name with the role img.
+/// ActivityIcon is the icon of the activity of a tab, a group card, a space or a project: an image of the side size in the color of
+/// the activity with the declared name of the activity as its accessible name and its [Tooltip](crate::components::Tooltip),
+/// recorded as the element of its name with the role img; it runs no command.
 #[derive(IntoElement)]
 pub struct ActivityIcon {
     binder: Rc<Binder>,
     name: SharedString,
+    key: SharedString,
     activity: SharedString,
     size: Pixels,
-    palette: Palette,
+    look: Look,
 }
 
 impl ActivityIcon {
-    /// new returns the icon of the activity activity, which `workbench.json` declares, as the element name name.
+    /// new returns the icon of the activity activity, which `workbench.json` declares, of the holder key as the element name name,
+    /// in look.
     pub fn new(
         binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
+        (name, key): (impl Into<SharedString>, impl Into<SharedString>),
         activity: impl Into<SharedString>,
         size: Pixels,
-        palette: Palette,
+        look: Look,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
+            key: key.into(),
             activity: activity.into(),
             size,
-            palette,
+            look,
         }
     }
 }
 
 impl RenderOnce for ActivityIcon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let color = activity_color(&self.palette, &self.activity);
+        let color = activity_color(&self.look.palette, &self.activity);
         let icon = Icon::new(format!("activity-{}", self.activity), self.size, color)
             .drawn("16", "activity-stroke");
-        Bound::new(self.binder, self.name, icon).role("img")
+        let label = declarations().activity_name(&self.activity).to_string();
+        let image = div()
+            .id(ElementId::Name(
+                format!("{}/{}", self.name, self.key).into(),
+            ))
+            .test_support()
+            .role(Role::Image)
+            .aria_label(label.clone())
+            .tipped(label, self.look)
+            .child(icon);
+        Bound::new(self.binder, self.name, image).role("img")
     }
 }

@@ -993,10 +993,10 @@ impl RenderOnce for GroupHead {
                 .mr(gap - d.length("card-head-gap"))
                 .child(ActivityIcon::new(
                     &self.binder,
-                    "core.activity.group",
+                    ("core.activity.group", self.key.clone()),
                     activity,
                     icon,
-                    look.palette,
+                    look,
                 ))
         });
         let press = self.presses.name.clone();
