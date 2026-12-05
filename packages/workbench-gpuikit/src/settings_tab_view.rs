@@ -15,9 +15,9 @@ use crate::{
         Badge, Caption, Choice, Search, Segmented, Select, SelectOption, Toggle, Tone,
     },
     components_settings::{
-        MenuGroup, MenuItem, PageHead, SettingsPane, ThemeSwatch, foot, main_column, menu,
-        page_column, page_head, pane, section, settings_row, settings_tab as tab, theme_swatches,
-        wide_row,
+        MenuGroup, MenuItem, PageHead, PreviewCard, PreviewLook, PreviewTone, SettingsPane,
+        ThemeSwatch, foot, look_preview, main_column, menu, page_column, page_head, pane, section,
+        settings_row, settings_tab as tab, theme_swatches, wide_row,
     },
     declarations::declarations,
     shell::Draw,
@@ -327,6 +327,31 @@ fn page_section(
         };
         Some(settings_row(look, name, description, control).into_any_element())
     };
+    // A section of the LookPreview is the preview of the design, its own box without a title or rows ([look](../../../docs/spec/settings.md#look)).
+    if declared["items"]
+        .as_array()
+        .is_some_and(|items| items.iter().any(|item| item["component"] == "LookPreview"))
+    {
+        let applied = draw.applied;
+        let preview = PreviewLook::declared(
+            &applied.theme,
+            &applied.scheme,
+            applied.radius,
+            applied.gap,
+            &applied.font,
+            applied.size,
+        )
+        .unwrap_or_else(|error| panic!("the look preview: {error}"));
+        return section(
+            look,
+            "",
+            "",
+            Vec::<Caption>::new(),
+            Some(look_preview(&preview, preview_cards())),
+            last,
+        )
+        .into_any_element();
+    }
     let rows: Vec<_> = declared["items"]
         .as_array()
         .map(|items| items.iter().filter_map(row).collect())
@@ -339,6 +364,7 @@ fn page_section(
         None::<Caption>,
         last,
     )
+    .into_any_element()
 }
 
 /// theme_row draws the row of the Theme item: the theme swatches of the catalog, each in the colors of its theme in the scheme of the
@@ -382,6 +408,37 @@ fn theme_row(
         description,
         theme_swatches(draw.binder, &draw.look, swatches),
     ))
+}
+
+/// preview_cards returns the two sample cards of the look preview with the sample text and spans of the design, as its miniPreview
+/// draws them ([look](../../../docs/spec/settings.md#look)).
+pub fn preview_cards() -> [PreviewCard; 2] {
+    let span = |text: &str, tone: PreviewTone| (SharedString::from(text.to_string()), tone);
+    [
+        PreviewCard {
+            name: "터미널".into(),
+            lines: vec![
+                vec![
+                    span("~/project1", PreviewTone::Bold),
+                    span(" $ sok status", PreviewTone::Plain),
+                ],
+                vec![
+                    span("●", PreviewTone::Accent),
+                    span(" 3 cards · 2 agents", PreviewTone::Plain),
+                ],
+            ],
+        },
+        PreviewCard {
+            name: "브라우저".into(),
+            lines: vec![
+                vec![span("localhost:5173", PreviewTone::Plain)],
+                vec![
+                    span("200", PreviewTone::Bold),
+                    span(" GET /settings", PreviewTone::Plain),
+                ],
+            ],
+        },
+    ]
 }
 
 /// value_text returns the text of a declared value: a text as it is, any other value as JSON.

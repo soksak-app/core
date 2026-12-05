@@ -312,7 +312,8 @@ pub fn wide_row(
 /// section draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): the title at set-text-sm and weight 650
 /// in the text color, the description in the muted color that wraps within set-grp-d-w, and the rows in one box on the card color with
 /// the edge line around it and one edge line between two rows; the parts that the design draws under the box follow it
-/// ([controls](../../../docs/spec/settings.md#controls)). A section stands set-grp-gap above the next one; the last one has no space under
+/// ([controls](../../../docs/spec/settings.md#controls)). A section without rows draws no box, as the section of the look preview,
+/// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section stands set-grp-gap above the next one; the last one has no space under
 /// it. A section without a title is the plugin information box under the page head.
 pub fn section(
     pane: &SettingsPane,
@@ -322,18 +323,22 @@ pub fn section(
     after: impl IntoIterator<Item = impl IntoElement>,
     last: bool,
 ) -> impl IntoElement {
-    let rows = rows.into_iter().enumerate().map(|(index, row)| {
-        div()
-            .flex()
-            .flex_col()
-            .w_full()
-            .when(index > 0, |line| {
-                line.border_t(pane.border).border_color(pane.edge)
-            })
-            .px(pane.row_pad_x)
-            .py(pane.row_pad_y)
-            .child(row)
-    });
+    let rows: Vec<_> = rows
+        .into_iter()
+        .enumerate()
+        .map(|(index, row)| {
+            div()
+                .flex()
+                .flex_col()
+                .w_full()
+                .when(index > 0, |line| {
+                    line.border_t(pane.border).border_color(pane.edge)
+                })
+                .px(pane.row_pad_x)
+                .py(pane.row_pad_y)
+                .child(row)
+        })
+        .collect();
     div()
         .flex()
         .flex_col()
@@ -364,18 +369,20 @@ pub fn section(
                     .test_text(shown(description)),
             )
         })
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .w_full()
-                .border(pane.border)
-                .border_color(pane.edge)
-                .rounded(pane.box_r)
-                .bg(pane.card)
-                .overflow_hidden()
-                .children(rows),
-        )
+        .when(!rows.is_empty(), |column| {
+            column.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .w_full()
+                    .border(pane.border)
+                    .border_color(pane.edge)
+                    .rounded(pane.box_r)
+                    .bg(pane.card)
+                    .overflow_hidden()
+                    .children(rows),
+            )
+        })
         .children(after)
 }
 
@@ -1028,6 +1035,10 @@ pub struct PreviewLook {
     /// The head text size, card-tab-at-base at the size setting, and the body text size, the size setting.
     pub head_size: Pixels,
     pub body_size: Pixels,
+    /// The head font, the mono font of the font setting or `mono-system` for a sans font, and the body font, the font of the font
+    /// setting (`--set-preview-font` and `--font` of the page).
+    pub head_font: FontStack,
+    pub body_font: FontStack,
     /// The applied radius of a card, the half gap between two cards, at the seam half the line width, and the line width.
     pub card_radius: Pixels,
     pub half_gap: Pixels,
@@ -1046,12 +1057,13 @@ pub struct PreviewLook {
 
 impl PreviewLook {
     /// declared reads the look of the preview from the declaration of the workbench for the applied theme in the color scheme mode, at
-    /// the applied radius, gap and size settings. A token that the declaration does not hold fails with its name.
+    /// the applied radius, gap, font and size settings. A token that the declaration does not hold fails with its name.
     pub fn declared(
         theme: &str,
         mode: &str,
         radius: f32,
         gap: f32,
+        font: &str,
         size: f32,
     ) -> Result<Self, String> {
         let declared = declarations();
@@ -1069,6 +1081,12 @@ impl PreviewLook {
             line_height: declared.number("set-preview-line-height"),
             head_size: px(size * declared.number("card-tab-at-base") / declared.number("text-base")),
             body_size: px(size),
+            head_font: FontStack::declared(declared.font_stack(if font.starts_with("mono-") {
+                font
+            } else {
+                "mono-system"
+            })),
+            body_font: FontStack::declared(declared.font_stack(font)),
             card_radius: px(radius),
             half_gap: px(if gap == 0. { border / 2. } else { gap / 2. }),
             border: px(border),
@@ -1094,6 +1112,7 @@ fn preview_card(look: &PreviewLook, card: PreviewCard) -> impl IntoElement {
             .children(spans.into_iter().map(|(text, tone)| {
                 div()
                     .whitespace_nowrap()
+                    .stack_font(&look.body_font)
                     .text_size(look.body_size)
                     .line_height(relative(look.line_height))
                     .text_color(if tone == PreviewTone::Plain {
@@ -1134,6 +1153,7 @@ fn preview_card(look: &PreviewLook, card: PreviewCard) -> impl IntoElement {
                 .child(
                     div()
                         .whitespace_nowrap()
+                        .stack_font(&look.head_font)
                         .text_size(look.head_size)
                         .text_color(look.text)
                         .child(card.name.clone())
@@ -1179,7 +1199,7 @@ pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoEle
 // `workbench.json` and its colors from the look, and records each named element through the binder element Bound.
 
 use crate::{
-    components::{Icon, Look, StackFont, mix, mono_font, transparent},
+    components::{FontStack, Icon, Look, StackFont, mix, mono_font, transparent},
     components_controls as controls,
     declarations::declarations as chrome,
 };

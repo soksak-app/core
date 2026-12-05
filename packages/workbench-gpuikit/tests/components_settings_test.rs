@@ -683,12 +683,33 @@ fn the_key_line_wraps_its_pairs() {
     assert!(second.origin.y >= first.origin.y + first.size.height + px(metric("set-keys-gap-y")));
 }
 
+/// The head of a sample card takes the mono font of the font setting, `mono-system` for a sans font, and its body the font of the font
+/// setting, as `--set-preview-font` and `--font` of the page (docs/spec/settings.md#look).
+#[test]
+fn the_look_preview_takes_the_fonts_of_the_font_setting() {
+    let stack = |id: &str| {
+        soksak_workbench_gpuikit::components::FontStack::declared(declarations().font_stack(id))
+    };
+    let sans = PreviewLook::declared("midnight", "dark", 8., 8., "sans-system", 13.)
+        .expect("the declaration holds the look");
+    assert_eq!(
+        (sans.head_font, sans.body_font),
+        (stack("mono-system"), stack("sans-system"))
+    );
+    let mono = PreviewLook::declared("midnight", "dark", 8., 8., "mono-d2coding", 13.)
+        .expect("the declaration holds the look");
+    assert_eq!(
+        (mono.head_font, mono.body_font),
+        (stack("mono-d2coding"), stack("mono-d2coding"))
+    );
+}
+
 /// The look preview draws its two sample cards side by side in its box of set-preview-height; at the gap 0 the cards share one line, so
 /// the box pads them by the line width, and the head of a card holds the dot of card-head-dot and the name card-head-gap after it
 /// (docs/spec/settings.md#look).
 #[test]
 fn the_look_preview_draws_its_two_cards_in_its_box_at_the_applied_gap() {
-    let look = PreviewLook::declared("midnight", "light", 8., 0., 13.)
+    let look = PreviewLook::declared("midnight", "light", 8., 0., "mono-system", 13.)
         .expect("the declaration holds the look");
     let border = look.border;
     let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {

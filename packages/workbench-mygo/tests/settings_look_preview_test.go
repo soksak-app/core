@@ -1,21 +1,55 @@
 package workbench_test
 
 import (
+	"bytes"
+	"encoding/json"
 	"image/color"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 )
 
-// The look preview draws each sample line of its two cards with the text of the design: the terminal card shows its command line and its
-// count line, the browser card its address and its status line (docs/design/settings-projects-plugins.html, miniPreview; docs/spec/settings.md#pages).
+// The shared cases of the look preview (docs/spec/cases/settings-look-preview.json, docs/spec/settings.md#look): the look page draws the
+// name of each card of a case and the text of each span of its lines (docs/design/settings-projects-plugins.html, miniPreview).
+// contract: settings.look.preview-draws-the-sample-cards
 func TestTheLookPreviewDrawsTheSampleLinesOfTheDesign(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "settings-look-preview.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Description string `json:"description"`
+		Cases       []struct {
+			Name  string `json:"name"`
+			Cards []struct {
+				Head  string        `json:"head"`
+				Lines [][][2]string `json:"lines"`
+			} `json:"cards"`
+		} `json:"cases"`
+	}
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&file); err != nil {
+		t.Fatalf("settings-look-preview.json: %v", err)
+	}
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "look"})
 	f.settle()
-	for _, line := range []string{"~/project1", " $ sok status", "●", " 3 cards · 2 agents", "localhost:5173", "200", " GET /settings"} {
-		if !f.tester.HasText(line) {
-			t.Fatalf("the look preview has no sample line %q; the texts are %q", line, f.tester.Texts())
+	for _, c := range file.Cases {
+		for _, card := range c.Cards {
+			texts := []string{card.Head}
+			for _, line := range card.Lines {
+				for _, span := range line {
+					texts = append(texts, span[0])
+				}
+			}
+			for _, line := range texts {
+				if !f.tester.HasText(line) {
+					t.Fatalf("%s: the look preview has no text %q; the texts are %q", c.Name, line, f.tester.Texts())
+				}
+			}
 		}
 	}
 }

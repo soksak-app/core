@@ -1,0 +1,12 @@
+{
+  "description": "The sample cards of the look preview of the look page of the settings tab (docs/spec/settings.md#look), as the design draws them (docs/design/settings-projects-plugins.html). Each case gives the cards of the preview in their order: the name of the head of each card and its lines, each line a list of spans of its text and its tone: plain is the body text in fg2, bold the text in fg at weight 600, and accent the text in the rail accent.",
+  "cases": [
+    {
+      "name": "the look page draws the terminal card and the browser card of the design",
+      "cards": [
+        { "head": "터미널", "lines": [[["~/project1", "bold"], [" $ sok status", "plain"]], [["●", "accent"], [" 3 cards · 2 agents", "plain"]]] },
+        { "head": "브라우저", "lines": [[["localhost:5173", "plain"]], [["200", "bold"], [" GET /settings", "plain"]]] }
+      ]
+    }
+  ]
+}
