@@ -80,8 +80,9 @@ export function createHome(root) {
   const rows = new Map();
   let selected = null;
   let confirming = null;
-  // The output lines of the last clone, kept in the state and drawn by no element (docs/spec/projects.md#project-home).
-  let cloneOutput = [];
+  // null while the home runs no clone, and else {line}, the last output line of git that the clone sent, which is null before the
+  // first line (docs/spec/projects.md#project-folder).
+  let cloning = null;
   let pending = false;
 
   // default: a folder that has not been read yet has no error.
@@ -200,6 +201,8 @@ export function createHome(root) {
         wanted.push(parts.homeNoResults(query));
       }
     }
+    // While a clone runs, the last output line of git follows the rows.
+    if (cloning?.line) wanted.push(parts.homeCloneProgress(cloning.line));
     place(list, wanted);
   }
 
@@ -250,7 +253,6 @@ export function createHome(root) {
       selected,
       rows: matching().map((p) => p.id),
       confirming,
-      cloneOutput: cloneOutput.slice(),
       previewErrors: {},
       folderErrors,
       pending,
@@ -319,8 +321,14 @@ export function createHome(root) {
       return perform(async () => {
         const folder = await windows.chooseFolder();
         if (!folder) return;
-        cloneOutput = [];
-        const cloned = await windows.cloneProject({ address: text, target: cloneTarget(folder, name) }, (line) => { cloneOutput.push(line); });
+        cloning = { line: null };
+        let cloned;
+        try {
+          cloned = await windows.cloneProject({ address: text, target: cloneTarget(folder, name) }, (line) => { cloning.line = line; render(); });
+        } finally {
+          cloning = null;
+          render();
+        }
         await openProjectAt(cloned.root);
       });
     },

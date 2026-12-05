@@ -1,0 +1,10 @@
+{
+  "description": "The progress line of a clone that the project home runs (docs/spec/projects.md#project-folder). A test runs core.home.clone {address} while the system folder dialog chooses destination, and while projectClone runs the host sends each line of lines as the event project-clone {line}. shown is the text of the element core.home.clone-progress after those lines, the last line that git wrote, or null when the home shows no progress line. After projectClone answers, the home shows no progress line.",
+  "address": "https://example.com/acme/widget.git",
+  "destination": "/chosen",
+  "cases": [
+    { "name": "before the first line of git the home shows no progress line", "lines": [], "shown": null },
+    { "name": "the home shows the line that git wrote", "lines": ["Cloning into '/chosen/widget'..."], "shown": "Cloning into '/chosen/widget'..." },
+    { "name": "each line replaces the line before it", "lines": ["Cloning into '/chosen/widget'...", "Receiving objects:  50% (1/2)", "Receiving objects: 100% (2/2), done."], "shown": "Receiving objects: 100% (2/2), done." }
+  ]
+}

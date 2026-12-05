@@ -290,20 +290,30 @@ test("a folder that the project home cannot create shows its error in the shared
   assert.ok(document.querySelector('.toast [data-expose="core.notices.close"]'), "the error toast has no dismiss control");
 });
 
-test("the output lines of a clone are kept in the home state and no element draws them", async () => {
+// The shared cases of the progress line of a clone (docs/spec/cases/project-clone-progress.json): while the clone runs, the home shows the
+// last output line of git, and after the clone answered it shows none.
+// contract: project.clone.progress-line
+test("each shared project clone progress case shows its line while the clone runs", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/project-clone-progress.json", import.meta.url), "utf8"));
   const { windows } = await import("@soksak/runtime");
-  windows.chooseFolder = async () => "/work";
-  windows.cloneProject = async (request, onLine) => {
-    onLine("Cloning into '/work/widget'...");
-    onLine("Receiving objects: 100%");
-    return { root: request.target };
-  };
-  const { root, home } = mount([project("a", "alpha")]);
-  await settled();
-  home.render();
-  await home.actions.clone("https://example.com/acme/widget.git");
-  assert.deepEqual(home.state().cloneOutput, ["Cloning into '/work/widget'...", "Receiving objects: 100%"]);
-  assert.equal(root.textContent.includes("Receiving objects"), false, "an element draws a line of the clone output");
+  windows.chooseFolder = async () => cases.destination;
+  for (const item of cases.cases) {
+    let shown;
+    windows.cloneProject = async (request, onLine) => {
+      for (const line of item.lines) onLine(line);
+      const progress = root.querySelectorAll("[data-expose='core.home.clone-progress']");
+      assert.ok(progress.length <= 1, `${item.name}: the home shows ${progress.length} progress lines`);
+      shown = progress.length ? progress[0].textContent : null;
+      return { root: request.target };
+    };
+    const { root, home } = mount([]);
+    await settled();
+    home.render();
+    await home.actions.clone(cases.address);
+    assert.equal(shown, item.shown, item.name);
+    assert.equal(root.querySelector("[data-expose='core.home.clone-progress']"), null, `${item.name}: a progress line stays after the clone`);
+    root.remove();
+  }
 });
 
 test("an empty address is refused before any clone starts, and no clone is requested", async () => {
@@ -385,6 +395,24 @@ test("each shared home search case shows its rows and its line", async () => {
     assert.deepEqual(home.state().rows, item.rows, item.name);
     const drawn = Object.keys(lines).filter((line) => root.querySelector(`[data-expose='${lines[line]}']`) !== null);
     assert.deepEqual(drawn, item.line === null ? [] : [item.line], item.name);
+  }
+});
+
+// The shared cases of the selected row of the home (docs/spec/cases/home-select.json) give the selected row after a search and the steps
+// of the selection, which core.home.open without a project opens.
+// contract: home.select.steps-and-open
+test("each shared home select case selects the row that the open without a project opens", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/home-select.json", import.meta.url), "utf8"));
+  for (const item of cases.cases) {
+    const { root, home } = mount(cases.projects.map(({ id, title, root: path, pinned, lastOpened }) => project(id, title, { root: path, pinned, lastOpened })));
+    await settled();
+    home.render();
+    home.actions.search(item.query);
+    for (const step of item.steps) home.actions.select(step);
+    assert.equal(home.state().selected, item.selected, item.name);
+    const drawn = [...root.querySelectorAll(".home-row[aria-selected='true']")].map((row) => row.dataset.projectId);
+    assert.deepEqual(drawn, [item.selected], `${item.name}: the drawn selected rows`);
+    root.remove();
   }
 });
 

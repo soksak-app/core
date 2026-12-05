@@ -114,7 +114,8 @@ pub struct Applied {
 
 /// Model is what a window of the workbench shows: the appearance of the system, the stored common settings, the projects of the
 /// workspace, the projects that the window holds as project tabs, the shown project, whether the project home is in front, the query
-/// of the project home search, the settings tab, the notice center, the debug view and the errors that the window shows.
+/// of the project home search, its selected row and the clone that it runs, the settings tab, the notice center, the debug view and
+/// the errors that the window shows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Model {
     /// appearance is the appearance of the system, `dark` or `light`, that the host reported, from which the mode `system` takes its
@@ -131,6 +132,12 @@ pub struct Model {
     pub browsing: bool,
     /// query is the text of the project home search, which filters the rows of the home.
     pub query: String,
+    /// selected is the project id of the selected row of the project home, or None for its first row; a selected project that the
+    /// home does not show leaves the first row selected ([project home](../../../docs/spec/projects.md#project-home)).
+    pub selected: Option<String>,
+    /// cloning is None while the project home runs no clone, and else the last output line of git that the host sent for the clone,
+    /// None before the first line ([project folder](../../../docs/spec/projects.md#project-folder)).
+    pub cloning: Option<Option<String>>,
     pub settings: SettingsTab,
     pub notices: bool,
     pub debug: bool,
@@ -206,6 +213,8 @@ impl Model {
             shown: None,
             browsing: false,
             query: String::new(),
+            selected: None,
+            cloning: None,
             settings: SettingsTab {
                 open: false,
                 front: false,
@@ -311,6 +320,40 @@ impl Model {
                 .then(opened(other).total_cmp(&opened(one)))
         });
         matching
+    }
+
+    /// selected_row returns the selected row of the project home: the project of `selected` while the home shows its row, and else
+    /// the first row, or None while the home shows no row ([project home](../../../docs/spec/projects.md#project-home)).
+    pub fn selected_row(&self) -> Option<&Project> {
+        let rows = self.matching();
+        rows.iter()
+            .find(|project| self.selected.as_deref() == Some(project.id.as_str()))
+            .or(rows.first())
+            .copied()
+    }
+
+    /// clone_progress returns the progress line that the project home shows: the last output line of git while a clone runs and
+    /// a line arrived, and else None ([project folder](../../../docs/spec/projects.md#project-folder)).
+    pub fn clone_progress(&self) -> Option<&str> {
+        self.cloning.as_ref().and_then(Option::as_deref)
+    }
+
+    /// take_clone_line takes the output line of git that the host published with the event `project-clone {line}` while the clone
+    /// of the project home runs. A line while no clone runs and a value of another form fail with that value.
+    pub fn take_clone_line(&mut self, published: &Value) -> Result<(), String> {
+        let line = match (published["line"].as_str(), published.as_object()) {
+            (Some(line), Some(members)) if members.len() == 1 => line,
+            _ => {
+                return Err(format!(
+                    "project-clone: the event is not {{line}}: {published}"
+                ));
+            }
+        };
+        let cloning = self.cloning.as_mut().ok_or_else(|| {
+            format!("project-clone: the line {line:?} arrived while no clone runs")
+        })?;
+        *cloning = Some(line.to_string());
+        Ok(())
     }
 
     /// applied returns the applied value of the setting key and the scope that it comes from: the value of the shown project while
@@ -572,7 +615,7 @@ impl Model {
     }
 
     /// opening returns the open of the project that the parameters of command name: `core.project.activate {id}` and
-    /// `core.home.open {project}`, which without a project opens the selected row of the project home, its first row
+    /// `core.home.open {project}`, which without a project opens the selected row of the project home
     /// ([project home](../../../docs/spec/projects.md#project-home)). The open asks for a separate window in the opening mode
     /// `windows` ([settings](../../../docs/spec/projects.md#settings)).
     pub fn opening(&self, params: &Value, command: &str) -> Result<Opening, String> {
@@ -587,8 +630,7 @@ impl Model {
                 .ok_or_else(|| format!("{command}: the parameter {key} is no text"))?
                 .to_string(),
             None if command == "core.home.open" => self
-                .matching()
-                .first()
+                .selected_row()
                 .map(|project| project.id.clone())
                 .ok_or_else(|| format!("{command}: no project row is selected"))?,
             None => return Err(format!("{command}: the parameter {key} is missing")),
@@ -645,8 +687,31 @@ impl Model {
             "core.projects.browse" | "core.home.show" => {
                 self.browsing = true;
                 self.settings.front = false;
+                // The first row is selected when the home is shown.
+                self.selected = None;
             }
             "core.home.search" => self.query = text("query")?,
+            "core.home.select" => {
+                let step = match params["step"].as_i64() {
+                    Some(step @ (-1 | 1)) => step,
+                    _ => {
+                        return Err(format!(
+                            "{command}: the step {} is not -1 or 1",
+                            params["step"]
+                        ));
+                    }
+                };
+                let rows = self.matching();
+                let at = self
+                    .selected_row()
+                    .and_then(|selected| rows.iter().position(|project| project.id == selected.id));
+                // A home that shows no row has no row to select.
+                if let Some(at) = at {
+                    let count = rows.len() as i64;
+                    let next = (at as i64 + step + count) % count;
+                    self.selected = Some(rows[next as usize].id.clone());
+                }
+            }
             "core.home.back" => {
                 if self.opened().is_none() {
                     return Err(format!("{command}: the window shows no project"));
@@ -884,6 +949,16 @@ impl Shell {
         cx.notify();
     }
 
+    /// clone_line takes the output line of git that the host published with the event `project-clone {line}` while the clone of the
+    /// project home runs, and draws the window again; a line while no clone runs and a value of another form show as an error of
+    /// the window ([project folder](../../../docs/spec/projects.md#project-folder)).
+    pub fn clone_line(&mut self, published: &Value, cx: &mut Context<Self>) {
+        if let Err(error) = self.model.take_clone_line(published) {
+            self.model.fail("project-clone", error);
+        }
+        cx.notify();
+    }
+
     /// model returns what the window shows.
     pub fn model(&self) -> &Model {
         &self.model
@@ -998,26 +1073,40 @@ impl Shell {
                 .and_then(repository_name)
                 .and_then(|(address, name)| {
                     let (address, name) = (address.to_string(), name.to_string());
-                    self.add_folder(command, cx, move |calls| {
-                        let destination = match calls("folderChoose", Value::Null)? {
-                            Value::Null => return Ok(None),
-                            Value::String(destination) => destination,
-                            chosen => {
-                                return Err(format!(
-                                    "folderChoose answered {chosen}, which is no folder"
-                                ));
-                            }
-                        };
-                        let target = Path::new(&destination).join(&name);
-                        let target = target
-                            .to_str()
-                            .ok_or_else(|| format!("the target {} is no text", target.display()))?;
-                        calls(
-                            "projectClone",
-                            json!({"address": address, "target": target}),
-                        )
-                        .map(Some)
-                    })
+                    // The home shows the progress line of the clone until the clone answers.
+                    let ended = |model: &mut Model, added| {
+                        model.cloning = None;
+                        model.take_added(added)
+                    };
+                    let cloning = self.add_folder_then(
+                        command,
+                        cx,
+                        move |calls| {
+                            let destination = match calls("folderChoose", Value::Null)? {
+                                Value::Null => return Ok(None),
+                                Value::String(destination) => destination,
+                                chosen => {
+                                    return Err(format!(
+                                        "folderChoose answered {chosen}, which is no folder"
+                                    ));
+                                }
+                            };
+                            let target = Path::new(&destination).join(&name);
+                            let target = target.to_str().ok_or_else(|| {
+                                format!("the target {} is no text", target.display())
+                            })?;
+                            calls(
+                                "projectClone",
+                                json!({"address": address, "target": target}),
+                            )
+                            .map(Some)
+                        },
+                        ended,
+                    );
+                    if cloning.is_ok() {
+                        self.model.cloning = Some(None);
+                    }
+                    cloning
                 }),
             _ => self.model.run(command, params),
         };
@@ -1035,6 +1124,17 @@ impl Shell {
         cx: &mut Context<Self>,
         choose: impl FnOnce(&Calls) -> Result<Option<Value>, String> + Send + 'static,
     ) -> Result<(), String> {
+        self.add_folder_then(command, cx, choose, Model::take_added)
+    }
+
+    /// add_folder_then is add_folder whose answer answered puts into the model.
+    fn add_folder_then(
+        &mut self,
+        command: &str,
+        cx: &mut Context<Self>,
+        choose: impl FnOnce(&Calls) -> Result<Option<Value>, String> + Send + 'static,
+        answered: impl FnOnce(&mut Model, Result<Option<Added>, String>) -> Result<(), String> + 'static,
+    ) -> Result<(), String> {
         let new = self.model.new_project()?;
         let separate = self.model.separate();
         self.call_in_order(
@@ -1045,7 +1145,7 @@ impl Shell {
                     .map(|folder| add_through(calls, &folder, &new, separate))
                     .transpose()
             },
-            Model::take_added,
+            answered,
             cx,
         );
         Ok(())

@@ -462,6 +462,28 @@ pub fn home_git_row(address: &str, look: &HomeLook, button: impl IntoElement) ->
         .child(button)
 }
 
+/// home_clone_progress draws the last output line of git while a clone of the home runs, in the mono font on one line that the room
+/// cuts, with the padding of a line that stands in for the rows (element `core.home.clone-progress`,
+/// [project folder](../../../docs/spec/projects.md#project-folder)).
+pub fn home_clone_progress(binder: &Rc<Binder>, line: &str, look: &HomeLook) -> impl IntoElement {
+    let line = SharedString::from(line.to_string());
+    Bound::new(
+        binder.clone(),
+        "core.home.clone-progress",
+        div()
+            .w_full()
+            .py(px(look.empty_pad_y))
+            .px(px(look.empty_pad_x))
+            .truncate()
+            .stack_font(&look.mono)
+            .text_size(px(look.text))
+            .line_height(px(look.text * look.line_height))
+            .text_color(look.fg2)
+            .child(line.clone())
+            .test_text(line),
+    )
+}
+
 /// home_hint draws the hint text of a line that stands in for the rows, in the second text color (`.ln-empty`).
 fn home_hint(text: &'static str, look: &HomeLook) -> impl IntoElement {
     div()

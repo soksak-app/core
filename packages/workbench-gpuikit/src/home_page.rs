@@ -9,9 +9,9 @@ use crate::{
     components::{Icon, Logo},
     components_controls::{Badge, Button, Tone, Variant},
     components_home::{
-        HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions, home_frame,
-        home_git_row, home_group, home_keys, home_list, home_no_results, home_path, home_row,
-        home_start, is_git_address,
+        HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions,
+        home_clone_progress, home_frame, home_git_row, home_group, home_keys, home_list,
+        home_no_results, home_path, home_row, home_start, is_git_address,
     },
     declarations::declarations,
     shell::{Draw, Project},
@@ -20,8 +20,9 @@ use crate::{
 
 /// home draws the project home of width by height, with the group titles and the rows of the list: the projects that the search
 /// matches, the pinned projects under the title Pinned and the others under the title Recent, each group in the order of the
-/// workspace, and a group without projects left out. A query that matches no project shows the line of its form in place of the
-/// rows.
+/// workspace, and a group without projects left out, with the selected row marked. A query that matches no project shows the line
+/// of its form in place of the rows, and while a clone runs the last output line of git follows them
+/// ([project home](../../../docs/spec/projects.md#project-home)).
 pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     let look = HomeLook::declared(&draw.look);
     let d = declarations();
@@ -48,6 +49,7 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         ],
     );
     let matching = draw.model.matching();
+    let selected = draw.model.selected_row().map(|project| project.id.as_str());
     let mut rows = Vec::new();
     for (title, pinned) in [("고정", true), ("최근", false)] {
         let projects: Vec<&Project> = matching
@@ -60,7 +62,11 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         }
         rows.push(home_group(title, &look).into_any_element());
         for (index, project) in projects.into_iter().enumerate() {
-            rows.push(row(draw, &look, project, index > 0).into_any_element());
+            let state = HomeRowState {
+                selected: selected == Some(project.id.as_str()),
+                separated: index > 0,
+            };
+            rows.push(row(draw, &look, project, state).into_any_element());
         }
     }
     // A query that matches no project shows in place of the rows the row whose button opens a query that starts with `/` or `~` as
@@ -93,6 +99,9 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         };
         rows.push(line);
     }
+    if let Some(line) = draw.model.clone_progress() {
+        rows.push(home_clone_progress(binder, line, &look).into_any_element());
+    }
     let list = home_list(&look, rows);
     let (confirm, settings) = (
         shortcut_hint("core.home.confirm"),
@@ -120,8 +129,8 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     .into_any_element()
 }
 
-/// row draws the row of project, which follows another row when separated holds.
-fn row(draw: &Draw, look: &HomeLook, project: &Project, separated: bool) -> impl IntoElement {
+/// row draws the row of project in its state: whether it is the selected row and whether it follows another row.
+fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> impl IntoElement {
     let id = json!({"id": project.id});
     let spaces = project.record["spaces"].as_array().map_or(0, Vec::len);
     let shown = HomeProject {
@@ -148,10 +157,7 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, separated: bool) -> impl
     home_row(
         draw.binder,
         &shown,
-        HomeRowState {
-            selected: false,
-            separated,
-        },
+        state,
         look,
         &press,
         badge,

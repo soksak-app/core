@@ -119,6 +119,13 @@ export function homeNoResults(query) {
   return note;
 }
 
+/** The progress line of a clone: the last output line of git in mono while the clone runs (docs/spec/projects.md#project-folder). */
+export function homeCloneProgress(line) {
+  const progress = element("p", "home-clone-progress", line);
+  progress.dataset.expose = "core.home.clone-progress";
+  return progress;
+}
+
 /** One row of the list: a project in its group, with the selection and the open state as data attributes. */
 export function homeRow({ projectId, group, selected, open, pinned, confirming }) {
   const row = element("div", "home-row");

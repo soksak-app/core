@@ -6901,6 +6901,10 @@
         "description": "The primary button of the project home that clones a typed Git address (docs/spec/projects.md#project-home)."
       },
       {
+        "name": "core.home.clone-progress",
+        "description": "The last output line of git while a clone of the project home runs (docs/spec/projects.md#project-folder)."
+      },
+      {
         "name": "core.home.no-results",
         "description": "The note shown when the search text matches no project."
       },

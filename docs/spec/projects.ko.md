@@ -29,7 +29,7 @@
 
    확인 상태는 줄을 "<name> — 목록에서 뺄까? 폴더는 그대로 둔다." 글과 버튼 두 개로 바꾼다. 취소는 `core.home.confirm {project, answer: "no"}`를 실행하며 줄을 되돌린다. 위험 버튼인 빼기는 `core.home.confirm {project, answer: "yes"}`를 실행하고, 이 명령은 `core.home.remove {project}`를 실행한다. 제거는 기록과 그 스페이스를 지우며 폴더는 바꾸지 않는다. 확인 상태의 줄은 카드 표면 위에 오류 색을 `home-confirm-mix`(8%) 혼합 비율로 그린다. 호스트마다 같다.
 
-   홈을 보이면 첫 줄이 선택된다. ↑와 ↓는 step −1 또는 1로 `core.home.select {step}`을 실행하며, 목록 끝에서 돌아간다. Enter는 `core.home.open`을 실행해 선택한 줄을 연다. 홈은 이 절에 적힌 키 밖의 다른 키를 묶지 않는다.
+   홈을 보이면 첫 줄이 선택된다. ↑와 ↓는 step −1 또는 1로 `core.home.select {step}`을 실행하며, 목록 끝에서 돌아간다. Enter는 `core.home.open`을 실행해 선택한 줄을 연다. `docs/spec/cases/home-select.json`은 검색과 선택 step 뒤에 선택된 줄을 값으로 적고, 세 workbench의 테스트가 이를 실행한다. 홈은 이 절에 적힌 키 밖의 다른 키를 묶지 않는다.
 5. `/` 또는 `~`로 시작하고 맞는 프로젝트가 없는 검색어는 줄 이 경로를 프로젝트로 연다를 추가한다. 이 줄은 고정폭 글꼴의 경로와 기본 버튼 열기(element `core.home.path`)를 가진다. 버튼은 `core.home.open-path {path}`를 실행하며, 이는 경로를 프로젝트로 연다. Git 주소([프로젝트 폴더](#프로젝트-폴더))이고 맞는 프로젝트가 없는 검색어는 고정폭 글꼴의 주소와 기본 작은 버튼 git 저장소 가져오기(element `core.home.clone`)를 가진 줄을 추가하며, 이 버튼은 `core.home.clone {address}`를 실행한다. 그 밖에 맞는 프로젝트가 없는 검색어는 "“<query>”와 맞는 프로젝트가 없다."를 보인다(element `core.home.no-results`).
 6. 키 안내 줄: ↑↓ 이동, Enter 열기, `core.home.confirm`의 키 목록에서 빼기, `core.settings.open`의 키 설정 · 플러그인. 두 키는 platform의 key text다([exposure](exposure.ko.md#키보드-단축키)). macOS에서 ⌘⌫와 ⌘,, Linux와 Windows에서 Ctrl+Backspace와 Ctrl+,다. `core.home.confirm`의 키는 선택한 줄에 `core.home.confirm {answer: "ask"}`를 실행하고, `core.settings.open`의 키는 `core.settings.open`을 실행한다([설정](settings.ko.md)). 이 줄은 홈이 묶은 키만 적으며, 키가 빈 짝은 뺀다.
 
@@ -37,7 +37,7 @@
 
 프로젝트 홈은 나열된 각 프로젝트의 폴더를 서로 다른 프로젝트 루트 목록마다 한 번씩 host에 묻는다. 루트가 같은 목록 변경은 아무것도 묻지 않고, 루트가 다른 목록은 그 루트들을 다시 묻는다. 폴더 응답은 루트에만 의존하므로 목록의 루트가 바뀔 때만 검사하며, 페이지는 루트 목록을 검사의 키로 삼아 묻기 전에 읽는다(home.js의 `checkFolders`).
 
-프로젝트 홈이 선언하는 명령과 element는 다음과 같다: `core.home.show`, `core.home.search`, `core.home.search.focus`, `core.home.select`, `core.home.open`, `core.home.add`, `core.home.open-folder`, `core.home.import`, `core.home.path`, `core.home.open-path`, `core.home.clone`, `core.home.pin`, `core.home.confirm`, `core.home.remove`, `core.home.no-results`, `core.home.remove-ask`, `core.home.back`, `core.home.status`, `core.home.status.projects`, `core.home.status.open`, `core.home.status.plugins`, `core.home.status.back`, `core.home.status.new`. 상태 `core.home`은 `query`(검색 문구), `selected`(선택한 줄의 프로젝트 id 또는 `null`), `rows`(보이는 순서의 프로젝트 id), `previewErrors`, `folderErrors`, 상태줄용 `projects`(프로젝트 수), `open`(창이 연 프로젝트 수), `plugins`(`enabled`, `installed` 수)를 보고한다.
+프로젝트 홈이 선언하는 명령과 element는 다음과 같다: `core.home.show`, `core.home.search`, `core.home.search.focus`, `core.home.select`, `core.home.open`, `core.home.add`, `core.home.open-folder`, `core.home.import`, `core.home.path`, `core.home.open-path`, `core.home.clone`, `core.home.clone-progress`, `core.home.pin`, `core.home.confirm`, `core.home.remove`, `core.home.no-results`, `core.home.remove-ask`, `core.home.back`, `core.home.status`, `core.home.status.projects`, `core.home.status.open`, `core.home.status.plugins`, `core.home.status.back`, `core.home.status.new`. 상태 `core.home`은 `query`(검색 문구), `selected`(선택한 줄의 프로젝트 id 또는 `null`), `rows`(보이는 순서의 프로젝트 id), `previewErrors`, `folderErrors`, 상태줄용 `projects`(프로젝트 수), `open`(창이 연 프로젝트 수), `plugins`(`enabled`, `installed` 수)를 보고한다.
 
 ## 프로젝트 폴더
 
@@ -55,7 +55,7 @@ Git 가져오기(`core.home.clone {address}`)는 폼을 보이지 않고, 시스
 - `<destination> is not a folder`: 고른 대상 폴더가 있는 폴더를 가리키지 않을 때;
 - `<target> already exists`: 대상이 있을 때. 복제는 시작하지 않는다.
 
-대상을 고르면 `core.home.clone`이 `projectClone {address, target}`을 실행한다. 호스트는 `git clone --progress -- <address> <target>`을 자식 프로세스로 실행하며, git의 출력 줄은 실행 중 홈에 보이며, 호스트가 창에 보내는 이벤트 `project-clone {line}`에서 온다([native host](native-host.ko.md#프로젝트설정-연산)). 성공하면 호스트는 대상을 프로젝트로 추가하고 그 [프로젝트 열기](#프로젝트-열기) 방식으로 열며, 폼은 보이지 않는다. git 실행 파일이 없으면 `git is not installed or not on PATH`로 실패한다. 복제가 실패하면 git의 글이 그대로 보인다. git은 실패한 복제에서 자기가 만든 대상 폴더를 지운다. 호스트는 실패 뒤 대상이 없는지 확인하고, 남은 폴더가 있으면 `<target> remains after the failed clone`로 보고한다. 모든 실패는 하나의 오류 표시 경로로 보이며, 프로젝트는 추가되지 않는다.
+대상을 고르면 `core.home.clone`이 `projectClone {address, target}`을 실행한다. 호스트는 `git clone --progress -- <address> <target>`을 자식 프로세스로 실행하고, git의 각 출력 줄을 이벤트 `project-clone {line}`으로 창에 보낸다([native host](native-host.ko.md#프로젝트설정-연산)). 복제가 실행되는 동안 홈은 마지막으로 도착한 줄을 목록 끝에 고정폭 글꼴로 한 줄에서 잘라 보인다(element `core.home.clone-progress`). 각 줄은 앞의 줄을 바꾸고, 첫 줄 전에는 진행 줄을 보이지 않으며, `projectClone`이 답하면 줄은 사라진다. `docs/spec/cases/project-clone-progress.json`은 보이는 줄을 값으로 적고, 세 workbench의 테스트가 이를 실행한다. 성공하면 호스트는 대상을 프로젝트로 추가하고 그 [프로젝트 열기](#프로젝트-열기) 방식으로 열며, 폼은 보이지 않는다. git 실행 파일이 없으면 `git is not installed or not on PATH`로 실패한다. 복제가 실패하면 git의 글이 그대로 보인다. git은 실패한 복제에서 자기가 만든 대상 폴더를 지운다. 호스트는 실패 뒤 대상이 없는지 확인하고, 남은 폴더가 있으면 `<target> remains after the failed clone`로 보고한다. 모든 실패는 하나의 오류 표시 경로로 보이며, 프로젝트는 추가되지 않는다.
 
 ## 프로젝트 열기
 

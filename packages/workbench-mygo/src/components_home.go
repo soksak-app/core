@@ -122,6 +122,15 @@ func (s *Shell) drawHomeGitRow(c *ui.Context, address string) {
 	})
 }
 
+// drawHomeCloneProgress draws the last output line of git while a clone of the home runs, in mono on one line with the padding of the
+// line that stands in for the rows, as the web .home-clone-progress does (docs/spec/projects.md#project-folder).
+func (s *Shell) drawHomeCloneProgress(c *ui.Context, line string) {
+	m := s.metrics
+	ui.Text(s.binder.Name(c, "core.home.clone-progress", ""), line).FillWidth().SingleLine().Ellipsis("…").Font(debugMonoFont).
+		Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).LineHeight(m.lineHeight).FontSize(m.setText).
+		TextColor(s.homeHintColor())
+}
+
 // hexOf is the color as a hex string of its red, green and blue channels, the form a declared icon takes for its color.
 func hexOf(color ui.Color) string {
 	return fmt.Sprintf("#%02x%02x%02x", color.R, color.G, color.B)

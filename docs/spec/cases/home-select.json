@@ -1,0 +1,19 @@
+{
+  "description": "The selected row of the project home and the row that core.home.open without a project opens (docs/spec/projects.md#project-home). The home holds projects, each with its id, name, path, pin and last-opened time, in the order of home-search.json. Each case shows the home, runs core.home.search {query}, then core.home.select {step} for each step in order, and then core.home.open without a project. selected is the project id of the selected row after the steps, which is the project that core.home.open opens: the first row is selected when the home is shown, a step of 1 selects the row below and a step of -1 the row above, and a step past an end of the list selects the row at the other end.",
+  "projects": [
+    { "id": "prj-alpha", "title": "alpha", "root": "/work/alpha", "pinned": false, "lastOpened": 2000 },
+    { "id": "prj-bravo", "title": "Bravo", "root": "/work/bravo", "pinned": true, "lastOpened": 1000 },
+    { "id": "prj-charlie", "title": "charlie", "root": "/code/charlie", "pinned": false, "lastOpened": 3000 },
+    { "id": "prj-delta", "title": "delta", "root": "/work/delta", "pinned": true, "lastOpened": 4000 }
+  ],
+  "cases": [
+    { "name": "the first row is selected when the home is shown", "query": "", "steps": [], "selected": "prj-delta" },
+    { "name": "a step of 1 selects the row below", "query": "", "steps": [1], "selected": "prj-bravo" },
+    { "name": "two steps of 1 cross from the pinned group into the recent group", "query": "", "steps": [1, 1], "selected": "prj-charlie" },
+    { "name": "a step of -1 from the first row selects the last row", "query": "", "steps": [-1], "selected": "prj-alpha" },
+    { "name": "a step of 1 from the last row selects the first row", "query": "", "steps": [-1, 1], "selected": "prj-delta" },
+    { "name": "a step of -1 selects the row above", "query": "", "steps": [1, 1, -1], "selected": "prj-bravo" },
+    { "name": "the steps move through the rows that the query shows", "query": "work", "steps": [1, 1], "selected": "prj-alpha" },
+    { "name": "a step past the end of the shown rows selects the first shown row", "query": "work", "steps": [1, 1, 1], "selected": "prj-delta" }
+  ]
+}
