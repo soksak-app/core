@@ -1,11 +1,12 @@
 // The display list, the refresh rate of the monitor that holds a window and the content size of a window (window_facts.h,
 // docs/spec/hosts.md#linux-state). The rate is read at each call from the monitor that holds the window at that time: the check
 // gives the CRTC of Xvfb a mode of 75 Hz and then one of 60 Hz through RandR, and moves the window off every monitor. Xvfb gives
-// its own mode no dot clock, so a window on its monitor has no rate. Screen coordinates have their origin at the top left of the
-// primary display: the check gives the CRTC a mode of a quarter of the screen at (640, 400) of the root window and reads the
-// display list, the frame and the pointer of the facts and the move of a window and of a foreign top-level window in screen
-// coordinates. The check restores the mode of Xvfb and removes its modes, so the next check of the display finds the monitor of
-// Xvfb.
+// its own mode no dot clock, so a window on its monitor has no rate. The composition window of a GPUI window has the rate of the
+// monitor that holds it in root coordinates. Screen coordinates have their origin at the top left of the primary display: the
+// check gives the CRTC a mode of a quarter of the screen at (640, 400) of the root window and reads the display list, the frame
+// and the pointer of the facts and the move of a window and of a foreign top-level window in screen coordinates. The check
+// restores the mode of Xvfb and removes its modes, so the next check of the display finds the monitor of Xvfb.
+#include "composition_window.h"
 #include "host_api_window.h"
 #include "support/event_wait.h"
 #include "support/foreign_window.h"
@@ -251,6 +252,30 @@ int main(int argc, char **argv) {
     XSync(framework, False);
     check(main_sp_window_refresh_rate((uintptr_t)contained.window) == 0,
           "a window in a foreign top-level window that no monitor holds has no refresh rate");
+
+    // The composition window of a GPUI window reads the monitor that holds it in root coordinates: GDK keeps the position of its
+    // GdkWindow relative to the GPUI window, its X parent.
+    Window gpuiTop = XCreateSimpleWindow(framework, DefaultRootWindow(framework), SCREEN_WIDTH + 100, 0, 320, 240, 0, 0, 0);
+    Window gpuiProxy = XCreateWindow(framework, gpuiTop, -1, -1, 1, 1, 0, 0, InputOnly, CopyFromParent, 0, NULL);
+    XMapWindow(framework, gpuiProxy);
+    XMapWindow(framework, gpuiTop);
+    XSync(framework, False);
+    char *failure = NULL;
+    GtkWindow *composition = sp_composition_window_create(gpuiTop, gpuiProxy, &failure);
+    if (composition == NULL) {
+        fprintf(stderr, "FAIL: the composition window is not created: %s\n", failure != NULL ? failure : "(no reason)");
+        return 1;
+    }
+    check(main_sp_window_refresh_rate((uintptr_t)composition) == 0,
+          "the composition window of a GPUI window that no monitor holds has no refresh rate");
+    XMoveWindow(framework, gpuiTop, 100, 50);
+    XSync(framework, False);
+    check(main_sp_window_refresh_rate((uintptr_t)composition) == 60,
+          "the composition window of a GPUI window on the monitor has the refresh rate of the monitor");
+    gtk_widget_destroy(GTK_WIDGET(composition));
+    XSync(GDK_DISPLAY_XDISPLAY(gdk_display_get_default()), False);
+    XDestroyWindow(framework, gpuiTop);
+    XSync(framework, False);
 
     // The primary display, the one monitor, at (640, 400) of the root window.
     RRMode quarter = placeMode(&state, "soksak-quarter", 640, 400, 640, 400);
