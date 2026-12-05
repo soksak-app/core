@@ -1270,10 +1270,12 @@ static bool timeEarlier(Time a, Time b) { return (int32_t)(uint32_t)(a - b) < 0;
 // for the focus, a change out of the GPUI window no earlier than the request that takes the focus from the window ends it as lost:
 // a window manager that refuses the change returns the focus, as KWin does at a FocusIn that its focus stealing prevention does
 // not allow, possibly before GDK reads the focus changes. The change itself decides, whatever the order in which GDK runs this
-// filter and that of the library: a change out with the detail Inferior moves the focus inside the window, as GPUI does when it
-// moves the focus to its target, one with the mode Grab or PassiveGrab starts a keyboard grab, after whose end the focus returns,
-// and one with the mode WhileGrabbed changes no focus that GDK counts. A change out that precedes the request belongs to a focus
-// that left before the activation.
+// filter and that of the library: a change out takes the focus only with a detail that the library counts
+// (sp_composition_window_focus_counted), so one with the detail Inferior, which GPUI causes when it moves the focus to its target,
+// and one with the detail Pointer, which the X server sends before the focus moves from PointerRoot into the window, take none; one
+// with the mode Grab or PassiveGrab starts a keyboard grab, after whose end the focus returns. A change out with the mode
+// WhileGrabbed moves the requested focus out of the window during a grab, after which no change returns it, so it ends the
+// activation as lost. A change out that precedes the request belongs to a focus that left before the activation.
 static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
     (void)event;
     activation *wait = data;
@@ -1282,8 +1284,8 @@ static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpoin
     int type = x->xcookie.evtype;
     if (type != XI_FocusIn && type != XI_FocusOut) return GDK_FILTER_CONTINUE;
     const XIFocusOutEvent *focus = x->xcookie.data;
-    bool leaves = type == XI_FocusOut && focus->detail != XINotifyInferior && focus->mode != XINotifyGrab &&
-                  focus->mode != XINotifyPassiveGrab && focus->mode != XINotifyWhileGrabbed;
+    bool leaves = type == XI_FocusOut && sp_composition_window_focus_counted(focus->detail) && focus->mode != XINotifyGrab &&
+                  focus->mode != XINotifyPassiveGrab;
     if (leaves && wait->focusAsked && !timeEarlier(focus->time, wait->askedTime)) {
         finishActivation(wait, SP_ACTIVATE_LOST);
         return GDK_FILTER_CONTINUE;

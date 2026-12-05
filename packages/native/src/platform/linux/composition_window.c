@@ -142,6 +142,16 @@ bool sp_composition_window_key(GtkWindow *window) {
     return record && record->hasFocus;
 }
 
+// GDK also makes a toplevel active by the pointer focus (has_pointer_focus) while the focus lies on PointerRoot or on the root
+// window and the pointer lies in the toplevel, because the X server then delivers the keys to the window under the pointer. The
+// library counts no pointer focus of the GPUI window: GPUI selects the keys only on its proxy, which lies outside the visible
+// window, so the pointer focus gives the workbench no key, and the composition window, a toplevel of GDK, holds its own pointer
+// focus while the pointer lies over a view.
+bool sp_composition_window_focus_counted(int detail) {
+    return detail == XINotifyAncestor || detail == XINotifyVirtual || detail == XINotifyNonlinear ||
+           detail == XINotifyNonlinearVirtual;
+}
+
 static GdkFilterReturn gpuiChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
     (void)event;
     (void)data;
@@ -152,7 +162,8 @@ static GdkFilterReturn gpuiChanged(GdkXEvent *xevent, GdkEvent *event, gpointer 
     // The GPUI window has the focus as GDK counts the focus of a toplevel (_gdk_device_manager_core_handle_focus of
     // gdkdevicemanager-core-x11.c in GTK 3.24.41): a change with the detail Ancestor, Virtual, Nonlinear or NonlinearVirtual gives
     // the focus at a change in and takes it at a change out, whatever its mode, except the mode WhileGrabbed of a change during a
-    // grab; a change with the detail Inferior moves the focus inside the window. So a keyboard grab of another window takes the
+    // grab (sp_composition_window_focus_counted); a change with the detail Inferior moves the focus inside the window, and one with
+    // the detail Pointer or PointerRoot concerns the pointer focus. So a keyboard grab of another window takes the
     // focus at its change out with the mode Grab and gives it back at the change in with the mode Ungrab, and a change of the focus
     // during the grab changes nothing.
     if (x->type == GenericEvent && x->xcookie.data &&
@@ -160,9 +171,8 @@ static GdkFilterReturn gpuiChanged(GdkXEvent *xevent, GdkEvent *event, gpointer 
         const XIFocusInEvent *focus = x->xcookie.data;
         compositionWindow *record = recordOf(focus->event);
         if (!record) return GDK_FILTER_CONTINUE;
-        bool counted = focus->detail == XINotifyAncestor || focus->detail == XINotifyVirtual ||
-                       focus->detail == XINotifyNonlinear || focus->detail == XINotifyNonlinearVirtual;
-        if (counted && focus->mode != XINotifyWhileGrabbed) record->hasFocus = x->xcookie.evtype == XI_FocusIn;
+        if (sp_composition_window_focus_counted(focus->detail) && focus->mode != XINotifyWhileGrabbed)
+            record->hasFocus = x->xcookie.evtype == XI_FocusIn;
         followFocus(record);
         return GDK_FILTER_CONTINUE;
     }

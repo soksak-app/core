@@ -61,3 +61,8 @@ bool sp_composition_window_is(GtkWindow *window);
 // application is really active, the window is the key window and the activation of the window ends on this state
 // (window_facts.c, input_inject.c). Main thread.
 bool sp_composition_window_key(GtkWindow *window);
+
+// Whether a focus change of the GPUI window with the XInput 2 detail detail gives or takes its focus, as GDK counts the focus of a
+// toplevel: the details Ancestor, Virtual, Nonlinear and NonlinearVirtual. The detail Inferior moves the focus inside the window,
+// and the details Pointer and PointerRoot concern the pointer focus, which the library does not count (composition_window.c).
+bool sp_composition_window_focus_counted(int detail);

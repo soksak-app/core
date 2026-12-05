@@ -808,6 +808,25 @@ int main(int argc, char **argv) {
     check(activated == SP_ACTIVATE_LOST && focusOf() == plainWindow && !gtk_window_is_active(window),
           "the activation of a composition window whose focus a window manager returns before GDK reads it ends as lost");
 
+    // A keyboard grab of another client starts before GDK reads it, the activation moves the focus into the GPUI window during the
+    // grab, and the focus leaves to another client during the grab: the activation ends as lost.
+    activate(plainWindow);
+    eventWait("the other window of the application becomes active before an activation during a grab", active, plain);
+    settle();
+    check(XGrabKeyboard(manager, other, False, GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess,
+          "another client grabs the keyboard before GDK reads it");
+    XSync(manager, False);
+    activated = -1;
+    sp_input_activate(window, activationDone, NULL);
+    XSync(library(), False);
+    XSetInputFocus(manager, other, RevertToParent, CurrentTime);
+    XSync(manager, False);
+    XUngrabKeyboard(manager, CurrentTime);
+    XSync(manager, False);
+    settle();
+    check(activated == SP_ACTIVATE_LOST && focusOf() == other,
+          "the activation of a composition window whose focus leaves during a keyboard grab of another client ends as lost");
+
     // An application that is not really active: another client holds the focus. The activation moves no focus of the X server,
     // takes the keyboard from no other client and makes the composition window the virtual key window, as for any other window.
     activate(other);
@@ -939,6 +958,25 @@ int main(int argc, char **argv) {
     settle();
     check(focusOf() == proxy,
           "without a window manager the show of a composition window gives the focus that lies on the root window to its GPUI window");
+
+    // With the focus PointerRoot and the pointer over a view, GDK makes the composition window active by the pointer, while its GPUI
+    // window has no focus. The activation moves the focus to the GPUI window, whose focus change out with the detail Pointer comes
+    // first and takes no focus, and makes the composition window the key window.
+    XWarpPointer(manager, None, top, 0, 0, 0, 0, overViewX, overViewY);
+    XSync(manager, False);
+    settle();
+    XSetInputFocus(manager, PointerRoot, RevertToPointerRoot, CurrentTime);
+    XSync(manager, False);
+    settle();
+    check(focusOf() == PointerRoot && !sp_composition_window_key(window),
+          "the GPUI window has no focus under PointerRoot with the pointer over a view");
+    activated = -1;
+    sp_input_activate(window, activationDone, NULL);
+    settle();
+    if (activated == -1) eventWait("the activation under PointerRoot ends", activationEnded, NULL);
+    check(activated == SP_ACTIVATE_DONE && focusOf() == proxy && sp_composition_window_key(window),
+          "without a window manager the activation of a composition window under PointerRoot with the pointer over a view makes "
+          "it the key window");
 
     // A top-level window that its client destroyed after the library read it: the raise and the focus run inside a trap of X
     // errors, so the request fails with its reason and the process goes on.
