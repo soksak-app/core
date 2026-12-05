@@ -1,0 +1,41 @@
+{
+  "description": "The scope control of the settings tab and the scope that its rows show and write (docs/spec/settings.md#page-head, docs/spec/settings.md#scope-of-a-control). A window stores the common settings common and shows the project of project, the members title and root, whose settings file stores overrides; its settings tab shows the look page. Each case presses the segment of its scope in the scope control, a Segmented whose segments core.settings-tab.scope show the texts of segments, the project segment with the number of the settings of the page that the project overrides, and then gives: folder, the folder caption under the scope control, or null when none shows; rows, the value that the control of each key shows, as in settings-row-values.json; disabled, the keys whose control is disabled, in the order of the page; and presses, each the press of the control of key that chooses value, the segment of a choice, the state that a switch takes or the swatch of a theme, with the command and the params that it runs, which write the shown scope.",
+  "project": { "title": "alpha", "root": "/work/alpha" },
+  "common": { "theme": "nord", "focusInd": "corner" },
+  "overrides": { "theme": "forest", "font": "sans-system", "dim": true },
+  "segments": ["전역", "alpha · 3"],
+  "cases": [
+    {
+      "name": "the common scope shows and writes the common values",
+      "scope": "common",
+      "folder": null,
+      "rows": { "theme": "nord", "mode": "dark", "font": "mono-system", "textSize": 1, "focusInd": "corner", "fullRule": "under", "dim": false },
+      "disabled": [],
+      "presses": [
+        { "key": "focusInd", "value": "border", "command": "core.settings.change", "params": { "key": "focusInd", "value": "border", "scope": "common" } },
+        { "key": "dim", "value": true, "command": "core.settings.change", "params": { "key": "dim", "value": true, "scope": "common" } },
+        { "key": "theme", "value": "paper", "command": "core.settings.theme", "params": { "name": "paper", "scope": "common" } }
+      ]
+    },
+    {
+      "name": "the project scope shows and writes the project values and disables a global setting",
+      "scope": "project",
+      "folder": "/work/alpha",
+      "rows": { "theme": "forest", "mode": "dark", "font": "sans-system", "textSize": 1, "focusInd": "corner", "fullRule": "under", "dim": true },
+      "disabled": ["textSize"],
+      "presses": [
+        { "key": "focusInd", "value": "border", "command": "core.settings.change", "params": { "key": "focusInd", "value": "border", "scope": "project" } },
+        { "key": "dim", "value": false, "command": "core.settings.change", "params": { "key": "dim", "value": false, "scope": "project" } },
+        { "key": "theme", "value": "paper", "command": "core.settings.theme", "params": { "name": "paper", "scope": "project" } }
+      ]
+    },
+    {
+      "name": "the common segment shows the common scope again",
+      "scope": "common",
+      "folder": null,
+      "rows": { "theme": "nord", "mode": "dark", "font": "mono-system", "textSize": 1, "focusInd": "corner", "fullRule": "under", "dim": false },
+      "disabled": [],
+      "presses": []
+    }
+  ]
+}

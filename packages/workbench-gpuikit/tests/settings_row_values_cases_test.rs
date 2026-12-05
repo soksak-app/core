@@ -85,7 +85,7 @@ fn choice(item: &Value, text: &str) -> Result<Value, String> {
             Value::String(label) => label == text,
             _ => match &choice["value"] {
                 Value::String(value) => value == text,
-                value => value.to_string() == text,
+                value => text.parse::<Value>().ok().as_ref() == Some(value),
             },
         })
         .map(|choice| choice["value"].clone())

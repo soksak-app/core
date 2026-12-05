@@ -1,6 +1,7 @@
 //! The settings tab of a window ([pages](../../../docs/spec/settings.md#pages)): the menu of the declared pages with its find field,
-//! and beside it the page head, the pane with the sections of the shown page and the foot. The pages, the sections and the items
-//! come from `settingsPages` and `settingsMenu` of `workbench.json`, and each item shows the stored value of its setting.
+//! and beside it the page head with the scope control, the pane with the sections of the shown page and the foot. The pages, the
+//! sections and the items come from `settingsPages` and `settingsMenu` of `workbench.json`, and each item shows and writes the value
+//! of its setting in the scope that the tab shows.
 
 use std::rc::Rc;
 
@@ -8,8 +9,11 @@ use gpui_kit::{IntoElement, SharedString};
 use serde_json::{Value, json};
 
 use crate::{
+    binder::Press,
     components::Palette,
-    components_controls::{Caption, Choice, Search, Segmented, Select, SelectOption, Toggle},
+    components_controls::{
+        Badge, Caption, Choice, Search, Segmented, Select, SelectOption, Toggle, Tone,
+    },
     components_settings::{
         MenuGroup, MenuItem, PageHead, SettingsPane, ThemeSwatch, foot, main_column, menu,
         page_column, page_head, pane, section, settings_row, settings_tab as tab, theme_swatches,
@@ -53,17 +57,21 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .iter()
         .enumerate()
         .map(|(index, declared)| page_section(draw, &look, declared, index + 1 == count));
+    let mut head = head_scope(
+        draw,
+        &page,
+        PageHead::page(text(&page["title"]), text(&page["description"])),
+    );
+    if let (Some(project), "project") = (model.settings_project(), model.settings_scope()) {
+        head = head.folder(project.root.clone());
+    }
     let column = main_column(
-        page_head(
-            draw.binder,
-            &look,
-            PageHead::page(text(&page["title"]), text(&page["description"])),
-        ),
+        page_head(draw.binder, &look, head),
         pane(
             draw.binder,
             &look,
             &draw.fields.settings_scroll,
-            model.settings.page.clone(),
+            format!("{}/{}", model.settings.page, model.settings_scope()),
             page_column(body),
         ),
         foot(
@@ -74,6 +82,108 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         ),
     );
     tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element()
+}
+
+/// head_scope returns head with the scope control of page ([page head](../../../docs/spec/settings.md#page-head)): the badge
+/// `전역 전용` for a page declared with the scope `global` or with rows but no setting that a project overrides, and otherwise, while
+/// a project is selected, the Segmented of the common scope and the project scope, whose project segment counts the settings of the
+/// page that the project overrides, and whose choice runs `core.settings-tab.scope`.
+fn head_scope(draw: &Draw, page: &Value, head: PageHead) -> PageHead {
+    let global_badge = |head: PageHead| {
+        head.scope(
+            Badge::new("전역 전용", Tone::Neutral, draw.look)
+                .named(draw.binder, "core.settings-tab.badge"),
+        )
+    };
+    if page["scope"] == "global" {
+        return global_badge(head);
+    }
+    let items: Vec<Value> = page["sections"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
+        .collect();
+    let mut keys: Vec<String> = Vec::new();
+    for item in &items {
+        let stored: Vec<String> = match (item["key"].as_str(), text(&item["component"])) {
+            (Some(key), _) => vec![key.to_string()],
+            (None, "Order") => declarations()
+                .setting_sides()
+                .into_iter()
+                .chain(["links".to_string()])
+                .collect(),
+            (None, "SetList") => vec!["sets".to_string(), "links".to_string()],
+            // default: a component without a key stores no setting.
+            (None, _) => Vec::new(),
+        };
+        for key in stored {
+            if !keys.contains(&key) && !declarations().is_global(&key) {
+                keys.push(key);
+            }
+        }
+    }
+    if keys.is_empty() {
+        let rows = items
+            .iter()
+            .any(|item| item.get("key").is_some() || item["command"] == "core.settings.debug");
+        return if rows { global_badge(head) } else { head };
+    }
+    let Some(project) = draw.model.settings_project() else {
+        return head;
+    };
+    let count = keys
+        .iter()
+        .filter(|key| project.settings.contains_key(key.as_str()))
+        .count();
+    let presses: Vec<(&str, Press)> = ["common", "project"]
+        .into_iter()
+        .map(|scope| {
+            (
+                scope,
+                draw.press("core.settings-tab.scope", json!({"scope": scope})),
+            )
+        })
+        .collect();
+    head.scope(
+        Segmented::new(
+            draw.binder,
+            "core.settings-tab.segmented",
+            "core.settings-tab.scope",
+            vec![
+                Choice {
+                    value: "common".into(),
+                    text: "전역".into(),
+                    icon: None,
+                },
+                Choice {
+                    value: "project".into(),
+                    text: format!("{} · {count}", project.title).into(),
+                    icon: None,
+                },
+            ],
+            draw.model.settings_scope(),
+            draw.look,
+        )
+        .key("scope")
+        .label("설정 범위")
+        .on_choose(choose(presses)),
+    )
+}
+
+/// Chosen is the handler of a choice of a Segmented or a Select: it runs with the chosen value.
+type Chosen = Rc<dyn Fn(SharedString, &mut gpui_kit::Window, &mut gpui_kit::App)>;
+
+/// choose returns the handler of a choice that runs the press of the chosen value among presses. A value outside presses is a
+/// defect of the control, which offers only the values of presses.
+fn choose<V: AsRef<str> + 'static>(presses: Vec<(V, Press)>) -> Chosen {
+    Rc::new(move |value: SharedString, window, cx| {
+        let (_, press) = presses
+            .iter()
+            .find(|(choice, _)| choice.as_ref() == value.as_ref())
+            .unwrap_or_else(|| panic!("the control offers no value {value}"));
+        press(window, cx)
+    })
 }
 
 /// declared_page returns the declaration of the settings page id, which the model holds only when it is declared.
@@ -105,8 +215,10 @@ fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
 }
 
 /// page_section draws a section of the shown page with a row for each item of a setting that a plain control of the component set
-/// shows, a Toggle, a Segmented or a Select, at the value that the tab shows for its setting, and the row of the theme swatches; an
-/// item without a setting, such as the diagnostic switch, and the items of the other special components of the tab have no row yet.
+/// shows, a Toggle, a Segmented or a Select, at the value that the tab shows for its setting in the shown scope, whose change runs
+/// `core.settings.change` with that scope, and the row of the theme swatches; in the project scope the control of a global setting is
+/// disabled ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)). An item without a setting, such as the
+/// diagnostic switch, and the items of the other special components of the tab have no row yet.
 fn page_section(
     draw: &Draw,
     look: &SettingsPane,
@@ -124,8 +236,14 @@ fn page_section(
             return None;
         }
         let value = draw.model.shown_setting(&key);
-        let change =
-            |value: Value| draw.press("core.settings.change", json!({"key": key, "value": value}));
+        let scope = draw.model.settings_scope();
+        let disabled = scope == "project" && declarations().is_global(&key);
+        let change = |value: &Value| {
+            draw.press(
+                "core.settings.change",
+                json!({"key": key, "value": value, "scope": scope}),
+            )
+        };
         let choices: Vec<(String, String)> = item["values"]
             .as_array()
             .map(|values| {
@@ -140,12 +258,20 @@ fn page_section(
                     .collect()
             })
             .unwrap_or_default();
+        let presses = || -> Vec<(String, Press)> {
+            item["values"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|choice| (value_text(&choice["value"]), change(&choice["value"])))
+                .collect()
+        };
         let now = value_text(&value);
         let chosen = choices.iter().any(|(choice, _)| *choice == now);
         let control = match text(&item["component"]) {
             "Toggle" => {
                 let on = value.as_bool()?;
-                let press = change(json!(!on));
+                let press = change(&json!(!on));
                 Toggle::new(
                     draw.binder,
                     "core.settings-tab.set",
@@ -154,6 +280,7 @@ fn page_section(
                     draw.look,
                 )
                 .key(key.clone())
+                .disabled(disabled)
                 .on_change(Rc::new(move |_, window, cx| press(window, cx)))
                 .into_any_element()
             }
@@ -174,6 +301,8 @@ fn page_section(
             )
             .key(key.clone())
             .label(name.to_string())
+            .disabled(disabled)
+            .on_choose(choose(presses()))
             .into_any_element(),
             "Select" if chosen => Select::new(
                 draw.binder,
@@ -191,6 +320,8 @@ fn page_section(
             )
             .key(key.clone())
             .label(name.to_string())
+            .disabled(disabled)
+            .on_choose(choose(presses()))
             .into_any_element(),
             _ => return None,
         };
@@ -211,9 +342,9 @@ fn page_section(
 }
 
 /// theme_row draws the row of the Theme item: the theme swatches of the catalog, each in the colors of its theme in the scheme of the
-/// common mode, with the swatch of the common theme selected, whose press runs `core.settings.theme` with its theme and the common
-/// scope, the scope that the tab shows ([theme](../../../docs/spec/settings.md#theme)). While the common mode is `system` and the host
-/// has not reported the appearance of the system, the scheme is unknown and the row is not drawn; the report draws the tab again.
+/// mode that the tab shows, with the swatch of the shown theme selected, whose press runs `core.settings.theme` with its theme and the
+/// scope that the tab shows ([theme](../../../docs/spec/settings.md#theme)). While the shown mode is `system` and the host has not
+/// reported the appearance of the system, the scheme is unknown and the row is not drawn; the report draws the tab again.
 fn theme_row(
     draw: &Draw,
     look: &SettingsPane,
@@ -225,7 +356,7 @@ fn theme_row(
     let scheme = match model.shown_setting("mode").as_str() {
         Some("system") => model.appearance.clone()?,
         Some(mode) => mode.to_string(),
-        None => panic!("the common setting mode is no text"),
+        None => panic!("the shown setting mode is no text"),
     };
     let swatches = declarations()
         .setting_choices("theme")
@@ -239,7 +370,7 @@ fn theme_row(
                 on: shown == theme.as_str(),
                 press: draw.press(
                     "core.settings.theme",
-                    json!({"name": theme, "scope": "common"}),
+                    json!({"name": theme, "scope": model.settings_scope()}),
                 ),
                 name: theme.into(),
             }

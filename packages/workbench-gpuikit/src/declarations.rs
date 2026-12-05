@@ -359,6 +359,31 @@ impl Declarations {
         }
     }
 
+    /// setting_sides returns the sides of every declared order (`settings.orders`), the switches of the window sides, in the order of
+    /// the declaration.
+    pub fn setting_sides(&self) -> Vec<String> {
+        self.settings["orders"]
+            .as_object()
+            .unwrap_or_else(|| panic!("workbench.json: settings.orders is no object"))
+            .values()
+            .flat_map(|sides| {
+                sides
+                    .as_array()
+                    .unwrap_or_else(|| {
+                        panic!("workbench.json: an order of settings.orders is no list")
+                    })
+                    .iter()
+                    .map(|side| {
+                        side.as_str()
+                            .unwrap_or_else(|| {
+                                panic!("workbench.json: a side of settings.orders is no text")
+                            })
+                            .to_string()
+                    })
+            })
+            .collect()
+    }
+
     /// setting_order returns the sides of the setting key when it is an order of them (`settings.orders`).
     pub fn setting_order(&self, key: &str) -> Option<&Vec<Value>> {
         self.settings["orders"].get(key).and_then(Value::as_array)

@@ -72,13 +72,15 @@ impl Project {
     }
 }
 
-/// SettingsTab is the settings tab of the window: whether it is open, whether it stands in front of the work, and the page that it
-/// shows ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+/// SettingsTab is the settings tab of the window: whether it is open, whether it stands in front of the work, the page that it
+/// shows ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)) and the scope that `core.settings-tab.scope`
+/// chose, `common` or `project`, which the tab shows while a project is selected ([page head](../../../docs/spec/settings.md#page-head)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SettingsTab {
     pub open: bool,
     pub front: bool,
     pub page: String,
+    pub scope: String,
 }
 
 /// Failure is an error that the window shows as a toast: its identity, the place where it happened and its text.
@@ -317,6 +319,7 @@ impl Model {
                 open: false,
                 front: false,
                 page: page.to_string(),
+                scope: "common".to_string(),
             },
             notices: false,
             debug: false,
@@ -523,8 +526,7 @@ impl Model {
     /// else the stored common value or the declared default, with the scope `common`.
     fn stored(&self, key: &str) -> (Value, &'static str) {
         let overridden = self
-            .opened()
-            .filter(|_| !self.browsing)
+            .settings_project()
             .and_then(|project| project.settings.get(key));
         match overridden {
             Some(value) => (value.clone(), "project"),
@@ -538,14 +540,34 @@ impl Model {
         }
     }
 
-    /// shown_setting returns the value of the setting key that the settings tab shows: the stored common value, or the default of the
-    /// window for a key that the common settings do not store ([scope of a
+    /// settings_project returns the selected project, whose settings the window shows: the shown project while the project home is not
+    /// in front ([page head](../../../docs/spec/settings.md#page-head)).
+    pub fn settings_project(&self) -> Option<&Project> {
+        self.opened().filter(|_| !self.browsing)
+    }
+
+    /// settings_scope returns the scope that the settings tab shows: `project` while the tab chose the project scope and a project is
+    /// selected, and `common` otherwise ([page head](../../../docs/spec/settings.md#page-head)).
+    pub fn settings_scope(&self) -> &'static str {
+        match (self.settings.scope.as_str(), self.settings_project()) {
+            ("project", Some(_)) => "project",
+            _ => "common",
+        }
+    }
+
+    /// shown_setting returns the value of the setting key that the settings tab shows in its scope: in the common scope the stored
+    /// common value, and in the project scope the value of the project where it overrides the key and the common value otherwise; a
+    /// key that neither stores takes the default of the window ([scope of a
     /// control](../../../docs/spec/settings.md#scope-of-a-control)).
     pub fn shown_setting(&self, key: &str) -> Value {
-        self.common
-            .get(key)
-            .unwrap_or_else(|| self.default(key))
-            .clone()
+        match self.settings_scope() {
+            "project" => self.stored(key).0,
+            _ => self
+                .common
+                .get(key)
+                .unwrap_or_else(|| self.default(key))
+                .clone(),
+        }
     }
 
     /// default returns the default of the setting key: the default that the window declares, or the default of `workbench.json`.
@@ -1058,6 +1080,22 @@ impl Model {
                     return Err(format!("{command}: no settings page {page}"));
                 }
                 self.settings.page = page;
+            }
+            // The project scope exists only while a project is selected, as the page refuses it
+            // ([page head](../../../docs/spec/settings.md#page-head)).
+            "core.settings-tab.scope" => {
+                let scope = text("scope")?;
+                match scope.as_str() {
+                    "common" => {}
+                    "project" if self.settings_project().is_some() => {}
+                    "project" => return Err(format!("{command}: no project is selected")),
+                    _ => {
+                        return Err(format!(
+                            "{command}: the scope {scope} is not common or project"
+                        ));
+                    }
+                }
+                self.settings.scope = scope;
             }
             "core.notices.toggle" => self.notices = !self.notices,
             "core.notices.close" => {
