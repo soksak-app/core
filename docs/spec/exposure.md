@@ -281,7 +281,6 @@ The [modals](plugins.md#presentations) of a window have these entries in the mai
 - Command `core.modal.place {tab, card?, side?}` turns the modal `tab` into a tab of its plugin with its params and its last tab state, at its place without `card`, else in `card` or the neighbour of `card` toward `side`, which a split of `card` makes when there is none, ends the modal and answers `{card, tab}` with the new tab. A `tab` that is no modal of the window is refused with `tab <tab> is no modal of window <name>`.
 - Command `core.modal.close {tab}` ends the modal `tab`, shown or waiting, and answers `{closed: true}`, also for a modal that already ended; a `tab` that was never a modal of the window is refused with `tab <tab> is no modal of window <name>`.
 - Status `core.modals`: `[{tab, plugin, params, title, place: {card, side, neighbour}, opener, shown}]`, the shown modal first and then the waiting ones in the order of their opens, `[]` without one.
-- Elements `core.modal.place`, `core.modal.places` and `core.modal.close`: the buttons 탭으로 열기 and 닫기 of the head of a shown modal and the buttons of the row of its other places, which the frame of `@soksak/plugin-api` draws in its view, each with the command and the params that it runs.
 - Status `core.surfaces` lists the shown modal with `kind` `modal`.
 
 ## Plugin processes
