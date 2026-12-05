@@ -45,5 +45,12 @@ func TestMain(m *testing.M) {
 		environmentAfterTheStart(directory)
 		return
 	}
+	if scenario := os.Getenv(memoryPressureChild); scenario != "" {
+		if err := runMemoryPressureChild(scenario); err != nil {
+			fmt.Println(err)
+			os.Exit(2)
+		}
+		os.Exit(0)
+	}
 	os.Exit(m.Run())
 }
