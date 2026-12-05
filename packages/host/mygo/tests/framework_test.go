@@ -678,3 +678,28 @@ func TestAScaleOfAClosedWindowCallsNoNativeCode(t *testing.T) {
 		t.Fatalf("the facts finished in a step %v, want once after the step", finishedIn)
 	}
 }
+
+// The executable of the bundle that Bundled makes is a file of its own, not a hard link of the test binary (F1774-108): Gatekeeper
+// looks an executable up by a path of its inode at each start, and a hard link whose other path another test removed is ended by
+// SIGKILL before its first instruction.
+func TestABundledExecutableIsAFileOfItsOwn(t *testing.T) {
+	executable, _ := support.Bundled(t)
+	running, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	placed, err := os.Stat(executable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	built, err := os.Stat(running)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if os.SameFile(placed, built) {
+		t.Fatalf("%s is a hard link of the test binary %s", executable, running)
+	}
+	if placed.Size() != built.Size() || placed.Mode().Perm()&0o100 == 0 {
+		t.Fatalf("%s holds %d bytes with mode %v, not the %d bytes of the test binary as an executable", executable, placed.Size(), placed.Mode(), built.Size())
+	}
+}

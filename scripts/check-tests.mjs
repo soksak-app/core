@@ -18473,6 +18473,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1774-108-4",
+    implementation: [
+      { file: "packages/sok/rust/tests/support/agents.rs", symbol: 'std::fs::copy(env!("CARGO_BIN_EXE_sok"), &sok).expect("copy sok");' },
+      { file: "packages/host/mygo/tests/support/support.go", symbol: "func copyExecutable(source, path string) (err error) {" },
+    ],
+    tests: [
+      { file: "packages/sok/rust/tests/skill_test.rs", id: "a_placed_sok_is_a_file_of_its_own" },
+      { file: "packages/host/mygo/tests/framework_test.go", id: "TestABundledExecutableIsAFileOfItsOwn" },
+    ],
+    expected: "Each sok and test binary that a check places is a file of its own, so Gatekeeper finds its path while it runs and ends no process of a check.",
+    levels: ["unit"],
+  },
+  {
     id: "F1774-108-1",
     implementation: [
       { file: "scripts/signal-observation.mjs", symbol: "export function signalRecorder(" },

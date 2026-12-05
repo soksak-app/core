@@ -345,3 +345,33 @@ fn a_run_that_a_signal_ends_names_its_time_and_output() {
         "{line}"
     );
 }
+
+// Each sok that a check places is a file of its own, not a hard link of the built sok (F1774-108). Gatekeeper scans an executable that
+// carries provenance at each start and looks its file up by a path of its inode: when every check runs a hard link of one inode and
+// another check has removed its folder, that path is gone, the scan fails and syspolicyd ends the new process by SIGKILL before its
+// first instruction ("Terminating process due to Gatekeeper rejection").
+#[test]
+fn a_placed_sok_is_a_file_of_its_own() {
+    use std::os::unix::fs::MetadataExt;
+    let machine = Machine::new("placed-sok");
+    let built = std::fs::metadata(env!("CARGO_BIN_EXE_sok")).expect("built sok");
+    for sok in [
+        machine.bundle_sok("Test.app"),
+        machine.sok_in(&machine.root.path().join("build")),
+    ] {
+        let placed = std::fs::metadata(&sok).expect("placed sok");
+        assert_ne!(
+            (placed.dev(), placed.ino()),
+            (built.dev(), built.ino()),
+            "{} is a hard link of the built sok",
+            sok.display()
+        );
+        assert_eq!(
+            placed.len(),
+            built.len(),
+            "{} holds the bytes of the built sok",
+            sok.display()
+        );
+        assert_ne!(placed.mode() & 0o111, 0, "{} is executable", sok.display());
+    }
+}

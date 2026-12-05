@@ -49,11 +49,13 @@ impl Machine {
         self.sok_in(&folder)
     }
 
-    /// Places the built sok in the folder and returns its path with symbolic links resolved.
+    /// Places a copy of the built sok in the folder and returns its path with symbolic links resolved. The copy is a file of its own
+    /// (a clone on APFS), not a hard link: Gatekeeper looks an executable up by a path of its inode at each start, and a hard link whose
+    /// other path another check removed is ended by SIGKILL before its first instruction (F1774-108).
     pub fn sok_in(&self, folder: &Path) -> PathBuf {
         std::fs::create_dir_all(folder).expect("sok folder");
         let sok = folder.join("sok");
-        std::fs::hard_link(env!("CARGO_BIN_EXE_sok"), &sok).expect("link sok");
+        std::fs::copy(env!("CARGO_BIN_EXE_sok"), &sok).expect("copy sok");
         sok.canonicalize().expect("canonical sok")
     }
 
