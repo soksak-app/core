@@ -251,7 +251,7 @@ fn a_refused_program_status_value_shows_its_error_until_a_valid_value() {
         [(
             "program t1".to_string(),
             format!(
-                r#"termprobe exposes termprobe.program on tab t1: program value {{"state":"busy","pid":7,"app":"claude"}}{PROBLEM}"#
+                r#"termprobe exposes termprobe.program on tab t1: program value {{"app":"claude","pid":7,"state":"busy"}}{PROBLEM}"#
             )
         )]
     );

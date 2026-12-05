@@ -36,17 +36,17 @@ const otherError = (value) => `probe exposes probe.program on tab tab-a: program
 
 test("tabProgram gives the state, the pid and the app of an object with the members state, pid and app, none for null, and the text for another value", () => {
   assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 7, app: null }), { program: { state: "idle", pid: 7, app: null }, error: null });
-  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 7 }), { program: null, error: otherError('{"state":"idle","pid":7}') });
-  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 7, app: "" }), { program: null, error: otherError('{"state":"idle","pid":7,"app":""}') });
-  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 7, app: "x".repeat(65) }), { program: null, error: otherError(`{"state":"idle","pid":7,"app":"${"x".repeat(65)}"}`) });
+  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 7 }), { program: null, error: otherError('{"pid":7,"state":"idle"}') });
+  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 7, app: "" }), { program: null, error: otherError('{"app":"","pid":7,"state":"idle"}') });
+  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 7, app: "x".repeat(65) }), { program: null, error: otherError(`{"app":"${"x".repeat(65)}","pid":7,"state":"idle"}`) });
   assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "blocked", pid: 42, app: "codex" }), { program: { state: "blocked", pid: 42, app: "codex" }, error: null });
   assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: null, app: "codex" }), { program: { state: "idle", pid: null, app: "codex" }, error: null });
   assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", null), { program: null, error: null });
-  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "busy", pid: 1, app: "codex" }), { program: null, error: otherError('{"state":"busy","pid":1,"app":"codex"}') });
+  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "busy", pid: 1, app: "codex" }), { program: null, error: otherError('{"app":"codex","pid":1,"state":"busy"}') });
   assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle" }), { program: null, error: otherError('{"state":"idle"}') });
-  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 0, app: "codex" }), { program: null, error: otherError('{"state":"idle","pid":0,"app":"codex"}') });
-  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 1.5, app: "codex" }), { program: null, error: otherError('{"state":"idle","pid":1.5,"app":"codex"}') });
-  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 1, app: "codex", extra: 1 }), { program: null, error: otherError('{"state":"idle","pid":1,"app":"codex","extra":1}') });
+  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 0, app: "codex" }), { program: null, error: otherError('{"app":"codex","pid":0,"state":"idle"}') });
+  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 1.5, app: "codex" }), { program: null, error: otherError('{"app":"codex","pid":1.5,"state":"idle"}') });
+  assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", { state: "idle", pid: 1, app: "codex", extra: 1 }), { program: null, error: otherError('{"app":"codex","extra":1,"pid":1,"state":"idle"}') });
   assert.deepEqual(tabProgram("probe", "probe.program", "tab-a", "working"), { program: null, error: otherError('"working"') });
 });
 
@@ -86,7 +86,7 @@ test("the program state of a tab follows the watch of its surface, which starts 
   // A value outside the program states gives tab-a no state and shows its error until a valid value withdraws it.
   made.changed({ surface: "tab-a", name: "probe.program", value: { state: "busy", pid: 101, app: "codex" }, version: 3 });
   assert.deepEqual(activity.programs(), { "tab-b": { state: "idle", pid: null, app: "codex" } });
-  assert.deepEqual(errors, [["tab-a", otherError('{"state":"busy","pid":101,"app":"codex"}')]]);
+  assert.deepEqual(errors, [["tab-a", otherError('{"app":"codex","pid":101,"state":"busy"}')]]);
   made.changed({ surface: "tab-a", name: "probe.program", value: { state: "idle", pid: 101, app: "codex" }, version: 4 });
   assert.deepEqual(activity.programs(), { "tab-a": { state: "idle", pid: 101, app: "codex" }, "tab-b": { state: "idle", pid: null, app: "codex" } });
   assert.deepEqual(errors.at(-1), ["tab-a", null]);

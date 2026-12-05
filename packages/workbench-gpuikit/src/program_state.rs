@@ -56,7 +56,8 @@ impl ProgramState {
 /// session reports ([value](../../../docs/spec/program-state.md#value)): an object whose only members are `state`, one of the
 /// program states, `pid`, a positive whole number or null, and `app`, a text of 1 to 64 characters or null, gives its program state,
 /// and null gives None. Any other value fails with the text of the problem that follows the source of the error, which holds the
-/// JSON text of the value with its members in the order of the value.
+/// JSON text of the value with the members of each object in code point order of their names at every level: the order of `str`
+/// that `sort_all_objects` follows is the byte order of UTF-8, which is code point order.
 pub fn program_value(value: &Value) -> Result<Option<ProgramState>, String> {
     if value.is_null() {
         return Ok(None);
@@ -85,8 +86,10 @@ pub fn program_value(value: &Value) -> Result<Option<ProgramState>, String> {
     };
     read().map(Some).ok_or_else(|| {
         let states: Vec<&str> = STATES.iter().map(|state| state.name()).collect();
+        let mut ordered = value.clone();
+        ordered.sort_all_objects();
         format!(
-            "program value {value} is not null or an object with only the members state, pid and app, where state is one of {}, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
+            "program value {ordered} is not null or an object with only the members state, pid and app, where state is one of {}, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
             states.join(", ")
         )
     })

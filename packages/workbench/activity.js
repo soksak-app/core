@@ -90,7 +90,36 @@ export function windowActivity(projects, tabs) {
 }
 
 const PROJECT_ID = /^[a-z0-9-]+$/;
-const codePointOrder = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * codePointOrder compares the texts a and b by their code points. The operator < compares UTF-16 code units, whose order differs from
+ * code point order for characters above U+FFFF.
+ */
+function codePointOrder(a, b) {
+  let index = 0;
+  while (index < a.length && index < b.length) {
+    const left = a.codePointAt(index);
+    const right = b.codePointAt(index);
+    if (left !== right) return left - right;
+    index += left > 0xffff ? 2 : 1;
+  }
+  return a.length - b.length;
+}
+
+/**
+ * jsonText returns the JSON text of value with the members of each object in code point order of their names at every level
+ * (docs/spec/program-state.md#value). JSON.stringify writes the members in their insertion order with integer-like names first. The
+ * maintained writers of sorted JSON, json-stable-stringify and fast-json-stable-stringify, are CommonJS modules, which the page does not
+ * load because it loads ES modules only.
+ */
+function jsonText(value) {
+  if (Array.isArray(value)) return `[${value.map(jsonText).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const names = Object.keys(value).sort(codePointOrder);
+    return `{${names.map((name) => `${JSON.stringify(name)}:${jsonText(value[name])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
 
 /**
  * The record of the activities of the projects of the application (docs/spec/activity.md#activity-of-a-project), by project and not by
@@ -331,7 +360,7 @@ export function programValue(value) {
   }
   return {
     program: null,
-    problem: `program value ${JSON.stringify(value)} is not null or an object with only the members state, pid and app, where state is one of ${PROGRAM_STATES.join(", ")}, pid is a positive integer or null and app is a text of 1 to 64 characters or null`,
+    problem: `program value ${jsonText(value)} is not null or an object with only the members state, pid and app, where state is one of ${PROGRAM_STATES.join(", ")}, pid is a positive integer or null and app is a text of 1 to 64 characters or null`,
   };
 }
 
