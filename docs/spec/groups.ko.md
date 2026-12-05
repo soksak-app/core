@@ -248,7 +248,8 @@ focus ring은 어느 level의 content card 하나 위에 있고, keyboard는 [ke
 | --- | --- |
 | layout library가 거부하는 tree, 이전 형태 `{xs, ys, cards}` 포함 | `checkState`의 오류 |
 | 이전 형태의 group 목록인 `groups`를 저장한 layout | `layout stores groups, the group list of the earlier form; the group cards are boxes of state` |
-| `state`, `leader`, `lastCard`, `focusedId`, `named`, `sidebars`, `windowSidebars` 밖의 member를 저장한 layout. 단 `groups`와 이전 형태의 member `railWidth`, `edgeWidth`는 제 문구를 가진다 | `layout stores <members>, which a space layout does not hold`. member는 이름 순서로 `, `로 나뉜다 |
+| 이전 형태의 창 사이드바 너비인 `railWidth`나 `edgeWidth`를 저장한 layout | `obsolete window sidebar state` |
+| `state`, `leader`, `lastCard`, `focusedId`, `named`, `sidebars`, `windowSidebars` 밖의 member를 저장한 layout. 단 `groups`, `railWidth`, `edgeWidth`는 위의 문구를 가진다 | `layout stores <members>, which a space layout does not hold`. member는 이름 순서로 `, `로 나뉜다 |
 | `data`가 다른 형태인 box | `layout stores the group <id> with the data <value>, which is not {name, leader}` |
 | 다른 형태의 이름 | `group <id> stores the name <value>, which is not 1 to 40 characters` |
 | window sidebar를 담은 box | `group <id> holds the window sidebar <side>` |

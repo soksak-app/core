@@ -248,7 +248,8 @@ The stored layout is read only in this form. Each refusal is a refusal of the sp
 | --- | --- |
 | a tree that the layout library refuses, the earlier form `{xs, ys, cards}` included | the error of `checkState` |
 | a layout that stores `groups`, the group list of the earlier form | `layout stores groups, the group list of the earlier form; the group cards are boxes of state` |
-| a layout that stores a member other than `state`, `leader`, `lastCard`, `focusedId`, `named`, `sidebars` and `windowSidebars`, apart from `groups` and the members `railWidth` and `edgeWidth` of the earlier form, which have texts of their own | `layout stores <members>, which a space layout does not hold`, the members in the order of their names, separated by `, ` |
+| a layout that stores `railWidth` or `edgeWidth`, the window sidebar widths of the earlier form | `obsolete window sidebar state` |
+| a layout that stores a member other than `state`, `leader`, `lastCard`, `focusedId`, `named`, `sidebars` and `windowSidebars`, apart from `groups`, `railWidth` and `edgeWidth`, which have the texts above | `layout stores <members>, which a space layout does not hold`, the members in the order of their names, separated by `, ` |
 | a box whose `data` is of another form | `layout stores the group <id> with the data <value>, which is not {name, leader}` |
 | a name of another form | `group <id> stores the name <value>, which is not 1 to 40 characters` |
 | a box that holds a window sidebar | `group <id> holds the window sidebar <side>` |
