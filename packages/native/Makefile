@@ -738,6 +738,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   window_place_new_test \
   window_reveal_test \
   window_foreign_toplevel_test \
+  foreign_top_test \
   window_controls_test \
   window_start_page_test \
   surface_layout_observe_test \

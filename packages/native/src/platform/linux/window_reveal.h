@@ -86,6 +86,14 @@ bool sp_window_focus_foreign_top(GtkWindow *window, guint32 time, unsigned long 
 // top or the X server refuses a request. Call it on the thread that runs the default GLib main context.
 bool sp_window_focus_top(GdkDisplay *display, unsigned long top, guint32 time, char **failure);
 
+// Activates the top-level X window top of another client as the show of an active application activates the top-level window of
+// a container window: sp_window_focus_top with the later of the user time of GDK and _NET_WM_USER_TIME of top when a window manager
+// supports _NET_ACTIVE_WINDOW, because a window manager may refuse a request whose time precedes the last event of a person in top,
+// and with the current time of the X server without one, because the user time of GDK precedes the focus changes that GDK did not
+// read, which would make the X server ignore the request. Returns false and sets *failure (freed with free) as sp_window_focus_top
+// does. Call it on the thread that runs the default GLib main context.
+bool sp_window_activate_top(GdkDisplay *display, unsigned long top, char **failure);
+
 // The call of sp_window_show_hold_next with the window whose show it held.
 typedef void (*sp_window_held)(void *context, GtkWindow *window);
 

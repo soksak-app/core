@@ -258,6 +258,10 @@ bool sp_window_focus_top(GdkDisplay *display, unsigned long top, guint32 time, c
     return true;
 }
 
+bool sp_window_activate_top(GdkDisplay *display, unsigned long top, char **failure) {
+    return sp_window_focus_top(display, top, activationManaged(display) ? showTime(display, top) : GDK_CURRENT_TIME, failure);
+}
+
 // Sets *unfocused to whether no window holds the input focus of the X server for the keys of the top-level window top: the focus
 // is None, or it is PointerRoot or the root window while the pointer lies over no child of the root window or over top. The X
 // server keeps PointerRoot when no window manager or client set the focus, and leaves the focus on the root window when a focused
@@ -369,13 +373,12 @@ void sp_window_show(GtkWindow *window) {
         // gtk_window_present of a hidden window only maps it and leaves the input focus to a window manager, so the window is
         // mapped first and the present of the mapped window raises it and asks for the input focus: through _NET_ACTIVE_WINDOW
         // when a window manager supports it, and from the X server otherwise. A container window is a child window of its
-        // top-level window, which the present would raise among the children of that window, so the top-level window is raised and
-        // focused instead, without a window manager at the current time of the X server: the user time of GDK precedes the focus
-        // changes that GDK did not read, which would make the X server ignore the request.
+        // top-level window, which the present would raise among the children of that window, so the top-level window is activated
+        // instead (sp_window_activate_top).
         gtk_window_set_focus_on_map(window, TRUE);
         gtk_widget_show(widget);
         if (!foreign) gtk_window_present_with_time(window, gdk_x11_display_get_user_time(display));
-        else if (!sp_window_focus_top(display, top, activationManaged(display) ? showTime(display, top) : GDK_CURRENT_TIME, &failure))
+        else if (!sp_window_activate_top(display, top, &failure))
             reportFailure("window show", failure);
         return;
     }
