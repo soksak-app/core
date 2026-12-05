@@ -154,7 +154,9 @@ impl Model {
     /// of the plugin.json manifests, at the default settings, with the settings tab on its first page. The defaults are those of
     /// `workbench.json`, the sets and links of the sidebars of the environment or of the plugins, and the settings that the plugins
     /// declare with the values of the environment. An environment without the object `workspace.grid`, sidebars that their check
-    /// refuses, plugin settings that their reading refuses and a plugin setting whose key a setting already has fail.
+    /// refuses, plugin settings that their reading refuses and a plugin setting whose key a setting already has fail. A plugin
+    /// value of the environment that names no loaded plugin of its category does not fail: the window marks its setting missing and
+    /// shows its load error ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)).
     pub fn declared(environment: &Value, manifests: &[Value]) -> Result<Self, String> {
         let grid = environment["workspace"]["grid"].clone();
         if !grid.is_object() {
@@ -193,7 +195,7 @@ impl Model {
             .first()
             .and_then(|group| group["pages"][0].as_str())
             .ok_or("workbench.json: the settings menu names no first page")?;
-        Ok(Self {
+        let mut model = Self {
             appearance: None,
             controls_width: 0.,
             common: Map::new(),
@@ -215,7 +217,9 @@ impl Model {
             plugin_settings,
             defaults,
             next_failure: 0,
-        })
+        };
+        model.show_missing();
+        Ok(model)
     }
 
     /// new_project returns the record of a folder that the project home adds as a project, before the folder is known: a project
@@ -311,8 +315,62 @@ impl Model {
     /// the project home is not in front and the project overrides the key, with the scope `project`, else the stored common value or
     /// the declared default, with the scope `common`, as the project home applies only the common settings and the settings tab of a
     /// project window has the project of its window ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control),
-    /// [opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+    /// [opening and closing](../../../docs/spec/settings.md#opening-and-closing)). A plugin setting whose value names no loaded
+    /// plugin of its category is missing and has no value ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)).
     pub fn applied(&self, key: &str) -> (Value, &'static str) {
+        let (value, scope) = self.stored(key);
+        let setting = self
+            .plugin_settings
+            .iter()
+            .find(|setting| setting.key == key);
+        match setting {
+            Some(setting) if setting.check_choice(&value, &self.plugins).is_err() => {
+                (Value::Null, scope)
+            }
+            _ => (value, scope),
+        }
+    }
+
+    /// missing returns each plugin setting whose value, stored or of the environment declaration, names no loaded plugin of its
+    /// category, with its load error `<key>: plugin <value> is not a <category> plugin`, in the order of the declarations. The value
+    /// is kept, and the setting has no applied value ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)).
+    pub fn missing(&self) -> impl Iterator<Item = (&str, String)> {
+        self.plugin_settings.iter().filter_map(|setting| {
+            let (value, _) = self.stored(&setting.key);
+            setting
+                .check_choice(&value, &self.plugins)
+                .err()
+                .map(|error| (setting.key.as_str(), error))
+        })
+    }
+
+    /// show_missing shows the load error of each missing plugin setting once, at the place `settings <key>`, and withdraws the error
+    /// of a plugin setting that is no longer missing.
+    fn show_missing(&mut self) {
+        let missing: Vec<(String, String)> = self
+            .missing()
+            .map(|(key, error)| (format!("settings {key}"), error))
+            .collect();
+        let places: Vec<String> = self
+            .plugin_settings
+            .iter()
+            .map(|setting| format!("settings {}", setting.key))
+            .collect();
+        self.failures.retain(|failure| {
+            !places.contains(&failure.place)
+                || missing.iter().any(|(place, _)| *place == failure.place)
+        });
+        for (place, error) in missing {
+            if !self.failures.iter().any(|failure| failure.place == place) {
+                self.fail(&place, error);
+            }
+        }
+    }
+
+    /// stored returns the value of the setting key before the check of a plugin value and the scope that it comes from: the value
+    /// of the shown project while the project home is not in front and the project overrides the key, with the scope `project`,
+    /// else the stored common value or the declared default, with the scope `common`.
+    fn stored(&self, key: &str) -> (Value, &'static str) {
         let overridden = self
             .opened()
             .filter(|_| !self.browsing)
@@ -507,6 +565,7 @@ impl Model {
             }
         };
         settings.insert(change.key, change.value);
+        self.show_missing();
         Ok(())
     }
 

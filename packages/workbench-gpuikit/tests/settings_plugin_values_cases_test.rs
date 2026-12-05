@@ -1,7 +1,9 @@
 //! The shared cases of the settings that plugins declare (`docs/spec/cases/settings-plugin-values.json`,
 //! [settings declarations](../../../docs/spec/plugins.md#settings-declarations)) run against the model of the gpuikit workbench: each
 //! case is one named test in a window that loaded the plugins of the file with the settings of its environment declaration; a case of
-//! loads compares the refusal of a window that loads the plugins with the settings of the case, a case of defaults compares the
+//! loads compares the refusal of a window that loads the plugins with the settings of the case, a case of missing compares the
+//! missing keys, the applied value and the shown errors of a window that loads them with the settings of the case, a case of defaults
+//! compares the
 //! applied value of its key, and a case of cases runs `core.settings.change {key, value}` in the common scope and compares the
 //! refusal, or the stored value, with the case.
 
@@ -21,6 +23,10 @@ fn main() {
         List {
             name: "loads",
             fields: &["environment", "error"],
+        },
+        List {
+            name: "missing",
+            fields: &["environment", "key", "error"],
         },
         List {
             name: "defaults",
@@ -45,6 +51,7 @@ fn main() {
                         let case = &file.cases[index];
                         match case.list.as_str() {
                             "loads" => refused_at_load(&file, case),
+                            "missing" => marked_missing_at_load(&file, case),
                             "defaults" => applies_its_default(&file, case),
                             _ => refused_or_stored(&file, case),
                         }
@@ -89,6 +96,38 @@ fn refused_at_load(file: &CaseFile, case: &Case) -> Result<(), String> {
         (expected, Ok(_)) => Err(format!("the window loaded, not refused with {expected}")),
         (expected, Err(refusal)) => Err(format!(
             "the window was refused with {refusal}, not {expected}"
+        )),
+    }
+}
+
+/// marked_missing_at_load compares the missing keys of a window that loads the plugins of file with the settings of the environment of
+/// case with its key, and checks that the key has no applied value and that the window shows the error of case once.
+// contract: settings.plugin-values.declared-by-the-loaded-plugins
+fn marked_missing_at_load(file: &CaseFile, case: &Case) -> Result<(), String> {
+    let model = window_with(file, &case.fields["environment"])?;
+    let key = case.fields["key"]
+        .as_str()
+        .ok_or("the key of the case is no text")?;
+    let missing: Vec<&str> = model.missing().map(|(key, _)| key).collect();
+    if missing != [key] {
+        return Err(format!("the missing settings are {missing:?}, not [{key}]"));
+    }
+    if !model.applied(key).0.is_null() {
+        return Err(format!(
+            "the missing setting {key} has the value {}",
+            model.applied(key).0
+        ));
+    }
+    let shown = model
+        .failures
+        .iter()
+        .filter(|failure| case.fields["error"] == failure.text.as_str())
+        .count();
+    match shown {
+        1 => Ok(()),
+        _ => Err(format!(
+            "the load error {} shows {shown} times, not once",
+            case.fields["error"]
         )),
     }
 }
