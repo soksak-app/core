@@ -7,8 +7,8 @@ use gpui_kit::{AssetSource, Rgba, SharedString, base::TypographyTokens, div, px}
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     components::{
-        DeclaredIcons, FontStack, FrameLook, Look, Palette, StackFont, accent_foreground, hex,
-        icon_on_box, icon_svg, logo_shape, logo_svg, mix, transparent,
+        DeclaredIcons, FontStack, FrameLook, Icon, Look, Palette, StackFont, accent_foreground,
+        head_icon_svg, hex, icon_on_box, icon_svg, logo_shape, logo_svg, mix, transparent,
     },
     declarations::declarations,
 };
@@ -222,6 +222,63 @@ fn the_icon_source_serves_an_icon_on_another_box_and_the_logo() {
     assert_eq!(
         icons.load("logo/dim.svg").unwrap_err().to_string(),
         "logo/dim.svg: the logo has no mode dim"
+    );
+}
+
+#[test]
+fn the_icon_source_serves_a_head_icon_with_its_half_and_the_filled_tool_menu_icon() {
+    let icons = DeclaredIcons;
+    let half = format!(
+        r#"fill="currentColor" stroke="none" opacity="{}""#,
+        declarations().number("card-act-half-opacity")
+    );
+    let split = icons
+        .load("icons/head/1.5/card-split-x.svg")
+        .unwrap()
+        .unwrap();
+    let split = std::str::from_utf8(&split).unwrap();
+    assert_eq!(split, head_icon_svg("card-split-x", Some("1.5")));
+    assert!(
+        split.contains(
+            r#"viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5""#
+        ),
+        "the head icon strokes its lines: {split}"
+    );
+    assert!(
+        split.contains(&format!(r#"<rect {half} x="2" y="3""#)),
+        "the half of a split icon is filled at card-act-half-opacity: {split}"
+    );
+    assert!(!split.contains("class="), "{split}");
+    let more = icons
+        .load("icons/head/fill/card-more.svg")
+        .unwrap()
+        .unwrap();
+    let more = std::str::from_utf8(&more).unwrap();
+    assert_eq!(more, head_icon_svg("card-more", None));
+    assert!(
+        more.contains(r#"viewBox="0 0 16 16" fill="currentColor" stroke="none">"#),
+        "the tool menu icon is filled: {more}"
+    );
+    assert_eq!(
+        icons
+            .load("icons/head/x/card-more.svg")
+            .unwrap_err()
+            .to_string(),
+        "icons/head/x/card-more.svg: the stroke x is no number and no fill"
+    );
+    let color = gpui_kit::rgba(0x000000ff);
+    assert_eq!(
+        Icon::new("card-split-x", px(14.), color)
+            .head("icon-stroke")
+            .path(),
+        format!(
+            "icons/head/{}/card-split-x.svg",
+            declarations().token("icon-stroke")
+        )
+    );
+    assert_eq!(
+        Icon::new("card-more", px(14.), color).head_filled().path(),
+        "icons/head/fill/card-more.svg"
     );
 }
 

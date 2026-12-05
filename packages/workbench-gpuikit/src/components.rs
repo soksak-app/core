@@ -424,6 +424,28 @@ pub fn icon_on_box(name: &str, side: &str, stroke: &str) -> String {
     )
 }
 
+/// head_icon_svg returns the SVG document of the declared icon name as a button of a card head draws it, the `.chrome__act` and
+/// `.chrome__more` of the page workbench: on the box 16, with its lines stroked at the stroke width stroke, or filled without a stroke
+/// when stroke is None, and the `.half` part of a split icon filled in the current color without a stroke at the opacity
+/// `card-act-half-opacity`.
+pub fn head_icon_svg(name: &str, stroke: Option<&str>) -> String {
+    let declared = declarations();
+    let half = format!(
+        r#"fill="currentColor" stroke="none" opacity="{}""#,
+        declared.number("card-act-half-opacity")
+    );
+    let paint = match stroke {
+        Some(stroke) => format!(
+            r#"fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round""#
+        ),
+        None => r#"fill="currentColor" stroke="none""#.to_string(),
+    };
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" {paint}>{}</svg>"#,
+        declared.icon(name).replace(r#"class="half""#, &half)
+    )
+}
+
 /// logo_svg returns the SVG document of the brand logo in the mode mode: the declared icon brand-logo in its box brand-logo-box, with
 /// the brand text color of the mode (brand-text-dark or brand-text-light) for the current color.
 pub fn logo_svg(mode: &str) -> String {
@@ -458,12 +480,19 @@ pub fn logo_shape() -> f32 {
 
 /// DeclaredIcons is the asset source of the declared icons: the path `icons/<name>.svg` gives the SVG document of the icon name at
 /// the stroke width of the design icons, `icons/<side>/<stroke>/<name>.svg` the icon on the box side with the stroke width stroke,
+/// `icons/head/<stroke>/<name>.svg` and `icons/head/fill/<name>.svg` the icon of a card head button ([head_icon_svg]),
 /// `logo/<mode>.svg` the brand logo of the mode, and a [plane_map] path the map of the cards of a plane. The application installs it,
 /// so an [Icon], a [Logo] and the heading of a group of the picker find their documents.
 pub struct DeclaredIcons;
 
 /// The prefix of the asset path of the brand logo, which [DeclaredIcons] serves.
 const LOGO_PATH: &str = "logo/";
+
+/// The segment of the asset path of a card head icon after `icons/`.
+const HEAD_PATH: &str = "head";
+
+/// The segment of the asset path of a filled card head icon in place of its stroke width.
+const HEAD_FILL: &str = "fill";
 
 /// The stroke width of a design icon (designIcon of the page workbench).
 const DESIGN_STROKE: &str = "1.6";
@@ -496,6 +525,25 @@ impl AssetSource for DeclaredIcons {
         };
         let (side, stroke, name) = match file.split('/').collect::<Vec<_>>()[..] {
             [name] => ("16", DESIGN_STROKE, name),
+            [HEAD_PATH, paint, name] => {
+                let stroke = match paint {
+                    HEAD_FILL => None,
+                    stroke if stroke.parse::<f32>().is_ok() => Some(stroke),
+                    _ => {
+                        return Err(std::io::Error::other(format!(
+                            "{path}: the stroke {paint} is no number and no {HEAD_FILL}"
+                        ))
+                        .into());
+                    }
+                };
+                if !declarations().has_icon(name) {
+                    return Err(std::io::Error::other(format!(
+                        "workbench.json declares no icon {name}"
+                    ))
+                    .into());
+                }
+                return Ok(Some(Cow::Owned(head_icon_svg(name, stroke).into_bytes())));
+            }
             [side, stroke, name] => (side, stroke, name),
             _ => {
                 return Err(std::io::Error::other(format!(
@@ -537,7 +585,7 @@ pub struct Icon {
     name: SharedString,
     size: Pixels,
     color: Rgba,
-    drawn: Option<(&'static str, SharedString)>,
+    path: SharedString,
 }
 
 impl Icon {
@@ -546,29 +594,45 @@ impl Icon {
         let name = name.into();
         declarations().icon(&name);
         Self {
+            path: format!("{ICON_PATH}{name}.svg").into(),
             name,
             size,
             color,
-            drawn: None,
         }
     }
 
     /// drawn draws the icon on the square box of the side side with the stroke width of the chrome number stroke, in place of the box
     /// and the stroke of the design icons.
     pub fn drawn(mut self, side: &'static str, stroke: &str) -> Self {
-        self.drawn = Some((side, declarations().token(stroke).into()));
+        let stroke = declarations().token(stroke);
+        self.path = format!("{ICON_PATH}{side}/{stroke}/{}.svg", self.name).into();
         self
+    }
+
+    /// head draws the icon as a card head button draws a tool, with the stroke width of the chrome number stroke and the half of a
+    /// split icon filled ([head_icon_svg]).
+    pub fn head(mut self, stroke: &str) -> Self {
+        let stroke = declarations().token(stroke);
+        self.path = format!("{ICON_PATH}{HEAD_PATH}/{stroke}/{}.svg", self.name).into();
+        self
+    }
+
+    /// head_filled draws the icon as the tool menu button of a card head draws it, filled without a stroke ([head_icon_svg]).
+    pub fn head_filled(mut self) -> Self {
+        self.path = format!("{ICON_PATH}{HEAD_PATH}/{HEAD_FILL}/{}.svg", self.name).into();
+        self
+    }
+
+    /// path returns the asset path of the document of the icon, which [DeclaredIcons] serves.
+    pub fn path(&self) -> SharedString {
+        self.path.clone()
     }
 }
 
 impl RenderOnce for Icon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let path = match self.drawn {
-            None => format!("{ICON_PATH}{}.svg", self.name),
-            Some((side, stroke)) => format!("{ICON_PATH}{side}/{stroke}/{}.svg", self.name),
-        };
         svg()
-            .path(SharedString::from(path))
+            .path(self.path)
             .flex_none()
             .size(self.size)
             .text_color(self.color)

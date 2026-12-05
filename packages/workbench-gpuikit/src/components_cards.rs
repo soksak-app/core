@@ -88,7 +88,8 @@ impl HeadTool {
 
 /// HeadButton is a button of a card head with a declared icon, the `.chrome__ham`, `.chrome__apps`, `.chrome__act` and
 /// `.chrome__more` of the page workbench: a square of `card-button` with the radius r-xs that draws its icon at `card-icon` with the
-/// stroke `icon-stroke` in the muted color, and in fg on fg mixed at inset-mix while the pointer stands on it; a pressed switch draws
+/// stroke `icon-stroke` and the half of a split icon filled at `card-act-half-opacity`, or filled without a stroke for the tool menu
+/// button, in the muted color, and in fg on fg mixed at inset-mix while the pointer stands on it; a pressed switch draws
 /// its icon in the focus color, and a disabled button fades to `disabled-opacity` and takes no press. Its title is its accessible
 /// name. A button that the head does not show is recorded out of the layout with its press, so a request still presses it.
 #[derive(IntoElement)]
@@ -102,6 +103,7 @@ pub struct HeadButton {
     enabled: bool,
     pressed: Option<bool>,
     shown: bool,
+    filled: bool,
     look: Look,
     press: Press,
 }
@@ -127,6 +129,7 @@ impl HeadButton {
             enabled: true,
             pressed: None,
             shown: true,
+            filled: false,
             look,
             press,
         }
@@ -151,6 +154,12 @@ impl HeadButton {
                 tool.press,
             )
         }
+    }
+
+    /// filled draws the icon of the button filled without a stroke, as the tool menu button `.chrome__more` draws `card-more`.
+    pub fn filled(mut self) -> Self {
+        self.filled = true;
+        self
     }
 
     /// shown keeps the button in the layout when shown is true and out of it otherwise.
@@ -208,7 +217,14 @@ impl RenderOnce for HeadButton {
             .when_some(press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
-            .child(Icon::new(self.icon, d.length("card-icon"), color).drawn("16", "icon-stroke"));
+            .child({
+                let icon = Icon::new(self.icon, d.length("card-icon"), color);
+                if self.filled {
+                    icon.head_filled()
+                } else {
+                    icon.head("icon-stroke")
+                }
+            });
         let bound = Bound::new(self.binder, self.name, button)
             .role("button")
             .command(self.command);
@@ -469,6 +485,7 @@ impl RenderOnce for CardHead {
                     CARD_TOOLS,
                     self.presses.tools,
                 )
+                .filled()
                 .shown(tools_fit != ToolsFit::Bar),
             );
         Bound::new(binder, "core.card.header", row)
