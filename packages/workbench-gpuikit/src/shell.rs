@@ -4,10 +4,10 @@
 //! chrome bar, the project home or the work area with the space row and the plane of the shown space, the settings tab, the status
 //! bar, and over them the error toasts, the notice center and the debug view.
 
-use std::rc::Rc;
+use std::{collections::HashMap, rc::Rc};
 
 use gpui_kit::{
-    App, Context, IntoElement, Render, ScrollHandle, SharedString, WeakEntity, Window, px,
+    App, Context, IntoElement, Render, ScrollHandle, SharedString, Task, WeakEntity, Window, px,
 };
 use serde_json::{Map, Value, json};
 
@@ -22,7 +22,9 @@ use crate::{
     components_settings::PaneScroll,
     components_work::settings_tab_host,
     declarations::declarations,
-    home_page, screens, settings_tab_view,
+    home_page,
+    host_calls::Calls,
+    screens, settings_tab_view, settings_values,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -66,6 +68,27 @@ pub struct Failure {
     pub id: u64,
     pub place: String,
     pub text: String,
+}
+
+/// SettingChange is a change of a setting that its checks accepted: the project whose overrides it writes, or None for the common
+/// settings, the key and the value in the form of the setting.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SettingChange {
+    pub project: Option<String>,
+    pub key: String,
+    pub value: Value,
+}
+
+impl SettingChange {
+    /// request returns the argument of the host call `workspace` that stores the change: the operation `settings` with the key and
+    /// the value as its patch, and the project id for a project override.
+    pub fn request(&self) -> Value {
+        let mut request = json!({"kind": "settings", "patch": {self.key.as_str(): self.value}});
+        if let Some(project) = &self.project {
+            request["id"] = json!(project);
+        }
+        json!({ "request": request })
+    }
 }
 
 /// Model is what a window of the workbench shows: the applied theme, mode and text size, the stored common settings, the projects of
@@ -194,6 +217,66 @@ impl Model {
         } else {
             Screen::Work
         }
+    }
+
+    /// setting_change checks the parameters of `core.settings.change {key, value, scope}` and returns the change that they ask for,
+    /// which changes nothing yet: the scope is `common` when params name none, and `project` writes an override of the project that
+    /// the window shows. The value is the value of the setting, or the text of a control, which becomes the boolean or the number
+    /// that the setting declares; an unknown key, a global key in the project scope and a value of another form fail
+    /// ([values](../../../docs/spec/settings.md#values)).
+    pub fn setting_change(&self, params: &Value) -> Result<SettingChange, String> {
+        const COMMAND: &str = "core.settings.change";
+        let key = params["key"]
+            .as_str()
+            .ok_or_else(|| format!("{COMMAND}: the parameter key is no text"))?;
+        let value = params
+            .get("value")
+            .ok_or_else(|| format!("{COMMAND}: the parameter value is missing"))?;
+        let project = match params.get("scope") {
+            None => None,
+            Some(scope) if scope == "common" => None,
+            Some(scope) if scope == "project" => Some(
+                self.opened()
+                    .ok_or_else(|| format!("{COMMAND}: the window shows no project"))?
+                    .id
+                    .clone(),
+            ),
+            Some(scope) => {
+                return Err(format!(
+                    "{COMMAND}: the scope {scope} is not common or project"
+                ));
+            }
+        };
+        if !declarations().is_setting(key) {
+            return Err(format!("Unknown setting: {key}"));
+        }
+        if project.is_some() && declarations().is_global(key) {
+            return Err(format!("{key} is global"));
+        }
+        let value = settings_values::control_value(key, value);
+        settings_values::check(key, &value)?;
+        Ok(SettingChange {
+            project,
+            key: key.to_string(),
+            value,
+        })
+    }
+
+    /// apply_setting puts change, which the host stored, into the common settings or into the overrides of its project.
+    pub fn apply_setting(&mut self, change: SettingChange) -> Result<(), String> {
+        let settings = match &change.project {
+            None => &mut self.common,
+            Some(id) => {
+                &mut self
+                    .projects
+                    .iter_mut()
+                    .find(|project| &project.id == id)
+                    .ok_or_else(|| format!("core.settings.change: no project {id}"))?
+                    .settings
+            }
+        };
+        settings.insert(change.key, change.value);
+        Ok(())
     }
 
     /// fail adds the error text of place to the errors that the window shows.
@@ -372,7 +455,7 @@ impl Draw<'_> {
         let shell = self.shell.clone();
         Rc::new(move |_, cx: &mut App| {
             let ran = shell.update(cx, |shell, cx| {
-                shell.perform(command, &params);
+                shell.perform(command, &params, cx);
                 cx.notify();
             });
             if let Err(error) = ran {
@@ -391,7 +474,7 @@ impl Draw<'_> {
         let shell = self.shell.clone();
         Rc::new(move |text: SharedString, _, cx: &mut App| {
             let ran = shell.update(cx, |shell, cx| {
-                shell.perform(command, &json!({ param: text.as_ref() }));
+                shell.perform(command, &json!({ param: text.as_ref() }), cx);
                 cx.notify();
             });
             if let Err(error) = ran {
@@ -411,16 +494,29 @@ pub struct Shell {
     binder: Rc<Binder>,
     model: Model,
     fields: Fields,
+    calls: Calls,
+    /// orders holds the last host call of each order whose calls run one after another, such as the writes of the settings, which
+    /// store in the order of their changes.
+    orders: HashMap<&'static str, Task<()>>,
 }
 
 impl Shell {
-    /// new returns the shell of a window that shows model, whose elements record into binder. It reads the font families of the text
-    /// system on the thread of the window, from which the components choose the family of each font stack when they draw.
-    pub fn new(binder: Rc<Binder>, model: Model, window: &mut Window, cx: &mut App) -> Self {
+    /// new returns the shell of a window that shows model, whose elements record into binder and whose commands call the host through
+    /// calls. It reads the font families of the text system on the thread of the window, from which the components choose the family
+    /// of each font stack when they draw.
+    pub fn new(
+        binder: Rc<Binder>,
+        model: Model,
+        calls: Calls,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
         read_font_families(cx);
         Self {
             binder,
             model,
+            calls,
+            orders: HashMap::new(),
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
@@ -435,11 +531,62 @@ impl Shell {
         &self.model
     }
 
-    /// perform runs the declared command command with params and shows its error as a toast of the window.
-    pub fn perform(&mut self, command: &str, params: &Value) {
-        if let Err(error) = self.model.run(command, params) {
+    /// perform runs the declared command command with params and shows its error as a toast of the window. A command that calls the
+    /// host changes the model when the host answers.
+    pub fn perform(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) {
+        let ran = match command {
+            "core.settings.change" => self.model.setting_change(params).map(|change| {
+                self.call_in_order(
+                    "settings",
+                    command,
+                    ("workspace", change.request()),
+                    move |model, _| model.apply_setting(change),
+                    cx,
+                )
+            }),
+            _ => self.model.run(command, params),
+        };
+        if let Err(error) = ran {
             self.model.fail(command, error);
         }
+    }
+
+    /// call_in_order runs the host call (name, argument) of command on the background executor after the previous call of order has
+    /// answered, and then runs answered with its answer on the model and draws the window again; an error of the call or of answered
+    /// shows as a toast of command. A shell that ended before the answer runs no answer, as a workbench that ended runs no answer of
+    /// a call that it made ([workbench](../../../docs/spec/hosts.md#workbench)).
+    fn call_in_order(
+        &mut self,
+        order: &'static str,
+        command: &str,
+        (name, argument): (&'static str, Value),
+        answered: impl FnOnce(&mut Model, Value) -> Result<(), String> + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let previous = self.orders.remove(order);
+        let calls = self.calls.clone();
+        let command = command.to_string();
+        let task = cx.spawn(async move |shell, cx| {
+            if let Some(previous) = previous {
+                previous.await;
+            }
+            let answer = cx
+                .background_executor()
+                .spawn(async move { calls(name, argument) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    if let Err(error) = answer.and_then(|answer| answered(&mut shell.model, answer))
+                    {
+                        shell.model.fail(&command, error);
+                    }
+                    cx.notify();
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
+                // call of an ended workbench states nothing.
+                .unwrap_or_default();
+        });
+        self.orders.insert(order, task);
     }
 }
 

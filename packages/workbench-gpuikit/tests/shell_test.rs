@@ -2,13 +2,18 @@
 //! component set, and its elements run the declared commands on the model of the window
 //! ([gpuikit workbench](../../../docs/spec/hosts.md#gpuikit-workbench)).
 
-use std::rc::Rc;
+use std::{
+    collections::HashMap,
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
 
 use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     declarations::declarations,
+    host_calls::{Calls, HOST_CALLS},
     registry::answer,
     shell::{Model, Project, Screen, Shell},
 };
@@ -47,16 +52,69 @@ fn project(id: &str, pinned: bool) -> Project {
     }
 }
 
-/// open opens a window of 1200 by 800 whose shell shows model, draws a frame and returns the binder, the shell and the window.
+/// Host stands in for the host of a window: it records each host call of the shell with its argument, and answers a call that the
+/// table HOST_CALLS names with null, or with the error that `refused` holds for its name, and another name with the refusal of the
+/// table.
+#[derive(Clone, Default)]
+struct Host {
+    calls: Arc<Mutex<Vec<(String, Value)>>>,
+    refused: Arc<Mutex<HashMap<String, String>>>,
+}
+
+impl Host {
+    /// calls returns the calls of a shell that this host answers.
+    fn calls(&self) -> Calls {
+        let host = self.clone();
+        Arc::new(move |name, argument| {
+            host.calls
+                .lock()
+                .expect("the calls of the host")
+                .push((name.to_string(), argument));
+            if !HOST_CALLS.iter().any(|(entry, _)| *entry == name) {
+                return Err(format!("unknown host call: {name}"));
+            }
+            match host.refused.lock().expect("the refusals").get(name) {
+                Some(error) => Err(error.clone()),
+                None => Ok(Value::Null),
+            }
+        })
+    }
+
+    /// made returns the host calls that the shell made, in their order.
+    fn made(&self) -> Vec<(String, Value)> {
+        self.calls.lock().expect("the calls of the host").clone()
+    }
+
+    /// refuse makes the host refuse each later call name with error.
+    fn refuse(&self, name: &str, error: &str) {
+        self.refused
+            .lock()
+            .expect("the refusals")
+            .insert(name.to_string(), error.to_string());
+    }
+}
+
+/// open opens a window of 1200 by 800 whose shell shows model and calls a host that answers each call with null, draws a frame and
+/// returns the binder, the shell and the window.
 fn open(
     app: &mut TestAppContext,
     model: Model,
 ) -> (Rc<Binder>, Entity<Shell>, &mut VisualTestContext) {
+    open_on(app, model, &Host::default())
+}
+
+/// open_on opens the window of open whose shell calls host.
+fn open_on<'a>(
+    app: &'a mut TestAppContext,
+    model: Model,
+    host: &Host,
+) -> (Rc<Binder>, Entity<Shell>, &'a mut VisualTestContext) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
+    let calls = host.calls();
     let (shell, cx) = app.add_window_view({
         let binder = binder.clone();
-        move |window, cx| Shell::new(binder, model, window, cx)
+        move |window, cx| Shell::new(binder, model, calls, window, cx)
     });
     cx.simulate_resize(size(gpui_kit::px(1200.), gpui_kit::px(800.)));
     redraw(cx);
@@ -267,13 +325,7 @@ fn the_bell_opens_the_notice_center_and_the_debug_view_opens_over_the_window() {
     assert_eq!(count(&binder, "core.notices.panel"), 1);
     press(&binder, cx, "core.notices.toggle", 0);
     assert_eq!(count(&binder, "core.notices.panel"), 0);
-    cx.update(|_, cx| {
-        shell.update(cx, |shell, cx| {
-            shell.perform("core.debug.open", &json!({}));
-            cx.notify();
-        })
-    });
-    redraw(cx);
+    perform(&shell, cx, "core.debug.open", json!({}));
     assert_eq!(count(&binder, "core.debug.card"), 1);
     press(&binder, cx, "core.debug.close", 0);
     assert_eq!(count(&binder, "core.debug.card"), 0);
@@ -382,4 +434,183 @@ fn each_sidebar_switch_is_on_exactly_when_its_applied_setting_shows_the_sidebar(
         [Some(false), Some(true), Some(true), Some(false)],
         "the switches of q, which overrides no side"
     );
+}
+
+/// perform runs the declared command command with params on the shell, as a request runs it, and draws the next frame after the host
+/// calls of the command have answered.
+fn perform(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, params: Value) {
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.perform(command, &params, cx);
+            cx.notify();
+        })
+    });
+    redraw(cx);
+}
+
+/// failures returns the place and the text of each error that the window shows.
+fn failures(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<(String, String)> {
+    cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .failures
+            .iter()
+            .map(|failure| (failure.place.clone(), failure.text.clone()))
+            .collect()
+    })
+}
+
+/// A sidebar switch runs `core.settings.change` with the negated applied value of its side and the scope that the value comes from;
+/// the change writes the value to that scope through the host call `workspace`, and the switch then shows it
+/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+#[test]
+fn a_sidebar_switch_writes_the_negated_value_to_the_scope_of_its_applied_value() {
+    let mut app = TestAppContext::single();
+    let mut model = workspace();
+    model.projects[0]
+        .settings
+        .insert("right".into(), json!(false));
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    press(&binder, cx, "core.chrome.left", 0);
+    press(&binder, cx, "core.chrome.right", 0);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(
+        host.made(),
+        [
+            (
+                "workspace".to_string(),
+                json!({"request": {"kind": "settings", "patch": {"left": false}}})
+            ),
+            (
+                "workspace".to_string(),
+                json!({"request": {"kind": "settings", "id": "p", "patch": {"right": true}}})
+            ),
+        ]
+    );
+    assert_eq!(
+        switches(cx),
+        [Some(false), Some(true), Some(false), Some(false)],
+        "the switches after the two changes"
+    );
+    let (common, project) = cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        (model.common.clone(), model.projects[0].settings.clone())
+    });
+    assert_eq!(common.get("left"), Some(&json!(false)));
+    assert_eq!(project.get("right"), Some(&json!(true)));
+}
+
+/// `core.settings.change` takes a value of the form of its setting, or the text of a control, which becomes the boolean or the number
+/// that the setting declares; a value of another form, an unknown key and a global key in the project scope fail with their error and
+/// change nothing, and so does a write that the host refuses ([values](../../../docs/spec/settings.md#values)).
+#[test]
+fn a_setting_change_converts_the_text_of_a_control_and_refuses_another_form() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open", 0);
+    for (params, error) in [
+        (
+            json!({"key": "left", "value": "yes"}),
+            "Invalid setting left: \"yes\" is not a boolean",
+        ),
+        (
+            json!({"key": "gap", "value": "40"}),
+            "Invalid setting gap: 40 is not an integer from 0 to 32",
+        ),
+        (
+            json!({"key": "radius", "value": 2.5}),
+            "Invalid setting radius: 2.5 is not an integer from 0 to 20",
+        ),
+        (
+            json!({"key": "mode", "value": "dim"}),
+            "Invalid setting mode: \"dim\" is not one of \"dark\", \"light\", \"system\"",
+        ),
+        (
+            json!({"key": "textSize", "value": 1.3}),
+            "Invalid setting textSize: 1.3 is not one of 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3",
+        ),
+        (
+            json!({"key": "sidebarOrder", "value": ["left", "left", "top", "bottom"]}),
+            "Invalid setting sidebarOrder: [\"left\",\"left\",\"top\",\"bottom\"] is not an order of \"left\", \"right\", \"top\", \"bottom\"",
+        ),
+        (
+            json!({"key": "projectsFolder", "value": "Projects"}),
+            "Invalid setting projectsFolder: \"Projects\" is not an absolute path or a path that starts with ~/",
+        ),
+        (
+            json!({"key": "memorySaverDelay", "value": 4}),
+            "Invalid setting memorySaverDelay: 4",
+        ),
+        (
+            json!({"key": "diagnostics.log", "value": {"call": "loud"}}),
+            "Invalid setting diagnostics.log: the level \"loud\" of the class call is not one of off, error, warn, info, debug, trace",
+        ),
+        (
+            json!({"key": "nowhere", "value": true}),
+            "Unknown setting: nowhere",
+        ),
+        (
+            json!({"key": "projectOpening", "value": "tabs", "scope": "project"}),
+            "projectOpening is global",
+        ),
+        (
+            json!({"key": "left", "value": true, "scope": "window"}),
+            "core.settings.change: the scope \"window\" is not common or project",
+        ),
+    ] {
+        perform(&shell, cx, "core.settings.change", params.clone());
+        assert_eq!(
+            failures(&shell, cx),
+            [("core.settings.change".to_string(), error.to_string())],
+            "{params}"
+        );
+        press(&binder, cx, "core.notices.close", 0);
+    }
+    assert_eq!(host.made(), [], "no refused change calls the host");
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "left", "value": "false"}),
+    );
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "gap", "value": " 8 ", "scope": "project"}),
+    );
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(
+        host.made(),
+        [
+            (
+                "workspace".to_string(),
+                json!({"request": {"kind": "settings", "patch": {"left": false}}})
+            ),
+            (
+                "workspace".to_string(),
+                json!({"request": {"kind": "settings", "id": "p", "patch": {"gap": 8}}})
+            ),
+        ]
+    );
+    host.refuse("workspace", "settings.json: no store");
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "left", "value": true}),
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.settings.change".to_string(),
+            "settings.json: no store".to_string()
+        )]
+    );
+    let left = cx.update(|_, cx| shell.read(cx).model().common.get("left").cloned());
+    assert_eq!(left, Some(json!(false)), "a refused write changes nothing");
 }

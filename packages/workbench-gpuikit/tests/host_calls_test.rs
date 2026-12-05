@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use soksak_host::framework::{Manager, Window};
 use soksak_host::windows::{WindowData, Windows, register_records};
 use soksak_host_test_support::test_framework::{FixtureFrontend, application};
-use soksak_workbench_gpuikit::host_calls::{HOST_CALLS, call};
+use soksak_workbench_gpuikit::host_calls::{HOST_CALLS, call, window_calls};
 
 /// window returns the window main of an application of the test framework, registered with the records of a new window.
 fn window() -> Window {
@@ -44,6 +44,16 @@ fn a_call_decodes_its_argument_and_refuses_an_argument_of_another_type() {
     assert!(
         refused.as_ref().is_err_and(|error| error.contains("id")),
         "{refused:?}"
+    );
+}
+
+#[test]
+fn the_calls_of_a_window_run_the_handlers_of_the_table_for_it() {
+    let calls = window_calls(window());
+    assert_eq!(calls("motion", Value::Null), Ok(json!({ "reduce": null })));
+    assert_eq!(
+        calls("overlayShow", Value::Null),
+        Err("unknown host call: overlayShow".into())
     );
 }
 

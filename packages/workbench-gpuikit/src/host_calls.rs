@@ -2,6 +2,8 @@
 //! ([workbench](../../../docs/spec/hosts.md#workbench)). Its names are the names of the host calls of the page runtime, as the table of
 //! the mygo workbench names them, and each handler takes the one argument of its call as JSON, as the mygo workbench passes it.
 
+use std::sync::Arc;
+
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use soksak_host::arguments::decode;
@@ -205,6 +207,16 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
         .map(|()| Value::Null)
     }),
 ];
+
+/// Calls runs a host call of the workbench of one window by the name of HOST_CALLS with the argument of the call and answers its
+/// result. The shell runs it on a thread of the background executor, as the mygo workbench runs each handler on a goroutine of its
+/// own, because a handler can wait for work of the main thread, such as the system folder dialog.
+pub type Calls = Arc<dyn Fn(&str, Value) -> Result<Value, String> + Send + Sync>;
+
+/// window_calls returns the calls of the workbench of window, which run the handlers of HOST_CALLS for it.
+pub fn window_calls(window: Window) -> Calls {
+    Arc::new(move |name, argument| call(&window, name, argument))
+}
 
 /// call runs the host handler name of HOST_CALLS for window with argument, and fails for a name that the table does not hold.
 pub fn call(window: &Window, name: &str, argument: Value) -> Result<Value, String> {

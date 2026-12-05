@@ -111,6 +111,16 @@ fn a_declaration_without_a_part_is_refused_with_the_file_and_the_part() {
             shortcuts,
             &format!(r#"{{{parts}, "settings": {{"defaults": {{}}}}, "settingsPages": []}}"#)
         ),
+        "workbench.json declares no menuLanguages"
+    );
+    assert_eq!(
+        refused(
+            exposure,
+            shortcuts,
+            &format!(
+                r#"{{{parts}, "settings": {{"defaults": {{}}}}, "menuLanguages": [], "settingsPages": []}}"#
+            )
+        ),
         "workbench.json declares no settingsMenu"
     );
     assert_eq!(

@@ -56,6 +56,15 @@ pub struct Declarations {
     icons: Map<String, Value>,
     fonts: HashMap<String, String>,
     defaults: Map<String, Value>,
+    /// settings holds the tables of the setting forms (`settings` without `defaults`): the choices, the switches, the orders, the
+    /// ranges and the text size steps.
+    settings: Map<String, Value>,
+    /// languages are the ids of the languages of the application menu (`menuLanguages`).
+    languages: Vec<String>,
+    /// setting_keys are the keys of the core settings: the keys of the defaults and of the items of the settings pages.
+    setting_keys: HashSet<String>,
+    /// global are the keys of the setting items with the scope `global`, which a project does not override.
+    global: HashSet<String>,
     settings_pages: Vec<Value>,
     settings_menu: Vec<Value>,
 }
@@ -190,11 +199,28 @@ impl Declarations {
         let chrome = object("workbench.json", &mut workbench, "chrome")?;
         let themes = list("workbench.json", &mut workbench, "themes")?;
         let icons = object("workbench.json", &mut workbench, "icons")?;
-        let defaults = object(
-            "workbench.json",
-            &mut object("workbench.json", &mut workbench, "settings")?,
-            "defaults",
-        )?;
+        let mut settings = object("workbench.json", &mut workbench, "settings")?;
+        let defaults = object("workbench.json", &mut settings, "defaults")?;
+        let languages = list("workbench.json", &mut workbench, "menuLanguages")?
+            .iter()
+            .map(|language| text("workbench.json", "menuLanguages", language, "id"))
+            .collect::<Result<_, String>>()?;
+        let settings_pages = list("workbench.json", &mut workbench, "settingsPages")?;
+        let mut setting_keys: HashSet<String> = defaults.keys().cloned().collect();
+        let mut global = HashSet::new();
+        for item in settings_pages
+            .iter()
+            .flat_map(|page| page["sections"].as_array().into_iter().flatten())
+            .flat_map(|section| section["items"].as_array().into_iter().flatten())
+        {
+            let Some(key) = item.get("key").and_then(Value::as_str) else {
+                continue;
+            };
+            setting_keys.insert(key.to_string());
+            if item.get("scope").and_then(Value::as_str) == Some("global") {
+                global.insert(key.to_string());
+            }
+        }
         Ok(Self {
             statuses,
             commands,
@@ -206,7 +232,11 @@ impl Declarations {
             icons,
             fonts,
             defaults,
-            settings_pages: list("workbench.json", &mut workbench, "settingsPages")?,
+            settings,
+            languages,
+            setting_keys,
+            global,
+            settings_pages,
             settings_menu: list("workbench.json", &mut workbench, "settingsMenu")?,
         })
     }
@@ -234,6 +264,75 @@ impl Declarations {
         self.defaults
             .get(key)
             .unwrap_or_else(|| panic!("workbench.json declares no default of the setting {key}"))
+    }
+
+    /// is_setting returns whether key is a core setting: a key of the defaults or of an item of the settings pages.
+    pub fn is_setting(&self, key: &str) -> bool {
+        self.setting_keys.contains(key)
+    }
+
+    /// is_global returns whether key is a global setting, the key of an item with the scope `global`.
+    pub fn is_global(&self, key: &str) -> bool {
+        self.global.contains(key)
+    }
+
+    /// is_switch returns whether the setting key is a switch, whose value is a boolean (`settings.switches`).
+    pub fn is_switch(&self, key: &str) -> bool {
+        self.settings["switches"]
+            .as_array()
+            .unwrap_or_else(|| panic!("workbench.json: settings.switches is no list"))
+            .iter()
+            .any(|switch| switch == key)
+    }
+
+    /// setting_choices returns the values that the setting key takes when it is one of a list: the declared choices, the text size
+    /// steps of `textSize`, the themes of `theme`, the fonts of `font` and `auto` with the menu languages of `language`.
+    pub fn setting_choices(&self, key: &str) -> Option<Vec<Value>> {
+        let named = |list: &[Value], member: &str| -> Vec<Value> {
+            list.iter().map(|entry| entry[member].clone()).collect()
+        };
+        match key {
+            "textSize" => self.settings["textSteps"].as_array().cloned(),
+            "theme" => Some(named(&self.themes, "name")),
+            "font" => {
+                let mut ids: Vec<&String> = self.fonts.keys().collect();
+                ids.sort();
+                Some(ids.into_iter().map(|id| Value::from(id.as_str())).collect())
+            }
+            "language" => Some(
+                std::iter::once("auto")
+                    .chain(self.languages.iter().map(String::as_str))
+                    .map(Value::from)
+                    .collect(),
+            ),
+            _ => self.settings["choices"]
+                .get(key)
+                .and_then(Value::as_array)
+                .cloned(),
+        }
+    }
+
+    /// setting_order returns the sides of the setting key when it is an order of them (`settings.orders`).
+    pub fn setting_order(&self, key: &str) -> Option<&Vec<Value>> {
+        self.settings["orders"].get(key).and_then(Value::as_array)
+    }
+
+    /// setting_range returns the least and the greatest integer of the setting key when it is an integer of a range: the shape and
+    /// layout ranges, `memorySaverDelay` and `problemToastDismissSeconds`.
+    pub fn setting_range(&self, key: &str) -> Option<(f64, f64)> {
+        let range = self.settings["shapeRanges"]
+            .get(key)
+            .or_else(|| self.settings["layoutRanges"].get(key))
+            .or_else(|| match key {
+                "memorySaverDelay" | "problemToastDismissSeconds" => self.settings.get(key),
+                _ => None,
+            })?;
+        match (range[0].as_f64(), range[1].as_f64()) {
+            (Some(low), Some(high)) => Some((low, high)),
+            _ => {
+                panic!("workbench.json: the range of the setting {key} is {range}, not two numbers")
+            }
+        }
     }
 
     /// settings_pages returns the declared pages of the settings tab (`settingsPages`).

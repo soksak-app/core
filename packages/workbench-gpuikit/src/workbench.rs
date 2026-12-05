@@ -33,5 +33,6 @@ pub mod platform;
 pub mod registry;
 pub mod screens;
 pub mod settings_tab_view;
+pub mod settings_values;
 pub mod shell;
 pub mod shortcuts;
