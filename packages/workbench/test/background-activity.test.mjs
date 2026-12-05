@@ -12,7 +12,7 @@ const dom = new JSDOM("<body></body>", { url: "https://example.test/" });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 
-const imports = selectPageWire("exposure-none");
+const imports = selectPageWire("exposure-none-background-activity");
 const { backgroundActivity, createActivity } = await import("../activity.js");
 await imports.finish();
 
