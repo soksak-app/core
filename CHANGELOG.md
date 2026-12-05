@@ -7,6 +7,8 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-313: A gpuikit window marks a plugin setting whose value names no loaded plugin as missing, and mygo reports no value for it.
+- F1798-302-4: The gpuikit card head draws ≡, the card tools and ⋯ and folds them by measured widths.
 - F1798-315: The Go Linux tests of the viewport marker, covered drawing, window overlays, collection request and web process end run the native library on real GTK windows and WebKit views.
 - F1798-319: The Linux window tests of the GPUI adapter fail on each GDK or GTK warning, and the panel and focus tests produce none.
 - F1798-317: The hosts pin a muda fork release that removes the accelerators of submenu items before it destroys their menu, so closing a window warns nothing.
