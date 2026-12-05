@@ -10,6 +10,7 @@ use std::{
 
 use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
+use soksak_host::{arguments::decode, windows, workspace};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     declarations::declarations,
@@ -52,6 +53,23 @@ fn project(id: &str, pinned: bool) -> Project {
     }
 }
 
+/// decoded decodes the argument of the host call name as the handler of the table HOST_CALLS decodes it, with the request types of
+/// the host library, and refuses an argument of another form with the wording of the host library, so that a call that the test
+/// host answers is a call that the host takes ([workbench](../../../docs/spec/hosts.md#workbench)).
+fn decoded(name: &str, argument: &Value) -> Result<(), String> {
+    match name {
+        "workspace" => decode::<workspace::Request>("request", argument).map(drop),
+        "projectFolder" => decode::<String>("root", argument).map(drop),
+        "projectOpen" => decode::<windows::OpenProject>("request", argument).map(drop),
+        "projectShown" => decode::<windows::ProjectShown>("request", argument).map(drop),
+        "projectRelease" => decode::<String>("id", argument).map(drop),
+        "folderChoose" if argument.is_null() => Ok(()),
+        _ => Err(format!(
+            "the test host decodes no argument {argument} of {name}"
+        )),
+    }
+}
+
 /// Host stands in for the host of a window: it records each host call of the shell with its argument, and answers a call that the
 /// table HOST_CALLS names with the answer that `answers` holds for its name or null, or with the error that `refused` holds for its
 /// name, and another name with the refusal of the table. `projectOpen` answers that this window owns the project and staged it. A
@@ -90,13 +108,14 @@ impl Host {
             if !HOST_CALLS.iter().any(|(entry, _)| *entry == name) {
                 return Err(format!("unknown host call: {name}"));
             }
+            decoded(name, &argument)?;
             if let Some(error) = host.refused.lock().expect("the refusals").get(name) {
                 return Err(error.clone());
             }
             let mut stored = host.stored.lock().expect("the stored projects");
-            match (name, argument["request"]["kind"].as_str()) {
+            match (name, argument["kind"].as_str()) {
                 ("workspace", Some("add")) => {
-                    let project = argument["request"]["project"].clone();
+                    let project = argument["project"].clone();
                     let known = stored.iter().find(|known| known["root"] == project["root"]);
                     if let Some(known) = known {
                         return Ok(known.clone());
@@ -126,9 +145,7 @@ impl Host {
     fn settings(&self) -> Vec<(String, Value)> {
         self.made()
             .into_iter()
-            .filter(|(name, argument)| {
-                name == "workspace" && argument["request"]["kind"] == "settings"
-            })
+            .filter(|(name, argument)| name == "workspace" && argument["kind"] == "settings")
             .collect()
     }
 
@@ -523,20 +540,20 @@ fn opening_a_project_runs_project_open_and_project_shown_and_stores_its_open_tim
         [
             (
                 "projectOpen".to_string(),
-                json!({"request": {"id": "p", "root": "/projects/p", "separate": false, "geometry": null}})
+                json!({"id": "p", "root": "/projects/p", "separate": false, "geometry": null})
             ),
             (
                 "projectShown".to_string(),
-                json!({"request": {"project": {"id": "p", "root": "/projects/p", "title": "project p"}}})
+                json!({"project": {"id": "p", "root": "/projects/p", "title": "project p"}})
             ),
         ]
     );
     assert_eq!(made.len(), 3, "{made:?}");
     let (name, stamp) = &made[2];
     assert_eq!(name, "workspace");
-    assert_eq!(stamp["request"]["kind"], "patch");
-    assert_eq!(stamp["request"]["id"], "p");
-    let at = stamp["request"]["patch"]["lastOpened"].clone();
+    assert_eq!(stamp["kind"], "patch");
+    assert_eq!(stamp["id"], "p");
+    let at = stamp["patch"]["lastOpened"].clone();
     assert!(at.is_number(), "{stamp}");
     let stored = cx.update(|_, cx| shell.read(cx).model().projects[0].record["lastOpened"].clone());
     assert_eq!(stored, at, "the model holds the stored open time");
@@ -554,7 +571,7 @@ fn an_open_that_another_window_takes_keeps_the_project_home() {
     assert_eq!(failures(&shell, cx), []);
     assert_eq!(screen(&shell, cx), (Screen::Home, None));
     let made = host.made();
-    assert_eq!(made[0].1["request"]["separate"], json!(true));
+    assert_eq!(made[0].1["separate"], json!(true));
     assert_eq!(
         made.iter()
             .map(|(name, _)| name.as_str())
@@ -611,7 +628,7 @@ fn a_refused_open_shows_its_error_and_keeps_the_project_home() {
     let made = host.made();
     assert_eq!(
         made.last(),
-        Some(&("projectRelease".to_string(), json!({"id": "p"})))
+        Some(&("projectRelease".to_string(), json!("p")))
     );
 }
 
@@ -636,12 +653,9 @@ fn opening_a_path_adds_its_folder_as_a_project_and_opens_it() {
     );
     assert_eq!(failures(&shell, cx), []);
     let made = host.made();
-    assert_eq!(
-        made[0],
-        ("projectFolder".to_string(), json!({"root": "~/zeta"}))
-    );
-    let record = made[1].1["request"]["project"].clone();
-    assert_eq!(made[1].1["request"]["kind"], "add");
+    assert_eq!(made[0], ("projectFolder".to_string(), json!("~/zeta")));
+    let record = made[1].1["project"].clone();
+    assert_eq!(made[1].1["kind"], "add");
     let id = record["id"].as_str().expect("the project id").to_string();
     let space = record["activeSpaceId"].as_str().expect("the space id");
     let issued = |id: &str, prefix: &str| {
@@ -675,10 +689,7 @@ fn opening_a_path_adds_its_folder_as_a_project_and_opens_it() {
     assert_eq!(record["spaces"][0]["title"], "SPACE1");
     assert_eq!(
         made[2],
-        (
-            "workspace".to_string(),
-            json!({"request": {"kind": "snapshot"}})
-        )
+        ("workspace".to_string(), json!({"kind": "snapshot"}))
     );
     assert_eq!(made[3].0, "projectOpen");
     assert_eq!(screen(&shell, cx), (Screen::Work, Some(id.clone())));
@@ -735,7 +746,7 @@ fn a_refused_path_shows_its_error_and_adds_nothing() {
     );
     assert_eq!(
         host.made(),
-        [("projectFolder".to_string(), json!({"root": "/work/none"}))]
+        [("projectFolder".to_string(), json!("/work/none"))]
     );
     assert_eq!(screen(&shell, cx), (Screen::Home, None));
 }
@@ -786,11 +797,11 @@ fn a_sidebar_switch_writes_the_negated_value_to_the_scope_of_its_applied_value()
         [
             (
                 "workspace".to_string(),
-                json!({"request": {"kind": "settings", "patch": {"left": false}}})
+                json!({"kind": "settings", "patch": {"left": false}})
             ),
             (
                 "workspace".to_string(),
-                json!({"request": {"kind": "settings", "id": "p", "patch": {"right": true}}})
+                json!({"kind": "settings", "id": "p", "patch": {"right": true}})
             ),
         ]
     );
@@ -893,11 +904,11 @@ fn a_setting_change_converts_the_text_of_a_control_and_refuses_another_form() {
         [
             (
                 "workspace".to_string(),
-                json!({"request": {"kind": "settings", "patch": {"left": false}}})
+                json!({"kind": "settings", "patch": {"left": false}})
             ),
             (
                 "workspace".to_string(),
-                json!({"request": {"kind": "settings", "id": "p", "patch": {"gap": 8}}})
+                json!({"kind": "settings", "id": "p", "patch": {"gap": 8}})
             ),
         ]
     );

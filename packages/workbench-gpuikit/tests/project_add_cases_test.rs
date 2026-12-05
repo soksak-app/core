@@ -13,6 +13,7 @@ use std::{
 use gpui_kit::{TestAppContext, size};
 use libtest_mimic::{Arguments, Failed, Trial};
 use serde_json::{Map, Value, json};
+use soksak_host::{arguments::decode, windows, workspace};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
@@ -50,18 +51,26 @@ fn main() {
     libtest_mimic::run(&arguments, trials).exit();
 }
 
-/// host returns the calls of a host that answers a folder with its root and an identity, stores the project of a workspace add in
+/// host returns the calls of a host that decodes each argument with the request types of the host library, answers a folder with
+/// its root and an identity, stores the project of a workspace add in
 /// added and answers it, gives it in the snapshot with the settings of its folder, and opens it in this window.
 fn host(added: Arc<Mutex<Vec<Value>>>) -> Calls {
     Arc::new(move |name, argument| {
         let mut stored = added.lock().map_err(|error| error.to_string())?;
-        match (name, argument["request"]["kind"].as_str()) {
-            ("projectFolder", _) => Ok(
-                json!({"root": argument["root"], "identity": format!("identity of {}", argument["root"])}),
-            ),
+        match name {
+            "workspace" => decode::<workspace::Request>("request", &argument).map(drop)?,
+            "projectFolder" => decode::<String>("root", &argument).map(drop)?,
+            "projectOpen" => decode::<windows::OpenProject>("request", &argument).map(drop)?,
+            "projectShown" => decode::<windows::ProjectShown>("request", &argument).map(drop)?,
+            _ => {}
+        }
+        match (name, argument["kind"].as_str()) {
+            ("projectFolder", _) => {
+                Ok(json!({"root": argument, "identity": format!("identity of {argument}")}))
+            }
             ("workspace", Some("add")) => {
-                stored.push(argument["request"]["project"].clone());
-                Ok(argument["request"]["project"].clone())
+                stored.push(argument["project"].clone());
+                Ok(argument["project"].clone())
             }
             ("workspace", Some("snapshot")) => Ok(json!({"projects": *stored, "common": {}})),
             ("workspace", Some("patch")) | ("projectShown", _) => Ok(Value::Null),

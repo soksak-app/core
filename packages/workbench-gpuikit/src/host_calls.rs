@@ -209,8 +209,10 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
 ];
 
 /// Calls runs a host call of the workbench of one window by the name of HOST_CALLS with the argument of the call and answers its
-/// result. The shell runs it on a thread of the background executor, as the mygo workbench runs each handler on a goroutine of its
-/// own, because a handler can wait for work of the main thread, such as the system folder dialog.
+/// result. The argument is the value that the handler decodes, such as the request object of `workspace` or the root text of
+/// `projectFolder`, without the member name under which the page runtime sends it. The shell runs it on a thread of the background
+/// executor, as the mygo workbench runs each handler on a goroutine of its own, because a handler can wait for work of the main
+/// thread, such as the system folder dialog.
 pub type Calls = Arc<dyn Fn(&str, Value) -> Result<Value, String> + Send + Sync>;
 
 /// window_calls returns the calls of the workbench of window, which run the handlers of HOST_CALLS for it.

@@ -137,14 +137,11 @@ pub fn add_through(
     separate: bool,
 ) -> Result<Added, String> {
     let record = new.record(folder)?;
-    let stored = calls(
-        "workspace",
-        json!({"request": {"kind": "add", "project": record}}),
-    )?;
+    let stored = calls("workspace", json!({"kind": "add", "project": record}))?;
     let id = stored["id"]
         .as_str()
         .ok_or_else(|| format!("workspace add answered {stored}, which has no id"))?;
-    let snapshot = calls("workspace", json!({"request": {"kind": "snapshot"}}))?;
+    let snapshot = calls("workspace", json!({"kind": "snapshot"}))?;
     let record = snapshot["projects"]
         .as_array()
         .and_then(|projects| projects.iter().find(|project| project["id"] == id))
@@ -182,8 +179,8 @@ impl Opening {
             .cloned()
             .unwrap_or(Value::Null);
         Ok(Self {
-            open: json!({"request": {"id": id, "root": root, "separate": separate, "geometry": geometry}}),
-            shown: json!({"request": {"project": {"id": id, "root": root, "title": title}}}),
+            open: json!({"id": id, "root": root, "separate": separate, "geometry": geometry}),
+            shown: json!({"project": {"id": id, "root": root, "title": title}}),
             id: id.clone(),
         })
     }
@@ -211,7 +208,7 @@ pub fn open_through(calls: &Calls, opening: &Opening) -> Result<Opened, String> 
     let (local, staged) = (flag("local")?, flag("staged")?);
     if local && let Err(error) = calls("projectShown", opening.shown.clone()) {
         if staged {
-            calls("projectRelease", json!({"id": opening.id}))
+            calls("projectRelease", json!(opening.id))
                 .map_err(|release| format!("{error}; projectRelease: {release}"))?;
         }
         return Err(error);
@@ -220,8 +217,7 @@ pub fn open_through(calls: &Calls, opening: &Opening) -> Result<Opened, String> 
         .duration_since(UNIX_EPOCH)
         .map_err(|error| format!("the system clock is before 1970: {error}"))?
         .as_millis() as f64;
-    let patch =
-        json!({"request": {"kind": "patch", "id": opening.id, "patch": {"lastOpened": at}}});
+    let patch = json!({"kind": "patch", "id": opening.id, "patch": {"lastOpened": at}});
     let stamped = calls("workspace", patch).map(|_| ());
     Ok(Opened { local, at, stamped })
 }

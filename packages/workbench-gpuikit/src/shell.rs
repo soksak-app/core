@@ -91,7 +91,7 @@ impl SettingChange {
         if let Some(project) = &self.project {
             request["id"] = json!(project);
         }
-        json!({ "request": request })
+        request
     }
 }
 
@@ -692,7 +692,7 @@ impl Shell {
                 path.and_then(|path| {
                     let path = path.to_string();
                     self.add_folder(command, cx, move |calls| {
-                        calls("projectFolder", json!({"root": path})).map(Some)
+                        calls("projectFolder", json!(path)).map(Some)
                     })
                 })
             }
