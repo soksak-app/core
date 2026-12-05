@@ -4,12 +4,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { auditLinuxBindings } from "../../../../check-host-files.mjs";
 
-// The fixtures use the paths of the Linux layers of packages/native, of the Go and Rust language host libraries and of the GPUI
-// framework adapter, which the audit selects.
+// The fixtures use the paths of the Linux layers of packages/native, of the Go and Rust language host libraries and of the Tauri
+// and GPUI framework adapters, which the audit selects.
 const NATIVE = "packages/native/src/platform/linux";
 const GO = "packages/host/go/src/platform/linux";
 const RUST = "packages/host/rust/src/platform/linux";
 const GPUIKIT = "packages/host/gpuikit/src/platform/linux";
+const TAURI = "packages/host/tauriv2/src/platform/linux";
 const header = [
   "#pragma once",
   "#include <stdbool.h>",
@@ -24,8 +25,9 @@ const header = [
   "int sp_fixture_count(const int64_t *values, int count);",
 ].join("\n");
 
-// The host API declaration of the fixtures declares the functions linux of the fixture header.
-const hostApi = (linux) => JSON.stringify({ core: [], diagnostics: [], records: [], constants: [], linux });
+// The host API declaration of the fixtures declares the functions linux of the fixture header and sp_x11_display_select, which
+// GTK_RS_LIBRARY_CALLS of the audit names.
+const hostApi = (linux) => JSON.stringify({ core: [], diagnostics: [], records: [], constants: [], linux: [...linux, "sp_x11_display_select"] });
 const DECLARED = ["sp_fixture_open", "sp_fixture_drain", "sp_fixture_take_loss", "sp_fixture_view", "sp_fixture_count"];
 
 /** The files of a Linux layer with the fixture header and the Go file `source` of package linux. */
@@ -203,6 +205,44 @@ test("binding audit of the Linux layer rejects a direct binding of a toolkit fun
     direct(`${RUST}/toolkit.rs`, 3, "gtk_window_move", "GTK"),
     direct(`${RUST}/toolkit.rs`, 4, "webkit_web_view_reload", "WebKitGTK"),
     direct(`${RUST}/toolkit.rs`, 5, "jsc_value_is_string", "JavaScriptCore"),
+  ]);
+});
+
+// A host makes no call through gtk-rs that a function of the Linux library that the host API declares makes: the X11 backend of
+// GDK is selected only through sp_x11_display_select. The audit resolves the use items of a file, with their aliases and globs,
+// and leaves out the items of test builds; other gtk-rs calls of the Rust layers are not refused.
+test("binding audit of the Linux layer rejects a gtk-rs call that a declared function of the library makes", { timeout: 120000 }, async () => {
+  const files = layer(goView);
+  files[`${RUST}/display.rs`] = [
+    "use gtk::gdk;",
+    "pub fn select() {",
+    '    gdk::set_allowed_backends("x11");',
+    "}",
+    "#[cfg(test)]",
+    "mod tests {",
+    '    fn select() { gtk::gdk::set_allowed_backends("x11"); }',
+    "}",
+  ].join("\n");
+  files[`${RUST}/glob.rs`] = 'use gtk::gdk::*;\npub fn select() {\n    set_allowed_backends("x11");\n}';
+  files[`${RUST}/display_test.rs`] = 'pub fn select() { gtk::gdk::set_allowed_backends("x11"); }';
+  files[`${GPUIKIT}/start.rs`] = [
+    "pub fn start() -> Result<(), String> {",
+    '    gtk::gdk::set_allowed_backends("x11");',
+    "    let _display = gtk::gdk::Display::default();",
+    '    gtk::init().map_err(|error| error.to_string())',
+    "}",
+  ].join("\n");
+  files[`${TAURI}/linux.rs`] = 'use gtk::gdk::set_allowed_backends as allow;\n\npub fn select() {\n    allow("x11");\n}';
+  const call = (path, line) => `${path}:${line}: gdk::set_allowed_backends of gtk-rs calls gdk_set_allowed_backends, which sp_x11_display_select of the Linux library calls; call sp_x11_display_select through the host API`;
+  assert.deepEqual(await auditLinuxBindings(files, { platform: "linux" }), [
+    call(`${GPUIKIT}/start.rs`, 2),
+    call(`${RUST}/display.rs`, 3),
+    call(`${RUST}/glob.rs`, 3),
+    call(`${TAURI}/linux.rs`, 4),
+  ]);
+  files["packages/native/host_api.json"] = JSON.stringify({ core: [], diagnostics: [], records: [], constants: [], linux: DECLARED });
+  assert.deepEqual((await auditLinuxBindings(files, { platform: "linux" })).filter((line) => line.startsWith("scripts/")), [
+    "scripts/check-host-files.mjs:0: GTK_RS_LIBRARY_CALLS names sp_x11_display_select, which packages/native/host_api.json does not declare",
   ]);
 });
 

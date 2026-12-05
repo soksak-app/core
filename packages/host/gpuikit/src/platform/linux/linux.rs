@@ -119,7 +119,7 @@ pub fn application() -> Result<gpui::Application, String> {
             return Err("the GPUI host runs on an X11 display, and DISPLAY names none".to_string());
         }
     }
-    gtk::gdk::set_allowed_backends("x11");
+    soksak_host::platform::select_display_backend();
     gtk::init().map_err(|error| format!("GTK did not start on the X11 display: {error}"))?;
     // The shared native library checks the default display of GDK, as the Tauri host does after its build: GTK keeps the
     // display of an earlier initialization, which the selection of the backend no longer changes.

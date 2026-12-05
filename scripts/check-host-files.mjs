@@ -1396,9 +1396,11 @@ const goLinuxBinding = (path) => path.startsWith(GO_LINUX_LAYER) && !path.slice(
 // The headers that declare the functions of the Linux library: every header of its Linux layer, the host API declaration and the
 // host callback table. The other headers of include/ hold the blocks of the darwin layer, which a C compiler rejects.
 const LINUX_DECLARATION_HEADERS = ["host_api.h", "host_callbacks.h"];
-// The Linux layers of the Rust language host library and of the GPUI framework adapter bind the functions of the shared native
-// library in extern blocks, which the Rust linker resolves against the library; their test files bind test functions of the library.
-const RUST_LINUX_LAYERS = ["packages/host/rust/src/platform/linux/", "packages/host/gpuikit/src/platform/linux/"];
+// The Linux layers of the Rust language host library and of the Tauri and GPUI framework adapters bind the functions of the shared
+// native library in extern blocks, which the Rust linker resolves against the library, and call GTK through gtk-rs; their test files
+// bind test functions of the library.
+const RUST_LINUX_LAYERS = ["packages/host/rust/src/platform/linux/", "packages/host/tauriv2/src/platform/linux/",
+  "packages/host/gpuikit/src/platform/linux/"];
 const rustLinuxBinding = (path) => RUST_LINUX_LAYERS.some((layer) => path.startsWith(layer) && !path.slice(layer.length).includes("/"))
   && path.endsWith(".rs") && !path.endsWith("_test.rs");
 const bindingSource = (path) => goLinuxBinding(path) || rustLinuxBinding(path) || LINUX_HEADERS.test(path) || path === HOST_API;
@@ -1422,6 +1424,37 @@ export const LINUX_SYSTEM_FUNCTIONS = {
 // order; a binding of a function of these libraries by a host is refused, whatever thread the function needs.
 const HOST_TOOLKIT_BINDING = /^(?:gtk|gdk|webkit|jsc|g)_/;
 const HOST_TOOLKIT_NAMES = { ...TOOLKIT_NAMES, g: "GLib" };
+
+/**
+ * The functions of gtk-rs whose toolkit function a function of the Linux library that the host API declares calls: the last
+ * segments of the gtk-rs path, which the gtk crate re-exports from the gdk crate, the toolkit function and the declared function.
+ * A Rust layer calls the declared function, so that one function of the library is the one path of the fact that it makes, as
+ * for the Go host, whose bind calls of toolkit functions are refused (docs/spec/hosts.md#x11-display). The other gtk-rs calls of
+ * the Rust layers call toolkit functions that no declared function makes.
+ */
+export const GTK_RS_LIBRARY_CALLS = [
+  { path: ["gdk", "set_allowed_backends"], toolkit: "gdk_set_allowed_backends", declared: "sp_x11_display_select" },
+];
+
+/**
+ * The paths of the code of a Rust source from its facts of readRust, each with the segments that its use items give it: a path
+ * whose first segment a use item names or renames starts with the path of that item, and a path of one segment also stands for
+ * that segment under each glob of the file.
+ */
+function resolvedRustPaths({ uses, paths }) {
+  const named = new Map();
+  const globs = [];
+  for (const use of uses) {
+    if (use.glob) globs.push(use.path);
+    else if (use.alias !== "_") named.set(use.alias ?? use.path.at(-1), use.path);
+  }
+  return paths.flatMap(({ line, segments }) => {
+    const [first, ...rest] = segments;
+    if (named.has(first)) return [{ line, segments: [...named.get(first), ...rest] }];
+    if (rest.length === 0) return [{ line, segments }, ...globs.map((prefix) => ({ line, segments: [...prefix, first] }))];
+    return [{ line, segments }];
+  });
+}
 
 // The scalar types of C and of Go as class, size in bytes and signedness, for the LP64 data model of the 64-bit Linux systems that
 // purego supports. The signedness of char is that of the system, so a char takes a Go integer of either signedness.
@@ -1564,6 +1597,9 @@ function filteredDeclarations(text) {
  *   the link_name of a function and without the items of test builds; the Rust linker resolves the other symbols.
  * - No bind call of a Go file and no extern block of a Rust file binds a function of GTK, GDK, WebKitGTK, JavaScriptCore or GLib
  *   (HOST_TOOLKIT_BINDING): a host calls them through a function of the host API declaration.
+ * - No path of the code of a Rust file, with the use items of the file applied, names a function of gtk-rs whose toolkit function a
+ *   function of the host API declaration calls (GTK_RS_LIBRARY_CALLS), and each declared function of that list is in the host API
+ *   declaration.
  * - Each bind("<symbol>", &<variable>) of a Go file names a function that the Linux library declares in a header of its Linux
  *   layer, host_api.h or host_callbacks.h, or a function of a system library that LINUX_SYSTEM_FUNCTIONS lists with its header.
  * - The function type of the variable has the parameters of the C declaration in their number and order, and the result of it.
@@ -1591,8 +1627,8 @@ export async function auditLinuxBindings(sources, { platform = currentSystem() }
     if (goFiles.length === 0 && rustFiles.length === 0) return [];
     const bindings = goFiles.length === 0 ? [] : JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/purego-bindings.go`],
       { cwd: folder, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 }));
-    const rustBindings = readRust(rustFiles.map((file) => ({ file, text: sources[file] })))
-      .flatMap(({ file, foreignFunctions }) => foreignFunctions.map(({ symbol, line }) => ({ symbol, file, line })));
+    const rustFacts = readRust(rustFiles.map((file) => ({ file, text: sources[file] })));
+    const rustBindings = rustFacts.flatMap(({ file, foreignFunctions }) => foreignFunctions.map(({ symbol, line }) => ({ symbol, file, line })));
     const hostApi = new Set(hostApiFunctions(sources[HOST_API]));
     const nativeFolder = join(folder, "packages/native/");
     const includes = [join(nativeFolder, "include/"), join(folder, LINUX_LAYER)];
@@ -1621,6 +1657,17 @@ export async function auditLinuxBindings(sources, { platform = currentSystem() }
         errors.push({ binding, text: `${binding.symbol} is a function of ${library} that the host binds directly; call it through a function of the Linux library that ${HOST_API} declares` });
       } else if (declared.has(binding.symbol) && !hostApi.has(binding.symbol)) {
         errors.push({ binding, text: `${binding.symbol} is a function of the Linux library that the host binds and the host API declaration does not declare; declare it in ${HOST_API}` });
+      }
+    }
+    for (const { path, toolkit, declared } of GTK_RS_LIBRARY_CALLS) {
+      if (!hostApi.has(declared)) {
+        errors.push({ binding: { file: "scripts/check-host-files.mjs", line: 0 }, text: `GTK_RS_LIBRARY_CALLS names ${declared}, which ${HOST_API} does not declare` });
+      }
+      for (const { file, ...facts } of rustFacts) {
+        for (const { line, segments } of resolvedRustPaths(facts)) {
+          if (segments.length < path.length || path.some((segment, index) => segments[segments.length - path.length + index] !== segment)) continue;
+          errors.push({ binding: { file, line }, text: `${path.join("::")} of gtk-rs calls ${toolkit}, which ${declared} of the Linux library calls; call ${declared} through the host API` });
+        }
       }
     }
     const probed = [];

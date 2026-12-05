@@ -25,7 +25,6 @@ unsafe extern "C" {
 
 #[link(name = "gdk-3")]
 unsafe extern "C" {
-    fn gdk_set_allowed_backends(backends: *const c_char);
     #[cfg(feature = "diagnostics")]
     fn gdk_x11_window_get_xid(window: *mut c_void) -> c_ulong;
     fn gdk_event_get_keyval(event: *const c_void, keyval: *mut c_uint) -> c_int;
@@ -56,8 +55,7 @@ const GTK_WINDOW_TOPLEVEL: c_int = 0;
 /// Initializes GTK on the X11 backend of GDK on the calling thread, the main thread of the process. The display is the X server of
 /// DISPLAY, which xvfb-run gives the test.
 pub fn start() -> Result<(), String> {
-    // SAFETY: the backend name is a static NUL-terminated text.
-    unsafe { gdk_set_allowed_backends(c"x11".as_ptr()) };
+    soksak_host::platform::select_display_backend();
     // SAFETY: GTK takes no arguments.
     if unsafe { gtk_init_check(std::ptr::null_mut(), std::ptr::null_mut()) } == 0 {
         return Err("GTK did not open the X11 display of DISPLAY".into());

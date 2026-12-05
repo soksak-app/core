@@ -160,9 +160,10 @@ pub use linux::{IMAGE_TOKEN_KIND, TransferImage};
 #[cfg(windows)]
 pub use windows::keep_front_on_show;
 
-// The framework adapter checks after the start of GTK that the display is an X11 display (docs/spec/hosts.md#x11-display).
+// The framework adapter selects the X11 backend of GDK before the start of GTK and checks after it that the display is an X11
+// display (docs/spec/hosts.md#x11-display).
 #[cfg(target_os = "linux")]
-pub use linux::check_display;
+pub use linux::{check_display, select_display_backend};
 
 // The framework adapter observes the end of the web process of each web view that it creates, because no framework on Linux
 // reports it (docs/spec/hosts.md#linux-state).

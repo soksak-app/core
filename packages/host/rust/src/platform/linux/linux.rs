@@ -170,7 +170,7 @@ mod window_objects;
 #[path = "window_test.rs"]
 mod window_test;
 
-pub use display::check_display;
+pub use display::{check_display, select_display_backend};
 pub use endpoint::TransferImage;
 pub use webview::observe_web_process_end;
 
