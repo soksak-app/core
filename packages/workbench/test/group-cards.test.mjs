@@ -141,6 +141,40 @@ test("a group card that the tree no longer holds is removed from the plane", { t
   assert.equal(groupElement("card-4"), null);
 });
 
+// contract: group.menu.closes-or-dissolves-the-group
+test("the close menu of a group closes the group with its cards or dissolves it", { timeout: 5000 }, async () => {
+  // The group card card-7 of card-1 and card-2 beside card-3; the window dissolves card-7 once, since no identifier is issued twice.
+  plane.closePicker("fixture reset");
+  plane.adopt({ focusedId: "card-1", named: 0, windowSidebars: {}, sidebars: {}, lastCard: 7, leader: "card-7",
+    state: { root: row([
+      [0.75, box("card-7", "그룹 1", "card-1", [[0.5, content("card-1", [view("tab-aaaaa1", PLAIN)])], [0.5, content("card-2", [view("tab-aaaaa2", PLAIN)])]])],
+      [0.25, content("card-3", [view("tab-aaaaa3", PLAIN)])],
+    ]) } }, "spc-aaaaaa");
+  plane.settle();
+  const before = JSON.stringify(plane.currentGrid().toJSON());
+  await run("core.group.menu", { group: "card-7" });
+  const menu = plane.pickerState();
+  assert.deepEqual([menu.open, menu.title], [true, "그룹 메뉴"]);
+  assert.deepEqual(menu.items.map((item) => [item.key, item.name]), [["close", "그룹 닫기"], ["dissolve", "그룹 풀기"]]);
+  assert.equal(JSON.stringify(plane.currentGrid().toJSON()), before, "the menu changes no layout");
+  await run("core.group.menu", { group: "card-7" });
+  assert.equal(plane.pickerState().open, false, "the same command closes the menu");
+  await run("core.group.menu", { group: "card-7" });
+  await run("core.picker.pick", { index: 1 });
+  const dissolved = await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } });
+  assert.deepEqual([dissolved.result.groups, dissolved.result.cards.map((card) => card.id)], [[], ["card-1", "card-2", "card-3"]],
+    "the members of card-7 take its place");
+  assert.deepEqual(await run("core.group.dissolve", { group: "card-7" }), { dissolved: true }, "a dissolved group answers again");
+  await assert.rejects(run("core.group.menu", { group: "card-3" }), { message: "card card-3 is not a group" });
+  arrange();
+  await run("core.group.menu", { group: "card-4" });
+  await run("core.picker.pick", { index: 0 });
+  const closed = await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } });
+  assert.deepEqual([closed.result.groups, closed.result.cards.map((card) => card.id)], [[], ["card-3"]],
+    "card-4 closes with the cards inside it");
+  assert.equal(plane.capture().focusedId, null, "the close of the focused card-1 leaves no card focused");
+});
+
 /** The group card card-6 holds the group card card-5 of card-1 and card-2 and the card card-3, beside card-4 of the root level. */
 function arrangeNested(focusedId) {
   plane.closePicker("fixture reset");

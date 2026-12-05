@@ -1644,3 +1644,99 @@ fn each_command_of_a_card_refuses_a_card_that_is_not_in_the_plane() {
         "a refused command changes no layout"
     );
 }
+
+/// ids returns the id of each entry of the member list of `core.grid` grid.
+fn ids(grid: &Value, list: &str) -> Vec<String> {
+    grid[list]
+        .as_array()
+        .unwrap_or_else(|| panic!("core.grid reports no {list}: {grid}"))
+        .iter()
+        .map(|entry| {
+            entry["id"]
+                .as_str()
+                .expect("the id of an entry")
+                .to_string()
+        })
+        .collect()
+}
+
+// contract: group.menu.closes-or-dissolves-the-group
+#[test]
+fn the_close_menu_of_a_group_closes_or_dissolves_the_group() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(grouped()), 1400.);
+    let before = layout(&shell, cx);
+    perform(&shell, cx, "core.group.menu", json!({"group": "card-3"}));
+    assert_eq!(failures(&shell, cx), [], "the close menu of card-3 opens");
+    let picker = status(&shell, cx, "core.picker");
+    assert_eq!(
+        (&picker["open"], &picker["title"]),
+        (&json!(true), &json!("그룹 메뉴")),
+        "{picker}"
+    );
+    assert_eq!(keys(&picker), ["close", "dissolve"]);
+    let names: Vec<&Value> = picker["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|item| &item["name"])
+        .collect();
+    assert_eq!(names, [&json!("그룹 닫기"), &json!("그룹 풀기")]);
+    assert_eq!(
+        drawn(&binder, "core.picker.item"),
+        2,
+        "the layer draws the items"
+    );
+    assert_eq!(layout(&shell, cx), before, "the menu changes no layout");
+    perform(&shell, cx, "core.group.menu", json!({"group": "card-3"}));
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "the same command closes the menu"
+    );
+    perform(&shell, cx, "core.group.menu", json!({"group": "card-3"}));
+    pick(&shell, cx, "dissolve");
+    assert_eq!(failures(&shell, cx), [], "the pick of 그룹 풀기 runs");
+    let grid = status(&shell, cx, "core.grid");
+    let mut cards = ids(&grid, "cards");
+    cards.sort();
+    assert_eq!(
+        (ids(&grid, "groups"), cards),
+        (
+            Vec::<String>::new(),
+            vec!["a".into(), "b".into(), "c".into()]
+        ),
+        "the members of card-3 take its place"
+    );
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.group.dissolve",
+            json!({"group": "card-3"})
+        ),
+        Ok(json!({"dissolved": true})),
+        "a dissolved group answers again"
+    );
+    assert_eq!(
+        refused(&shell, cx, "core.group.menu", json!({"group": "b"})),
+        Some("card b is not a group".to_string())
+    );
+
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(grouped()), 1400.);
+    perform(&shell, cx, "core.group.menu", json!({"group": "card-3"}));
+    pick(&shell, cx, "close");
+    assert_eq!(failures(&shell, cx), [], "the pick of 그룹 닫기 runs");
+    let grid = status(&shell, cx, "core.grid");
+    assert_eq!(
+        (ids(&grid, "groups"), ids(&grid, "cards")),
+        (Vec::<String>::new(), vec!["b".to_string()]),
+        "card-3 closes with the cards inside it"
+    );
+    assert_eq!(
+        layout(&shell, cx)["focusedId"],
+        Value::Null,
+        "the close of the focused card a leaves no card focused"
+    );
+}

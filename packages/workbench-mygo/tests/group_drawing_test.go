@@ -100,26 +100,55 @@ func TestEachGroupSplitButtonGroupsTowardItsSide(t *testing.T) {
 	}
 }
 
-// The close button of a group header opens its menu, whose dissolve item dissolves the group and keeps its cards.
+// The close button of a group header opens its menu, which the same command closes; its close item closes the group with its cards
+// and its dissolve item dissolves the group and keeps its cards.
+// contract: group.menu.closes-or-dissolves-the-group
 func TestTheCloseMenuOfAGroupDissolvesIt(t *testing.T) {
 	f := groupedShell(t)
 	f.settle()
+	before := f.read("core.layout")
 	f.click("core.group.close", "card-2")
 	menu := f.menu()
-	keys := []string{}
+	names := []string{}
 	for _, item := range menu.Items {
-		keys = append(keys, item.Key)
+		names = append(names, item.Key+" "+item.Name)
 	}
-	if !slices.Equal(keys, []string{"close", "dissolve"}) {
-		t.Fatalf("the close menu holds %v", keys)
+	if !menu.Open || menu.Title != "그룹 메뉴" || !slices.Equal(names, []string{"close 그룹 닫기", "dissolve 그룹 풀기"}) {
+		t.Fatalf("the close menu is %+v", menu)
 	}
+	if after := f.read("core.layout"); fmt.Sprint(after) != fmt.Sprint(before) {
+		t.Fatalf("the menu changed the layout to %v", after)
+	}
+	if _, err := f.apply("core.group.menu", `{"group": "card-2"}`); err != nil || f.menu().Open {
+		t.Fatalf("the same command leaves the menu open: %v", err)
+	}
+	f.click("core.group.close", "card-2")
 	f.click("core.picker.item", "dissolve")
 	cards := f.gridCards()
 	if _, kept := cards["card-2"]; kept || cards["main"] == nil || cards["card-3"] == nil {
 		t.Fatalf("after 그룹 풀기 the grid holds %v", cards)
 	}
+	if answer, err := f.apply("core.group.dissolve", `{"group": "card-2"}`); err != nil || answer != `{"dissolved":true}` {
+		t.Fatalf("a dissolved group answered %s, %v", answer, err)
+	}
 	if _, err := f.apply("core.group.menu", `{"group": "main"}`); err == nil || err.Error() != "card main is not a group" {
 		t.Fatalf("core.group.menu of a content card answered %v", err)
+	}
+	f = groupedShell(t)
+	if _, err := f.apply("core.card.split", `{"card": "card-2", "side": "right", "plugin": "plain"}`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.apply("core.card.focus", `{"card": "main"}`); err != nil {
+		t.Fatal(err)
+	}
+	f.click("core.group.close", "card-2")
+	f.click("core.picker.item", "close")
+	cards = f.gridCards()
+	if _, kept := cards["main"]; kept || cards["card-2"] != nil || cards["card-3"] != nil || cards["card-4"] == nil {
+		t.Fatalf("after 그룹 닫기 the grid holds %v", cards)
+	}
+	if got := f.read("core.layout")["focusedId"]; got != nil {
+		t.Fatalf("the close of the focused card main leaves the focus on %v", got)
 	}
 }
 

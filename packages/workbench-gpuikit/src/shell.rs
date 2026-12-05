@@ -4,7 +4,13 @@
 //! chrome bar, the project home or the work area with the space row and the plane of the shown space, the settings tab, the status
 //! bar, and over them the error toasts, the notice center and the debug view.
 
-use std::{cell::RefCell, collections::HashMap, ffi::OsStr, path::Path, rc::Rc};
+use std::{
+    cell::RefCell,
+    collections::{HashMap, HashSet},
+    ffi::OsStr,
+    path::Path,
+    rc::Rc,
+};
 
 use gpui_kit::{
     App, Context, Global, IntoElement, Pixels, Render, ScrollHandle, SharedString, Size, Task,
@@ -229,6 +235,9 @@ pub struct Model {
     /// group_requests holds the answers of the requests of `core.group.create` by space while the window is open
     /// ([idempotency](../../../docs/spec/groups.md#idempotency)).
     pub(crate) group_requests: card_commands::GroupRequests,
+    /// dissolved holds the ids of the group cards that `core.group.dissolve` dissolved while the window is open, which answer again
+    /// ([idempotency](../../../docs/spec/groups.md#idempotency)).
+    pub(crate) dissolved: HashSet<String>,
     next_failure: u64,
 }
 
@@ -317,6 +326,7 @@ impl Model {
             fullscreen: None,
             picker: None,
             group_requests: Default::default(),
+            dissolved: HashSet::new(),
             next_failure: 0,
         };
         model.show_missing();

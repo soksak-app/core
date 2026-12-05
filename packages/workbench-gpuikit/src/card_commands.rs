@@ -2,7 +2,8 @@
 //! [card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)): `core.card.menu` asks the plugin of a new tab under a tool,
 //! `core.card.tools` lists the tools that the head folds into ⋯, `core.card.tab-list` lists the tabs of a card, `core.space.apps`
 //! lists the tabs of the space by card while a card is fullscreen, `core.card.fullscreen` presents a card across the plane,
-//! `core.card.close` closes a card, `core.tab.close` closes a tab, `core.group.leader` makes a card the leader of its level, and
+//! `core.card.close` closes a card, `core.tab.close` closes a tab, `core.group.leader` makes a card the leader of its level,
+//! `core.group.menu` opens the close menu of a group card, `core.group.dissolve` replaces a group card with its members, and
 //! `core.card.add-tab`, `core.card.split` and `core.group.create`, which the picks of the menus of the tools run, add a tab, a card
 //! beside a card and a group of a card ([group cards](../../../docs/spec/groups.md#commands)). The lists stand in the selection layer of the window, which `core.picker.pick` and `core.picker.close` answer and the status
 //! `core.picker` reports. The commands read the plane of the shown space and the elements of the last frame, under which a layer
@@ -29,7 +30,7 @@ use crate::{
 };
 
 /// CARD_COMMANDS are the commands that [Model::card_command] runs.
-pub const CARD_COMMANDS: [&str; 14] = [
+pub const CARD_COMMANDS: [&str; 16] = [
     "core.card.focus",
     "core.card.menu",
     "core.card.tools",
@@ -39,6 +40,8 @@ pub const CARD_COMMANDS: [&str; 14] = [
     "core.card.close",
     "core.tab.close",
     "core.group.leader",
+    "core.group.menu",
+    "core.group.dissolve",
     "core.picker.pick",
     "core.picker.close",
     "core.card.add-tab",
@@ -105,13 +108,15 @@ pub struct LayerGroup {
 
 /// Pick is what a pick of an item of the layer runs with its key: the plugin of a new tab for the tool of that key in the menu of a
 /// tool, a tool of the ⋯ menu or, for the key `overlay-<index>`, the folded overlay toggle of that index, whose `core.tab.overlay`
-/// params it holds, a tab of the tab list, or a tab of the space apps, whose key is `<card>/<tab>`.
+/// params it holds, a tab of the tab list, a tab of the space apps, whose key is `<card>/<tab>`, or the close or the dissolve of the
+/// group card of the close menu of a group.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pick {
     Plugin(&'static str),
     Tool(Vec<Value>),
     Tab,
     SpaceTab,
+    Group,
 }
 
 /// Picker is the open selection layer of a window: its question, its items and headings, the card whose head opened it, the
@@ -159,6 +164,8 @@ impl Model {
                 return self.pick_item(index, binder, plane);
             }
             "core.group.leader" => return self.lead(&text("card")?, plane),
+            "core.group.menu" => return self.group_menu(&text("group")?, binder, plane),
+            "core.group.dissolve" => return self.dissolve_group(&text("group")?, plane),
             "core.tab.close" => return self.close_tab(&text("tab")?, plane),
             "core.card.add-tab" => {
                 return self.add_tab(
@@ -634,6 +641,83 @@ impl Model {
         Ok(json!({"card": id, "group": level}))
     }
 
+    /// group_menu runs `core.group.menu {group}`: it opens the close menu of the group card id under the close button of its header,
+    /// and closes it when it is open there ([headers](../../../docs/spec/groups.md#headers)). A card that the shown space does not
+    /// hold, a content card, a window sidebar and a group card whose header the last frame did not draw with a close button are
+    /// refused in the order of the page.
+    fn group_menu(
+        &mut self,
+        id: &str,
+        binder: &Binder,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        const NAME: &str = "core.group.close";
+        let tree = self.plane_tree(plane)?;
+        if !tree.holds(id) {
+            return Err(self.out_of_layout(id));
+        }
+        if !tree.is_group(id) {
+            return Err(format!("card {id} is not a group"));
+        }
+        let at = self
+            .anchor(binder, &tree, NAME, id)
+            .ok_or_else(|| format!("group {id} has no close button"))?;
+        if !self.toggled(NAME, id) {
+            self.close_menu(id, NAME, at);
+        }
+        Ok(Value::Null)
+    }
+
+    /// close_menu opens under the anchor name of the group card id, at the bounds at, the close menu of the group: 그룹 닫기, which
+    /// closes the group card with the cards inside it, and 그룹 풀기, which dissolves it. Neither item draws an icon, as on the page.
+    fn close_menu(&mut self, id: &str, name: &'static str, at: Bounds<Pixels>) {
+        let d = declarations();
+        let item = |key: &str, name: &str| LayerItem {
+            key: key.to_string(),
+            name: d.card_tool(name).to_string(),
+            icon: None,
+            mark: String::new(),
+            active: false,
+            group: None,
+        };
+        self.picker = Some(Picker {
+            title: d.card_tool("group-menu").to_string(),
+            items: vec![
+                item("close", "group-close"),
+                item("dissolve", "group-dissolve"),
+            ],
+            groups: Vec::new(),
+            card: id.to_string(),
+            anchor: name,
+            start: false,
+            opened_at: at,
+            pick: Pick::Group,
+        });
+    }
+
+    /// dissolve_group runs `core.group.dissolve {group}`: it replaces the group card id with its members in the level that holds it,
+    /// stores the layout and answers `{dissolved: true}`; a group card that the window dissolved while it is open answers the same
+    /// and changes nothing ([idempotency](../../../docs/spec/groups.md#idempotency)). A card that the shown space does not hold, a
+    /// card that is no group card and a fullscreen layout are refused in the order of the page.
+    fn dissolve_group(&mut self, id: &str, plane: Option<Size<Pixels>>) -> Result<Value, String> {
+        let answer = json!({"dissolved": true});
+        if self.dissolved.contains(id) {
+            return Ok(answer);
+        }
+        let mut tree = self.plane_tree(plane)?;
+        if !tree.holds(id) {
+            return Err(self.out_of_layout(id));
+        }
+        if !tree.is_group(id) {
+            return Err(format!("card {id} is not a group"));
+        }
+        self.changeable(&tree, id)?;
+        tree.dissolve(id)?;
+        self.store_layout(&tree, &[])?;
+        self.dissolved.insert(id.to_string());
+        Ok(answer)
+    }
+
     /// out_of_layout returns the refusal of the card id that the shown space does not hold: the other space of the shown project
     /// that holds it, or the layout of the window.
     fn out_of_layout(&self, id: &str) -> String {
@@ -752,8 +836,16 @@ impl Model {
                     let tree = self.plane_tree(plane)?;
                     self.close_card(tree, card)
                 }
-                // The close button of a group header opens the close menu of the group.
-                "group-menu" => self.run("core.group.menu", &json!({ "group": card })),
+                // The close item of the tool menu of a folded group header opens the close menu of the group under ⋯, which opened
+                // the tool menu.
+                "group-menu" => {
+                    let tree = self.plane_tree(plane)?;
+                    let at = self
+                        .anchor(binder, &tree, picker.anchor, card)
+                        .unwrap_or(picker.opened_at);
+                    self.close_menu(card, picker.anchor, at);
+                    Ok(Value::Null)
+                }
                 tool => {
                     let name = MENUS
                         .iter()
@@ -770,6 +862,13 @@ impl Model {
                 }
             },
             Pick::Tab => self.run("core.tab.select", &json!({"tab": key})),
+            Pick::Group => match key {
+                "close" => {
+                    let tree = self.plane_tree(plane)?;
+                    self.close_card(tree, card)
+                }
+                _ => self.dissolve_group(card, plane),
+            },
             Pick::SpaceTab => {
                 let (owner, tab) = key
                     .split_once('/')
