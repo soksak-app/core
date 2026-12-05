@@ -604,15 +604,26 @@ export function createViewBridge({ handler, report }) {
       return createSurfaceCompositionController(port, declaration, { regions, overlays, input }, window);
     },
   };
-  // The exposure of the core entries of the surface document, which the frame of a modal registers its elements in.
+  // The exposure of the core entries of the surface document, which the frame of a modal registers its elements in, and the replies of
+  // its element requests that the page has not taken yet.
   let coreExpose = null;
+  const coreReplies = new Set();
+  const coreRepliesTaken = () => Promise.allSettled([...coreReplies]);
   // Only a surface document, which has window.sokSurface, owns these entries.
   if (window.sokSurface !== undefined) {
     const view = window;
     const state = observeSurfaceDocument(view);
     const expose = coreExpose = createExpose({
       register: exposure.register,
-      reply: exposure.reply,
+      // Each reply of a core entry is held until the page took it, so a press of the frame of a modal runs its command after the reply
+      // of the element request that pressed it (modal-frame.js).
+      reply: (id, payload) => {
+        const sent = exposure.reply(id, payload);
+        coreReplies.add(sent);
+        const done = () => coreReplies.delete(sent);
+        sent.then(done, done);
+        return sent;
+      },
       changed: exposure.changed,
       report: (text) => runtime.error("core surface entries", text),
       onRequest: async (answer) => {
@@ -671,6 +682,6 @@ export function createViewBridge({ handler, report }) {
   }
   const bridge = { calls, runtime, commands, exposure, contributions, composition };
   // A modal shows the page of a tab over the window, and the bridge draws its frame (docs/spec/plugins.md#presentations).
-  if (isModalStart(window.sokSurface)) installModalFrame(bridge, { window, report: recordError("modal frame"), expose: coreExpose });
+  if (isModalStart(window.sokSurface)) installModalFrame(bridge, { window, report: recordError("modal frame"), expose: coreExpose, repliesTaken: coreRepliesTaken });
   return bridge;
 }

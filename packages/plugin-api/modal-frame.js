@@ -70,7 +70,7 @@ function cardText(card) {
  * Draws the frame of the modal of the view in its document and keeps it current with core.modals and core.grid. bridge is the view bridge
  * (createViewBridge); report receives the error of a refused press. Returns a function that removes the frame.
  */
-export function installModalFrame(bridge, { window: win = globalThis.window, report, expose }) {
+export function installModalFrame(bridge, { window: win = globalThis.window, report, expose, repliesTaken = () => Promise.resolve() }) {
   if (typeof report !== "function") throw new TypeError("installModalFrame requires the report function");
   if (typeof expose?.element !== "function") throw new TypeError("installModalFrame requires the core exposure of the view document");
   const start = win.sokSurface;
@@ -93,12 +93,12 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
   let modal = null;
   let cards = [];
   // The place of a pick of the select is decoded here, so the select sends one value and the command receives {tab, card, side?}.
-  // A press runs its command in a later task: the command ends the modal and its view, so an element request that pressed the button is
-  // answered first, and a press of the person waits the same task.
+  // A press runs its command in a later task and after the page took every reply of an element request: the command ends the modal and
+  // its view, so an element request that pressed the button is answered first; a press of the person waits the same task.
   const binder = createBinder((name, params) => {
     const { place, ...rest } = params ?? {};
     const sent = place === undefined ? rest : { ...rest, ...placeOf(place, modal.place.card) };
-    return new Promise((resolve) => win.setTimeout(resolve, 0)).then(() => bridge.runtime.command(name, sent));
+    return new Promise((resolve) => win.setTimeout(resolve, 0)).then(repliesTaken).then(() => bridge.runtime.command(name, sent));
   }, {
     check(name) {
       if (name !== "core.modal.place" && name !== "core.modal.close") throw new Error(`command ${name} is not a command of the modal frame`);

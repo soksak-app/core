@@ -119,3 +119,19 @@ test("the view of a modal registers the controls of its frame as elements and an
   assert.deepEqual(replies.filter(({ id }) => id === 41 || id === 42).map(({ id, error }) => ({ id, error: error ?? null })), [{ id: 41, error: null }, { id: 42, error: null }]);
   await view.close();
 });
+
+// A press of a control waits until the page took the reply of the element request that pressed it, so the command that ends the modal
+// and its view never ends the document before that reply (docs/spec/plugins.md#presentations).
+test("an element request that closes the modal is answered before the command ends the view", { timeout: 5000 }, async () => {
+  const order = [];
+  const view = await openView("probe", { start: modalStart("probe", { url: "https://example.com/" }, { opener: "tab-a" }), host: fixtures([], {
+    native: { exposureReply: () => new Promise((resolve) => { setTimeout(() => { order.push("reply taken"); resolve(null); }, 40); }) },
+    commands: { "core.modal.close": () => { order.push("core.modal.close"); return { closed: true }; } } }) });
+  assert.ok(view.bridge);
+  await view.settled();
+  await view.push("exposure-request", { id: 51, surface: SURFACE, method: "element.act", params: { name: "core.modal.close", action: "click" } });
+  await new Promise((resolve) => { setTimeout(resolve, 120); });
+  await view.settled();
+  assert.deepEqual(order, ["reply taken", "core.modal.close"]);
+  await view.close();
+});
