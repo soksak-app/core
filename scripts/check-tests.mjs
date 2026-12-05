@@ -10762,7 +10762,7 @@ const FEATURE_LINKS = [
   {
     id: "F554",
     implementation: [
-      { file: "packages/workbench/plane.js", symbol: "return sectionSurfaceShown(surfaceId) ? value(\"textSize\") : null;" },
+      { file: "packages/workbench/plane.js", symbol: "return sectionSurfaceShown(surfaceId) || dialogSurface() === surfaceId ? value(\"textSize\") : null;" },
     ],
     tests: [
       { file: "packages/workbench/test/plane-frame-text.test.mjs", id: "a frame factor change prepares the row of the next draw and writes the factor in that draw" },
