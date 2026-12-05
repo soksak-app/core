@@ -7,6 +7,7 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-350: gpuikit adapter가 창 close를 queue에 넣은 뒤 GLib main context를 깨워, 다른 event 없이 창이 끝나고 일찍 실패한 창 테스트가 자기 오류를 알린다.
 - F1798-302-6: gpuikit의 ⋯ menu가 접힌 tab overlay toggle을 먼저 나열하고 고른 것을 실행한다.
 - F1798-335: gpuikit의 menu layer가 item icon을 그리고 Escape와 Tab에 닫히며, `core.card.focus`가 배치를 복원한다. 공유 case를 page, mygo, gpuikit이 검사한다.
 - F1798-339: 하나의 reader가 모든 check와 native Makefile을 위해 `host_api.json`과 `host_test_api.json`을 읽고, 다른 목록 집합, 이름이 아닌 것을 담은 목록, 중복 이름을 거부한다.
