@@ -87,6 +87,11 @@ path = "tests/settings_sidebars_cases_test.rs"
 harness = false
 
 [[test]]
+name = "group_look_test"
+path = "tests/group_look_test.rs"
+harness = false
+
+[[test]]
 name = "look_settings_cases_test"
 path = "tests/look_settings_cases_test.rs"
 harness = false

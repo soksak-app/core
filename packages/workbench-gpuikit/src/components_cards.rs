@@ -7,8 +7,8 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    App, Bounds, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
-    Rgba, SharedString, StatefulInteractiveElement, Styled, Toggled, Window,
+    AnyElement, App, Bounds, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
+    RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Toggled, Window,
     base::Button as ButtonBase, div, prelude::FluentBuilder, px,
 };
 use serde_json::{Map, Value, json};
@@ -319,36 +319,12 @@ impl CardHead {
         self
     }
 
-    /// paired returns the index of the group split tool toward right when the group split tool toward bottom follows it: one frame
-    /// holds the two.
-    fn paired(&self) -> Option<usize> {
-        self.tools
-            .windows(2)
-            .position(|pair| pair[0].status == "group-x" && pair[1].status == "group-y")
-    }
-
     /// widths returns the widths of the head that the fold reads: the tabs as they lay out in window, the toggles of the overlays as
     /// they lay out with `card-acts-gap` between them, the tool row with its border, its padding, its gaps and the frame of the group
     /// split tools, and the kept tools, each with the head gap before ⋯.
     fn widths(&self, window: &Window) -> HeadWidths {
-        let bw = f64::from(f32::from(self.look.palette.bw));
         let button = points("card-button");
         let gap = points("card-head-gap");
-        let count = self.tools.len() as f64;
-        let tools_width = if self.tools.is_empty() {
-            0.
-        } else {
-            let frame = if self.paired().is_some() {
-                2. * (points("card-group-frame-pad") + bw)
-            } else {
-                0.
-            };
-            count * button
-                + (count - 1.) * points("card-acts-gap")
-                + 2. * (points("card-acts-pad") + bw)
-                + frame
-        };
-        let kept = self.tools.iter().filter(|tool| tool.kept()).count() as f64;
         HeadWidths {
             width: f64::from(f32::from(self.size.0)),
             padding_left: points("card-head-pad"),
@@ -356,9 +332,9 @@ impl CardHead {
             lead: points("card-head-dot") + gap + button,
             overlays_width: overlays_width(&self.overlays, window),
             gap,
-            tools_width,
+            tools_width: tools_width(&self.look, &self.tools),
             more_width: button,
-            kept_width: kept * (button + gap),
+            kept_width: kept_width(&self.tools),
             tab_gap: points("card-tabs-gap"),
             peek: points("tab-peek-w"),
             min_tab: points("tab-min-w"),
@@ -372,20 +348,8 @@ impl RenderOnce for CardHead {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let (fit, tools_fit, overlays) = fold(&self.widths(window));
-        let paired = self.paired();
         let look = self.look;
-        let mut acts = Map::new();
-        for tool in &self.tools {
-            let hidden = match tools_fit {
-                ToolsFit::Bar => false,
-                ToolsFit::Menu => !tool.kept(),
-                ToolsFit::All => true,
-            };
-            acts.insert(
-                tool.status.to_string(),
-                json!({"enabled": tool.enabled, "hidden": hidden, "title": tool.title}),
-            );
-        }
+        let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("fit".into(), json!(fit.name()));
         acts.insert("tools".into(), json!(tools_fit.name()));
         acts.insert("overlays".into(), json!(overlays.name()));
@@ -408,33 +372,7 @@ impl RenderOnce for CardHead {
         let button = |names, icon, title: &'static str, press: Press| {
             HeadButton::new(&binder, names, key.clone(), (icon, title), look, press)
         };
-        let tool_button = |tool: HeadTool, shown: bool| {
-            HeadButton::tool(&binder, key.clone(), tool, look).shown(shown)
-        };
-        let tools: Vec<_> = match tools_fit {
-            ToolsFit::Bar => {
-                let mut row = Vec::new();
-                let mut tools = self.tools.into_iter().enumerate().peekable();
-                while let Some((index, tool)) = tools.next() {
-                    match tools.next_if(|_| Some(index) == paired) {
-                        Some((_, next)) => row.push(
-                            pair_frame(&look, [tool_button(tool, true), tool_button(next, true)])
-                                .into_any_element(),
-                        ),
-                        None => row.push(tool_button(tool, true).into_any_element()),
-                    }
-                }
-                vec![tool_row(&look, row).into_any_element()]
-            }
-            stage => self
-                .tools
-                .into_iter()
-                .map(|tool| {
-                    let shown = stage == ToolsFit::Menu && tool.kept();
-                    tool_button(tool, shown).into_any_element()
-                })
-                .collect(),
-        };
+        let tools = tool_parts(&binder, &key, look, self.tools, tools_fit);
         let dot = d.length("card-head-dot");
         let row = div()
             .w(self.size.0)
@@ -503,6 +441,95 @@ const TAB_LIST: &str = "탭 목록";
 
 /// The title of ⋯ of a card head, which is also the title of its menu.
 pub const CARD_TOOLS: &str = "카드 도구";
+
+/// paired returns the index of the group split tool toward right in tools when the group split tool toward bottom follows it: one
+/// frame holds the two.
+fn paired(tools: &[HeadTool]) -> Option<usize> {
+    tools
+        .windows(2)
+        .position(|pair| pair[0].status == "group-x" && pair[1].status == "group-y")
+}
+
+/// tools_width returns the width in points of the tool row of tools: the buttons `card-acts-gap` apart inside the padding
+/// `card-acts-pad` and the border of the theme width, with the frame of the group split tools; 0 without a tool.
+fn tools_width(look: &Look, tools: &[HeadTool]) -> f64 {
+    if tools.is_empty() {
+        return 0.;
+    }
+    let bw = f64::from(f32::from(look.palette.bw));
+    let count = tools.len() as f64;
+    let frame = match paired(tools) {
+        Some(_) => 2. * (points("card-group-frame-pad") + bw),
+        None => 0.,
+    };
+    count * points("card-button")
+        + (count - 1.) * points("card-acts-gap")
+        + 2. * (points("card-acts-pad") + bw)
+        + frame
+}
+
+/// kept_width returns the width in points of the tools of tools that a folded head keeps beside ⋯, each with the head gap.
+fn kept_width(tools: &[HeadTool]) -> f64 {
+    let kept = tools.iter().filter(|tool| tool.kept()).count() as f64;
+    kept * (points("card-button") + points("card-head-gap"))
+}
+
+/// head_acts returns the state of each tool of tools in the stage tools_fit, the `acts` of a head: whether it is enabled, whether
+/// the head hides it and its title.
+fn head_acts(tools: &[HeadTool], tools_fit: ToolsFit) -> Map<String, Value> {
+    tools
+        .iter()
+        .map(|tool| {
+            let hidden = match tools_fit {
+                ToolsFit::Bar => false,
+                ToolsFit::Menu => !tool.kept(),
+                ToolsFit::All => true,
+            };
+            (
+                tool.status.to_string(),
+                json!({"enabled": tool.enabled, "hidden": hidden, "title": tool.title}),
+            )
+        })
+        .collect()
+}
+
+/// tool_parts draws the tools of the head of key in the stage tools_fit: in the stage `bar` the tool row with the two group split
+/// tools in one frame, in the stage `menu` the kept tools, and each tool that the stage does not show out of the layout.
+fn tool_parts(
+    binder: &Rc<Binder>,
+    key: &SharedString,
+    look: Look,
+    tools: Vec<HeadTool>,
+    tools_fit: ToolsFit,
+) -> Vec<AnyElement> {
+    let pair = paired(&tools);
+    let tool_button = |tool: HeadTool, shown: bool| {
+        HeadButton::tool(binder, key.clone(), tool, look).shown(shown)
+    };
+    match tools_fit {
+        ToolsFit::Bar => {
+            let mut row = Vec::new();
+            let mut tools = tools.into_iter().enumerate().peekable();
+            while let Some((index, tool)) = tools.next() {
+                match tools.next_if(|_| Some(index) == pair) {
+                    Some((_, next)) => row.push(
+                        pair_frame(&look, [tool_button(tool, true), tool_button(next, true)])
+                            .into_any_element(),
+                    ),
+                    None => row.push(tool_button(tool, true).into_any_element()),
+                }
+            }
+            vec![tool_row(&look, row).into_any_element()]
+        }
+        stage => tools
+            .into_iter()
+            .map(|tool| {
+                let shown = stage == ToolsFit::Menu && tool.kept();
+                tool_button(tool, shown).into_any_element()
+            })
+            .collect(),
+    }
+}
 
 /// toggle_row draws the row of the toggles of the tab overlays of a card head, the `.chrome__overlays` of the page workbench: the
 /// toggles `card-acts-gap` apart, which keeps its width ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
@@ -728,62 +755,257 @@ pub fn status_note(look: &Look, text: impl Into<SharedString>, color: Rgba) -> i
         .child(text.into())
 }
 
+/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge and the
+/// rule.
+#[derive(Clone, Copy, Debug)]
+pub struct GroupTokens {
+    pub bg: Rgba,
+    pub card: Rgba,
+    pub edge: Rgba,
+    pub rule: Rgba,
+}
+
 /// GroupColors are the colors of a group card at its level (`groupLook` of `group-look.js`): its header, the line under its header
 /// and its body.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GroupColors {
     pub head: Rgba,
     pub line: Rgba,
     pub body: Rgba,
 }
 
-/// group_body draws the body of a group card of width by height, the area inside its frame around its members, in the body color and
-/// the radius of frame, with the members inside.
-pub fn group_body(
-    colors: GroupColors,
-    frame: Frame,
-    width: Pixels,
-    height: Pixels,
-    members: impl IntoElement,
-) -> impl IntoElement {
-    div()
-        .relative()
-        .w(width)
-        .h(height)
-        .bg(colors.body)
-        .rounded(frame.radius)
-        .child(members)
+impl GroupColors {
+    /// of returns the colors of a group card whose members stand on level, from tokens, whether the cards share one line (seam) and
+    /// the chrome value `group-fill-fade` (fade) ([drawing](../../../docs/spec/groups.md#drawing)): the header in card, as the head of
+    /// a content card; the line under it in edge with a gap and in rule at the seam; the body bg mixed into card by fade to the power
+    /// of level, each channel of eight bits rounded, as the shared cases of `docs/spec/cases/group-look.json` state.
+    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64) -> GroupColors {
+        let share = fade.powi(level);
+        let eight = |channel: f32| (f64::from(channel) * 255.).round();
+        let channel =
+            |a: f32, b: f32| ((eight(a) * share + eight(b) * (1. - share)).round() / 255.) as f32;
+        let (bg, card) = (tokens.bg, tokens.card);
+        GroupColors {
+            head: card,
+            line: if seam { tokens.rule } else { tokens.edge },
+            body: Rgba {
+                r: channel(bg.r, card.r),
+                g: channel(bg.g, card.g),
+                b: channel(bg.b, card.b),
+                a: 1.,
+            },
+        }
+    }
+
+    /// level returns the colors of a group card whose members stand on level in the colors of look, with the chrome value
+    /// `group-fill-fade`.
+    pub fn level(look: &Look, level: i32, seam: bool) -> GroupColors {
+        let p = look.palette;
+        let tokens = GroupTokens {
+            bg: p.bg,
+            card: p.card,
+            edge: p.edge,
+            rule: p.rule,
+        };
+        GroupColors::of(
+            tokens,
+            level,
+            seam,
+            f64::from(declarations().number("group-fill-fade")),
+        )
+    }
 }
 
-/// group_header draws the header row of a group card, a band of width and height named `core.group.header` with the role `group`,
-/// with the side padding pad and the gap `card-head-gap`, in the head color with the line of the theme border width under it.
-pub fn group_header(
+/// group_card draws a group card at its rectangle rect in the stage, the element `core.group` with the role `group`, which runs press
+/// when the binder presses it: its body in the body color of colors, clipped to the radius of frame, with its header at its top, and
+/// its frame over the body, so the line runs around the whole card and over the ends of the header; at the seam it draws no frame.
+/// The body has no pointer handler, so a press on a card inside the group card runs the handler of that card
+/// ([drawing](../../../docs/spec/groups.md#drawing)).
+pub fn group_card(
     binder: &Rc<Binder>,
     look: &Look,
-    colors: GroupColors,
-    width: Pixels,
-    height: Pixels,
-    pad: Pixels,
-    content: impl IntoElement,
+    rect: Bounds<Pixels>,
+    press: Press,
+    (colors, frame): (GroupColors, Frame),
+    header: impl IntoElement,
 ) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.group.header",
-        div()
-            .w(width)
-            .h(height)
+    let (width, height) = (rect.size.width, rect.size.height);
+    div()
+        .absolute()
+        .left(rect.origin.x)
+        .top(rect.origin.y)
+        .w(width)
+        .h(height)
+        .child(
+            Bound::new(
+                binder.clone(),
+                "core.group",
+                div()
+                    .relative()
+                    .size_full()
+                    .child(
+                        div()
+                            .size_full()
+                            .rounded(frame.radius)
+                            .overflow_hidden()
+                            .bg(colors.body)
+                            .child(header),
+                    )
+                    // At the seam a group card draws no border of its own: the line around it is the line of the plane.
+                    .when(frame.border > Pixels::ZERO, |card| {
+                        card.child(group_frame(look, frame, px(0.), px(0.), width, height))
+                    }),
+            )
+            .role("group")
+            .on_press(press),
+        )
+}
+
+/// GroupPresses are the presses of a group header that run no head tool: the name, which clears the focus, and ⋯.
+pub struct GroupPresses {
+    pub name: Press,
+    pub tools: Press,
+}
+
+/// GroupHead is the header of a group card, a card head of the existing design ([headers](../../../docs/spec/groups.md#headers)): a
+/// band of width and height named `core.group.header` with the role `group`, in the head color of its colors with the line of the
+/// theme border width in the line color under it, its content the side padding pad inside the line and `card-head-gap` apart. In the
+/// place of the tab strip it shows the name of the group, `core.group.name`, in fg2 at the small text size inside the padding
+/// `tab-pad-x` of a tab, cut with an ellipsis, and then its tools; it folds through the head fold with the name as its one tab and no
+/// leading button, so in the stage `menu` it keeps the fullscreen toggle and the leader mark beside ⋯ (`core.card.tools`), and in the
+/// stage `all` shows ⋯ alone. The head reports for its group card the state of each tool, as the head of a content card reports its
+/// `acts`.
+#[derive(IntoElement)]
+pub struct GroupHead {
+    binder: Rc<Binder>,
+    key: SharedString,
+    look: Look,
+    colors: GroupColors,
+    size: (Pixels, Pixels),
+    pad: Pixels,
+    name: SharedString,
+    presses: GroupPresses,
+    tools: Vec<HeadTool>,
+}
+
+impl GroupHead {
+    /// new returns the header of the group card key named name, width by height (size), in colors, with its content the padding
+    /// pad inside its sides, whose name and ⋯ run presses.
+    pub fn new(
+        binder: &Rc<Binder>,
+        key: impl Into<SharedString>,
+        (look, colors): (Look, GroupColors),
+        (size, pad): ((Pixels, Pixels), Pixels),
+        name: impl Into<SharedString>,
+        presses: GroupPresses,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            key: key.into(),
+            look,
+            colors,
+            size,
+            pad,
+            name: name.into(),
+            presses,
+            tools: Vec::new(),
+        }
+    }
+
+    /// tools sets the tools of the group card in the order of the header.
+    pub fn tools(mut self, tools: Vec<HeadTool>) -> Self {
+        self.tools = tools;
+        self
+    }
+
+    /// widths returns the widths of the header that the fold reads: the name at the small text size in the font of the text style of
+    /// window with the padding `tab-pad-x` on each side as its one tab, no lead, and the tool row and the kept tools.
+    fn widths(&self, window: &Window) -> HeadWidths {
+        let size = self.look.text("text-small-at-base");
+        let run = window.text_style().to_run(self.name.len());
+        let line = window
+            .text_system()
+            .layout_line(&self.name, size, &[run], None);
+        // A text element lays out at the whole points above the width of its line.
+        let name = f64::from(f32::from(line.width.ceil())) + 2. * points("tab-pad-x");
+        let pad = f64::from(f32::from(self.pad));
+        HeadWidths {
+            width: f64::from(f32::from(self.size.0)),
+            padding_left: pad,
+            padding_right: pad,
+            lead: 0.,
+            overlays_width: 0.,
+            gap: points("card-head-gap"),
+            tools_width: tools_width(&self.look, &self.tools),
+            more_width: points("card-button"),
+            kept_width: kept_width(&self.tools),
+            tab_gap: points("card-tabs-gap"),
+            peek: points("tab-peek-w"),
+            min_tab: points("tab-min-w"),
+            grab: points("tab-grab-w"),
+            tab_widths: vec![name],
+        }
+    }
+}
+
+impl RenderOnce for GroupHead {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let (_, tools_fit, _) = fold(&self.widths(window));
+        let look = self.look;
+        let mut acts = head_acts(&self.tools, tools_fit);
+        acts.insert("tools".into(), json!(tools_fit.name()));
+        let size = look.text("text-small-at-base");
+        let press = self.presses.name.clone();
+        let name = Bound::new(
+            self.binder.clone(),
+            "core.group.name",
+            div()
+                .id(ElementId::Name(
+                    format!("core.group.name/{}", self.key).into(),
+                ))
+                .flex_grow(1.)
+                .flex_shrink(1.)
+                .min_w(px(0.))
+                .px(d.length("tab-pad-x"))
+                .truncate()
+                .text_size(size)
+                .text_color(look.palette.fg2)
+                .on_click(move |_, window, cx| press(window, cx))
+                .child(self.name),
+        )
+        .on_press(self.presses.name);
+        let more = HeadButton::new(
+            &self.binder,
+            ("core.card.tools", "core.card.tools"),
+            self.key.clone(),
+            ("card-more", CARD_TOOLS),
+            look,
+            self.presses.tools,
+        )
+        .filled()
+        .shown(tools_fit != ToolsFit::Bar);
+        let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
+        let row = div()
+            .w(self.size.0)
+            .h(self.size.1)
+            .flex_shrink_0()
             .flex()
             .flex_row()
             .items_center()
-            .px(pad)
-            .gap(declarations().length("card-head-gap"))
+            .px(self.pad)
+            .gap(d.length("card-head-gap"))
             .overflow_hidden()
-            .bg(colors.head)
+            .bg(self.colors.head)
             .border_b(look.palette.bw)
-            .border_color(colors.line)
-            .child(content),
-    )
-    .role("group")
+            .border_color(self.colors.line)
+            .child(name)
+            .children(tools)
+            .child(more);
+        Bound::new(self.binder, "core.group.header", row)
+            .role("group")
+            .report(self.key, Value::Object(acts))
+    }
 }
 
 /// group_frame draws the frame of a group card at left and top in its parent, width by height, over the header, so the line runs

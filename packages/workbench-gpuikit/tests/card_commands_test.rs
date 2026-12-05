@@ -3,6 +3,8 @@
 //! presents the card across the plane, `core.space.apps` lists the tabs of the space by card while a card is fullscreen,
 //! `core.card.close` closes the card and `core.group.leader` makes the card the leader of its level
 //! ([card tools](../../../docs/spec/example-model.md#card-tools), [card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+//! A group card is drawn with its header and its buttons, and `core.card.fullscreen` presents it with the cards inside it
+//! ([groups](../../../docs/spec/groups.md#headers)).
 //! The page and the workbench of the mygo host run the same cases
 //! ([workbench cases](../../../docs/spec/host-contract.md#workbench-cases)).
 
@@ -1327,5 +1329,285 @@ fn a_focus_of_a_card_that_the_fullscreen_card_hides_restores_the_arrangement() {
     assert_eq!(
         refused(&shell, cx, "core.card.focus", json!({"card": "z"})),
         Some("no card z".to_string())
+    );
+}
+
+/// rect_of returns the rectangle [x, y, w, h] of the entry id of the list key, `cards` or `groups`, of the status `core.grid` grid.
+fn rect_of(grid: &Value, key: &str, id: &str) -> [f64; 4] {
+    let entry = grid[key]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|entry| entry["id"] == id)
+        .unwrap_or_else(|| panic!("core.grid reports no {key} entry {id}: {grid}"));
+    ["x", "y", "w", "h"].map(|member| entry[member].as_f64().expect("a number"))
+}
+
+/// placed returns the name and the bounds of each element of the last frame that the frame lays out, the bounds as [x, y, w, h] in
+/// the plane that the status `core.grid` grid reports, in the order of the frame.
+fn placed(binder: &Binder, grid: &Value) -> Vec<(String, [f64; 4])> {
+    let origin = ["x", "y"].map(|member| grid["plane"][member].as_f64().expect("the plane"));
+    let number = |pixels: gpui_kit::Pixels| f64::from(f32::from(pixels));
+    binder
+        .tree()
+        .iter()
+        .filter_map(|element| {
+            let bounds = element.bounds?;
+            Some((
+                element.name.to_string(),
+                [
+                    number(bounds.origin.x) - origin[0],
+                    number(bounds.origin.y) - origin[1],
+                    number(bounds.size.width),
+                    number(bounds.size.height),
+                ],
+            ))
+        })
+        .collect()
+}
+
+/// placed_named returns the bounds of each element of name that placed returns.
+fn placed_named(binder: &Binder, grid: &Value, name: &str) -> Vec<[f64; 4]> {
+    placed(binder, grid)
+        .into_iter()
+        .filter(|(element, _)| element == name)
+        .map(|(_, rect)| rect)
+        .collect()
+}
+
+/// near asserts that the rectangles actual and expected are equal within half a point.
+fn near(actual: [f64; 4], expected: [f64; 4], what: &str) {
+    assert!(
+        actual
+            .iter()
+            .zip(expected)
+            .all(|(actual, expected)| (actual - expected).abs() < 0.5),
+        "{what} stands at {actual:?}, not at {expected:?}"
+    );
+}
+
+/// within returns whether the centre of rect lies in outer.
+fn within(rect: [f64; 4], outer: [f64; 4]) -> bool {
+    let (x, y) = (rect[0] + rect[2] / 2., rect[1] + rect[3] / 2.);
+    x >= outer[0] && x < outer[0] + outer[2] && y >= outer[1] && y < outer[1] + outer[3]
+}
+
+/// inside returns whether rect lies in the frame of the group card group below its header header.
+fn inside(rect: [f64; 4], group: [f64; 4], header: [f64; 4]) -> bool {
+    rect[0] >= group[0]
+        && rect[1] >= header[1] + header[3]
+        && rect[0] + rect[2] <= group[0] + group[2]
+        && rect[1] + rect[3] <= group[1] + group[3]
+}
+
+/// header_buttons returns the name and the command of each button of the header of the group card that lies at header, in the order
+/// of the frame.
+fn header_buttons(binder: &Binder, grid: &Value, header: [f64; 4]) -> Vec<(String, String)> {
+    let rects = placed(binder, grid);
+    let commands = binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.bounds.is_some())
+        .map(|element| element.command);
+    rects
+        .into_iter()
+        .zip(commands)
+        .filter_map(|((name, rect), command)| {
+            let shown = (name.starts_with("core.group.") || name == "core.card.leader")
+                && within(rect, header);
+            match shown {
+                true => Some((name, command?.to_string())),
+                false => None,
+            }
+        })
+        .collect()
+}
+
+// contract: group.cards.draw-the-header
+#[test]
+fn a_group_card_is_drawn_at_its_rectangle_with_its_header_its_name_and_its_buttons() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(grouped()), 1400.);
+    let grid = status(&shell, cx, "core.grid");
+    let frames = placed_named(&binder, &grid, "core.group");
+    assert_eq!(frames.len(), 1, "the plane draws the group card card-3");
+    let group = rect_of(&grid, "groups", "card-3");
+    near(frames[0], group, "the group card card-3");
+    let headers = placed_named(&binder, &grid, "core.group.header");
+    assert_eq!(headers.len(), 1, "card-3 has its header");
+    let head_h = f64::from(f32::from(declarations().length("head-h")));
+    near(
+        headers[0],
+        [group[0], group[1], group[2], head_h],
+        "the header of card-3",
+    );
+    let names: Vec<[f64; 4]> = placed_named(&binder, &grid, "core.group.name");
+    assert!(
+        names.len() == 1 && within(names[0], headers[0]),
+        "the header of card-3 shows its name at {names:?}"
+    );
+    let expected: Vec<(String, String)> = [
+        ("core.group.split-x", "core.card.menu"),
+        ("core.group.split-y", "core.card.menu"),
+        ("core.group.group-x", "core.card.menu"),
+        ("core.group.group-y", "core.card.menu"),
+        ("core.card.leader", "core.group.leader"),
+        ("core.group.fullscreen", "core.card.fullscreen"),
+        ("core.group.close", "core.group.menu"),
+    ]
+    .iter()
+    .map(|(name, command)| (name.to_string(), command.to_string()))
+    .collect();
+    assert_eq!(
+        header_buttons(&binder, &grid, headers[0]),
+        expected,
+        "the buttons of the header of card-3 in their order, without an add button"
+    );
+    let cards = placed_named(&binder, &grid, "core.card");
+    assert_eq!(cards.len(), 3, "the plane draws a, c and b");
+    for id in ["a", "c"] {
+        let card = rect_of(&grid, "cards", id);
+        assert!(
+            inside(card, group, headers[0]),
+            "the card {id} at {card:?} stands inside the frame of card-3 at {group:?} below its header"
+        );
+        assert!(
+            cards.iter().any(|drawn| within(*drawn, card)),
+            "the plane draws the card {id} at {card:?}"
+        );
+    }
+    assert!(!inside(rect_of(&grid, "cards", "b"), group, headers[0]));
+    assert_eq!(failures(&shell, cx), [], "the window shows no error");
+    assert_eq!(
+        refused(
+            &shell,
+            cx,
+            "core.card.menu",
+            json!({"card": "card-3", "menu": "add"})
+        ),
+        Some("card card-3 is a group; a group header has no add menu".to_string())
+    );
+}
+
+// contract: group.fullscreen.presents-the-group-card
+#[test]
+fn a_fullscreen_group_card_presents_the_cards_inside_it_and_the_same_command_restores_it() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(grouped()), 1400.);
+    let before = layout(&shell, cx);
+    let arranged = status(&shell, cx, "core.grid");
+    perform(
+        &shell,
+        cx,
+        "core.card.fullscreen",
+        json!({"card": "card-3"}),
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        [],
+        "the group card card-3 goes fullscreen"
+    );
+    let grid = status(&shell, cx, "core.grid");
+    assert_eq!(grid["fullscreen"], "card-3", "{grid}");
+    let plane = [
+        0.,
+        0.,
+        grid["width"].as_f64().expect("the width"),
+        grid["height"].as_f64().expect("the height"),
+    ];
+    let group = rect_of(&grid, "groups", "card-3");
+    near(group, plane, "the fullscreen group card card-3");
+    near(
+        placed_named(&binder, &grid, "core.group")[0],
+        plane,
+        "the drawn group card card-3",
+    );
+    let headers = placed_named(&binder, &grid, "core.group.header");
+    assert_eq!(headers.len(), 1, "the fullscreen card-3 shows its header");
+    let card = |id: &str| {
+        grid["cards"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|card| card["id"] == id)
+            .cloned()
+            .unwrap_or_else(|| panic!("no card {id}"))
+    };
+    let drawn = placed_named(&binder, &grid, "core.card");
+    assert_eq!(drawn.len(), 2, "the plane draws a and c");
+    for id in ["a", "c"] {
+        let shown = rect_of(&grid, "cards", id);
+        let earlier = rect_of(&arranged, "cards", id);
+        assert!(
+            inside(shown, group, headers[0]) && shown[2] > earlier[2],
+            "the card {id} inside card-3 stands at {shown:?}, before at {earlier:?}"
+        );
+        assert!(
+            drawn.iter().any(|rect| within(*rect, shown)),
+            "the plane draws the card {id} at {shown:?}"
+        );
+        assert_eq!(card(id)["fullscreen"], false, "{id} is no fullscreen card");
+    }
+    assert_eq!(
+        (rect_of(&grid, "cards", "b"), card("b")["pane"].clone()),
+        ([0., 0., 0., 0.], Value::Null),
+        "b outside card-3 is hidden"
+    );
+    let head = binder
+        .reported("core.group.header", "card-3")
+        .expect("the header of card-3 reports its tools");
+    let names = declarations();
+    assert_eq!(
+        (&head["fullscreen"]["title"], &head["split-x"]["enabled"]),
+        (&json!(names.card_tool("restore")), &json!(false)),
+        "the fullscreen button of card-3 restores the arrangement and the split holds the layout"
+    );
+    assert_eq!(
+        refused(
+            &shell,
+            cx,
+            "core.card.split",
+            json!({"card": "a", "side": "bottom", "plugin": "notes"})
+        ),
+        Some(
+            "card a: the layout does not change while card card-3 is fullscreen; restore the arrangement first"
+                .to_string()
+        ),
+        "the layout inside card-3 does not change"
+    );
+    perform(&shell, cx, "core.card.focus", json!({"card": "c"}));
+    assert_eq!(
+        status(&shell, cx, "core.grid")["fullscreen"],
+        "card-3",
+        "a focus of a card inside card-3 keeps it fullscreen"
+    );
+    perform(
+        &shell,
+        cx,
+        "core.card.fullscreen",
+        json!({"card": "card-3"}),
+    );
+    let grid = status(&shell, cx, "core.grid");
+    assert_eq!(
+        grid["fullscreen"],
+        Value::Null,
+        "the same command restores the arrangement"
+    );
+    for id in ["a", "b", "c"] {
+        near(
+            rect_of(&grid, "cards", id),
+            rect_of(&arranged, "cards", id),
+            id,
+        );
+    }
+    near(
+        rect_of(&grid, "groups", "card-3"),
+        rect_of(&arranged, "groups", "card-3"),
+        "card-3",
+    );
+    assert_eq!(
+        layout(&shell, cx)["state"],
+        before["state"],
+        "fullscreen changes no stored layout"
     );
 }

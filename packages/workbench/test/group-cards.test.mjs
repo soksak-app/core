@@ -100,6 +100,7 @@ const near = (actual, expected, what) => {
 const cardElement = (id) => planeElement.querySelector(`.card[data-card-id="${id}"]`);
 const groupElement = (id) => planeElement.querySelector(`.group[data-group-card="${id}"]`);
 
+// contract: group.cards.draw-the-header
 test("a group card is one container at its drawn rectangle with the fill of its level and its header inside the frame", { timeout: 5000 }, () => {
   arrange();
   const tree = plane.currentTree();
@@ -174,6 +175,7 @@ test("each group card that holds the focused card marks its frame with the focus
   assert.deepEqual([await focusOf("card-5"), await focusOf("card-6")], [null, null]);
 });
 
+// contract: group.fullscreen.presents-the-group-card
 test("a fullscreen group card is laid out as the whole area and a focus inside it keeps it fullscreen", { timeout: 5000 }, async () => {
   arrange();
   await run("core.card.fullscreen", { card: "card-4" });

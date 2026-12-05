@@ -220,8 +220,9 @@ pub struct Model {
     /// background_programs holds the program state of each tab that the event `program.state` of its background session gave, by
     /// tab id ([background sessions](../../../docs/spec/program-state.md#background-sessions)).
     pub(crate) background_programs: HashMap<String, ProgramState>,
-    /// fullscreen is the content card of the shown space that the window presents across the plane, or None
-    /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+    /// fullscreen is the content card or the group card of the shown space that the window presents across the plane, or None
+    /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen),
+    /// [card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
     pub fullscreen: Option<String>,
     /// picker is the open selection layer of the window, or None ([card tools](../../../docs/spec/example-model.md#card-tools)).
     pub picker: Option<Picker>,

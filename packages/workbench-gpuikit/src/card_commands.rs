@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 use crate::{
     binder::Binder,
-    cards::{drawn_plane, shown_cards, space_tree, tool_states},
+    cards::{drawn_plane, head_tool_states, shown_cards, space_tree},
     components::{drawn_icon, plane_map, plugin_icon},
     components_cards::{CARD_TOOLS, overlay_tip},
     components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
@@ -63,13 +63,22 @@ const ADD_ASK: &str = "새 탭에 무엇을 띄울까";
 const PLACE_ASK: &str = "새 위치에 무엇을 띄울까";
 
 /// MENUS are the menus of `core.card.menu`: the menu, the key of its tool in the ⋯ menu, the element name of its tool and the side
-/// that a split of the menu takes.
+/// that a split of the menu takes. The tool of a group header is named as in [GROUP_MENUS].
 const MENUS: [(&str, &str, &str, Option<&str>); 5] = [
     ("add", "add", "core.card.add", None),
     ("split-x", "x", "core.card.split-x", Some("right")),
     ("split-y", "y", "core.card.split-y", Some("bottom")),
     ("group-x", "gx", "core.card.group-x", Some("right")),
     ("group-y", "gy", "core.card.group-y", Some("bottom")),
+];
+
+/// GROUP_MENUS are the element names of the tools of a group header that open the menus of `core.card.menu`; a group header holds no
+/// add button ([headers](../../../docs/spec/groups.md#headers)).
+const GROUP_MENUS: [(&str, &str); 4] = [
+    ("split-x", "core.group.split-x"),
+    ("split-y", "core.group.split-y"),
+    ("group-x", "core.group.group-x"),
+    ("group-y", "core.group.group-y"),
 ];
 
 /// LayerItem is an item of the selection layer: its key, its name, the asset path of the icon that its icon slot draws or None for an
@@ -197,11 +206,9 @@ impl Model {
             .map_err(|error| format!("{}: {error}", project.title))
     }
 
-    /// shown_fullscreen returns the fullscreen card when it is a card of tree.
+    /// shown_fullscreen returns the fullscreen card or group card when it is one of tree.
     fn shown_fullscreen(&self, tree: &GroupTree) -> Option<String> {
-        self.fullscreen
-            .clone()
-            .filter(|id| tree.grid().card(id).is_some())
+        self.fullscreen.clone().filter(|id| tree.holds(id))
     }
 
     /// changeable refuses a change of the layout of the card id while a card of tree is fullscreen.
@@ -215,7 +222,8 @@ impl Model {
     }
 
     /// anchor returns the bounds in the window of the element name that the head of the card id of tree drew in the last frame,
-    /// the element of the name whose centre lies in the rectangle of the card in the plane that binder recorded.
+    /// the element of the name whose centre lies in the rectangle of the card in the plane that binder recorded, or for a group card
+    /// in its header, the band of `head-h` at the top of its rectangle.
     pub fn anchor(
         &self,
         binder: &Binder,
@@ -225,9 +233,12 @@ impl Model {
     ) -> Option<Bounds<Pixels>> {
         let plane = drawn_plane(binder)?;
         let fullscreen = self.shown_fullscreen(tree);
-        let (_, rect) = shown_cards(tree, fullscreen.as_deref())
+        let (_, mut rect) = shown_cards(tree, fullscreen.as_deref())
             .into_iter()
             .find(|(card, _)| card == id)?;
+        if tree.is_group(id) {
+            rect.h = rect.h.min(tree.head());
+        }
         let inside = |bounds: &Bounds<Pixels>| {
             let centre = bounds.center();
             let x = f64::from(f32::from(centre.x - plane.origin.x));
@@ -281,17 +292,20 @@ impl Model {
             .iter()
             .find(|(known, ..)| *known == menu)
             .ok_or_else(|| format!("unknown menu {menu}"))?;
-        // A group header holds no add button: a group card holds no tab (docs/spec/groups.md#headers).
-        if menu == "add" && tree.is_group(id) {
-            return Err(format!(
-                "card {id} is a group; a group header has no add menu"
-            ));
-        }
+        let name = match tree.is_group(id) {
+            false => *name,
+            // A group header holds no add button: a group card holds no tab (docs/spec/groups.md#headers).
+            true => GROUP_MENUS
+                .iter()
+                .find(|(known, _)| *known == menu)
+                .map(|(_, name)| *name)
+                .ok_or_else(|| format!("card {id} is a group; a group header has no add menu"))?,
+        };
         let at = self
             .anchor(binder, tree, name, id)
             .ok_or_else(|| format!("card {id} has no {menu} button"))?;
         // The command is the press of the button, and a disabled button takes no press.
-        if tool_states(tree, id, false)
+        if head_tool_states(tree, id, None)
             .iter()
             .any(|tool| tool.key == *key && !tool.enabled)
         {
@@ -348,12 +362,16 @@ impl Model {
             return Ok(Value::Null);
         }
         // The head reports which tools its stage hides: in the stage menu it keeps the fullscreen toggle and the pressed leader
-        // tool beside ⋯, and in the stage all it hides every tool.
+        // tool beside ⋯, and in the stage all it hides every tool. A group header reports as the head of a content card does.
+        let header = match tree.is_group(id) {
+            true => "core.group.header",
+            false => "core.card.header",
+        };
         let acts = binder
-            .reported("core.card.header", id)
+            .reported(header, id)
             .ok_or_else(|| format!("card {id} has no tool menu button"))?;
         // A head that folded its overlay toggles lists them first, in their order, under their tooltips
-        // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+        // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)); a group header has none.
         let folded = match acts["overlays"] == "menu" {
             true => self.head_overlays(&card_data_of(tree, id)),
             false => None,
@@ -380,9 +398,9 @@ impl Model {
             })
             // default: a head that shows its toggles, or a card without a shown tab of a loaded plugin, folds no toggle.
             .unwrap_or_default();
-        let whole = self.shown_fullscreen(tree).as_deref() == Some(id);
+        let fullscreen = self.shown_fullscreen(tree);
         items.extend(
-            tool_states(tree, id, whole)
+            head_tool_states(tree, id, fullscreen.as_deref())
                 .into_iter()
                 .filter(|tool| tool.enabled && acts[tool.status]["hidden"] == true)
                 .map(|tool| LayerItem {
@@ -509,8 +527,9 @@ impl Model {
 
     /// focus_card runs `core.card.focus {card}` with the plane tree and the card id of card, or with None for `{card: null}`, as the
     /// page focuses a card: null clears the focus and keeps the fullscreen card, a group card focuses its first content card, and a
-    /// focus of a card that the fullscreen card hides restores the arrangement first
-    /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+    /// focus of a card that the fullscreen card hides, a card that is neither the fullscreen card nor inside the fullscreen group card,
+    /// restores the arrangement first ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen),
+    /// [focus](../../../docs/spec/groups.md#focus)).
     fn focus_card(&mut self, card: Option<(&GroupTree, &str)>) -> Result<Value, String> {
         let focused = match card {
             None => None,
@@ -521,7 +540,10 @@ impl Model {
                     .into_iter()
                     .next()
                     .ok_or_else(|| format!("card {id} holds no content card"))?;
-                if self.shown_fullscreen(tree).is_some_and(|shown| shown != id) {
+                let hidden = self
+                    .shown_fullscreen(tree)
+                    .is_some_and(|shown| !tree.content_inside(&shown).contains(&id));
+                if hidden {
                     self.picker = None;
                     self.fullscreen = None;
                 }
@@ -532,14 +554,10 @@ impl Model {
         Ok(Value::Null)
     }
 
-    /// toggle_fullscreen runs `core.card.fullscreen {card}`: it presents the content card id across the plane, or restores the
-    /// arrangement when it is fullscreen. The gpuikit workbench draws no group card, so a group card is refused.
+    /// toggle_fullscreen runs `core.card.fullscreen {card}`: it presents the content card or the group card id across the plane, a
+    /// group card with the cards inside it laid out as if it were the whole space, or restores the arrangement when it is fullscreen
+    /// ([card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
     fn toggle_fullscreen(&mut self, tree: &GroupTree, id: &str) -> Result<Value, String> {
-        if tree.is_group(id) {
-            return Err(format!(
-                "card {id} is a group; the gpuikit workbench draws no group card"
-            ));
-        }
         self.picker = None;
         self.fullscreen = match self.shown_fullscreen(tree).as_deref() == Some(id) {
             true => None,
@@ -734,6 +752,8 @@ impl Model {
                     let tree = self.plane_tree(plane)?;
                     self.close_card(tree, card)
                 }
+                // The close button of a group header opens the close menu of the group.
+                "group-menu" => self.run("core.group.menu", &json!({ "group": card })),
                 tool => {
                     let name = MENUS
                         .iter()

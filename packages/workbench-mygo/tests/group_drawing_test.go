@@ -19,11 +19,12 @@ import (
 )
 
 // The header of a group card holds its name and its buttons, and the headers of content cards stay the headers of the content cards.
+// contract: group.cards.draw-the-header
 func TestAGroupHeaderShowsItsNameAndItsButtons(t *testing.T) {
 	f := groupedShell(t)
 	f.settle()
 	for _, name := range []string{"core.group", "core.group.header", "core.group.name", "core.group.split-x", "core.group.split-y",
-		"core.group.group-x", "core.group.group-y", "core.group.close"} {
+		"core.group.group-x", "core.group.group-y", "core.group.fullscreen", "core.group.close"} {
 		if !f.has(name, "card-2") {
 			t.Errorf("the group card card-2 has no %s", name)
 		}

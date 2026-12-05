@@ -20,8 +20,9 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::Root,
     components_cards::{
-        CardHead, CardTab, Frame, GroupColors, HeadPresses, HeadTool, OverlayToggle, card_body,
-        card_frame, card_place, card_status_row, group_frame, group_header, stage, status_note,
+        CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
+        OverlayToggle, card_body, card_frame, card_place, card_status_row, group_frame, stage,
+        status_note,
     },
     declarations::declarations,
     layout::head::{HeadWidths, fold},
@@ -90,14 +91,19 @@ impl Render for Card {
                             status_note(&look, "ready", palette.muted),
                         ))],
                 ))
-                .child(group_header(
+                .child(GroupHead::new(
                     binder,
-                    &look,
-                    colors,
-                    px(WIDTH),
-                    px(HEAD),
-                    declarations().length("card-head-pad"),
-                    div(),
+                    "g",
+                    (look, colors),
+                    (
+                        (px(WIDTH), px(HEAD)),
+                        declarations().length("card-head-pad"),
+                    ),
+                    "그룹 1",
+                    GroupPresses {
+                        name: Rc::new(|_, _| {}),
+                        tools: Rc::new(|_, _| {}),
+                    },
                 ))
                 .child(group_frame(
                     &look,
@@ -176,7 +182,9 @@ fn the_header_of_a_group_card_records_its_name_after_the_names_of_the_card_above
             "core.card.tab-list",
             "core.card.tools",
             "core.card.status",
-            "core.group.header"
+            "core.group.header",
+            "core.group.name",
+            "core.card.tools"
         ]
     );
     let group = element(&tree, "core.group.header");
