@@ -2,19 +2,18 @@
 
 package linux
 
-// The selection and the check of the X11 display of the start of the host (docs/spec/hosts.md#x11-display): the function
-// `gdk_set_allowed_backends` of GDK, which the native library links, and the function `sp_x11_display_check` of the native library
-// (x11_display.h).
+// The selection and the check of the X11 display of the start of the host (docs/spec/hosts.md#x11-display): the functions
+// `sp_x11_display_select` and `sp_x11_display_check` of the native library (x11_display.h).
 
 import "errors"
 
 var (
-	gdkSetAllowedBackends func(backends string)
+	spX11DisplaySelect    func()
 	mainSpX11DisplayCheck func() *byte
 )
 
 func init() {
-	bind("gdk_set_allowed_backends", &gdkSetAllowedBackends)
+	bind("sp_x11_display_select", &spX11DisplaySelect)
 	bind("main_sp_x11_display_check", &mainSpX11DisplayCheck)
 }
 
@@ -24,7 +23,7 @@ func (implementation) SelectDisplayBackend() error {
 	if err := ensureNative(); err != nil {
 		return err
 	}
-	gdkSetAllowedBackends("x11")
+	spX11DisplaySelect()
 	return nil
 }
 

@@ -889,8 +889,8 @@ async function auditFolder(folder, paths, platform) {
 
 /**
  * The native functions of the Linux library that a host calls directly, as the host API declares them, because they use no GTK,
- * GDK or WebKitGTK state; a name that ends with * covers the functions with that prefix. Each value states why the function needs
- * no thread.
+ * GDK or WebKitGTK state, or use it before GTK initializes; a name that ends with * covers the functions with that prefix. Each
+ * value states why the function needs no thread.
  */
 export const LINUX_MAIN_THREAD_FREE = {
   sp_block_async_signals: "startup masks asynchronous signals with pthread_sigmask on the calling thread, which it refuses unless that thread is the main thread, and uses no GTK state",
@@ -920,6 +920,7 @@ export const LINUX_MAIN_THREAD_FREE = {
   sp_log_install_fatal_handlers: "startup installs the handlers of the fatal signals with sigaction, which any thread may call, and uses no GTK state",
   sp_log_error: "the record goes through a JsonBuilder of its own to the event ring, which any thread writes, and uses no GTK state",
   sp_stall_sample: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it reads /proc, signals the other threads and unwinds their stacks with libdw, without GTK state",
+  sp_x11_display_select: "startup calls it before the framework initializes GTK, which then reads the allowed backends of GDK that it stored, so no thread uses GDK and no main context runs a task yet",
 };
 
 /**
@@ -1446,8 +1447,13 @@ export const LINUX_SYSTEM_FUNCTIONS = {
   free: "stdlib.h",
   strdup: "string.h",
   getpwuid_r: "pwd.h",
-  gdk_set_allowed_backends: "gdk/gdk.h",
 };
+
+// A host calls GTK, GDK, WebKitGTK, JavaScriptCore and GLib, with GObject and GIO, whose functions share the prefix g_, only through
+// the functions of the Linux library that the host API declares, so the rules of that declaration decide their thread and their
+// order; a binding of a function of these libraries by a host is refused, whatever thread the function needs.
+const HOST_TOOLKIT_BINDING = /^(?:gtk|gdk|webkit|jsc|g)_/;
+const HOST_TOOLKIT_NAMES = { ...TOOLKIT_NAMES, g: "GLib" };
 
 // The scalar types of C and of Go as class, size in bytes and signedness, for the LP64 data model of the 64-bit Linux systems that
 // purego supports. The signedness of char is that of the system, so a char takes a Go integer of either signedness.
@@ -1588,6 +1594,8 @@ function filteredDeclarations(text) {
  *   function of the host API declaration, so the main-thread audit reads it as a function that a host calls. syn reads the extern
  *   blocks (foreignFunctions of scripts/rust-syntax, through readRust of check-components.mjs), as the compiler reads them, with
  *   the link_name of a function and without the items of test builds; the Rust linker resolves the other symbols.
+ * - No bind call of a Go file and no extern block of a Rust file binds a function of GTK, GDK, WebKitGTK, JavaScriptCore or GLib
+ *   (HOST_TOOLKIT_BINDING): a host calls them through a function of the host API declaration.
  * - Each bind("<symbol>", &<variable>) of a Go file names a function that the Linux library declares in a header of its Linux
  *   layer, host_api.h or host_callbacks.h, or a function of a system library that LINUX_SYSTEM_FUNCTIONS lists with its header.
  * - The function type of the variable has the parameters of the C declaration in their number and order, and the result of it.
@@ -1638,13 +1646,17 @@ export async function auditLinuxBindings(sources, { platform = currentSystem() }
     const declared = new Set(astNodes(JSON.parse(await dump([]))).filter(({ node, place }) => node.kind === "FunctionDecl"
       && place?.file !== undefined && resolve(folder, place.file).startsWith(nativeFolder)).map(({ node }) => node.name));
     const errors = [];
+    const toolkitBinding = (binding) => HOST_TOOLKIT_BINDING.test(binding.symbol);
     for (const binding of [...bindings, ...rustBindings]) {
-      if (declared.has(binding.symbol) && !hostApi.has(binding.symbol)) {
+      if (toolkitBinding(binding)) {
+        const library = HOST_TOOLKIT_NAMES[binding.symbol.slice(0, binding.symbol.indexOf("_"))];
+        errors.push({ binding, text: `${binding.symbol} is a function of ${library} that the host binds directly; call it through a function of the Linux library that ${HOST_API} declares` });
+      } else if (declared.has(binding.symbol) && !hostApi.has(binding.symbol)) {
         errors.push({ binding, text: `${binding.symbol} is a function of the Linux library that the host binds and the host API declaration does not declare; declare it in ${HOST_API}` });
       }
     }
     const probed = [];
-    for (const binding of bindings) {
+    for (const binding of bindings.filter((binding) => !toolkitBinding(binding))) {
       if (declared.has(binding.symbol) || Object.hasOwn(LINUX_SYSTEM_FUNCTIONS, binding.symbol)) probed.push(binding);
       else errors.push({ binding, text: `${binding.symbol} has no C declaration: no header of the Linux library, host_api.h or host_callbacks.h declares it, and LINUX_SYSTEM_FUNCTIONS does not list it` });
     }

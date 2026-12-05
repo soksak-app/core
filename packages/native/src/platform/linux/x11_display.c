@@ -3,6 +3,8 @@
 #include <gdk/gdk.h>
 #include <gdk/gdkx.h>
 
+void sp_x11_display_select(void) { gdk_set_allowed_backends("x11"); }
+
 // A GTK 3 application in a Wayland session opens the Wayland display of GDK unless it selects the X11 backend, and every X11
 // call of the library would then act on a display that is not X11, so a display of another type is an error at start.
 // g_strdup_printf ends the process when memory runs out, so a NULL result always means an X11 display; since GLib 2.46 its

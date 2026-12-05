@@ -21,7 +21,6 @@ import (
 const gtkWindowToplevel = 0
 
 var (
-	gdkSetAllowedBackends    func(backends string)
 	gdkX11WindowGetXid       func(window uintptr) uint64
 	gtkInitCheck             func(argc, argv uintptr) int32
 	gtkWindowNew             func(kind int32) uintptr
@@ -70,8 +69,8 @@ func runMainThreadSteps() {
 	}
 }
 
-// startGTK loads GTK and initializes it on the X11 backend of GDK on the calling thread, the main thread of the process. The display
-// is the X server of DISPLAY, which xvfb-run gives the test.
+// startGTK loads GTK and initializes it on the calling thread, the main thread of the process, on the X11 backend of GDK that the
+// Linux module selected. The display is the X server of DISPLAY, which xvfb-run gives the test.
 func startGTK() error {
 	libraries := map[string]uintptr{}
 	for _, name := range []string{"libgdk-3.so.0", "libgtk-3.so.0", "libgobject-2.0.so.0"} {
@@ -82,7 +81,6 @@ func startGTK() error {
 		libraries[name] = handle
 	}
 	gdk, gtk, gobject := libraries["libgdk-3.so.0"], libraries["libgtk-3.so.0"], libraries["libgobject-2.0.so.0"]
-	purego.RegisterLibFunc(&gdkSetAllowedBackends, gdk, "gdk_set_allowed_backends")
 	purego.RegisterLibFunc(&gdkX11WindowGetXid, gdk, "gdk_x11_window_get_xid")
 	purego.RegisterLibFunc(&gtkInitCheck, gtk, "gtk_init_check")
 	purego.RegisterLibFunc(&gtkWindowNew, gtk, "gtk_window_new")
@@ -95,7 +93,6 @@ func startGTK() error {
 	purego.RegisterLibFunc(&gtkWidgetGetWindow, gtk, "gtk_widget_get_window")
 	purego.RegisterLibFunc(&gObjectSignalConnectData, gobject, "g_signal_connect_data")
 	mapEventHandler = purego.NewCallback(mapped)
-	gdkSetAllowedBackends("x11")
 	// GTK takes no arguments.
 	if gtkInitCheck(0, 0) == 0 {
 		return fmt.Errorf("GTK did not open the X11 display of DISPLAY")

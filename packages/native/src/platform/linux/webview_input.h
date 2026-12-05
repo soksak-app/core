@@ -11,7 +11,8 @@
 // The script world of the receipts.
 #define SP_WEBVIEW_INPUT_WORLD "soksak-input"
 
-// Main thread only. Registers view and returns NULL, or returns the reason why it cannot, which the caller frees with g_free.
+// Main thread only. Registers view and returns NULL, or returns the reason why it cannot, which the caller frees with free: the
+// reason comes from g_strdup, whose memory comes from malloc since GLib 2.46.
 // The registration adds the receipt script and its message handler to the user content manager of view; a user content
 // manager that serves another registered web view is refused, because a script message of WebKitGTK names no web view. The
 // document that view shows at registration gets the script too, and each later document gets it from the user content manager.

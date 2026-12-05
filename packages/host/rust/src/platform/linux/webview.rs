@@ -60,12 +60,6 @@ unsafe extern "C" {
     ) -> bool;
 }
 
-// The library returns the reason of a refused input registration from g_strdup, which g_free frees.
-#[link(name = "glib-2.0")]
-unsafe extern "C" {
-    fn g_free(memory: *mut c_void);
-}
-
 /// Returns the address of the `WebKitWebView` widget of the web view, the widget to which GTK gives the input of the web view.
 /// It is compared with the widget addresses of the input chain to identify the web view.
 pub fn id(webview: &PlatformWebview) -> Handle {
@@ -247,12 +241,12 @@ pub fn register_input(webview: &PlatformWebview) -> Result<bool, String> {
     if refused.is_null() {
         return Ok(true);
     }
-    // SAFETY: the library returns a NUL-terminated text from g_strdup, which the caller frees.
+    // SAFETY: the library returns a NUL-terminated text, which the caller frees with free.
     let text = unsafe { CStr::from_ptr(refused) }
         .to_string_lossy()
         .into_owned();
-    // SAFETY: refused came from g_strdup in the library and is freed once.
-    unsafe { g_free(refused.cast()) };
+    // SAFETY: refused came from malloc in the library (webview_input.h) and is freed once.
+    unsafe { libc::free(refused.cast()) };
     Err(text)
 }
 

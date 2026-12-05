@@ -21,13 +21,22 @@ import (
 // thread as the framework adapter runs them.
 func init() { runtime.LockOSThread() }
 
-// TestMain starts GTK and the native library on the main thread and runs the main loop there while the tests run.
+// TestMain starts the native library and GTK on the main thread and runs the main loop there while the tests run. The Linux
+// module selects the X11 backend of GDK before GTK initializes, as the start of the host does before its framework initializes
+// GTK (docs/spec/hosts.md#x11-display).
 func TestMain(m *testing.M) {
-	if err := startGTK(); err != nil {
+	testplatform.InstallMainThread()
+	system, err := platform.Current()
+	if err == nil {
+		err = system.SelectDisplayBackend()
+	}
+	if err == nil {
+		err = startGTK()
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	testplatform.InstallMainThread()
 	loop, err := testplatform.StartMainLoop(runMainThreadSteps)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

@@ -169,6 +169,43 @@ test("binding audit of the Linux layer rejects bindings of functions of the libr
   ]);
 });
 
+// A host binds no function of GTK, GDK, WebKitGTK, JavaScriptCore or GLib, neither through a bind call of the Go layer nor in an
+// extern block of a Rust layer; a function of the Linux library that the host API declares makes the call.
+test("binding audit of the Linux layer rejects a direct binding of a toolkit function by a host", { timeout: 120000 }, async () => {
+  const files = layer([
+    "var (",
+    "\tsetAllowedBackends func(backends string)",
+    "\tfreeText           func(memory unsafe.Pointer)",
+    "\tfixtureView        func(window uintptr) unsafe.Pointer",
+    ")",
+    "",
+    "func init() {",
+    '\tbind("gdk_set_allowed_backends", &setAllowedBackends)',
+    '\tbind("g_free", &freeText)',
+    '\tbind("sp_fixture_view", &fixtureView)',
+    "}",
+  ].join("\n"));
+  files[`${RUST}/toolkit.rs`] = [
+    '#[link(name = "gtk-3")]',
+    'unsafe extern "C" {',
+    "    fn gtk_window_move(window: *mut std::ffi::c_void, x: i32, y: i32);",
+    "    fn webkit_web_view_reload(view: *mut std::ffi::c_void);",
+    "    fn jsc_value_is_string(value: *mut std::ffi::c_void) -> bool;",
+    "    fn free(pointer: *mut std::ffi::c_void);",
+    "}",
+  ].join("\n");
+  files[`${GPUIKIT}/toolkit.rs`] = 'unsafe extern "C" {\n    fn g_object_unref(object: *mut std::ffi::c_void);\n}';
+  const direct = (path, line, name, library) => `${path}:${line}: ${name} is a function of ${library} that the host binds directly; call it through a function of the Linux library that packages/native/host_api.json declares`;
+  assert.deepEqual(await auditLinuxBindings(files, { platform: "linux" }), [
+    direct(`${GO}/fixture.go`, 17, "gdk_set_allowed_backends", "GDK"),
+    direct(`${GO}/fixture.go`, 18, "g_free", "GLib"),
+    direct(`${GPUIKIT}/toolkit.rs`, 2, "g_object_unref", "GLib"),
+    direct(`${RUST}/toolkit.rs`, 3, "gtk_window_move", "GTK"),
+    direct(`${RUST}/toolkit.rs`, 4, "webkit_web_view_reload", "WebKitGTK"),
+    direct(`${RUST}/toolkit.rs`, 5, "jsc_value_is_string", "JavaScriptCore"),
+  ]);
+});
+
 test("binding audit of the Linux layer rejects a host API declaration of another form", { timeout: 60000 }, async () => {
   const files = { ...layer(goView), "packages/native/host_api.json": JSON.stringify({ core: [], diagnostics: [], records: [], constants: [] }) };
   await assert.rejects(auditLinuxBindings(files, { platform: "linux" }), {
