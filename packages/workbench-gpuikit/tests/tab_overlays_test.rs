@@ -17,9 +17,9 @@ use soksak_workbench_gpuikit::{
 /// overlay gui on every terminal tab, the overlay log on terminal tabs whose program is claude, and the overlay note on edit tabs.
 fn manifests() -> Vec<Value> {
     vec![
-        json!({"id": "termprobe", "surface": {}, "categories": ["terminal"]}),
-        json!({"id": "otherprobe", "surface": {}, "categories": ["edit"]}),
-        json!({"id": "guiprobe", "tabOverlays": [
+        json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "surface": {}, "categories": ["terminal"]}),
+        json!({"id": "otherprobe", "name": "Otherprobe", "mark": "O", "surface": {}, "categories": ["edit"]}),
+        json!({"id": "guiprobe", "name": "Guiprobe", "tabOverlays": [
             {"id": "gui", "label": "GUI", "on": {"category": "terminal"}, "composition": {"kind": "view", "page": "gui.html"}},
             {"id": "log", "label": "Log", "on": {"category": "terminal", "apps": ["claude"]},
              "composition": {"kind": "view", "page": "log.html"}},

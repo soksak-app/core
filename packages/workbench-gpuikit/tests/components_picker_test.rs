@@ -45,6 +45,7 @@ impl Render for Picker {
             icon: None,
             mark: "".into(),
             depth,
+            grouped: false,
             active: key == "b",
         };
         let pick = |key: &'static str| {

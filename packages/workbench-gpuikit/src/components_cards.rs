@@ -248,6 +248,7 @@ pub struct CardHead {
     tabs: Vec<CardTab>,
     overlays: Vec<OverlayToggle>,
     tools: Vec<HeadTool>,
+    fullscreen: bool,
 }
 
 impl CardHead {
@@ -271,6 +272,7 @@ impl CardHead {
             tabs: Vec::new(),
             overlays: Vec::new(),
             tools: Vec::new(),
+            fullscreen: false,
         }
     }
 
@@ -278,6 +280,13 @@ impl CardHead {
     /// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
     pub fn overlays(mut self, overlays: Vec<OverlayToggle>) -> Self {
         self.overlays = overlays;
+        self
+    }
+
+    /// fullscreen shows the space apps button in place of ≡ when fullscreen is true, for the head of a fullscreen card
+    /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+    pub fn fullscreen(mut self, fullscreen: bool) -> Self {
+        self.fullscreen = fullscreen;
         self
     }
 
@@ -436,14 +445,17 @@ impl RenderOnce for CardHead {
                     SPACE_APPS,
                     self.presses.space_apps,
                 )
-                .shown(false),
+                .shown(self.fullscreen),
             )
-            .child(button(
-                ("core.card.tab-list", "core.card.tab-list"),
-                "card-tabs",
-                TAB_LIST,
-                self.presses.tab_list,
-            ))
+            .child(
+                button(
+                    ("core.card.tab-list", "core.card.tab-list"),
+                    "card-tabs",
+                    TAB_LIST,
+                    self.presses.tab_list,
+                )
+                .shown(!self.fullscreen),
+            )
             .child(card_tabs(tabs))
             .map(|row| match overlays {
                 OverlaysFit::Bar if !toggles.is_empty() => row.child(toggle_row(toggles)),
@@ -472,7 +484,7 @@ const SPACE_APPS: &str = "스페이스 앱";
 const TAB_LIST: &str = "탭 목록";
 
 /// The title of ⋯ of a card head, which is also the title of its menu.
-const CARD_TOOLS: &str = "카드 도구";
+pub const CARD_TOOLS: &str = "카드 도구";
 
 /// toggle_row draws the row of the toggles of the tab overlays of a card head, the `.chrome__overlays` of the page workbench: the
 /// toggles `card-acts-gap` apart, which keeps its width ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).

@@ -1,0 +1,849 @@
+//! The commands of the card head of a window ([card tools](../../../docs/spec/example-model.md#card-tools),
+//! [card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)): `core.card.menu` asks the plugin of a new tab under a tool,
+//! `core.card.tools` lists the tools that the head folds into ⋯, `core.card.tab-list` lists the tabs of a card, `core.space.apps`
+//! lists the tabs of the space by card while a card is fullscreen, `core.card.fullscreen` presents a card across the plane,
+//! `core.card.close` closes a card, `core.tab.close` closes a tab, and `core.group.leader` makes a card the leader of its level. The
+//! lists stand in the selection layer of the window, which `core.picker.pick` and `core.picker.close` answer and the status
+//! `core.picker` reports. The commands read the plane of the shown space and the elements of the last frame, under which a layer
+//! stands, and run as the page and the workbench of the mygo host run them.
+
+use gpui_kit::{Bounds, IntoElement, Pixels, Size};
+use serde_json::{Value, json};
+
+use crate::{
+    binder::Binder,
+    cards::{drawn_plane, shown_cards, space_tree, tool_states},
+    components::{Palette, plane_map},
+    components_cards::CARD_TOOLS,
+    components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
+    declarations::declarations,
+    layout::{card_data, groups::GroupTree, tree::is_place},
+    shell::{Draw, Model, Screen},
+};
+
+/// CARD_COMMANDS are the commands that [Model::card_command] runs.
+pub const CARD_COMMANDS: [&str; 10] = [
+    "core.card.menu",
+    "core.card.tools",
+    "core.card.tab-list",
+    "core.space.apps",
+    "core.card.fullscreen",
+    "core.card.close",
+    "core.tab.close",
+    "core.group.leader",
+    "core.picker.pick",
+    "core.picker.close",
+];
+
+/// The question of the add menu of a card, which asks the plugin of a new tab.
+const ADD_ASK: &str = "새 탭에 무엇을 띄울까";
+
+/// The question of the split menus of a card, which ask the plugin of the tab of a new card.
+const PLACE_ASK: &str = "새 위치에 무엇을 띄울까";
+
+/// MENUS are the menus of `core.card.menu`: the menu, the key of its tool in the ⋯ menu, the element name of its tool and the side
+/// that a split of the menu takes.
+const MENUS: [(&str, &str, &str, Option<&str>); 5] = [
+    ("add", "add", "core.card.add", None),
+    ("split-x", "x", "core.card.split-x", Some("right")),
+    ("split-y", "y", "core.card.split-y", Some("bottom")),
+    ("group-x", "gx", "core.card.group-x", Some("right")),
+    ("group-y", "gy", "core.card.group-y", Some("bottom")),
+];
+
+/// LayerItem is an item of the selection layer: its key, its name, the mark at its end, whether it is active and the id of the
+/// heading that it stands under in a layer of groups.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayerItem {
+    pub key: String,
+    pub name: String,
+    pub mark: String,
+    pub active: bool,
+    pub group: Option<String>,
+}
+
+/// LayerGroup is a heading of a layer of groups: the card that it names, its name, its depth in the slicing tree and the asset path
+/// of the map of the plane with its card filled.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayerGroup {
+    pub id: String,
+    pub name: String,
+    pub depth: usize,
+    pub map: String,
+}
+
+/// Pick is what a pick of an item of the layer runs with its key: the plugin of a new tab for the tool of that key in the menu of a
+/// tool, a tool of the ⋯ menu, a tab of the tab list, or a tab of the space apps, whose key is `<card>/<tab>`.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Pick {
+    Plugin(&'static str),
+    Tool,
+    Tab,
+    SpaceTab,
+}
+
+/// Picker is the open selection layer of a window: its question, its items and headings, the card whose head opened it, the
+/// element name of its anchor in that head, whether it stands on the start edge of the anchor, the bounds of the anchor when it
+/// opened, and what its pick runs.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Picker {
+    pub title: String,
+    pub items: Vec<LayerItem>,
+    pub groups: Vec<LayerGroup>,
+    pub card: String,
+    pub anchor: &'static str,
+    pub start: bool,
+    pub opened_at: Bounds<Pixels>,
+    pub pick: Pick,
+}
+
+impl Model {
+    /// card_command runs the command command of [CARD_COMMANDS] with params on the shown space, whose plane the last frame drew at
+    /// the size plane and whose elements record into binder, and returns its answer. A command of a card refuses a window that
+    /// shows no project with `no project is shown`, an id that is no card of the plane with `no card <id>` and a change of the layout
+    /// while a card is fullscreen with the refusal of a fullscreen layout.
+    pub fn card_command(
+        &mut self,
+        command: &str,
+        params: &Value,
+        binder: &Binder,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let text = |key: &str| {
+            params[key]
+                .as_str()
+                .map(str::to_string)
+                .ok_or_else(|| format!("{command}: the parameter {key} is no text"))
+        };
+        match command {
+            "core.picker.close" => {
+                self.picker = None;
+                return Ok(Value::Null);
+            }
+            "core.picker.pick" => {
+                let index = params["index"]
+                    .as_i64()
+                    .ok_or_else(|| format!("{command}: the parameter index is no number"))?;
+                return self.pick_item(index, binder, plane);
+            }
+            "core.group.leader" => return self.lead(&text("card")?, plane),
+            "core.tab.close" => return self.close_tab(&text("tab")?, plane),
+            _ => {}
+        }
+        let card = text("card")?;
+        let tree = self.plane_tree(plane)?;
+        pane_card(&tree, &card)?;
+        match command {
+            "core.card.menu" => self.card_menu(&tree, &card, &text("menu")?, binder),
+            "core.card.tools" => self.card_tools(&tree, &card, binder),
+            "core.card.tab-list" => self.tab_list(&tree, &card, binder),
+            "core.space.apps" => self.space_apps(&tree, &card, binder),
+            "core.card.fullscreen" => self.toggle_fullscreen(&tree, &card),
+            "core.card.close" => self.close_card(tree, &card),
+            _ => Err(format!("{command} is no command of the card head")),
+        }
+    }
+
+    /// plane_tree returns the group tree of the shown space on the plane of the size plane, or `no project is shown` while the
+    /// project home stands in front, the window shows no project or the window has drawn no plane.
+    fn plane_tree(&self, plane: Option<Size<Pixels>>) -> Result<GroupTree, String> {
+        let none = || "no project is shown".to_string();
+        if self.screen() == Screen::Home {
+            return Err(none());
+        }
+        let (Some(project), Some(plane)) = (self.opened(), plane) else {
+            return Err(none());
+        };
+        let applied = self.look()?.ok_or_else(none)?;
+        space_tree(project, &applied.theme, plane)
+            .ok_or_else(none)?
+            .map_err(|error| format!("{}: {error}", project.title))
+    }
+
+    /// shown_fullscreen returns the fullscreen card when it is a card of tree.
+    fn shown_fullscreen(&self, tree: &GroupTree) -> Option<String> {
+        self.fullscreen
+            .clone()
+            .filter(|id| tree.grid().card(id).is_some())
+    }
+
+    /// changeable refuses a change of the layout of the card id while a card of tree is fullscreen.
+    fn changeable(&self, tree: &GroupTree, id: &str) -> Result<(), String> {
+        match self.shown_fullscreen(tree) {
+            Some(shown) => Err(format!(
+                "card {id}: the layout does not change while card {shown} is fullscreen; restore the arrangement first"
+            )),
+            None => Ok(()),
+        }
+    }
+
+    /// anchor returns the bounds in the window of the element name that the head of the card id of tree drew in the last frame,
+    /// the element of the name whose centre lies in the rectangle of the card in the plane that binder recorded.
+    pub fn anchor(
+        &self,
+        binder: &Binder,
+        tree: &GroupTree,
+        name: &str,
+        id: &str,
+    ) -> Option<Bounds<Pixels>> {
+        let plane = drawn_plane(binder)?;
+        let fullscreen = self.shown_fullscreen(tree);
+        let (_, rect) = shown_cards(tree, fullscreen.as_deref())
+            .into_iter()
+            .find(|(card, _)| card == id)?;
+        let inside = |bounds: &Bounds<Pixels>| {
+            let centre = bounds.center();
+            let x = f64::from(f32::from(centre.x - plane.origin.x));
+            let y = f64::from(f32::from(centre.y - plane.origin.y));
+            x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h
+        };
+        binder
+            .tree()
+            .into_iter()
+            .filter(|element| element.name == name)
+            .filter_map(|element| element.bounds)
+            .find(inside)
+    }
+
+    /// picker_anchor returns the bounds of the anchor of the open layer in the last frame, or None when the layer is closed or the
+    /// last frame drew no anchor of it.
+    pub fn picker_anchor(
+        &self,
+        binder: &Binder,
+        plane: Option<Size<Pixels>>,
+    ) -> Option<Bounds<Pixels>> {
+        let picker = self.picker.as_ref()?;
+        let tree = self.plane_tree(plane).ok()?;
+        self.anchor(binder, &tree, picker.anchor, &picker.card)
+    }
+
+    /// toggled closes the open layer of the anchor name of the card id and returns whether it was open.
+    fn toggled(&mut self, name: &str, id: &str) -> bool {
+        let open = self
+            .picker
+            .as_ref()
+            .is_some_and(|picker| picker.anchor == name && picker.card == id);
+        if open {
+            self.picker = None;
+        }
+        open
+    }
+
+    /// card_menu runs `core.card.menu {card, menu}`: it opens the menu of the tool menu of the card id under its tool, which asks the
+    /// plugin of the new tab, and closes it when it is open there. A menu other than add, split-x, split-y, group-x and group-y, the
+    /// add menu of a group card, a tool that the head does not show and a disabled tool are refused.
+    fn card_menu(
+        &mut self,
+        tree: &GroupTree,
+        id: &str,
+        menu: &str,
+        binder: &Binder,
+    ) -> Result<Value, String> {
+        self.changeable(tree, id)?;
+        let (_, key, name, _) = MENUS
+            .iter()
+            .find(|(known, ..)| *known == menu)
+            .ok_or_else(|| format!("unknown menu {menu}"))?;
+        // A group header holds no add button: a group card holds no tab (docs/spec/groups.md#headers).
+        if menu == "add" && tree.is_group(id) {
+            return Err(format!(
+                "card {id} is a group; a group header has no add menu"
+            ));
+        }
+        let at = self
+            .anchor(binder, tree, name, id)
+            .ok_or_else(|| format!("card {id} has no {menu} button"))?;
+        // The command is the press of the button, and a disabled button takes no press.
+        if tool_states(tree, id, false)
+            .iter()
+            .any(|tool| tool.key == *key && !tool.enabled)
+        {
+            return Err(format!("card {id} cannot {menu}"));
+        }
+        if !self.toggled(name, id) {
+            self.plugin_menu(id, key, name, at);
+        }
+        Ok(Value::Null)
+    }
+
+    /// plugin_menu opens under the anchor name of the card id, at the bounds at, the menu that asks the plugin of the new tab of the
+    /// tool key: one item for each loaded plugin with a surface.
+    fn plugin_menu(&mut self, id: &str, key: &str, name: &'static str, at: Bounds<Pixels>) {
+        let tool = MENUS
+            .iter()
+            .map(|(_, tool, ..)| *tool)
+            .find(|tool| *tool == key)
+            .expect("the key of a tool menu is a key of MENUS");
+        let items = self
+            .plugins
+            .iter()
+            .filter(|plugin| plugin.surface)
+            .map(|plugin| LayerItem {
+                key: plugin.id.clone(),
+                name: plugin.name.clone(),
+                mark: plugin.mark.clone().unwrap_or_default(),
+                active: false,
+                group: None,
+            })
+            .collect();
+        self.picker = Some(Picker {
+            title: if tool == "add" { ADD_ASK } else { PLACE_ASK }.to_string(),
+            items,
+            groups: Vec::new(),
+            card: id.to_string(),
+            anchor: name,
+            start: false,
+            opened_at: at,
+            pick: Pick::Plugin(tool),
+        });
+    }
+
+    /// card_tools runs `core.card.tools {card}`: it opens under ⋯ of the card id the menu of the enabled tools that its head does
+    /// not show, in their order under their titles, and closes it when it is open there. A head that shows no ⋯ is refused.
+    fn card_tools(&mut self, tree: &GroupTree, id: &str, binder: &Binder) -> Result<Value, String> {
+        const NAME: &str = "core.card.tools";
+        let at = self
+            .anchor(binder, tree, NAME, id)
+            .ok_or_else(|| format!("card {id} has no tool menu button"))?;
+        if self.toggled(NAME, id) {
+            return Ok(Value::Null);
+        }
+        // The head reports which tools its stage hides: in the stage menu it keeps the fullscreen toggle and the pressed leader
+        // tool beside ⋯, and in the stage all it hides every tool.
+        let acts = binder
+            .reported("core.card.header", id)
+            .ok_or_else(|| format!("card {id} has no tool menu button"))?;
+        let whole = self.shown_fullscreen(tree).as_deref() == Some(id);
+        let items = tool_states(tree, id, whole)
+            .into_iter()
+            .filter(|tool| tool.enabled && acts[tool.status]["hidden"] == true)
+            .map(|tool| LayerItem {
+                key: tool.key.to_string(),
+                name: tool.title,
+                mark: String::new(),
+                active: tool.pressed == Some(true),
+                group: None,
+            })
+            .collect();
+        self.picker = Some(Picker {
+            title: CARD_TOOLS.to_string(),
+            items,
+            groups: Vec::new(),
+            card: id.to_string(),
+            anchor: NAME,
+            start: false,
+            opened_at: at,
+            pick: Pick::Tool,
+        });
+        Ok(Value::Null)
+    }
+
+    /// tab_list runs `core.card.tab-list {card}`: it opens under ≡ of the card id the list of its tabs, the shown tab active, and
+    /// closes it when it is open there. A head that shows no ≡ is refused.
+    fn tab_list(&mut self, tree: &GroupTree, id: &str, binder: &Binder) -> Result<Value, String> {
+        const NAME: &str = "core.card.tab-list";
+        let at = self
+            .anchor(binder, tree, NAME, id)
+            .ok_or_else(|| format!("card {id} has no tab list button"))?;
+        if self.toggled(NAME, id) {
+            return Ok(Value::Null);
+        }
+        let data = card_data_of(tree, id);
+        let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
+        let items: Vec<LayerItem> = card_data::tabs_of(&data)
+            .iter()
+            .map(|tab| LayerItem {
+                key: tab["id"].as_str().unwrap_or_default().to_string(),
+                name: card_data::tab_name(tab, None, false),
+                mark: String::new(),
+                active: active.as_ref() == Some(&tab["id"]),
+                group: None,
+            })
+            .collect();
+        self.picker = Some(Picker {
+            title: format!("탭 {}개", items.len()),
+            items,
+            groups: Vec::new(),
+            card: id.to_string(),
+            anchor: NAME,
+            start: true,
+            opened_at: at,
+            pick: Pick::Tab,
+        });
+        Ok(Value::Null)
+    }
+
+    /// space_apps runs `core.space.apps {card}`: it opens under the space apps button of the fullscreen card id the list of every
+    /// tab of the space, one group for each content card in the order of the slicing tree, and closes it when it is open there. A
+    /// card that is not fullscreen is refused.
+    fn space_apps(&mut self, tree: &GroupTree, id: &str, binder: &Binder) -> Result<Value, String> {
+        const NAME: &str = "core.card.space-apps";
+        if self.shown_fullscreen(tree).as_deref() != Some(id) {
+            return Err(format!("card {id} is not fullscreen"));
+        }
+        let at = self
+            .anchor(binder, tree, NAME, id)
+            .ok_or_else(|| format!("card {id} has no space apps button"))?;
+        if self.toggled(NAME, id) {
+            return Ok(Value::Null);
+        }
+        let mut order = Vec::new();
+        sliced(&tree.stored()["state"]["root"], 0, &mut order);
+        let grid = tree.grid();
+        let rects: Vec<(f64, f64, f64, f64)> = order
+            .iter()
+            .map(|(card, _)| {
+                grid.rects()
+                    .into_iter()
+                    .find(|(rect_card, _)| rect_card == card)
+                    .map_or((0., 0., 0., 0.), |(_, rect)| {
+                        (rect.x, rect.y, rect.w, rect.h)
+                    })
+            })
+            .collect();
+        let mut groups = Vec::new();
+        let mut items = Vec::new();
+        for (index, (card, cuts)) in order.iter().enumerate() {
+            groups.push(LayerGroup {
+                id: card.clone(),
+                name: format!("카드 {}", index + 1),
+                depth: cuts.saturating_sub(1),
+                map: plane_map(&rects, (grid.width(), grid.height()), index),
+            });
+            let data = card_data_of(tree, card);
+            let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
+            for tab in card_data::tabs_of(&data) {
+                let tab_id = tab["id"].as_str().unwrap_or_default();
+                items.push(LayerItem {
+                    key: format!("{card}/{tab_id}"),
+                    name: card_data::tab_name(&tab, None, false),
+                    mark: String::new(),
+                    active: card == id && active.as_ref() == Some(&tab["id"]),
+                    group: Some(card.clone()),
+                });
+            }
+        }
+        self.picker = Some(Picker {
+            title: format!("스페이스 앱 {}개", items.len()),
+            items,
+            groups,
+            card: id.to_string(),
+            anchor: NAME,
+            start: true,
+            opened_at: at,
+            pick: Pick::SpaceTab,
+        });
+        Ok(Value::Null)
+    }
+
+    /// toggle_fullscreen runs `core.card.fullscreen {card}`: it presents the content card id across the plane, or restores the
+    /// arrangement when it is fullscreen. The gpuikit workbench draws no group card, so a group card is refused.
+    fn toggle_fullscreen(&mut self, tree: &GroupTree, id: &str) -> Result<Value, String> {
+        if tree.is_group(id) {
+            return Err(format!(
+                "card {id} is a group; the gpuikit workbench draws no group card"
+            ));
+        }
+        self.picker = None;
+        self.fullscreen = match self.shown_fullscreen(tree).as_deref() == Some(id) {
+            true => None,
+            false => Some(id.to_string()),
+        };
+        Ok(Value::Null)
+    }
+
+    /// close_card runs `core.card.close {card}` on the plane of tree: it closes the card id with every card inside it, stores the
+    /// layout, clears the focus that a closed card held, and answers `{closed: true}`. A card that the layout cannot close is refused
+    /// with `card <id> cannot close`.
+    fn close_card(&mut self, mut tree: GroupTree, id: &str) -> Result<Value, String> {
+        self.changeable(&tree, id)?;
+        let tabs: Vec<String> = tree
+            .content_inside(id)
+            .iter()
+            .flat_map(|card| card_data::tabs_of(&card_data_of(&tree, card)))
+            .filter_map(|tab| tab["id"].as_str().map(str::to_string))
+            .collect();
+        let closed = tree
+            .close(id)
+            .map_err(|_| format!("card {id} cannot close"))?;
+        self.store_layout(&tree, &closed)?;
+        for tab in tabs {
+            self.overlays_open.remove(&tab);
+        }
+        Ok(json!({"closed": true}))
+    }
+
+    /// close_tab runs `core.tab.close {tab}` on the shown space of the plane of the size plane: the tab leaves its card, the card
+    /// shows its first tab when the tab was shown, and a card that loses its last tab closes when the layout can close it and no
+    /// card is fullscreen, and stays as an empty card otherwise. It answers `{closed: true}`; a tab that the shown space does not
+    /// hold is refused.
+    fn close_tab(&mut self, tab: &str, plane: Option<Size<Pixels>>) -> Result<Value, String> {
+        let tree = self.plane_tree(plane)?;
+        let card = tree
+            .cards()
+            .into_iter()
+            .find(|card| {
+                card_data::tabs_of(&card_data_of(&tree, card))
+                    .iter()
+                    .any(|held| held["id"] == tab)
+            })
+            .ok_or_else(|| format!("no tab {tab} in the shown space"))?;
+        let layout = self.shown_layout_mut()?;
+        let node = card_node_mut(&mut layout["state"]["root"], &card)
+            .ok_or_else(|| format!("card {card} is not in the stored layout"))?;
+        card_data::remove_tab(&mut node["data"], tab);
+        card_data::settle_active_tab(&mut node["data"]);
+        let empty = card_data::tabs_of(&node["data"]).is_empty();
+        self.overlays_open.remove(tab);
+        if empty && self.shown_fullscreen(&tree).is_none() {
+            let mut tree = self.plane_tree(plane)?;
+            if let Ok(closed) = tree.close(&card) {
+                self.store_layout(&tree, &closed)?;
+            }
+        }
+        Ok(json!({"closed": true}))
+    }
+
+    /// lead runs `core.group.leader {card}`: it makes the card id the leader of its level, stores the layout when the leader
+    /// changes, and answers `{card, group}` with the group card that holds the level, null for the root level. A card of another
+    /// space of the shown project and a card that no space holds are refused.
+    fn lead(&mut self, id: &str, plane: Option<Size<Pixels>>) -> Result<Value, String> {
+        let mut tree = self.plane_tree(plane)?;
+        if !tree.holds(id) {
+            return Err(self.out_of_layout(id));
+        }
+        let level = tree.parent(id);
+        if tree.leader(level.as_deref()).as_deref() != Some(id) {
+            tree.lead(id)?;
+            self.store_layout(&tree, &[])?;
+        }
+        Ok(json!({"card": id, "group": level}))
+    }
+
+    /// out_of_layout returns the refusal of the card id that the shown space does not hold: the other space of the shown project
+    /// that holds it, or the layout of the window.
+    fn out_of_layout(&self, id: &str) -> String {
+        let elsewhere = self.opened().and_then(|project| {
+            let record = &project.record;
+            record["spaces"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|space| space["id"] != record["activeSpaceId"])
+                .find(|space| node_ids(&space["layout"]["state"]["root"]).contains(&id.to_string()))
+                .map(|space| space["id"].as_str().unwrap_or_default().to_string())
+        });
+        match elsewhere {
+            Some(space) => format!("card {id} is in space {space}, which is not active"),
+            None => format!("card {id} is not in the layout of window {}", self.window),
+        }
+    }
+
+    /// shown_layout_mut returns the stored layout of the active space of the shown project.
+    fn shown_layout_mut(&mut self) -> Result<&mut Value, String> {
+        let shown = self.shown.clone();
+        let project = self
+            .projects
+            .iter_mut()
+            .find(|project| Some(&project.id) == shown.as_ref())
+            .ok_or_else(|| "no project is shown".to_string())?;
+        let active = project.record["activeSpaceId"].clone();
+        let spaces = project.record["spaces"]
+            .as_array_mut()
+            .ok_or_else(|| format!("project {}: spaces is no list", project.id))?;
+        // A record that names no active space shows its first space (Project::active_space).
+        let at = spaces
+            .iter()
+            .position(|space| space["id"] == active)
+            .unwrap_or(0);
+        spaces
+            .get_mut(at)
+            .map(|space| &mut space["layout"])
+            .ok_or_else(|| "the shown project has no space".to_string())
+    }
+
+    /// store_layout writes the layout of tree into the active space of the shown project, and clears its focus when one of closed,
+    /// the cards that a close ended, held it.
+    fn store_layout(&mut self, tree: &GroupTree, closed: &[String]) -> Result<(), String> {
+        let stored = tree.stored();
+        let layout = self.shown_layout_mut()?;
+        for key in ["state", "leader", "lastCard"] {
+            layout[key] = stored[key].clone();
+        }
+        // Closing the focused card clears the focus: the workbench chooses no other card for it
+        // (docs/spec/exposure.md#the-keyboard-follows-the-focus-ring).
+        if layout["focusedId"]
+            .as_str()
+            .is_some_and(|focused| closed.iter().any(|card| card == focused))
+        {
+            layout["focusedId"] = Value::Null;
+        }
+        Ok(())
+    }
+
+    /// pick_item runs `core.picker.pick {index}`: it closes the layer and runs the pick of its item index. A window without an open
+    /// layer and an index that names no item are refused.
+    fn pick_item(
+        &mut self,
+        index: i64,
+        binder: &Binder,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let picker = self.picker.take().ok_or("no menu is open")?;
+        let Some(item) = usize::try_from(index)
+            .ok()
+            .and_then(|index| picker.items.get(index))
+        else {
+            self.picker = Some(picker);
+            return Err(format!("the menu has no item {index}"));
+        };
+        let (card, key) = (picker.card.as_str(), item.key.as_str());
+        match picker.pick {
+            Pick::Plugin(tool) => {
+                let side = MENUS
+                    .iter()
+                    .find(|(_, known, ..)| *known == tool)
+                    .and_then(|(.., side)| *side);
+                match (tool, side) {
+                    ("add", _) => {
+                        self.run("core.card.add-tab", &json!({"card": card, "plugin": key}))
+                    }
+                    ("gx" | "gy", Some(side)) => self.run(
+                        "core.group.create",
+                        &json!({"card": card, "side": side, "plugin": key}),
+                    ),
+                    (_, side) => self.run(
+                        "core.card.split",
+                        &json!({"card": card, "side": side, "plugin": key}),
+                    ),
+                }
+            }
+            Pick::Tool => match key {
+                "leader" => self.lead(card, plane),
+                "fullscreen" => {
+                    let tree = self.plane_tree(plane)?;
+                    self.toggle_fullscreen(&tree, card)
+                }
+                "close" => {
+                    let tree = self.plane_tree(plane)?;
+                    self.close_card(tree, card)
+                }
+                tool => {
+                    let name = MENUS
+                        .iter()
+                        .find(|(_, known, ..)| *known == tool)
+                        .map(|(_, tool, ..)| *tool)
+                        .ok_or_else(|| format!("the tool menu has no tool {tool}"))?;
+                    // The menu of a folded tool opens under ⋯, which opened the tool menu.
+                    let tree = self.plane_tree(plane)?;
+                    let at = self
+                        .anchor(binder, &tree, picker.anchor, card)
+                        .unwrap_or(picker.opened_at);
+                    self.plugin_menu(card, name, picker.anchor, at);
+                    Ok(Value::Null)
+                }
+            },
+            Pick::Tab => self.run("core.tab.select", &json!({"tab": key})),
+            Pick::SpaceTab => {
+                let (owner, tab) = key
+                    .split_once('/')
+                    .ok_or_else(|| format!("the space apps item {key} is no card/tab"))?;
+                let tree = self.plane_tree(plane)?;
+                let holds = card_data::tabs_of(&card_data_of(&tree, owner))
+                    .iter()
+                    .any(|held| held["id"] == tab);
+                if !holds {
+                    return Err(format!("no tab {tab} in card {owner}"));
+                }
+                self.run("core.tab.select", &json!({"tab": tab}))?;
+                self.fullscreen = Some(owner.to_string());
+                Ok(Value::Null)
+            }
+        }
+    }
+
+    /// picker_status returns the value of the status `core.picker`: whether a layer is open, its question, its items with their
+    /// key, name, active state and heading, its headings with their id, name and depth, and the x of the icon and of the name of
+    /// each heading and item from the left edge of the layer ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+    pub fn picker_status(&self) -> Result<Value, String> {
+        let Some(picker) = &self.picker else {
+            return Ok(json!({
+                "open": false, "title": "", "items": [], "groups": [], "columns": {"groups": [], "items": []},
+            }));
+        };
+        let applied = self
+            .look()?
+            .ok_or("the window has no look while a menu is open")?;
+        let palette = Palette::declared(&applied.theme, &applied.scheme)?;
+        let number =
+            |name: &str| f64::from(f32::from(declarations().length(&format!("picker-{name}"))));
+        let icon = f64::from(f32::from(palette.bw)) + number("outer-pad") + number("pad");
+        let cell = number(if picker.groups.is_empty() {
+            "icon"
+        } else {
+            "grouped-icon"
+        });
+        let column = |depth: usize| {
+            let start = icon + depth as f64 * number("indent");
+            json!({"icon": start, "name": start + cell + number("gap")})
+        };
+        let depth = |item: &LayerItem| item_depth(picker, item);
+        Ok(json!({
+            "open": true,
+            "title": picker.title,
+            "items": picker.items.iter().map(|item| json!({
+                "key": item.key, "name": item.name, "active": item.active, "group": item.group,
+            })).collect::<Vec<_>>(),
+            "groups": picker.groups.iter().map(|group| json!({
+                "id": group.id, "name": group.name, "depth": group.depth,
+            })).collect::<Vec<_>>(),
+            "columns": {
+                "groups": picker.groups.iter().map(|group| column(group.depth)).collect::<Vec<_>>(),
+                "items": picker.items.iter().map(|item| column(depth(item))).collect::<Vec<_>>(),
+            },
+        }))
+    }
+}
+
+/// layer draws the open selection layer of the window of height under its anchor in the last frame, or at the bounds where its
+/// anchor stood when it opened, or None while no layer is open. Each item runs `core.picker.pick` with its index, and a press
+/// outside the layer runs `core.picker.close`.
+pub fn layer(
+    draw: &Draw,
+    anchor: Option<Bounds<Pixels>>,
+    height: Pixels,
+) -> Option<impl IntoElement> {
+    let picker = draw.model.picker.as_ref()?;
+    let grouped = !picker.groups.is_empty();
+    let item = |(index, item): (usize, &LayerItem)| {
+        PickerRow::Item(
+            PickerItem {
+                expose: "core.picker.item".into(),
+                key: item.key.clone().into(),
+                name: item.name.clone().into(),
+                icon: None,
+                mark: item.mark.clone().into(),
+                depth: item_depth(picker, item),
+                grouped,
+                active: item.active,
+            },
+            draw.press("core.picker.pick", json!({ "index": index })),
+        )
+    };
+    let items = picker.items.iter().enumerate();
+    let rows: Vec<PickerRow> = match grouped {
+        false => items.map(item).collect(),
+        true => picker
+            .groups
+            .iter()
+            .flat_map(|group| {
+                let heading = PickerRow::Group {
+                    depth: group.depth,
+                    map: group.map.clone().into(),
+                    name: group.name.clone().into(),
+                };
+                std::iter::once(heading).chain(
+                    items
+                        .clone()
+                        .filter(|(_, item)| item.group.as_deref() == Some(group.id.as_str()))
+                        .map(item),
+                )
+            })
+            .collect(),
+    };
+    Some(picker_menu(
+        draw.binder,
+        &draw.look,
+        draw.palette().r,
+        PickerPlace::Below {
+            anchor: anchor.unwrap_or(picker.opened_at),
+            start: picker.start,
+        },
+        picker_size(grouped, height),
+        draw.press("core.picker.close", json!({})),
+        picker.title.clone(),
+        rows,
+    ))
+}
+
+/// item_depth returns the depth of item in picker: the depth of its heading in a layer of groups, and 0 otherwise.
+fn item_depth(picker: &Picker, item: &LayerItem) -> usize {
+    picker
+        .groups
+        .iter()
+        .find(|group| item.group.as_deref() == Some(group.id.as_str()))
+        .map_or(0, |group| group.depth)
+}
+
+/// pane_card refuses an id that is no card of tree or that is a window sidebar.
+fn pane_card(tree: &GroupTree, id: &str) -> Result<(), String> {
+    if !tree.holds(id) || is_place(id) {
+        return Err(format!("no card {id}"));
+    }
+    Ok(())
+}
+
+/// card_data_of returns the data of the content card id of tree, null for a card without data.
+fn card_data_of(tree: &GroupTree, id: &str) -> Value {
+    tree.grid()
+        .card(id)
+        .and_then(|cell| cell.data.clone())
+        .unwrap_or(Value::Null)
+}
+
+/// holds_tabs returns whether the stored node is a content card with data or holds one, which the space apps list.
+fn holds_tabs(node: &Value) -> bool {
+    if let Some(kids) = node["kids"].as_array() {
+        return kids.iter().any(|kid| holds_tabs(&kid["node"]));
+    }
+    if let Some(inner) = node.get("inner") {
+        return holds_tabs(inner);
+    }
+    !node["data"].is_null() && node["card"].as_str().is_some_and(|id| !is_place(id))
+}
+
+/// sliced appends to order each content card with data under the stored node, under cuts cuts, in the order of the slicing tree
+/// from the start of the plane, with the number of the cuts above it that hold two or more such cards (Sliced of the layout of
+/// packages/workbench-mygo).
+fn sliced(node: &Value, cuts: usize, order: &mut Vec<(String, usize)>) {
+    if let Some(kids) = node["kids"].as_array() {
+        let holding = kids.iter().filter(|kid| holds_tabs(&kid["node"])).count();
+        let cuts = if holding > 1 { cuts + 1 } else { cuts };
+        for kid in kids {
+            sliced(&kid["node"], cuts, order);
+        }
+    } else if let Some(inner) = node.get("inner") {
+        sliced(inner, cuts, order);
+    } else if holds_tabs(node) {
+        order.push((node["card"].as_str().unwrap_or_default().to_string(), cuts));
+    }
+}
+
+/// node_ids returns the ids of the cards and the group cards under the stored node.
+fn node_ids(node: &Value) -> Vec<String> {
+    let own = node["card"]
+        .as_str()
+        .or(node["box"].as_str())
+        .map(str::to_string);
+    let inside = node["kids"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|kid| node_ids(&kid["node"]))
+        .chain(node.get("inner").map(node_ids).unwrap_or_default());
+    own.into_iter().chain(inside).collect()
+}
+
+/// card_node_mut returns the stored card node id under node.
+fn card_node_mut<'a>(node: &'a mut Value, id: &str) -> Option<&'a mut Value> {
+    if node["card"] == id {
+        return Some(node);
+    }
+    if node.get("inner").is_some() {
+        return card_node_mut(&mut node["inner"], id);
+    }
+    node.get_mut("kids")?
+        .as_array_mut()?
+        .iter_mut()
+        .find_map(|kid| card_node_mut(&mut kid["node"], id))
+}

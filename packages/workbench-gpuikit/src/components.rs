@@ -16,6 +16,58 @@ use crate::declarations::{declarations, rgba};
 /// The prefix of the asset path of a declared icon, which [DeclaredIcons] serves.
 const ICON_PATH: &str = "icons/";
 
+/// The prefix of the asset path of a map of the cards of a plane, which [DeclaredIcons] serves.
+const MAP_PATH: &str = "map/";
+
+/// The view box of a map of the cards of a plane, 16 by 10 (fillPicker of packages/workbench/picker-layer.js).
+const MAP_BOX: (f64, f64) = (16., 10.);
+
+/// plane_map returns the asset path of the map of a plane of width by height whose cards stand at rects, `(x, y, w, h)` in the
+/// plane, with the card at own filled: the heading of a group of the space apps draws it
+/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+pub fn plane_map(
+    rects: &[(f64, f64, f64, f64)],
+    (width, height): (f64, f64),
+    own: usize,
+) -> String {
+    let (sx, sy) = (MAP_BOX.0 / width, MAP_BOX.1 / height);
+    let rects = rects
+        .iter()
+        .map(|(x, y, w, h)| format!("{:.2},{:.2},{:.2},{:.2}", x * sx, y * sy, w * sx, h * sy))
+        .collect::<Vec<_>>()
+        .join(";");
+    format!("{MAP_PATH}{own}/{rects}.svg")
+}
+
+/// map_svg returns the SVG document of the map path, the part of a [plane_map] path after its prefix and before `.svg`: the outline
+/// of each card in the current color at the stroke `picker-group-stroke`, the card at the index of the path filled.
+fn map_svg(path: &str) -> Result<String, String> {
+    let refused = || format!("{MAP_PATH}{path}.svg is no map path map/<own>/<x,y,w,h;…>.svg");
+    let (own, rects) = path.split_once('/').ok_or_else(refused)?;
+    let own: usize = own.parse().map_err(|_| refused())?;
+    let mut elements = String::new();
+    for (index, rect) in rects.split(';').enumerate() {
+        let numbers = rect
+            .split(',')
+            .map(str::parse::<f64>)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| refused())?;
+        let [x, y, w, h] = numbers[..] else {
+            return Err(refused());
+        };
+        let fill = if index == own { "currentColor" } else { "none" };
+        elements.push_str(&format!(
+            r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx=".6" fill="{fill}"/>"#
+        ));
+    }
+    Ok(format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{0}" height="{1}" viewBox="0 0 {0} {1}" fill="none" stroke="currentColor" stroke-width="{2}">{elements}</svg>"#,
+        MAP_BOX.0,
+        MAP_BOX.1,
+        declarations().token("picker-group-stroke")
+    ))
+}
+
 /// hex reads a color in the notation `#rrggbb` or `#rrggbbaa`.
 pub fn hex(text: &str) -> Result<Rgba, String> {
     rgba(text).map(gpui_kit::rgba)
@@ -406,7 +458,8 @@ pub fn logo_shape() -> f32 {
 
 /// DeclaredIcons is the asset source of the declared icons: the path `icons/<name>.svg` gives the SVG document of the icon name at
 /// the stroke width of the design icons, `icons/<side>/<stroke>/<name>.svg` the icon on the box side with the stroke width stroke,
-/// and `logo/<mode>.svg` the brand logo of the mode. The application installs it, so an [Icon] and a [Logo] find their documents.
+/// `logo/<mode>.svg` the brand logo of the mode, and a [plane_map] path the map of the cards of a plane. The application installs it,
+/// so an [Icon], a [Logo] and the heading of a group of the picker find their documents.
 pub struct DeclaredIcons;
 
 /// The prefix of the asset path of the brand logo, which [DeclaredIcons] serves.
@@ -427,6 +480,13 @@ impl AssetSource for DeclaredIcons {
                 );
             }
             return Ok(Some(Cow::Owned(logo_svg(mode).into_bytes())));
+        }
+        if let Some(map) = path
+            .strip_prefix(MAP_PATH)
+            .and_then(|file| file.strip_suffix(".svg"))
+        {
+            let svg = map_svg(map).map_err(std::io::Error::other)?;
+            return Ok(Some(Cow::Owned(svg.into_bytes())));
         }
         let Some(file) = path
             .strip_prefix(ICON_PATH)

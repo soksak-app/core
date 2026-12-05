@@ -1,6 +1,6 @@
-//! The plugins that a window loaded, as the settings read them from the plugin.json of each plugin: the id, whether the plugin has a
-//! surface, the ids of its sections, the plugin categories that it serves and its tab overlays
-//! ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+//! The plugins that a window loaded, as the settings and the add menu of a card read them from the plugin.json of each plugin: the
+//! id, the display name, whether the plugin has a surface and its mark, the ids of its sections, the plugin categories that it serves
+//! and its tab overlays ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
 
 use serde_json::Value;
 
@@ -15,20 +15,24 @@ pub struct TabOverlay {
     pub apps: Option<Vec<String>>,
 }
 
-/// LoadedPlugin is a plugin that the window loaded: its id, whether it has a surface, the ids of the sections that it declares, the
-/// plugin categories that it serves and the tab overlays that it declares.
+/// LoadedPlugin is a plugin that the window loaded: its id, its display name, whether it has a surface, the mark of a plugin with a
+/// surface, which the add menu shows, the ids of the sections that it declares, the plugin categories that it serves and the tab
+/// overlays that it declares.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LoadedPlugin {
     pub id: String,
+    pub name: String,
     pub surface: bool,
+    pub mark: Option<String>,
     pub sections: Vec<String>,
     pub categories: Vec<String>,
     pub overlays: Vec<TabOverlay>,
 }
 
 impl LoadedPlugin {
-    /// read returns the loaded plugin of the plugin.json manifest, and fails for a manifest without an id, with a section without an
-    /// id, with categories that are no list of texts or with tab overlays that are no list of overlays, naming the plugin.
+    /// read returns the loaded plugin of the plugin.json manifest, and fails for a manifest without an id, without a name, with a
+    /// surface without a mark, with a section without an id, with categories that are no list of texts or with tab overlays that are
+    /// no list of overlays, naming the plugin.
     pub fn read(manifest: &Value) -> Result<Self, String> {
         let id = manifest["id"].as_str().ok_or_else(|| {
             format!(
@@ -36,6 +40,17 @@ impl LoadedPlugin {
                 manifest["id"]
             )
         })?;
+        let name = manifest["name"]
+            .as_str()
+            .ok_or_else(|| format!("plugin {id}: the name is {}, not a text", manifest["name"]))?;
+        let surface = manifest.get("surface").is_some();
+        // plugin.json requires the mark of a plugin with a surface only, and the window reads no mark of another plugin.
+        let mark = match surface {
+            false => None,
+            true => Some(manifest["mark"].as_str().ok_or_else(|| {
+                format!("plugin {id}: the mark is {}, not a text", manifest["mark"])
+            })?),
+        };
         let sections = match manifest.get("sections") {
             // default: sections is an optional member of plugin.json; a plugin without it has no sections.
             None => Vec::new(),
@@ -83,7 +98,9 @@ impl LoadedPlugin {
         };
         Ok(Self {
             id: id.to_string(),
-            surface: manifest.get("surface").is_some(),
+            name: name.to_string(),
+            surface,
+            mark: mark.map(str::to_string),
             sections,
             categories,
             overlays,

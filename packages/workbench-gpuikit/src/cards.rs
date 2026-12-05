@@ -21,6 +21,7 @@ use crate::{
     layout::{
         card_data,
         groups::{GroupOptions, GroupTree},
+        outline::Rect,
         state::{Axis, read_state},
         tree::is_place,
     },
@@ -109,7 +110,9 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
 }
 
 /// plane draws the stage of the active space of project, width by height: the plane at the inset of the stage, the gap of the theme
-/// or the border width at the seam, each card at its rectangle, and at the seam the rules where the cards break on a line.
+/// or the border width at the seam, each card that the plane shows at its rectangle, and at the seam the rules where the cards break
+/// on a line; a fullscreen card stands alone across the plane, without rules
+/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
 fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl IntoElement {
     let p = draw.palette();
     let gap = theme_gap(&draw.applied.theme);
@@ -131,6 +134,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
         }
         Some(Ok(tree)) => {
             let grid = tree.grid();
+            let fullscreen = draw.model.fullscreen.as_deref();
             let at = |x: f64, y: f64, w: f64, h: f64| Bounds {
                 origin: Point {
                     x: px(x as f32 + inset),
@@ -141,7 +145,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     height: px(h as f32),
                 },
             };
-            if seam {
+            if seam && fullscreen.is_none() {
                 for line in grid.rules() {
                     if line["virtual"] == true {
                         continue;
@@ -151,26 +155,44 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     parts.push(rule(&draw.look, rect, false).into_any_element());
                 }
             }
-            for (id, rect) in grid.rects() {
-                if is_place(&id) {
-                    continue;
-                }
+            for (id, rect) in shown_cards(&tree, fullscreen) {
                 let data = grid
                     .card(&id)
                     .and_then(|cell| cell.data.clone())
                     .unwrap_or(Value::Null);
                 let rect = at(rect.x, rect.y, rect.w, rect.h);
-                let tools = head_tools(draw, &tree, &id);
-                parts.push(card(draw, &id, &data, rect, seam, tools).into_any_element());
+                let whole = fullscreen == Some(id.as_str());
+                let tools = head_tools(draw, &tree, &id, whole);
+                parts.push(card(draw, &id, &data, rect, (seam, whole), tools).into_any_element());
             }
         }
     }
     stage(width, height, parts)
 }
 
+/// shown_cards returns the content cards that the plane of tree draws, in the order of the grid, each at its rectangle in the plane:
+/// every content card at its rectangle of the grid, or the fullscreen card fullscreen alone at the whole plane
+/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+pub fn shown_cards(tree: &GroupTree, fullscreen: Option<&str>) -> Vec<(String, Rect)> {
+    let grid = tree.grid();
+    if let Some(id) = fullscreen.filter(|id| grid.card(id).is_some()) {
+        let area = Rect {
+            x: 0.,
+            y: 0.,
+            w: grid.width(),
+            h: grid.height(),
+        };
+        return vec![(id.to_string(), area)];
+    }
+    grid.rects()
+        .into_iter()
+        .filter(|(id, _)| !is_place(id))
+        .collect()
+}
+
 /// space_tree returns the group tree of the active space of project on a plane of the size plane, with the gap of the theme theme,
 /// or None for a project without a space.
-fn space_tree(
+pub fn space_tree(
     project: &Project,
     theme: &str,
     plane: Size<Pixels>,
@@ -194,8 +216,10 @@ fn space_tree(
 /// `{0, 0, 0, 0}` while the last frame drew no plane, its lines, the content cards in workbench order at their drawn rectangles,
 /// and the group cards. A card reports its tabs with their program states and their overlays and with no report of a surface,
 /// which the window does not show, its active tab, the text of its status line, its level and the `acts` that its head reported in
-/// the last frame, which gives it its pane, or null for both when the last frame drew no head of it. No card of the window is fullscreen or focused, and no card shows a notice or a
-/// card sidebar.
+/// the last frame, which gives it its pane, or null for both when the last frame drew no head of it. While a card is fullscreen,
+/// `fullscreen` names it, it reports the whole plane as its rectangle, and every other card reports an empty rectangle
+/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)). No card of the window is focused, and no card shows a
+/// notice or a card sidebar.
 pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
     let (Some(project), Some(applied), Some(size)) = (model.opened(), model.look()?, plane) else {
         return Ok(Value::Null);
@@ -224,14 +248,32 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         let leader = tree.leader(parent.as_deref()).as_deref() == Some(id);
         (parent, leader)
     };
+    let fullscreen = model
+        .fullscreen
+        .as_deref()
+        .filter(|id| grid.card(id).is_some());
     let (mut cards, mut groups, mut pane) = (Vec::new(), Vec::new(), 0);
     for id in tree.cards() {
         if is_place(&id) {
             continue;
         }
-        let rect = tree
-            .rect(&id)
-            .ok_or_else(|| format!("card {id} has no rectangle"))?;
+        let rect = match fullscreen {
+            None => tree
+                .rect(&id)
+                .ok_or_else(|| format!("card {id} has no rectangle"))?,
+            Some(shown) => shown_cards(&tree, Some(shown))
+                .into_iter()
+                .find(|(card, _)| *card == id)
+                .map_or(
+                    Rect {
+                        x: 0.,
+                        y: 0.,
+                        w: 0.,
+                        h: 0.,
+                    },
+                    |(_, rect)| rect,
+                ),
+        };
         let (parent, leader) = level(&id);
         if tree.is_group(&id) {
             groups.push(json!({
@@ -281,14 +323,14 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             pane - 1
         });
         cards.push(json!({
-            "fullscreen": false, "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
+            "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
             "c0": cell.c0, "c1": cell.c1, "r0": cell.r0, "r1": cell.r1, "fixed": cell.fixed, "width": cell.width,
             "focused": false, "pane": shown, "tabs": tabs, "status": status_text(&data), "notice": null,
             "active": active, "acts": acts, "sidebars": {}, "parent": parent, "leader": leader,
         }));
     }
     Ok(json!({
-        "fullscreen": null,
+        "fullscreen": fullscreen,
         "width": grid.width(),
         "height": grid.height(),
         "gap": grid.gap(),
@@ -316,58 +358,88 @@ fn status_text(data: &Value) -> String {
         .unwrap_or_default()
 }
 
-/// head_tools returns the tools of the head of the content card id of tree in their order ([card tools](../../../docs/spec/example-model.md#card-tools)):
+/// ToolState is the state of a tool of the head of a content card: its element name, the command that it runs with its parameters,
+/// its member of `acts`, its key in the ⋯ menu, its declared icon, its title, whether it is enabled and its pressed state for a
+/// switch ([card tools](../../../docs/spec/example-model.md#card-tools)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ToolState {
+    pub name: &'static str,
+    pub command: &'static str,
+    pub params: Value,
+    pub status: &'static str,
+    pub key: &'static str,
+    pub icon: &'static str,
+    pub title: String,
+    pub enabled: bool,
+    pub pressed: Option<bool>,
+}
+
+/// tool_states returns the tools of the head of the content card id of tree in their order ([card tools](../../../docs/spec/example-model.md#card-tools)):
 /// add, the two splits and the two group splits, each enabled while its change of the layout would succeed, the leader tool in a
 /// level of two or more cards that can lead, pressed on the leader ([headers](../../../docs/spec/groups.md#headers)), the fullscreen
-/// toggle and the close, which states its refusal while no neighbour can fill its place. The names and the refusal are those of
+/// toggle and the close, which states its refusal while no neighbour can fill its place. While the card is fullscreen the toggle
+/// is pressed and restores the arrangement, and the tools that change the layout are disabled with the reason of a fullscreen
+/// layout ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)). The names and the refusals are those of
 /// `cardTools`.
-fn head_tools(draw: &Draw, tree: &GroupTree, id: &str) -> Vec<HeadTool> {
+pub fn tool_states(tree: &GroupTree, id: &str, fullscreen: bool) -> Vec<ToolState> {
     let d = declarations();
     let succeeds = |change: &dyn Fn(&mut GroupTree) -> bool| change(&mut tree.clone());
-    let tool = |name, command, status: &'static str, icon, enabled, params| HeadTool {
-        name,
-        command,
-        status,
-        icon,
-        title: d.card_tool(status).to_string().into(),
-        enabled,
-        pressed: None,
-        press: draw.press(command, params),
-    };
-    let menu = |name, status: &'static str, icon, enabled| {
-        tool(
+    let card = json!({ "card": id });
+    let tool =
+        |name, command, (status, key): (&'static str, &'static str), icon, params| ToolState {
             name,
-            "core.card.menu",
+            command,
+            params,
             status,
+            key,
             icon,
-            enabled,
-            json!({"card": id, "menu": status}),
+            title: d.card_tool(status).to_string(),
+            enabled: true,
+            pressed: None,
+        };
+    // A tool that changes the layout is enabled while its change would succeed and the card is not fullscreen.
+    let changes = |mut tool: ToolState, can: bool| {
+        tool.enabled = can && !fullscreen;
+        if fullscreen {
+            tool.title = d.card_tool("layout-held").to_string();
+        }
+        tool
+    };
+    let menu = |name, (status, key), icon, can| {
+        changes(
+            tool(
+                name,
+                "core.card.menu",
+                (status, key),
+                icon,
+                json!({"card": id, "menu": status}),
+            ),
+            can,
         )
     };
-    let card = json!({ "card": id });
     let mut tools = vec![
-        menu("core.card.add", "add", "card-add", true),
+        menu("core.card.add", ("add", "add"), "card-add", true),
         menu(
             "core.card.split-x",
-            "split-x",
+            ("split-x", "x"),
             "card-split-x",
             succeeds(&|tree| tree.split(id, "right").is_ok()),
         ),
         menu(
             "core.card.split-y",
-            "split-y",
+            ("split-y", "y"),
             "card-split-y",
             succeeds(&|tree| tree.split(id, "bottom").is_ok()),
         ),
         menu(
             "core.card.group-x",
-            "group-x",
+            ("group-x", "gx"),
             "card-split-x",
             succeeds(&|tree| tree.create(id, "right").is_ok()),
         ),
         menu(
             "core.card.group-y",
-            "group-y",
+            ("group-y", "gy"),
             "card-split-y",
             succeeds(&|tree| tree.create(id, "bottom").is_ok()),
         ),
@@ -379,53 +451,75 @@ fn head_tools(draw: &Draw, tree: &GroupTree, id: &str) -> Vec<HeadTool> {
         .filter(|member| !is_place(member))
         .count();
     if leads >= 2 {
-        tools.push(HeadTool {
+        let leader = ToolState {
             pressed: Some(tree.leader(level.as_deref()).as_deref() == Some(id)),
             ..tool(
                 "core.card.leader",
                 "core.group.leader",
-                "leader",
+                ("leader", "leader"),
                 "card-leader",
-                true,
                 card.clone(),
             )
-        });
+        };
+        tools.push(changes(leader, true));
     }
-    tools.push(HeadTool {
-        pressed: Some(false),
+    let mut whole = ToolState {
+        pressed: Some(fullscreen),
         ..tool(
             "core.card.fullscreen",
             "core.card.fullscreen",
-            "fullscreen",
+            ("fullscreen", "fullscreen"),
             "card-expand",
-            true,
             card.clone(),
         )
-    });
+    };
+    if fullscreen {
+        whole.title = d.card_tool("restore").to_string();
+        whole.icon = "card-restore";
+    }
+    tools.push(whole);
     let closes = succeeds(&|tree| tree.close(id).is_ok());
     let mut close = tool(
         "core.card.close",
         "core.card.close",
-        "close",
+        ("close", "close"),
         "card-close",
-        closes,
         card,
     );
     if !closes {
-        close.title = d.card_tool("close-refused").to_string().into();
+        close.title = d.card_tool("close-refused").to_string();
     }
-    tools.push(close);
+    tools.push(changes(close, closes));
     tools
 }
 
+/// head_tools returns the tools of the head of the content card id of tree, fullscreen or not, with the presses that run their
+/// commands.
+fn head_tools(draw: &Draw, tree: &GroupTree, id: &str, fullscreen: bool) -> Vec<HeadTool> {
+    tool_states(tree, id, fullscreen)
+        .into_iter()
+        .map(|tool| HeadTool {
+            name: tool.name,
+            command: tool.command,
+            status: tool.status,
+            icon: tool.icon,
+            title: tool.title.into(),
+            enabled: tool.enabled,
+            pressed: tool.pressed,
+            press: draw.press(tool.command, tool.params),
+        })
+        .collect()
+}
+
 /// card draws the content card id with its data at rect in the stage: the frame with the edge line and the radius of the theme, no
-/// line and no radius at the seam, the head with the tabs of the card and its tools, the body and the status line of its active tab.
+/// line and no radius at the seam, the head with the tabs of the card and its tools, with the space apps button in place of ≡ while
+/// the card is fullscreen, the body and the status line of its active tab.
 fn card(
     draw: &Draw,
     id: &str,
     data: &Value,
     rect: Bounds<Pixels>,
-    seam: bool,
+    (seam, fullscreen): (bool, bool),
     tools: Vec<HeadTool>,
 ) -> impl IntoElement {
     let d = declarations();
@@ -452,7 +546,7 @@ fn card(
         )
         .on(key == active_id)
         .on_press(draw.press("core.tab.select", json!({"tab": key})))
-        .on_close(draw.press("core.tab.close", json!({"id": key})))
+        .on_close(draw.press("core.tab.close", json!({"tab": key})))
     });
     // The head draws the toggles of the overlays of the shown tab of a loaded plugin
     // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
@@ -510,6 +604,7 @@ fn card(
                 .tabs(tabs)
                 .overlays(overlays)
                 .tools(tools)
+                .fullscreen(fullscreen)
                 .into_any_element(),
                 card_body().into_any_element(),
                 card_status_row(

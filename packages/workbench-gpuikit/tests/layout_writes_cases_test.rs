@@ -51,7 +51,7 @@ fn main() {
 }
 
 /// manifests returns the manifests of the plugins of the case file, with the members of a manifest that the file does not state:
-/// a view surface for the plugin of a category and a view for each tab overlay.
+/// the id as the name, a view surface with the mark `T` for the plugin of a category and a view for each tab overlay.
 fn manifests(file: &CaseFile) -> Result<Vec<Value>, String> {
     let plugins = file.shared["plugins"]
         .as_array()
@@ -60,9 +60,11 @@ fn manifests(file: &CaseFile) -> Result<Vec<Value>, String> {
         .iter()
         .map(|plugin| {
             let mut manifest = plugin.clone();
+            manifest["name"] = json!(text(plugin, "id")?);
             if plugin.get("categories").is_some() {
                 manifest["surface"] =
                     json!({"composition": {"kind": "view", "page": "ui/index.html"}});
+                manifest["mark"] = json!("T");
             }
             if let Some(overlays) = manifest
                 .get_mut("tabOverlays")

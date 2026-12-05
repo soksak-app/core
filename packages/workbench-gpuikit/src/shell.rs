@@ -14,6 +14,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     binder::{Binder, Press, Text},
+    card_commands::{self, Picker},
     cards,
     chrome::{self, chrome_bar},
     components::{FrameLook, Look, Palette, read_font_families},
@@ -167,6 +168,11 @@ pub struct Model {
     /// programs holds the program state of each tab that has one, by tab id
     /// ([program state](../../../docs/spec/program-state.md)).
     pub(crate) programs: HashMap<String, ProgramState>,
+    /// fullscreen is the content card of the shown space that the window presents across the plane, or None
+    /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+    pub fullscreen: Option<String>,
+    /// picker is the open selection layer of the window, or None ([card tools](../../../docs/spec/example-model.md#card-tools)).
+    pub picker: Option<Picker>,
     next_failure: u64,
 }
 
@@ -251,6 +257,8 @@ impl Model {
             defaults,
             overlays_open: HashMap::new(),
             programs: HashMap::new(),
+            fullscreen: None,
+            picker: None,
             next_failure: 0,
         };
         model.show_missing();
@@ -789,6 +797,17 @@ impl Model {
                 .map(str::to_string)
                 .ok_or_else(|| format!("{command}: the parameter {key} is no text"))
         };
+        // The selection layer stands over the plane of the shown space, so a command that shows another screen or another space
+        // closes it, and the other space shows its arrangement ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+        if matches!(
+            command,
+            "core.projects.browse"
+                | "core.home.show"
+                | "core.space.activate"
+                | "core.settings.open"
+        ) {
+            self.picker = None;
+        }
         match command {
             "core.projects.browse" | "core.home.show" => {
                 self.browsing = true;
@@ -834,6 +853,7 @@ impl Model {
                     .ok_or_else(|| format!("{command}: the window shows no project"))?;
                 crate::layout::spaces::space_in(&project.record, &id)?;
                 project.record["activeSpaceId"] = json!(id);
+                self.fullscreen = None;
             }
             "core.tab.select" => {
                 let id = text("tab")?;
@@ -1100,11 +1120,19 @@ impl Shell {
         })
     }
 
-    /// publish runs after each frame that the window drew: it keeps the size of the plane that the frame drew and gives the
-    /// receiver of each watched status the value that changed, and shows each read of a watched status that failed.
+    /// publish runs after each frame that the window drew: it keeps the size of the plane that the frame drew, closes the selection
+    /// layer whose anchor the frame did not draw, gives the receiver of each watched status the value that changed, and shows each
+    /// read of a watched status that failed.
     fn publish(&mut self, cx: &mut Context<Self>) {
         if let Some(bounds) = cards::drawn_plane(&self.binder) {
             self.plane = Some(bounds.size);
+        }
+        // A layer stands under the button that opened it, so it closes with that button, as when its card closes or hides.
+        if self.model.picker.is_some()
+            && self.model.picker_anchor(&self.binder, self.plane).is_none()
+        {
+            self.model.picker = None;
+            cx.notify();
         }
         let (model, binder, plane) = (&self.model, &self.binder, self.plane);
         let failures = self
@@ -1313,31 +1341,46 @@ impl Shell {
                     }
                     cloning
                 }),
-            // A press or a text of an element runs its command for its change, and the element takes no answer. A command that
-            // changed the layout of the shown project stores it through the host, as the page stores the layout after each change
-            // ([persistence](../../../docs/spec/projects.md#persistence)).
-            _ => {
-                let before = self.model.layout_write();
-                self.model.run(command, params).map(|_| {
-                    if let Some(write) = self
-                        .model
-                        .layout_write()
-                        .filter(|after| before.as_ref() != Some(after))
-                    {
-                        self.call_in_order(
-                            "layout",
-                            command,
-                            move |calls| calls("workspace", write),
-                            |_, written| written.map(drop),
-                            cx,
-                        );
-                    }
-                })
-            }
+            // A press or a text of an element runs its command for its change, and the element takes no answer.
+            _ => self.answer(command, params, cx).map(drop),
         };
         if let Err(error) = ran {
             self.model.fail(command, error);
         }
+    }
+
+    /// answer runs the declared command command with params on the model of the window and returns its answer, null for a command
+    /// whose result is null, or its error, which the window does not show. A command of the card head reads the plane and the
+    /// elements of the last frame ([card tools](../../../docs/spec/example-model.md#card-tools)). A command that changed the layout
+    /// of the shown project stores it through the host, as the page stores the layout after each change
+    /// ([persistence](../../../docs/spec/projects.md#persistence)).
+    pub fn answer(
+        &mut self,
+        command: &str,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<Value, String> {
+        let before = self.model.layout_write();
+        let answer = match card_commands::CARD_COMMANDS.contains(&command) {
+            true => self
+                .model
+                .card_command(command, params, &self.binder, self.plane),
+            false => self.model.run(command, params),
+        }?;
+        if let Some(write) = self
+            .model
+            .layout_write()
+            .filter(|after| before.as_ref() != Some(after))
+        {
+            self.call_in_order(
+                "layout",
+                command,
+                move |calls| calls("workspace", write),
+                |_, written| written.map(drop),
+                cx,
+            );
+        }
+        Ok(answer)
     }
 
     /// remove_project removes the project id from the registry through the host calls of command, and takes it out of the window
@@ -1467,6 +1510,7 @@ fn read_status(
 ) -> Option<Result<Value, String>> {
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
+        "core.picker" => Some(model.picker_status()),
         _ => None,
     }
 }
@@ -1514,7 +1558,14 @@ impl Render for Shell {
                 content,
                 settings_tab_view::settings_tab(&draw),
             )),
-            (Screen::Work, Some(project)) => root.part(cards::work(&draw, project, width, content)),
+            (Screen::Work, Some(project)) => {
+                let root = root.part(cards::work(&draw, project, width, content));
+                let anchor = model.picker_anchor(&self.binder, self.plane);
+                match card_commands::layer(&draw, anchor, height) {
+                    Some(layer) => root.part(layer),
+                    None => root,
+                }
+            }
             _ => root.part(home_page::home(&draw, width, content)),
         };
         let root = root.part(chrome::status_bar(&draw, width, bar));

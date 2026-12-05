@@ -135,6 +135,50 @@ pub fn picker_list(items: impl IntoElement) -> impl IntoElement {
         .child(items)
 }
 
+/// PickerRow is a row of the list of the layer: the heading of a group at its depth with the asset path of its map and its name,
+/// or an item with the press that runs it.
+pub enum PickerRow {
+    Group {
+        depth: usize,
+        map: SharedString,
+        name: SharedString,
+    },
+    Item(PickerItem, Press),
+}
+
+/// picker_menu draws the layer of the picker at place, at most max in size, with the question title over the list of rows, each
+/// heading drawn by [picker_group] and each item by [picker_item]; a press outside the layer runs close.
+#[allow(clippy::too_many_arguments)]
+pub fn picker_menu(
+    binder: &Rc<Binder>,
+    look: &Look,
+    radius: Pixels,
+    place: PickerPlace,
+    max: Size<Pixels>,
+    close: Press,
+    title: impl Into<SharedString>,
+    rows: Vec<PickerRow>,
+) -> impl IntoElement {
+    let rows = rows.into_iter().map(|row| match row {
+        PickerRow::Group { depth, map, name } => {
+            picker_group(binder, look, depth, map, name).into_any_element()
+        }
+        PickerRow::Item(item, press) => {
+            picker_item(binder, look, radius, item, press).into_any_element()
+        }
+    });
+    picker_layer(
+        look,
+        radius,
+        place,
+        max,
+        close,
+        div()
+            .child(picker_head(look, title))
+            .child(picker_list(div().children(rows))),
+    )
+}
+
 /// picker_group draws the heading of a group at depth, indented by `picker-indent` for each level, with the padding
 /// `picker-group-pad-top`, `picker-pad` and `picker-group-pad-bottom` and the gap `picker-gap`: the map of the plane of the group at
 /// the asset path map, `picker-grouped-icon` by `picker-icon-h`, named `core.picker.group-icon`, and its name, named
@@ -188,8 +232,8 @@ pub fn picker_group(
 }
 
 /// PickerItem is an item of the layer as its row draws it: the element name of its button, `core.picker.item` unless the item names
-/// its own, its key among the items, its name, the asset path of its icon, the mark at its end, its depth under its group and whether
-/// it is the active item.
+/// its own, its key among the items, its name, the asset path of its icon, the mark at its end, its depth under its group, whether
+/// it stands in a layer of groups and whether it is the active item.
 #[derive(Clone)]
 pub struct PickerItem {
     pub expose: SharedString,
@@ -198,13 +242,15 @@ pub struct PickerItem {
     pub icon: Option<SharedString>,
     pub mark: SharedString,
     pub depth: usize,
+    pub grouped: bool,
     pub active: bool,
 }
 
 /// picker_item draws an item of the layer: a button of the role `button` named by the item, which runs press when a person or the
 /// binder presses it, a row with the padding `picker-item-pad-y` and `picker-pad`, indented by `picker-indent` for each level, the
 /// gap `picker-gap` and the small radius of the radius setting by `r-xs-ratio`. It holds the icon slot, `picker-icon` by
-/// `picker-icon-h`, named `core.picker.item-icon`, the name in the control size named `core.picker.item-name`, and the mark at the end
+/// `picker-icon-h`, or `picker-grouped-icon` wide in a layer of groups so that the names of the items and of the headings start at
+/// one x, named `core.picker.item-icon`, the name in the control size named `core.picker.item-name`, and the mark at the end
 /// of the row after `picker-item-note-gap` in the caption size and the muted color. The row takes fg at the share `chip-hover-mix`
 /// under the pointer and at the share `chip-sel-mix` for the active item.
 pub fn picker_item(
@@ -215,7 +261,8 @@ pub fn picker_item(
     press: Press,
 ) -> impl IntoElement {
     let declared = declarations();
-    let (icon, icon_h, pad) = (metric("icon"), metric("icon-h"), metric("pad"));
+    let icon = metric(if item.grouped { "grouped-icon" } else { "icon" });
+    let (icon_h, pad) = (metric("icon-h"), metric("pad"));
     let fg = look.palette.fg;
     let hover = mix(fg, declared.share("chip-hover-mix"), transparent());
     let active = mix(fg, declared.share("chip-sel-mix"), transparent());
