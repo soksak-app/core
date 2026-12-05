@@ -20,7 +20,12 @@
 // request, and the next paint of the web view is the first one that can show it. WebKitGTK states no end of the presentation of a
 // rendering update, so the wait does not guarantee that this paint shows the update: that needs the end of the next presentation
 // update of a patch of the WebKit fork (F1798-20-19). A page whose window is not mapped runs no animation frame, so its wait ends
-// after the window is mapped.
+// after the window is mapped. The script runs in the document that the web view shows when it arrives; a load that commits a new
+// document before the script answered ends that document, whose animation frames never run, and WebKit answers the script only
+// when it collects the script objects of that document, with `Completion handler for function call is no longer reachable`. The
+// wait therefore sends the script again to each document that a load commits before the script answered, and reads only the
+// answer of the document that the web view shows, as the presentation update of WebKit on macOS ends at the next presentation of
+// the page whatever document it shows. The first load of a new view commits its document after the view joined its transaction.
 
 // The observer of the layout transactions of the process, as surfaceLayoutObserve of the macOS implementation. The transaction of
 // a window calls sp_surface_layout_started when a preparation of the window starts, before its ready, and sp_surface_layout_ended

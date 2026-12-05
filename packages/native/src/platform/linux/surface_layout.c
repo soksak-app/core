@@ -32,15 +32,18 @@ void sp_surface_layout_ended(GtkWindow *window) {
 }
 
 // The sources of the deliveries that this file receives (observe.h): the paint of a window that ends a presentation wait, the
-// paint that ends the frame of a settled wait, the frame of a refresh wait, the drawing notice of a page, the turn that starts the
-// waiting preparations of a window, the destroy of a window that has a transaction or a main page, the transaction that a press
-// or a key down ended, the destroy of a joined view, the paint that shows a traced commit, the end of a frame clock before that
-// paint, the traced commit of a window that is not mapped, and the modal web views and the reveals that a settled wait waited for.
+// document that a load committed while a presentation wait waited for its script, the paint that ends the frame of a settled
+// wait, the frame of a refresh wait, the drawing notice of a page, the turn that starts the waiting preparations of a window, the
+// destroy of a window that has a transaction or a main page, the transaction that a press or a key down ended, the destroy of a
+// joined view, the paint that shows a traced commit, the end of a frame clock before that paint, the traced commit of a window
+// that is not mapped, and the modal web views and the reveals that a settled wait waited for.
 static void registerSources(void) {
     static bool registered;
     if (registered) return;
     registered = true;
     sp_observe_counter("surface_layout.presentation_paint", SP_OBSERVE_COUNT, "the paints that end a presentation wait");
+    sp_observe_counter("surface_layout.presentation_document", SP_OBSERVE_RECORD,
+        "the documents that a load committed while a presentation wait waited for the script of the document before them");
     sp_observe_counter("surface_layout.settled_frame", SP_OBSERVE_COUNT, "the paints that end the frame of a settled wait");
     sp_observe_counter("surface_layout.refresh_frame", SP_OBSERVE_COUNT, "the frames that end a refresh wait");
     sp_observe_counter("surface_layout.drawn_notice", SP_OBSERVE_COUNT, "the drawing notices of the main pages");
@@ -190,32 +193,57 @@ void surfaceLayoutTracePresented(uint64_t ticket) { traceMark(ticket, 2); }
 
 // The presentation update of a web view (surface_layout_linux.h): the page answers a script after its second animation frame, and
 // the wait then ends at the next after-paint of the frame clock that paints the web view (sp_widget_frame_clock), which is the
-// frame clock of its toplevel window. The script runs in the main world of
-// the page, whose animation frames it requests, and reads nothing of the page.
+// frame clock of its toplevel window. The script runs in the main world of the document that the web view shows when the script
+// arrives, whose animation frames it requests, and reads nothing of the page.
 static const char *const presentationScript =
     "return new Promise(resolve => { let frames = count;"
     " const next = () => { frames -= 1; if (frames === 0) resolve(true); else requestAnimationFrame(next); };"
     " requestAnimationFrame(next); });";
 
+// A presentation wait holds one reference for itself and one for each script call that has not answered, so a call that answers
+// after the wait ended, or after a new document replaced the one that it ran in, reads valid memory.
+typedef struct presentationCall presentationCall;
 typedef struct {
     WebKitWebView *view;
+    int frames;
+    // The script call of the document that the web view shows, until it answers.
+    presentationCall *current;
     GtkWidget *window;
     GdkFrameClock *clock;
-    gulong paintHandler, unmapHandler;
+    gulong commitHandler, paintHandler, unmapHandler;
     sp_surface_layout_done done;
     void *context;
+    int references;
 } presentationWait;
 
+struct presentationCall {
+    presentationWait *wait;
+};
+
+static void releasePresentationWait(presentationWait *wait) {
+    if (--wait->references > 0) return;
+    g_object_unref(wait->view);
+    g_free(wait);
+}
+
+// Ends the observation of the loads of the web view. The destroy of a web view disposes it, which removes its signal handlers.
+static void stopDocumentWatch(presentationWait *wait) {
+    if (wait->commitHandler && g_signal_handler_is_connected(wait->view, wait->commitHandler))
+        g_signal_handler_disconnect(wait->view, wait->commitHandler);
+    wait->commitHandler = 0;
+}
+
 static void endPresentationWait(presentationWait *wait, const char *failure) {
+    stopDocumentWatch(wait);
     if (wait->paintHandler) g_signal_handler_disconnect(wait->clock, wait->paintHandler);
     if (wait->unmapHandler) g_signal_handler_disconnect(wait->window, wait->unmapHandler);
     if (wait->clock) g_object_unref(wait->clock);
     if (wait->window) g_object_unref(wait->window);
-    g_object_unref(wait->view);
-    sp_surface_layout_done done = wait->done;
-    void *context = wait->context;
-    g_free(wait);
-    done(failure, context);
+    wait->paintHandler = wait->unmapHandler = 0;
+    wait->clock = NULL;
+    wait->window = NULL;
+    wait->done(failure, wait->context);
+    releasePresentationWait(wait);
 }
 
 static void presentationPainted(GdkFrameClock *clock, gpointer data) {
@@ -229,15 +257,57 @@ static void presentationUnmapped(GtkWidget *window, gpointer data) {
     endPresentationWait(data, "the window was hidden before it painted the presentation of its page");
 }
 
-static void presentationAnswered(GObject *object, GAsyncResult *result, gpointer data) {
+static void presentationAnswered(GObject *object, GAsyncResult *result, gpointer data);
+
+// Sends the script to the document that the web view shows.
+static void requestPresentationScript(presentationWait *wait) {
+    presentationCall *call = g_new(presentationCall, 1);
+    call->wait = wait;
+    wait->current = call;
+    wait->references++;
+    GVariantDict arguments;
+    g_variant_dict_init(&arguments, NULL);
+    g_variant_dict_insert(&arguments, "count", "i", wait->frames);
+    webkit_web_view_call_async_javascript_function(wait->view, presentationScript, -1, g_variant_dict_end(&arguments), NULL,
+        NULL, NULL, presentationAnswered, call);
+}
+
+// A load that commits a new document while the script waits ends the document that the script runs in: the animation frames of
+// that document never run, and WebKit answers the script only when the collection of the script objects of that document
+// fails it with `Completion handler for function call is no longer reachable`. The web view presents the new document, so the
+// wait sends the script to the new document, and the answer of the earlier call is not read.
+static void presentationDocumentCommitted(WebKitWebView *view, WebKitLoadEvent event, gpointer data) {
+    (void)view;
+    if (event != WEBKIT_LOAD_COMMITTED) return;
     presentationWait *wait = data;
+    sp_observe_delivered("surface_layout.presentation_document");
+    requestPresentationScript(wait);
+}
+
+static void presentationAnswered(GObject *object, GAsyncResult *result, gpointer data) {
+    presentationCall *call = data;
+    presentationWait *wait = call->wait;
     GError *error = NULL;
     JSCValue *value = webkit_web_view_call_async_javascript_function_finish(WEBKIT_WEB_VIEW(object), result, &error);
+    bool current = wait->current == call;
+    g_free(call);
+    // The answer of a call whose document a new document replaced, or of a wait that ended, belongs to no wait: a replaced
+    // document fails its call when its script objects are collected (presentationDocumentCommitted), and the counter
+    // surface_layout.presentation_document records each replacement.
+    if (!current) {
+        if (value) g_object_unref(value);
+        if (error) g_error_free(error);
+        releasePresentationWait(wait);
+        return;
+    }
+    wait->current = NULL;
+    stopDocumentWatch(wait);
     if (!value) {
         char *failure = g_strdup_printf("the page answered no presentation script: %s", error->message);
         g_error_free(error);
         endPresentationWait(wait, failure);
         g_free(failure);
+        releasePresentationWait(wait);
         return;
     }
     g_object_unref(value);
@@ -245,6 +315,7 @@ static void presentationAnswered(GObject *object, GAsyncResult *result, gpointer
     GdkFrameClock *clock = gtk_widget_is_toplevel(window) ? sp_widget_frame_clock(GTK_WIDGET(wait->view)) : NULL;
     if (!clock || !gtk_widget_get_mapped(window)) {
         endPresentationWait(wait, "the web view is in no mapped window");
+        releasePresentationWait(wait);
         return;
     }
     wait->window = g_object_ref(window);
@@ -252,6 +323,7 @@ static void presentationAnswered(GObject *object, GAsyncResult *result, gpointer
     wait->paintHandler = g_signal_connect(clock, "after-paint", G_CALLBACK(presentationPainted), wait);
     wait->unmapHandler = g_signal_connect(window, "unmap", G_CALLBACK(presentationUnmapped), wait);
     gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_PAINT);
+    releasePresentationWait(wait);
 }
 
 // Waits for the presentation update of view after frames animation frames of its page: two for a document state at the call, and
@@ -260,13 +332,12 @@ static void afterPresentationUpdate(WebKitWebView *view, int frames, sp_surface_
     registerSources();
     presentationWait *wait = g_new0(presentationWait, 1);
     wait->view = g_object_ref(view);
+    wait->frames = frames;
     wait->done = done;
     wait->context = context;
-    GVariantDict arguments;
-    g_variant_dict_init(&arguments, NULL);
-    g_variant_dict_insert(&arguments, "count", "i", frames);
-    webkit_web_view_call_async_javascript_function(view, presentationScript, -1, g_variant_dict_end(&arguments), NULL, NULL,
-        NULL, presentationAnswered, wait);
+    wait->references = 1;
+    wait->commitHandler = g_signal_connect(view, "load-changed", G_CALLBACK(presentationDocumentCommitted), wait);
+    requestPresentationScript(wait);
 }
 
 // The presentation check of a page records, for the trace, its request and its presentation under the preparation that started last.
