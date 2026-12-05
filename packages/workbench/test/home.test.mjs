@@ -416,6 +416,27 @@ test("each shared home select case selects the row that the open without a proje
   }
 });
 
+// The shared cases of the removal confirm state (docs/spec/cases/home-confirm.json) give the row that shows the confirm state after
+// the answers ask and no of core.home.confirm, which remove no row.
+// contract: home.confirm.ask-and-no
+test("each shared home confirm case shows the confirm state on its row and keeps the rows", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/home-confirm.json", import.meta.url), "utf8"));
+  for (const item of cases.cases) {
+    const { root, home } = mount(cases.projects.map(({ id, title, root: path, pinned, lastOpened }) => project(id, title, { root: path, pinned, lastOpened })));
+    await settled();
+    home.render();
+    for (const { project: id, answer } of item.steps) await home.actions.confirm(id, answer);
+    assert.equal(home.state().confirming, item.confirming, item.name);
+    assert.deepEqual(home.state().rows, cases.rows, `${item.name}: the rows`);
+    const drawn = [...root.querySelectorAll("[data-expose='core.home.confirm']")].map((button) => JSON.parse(button.dataset.params));
+    const want = item.confirming === null ? [] : [{ project: item.confirming, answer: "no" }, { project: item.confirming, answer: "yes" }];
+    assert.deepEqual(drawn, want, `${item.name}: the drawn buttons 취소 and 빼기`);
+    const asks = [...root.querySelectorAll("[data-expose='core.home.remove-ask']")].map((button) => JSON.parse(button.dataset.params).project);
+    assert.deepEqual(asks, cases.rows.filter((id) => id !== item.confirming), `${item.name}: the drawn × buttons`);
+    root.remove();
+  }
+});
+
 // The page log of the tests is flushed before the case finishes, so its batches of the log clock are played.
 test("the project home case finishes after its page log is flushed", async () => {
   await wire.finish();

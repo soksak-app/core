@@ -10,8 +10,8 @@ use crate::{
     components_controls::{Badge, Button, Tone, Variant},
     components_home::{
         HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions,
-        home_clone_progress, home_frame, home_git_row, home_group, home_keys, home_list,
-        home_no_results, home_path, home_row, home_start, is_git_address,
+        home_clone_progress, home_confirm_row, home_frame, home_git_row, home_group, home_keys,
+        home_list, home_no_results, home_path, home_row, home_start, is_git_address,
     },
     declarations::declarations,
     shell::{Draw, Project},
@@ -129,8 +129,31 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     .into_any_element()
 }
 
-/// row draws the row of project in its state: whether it is the selected row and whether it follows another row.
+/// row draws the row of project in its state: whether it is the selected row and whether it follows another row. A row in its
+/// removal confirm state shows the question with the buttons 취소 and 빼기, which answer `core.home.confirm` no and yes for the
+/// project ([project home](../../../docs/spec/projects.md#project-home)).
 fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> impl IntoElement {
+    if draw.model.confirming.as_deref() == Some(project.id.as_str()) {
+        let answer = |label: &str, answer: &str, variant: Variant| {
+            Button::new(
+                draw.binder,
+                "core.home.confirm",
+                label.to_string(),
+                draw.look,
+            )
+            .key(format!("{}:{answer}", project.id))
+            .variant(variant)
+            .on_press(draw.press(
+                "core.home.confirm",
+                json!({"project": project.id, "answer": answer}),
+            ))
+        };
+        let buttons = [
+            answer("취소", "no", Variant::Secondary),
+            answer("빼기", "yes", Variant::Danger),
+        ];
+        return home_confirm_row(&project.title, state.separated, look, buttons).into_any_element();
+    }
     let id = json!({"id": project.id});
     let spaces = project.record["spaces"].as_array().map_or(0, Vec::len);
     let shown = HomeProject {
@@ -146,7 +169,7 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> 
         pin: draw.press("core.home.pin", id.clone()),
         remove: draw.press(
             "core.home.confirm",
-            json!({"id": project.id, "answer": "ask"}),
+            json!({"project": project.id, "answer": "ask"}),
         ),
     };
     let p = draw.palette();

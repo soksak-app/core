@@ -29,7 +29,7 @@ use crate::{
     plugins::LoadedPlugin,
     projects::{
         Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, add_through, issue_id, open_through,
-        project_color, repository_name,
+        project_color, remove_through, repository_name,
     },
     registry::{self, Changed, Refusal, Statuses},
     requests, screens, settings_plugins,
@@ -137,6 +137,9 @@ pub struct Model {
     /// selected is the project id of the selected row of the project home, or None for its first row; a selected project that the
     /// home does not show leaves the first row selected ([project home](../../../docs/spec/projects.md#project-home)).
     pub selected: Option<String>,
+    /// confirming is the project id of the row of the project home that shows its removal confirm state, or None
+    /// ([project home](../../../docs/spec/projects.md#project-home)).
+    pub confirming: Option<String>,
     /// cloning is None while the project home runs no clone, and else the last output line of git that the host sent for the clone,
     /// None before the first line ([project folder](../../../docs/spec/projects.md#project-folder)).
     pub cloning: Option<Option<String>>,
@@ -228,6 +231,7 @@ impl Model {
             browsing: false,
             query: String::new(),
             selected: None,
+            confirming: None,
             cloning: None,
             settings: SettingsTab {
                 open: false,
@@ -679,6 +683,72 @@ impl Model {
         opened.stamped
     }
 
+    /// confirm runs `core.home.confirm {project, answer}` on the project home: ask puts the row of the project into its removal
+    /// confirm state, no ends that state and restores the row, and yes ends it and returns the project, which the removal of
+    /// `core.home.remove` then removes. An answer without a project names the selected row. An answer other than ask, no and yes, a
+    /// project that the workspace does not hold and a home without a row are refused
+    /// ([project home](../../../docs/spec/projects.md#project-home)).
+    pub fn confirm(&mut self, params: &Value) -> Result<Option<String>, String> {
+        const COMMAND: &str = "core.home.confirm";
+        let id = match params.get("project") {
+            Some(id) => id
+                .as_str()
+                .ok_or_else(|| format!("{COMMAND}: the parameter project is no text"))?
+                .to_string(),
+            None => self
+                .selected_row()
+                .map(|project| project.id.clone())
+                .ok_or_else(|| format!("{COMMAND}: no project row is selected"))?,
+        };
+        if self.project(&id).is_none() {
+            return Err(format!("{COMMAND}: no project {id}"));
+        }
+        match params["answer"].as_str() {
+            Some("ask") => {
+                self.confirming = Some(id);
+                Ok(None)
+            }
+            Some("no") => {
+                self.confirming = None;
+                Ok(None)
+            }
+            Some("yes") => {
+                self.confirming = None;
+                Ok(Some(id))
+            }
+            _ => Err(format!(
+                "{COMMAND}: the answer {} is not ask, no or yes",
+                params["answer"]
+            )),
+        }
+    }
+
+    /// drop_project takes the project id, which the host removed from the registry, out of the window: its row, its project tab,
+    /// the overlays that a show opened on its tabs, and the confirm state and the selection of its row. A window that showed the
+    /// project shows the project home until it shows another project ([settings](../../../docs/spec/projects.md#settings)).
+    pub fn drop_project(&mut self, id: &str) {
+        if let Some(project) = self.project(id) {
+            // silent: a project whose stored layout the window cannot read was never shown, so no show opened an overlay on its
+            // tabs.
+            if let Ok(tabs) = space_tab_ids(&project.record) {
+                for tab in tabs {
+                    self.overlays_open.remove(&tab);
+                }
+            }
+        }
+        self.projects.retain(|project| project.id != id);
+        self.open.retain(|open| open != id);
+        for held in [&mut self.confirming, &mut self.selected] {
+            if held.as_deref() == Some(id) {
+                *held = None;
+            }
+        }
+        if self.shown.as_deref() == Some(id) {
+            self.shown = None;
+            self.browsing = true;
+        }
+    }
+
     /// fail adds the error text of place to the errors that the window shows.
     pub fn fail(&mut self, place: &str, text: String) {
         self.next_failure += 1;
@@ -900,6 +970,10 @@ impl Draw<'_> {
     }
 }
 
+/// Removed is the answer of a removal that the host carried out: the removed project id and, for a window that showed it, the open
+/// of the next project that the window holds, with that project id.
+type Removed = (String, Option<Result<(String, Opened), String>>);
+
 /// Shell is the root view of a window of the workbench.
 pub struct Shell {
     binder: Rc<Binder>,
@@ -1117,6 +1191,19 @@ impl Shell {
                     )
                 })
             }
+            "core.home.confirm" => self.model.confirm(params).map(|removed| {
+                if let Some(id) = removed {
+                    self.remove_project("core.home.remove", id, cx);
+                }
+            }),
+            "core.home.remove" => params["project"]
+                .as_str()
+                .ok_or_else(|| format!("{command}: the parameter project is no text"))
+                .and_then(|id| match self.model.project(id) {
+                    Some(_) => Ok(id.to_string()),
+                    None => Err(format!("{command}: no project {id}")),
+                })
+                .map(|id| self.remove_project(command, id, cx)),
             "core.home.open-path" => {
                 let path = params["path"]
                     .as_str()
@@ -1205,6 +1292,49 @@ impl Shell {
         if let Err(error) = ran {
             self.model.fail(command, error);
         }
+    }
+
+    /// remove_project removes the project id from the registry through the host calls of command, and takes it out of the window
+    /// when the host removed it; a kept tab keeps it. A window that showed the project then opens the first other project that it
+    /// holds as a project tab, or shows the project home without one ([settings](../../../docs/spec/projects.md#settings)).
+    fn remove_project(&mut self, command: &str, id: String, cx: &mut Context<Self>) {
+        let model = &self.model;
+        // The window holds the next project as a project tab already, so its open asks for no separate window.
+        let next = (model.shown.as_deref() == Some(id.as_str()))
+            .then(|| {
+                model
+                    .open
+                    .iter()
+                    .filter(|open| **open != id)
+                    .find_map(|open| model.project(open))
+            })
+            .flatten()
+            .map(|project| Opening::of(project, false));
+        self.call_in_order(
+            "projects",
+            command,
+            move |calls| {
+                if !remove_through(calls, &id)? {
+                    return Ok(None);
+                }
+                let opened = next.map(|opening| {
+                    opening.and_then(|opening| {
+                        open_through(calls, &opening).map(|opened| (opening.id, opened))
+                    })
+                });
+                Ok(Some((id, opened)))
+            },
+            |model, answer: Result<Option<Removed>, String>| {
+                let Some((id, opened)) = answer? else {
+                    return Ok(());
+                };
+                model.drop_project(&id);
+                opened.map_or(Ok(()), |opened| {
+                    opened.and_then(|(next, opened)| model.take_opened(&next, opened))
+                })
+            },
+            cx,
+        );
     }
 
     /// add_folder adds the folder that choose finds through the host calls of command, `{root, identity}` of the host or None for a

@@ -65,7 +65,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "projectFolder" => decode::<String>("root", argument).map(drop),
         "projectOpen" => decode::<windows::OpenProject>("request", argument).map(drop),
         "projectShown" => decode::<windows::ProjectShown>("request", argument).map(drop),
-        "projectRelease" => decode::<String>("id", argument).map(drop),
+        "projectRelease" | "projectRemoveAsk" => decode::<String>("id", argument).map(drop),
         "folderChoose" if argument.is_null() => Ok(()),
         "appearance" if argument.is_null() => Ok(()),
         "folderSave" => decode::<file_place::FolderSaveRequest>("request", argument).map(drop),
@@ -1693,4 +1693,137 @@ fn the_shell_refuses_another_method_and_shows_a_value_that_is_no_request() {
     assert_eq!(shown.len(), 1, "{shown:?}");
     assert_eq!(shown[0].0, "exposure request");
     assert!(shown[0].1.contains("missing field `id`"), "{shown:?}");
+}
+
+/// ids returns the ids of the projects of the shell, in their order.
+fn ids(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+    cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        model
+            .projects
+            .iter()
+            .map(|project| project.id.clone())
+            .collect()
+    })
+}
+
+/// confirming returns the project id of the row of the project home in its removal confirm state.
+fn confirming(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Option<String> {
+    cx.update(|_, cx| shell.read(cx).model().confirming.clone())
+}
+
+/// The × button of a row runs `core.home.confirm {project, answer: ask}` with the declared parameter project, so the row shows its
+/// confirm state with the buttons 취소 and 빼기 in place of its × button, and 취소 restores the row and removes nothing
+/// ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn the_remove_button_of_a_row_asks_and_its_cancel_restores_the_row() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.remove-ask", 1);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(confirming(&shell, cx), Some("q".to_string()));
+    assert_eq!(count(&binder, "core.home.confirm"), 2, "취소 and 빼기");
+    assert_eq!(
+        count(&binder, "core.home.remove-ask"),
+        1,
+        "the × button of the other row"
+    );
+    press(&binder, cx, "core.home.confirm", 0);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(confirming(&shell, cx), None);
+    assert_eq!(count(&binder, "core.home.confirm"), 0);
+    assert_eq!(ids(&shell, cx), ["p", "q"]);
+    assert_eq!(host.made(), [], "the answers ask and no call no host call");
+}
+
+/// 빼기 of a row in its confirm state runs `core.home.confirm {project, answer: yes}`, which removes the project through the host
+/// as `core.home.remove` does: `projectRemoveAsk`, `projectRelease` and `workspace remove`, which deletes the record and leaves the
+/// folder; a kept tab keeps the project ([settings](../../../docs/spec/projects.md#settings)).
+#[test]
+fn the_remove_of_the_confirm_state_removes_the_project_through_the_host() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer("projectRemoveAsk", json!(false));
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.remove-ask", 1);
+    press(&binder, cx, "core.home.confirm", 1);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(ids(&shell, cx), ["p", "q"], "a kept tab keeps the project");
+    assert_eq!(host.made(), [("projectRemoveAsk".to_string(), json!("q"))]);
+    host.answer("projectRemoveAsk", json!(true));
+    press(&binder, cx, "core.home.remove-ask", 1);
+    press(&binder, cx, "core.home.confirm", 1);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(ids(&shell, cx), ["p"]);
+    assert_eq!(confirming(&shell, cx), None);
+    assert_eq!(
+        host.made()[1..],
+        [
+            ("projectRemoveAsk".to_string(), json!("q")),
+            ("projectRelease".to_string(), json!("q")),
+            (
+                "workspace".to_string(),
+                json!({"kind": "remove", "id": "q"})
+            ),
+        ]
+    );
+    assert_eq!(
+        count(&binder, "core.home.open"),
+        1,
+        "the row of the removed project"
+    );
+}
+
+/// The removal of the shown project opens the next project that the window holds, and the removal of the last one shows the project
+/// home ([settings](../../../docs/spec/projects.md#settings)).
+#[test]
+fn removing_the_shown_project_shows_the_next_held_project_or_the_project_home() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer("projectRemoveAsk", json!(true));
+    let mut model = workspace();
+    model.open = vec!["p".into(), "q".into()];
+    model.shown = Some("p".into());
+    let (_, shell, cx) = open_on(&mut app, model, &host);
+    let remove = |id: &str, cx: &mut VisualTestContext| {
+        cx.update(|_, cx| {
+            shell.update(cx, |shell, cx| {
+                shell.perform("core.home.remove", &json!({"project": id}), cx)
+            })
+        });
+        redraw(cx);
+    };
+    remove("p", cx);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(screen(&shell, cx), (Screen::Work, Some("q".to_string())));
+    let made: Vec<String> = host.made().into_iter().map(|(name, _)| name).collect();
+    assert_eq!(
+        made,
+        [
+            "projectRemoveAsk",
+            "projectRelease",
+            "workspace",
+            "projectOpen",
+            "projectShown",
+            "workspace"
+        ]
+    );
+    assert_eq!(
+        host.made()[3].1["separate"],
+        json!(false),
+        "the window holds the next project"
+    );
+    remove("q", cx);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(screen(&shell, cx), (Screen::Home, None));
+    assert_eq!(ids(&shell, cx), Vec::<String>::new());
+    remove("q", cx);
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.home.remove".to_string(),
+            "core.home.remove: no project q".to_string()
+        )]
+    );
 }

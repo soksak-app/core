@@ -1039,6 +1039,216 @@
     },
     {
       "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
+          "identity": "7:7"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/code/charlie"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/code/charlie",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",

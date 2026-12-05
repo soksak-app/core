@@ -47,6 +47,11 @@ path = "tests/home_search_cases_test.rs"
 harness = false
 
 [[test]]
+name = "home_confirm_cases_test"
+path = "tests/home_confirm_cases_test.rs"
+harness = false
+
+[[test]]
 name = "home_select_cases_test"
 path = "tests/home_select_cases_test.rs"
 harness = false

@@ -1,7 +1,8 @@
 //! The projects of a window through the host: a folder that the project home adds as a project, with its issued ids, the layout
 //! of its first space and its color ([project folder](../../../docs/spec/projects.md#project-folder)), and the open of a stored
 //! project, which the host calls `projectOpen` and `projectShown` carry out
-//! ([project opening](../../../docs/spec/projects.md#project-opening)).
+//! ([project opening](../../../docs/spec/projects.md#project-opening)), and the removal of a project from the registry
+//! ([settings](../../../docs/spec/projects.md#settings)).
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -244,4 +245,23 @@ pub fn open_through(calls: &Calls, opening: &Opening) -> Result<Opened, String> 
     let patch = json!({"kind": "patch", "id": opening.id, "patch": {"lastOpened": at}});
     let stamped = calls("workspace", patch).map(|_| ());
     Ok(Opened { local, at, stamped })
+}
+
+/// remove_through removes the project id from the registry through calls, as the project home and the close of a project tab
+/// remove it ([settings](../../../docs/spec/projects.md#settings)): `projectRemoveAsk` asks the window that shows the project, which
+/// answers false when a kept tab keeps the project; `projectRelease` ends the ownership of the project; and `workspace remove`
+/// deletes the record and its spaces and leaves the folder. It answers whether the project was removed.
+pub fn remove_through(calls: &Calls, id: &str) -> Result<bool, String> {
+    match calls("projectRemoveAsk", json!(id))? {
+        Value::Bool(false) => return Ok(false),
+        Value::Bool(true) => {}
+        answer => {
+            return Err(format!(
+                "projectRemoveAsk answered {answer}, which is no boolean"
+            ));
+        }
+    }
+    calls("projectRelease", json!(id))?;
+    calls("workspace", json!({"kind": "remove", "id": id}))?;
+    Ok(true)
 }
