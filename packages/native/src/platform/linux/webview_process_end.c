@@ -53,24 +53,3 @@ bool sp_webview_observe_process_end(WebKitWebView *view, sp_webview_process_ende
     g_signal_connect_data(view, "web-process-terminated", G_CALLBACK(processTerminated), observed, observationEnded, 0);
     return true;
 }
-
-typedef struct {
-    uintptr_t view;
-    sp_webview_process_ended ended;
-    sp_webview_context_release release;
-    void *context;
-    bool observed;
-} observeCall;
-
-static void observeOnMain(void *context) {
-    observeCall *call = context;
-    WebKitWebView *view = WEBKIT_IS_WEB_VIEW((void *)call->view) ? WEBKIT_WEB_VIEW((void *)call->view) : NULL;
-    call->observed = sp_webview_observe_process_end(view, call->ended, call->release, call->context);
-}
-
-bool main_sp_webview_observe_process_end(uintptr_t view, sp_webview_process_ended ended, sp_webview_context_release release,
-    void *context) {
-    observeCall call = {view, ended, release, context, false};
-    hostRunOnMain(observeOnMain, &call);
-    return call.observed;
-}

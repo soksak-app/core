@@ -29,6 +29,12 @@ bool webviewInputRegistered(WebKitWebView *view);
 // native.webview.page_focus_refused. A second call changes nothing.
 bool sp_webview_ignore_page_focus(void *view, char **error);
 
+// webviewInputRegister, webviewInputUnregister and sp_webview_ignore_page_focus for the language host libraries, which run them on
+// the thread of the default main context (main_thread_linux.h): view is the address of the WebKitWebView.
+char *main_webviewInputRegister(void *view);
+void main_webviewInputUnregister(void *view);
+bool main_sp_webview_ignore_page_focus(void *view, char **error);
+
 // Main thread only. Gives the keyboard of the window of widget to widget (gtk_widget_grab_focus), also when widget is a web view
 // whose page focus is ignored. Every move of the keyboard that the library makes goes through it.
 void sp_widget_take_focus(GtkWidget *widget);

@@ -10,12 +10,12 @@ import "errors"
 
 var (
 	gdkSetAllowedBackends func(backends string)
-	spX11DisplayCheck     func() *byte
+	mainSpX11DisplayCheck func() *byte
 )
 
 func init() {
 	bind("gdk_set_allowed_backends", &gdkSetAllowedBackends)
-	bind("sp_x11_display_check", &spX11DisplayCheck)
+	bind("main_sp_x11_display_check", &mainSpX11DisplayCheck)
 }
 
 // SelectDisplayBackend allows only the X11 backend of GDK. Call it before the framework initializes GTK, which opens the display
@@ -35,7 +35,7 @@ func (implementation) CheckDisplay() error {
 	if err := ensureNative(); err != nil {
 		return err
 	}
-	if failure := spX11DisplayCheck(); failure != nil {
+	if failure := mainSpX11DisplayCheck(); failure != nil {
 		return errors.New(ownedText(failure))
 	}
 	return nil

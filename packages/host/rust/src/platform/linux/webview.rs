@@ -14,9 +14,9 @@ unsafe extern "C" {
     fn main_sp_window_keys_page_ended(window: usize);
     fn main_sp_window_modal_hold(window: usize);
     fn main_sp_window_modal_hold_end(window: usize);
-    fn sp_window_keyboard_after_modal(window: *mut c_void, closing: *mut c_void) -> bool;
-    fn sp_window_focus_webview(view: *mut c_void, error: *mut *mut c_char) -> bool;
-    fn sp_webview_place(
+    fn main_sp_window_keyboard_after_modal(window: *mut c_void, closing: *mut c_void) -> bool;
+    fn main_sp_window_focus_webview(view: *mut c_void, error: *mut *mut c_char) -> bool;
+    fn main_sp_webview_place(
         view: *mut c_void,
         x: f64,
         y: f64,
@@ -24,13 +24,20 @@ unsafe extern "C" {
         height: f64,
         error: *mut *mut c_char,
     ) -> bool;
-    fn sp_webview_raise(view: *mut c_void, error: *mut *mut c_char) -> bool;
-    fn sp_webview_round_corners(view: *mut c_void, radius: f64, error: *mut *mut c_char) -> bool;
-    fn sp_webview_ignore_page_focus(view: *mut c_void, error: *mut *mut c_char) -> bool;
-    fn webviewInputRegister(view: *mut c_void) -> *mut c_char;
-    fn webviewInputUnregister(view: *mut c_void);
-    fn sp_webview_render_occluded(view: *mut c_void, render: bool, error: *mut *mut c_char)
-    -> bool;
+    fn main_sp_webview_raise(view: *mut c_void, error: *mut *mut c_char) -> bool;
+    fn main_sp_webview_round_corners(
+        view: *mut c_void,
+        radius: f64,
+        error: *mut *mut c_char,
+    ) -> bool;
+    fn main_sp_webview_ignore_page_focus(view: *mut c_void, error: *mut *mut c_char) -> bool;
+    fn main_webviewInputRegister(view: *mut c_void) -> *mut c_char;
+    fn main_webviewInputUnregister(view: *mut c_void);
+    fn main_sp_webview_render_occluded(
+        view: *mut c_void,
+        render: bool,
+        error: *mut *mut c_char,
+    ) -> bool;
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
     fn main_sp_surface_create(window: usize) -> *mut c_void;
@@ -149,20 +156,21 @@ pub fn keys_page_ended(window: Handle) {
 }
 
 /// Returns the keyboard of window to the last move after its modal closed. The host calls it on the main thread, as the macOS
-/// module calls the function of the same name, so it calls the library function itself and not a main_ entry point.
+/// module calls the function of the same name; the main_ entry point runs the library function at once on that thread.
 pub fn keyboard_after_modal(window: Handle) {
     // The answer false tells that another modal holds the keyboard, which then keeps it; that is the state the call asks about,
     // not a failure. The modal left the window before this call, so no closing modal is named.
     // SAFETY: as in focus_workbench; the library checks the window on the main thread.
-    unsafe { sp_window_keyboard_after_modal(window as *mut c_void, std::ptr::null_mut()) };
+    unsafe { main_sp_window_keyboard_after_modal(window as *mut c_void, std::ptr::null_mut()) };
 }
 
 /// Gives the keyboard of the window of the web view to the web view, as the host does for a modal web view that takes it. Call it
-/// on the main thread, as the macOS module calls the function of the same name, so it calls the library function itself.
+/// on the main thread, as the macOS module calls the function of the same name; the main_ entry point runs the library function
+/// at once on that thread.
 pub fn focus(webview: &PlatformWebview) -> Result<(), String> {
     let mut error: *mut c_char = std::ptr::null_mut();
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
-    let focused = unsafe { sp_window_focus_webview(webview.inner(), &mut error) };
+    let focused = unsafe { main_sp_window_focus_webview(webview.inner(), &mut error) };
     answer(focused, error, "sp_window_focus_webview")
 }
 
@@ -190,7 +198,7 @@ fn answer(done: bool, error: *mut c_char, function: &str) -> Result<(), String> 
 pub fn place(webview: &PlatformWebview, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
     let mut error: *mut c_char = std::ptr::null_mut();
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
-    let placed = unsafe { sp_webview_place(webview.inner(), x, y, w, h, &mut error) };
+    let placed = unsafe { main_sp_webview_place(webview.inner(), x, y, w, h, &mut error) };
     answer(placed, error, "sp_webview_place")
 }
 
@@ -198,7 +206,7 @@ pub fn place(webview: &PlatformWebview, x: f64, y: f64, w: f64, h: f64) -> Resul
 pub fn raise(webview: &PlatformWebview) -> Result<(), String> {
     let mut error: *mut c_char = std::ptr::null_mut();
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
-    let raised = unsafe { sp_webview_raise(webview.inner(), &mut error) };
+    let raised = unsafe { main_sp_webview_raise(webview.inner(), &mut error) };
     answer(raised, error, "sp_webview_raise")
 }
 
@@ -207,7 +215,7 @@ pub fn raise(webview: &PlatformWebview) -> Result<(), String> {
 pub fn round_corners(webview: &PlatformWebview, radius: f64) -> Result<(), String> {
     let mut error: *mut c_char = std::ptr::null_mut();
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
-    let rounded = unsafe { sp_webview_round_corners(webview.inner(), radius, &mut error) };
+    let rounded = unsafe { main_sp_webview_round_corners(webview.inner(), radius, &mut error) };
     answer(rounded, error, "sp_webview_round_corners")
 }
 
@@ -216,7 +224,7 @@ pub fn round_corners(webview: &PlatformWebview, radius: f64) -> Result<(), Strin
 pub fn render_occluded(webview: &PlatformWebview, render: bool) -> Result<(), String> {
     let mut error: *mut c_char = std::ptr::null_mut();
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
-    let taken = unsafe { sp_webview_render_occluded(webview.inner(), render, &mut error) };
+    let taken = unsafe { main_sp_webview_render_occluded(webview.inner(), render, &mut error) };
     answer(taken, error, "sp_webview_render_occluded")
 }
 
@@ -225,7 +233,7 @@ pub fn render_occluded(webview: &PlatformWebview, render: bool) -> Result<(), St
 pub fn ignore_page_focus(webview: &PlatformWebview) -> Result<bool, String> {
     let mut error: *mut c_char = std::ptr::null_mut();
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
-    let ignored = unsafe { sp_webview_ignore_page_focus(webview.inner(), &mut error) };
+    let ignored = unsafe { main_sp_webview_ignore_page_focus(webview.inner(), &mut error) };
     answer(ignored, error, "sp_webview_ignore_page_focus").map(|()| true)
 }
 
@@ -235,7 +243,7 @@ pub fn ignore_page_focus(webview: &PlatformWebview) -> Result<bool, String> {
 /// thread.
 pub fn register_input(webview: &PlatformWebview) -> Result<bool, String> {
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
-    let refused = unsafe { webviewInputRegister(webview.inner()) };
+    let refused = unsafe { main_webviewInputRegister(webview.inner()) };
     if refused.is_null() {
         return Ok(true);
     }
@@ -252,7 +260,7 @@ pub fn register_input(webview: &PlatformWebview) -> Result<bool, String> {
 /// registration keeps none, as on macOS. Call it on the main thread.
 pub fn unregister_input(webview: &PlatformWebview) {
     // SAFETY: the inner pointer is the WebKitWebView of the web view, and the library reads its registration on the main thread.
-    unsafe { webviewInputUnregister(webview.inner()) };
+    unsafe { main_webviewInputUnregister(webview.inner()) };
 }
 
 /// Creates a surface host in the window composition of window (docs/spec/native-surfaces.md#surface-host-container). The library

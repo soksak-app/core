@@ -175,6 +175,13 @@ bool sp_webview_round_corners(void *view, double radius, char **error);
 // hidden or whose window is minimized renders nothing in either case.
 bool sp_webview_render_occluded(void *view, bool render, char **error);
 
+// sp_webview_place, sp_webview_raise, sp_webview_round_corners and sp_webview_render_occluded for the language host libraries,
+// which run them on the thread of the default main context (main_thread_linux.h).
+bool main_sp_webview_place(void *view, double x, double y, double width, double height, char **error);
+bool main_sp_webview_raise(void *view, char **error);
+bool main_sp_webview_round_corners(void *view, double radius, char **error);
+bool main_sp_webview_render_occluded(void *view, bool render, char **error);
+
 // Adds the surface hosts of window to hosts, in the order of their container.
 void sp_window_surface_hosts(GtkWindow *window, GPtrArray *hosts);
 

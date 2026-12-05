@@ -65,6 +65,11 @@ void sp_window_modal_hold_end(void *window);
 // may be NULL when the modal has left the window.
 bool sp_window_keyboard_after_modal(void *window, void *closing);
 
+// sp_window_focus_webview and sp_window_keyboard_after_modal for the language host libraries, which run them on the thread of the
+// default main context (main_thread_linux.h).
+bool main_sp_window_focus_webview(void *view, char **error);
+bool main_sp_window_keyboard_after_modal(void *window, void *closing);
+
 // Installs the event function of GDK of the library once (gdk_event_handler_set), which the key wait, the end of the layout
 // transactions by a press or a key down (surface_layout_linux.h) and the watch of the input of a person (input_inject.c) share; no
 // other code of the library installs one.

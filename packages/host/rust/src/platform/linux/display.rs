@@ -4,7 +4,7 @@
 use std::ffi::{CStr, c_char, c_void};
 
 unsafe extern "C" {
-    fn sp_x11_display_check() -> *mut c_char;
+    fn main_sp_x11_display_check() -> *mut c_char;
     fn free(pointer: *mut c_void);
 }
 
@@ -14,7 +14,7 @@ unsafe extern "C" {
 pub fn check_display() -> Result<(), String> {
     super::native::start()?;
     // SAFETY: the function takes no arguments and answers NULL or a text that the caller frees.
-    let failure = unsafe { sp_x11_display_check() };
+    let failure = unsafe { main_sp_x11_display_check() };
     if failure.is_null() {
         return Ok(());
     }
