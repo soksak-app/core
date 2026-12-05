@@ -1,6 +1,7 @@
-//go:build darwin
-
-package system_test
+// The start of the host removes the variables of an agent before it starts any process
+// (docs/spec/cli.md#the-window-of-an-agent). The start of the host runs on the main thread, so the test runs it in a child of the
+// same binary, which TestMain starts.
+package host_test
 
 import (
 	"errors"

@@ -32,5 +32,18 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(code)
 	}
+	// The child that runs the start of the host and then the termination signal runs the main loop of the system as well, because
+	// the start opens the application (termination_test.go).
+	if directory := os.Getenv(terminationStart); directory != "" {
+		if _, err := testplatform.RunHostStart(func() int { quitAfterTheStart(directory); return 0 }); err != nil {
+			fmt.Println(err)
+			os.Exit(2)
+		}
+		return
+	}
+	if directory := os.Getenv(agentVariablesStart); directory != "" {
+		environmentAfterTheStart(directory)
+		return
+	}
 	os.Exit(m.Run())
 }

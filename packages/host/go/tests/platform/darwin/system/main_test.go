@@ -21,14 +21,6 @@ func init() { runtime.LockOSThread() }
 // without a framework adapter and a call of a function that is not installed ends the process (main_thread.h).
 func TestMain(m *testing.M) {
 	testplatform.InstallMainThread()
-	if directory := os.Getenv(terminationStart); directory != "" {
-		quitAfterTheStart(directory)
-		return
-	}
-	if directory := os.Getenv(agentVariablesStart); directory != "" {
-		environmentAfterTheStart(directory)
-		return
-	}
 	if scenario := os.Getenv(memoryPressureChild); scenario != "" {
 		if err := runMemoryPressureChild(scenario); err != nil {
 			fmt.Println(err)
