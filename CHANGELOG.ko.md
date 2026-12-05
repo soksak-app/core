@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1798-301: Linux의 Wails host가 window의 occlusion에서 `WindowShow`와 `WindowHide`를 받고, occlusion 변경이 더는 main web view를 배치하지 않는다.
 - F1798-300: native library가 window의 scale을 관찰하고, Linux의 Wails host가 scale 변경을 보고한다.
 - F1798-298: Wails host가 Linux에서 page의 commit을 보고한다.
 - F1798-237, F1798-258: `make check-rust-clippy`가 host-test build를 이름하고, Linux display session이 실행 동안 X server를 유지한다.
