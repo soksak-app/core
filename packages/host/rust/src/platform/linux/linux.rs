@@ -1049,10 +1049,11 @@ impl Platform for Linux {
     fn install_dock_menu(
         &self,
         identifier: &str,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String> {
-        dock::install_menu(identifier, new_window, open_link)
+        dock::install_menu(identifier, new_window_title, new_window, open_link)
     }
     fn dock_items(&self) -> Result<Value, String> {
         dock::items()

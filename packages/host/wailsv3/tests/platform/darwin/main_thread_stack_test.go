@@ -134,12 +134,12 @@ func TestTheMainThreadRunsNoCodeOutsideItsOwnStack(t *testing.T) {
 		{"Dock menu callback", func() error {
 			opened := make(chan struct{})
 			if err := onMain(system, func() error {
-				return system.InstallDock("app.soksak.wails", func() { spin(work); opened <- struct{}{} }, func(string) {})
+				return system.InstallDock("app.soksak.wails", "Open a Window", func() { spin(work); opened <- struct{}{} }, func(string) {})
 			}); err != nil {
 				return err
 			}
 			for range rounds {
-				if err := onMain(system, func() error { return system.DockSelect("새 창") }); err != nil {
+				if err := onMain(system, func() error { return system.DockSelect("Open a Window") }); err != nil {
 					return err
 				}
 				<-opened

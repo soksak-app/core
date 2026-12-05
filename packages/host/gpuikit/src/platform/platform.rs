@@ -92,10 +92,12 @@ pub(crate) trait Platform: Send + Sync {
     fn set_menu(&self, app: &AppHandle, menus: Vec<Menu>) -> Result<(), String>;
     /// Delivers the deep links that the system sends to the application to the host.
     fn register_deep_links(&self, app: AppHandle) -> Result<(), String>;
-    /// Installs the Dock menu of the system, whose new window item runs new_window on the main thread. On Linux the installation
-    /// also passes the address of each deep link of the desktop to open_link; on macOS `register_deep_links` receives them.
+    /// Installs the Dock menu of the system, whose new window item has the title new_window_title and runs new_window on the main
+    /// thread. On Linux the installation also passes the address of each deep link of the desktop to open_link; on macOS
+    /// `register_deep_links` receives them.
     fn install_dock(
         &self,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String>;

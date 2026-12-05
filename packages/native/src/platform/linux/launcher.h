@@ -14,14 +14,15 @@
 // Registers a GApplication under identifier on the session bus with the action new-window, whose activation calls the host callback
 // dock_new_window on the worker, and whose signal open delivers each address of the Open calls of the deep links through the host
 // callback deep_link_opened on the worker, in the order of the call (docs/spec/hosts.md#linux-deep-links), and writes the desktop
-// entry `applications/<identifier>.desktop` and the D-Bus service file `dbus-1/services/<identifier>.service` in the data folder of
-// the user (g_get_user_data_dir, $XDG_DATA_HOME), so the session bus starts the application for an action while it does not run.
+// entry `applications/<identifier>.desktop`, which gives the action the title newWindowTitle that the host takes from its menu
+// table, and the D-Bus service file `dbus-1/services/<identifier>.service` in the data folder of the user (g_get_user_data_dir,
+// $XDG_DATA_HOME), so the session bus starts the application for an action while it does not run.
 // Returns NULL on success, or an error text that the caller frees with free, after an error record of the place dock menu, when
-// identifier is not a valid application identifier, the launcher is already installed, no session bus is reachable, the
-// registration fails or a file cannot be written. When another process of the session owns identifier, the actions and the deep
-// links go to that process, and the library stores an info record that names it. Call it on the thread of the default GLib main
-// context.
-char *sp_launcher_install(const char *identifier);
+// identifier is not a valid application identifier, newWindowTitle is missing, empty or not UTF-8, the launcher is already
+// installed, no session bus is reachable, the registration fails or a file cannot be written. When another process of the session
+// owns identifier, the actions and the deep links go to that process, and the library stores an info record that names it. Call it
+// on the thread of the default GLib main context.
+char *sp_launcher_install(const char *identifier, const char *newWindowTitle);
 
 // The titles of the actions of the desktop entry that sp_launcher_install wrote, in the order of its key Actions, as a JSON array
 // that the caller frees with free: the names that a launcher shows. An empty array before the installation. Returns NULL, after an

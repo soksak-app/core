@@ -279,8 +279,11 @@ for (const app of Object.values(APPS)) {
     assert.equal((await s.get("host.windows")).length, 2);
 
     // An already open project selects its existing window and leaves the unselected window as it is.
-    assert.deepEqual(await s.get("host.dock"), ["새 창"]);
-    await s.run("host.dock.select", { title: "새 창" });
+    // The host gives the Dock menu the title of the new window item of its menu table in the menu language of the start, which a fresh
+    // configuration keeps (docs/spec/hosts.md#launcher-actions).
+    const newWindow = { ko: "새 창", en: "New Window" }[(await s.get("host.menu")).language];
+    assert.deepEqual(await s.get("host.dock"), [newWindow]);
+    await s.run("host.dock.select", { title: newWindow });
     const three = await s.windows(3, "third project home did not open");
     const third = s.on(added(three, [s.window, child.window]));
     await listed(third, 2, "third project home did not render");

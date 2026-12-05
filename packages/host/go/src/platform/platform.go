@@ -927,12 +927,13 @@ type Platform interface {
 	// descriptor (docs/spec/hosts.md#application-log).
 	ReplaceStandardError(file *os.File) error
 
-	// InstallDock registers the Dock menu of the application identifier. The new window item calls newWindow. On macOS the Dock menu
-	// belongs to the bundle that runs, which the system knows by its identifier; on Linux the identifier names the desktop entry and
-	// the name on the session bus of the launcher actions (docs/spec/hosts.md#linux-state), whose application passes the address of
-	// each deep link of the desktop to openLink on the thread of the callback, in the order of arrival, and openLink returns without
-	// waiting for the link to run (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links.
-	InstallDock(identifier string, newWindow func(), openLink func(string)) error
+	// InstallDock registers the Dock menu of the application identifier. The new window item has the title newWindowTitle, which the
+	// host takes from its menu table, and calls newWindow. On macOS the Dock menu belongs to the bundle that runs, which the system
+	// knows by its identifier; on Linux the identifier names the desktop entry and the name on the session bus of the launcher actions
+	// (docs/spec/hosts.md#linux-state), whose application passes the address of each deep link of the desktop to openLink on the
+	// thread of the callback, in the order of arrival, and openLink returns without waiting for the link to run
+	// (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links.
+	InstallDock(identifier, newWindowTitle string, newWindow func(), openLink func(string)) error
 	// DockItems returns the titles of the Dock menu items as a JSON array. Call it on the UI thread.
 	DockItems() (string, error)
 	// MenuItems returns the application menu as a JSON array. Each submenu is {title, items: [{title, key}]}.

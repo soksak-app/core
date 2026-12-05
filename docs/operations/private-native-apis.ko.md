@@ -193,7 +193,7 @@ WebKitGTK 4.1의 header는 UI process에 web process의 JavaScript garbage를 �
 
 ## 공개 Dock 메뉴 연동
 
-[`dock_menu.m`](../../packages/native/src/platform/darwin/dock_menu.m)은 공개 `NSApplicationDelegate.applicationDockMenu:` 콜백과 새 창용 `NSMenu` 동작을 등록한다. 두 호스트는 Dock 메뉴 등록 API를 제공하지 않는다. 앱은 공개 Objective-C 런타임의 `class_addMethod`로 없는 콜백을 추가하며 프레임워크 델리게이트나 기존 메서드를 교체하지 않는다. 델리게이트가 없거나 이미 콜백을 구현하면 등록에 실패한다. Wails·Tauri 콜백은 AppKit 콜백 밖에서 기존 공개 창 생성 API를 실행한다. 비공개 셀렉터나 프레임워크 포크는 추가하지 않는다.
+[`dock_menu.m`](../../packages/native/src/platform/darwin/dock_menu.m)은 공개 `NSApplicationDelegate.applicationDockMenu:` 콜백과 new window item용 `NSMenu` 동작을 등록하며, 그 title은 host가 자기 menu table에서 넘긴다([launcher action](../spec/hosts.ko.md#launcher-actions)). 두 호스트는 Dock 메뉴 등록 API를 제공하지 않는다. 앱은 공개 Objective-C 런타임의 `class_addMethod`로 없는 콜백을 추가하며 프레임워크 델리게이트나 기존 메서드를 교체하지 않는다. 델리게이트가 없거나 이미 콜백을 구현하면 등록에 실패한다. Wails·Tauri 콜백은 AppKit 콜백 밖에서 기존 공개 창 생성 API를 실행한다. 비공개 셀렉터나 프레임워크 포크는 추가하지 않는다.
 
 프레임워크 업데이트 후 해당 콜백이나 Dock 메뉴 API를 제공하는지 확인한다. 모든 창을 닫은 경우를 포함해 메뉴 항목과 프로젝트 홈을 보이는 창 생성을 검사한다. 이 연동은 앱 메뉴에 관한 것이며 표면 렌더링이나 웹뷰 입력에 관한 것이 아니다.
 

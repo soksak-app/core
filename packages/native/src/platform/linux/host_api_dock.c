@@ -43,13 +43,14 @@ uintptr_t main_sp_app_main_window(void) {
 // The actions of the launcher, the counterpart of the Dock menu (launcher.h), run on the thread of the default GLib main context.
 typedef struct {
     const char *text;
+    const char *title;
     char *answer;
     bool selected;
 } launcherCall;
 
 static void launcherInstallOnMain(void *context) {
     launcherCall *call = context;
-    call->answer = sp_launcher_install(call->text);
+    call->answer = sp_launcher_install(call->text, call->title);
 }
 static void launcherItemsOnMain(void *context) { ((launcherCall *)context)->answer = sp_launcher_items(); }
 static void launcherSelectOnMain(void *context) {
@@ -57,20 +58,20 @@ static void launcherSelectOnMain(void *context) {
     call->selected = sp_launcher_select(call->text);
 }
 
-char *installDockMenu(const char *identifier) {
-    launcherCall call = {identifier, NULL, false};
+char *installDockMenu(const char *identifier, const char *newWindowTitle) {
+    launcherCall call = {identifier, newWindowTitle, NULL, false};
     hostRunOnMain(launcherInstallOnMain, &call);
     return call.answer;
 }
 
 char *main_sp_dock_items(void) {
-    launcherCall call = {NULL, NULL, false};
+    launcherCall call = {NULL, NULL, NULL, false};
     hostRunOnMain(launcherItemsOnMain, &call);
     return call.answer;
 }
 
 bool main_sp_dock_select(const char *title) {
-    launcherCall call = {title, NULL, false};
+    launcherCall call = {title, NULL, NULL, false};
     hostRunOnMain(launcherSelectOnMain, &call);
     return call.selected;
 }

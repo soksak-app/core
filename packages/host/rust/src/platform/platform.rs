@@ -1440,14 +1440,15 @@ pub trait Platform: CoreRootHost + Send + Sync {
 
     // Dock
 
-    /// Installs the new window item in the Dock menu of the application identifier. When the item is selected, new_window is
-    /// called. On macOS the Dock menu belongs to the bundle that runs, which the system knows by its identifier; on Linux the
+    /// Installs the new window item in the Dock menu of the application identifier, with the title new_window_title that the host
+    /// takes from its menu table. When the item is selected, new_window is called. On macOS the Dock menu belongs to the bundle that runs, which the system knows by its identifier; on Linux the
     /// identifier names the desktop entry and the name on the session bus of the launcher actions
     /// (docs/spec/hosts.md#linux-state), whose application passes the address of each deep link of the desktop to open_link
     /// (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links, and open_link is not read.
     fn install_dock_menu(
         &self,
         identifier: &str,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String>;

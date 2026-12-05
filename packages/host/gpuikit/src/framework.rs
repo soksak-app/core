@@ -118,11 +118,12 @@ impl port::Framework for Framework {
 
     fn install_dock(
         &self,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         open_link: Box<dyn Fn(String)>,
     ) -> port::Result<()> {
         crate::platform::current()
-            .install_dock(new_window, open_link)
+            .install_dock(new_window_title, new_window, open_link)
             .map_err(port::Error::from)
     }
 

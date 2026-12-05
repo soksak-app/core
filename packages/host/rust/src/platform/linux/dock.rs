@@ -22,7 +22,7 @@ unsafe extern "C" {
         title: *const c_char,
     ) -> *const c_char;
     fn main_sp_app_main_window() -> usize;
-    fn installDockMenu(identifier: *const c_char) -> *mut c_char;
+    fn installDockMenu(identifier: *const c_char, new_window_title: *const c_char) -> *mut c_char;
     fn main_sp_dock_items() -> *mut c_char;
     fn main_sp_dock_select(title: *const c_char) -> bool;
     fn sp_facts_free(text: *mut c_char);
@@ -57,20 +57,23 @@ thread_local! {
     static OPEN_LINK: RefCell<Option<LinkReceiver>> = const { RefCell::new(None) };
 }
 
-/// Installs the launcher actions of the application identifier, whose new window action calls new_window on the main thread, and
-/// whose application passes the address of each deep link of the desktop to open_link on the main thread. Both functions are held
-/// before the registration, so no action and no link arrives before them.
+/// Installs the launcher actions of the application identifier, whose new window action has the title new_window_title and calls
+/// new_window on the main thread, and whose application passes the address of each deep link of the desktop to open_link on the main
+/// thread. Both functions are held before the registration, so no action and no link arrives before them.
 pub fn install_menu(
     identifier: &str,
+    new_window_title: &str,
     new_window: Box<dyn Fn()>,
     open_link: LinkReceiver,
 ) -> Result<(), String> {
     let text = CString::new(identifier)
         .map_err(|_| "application identifier contains a NUL byte".to_string())?;
+    let title = CString::new(new_window_title)
+        .map_err(|_| "new window title contains a NUL byte".to_string())?;
     NEW_WINDOW.with(|held| *held.borrow_mut() = Some(new_window));
     OPEN_LINK.with(|held| *held.borrow_mut() = Some(open_link));
-    // SAFETY: the text lives during the call, which copies it.
-    let failure = unsafe { installDockMenu(text.as_ptr()) };
+    // SAFETY: both texts live during the call, which copies them.
+    let failure = unsafe { installDockMenu(text.as_ptr(), title.as_ptr()) };
     if failure.is_null() {
         return Ok(());
     }

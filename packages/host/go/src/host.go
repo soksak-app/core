@@ -452,11 +452,16 @@ func setupQuitRequest() {
 	})
 }
 
-// setupDockMenu registers the Dock menu once the application started. On Linux the same registration receives the deep links of the
-// desktop, which wait in the deep link queue until the first window is ready (docs/spec/hosts.md#linux-deep-links).
+// setupDockMenu registers the Dock menu once the application started, with the title of the new window item of the menu table in
+// the menu language. On Linux the same registration receives the deep links of the desktop, which wait in the deep link queue until
+// the first window is ready (docs/spec/hosts.md#linux-deep-links).
 func setupDockMenu(host *Host) {
 	mainThreadStep(func() {
-		if err := framework.InstallDock(host.WindowNew, host.openDeepLink); err != nil {
+		title, err := DockNewWindowTitle(currentMenuLanguage())
+		if err == nil {
+			err = framework.InstallDock(title, host.WindowNew, host.openDeepLink)
+		}
+		if err != nil {
 			fatalError("dock menu", err)
 		}
 	})

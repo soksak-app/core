@@ -882,6 +882,7 @@ impl Platform for Windows {
     fn install_dock_menu(
         &self,
         _identifier: &str,
+        _new_window_title: &str,
         new_window: Box<dyn Fn()>,
         _open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String> {

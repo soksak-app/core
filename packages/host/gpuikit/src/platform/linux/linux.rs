@@ -582,11 +582,13 @@ impl Platform for Linux {
     /// deep links of the desktop to open_link (docs/spec/hosts.md#linux-deep-links).
     fn install_dock(
         &self,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String> {
         soksak_host::platform::current()?.install_dock_menu(
             soksak_sok::identity::identity(),
+            new_window_title,
             new_window,
             open_link,
         )

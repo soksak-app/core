@@ -26,12 +26,14 @@ func goHost_deep_link_opened(address *byte) {
 	dockOpenLink(native.GoString(address))
 }
 
-// InstallDock registers the Dock menu of the bundle that runs, which the system knows by its identifier.
-func (implementation) InstallDock(identifier string, newWindow func(), openLink func(string)) error {
-	text := native.CString(identifier)
+// InstallDock registers the Dock menu of the bundle that runs, which the system knows by its identifier, with the new window item
+// of the title newWindowTitle.
+func (implementation) InstallDock(identifier, newWindowTitle string, newWindow func(), openLink func(string)) error {
+	text, title := native.CString(identifier), native.CString(newWindowTitle)
 	defer native.Free(unsafe.Pointer(text))
+	defer native.Free(unsafe.Pointer(title))
 	dockNewWindow, dockOpenLink = newWindow, openLink
-	if failure := native.InstallDockMenu(text); failure != nil {
+	if failure := native.InstallDockMenu(text, title); failure != nil {
 		defer native.Free(unsafe.Pointer(failure))
 		return errors.New(native.GoString(failure))
 	}

@@ -464,11 +464,16 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
         |changed| platform::current()?.watch_appearance(changed),
         move |name, payload| windows::notify_windows(&appearance_app, name, payload),
     )?;
+    // Before the page sends the setting language, the menu is built in the system language. The language state
+    // is shared by set_menu_language and the host.menu report (docs/spec/host-contract.md).
+    let language = menu::initial_language()?;
     let dock = app.clone();
-    // On Linux the installation of the Dock menu also receives the deep links of the desktop, which wait in the deep link queue until
-    // the first window is ready (docs/spec/hosts.md#linux-deep-links).
+    // The new window item of the Dock menu has the title of the menu table in that language. On Linux the installation of the Dock
+    // menu also receives the deep links of the desktop, which wait in the deep link queue until the first window is ready
+    // (docs/spec/hosts.md#linux-deep-links).
     let links = app.clone();
     app.install_dock(
+        &menu::dock_new_window_title(&language)?,
         move || {
             if let Err(error) = windows::window_new_on_main(dock.clone()) {
                 log_error("window new", error);
@@ -476,9 +481,6 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
         },
         move |address| deep_link::open(&links, address),
     )?;
-    // Before the page sends the setting language, the menu is built in the system language. The language state
-    // is shared by set_menu_language and the host.menu report (docs/spec/host-contract.md).
-    let language = menu::initial_language()?;
     let menu = menu::build(&language)?;
     app.manage(menu::MenuLanguage(std::sync::Mutex::new(language)));
     app.set_menu(menu)?;

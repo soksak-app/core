@@ -1033,10 +1033,11 @@ impl Platform for Darwin {
     fn install_dock_menu(
         &self,
         _identifier: &str,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         _open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String> {
-        dock::install(new_window)
+        dock::install(new_window_title, new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {
         dock::items()

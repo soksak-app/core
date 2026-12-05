@@ -72,8 +72,9 @@ func (Framework) SetMenu(menus []host.Menu) error {
 	return nil
 }
 
-// InstallDock installs the Dock menu of the application identifier of this build, which receives the deep links on Linux.
-func (f Framework) InstallDock(newWindow func(), openLink func(string)) error {
+// InstallDock installs the Dock menu of the application identifier of this build, whose new window item has the title
+// newWindowTitle, and which receives the deep links on Linux.
+func (f Framework) InstallDock(newWindowTitle string, newWindow func(), openLink func(string)) error {
 	system, err := platform.Current()
 	if err != nil {
 		return err
@@ -82,7 +83,7 @@ func (f Framework) InstallDock(newWindow func(), openLink func(string)) error {
 	if err != nil {
 		return err
 	}
-	return system.InstallDock(identifier, newWindow, openLink)
+	return system.InstallDock(identifier, newWindowTitle, newWindow, openLink)
 }
 
 // NewWindow creates a window whose content reaches under a hidden title bar.

@@ -193,7 +193,7 @@ Inventory entries describe active or explicitly conditional application paths, n
 
 ## Public Dock menu integration
 
-[`dock_menu.m`](../../packages/native/src/platform/darwin/dock_menu.m) registers the public `NSApplicationDelegate.applicationDockMenu:` callback and an `NSMenu` action for New Window. Neither host exposes Dock-menu registration. The application adds this missing callback with public Objective-C runtime `class_addMethod`; it does not replace the framework delegate or an existing method. Registration fails if the delegate is unavailable or already implements the callback. Wails and Tauri callbacks invoke their existing public window creation APIs outside the AppKit callback. No private selector or framework fork is added.
+[`dock_menu.m`](../../packages/native/src/platform/darwin/dock_menu.m) registers the public `NSApplicationDelegate.applicationDockMenu:` callback and an `NSMenu` action for the new window item, whose title the host passes from its menu table ([launcher actions](../spec/hosts.md#launcher-actions)). Neither host exposes Dock-menu registration. The application adds this missing callback with public Objective-C runtime `class_addMethod`; it does not replace the framework delegate or an existing method. Registration fails if the delegate is unavailable or already implements the callback. Wails and Tauri callbacks invoke their existing public window creation APIs outside the AppKit callback. No private selector or framework fork is added.
 
 After a framework update, check whether it supplies this callback or a Dock-menu API. Verify the menu item and creation of a window that shows the project home, including after closing all windows. This integration concerns application menus, not surface rendering or webview input.
 

@@ -107,6 +107,18 @@ func titleOf(language, ko, en, ja string) (string, error) {
 	return "", fmt.Errorf("menu language %q is not in the menu table", language)
 }
 
+// DockNewWindowTitle returns the title of the new window item of the Dock menu in language: the title of the item new-window of the
+// Window menu of the contract table, so the Dock menu and the application menu name the item alike
+// (docs/spec/hosts.md#launcher-actions).
+func DockNewWindowTitle(language string) (string, error) {
+	for _, row := range itemTable {
+		if row.menu == "window" && row.id == "new-window" {
+			return titleOf(language, row.ko, row.en, row.ja)
+		}
+	}
+	return "", fmt.Errorf("the menu table has no item window/new-window")
+}
+
 // menuLanguageInTable returns whether language is a language of the contract table.
 func menuLanguageInTable(language string) bool {
 	_, err := titleOf(language, "", "", "")

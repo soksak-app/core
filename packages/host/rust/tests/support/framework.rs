@@ -162,6 +162,7 @@ impl Framework for Fixture {
 
     fn install_dock(
         &self,
+        _new_window_title: &str,
         _new_window: Box<dyn Fn()>,
         _open_link: Box<dyn Fn(String)>,
     ) -> Result<()> {

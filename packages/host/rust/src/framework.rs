@@ -79,10 +79,15 @@ pub trait Framework: Send + Sync {
     ) -> Result<Option<PathBuf>>;
     /// Installs the application menu.
     fn set_menu(&self, menus: Vec<crate::menu::Menu>) -> Result<()>;
-    /// Installs the Dock menu, whose new window item runs new_window. On Linux the installation also passes the address of each
-    /// deep link of the desktop to open_link (docs/spec/hosts.md#linux-deep-links). Call it on the main thread.
-    fn install_dock(&self, new_window: Box<dyn Fn()>, open_link: Box<dyn Fn(String)>)
-    -> Result<()>;
+    /// Installs the Dock menu, whose new window item has the title new_window_title and runs new_window. On Linux the
+    /// installation also passes the address of each deep link of the desktop to open_link (docs/spec/hosts.md#linux-deep-links).
+    /// Call it on the main thread.
+    fn install_dock(
+        &self,
+        new_window_title: &str,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> Result<()>;
     /// Creates a window with its title bar.
     fn new_window(&self, options: WindowOptions) -> Result<Arc<dyn Frontend>>;
     /// The windows that are open.
@@ -453,15 +458,16 @@ impl AppHandle {
         self.framework.set_menu(menus)
     }
 
-    /// Installs the Dock menu, whose new window item runs new_window and which passes each deep link of the desktop to open_link on
-    /// Linux. Call it on the main thread.
+    /// Installs the Dock menu, whose new window item has the title new_window_title and runs new_window, and which passes each deep
+    /// link of the desktop to open_link on Linux. Call it on the main thread.
     pub fn install_dock(
         &self,
+        new_window_title: &str,
         new_window: impl Fn() + 'static,
         open_link: impl Fn(String) + 'static,
     ) -> Result<()> {
         self.framework
-            .install_dock(Box::new(new_window), Box::new(open_link))
+            .install_dock(new_window_title, Box::new(new_window), Box::new(open_link))
     }
 }
 

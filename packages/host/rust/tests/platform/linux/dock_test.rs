@@ -56,11 +56,12 @@ pub fn the_main_window_and_its_menu_are_read_through_the_library() -> Result<(),
     }
 }
 
-/// The title of the new window item of the Dock menu, which the new window action of the launcher has.
-const NEW_WINDOW: &str = "\u{c0c8} \u{cc3d}";
+/// The title of the new window action that the test passes, as the host passes the title of its menu table.
+const NEW_WINDOW: &str = "Open a Window";
 
 // The launcher actions are the Dock menu of Linux: the installation writes the desktop entry of the identifier in the data folder of
-// the test (XDG_DATA_HOME, which linux_test sets before GTK starts), the items are the titles of its actions, and the selection of the
+// the test (XDG_DATA_HOME, which linux_test sets before GTK starts), the items are the titles of its actions, whose new window action
+// has the title that the caller passes, and the selection of the
 // new window item runs the new window function through the session bus of the display session; a title without an action is refused.
 // The deep link callback of the library passes each address to the deep link function of the installation, in the order of the
 // callbacks (docs/spec/hosts.md#linux-deep-links); packages/native/tests/platform/linux/launcher_test.c checks that the Open calls
@@ -72,8 +73,18 @@ pub fn the_launcher_actions_hold_the_new_window_item_and_run_it() -> Result<(), 
     let count = opened.clone();
     let received = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
     let sink = received.clone();
+    if platform.install_dock_menu(
+        "app.soksak.platform-test",
+        "Open\0",
+        Box::new(|| {}),
+        Box::new(|_| {}),
+    ) != Err("new window title contains a NUL byte".to_string())
+    {
+        return Err("a title with a NUL byte is not refused before the library".into());
+    }
     platform.install_dock_menu(
         "app.soksak.platform-test",
+        NEW_WINDOW,
         Box::new(move || count.set(count.get() + 1)),
         Box::new(move |address| sink.borrow_mut().push(address)),
     )?;

@@ -1034,7 +1034,8 @@ pub fn the_framework_receives_the_launcher_actions_and_the_deep_links_through_th
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
-    const NEW_WINDOW: &str = "\u{c0c8} \u{cc3d}";
+    // The title that the test passes, as the host passes the title of its menu table.
+    const NEW_WINDOW: &str = "Open a Window";
     const LINK: &str = "soksak://core/open?path=%2Ftmp";
     // The start prepares GTK on the X11 display before it installs the Dock menu, and GTK names the program of the desktop entry.
     let _gpui = soksak_host_gpuikit::platform::linux::application()?;
@@ -1044,6 +1045,7 @@ pub fn the_framework_receives_the_launcher_actions_and_the_deep_links_through_th
     let sink = Rc::clone(&received);
     soksak_host_gpuikit::Framework
         .install_dock(
+            NEW_WINDOW,
             Box::new(move || count.set(count.get() + 1)),
             Box::new(move |address| sink.borrow_mut().push(address)),
         )
