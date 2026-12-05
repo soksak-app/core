@@ -73,38 +73,45 @@ func (f Frontend) Position() (x, y float64) {
 // Emit delivers an event to the page of the window.
 func (f Frontend) Emit(name string, data ...any) { f.window.EmitEvent(name, data...) }
 
-// WailsWindowEvent is the Wails event of a window event of the port. Wails has an event for the end of the page process only on
-// macOS and an event of each system for the commit of the page, so the layer of the system watches that end and names the event
-// of that commit (OnWindowEvent).
+// WailsWindowEvent is the Wails event of a window event of the port. Wails has an event for the end of the page process and for a
+// change of the backing scale only on macOS and an event of each system for the commit of the page, so the layer of the system
+// watches that end and that change and names the event of that commit (OnWindowEvent).
 func WailsWindowEvent(event host.WindowEvent) events.WindowEventType {
 	return map[host.WindowEvent]events.WindowEventType{
-		host.WindowResize:       events.Common.WindowDidResize,
-		host.WindowMove:         events.Common.WindowDidMove,
-		host.WindowFocus:        events.Common.WindowFocus,
-		host.WindowFocusLost:    events.Common.WindowLostFocus,
-		host.WindowShow:         events.Common.WindowShow,
-		host.WindowHide:         events.Common.WindowHide,
-		host.WindowScaleChanged: events.Mac.WindowDidChangeBackingProperties,
+		host.WindowResize:    events.Common.WindowDidResize,
+		host.WindowMove:      events.Common.WindowDidMove,
+		host.WindowFocus:     events.Common.WindowFocus,
+		host.WindowFocusLost: events.Common.WindowLostFocus,
+		host.WindowShow:      events.Common.WindowShow,
+		host.WindowHide:      events.Common.WindowHide,
 	}[event]
 }
 
-// OnWindowEvent runs listener for each occurrence of event. The layer of the system watches the end of the page process and names
-// the event of the commit of the page.
+// OnWindowEvent runs listener for each occurrence of event. The layer of the system watches the end of the page process and the
+// change of the backing scale and names the event of the commit of the page.
 func (f Frontend) OnWindowEvent(event host.WindowEvent, listener func()) {
-	if event != host.WindowWorkbenchEnded && event != host.WindowWorkbenchCommitted {
+	place := "web view process"
+	switch event {
+	case host.WindowWorkbenchEnded, host.WindowWorkbenchCommitted:
+	case host.WindowScaleChanged:
+		place = "window scale"
+	default:
 		f.window.OnWindowEvent(WailsWindowEvent(event), func(*application.WindowEvent) { listener() })
 		return
 	}
 	layer, err := adapterplatform.Current()
 	if err != nil {
-		host.LogError("web view process", f.window.Name()+": "+err.Error())
+		host.LogError(place, f.window.Name()+": "+err.Error())
 		return
 	}
-	if event == host.WindowWorkbenchEnded {
+	switch event {
+	case host.WindowWorkbenchEnded:
 		layer.WatchPageProcessEnd(f.window, listener)
-		return
+	case host.WindowScaleChanged:
+		layer.WatchScaleChange(f.window, listener)
+	default:
+		f.window.OnWindowEvent(layer.PageCommitEvent(), func(*application.WindowEvent) { listener() })
 	}
-	f.window.OnWindowEvent(layer.PageCommitEvent(), func(*application.WindowEvent) { listener() })
 }
 
 // OnClosing runs hook when the window is asked to close. A hook that returns true cancels the close.

@@ -113,6 +113,7 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | the host cannot read the clock of a frame record of a mygo window | `error host frame record clock: <failure>` |
 | the host cannot read the first responder of a window or deliver the `window-responder` event ([exposure](exposure.md#keyboard-focus)) | `error host window responder: <failure>` |
 | the host cannot put a window on the screen through its show ([launch activation](hosts.md#launch-activation)) | `error host window show: <failure>` |
+| on Linux the Wails host cannot observe the scale factor of a window, or the Wails host has no layer of its system to watch it ([framework table](hosts.md#framework-table), H157) | `error host window scale: <window>: <reason>` |
 | the Tauri host cannot send the heartbeat of the watch of its main thread to that thread | `error host stall watch: heartbeat: <reason>`, and the watch ends ([logging](logging.md), stalls) |
 | the wait for a selected input source of `diagnostics.input.source` answers after the reply ended (Tauri host) | `error host input source: the wait answered after its reply ended: <result>` |
 | on Windows a timer of an input wait does not start or does not stop, or a pointer input of a WebView2 fails (Tauri host) | `error host input wait: <reason>`, `error host input.pointer: <failure>` |

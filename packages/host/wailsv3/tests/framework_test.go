@@ -54,13 +54,12 @@ func TestAStepOfWailsBeforeTheRunIsTheCallOfItsTask(t *testing.T) {
 // contract: application.framework.window-events-are-port-events
 func TestEachWindowEventOfTheFrontendIsAnEventOfWails(t *testing.T) {
 	for event, want := range map[host.WindowEvent]events.WindowEventType{
-		host.WindowResize:       events.Common.WindowDidResize,
-		host.WindowMove:         events.Common.WindowDidMove,
-		host.WindowFocus:        events.Common.WindowFocus,
-		host.WindowFocusLost:    events.Common.WindowLostFocus,
-		host.WindowShow:         events.Common.WindowShow,
-		host.WindowHide:         events.Common.WindowHide,
-		host.WindowScaleChanged: events.Mac.WindowDidChangeBackingProperties,
+		host.WindowResize:    events.Common.WindowDidResize,
+		host.WindowMove:      events.Common.WindowDidMove,
+		host.WindowFocus:     events.Common.WindowFocus,
+		host.WindowFocusLost: events.Common.WindowLostFocus,
+		host.WindowShow:      events.Common.WindowShow,
+		host.WindowHide:      events.Common.WindowHide,
 	} {
 		if got := adapter.WailsWindowEvent(event); got != want {
 			t.Errorf("window event %d is the Wails event %d, want %d", event, got, want)
@@ -84,6 +83,18 @@ func TestTheLayerOfTheSystemWatchesTheEndOfThePageProcess(t *testing.T) {
 func TestTheLayerOfTheSystemNamesTheEventOfTheCommitOfThePage(t *testing.T) {
 	if event := adapter.WailsWindowEvent(host.WindowWorkbenchCommitted); event != 0 {
 		t.Fatalf("the commit of the page is the Wails event %d, want the event of the layer", event)
+	}
+	if _, err := adapterplatform.Current(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Wails reports a change of the backing scale of a window only on macOS, and its common event WindowDPIChanged only on Windows, so
+// the adapter takes the change of the scale from the layer of the system, which delivers the event of Wails on macOS
+// (tests/platform/darwin/scale_change_test.go) and observes the GtkWindow through the native library on Linux.
+func TestTheLayerOfTheSystemWatchesTheScaleOfTheWindow(t *testing.T) {
+	if event := adapter.WailsWindowEvent(host.WindowScaleChanged); event != 0 {
+		t.Fatalf("the change of the scale is the Wails event %d, want the watch of the layer", event)
 	}
 	if _, err := adapterplatform.Current(); err != nil {
 		t.Fatal(err)

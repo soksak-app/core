@@ -16,6 +16,8 @@ type Platform interface {
 	WatchPageProcessEnd(window *application.WebviewWindow, ended func())
 	// PageCommitEvent is the window event of Wails for the commit of a navigation of the main web view of a window.
 	PageCommitEvent() events.WindowEventType
+	// WatchScaleChange calls changed each time the backing scale of window changes.
+	WatchScaleChange(window *application.WebviewWindow, changed func())
 }
 
 var (
