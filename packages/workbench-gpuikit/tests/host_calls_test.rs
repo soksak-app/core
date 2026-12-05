@@ -74,3 +74,26 @@ fn folder_save_runs_the_folder_save_of_the_host_with_its_request() {
         Err("folder save: name a/b is not a file name".into())
     );
 }
+
+/// exposureReply and exposureChanged run the window handlers of the exposure of the host, through which a workbench without a main
+/// page answers the requests of its window: each refuses what the host refuses of a main page, a reply of a surface that is no
+/// text and a change of a host status ([relay](../../../docs/spec/exposure.md#relay)).
+#[test]
+fn the_exposure_calls_run_the_window_handlers_of_the_host() {
+    assert_eq!(
+        call(
+            &window(),
+            "exposureReply",
+            json!(json!({"id": 1, "surface": "", "result": null}).to_string())
+        ),
+        Err("exposure reply surface must be a nonempty string".into())
+    );
+    assert_eq!(
+        call(
+            &window(),
+            "exposureChanged",
+            json!({"name": "host.window", "value": "{}"})
+        ),
+        Err("the page cannot change host status host.window".into())
+    );
+}

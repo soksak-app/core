@@ -33,6 +33,7 @@ pub mod platform;
 pub mod plugins;
 pub mod projects;
 pub mod registry;
+pub mod requests;
 pub mod screens;
 pub mod settings_plugins;
 pub mod settings_sets;

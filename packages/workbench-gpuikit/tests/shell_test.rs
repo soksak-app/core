@@ -11,7 +11,7 @@ use std::{
 
 use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
-use soksak_host::{arguments::decode, file_place, projects, windows, workspace};
+use soksak_host::{arguments::decode, exposure, file_place, projects, windows, workspace};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     declarations::declarations,
@@ -71,6 +71,8 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "folderSave" => decode::<file_place::FolderSaveRequest>("request", argument).map(drop),
         "projectCreate" => decode::<projects::CreateProject>("request", argument).map(drop),
         "projectClone" => decode::<projects::CloneProject>("request", argument).map(drop),
+        "exposureReply" => decode::<String>("request", argument).map(drop),
+        "exposureChanged" => decode::<exposure::Changed>("request", argument).map(drop),
         _ => Err(format!(
             "the test host decodes no argument {argument} of {name}"
         )),
@@ -1517,4 +1519,168 @@ fn a_status_request_is_refused_as_the_page_refuses_it() {
         Err((INVALID_PARAMS, "surface must be a string".into()))
     );
     assert!(received.borrow().is_empty(), "a refused watch");
+}
+
+/// deliver gives the shell request, the value of the event `exposure-request` of the host, and runs the work that it starts.
+fn deliver(shell: &Entity<Shell>, cx: &mut VisualTestContext, request: Value) {
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| shell.exposure_request(&request, window, cx))
+    });
+    cx.run_until_parked();
+}
+
+/// sent returns the host calls `exposureChanged` and `exposureReply` of the shell in their order, each with the value that its text
+/// holds: `{name, value}` of a change and `{id, result}` or `{id, error}` of a reply.
+fn sent(host: &Host) -> Vec<(String, Value)> {
+    let parsed = |text: &Value| -> Value {
+        serde_json::from_str(text.as_str().expect("the text of a value")).expect("JSON text")
+    };
+    host.made()
+        .into_iter()
+        .filter_map(|(name, argument)| match name.as_str() {
+            "exposureReply" => Some((name, parsed(&argument))),
+            "exposureChanged" => Some((
+                name,
+                json!({"name": argument["name"], "value": parsed(&argument["value"])}),
+            )),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The host sends the status requests of a window to its shell as the event `exposure-request`, and the shell answers each through
+/// the host call `exposureReply` with the value of the status or the refusal of the page; a watch sends the current value through
+/// the host call `exposureChanged` before its reply, then the value after each frame that changed it, and nothing after its end
+/// ([relay](../../../docs/spec/exposure.md#relay), [gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)).
+#[test]
+fn the_shell_answers_the_status_requests_of_the_host_through_the_host_calls() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open", 0);
+    let request = |id: u64, method: &str, name: &str| json!({"id": id, "method": method, "params": {"name": name}});
+    deliver(&shell, cx, request(1, "status.get", "core.grid"));
+    let value = grid(&shell, cx);
+    assert_eq!(
+        sent(&host),
+        vec![("exposureReply".into(), json!({"id": 1, "result": value}))]
+    );
+    deliver(&shell, cx, request(2, "status.get", "core.nothing"));
+    assert_eq!(
+        sent(&host)[1],
+        (
+            "exposureReply".into(),
+            json!({"id": 2, "error": {"code": UNKNOWN_NAME, "message": "unknown status core.nothing"}})
+        )
+    );
+    deliver(&shell, cx, request(3, "status.watch", "core.grid"));
+    assert_eq!(
+        sent(&host)[2..],
+        [
+            (
+                "exposureChanged".into(),
+                json!({"name": "core.grid", "value": value})
+            ),
+            ("exposureReply".into(), json!({"id": 3, "result": null})),
+        ],
+        "the current value before the reply"
+    );
+    redraw(cx);
+    assert_eq!(sent(&host).len(), 4, "a frame that changed nothing");
+    press(&binder, cx, "core.card.tab", 1);
+    let changes = sent(&host);
+    assert_eq!(changes.len(), 5, "the selected tab a2");
+    assert_eq!(changes[4].0, "exposureChanged");
+    assert_eq!(changes[4].1["value"], grid(&shell, cx));
+    assert_eq!(changes[4].1["value"]["cards"][0]["active"], "a2");
+    deliver(&shell, cx, request(4, "status.unwatch", "core.grid"));
+    press(&binder, cx, "core.card.tab", 0);
+    assert_eq!(
+        sent(&host)[5..],
+        [("exposureReply".into(), json!({"id": 4, "result": null}))],
+        "an ended watch"
+    );
+    assert!(
+        failures(&shell, cx).is_empty(),
+        "{:?}",
+        failures(&shell, cx)
+    );
+}
+
+/// The shell answers the element requests of the host through the registry of the last frame and the host call `exposureReply`:
+/// `element.rect` with the rectangle of the element, `element.act` with null after its action ran on the window, and a refusal with
+/// its code and its message ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)).
+#[test]
+fn the_shell_answers_the_element_requests_of_the_host_through_the_host_calls() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open", 0);
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 5, "method": "element.rect", "params": {"name": "core.plane"}}),
+    );
+    let (x, y, width, height) = bounds(&binder, "core.plane", 0);
+    let replies = sent(&host);
+    assert_eq!(replies.len(), 1, "{replies:?}");
+    let result = &replies[0].1["result"];
+    assert_eq!(replies[0].1["id"], 5);
+    assert_eq!(
+        (
+            &result["x"],
+            &result["y"],
+            &result["width"],
+            &result["height"]
+        ),
+        (&json!(x), &json!(y), &json!(width), &json!(height))
+    );
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 6, "method": "element.act",
+            "params": {"name": "core.card.tab", "index": 1, "action": "click"}}),
+    );
+    redraw(cx);
+    assert_eq!(
+        sent(&host)[1],
+        ("exposureReply".into(), json!({"id": 6, "result": null}))
+    );
+    assert_eq!(grid(&shell, cx)["cards"][0]["active"], "a2");
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 7, "method": "element.rect", "params": {"name": "core.nothing"}}),
+    );
+    assert_eq!(
+        sent(&host)[2].1,
+        json!({"id": 7, "error": {"code": UNKNOWN_NAME, "message": "unknown element core.nothing"}})
+    );
+}
+
+/// A request of another method is refused as an unknown method, and a value that is no request, which names no request to answer,
+/// shows as an error of the window.
+#[test]
+fn the_shell_refuses_another_method_and_shows_a_value_that_is_no_request() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 8, "method": "status.list", "params": {"name": "core.grid"}}),
+    );
+    assert_eq!(
+        sent(&host),
+        vec![(
+            "exposureReply".into(),
+            json!({"id": 8, "error": {"code": UNKNOWN_METHOD, "message": "unknown method status.list"}})
+        )]
+    );
+    deliver(&shell, cx, json!({"method": "status.get", "params": {}}));
+    assert_eq!(sent(&host).len(), 1, "no reply without an id");
+    let shown = failures(&shell, cx);
+    assert_eq!(shown.len(), 1, "{shown:?}");
+    assert_eq!(shown[0].0, "exposure request");
+    assert!(shown[0].1.contains("missing field `id`"), "{shown:?}");
 }

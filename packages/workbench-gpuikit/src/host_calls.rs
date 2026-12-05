@@ -86,6 +86,12 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     ("appearance", |window, _| {
         exposure::on_main(window, appearance::current).map(|reply| json!(reply))
     }),
+    ("exposureReply", |window, argument| {
+        exposure::workbench_reply(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("exposureChanged", |window, argument| {
+        exposure::workbench_changed(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
     ("windowState", |window, _| {
         windows::window_state(window).map(|state| json!(state))
     }),

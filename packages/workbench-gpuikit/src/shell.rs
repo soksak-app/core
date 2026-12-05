@@ -4,7 +4,7 @@
 //! chrome bar, the project home or the work area with the space row and the plane of the shown space, the settings tab, the status
 //! bar, and over them the error toasts, the notice center and the debug view.
 
-use std::{collections::HashMap, ffi::OsStr, path::Path, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, ffi::OsStr, path::Path, rc::Rc};
 
 use gpui_kit::{
     App, Context, IntoElement, Pixels, Render, ScrollHandle, SharedString, Size, Task, WeakEntity,
@@ -31,8 +31,8 @@ use crate::{
         Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, add_through, issue_id, open_through,
         project_color, repository_name,
     },
-    registry::{Changed, Refusal, Statuses},
-    screens, settings_plugins,
+    registry::{self, Changed, Refusal, Statuses},
+    requests, screens, settings_plugins,
     settings_plugins::PluginSetting,
     settings_sets, settings_tab_view, settings_values,
 };
@@ -900,6 +900,9 @@ pub struct Shell {
     orders: HashMap<&'static str, Task<()>>,
     /// statuses holds the watched statuses of the window.
     statuses: Statuses,
+    /// changes holds the arguments of the host call `exposureChanged` for the values of the watches of the host that the statuses gave
+    /// and the shell has not sent yet: the statuses give a value while the shell runs, so the shell sends it after.
+    changes: Rc<RefCell<Vec<Value>>>,
     /// plane is the size of the plane that the last frame that drew the work area gave it, which the plane keeps while the settings
     /// tab or the project home stands in front of it; None before the window drew the work area.
     plane: Option<Size<Pixels>>,
@@ -925,6 +928,7 @@ impl Shell {
             calls,
             orders: HashMap::new(),
             statuses: Statuses::default(),
+            changes: Rc::default(),
             plane: None,
             fields: Fields {
                 home_search: FieldState::new(window, cx),
@@ -994,6 +998,7 @@ impl Shell {
         let failures = self
             .statuses
             .publish(&|name| read_status(model, binder, plane, name));
+        self.send_changes(cx);
         if failures.is_empty() {
             return;
         }
@@ -1001,6 +1006,75 @@ impl Shell {
             self.model.fail(&name, error);
         }
         cx.notify();
+    }
+
+    /// exposure_request answers request, the value of the event `exposure-request` that the host sent to the window, and returns the
+    /// answer through the host call `exposureReply` ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)). An element request is
+    /// answered from the element tree of the last frame after the update of the shell ends, because the action of an element updates
+    /// the shell; every other request goes to the statuses of the window, which answer the status methods, send the values of a watch
+    /// through the host call `exposureChanged` before the reply, and refuse another method. A value that is no request names no
+    /// request to answer, so it shows as an error of the window.
+    pub fn exposure_request(
+        &mut self,
+        request: &Value,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let request = match requests::read(request) {
+            Ok(request) => request,
+            Err(error) => {
+                self.model.fail("exposure request", error);
+                cx.notify();
+                return;
+            }
+        };
+        if matches!(request.method.as_str(), "element.rect" | "element.act") {
+            let binder = self.binder.clone();
+            let shell = cx.entity().downgrade();
+            window.defer(cx, move |window, cx| {
+                let answer =
+                    registry::answer(&binder, &request.method, &request.params, window, cx);
+                shell
+                    .update(cx, |shell, cx| shell.send_reply(request.id, &answer, cx))
+                    // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends
+                    // the request on the host.
+                    .unwrap_or_default();
+            });
+            return;
+        }
+        let changes = self.changes.clone();
+        let changed: Changed =
+            Rc::new(move |name, value| changes.borrow_mut().push(requests::change(name, value)));
+        let answer = self.status(&request.method, &request.params, &changed);
+        self.send_changes(cx);
+        self.send_reply(request.id, &answer, cx);
+    }
+
+    /// send_changes sends each value of a watch of the host that the statuses gave through the host call `exposureChanged`, in the
+    /// order of the replies.
+    fn send_changes(&mut self, cx: &mut Context<Self>) {
+        let changes: Vec<Value> = self.changes.borrow_mut().drain(..).collect();
+        for change in changes {
+            self.call_in_order(
+                requests::ORDER,
+                "exposure change",
+                move |calls| calls("exposureChanged", change),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
+    }
+
+    /// send_reply sends answer, the answer of the request id, through the host call `exposureReply`.
+    fn send_reply(&mut self, id: u64, answer: &Result<Value, Refusal>, cx: &mut Context<Self>) {
+        let reply = requests::reply(id, answer);
+        self.call_in_order(
+            requests::ORDER,
+            "exposure reply",
+            move |calls| calls("exposureReply", reply),
+            |_, sent| sent.map(drop),
+            cx,
+        );
     }
 
     /// perform runs the declared command command with params and shows its error as a toast of the window. A command that calls the

@@ -1179,13 +1179,18 @@ pub fn reply_target(window: &str, request: &Value) -> Result<String, String> {
 /// Delivers the response text of a document to the request that waits for it. The text is relayed as received and is
 /// read only to choose the document that sent the response.
 pub fn reply(webview: &Webview, request: String) -> Result<(), String> {
-    let window = main_page(webview)?;
+    workbench_reply(&main_page(webview)?, request)
+}
+
+/// Delivers the response text of a document of window to the request that waits for it: the reply of the main page, or of
+/// a workbench without a main page, which answers the `exposure-request` of its window through its host calls.
+pub fn workbench_reply(window: &Window, request: String) -> Result<(), String> {
     let text = RawValue::from_string(request)
         .map_err(|error| format!("exposure reply is not JSON: {error}"))?;
     let routing: Value = serde_json::from_str(text.get()).map_err(|error| error.to_string())?;
     let target = reply_target(window.label(), &routing)?;
     if let Some(surface) = routing.get("surface").and_then(Value::as_str)
-        && !crate::surfaces::surface_attached(&window, surface)?
+        && !crate::surfaces::surface_attached(window, surface)?
     {
         // When a surface is removed, the requests of that surface have already ended with 1003. A late reply is
         // discarded because no request is left to answer, and it is left as an observation (docs/spec/exposure.md).
@@ -1196,7 +1201,7 @@ pub fn reply(webview: &Webview, request: String) -> Result<(), String> {
         crate::application_log::log_info("exposure", removed_surface_reply(id, surface));
         return Ok(());
     }
-    webview.state::<Exposure>().relay.reply(&target, &text)
+    window.state::<Exposure>().relay.reply(&target, &text)
 }
 
 #[derive(Deserialize)]
@@ -1221,27 +1226,45 @@ pub fn check_page_status_change(name: &str) -> Result<(), String> {
 /// Sends a state change that the main page sent to the connections that watch it.
 pub fn changed(webview: &Webview, request: Changed) -> Result<(), String> {
     let window = main_page(webview)?;
-    check_page_status_change(&request.name)?;
-    let text = match request.value {
-        Some(text) => text,
-        None => "null".to_string(),
-    };
-    let mut value = RawValue::from_string(text)
-        .map_err(|error| format!("status {} value is not JSON: {error}", request.name))?;
+    let mut value = request.checked_value()?;
     // The main page states the frames of its surfaces in the coordinates of its own page, as a read of the status answers them.
     if request.name == "core.surfaces" && request.surface.is_none() {
         value = main_page_in_window(&window, "status core.surfaces", &value, surfaces_in_window)
             .map_err(|failure| failure.message)?;
     }
+    notify_changed(&window, &request, &value);
+    Ok(())
+}
+
+/// Sends a state change that the workbench of window, which has no main page, sent to the connections that watch it. The
+/// workbench states the frames of its surfaces in window points, so the value is sent as received.
+pub fn workbench_changed(window: &Window, request: Changed) -> Result<(), String> {
+    let value = request.checked_value()?;
+    notify_changed(window, &request, &value);
+    Ok(())
+}
+
+impl Changed {
+    /// The value of a change that the page can send: the JSON text of the value, null for a change without a value.
+    fn checked_value(&self) -> Result<Box<RawValue>, String> {
+        check_page_status_change(&self.name)?;
+        // default: a change without a value is a change whose value is null.
+        let text = self.value.clone().unwrap_or_else(|| "null".to_string());
+        RawValue::from_string(text)
+            .map_err(|error| format!("status {} value is not JSON: {error}", self.name))
+    }
+}
+
+/// Sends value, the new value of the status of request, to the connections of the endpoint that watch it in window.
+fn notify_changed(window: &Window, request: &Changed, value: &RawValue) {
     if let Some(endpoint) = window.state::<Exposure>().endpoint.get() {
         endpoint.notifier().changed(
             window.label(),
             &request.name,
             request.surface.as_deref(),
-            &value,
+            value,
         );
     }
-    Ok(())
 }
 
 /// A request that the main page forwards to a surface page. origin is the id of the `exposure-request` that the main page
