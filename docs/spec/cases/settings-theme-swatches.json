@@ -1,0 +1,11 @@
+{
+  "description": "The theme swatches of the look page of the settings tab (docs/spec/settings.md#theme). A window starts with the default settings and shows the look page of its settings tab in the common scope. The swatches are the elements core.settings-tab.theme with the keys theme:<name>, one for each theme of the catalog in the order of themes, and selected is the theme whose swatch is selected before the first press, the theme of the common scope. The cases run in order on one window: each case presses the swatch of press, which runs core.settings.theme with params, the name of its theme and the shown scope, and after the write the swatch of selected is the one selected swatch.",
+  "themes": ["midnight", "nord", "solar", "forest", "ember", "slate", "mist", "grape", "sand", "paper"],
+  "selected": "midnight",
+  "cases": [
+    { "name": "a press of another swatch chooses its theme", "press": "nord", "params": { "name": "nord", "scope": "common" }, "selected": "nord" },
+    { "name": "a press of the last swatch chooses its theme", "press": "paper", "params": { "name": "paper", "scope": "common" }, "selected": "paper" },
+    { "name": "a press of the selected swatch runs the command again and keeps it selected", "press": "paper", "params": { "name": "paper", "scope": "common" }, "selected": "paper" },
+    { "name": "a press of the first swatch chooses the default theme again", "press": "midnight", "params": { "name": "midnight", "scope": "common" }, "selected": "midnight" }
+  ]
+}

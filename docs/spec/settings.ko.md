@@ -151,6 +151,8 @@
 
 모드 컨트롤의 선택지는 `workbench.json`의 `settings.choices.mode` 값이다: `dark`, `light`, `system`. palette 모드(`workbench.json`의 `modes`)는 `dark`와 `light`뿐이다. 각 테마 palette는 두 모드마다 한 scheme을 가지기 때문이다.
 
+견본은 component set의 Theme이며, 디자인 파일 `docs/design/settings-projects-plugins.html` 237–246행의 `.c-themes`와 `.c-theme`처럼 그린다: radio group `테마`의 견본은 행에 들어가는 만큼 최소 `theme-swatch-min-w` 너비의 열에 `theme-grid-gap` 간격으로 서고, 견본이 열을 다 채우지 않을 때도 행의 너비를 나눠 가진다. 각 견본은 key `theme:<name>`인 element `core.settings-tab.theme`이며, catalog 순서를 따르고, 테마 이름을 이름으로 가진 radio다. 견본은 보이는 모드의 scheme으로 그 테마의 미리보기를 `theme-box-h` 높이로 가진다: `line` 테두리의 `bg1` 상자, 시작 쪽의 강조색 `rail` 막대, `line2` 테두리의 `bg2` 카드 둘이며, 첫 카드에 `rail` 점이 있다. 미리보기 아래에 테마 이름이 선다. 보이는 범위의 테마 견본이 선택된 견본이다: 테두리는 `rail`, 채움은 `acc-soft`이고, 이름은 굵기 600의 `fg`다. 견본을 누르면 그 테마와 보이는 범위로 `core.settings.theme {name, scope}`를 실행한다. 누름은 모드를 넘기지 않으므로 command는 범위의 저장된 모드를 유지한다. 저장된 모드 `system`은 command의 모드가 아니다. `docs/spec/cases/settings-theme-swatches.json`의 각 case는 누름 뒤에 선택되는 견본을 주며, page, mygo workbench, gpuikit workbench가 case를 실행한다.
+
 모드 `시스템 따름`(`system`)은 실제 모드를 status `core.appearance`가 보이는 외형으로 정한다([워크벤치 status](exposure.md#workbench-statuses)). 설정에는 `system`이 저장되고, 페이지와 창은 그 값의 `dark` 또는 `light`를 쓴다. host는 시작할 때와 시스템 외형이 바뀔 때마다 값을 발행하고, 워크벤치는 발행된 값을 따르며 어떤 reader도 주기적으로 읽지 않는다. 이 모드에서 창은 자기 외형을 지정하지 않으므로 시스템이 그린다.
 
 상태 토큰 `ok`과 `warn`은 디자인 파일 `docs/design/settings-projects-plugins.html`의 592행부터 594행까지의 값을 모드별로 가진다: 어두움은 `ok` `#4cc38a`, `warn` `#f0a33a`이고, 밝음은 `ok` `#17784c`, `warn` `#9e5000`이다. 모든 테마는 두 모드의 두 토큰을 이 값으로 `workbench.json`에 선언한다. 설정은 이를 다른 색과 함께 루트에 설정하며, 성공과 경고 알림 아이콘이 이를 그린다.
