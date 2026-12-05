@@ -1,10 +1,12 @@
 // The observations of a window: the first responder at each focus change of GTK, no sheet, the cursor that WebKitGTK sets while
 // the window is the virtual key window, the occlusion at each change of the stacking of the X server and the scale factor at each
-// change of the scale of the window (docs/spec/hosts.md#linux-state).
+// change of the scale of the window (docs/spec/hosts.md#linux-state). The changes and the release of an occlusion observation run on
+// the worker, which the check installs as a function that records whether a task runs in it.
 #include "host_api_window.h"
 #include "host_callbacks.h"
 #include "input_inject.h"
 #include "input_virtual.h"
+#include "main_thread_linux.h"
 #include "window_facts.h"
 #include "window_observation_linux.h"
 #include "support/event_wait.h"
@@ -89,21 +91,34 @@ static void otherClient(int commands, int answers) {
     _exit(0);
 }
 
-// The changes and the releases of the occlusion observations of the check.
+// The installed worker runs each task on the calling thread and records that a task of the worker runs.
+static bool inWorkerTask;
+static void worker(sp_main_thread_task task, void *context) {
+    inWorkerTask = true;
+    task(context);
+    inWorkerTask = false;
+}
+static void mainThread(sp_main_thread_task task, void *context) { task(context); }
+
+// The changes and the releases of the occlusion observations of the check, and the calls that ran outside a task of the worker.
 typedef struct {
     int changes;
     bool onScreen;
     int releases;
+    int outsideWorker;
 } occlusionRecord;
 
 static void occlusionChanged(void *context, bool onScreen) {
     occlusionRecord *record = context;
     record->changes++;
     record->onScreen = onScreen;
+    if (!inWorkerTask) record->outsideWorker++;
     eventWake();
 }
 static void occlusionReleased(void *context) {
-    ((occlusionRecord *)context)->releases++;
+    occlusionRecord *record = context;
+    record->releases++;
+    if (!inWorkerTask) record->outsideWorker++;
     eventWake();
 }
 
@@ -298,6 +313,11 @@ static void occlusionCases(void) {
     gtk_widget_destroy(GTK_WIDGET(shown.window));
     check(replaced.releases == 1 && record.releases == 1, "the destruction of the window ends the observation and releases its context",
         NULL);
+    char outside[96];
+    snprintf(outside, sizeof outside, "%d of %d calls outside a task of the worker", record.outsideWorker + replaced.outsideWorker,
+        record.changes + record.releases + replaced.changes + replaced.releases);
+    check(record.outsideWorker == 0 && replaced.outsideWorker == 0,
+        "each change and each release of the occlusion runs in a task of the worker", outside);
     occlusionRecord refused = {0};
     check(!main_sp_window_observe_occlusion(0, occlusionChanged, occlusionReleased, &refused) && refused.releases == 0,
         "no window is refused, and the context stays with the caller", NULL);
@@ -360,6 +380,7 @@ int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "--other-client") == 0) otherClient(STDIN_FILENO, STDOUT_FILENO);
     check(testRecordsStoreEverything(), "the policy that stores every level of every class is accepted", NULL);
     inputPageStart(&argc, &argv);
+    hostInstallMainThread(worker, mainThread);
 #define FIELD(mode, result, name, parameters, arguments) .name = unused_##name,
     sp_host_callbacks table = {SP_HOST_CALLBACKS(FIELD)};
 #undef FIELD

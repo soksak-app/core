@@ -60,24 +60,61 @@ void main_sp_window_end_responder_observation(void *observation) { hostRunOnMain
 void main_sp_input_virtual_end_cursor_observation(void *observation) { hostRunOnMain(endCursorOnMain, observation); }
 void main_sp_window_end_sheet_observation(void *observation) { hostRunOnMain(endSheetOnMain, observation); }
 
+// The receiver of an occlusion observation of a language host library, whose change and release run on the worker.
 typedef struct {
-    uintptr_t window;
     sp_window_on_screen_changed changed;
     sp_window_context_release release;
     void *context;
+} occlusionReceiver;
+
+typedef struct {
+    occlusionReceiver *receiver;
+    bool onScreen;
+} occlusionDelivery;
+
+static void occlusionOnWorker(void *context) {
+    occlusionDelivery *delivery = context;
+    delivery->receiver->changed(delivery->receiver->context, delivery->onScreen);
+}
+
+static void occlusionChanged(void *context, bool onScreen) {
+    occlusionDelivery delivery = {context, onScreen};
+    hostRunOnWorker(occlusionOnWorker, &delivery);
+}
+
+static void occlusionReleaseOnWorker(void *context) {
+    occlusionReceiver *receiver = context;
+    receiver->release(receiver->context);
+}
+
+static void occlusionReleased(void *context) {
+    hostRunOnWorker(occlusionReleaseOnWorker, context);
+    g_free(context);
+}
+
+typedef struct {
+    uintptr_t window;
+    occlusionReceiver *receiver;
     bool observed;
 } occlusionCall;
 
 static void observeOcclusionOnMain(void *context) {
     occlusionCall *call = context;
     GtkWindow *window = GTK_IS_WINDOW((void *)call->window) ? GTK_WINDOW((void *)call->window) : NULL;
-    call->observed = sp_window_observe_occlusion(window, call->changed, call->release, call->context);
+    call->observed = sp_window_observe_occlusion(window, occlusionChanged, occlusionReleased, call->receiver);
 }
 
 bool main_sp_window_observe_occlusion(uintptr_t window, sp_window_on_screen_changed changed, sp_window_context_release release,
     void *context) {
-    occlusionCall call = {window, changed, release, context, false};
+    if (!changed || !release) {
+        sp_log_error("window occlusion", "the change or the release of the occlusion observation is missing");
+        return false;
+    }
+    occlusionReceiver *receiver = g_new(occlusionReceiver, 1);
+    *receiver = (occlusionReceiver){changed, release, context};
+    occlusionCall call = {window, receiver, false};
     hostRunOnMain(observeOcclusionOnMain, &call);
+    if (!call.observed) g_free(receiver);
     return call.observed;
 }
 

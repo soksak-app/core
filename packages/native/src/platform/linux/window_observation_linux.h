@@ -47,7 +47,8 @@ bool sp_window_observe_occlusion(GtkWindow *window, sp_window_on_screen_changed 
     void *context);
 
 // sp_window_observe_occlusion for the language host libraries: window is the address of the GtkWindow, and the observation starts
-// on the thread of the default main context (main_thread_linux.h). Its changes and its release run on that thread.
+// on the thread of the default main context (main_thread_linux.h). Its changes and its release run on the worker while that
+// thread waits. Returns false, and calls nothing, when there is no window, no change or no release.
 bool main_sp_window_observe_occlusion(uintptr_t window, sp_window_on_screen_changed changed, sp_window_context_release release,
     void *context);
 
