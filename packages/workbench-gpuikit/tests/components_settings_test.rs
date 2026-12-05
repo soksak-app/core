@@ -1346,24 +1346,24 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
                 .meta("core · v0.0.8")
                 .release(counter(log, "release"))
                 .app_update(counter(log, "app update"))
-                .notice("git 0.0.3 (^0.0.3): 0.0.9에 맞는 버전 없음"),
+                .notice("probeplain 0.0.3 (^0.0.3): 0.0.9에 맞는 버전 없음"),
             PluginRow::outdated("terminal-host", mark(binder, "mark sidecar"))
                 .meta("사이드카 · terminal-host · v0.0.1")
                 .replace("세션 2개를 끝내고 적용", counter(log, "replace")),
         ];
         let rows = vec![
-            PluginRow::installed("git", "Git", mark(binder, "mark git"))
+            PluginRow::installed("probeplain", "Probe Plain", mark(binder, "mark probeplain"))
                 .badge(Badge::new("search 필요", Tone::Warn, look))
-                .meta("깃 · @soksak/git · v0.0.3")
+                .meta("프로브 · @sok-check/probe-plain · v0.0.3")
                 .install("search", counter(log, "install search"))
-                .update(counter(log, "update git"))
+                .update(counter(log, "update probeplain"))
                 .switch(
                     true,
                     Rc::new(move |on: bool, _: &mut Window, _: &mut App| {
                         switch.borrow_mut().push(format!("switch {on}"))
                     }),
                 )
-                .open(counter(log, "open git")),
+                .open(counter(log, "open probeplain")),
             PluginRow::installed("web", "Web", mark(binder, "mark web"))
                 .operation("web update 진행 중")
                 .update(counter(log, "update web"))
@@ -1375,13 +1375,13 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
             .into_any_element()
     });
     let row = |name: &str| bounds(&tree, name);
-    let (app, outdated, git, web) = (
+    let (app, outdated, plain, web) = (
         row("core.settings-tab.plugins.app"),
         row("core.settings-tab.plugins.outdated"),
         tree.iter()
             .find(|element| element.name == "core.settings-tab.plugin-row")
             .and_then(|element| element.bounds)
-            .expect("the row of git"),
+            .expect("the row of probeplain"),
         tree.iter()
             .filter(|element| element.name == "core.settings-tab.plugin-row")
             .nth(1)
@@ -1391,13 +1391,13 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
     let notice = bounds(&tree, "core.settings-tab.plugins.incompatible");
     assert_eq!(notice.origin.y, app.origin.y + app.size.height);
     assert_eq!(outdated.origin.y, notice.origin.y + notice.size.height);
-    assert_eq!(git.origin.y, outdated.origin.y + outdated.size.height);
-    assert_eq!(web.origin.y, git.origin.y + git.size.height);
+    assert_eq!(plain.origin.y, outdated.origin.y + outdated.size.height);
+    assert_eq!(web.origin.y, plain.origin.y + plain.size.height);
     let pad = px(metric("set-plugin-row-pad-x"));
-    let lead = bounds(&tree, "mark git");
-    assert_eq!(lead.origin.x, git.origin.x + pad);
+    let lead = bounds(&tree, "mark probeplain");
+    assert_eq!(lead.origin.x, plain.origin.x + pad);
     assert_eq!(
-        text(&texts, "Git").bounds().origin.x,
+        text(&texts, "Probe Plain").bounds().origin.x,
         lead.origin.x + lead.size.width + px(metric("set-plugin-lead-gap"))
     );
     let actions: Vec<Bounds<Pixels>> = tree
@@ -1408,7 +1408,7 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
     assert_eq!(actions.len(), 3);
     assert_eq!(
         actions[0].origin.x,
-        git.origin.x + git.size.width - pad - px(metric("set-control-w"))
+        plain.origin.x + plain.size.width - pad - px(metric("set-control-w"))
     );
     assert_eq!(
         actions[1].origin.x,
@@ -1449,9 +1449,9 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
             "app update",
             "replace",
             "switch false",
-            "open git",
+            "open probeplain",
             "install search",
-            "update git"
+            "update probeplain"
         ]
     );
 }
