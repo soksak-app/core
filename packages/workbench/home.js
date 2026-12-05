@@ -79,6 +79,9 @@ export function createHome(root) {
   // Keeps the rows of the last render, so that a row which did not change stays in the document.
   const rows = new Map();
   let selected = null;
+  // The query of the last core.home.search. The field shows a typed text before its command runs, so the field cannot tell whether
+  // the command changes the query.
+  let searched = '';
   let confirming = null;
   // null while the home runs no clone, and else {line}, the last output line of git that the clone sent, which is null before the
   // first line (docs/spec/projects.md#project-folder).
@@ -268,10 +271,13 @@ export function createHome(root) {
       selected = ids[(at < 0 ? 0 : at + step + ids.length) % ids.length];
       render();
     },
-    search(query) {
-      if (typeof query !== 'string') throw new Error('query must be a string');
-      search.value = query;
-      // default: a changed search keeps the selection only while the selected row still matches.
+    search(text) {
+      if (typeof text !== 'string') throw new Error('query must be a string');
+      search.value = text;
+      // A changed query selects the first row that it shows, as the list autocomplete with automatic selection of the WAI-ARIA combobox
+      // pattern selects its first suggestion; the same query keeps the selected row (docs/spec/projects.md#project-home).
+      if (text !== searched) selected = null;
+      searched = text;
       render();
     },
     escape() { if (search.value !== '') actions.search(''); },

@@ -398,8 +398,8 @@ test("each shared home search case shows its rows and its line", async () => {
   }
 });
 
-// The shared cases of the selected row of the home (docs/spec/cases/home-select.json) give the selected row after a search and the steps
-// of the selection, which core.home.open without a project opens.
+// The shared cases of the selected row of the home (docs/spec/cases/home-select.json) give the selected row after steps of the
+// selection, a search and further steps, which core.home.open without a project opens.
 // contract: home.select.steps-and-open
 test("each shared home select case selects the row that the open without a project opens", async () => {
   const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/home-select.json", import.meta.url), "utf8"));
@@ -407,6 +407,7 @@ test("each shared home select case selects the row that the open without a proje
     const { root, home } = mount(cases.projects.map(({ id, title, root: path, pinned, lastOpened }) => project(id, title, { root: path, pinned, lastOpened })));
     await settled();
     home.render();
+    for (const step of item.before) home.actions.select(step);
     home.actions.search(item.query);
     for (const step of item.steps) home.actions.select(step);
     assert.equal(home.state().selected, item.selected, item.name);

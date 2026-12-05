@@ -1,6 +1,7 @@
 //! The shared cases of the selected row of the project home (`docs/spec/cases/home-select.json`,
 //! [project home](../../../docs/spec/projects.md#project-home)) run against the home of the gpuikit shell: each case is one named
-//! test that searches its query, moves the selection by its steps and opens the selected row with `core.home.open` without a project.
+//! test that moves the selection by its steps before, searches its query, moves the selection by its steps and opens the selected
+//! row with `core.home.open` without a project.
 
 mod support;
 
@@ -22,7 +23,7 @@ fn main() {
     let path = "home-select.json";
     let lists = [List {
         name: "cases",
-        fields: &["query", "steps", "selected"],
+        fields: &["before", "query", "steps", "selected"],
     }];
     let trials = match load(path, &lists, &["projects"]) {
         Ok(file) => {
@@ -96,9 +97,9 @@ fn host() -> Calls {
     })
 }
 
-/// steps_and_open searches the query of case in the home of a window that holds the projects of file, runs `core.home.select` with
-/// each step of case and then `core.home.open` without a project, and compares the project that the window then shows with the
-/// selected row of case.
+/// steps_and_open runs `core.home.select` with each step of `before` of case in the home of a window that holds the projects of
+/// file, searches the query of case, runs `core.home.select` with each step of `steps` of case and then `core.home.open` without a
+/// project, and compares the project that the window then shows with the selected row of case.
 // contract: home.select.steps-and-open
 fn steps_and_open(file: &CaseFile, case: &Case) -> Result<(), String> {
     // The selection reads no grid, so the environment declares a new space of one empty card.
@@ -117,10 +118,17 @@ fn steps_and_open(file: &CaseFile, case: &Case) -> Result<(), String> {
     });
     cx.simulate_resize(size(gpui_kit::px(1200.), gpui_kit::px(800.)));
     redraw(cx);
+    let before = case.fields["before"]
+        .as_array()
+        .ok_or("the steps before the search of the case are not a list")?;
     let steps = case.fields["steps"]
         .as_array()
         .ok_or("the steps of the case are not a list")?;
-    let mut commands = vec![("core.home.search", json!({"query": case.fields["query"]}))];
+    let mut commands: Vec<(&str, Value)> = before
+        .iter()
+        .map(|step| ("core.home.select", json!({"step": step})))
+        .collect();
+    commands.push(("core.home.search", json!({"query": case.fields["query"]})));
     commands.extend(
         steps
             .iter()

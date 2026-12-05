@@ -965,7 +965,15 @@ impl Model {
                 // The first row is selected when the home is shown.
                 self.selected = None;
             }
-            "core.home.search" => self.query = text("query")?,
+            "core.home.search" => {
+                let query = text("query")?;
+                // A changed query selects the first row that it shows, as the list autocomplete with automatic selection of the
+                // WAI-ARIA combobox pattern selects its first suggestion; the same query keeps the selected row.
+                if query != self.query {
+                    self.selected = None;
+                }
+                self.query = query;
+            }
             "core.home.select" => {
                 let step = match params["step"].as_i64() {
                     Some(step @ (-1 | 1)) => step,

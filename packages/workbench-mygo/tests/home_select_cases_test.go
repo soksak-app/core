@@ -9,8 +9,8 @@ import (
 )
 
 // homeSelectCases is the file of the shared cases of the selected row of the project home (docs/spec/cases/home-select.json,
-// docs/spec/projects.md#project-home): the projects of the home and, for each query and steps of the selection, the selected row
-// that core.home.open without a project opens.
+// docs/spec/projects.md#project-home): the projects of the home and, for each case of steps of the selection, a query and further
+// steps, the selected row that core.home.open without a project opens.
 type homeSelectCases struct {
 	Description string `json:"description"`
 	Projects    []struct {
@@ -22,6 +22,7 @@ type homeSelectCases struct {
 	} `json:"projects"`
 	Cases []struct {
 		Name     string `json:"name"`
+		Before   []int  `json:"before"`
 		Query    string `json:"query"`
 		Steps    []int  `json:"steps"`
 		Selected string `json:"selected"`
@@ -55,6 +56,9 @@ func TestEachSharedHomeSelectCaseOpensItsSelectedRow(t *testing.T) {
 				stored.projects = append(stored.projects, record)
 			}
 			f := newShell(t, stored)
+			for _, step := range item.Before {
+				f.run("core.home.select", map[string]int{"step": step})
+			}
 			f.run("core.home.search", map[string]string{"query": item.Query})
 			for _, step := range item.Steps {
 				f.run("core.home.select", map[string]int{"step": step})
