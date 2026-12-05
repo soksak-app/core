@@ -3644,7 +3644,7 @@
       },
       {
         "name": "core.settings.theme",
-        "description": "Applies a theme with its shape values in the given mode (the current mode by default) and scope (common by default).",
+        "description": "Applies a theme with its shape values in the given mode, a choice of the setting mode (the stored mode of the scope by default), and scope (common by default).",
         "params": {
           "type": "object",
           "properties": {
@@ -3652,10 +3652,7 @@
               "type": "string"
             },
             "mode": {
-              "enum": [
-                "dark",
-                "light"
-              ]
+              "type": "string"
             },
             "scope": {
               "enum": [
