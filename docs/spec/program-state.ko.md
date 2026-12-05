@@ -32,7 +32,7 @@ status의 값은 탭에 프로그램 상태가 없을 때 `null`이고, 그렇�
 
 `app`은 plugin이 탭에서 알아본 프로그램의 이름으로, `claude-code`나 `codex`처럼 1자에서 64자의 글이거나, plugin이 이름을 정하지 않으면 `null`이다. view는 사람이 shell에서 시작한 프로그램처럼 선언된 program 없이 탭이 실행하는 프로그램의 이름으로 그것을 보인다.
 
-`null`도 아니고 member가 `state`(세 값 중 하나), `pid`(양의 정수 또는 `null`), `app`(1자에서 64자의 글 또는 `null`)뿐인 객체가 아닌 값은 plugin의 오류다. 그 탭은 프로그램 상태가 없고, 워크벤치는 창의 오류 banner에 오류 표시 경로로 `<plugin> exposes <status> on tab <tab>: program value <value> is not null or an object with only the members state, pid and app, where state is one of idle, working, blocked, pid is a positive integer or null and app is a text of 1 to 64 characters or null` 글을 원인 `program <tab>`과 함께 보인다. `<value>`는 값의 JSON 글이다. status가 다시 올바른 값을 보고하거나 탭이 창을 떠나면 오류가 사라진다.
+`null`도 아니고 member가 `state`(세 값 중 하나), `pid`(양의 정수 또는 `null`), `app`(1자에서 64자의 글 또는 `null`)뿐인 객체가 아닌 값은 plugin의 오류다. 그 탭은 프로그램 상태가 없고, 워크벤치는 창의 오류 banner에 오류 표시 경로로 `<plugin> exposes <status> on tab <tab>: program value <value> is not null or an object with only the members state, pid and app, where state is one of idle, working, blocked, pid is a positive integer or null and app is a text of 1 to 64 characters or null` 글을 원인 `program <tab>`과 함께 보인다. `<value>`는 값의 JSON 글이다. status가 다시 올바른 값을 보고하거나 탭이 창을 떠나면 오류가 사라진다. `docs/spec/cases/program-values.json`의 공유 case가 각 워크벤치가 값에서 얻는 프로그램 상태와 각 거부의 글을 정한다.
 
 terminal plugin과 terminal sidecar는 mount된 tab, background session, 소유 세션 모두에 같은 한 규칙인 [프로그램 상태 값](terminal-state.ko.md#프로그램-상태-값)으로 program의 record에서 값을 얻는다.
 

@@ -94,7 +94,16 @@ pub fn rename_space(project: &mut Value, id: &str, title: &str) -> Result<(), St
 /// The ids of the tabs of every space of the project, in the order of the spaces, of the cards in their tree and
 /// of the tabs of each card.
 pub fn space_tab_ids(project: &Value) -> Result<Vec<String>, String> {
-    let mut ids = Vec::new();
+    Ok(space_tabs(project)?
+        .iter()
+        .filter_map(|tab| tab.get("id").and_then(Value::as_str))
+        .map(str::to_string)
+        .collect())
+}
+
+/// The stored tabs of every space of the project, in the order of the spaces and of the cards of each space.
+pub fn space_tabs(project: &Value) -> Result<Vec<Value>, String> {
+    let mut held = Vec::new();
     for space in spaces(project) {
         let root: Node = read_state(&space["layout"]["state"])?;
         for card in root.cards() {
@@ -102,14 +111,10 @@ pub fn space_tab_ids(project: &Value) -> Result<Vec<String>, String> {
             else {
                 continue;
             };
-            ids.extend(
-                tabs.iter()
-                    .filter_map(|tab| tab.get("id").and_then(Value::as_str))
-                    .map(str::to_string),
-            );
+            held.extend(tabs.iter().cloned());
         }
     }
-    Ok(ids)
+    Ok(held)
 }
 
 /// The layout of a new space from `grid`, the `workspace.grid` of the environment declaration

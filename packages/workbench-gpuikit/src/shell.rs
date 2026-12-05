@@ -168,6 +168,9 @@ pub struct Model {
     /// programs holds the program state of each tab that has one, by tab id
     /// ([program state](../../../docs/spec/program-state.md)).
     pub(crate) programs: HashMap<String, ProgramState>,
+    /// background_programs holds the program state of each tab that the event `program.state` of its background session gave, by
+    /// tab id ([background sessions](../../../docs/spec/program-state.md#background-sessions)).
+    pub(crate) background_programs: HashMap<String, ProgramState>,
     /// fullscreen is the content card of the shown space that the window presents across the plane, or None
     /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
     pub fullscreen: Option<String>,
@@ -257,6 +260,7 @@ impl Model {
             defaults,
             overlays_open: HashMap::new(),
             programs: HashMap::new(),
+            background_programs: HashMap::new(),
             fullscreen: None,
             picker: None,
             next_failure: 0,
@@ -777,8 +781,9 @@ impl Model {
     }
 
     /// drop_project takes the project id, which the host removed from the registry, out of the window: its row, its project tab,
-    /// the overlays that a show opened on its tabs, and the confirm state and the selection of its row. A window that showed the
-    /// project shows the project home until it shows another project ([settings](../../../docs/spec/projects.md#settings)).
+    /// the overlays that a show opened on its tabs, the program states of its tabs with the errors of their values, and the confirm
+    /// state and the selection of its row. A window that showed the project shows the project home until it shows another project
+    /// ([settings](../../../docs/spec/projects.md#settings)).
     pub fn drop_project(&mut self, id: &str) {
         if let Some(project) = self.project(id) {
             // silent: a project whose stored layout the window cannot read was never shown, so no show opened an overlay on its
@@ -786,7 +791,6 @@ impl Model {
             if let Ok(tabs) = space_tab_ids(&project.record) {
                 for tab in tabs {
                     self.overlays_open.remove(&tab);
-                    self.programs.remove(&tab);
                 }
             }
         }
@@ -801,6 +805,7 @@ impl Model {
             self.shown = None;
             self.browsing = true;
         }
+        self.forget_left_programs();
     }
 
     /// fail adds the error text of place to the errors that the window shows.
@@ -1421,6 +1426,15 @@ impl Shell {
                 .card_command(command, params, &self.binder, self.plane),
             false => self.model.run(command, params),
         }?;
+        // A tab that the command took out of the window ends its program state and the error of its value.
+        self.model.forget_left_programs();
+        self.write_layout(before, command, cx);
+        Ok(answer)
+    }
+
+    /// write_layout stores the layout of the shown project through the host when it differs from before, the layout write of the
+    /// model before a change, and shows a refused write as an error of place.
+    fn write_layout(&mut self, before: Option<Value>, place: &str, cx: &mut Context<Self>) {
         if let Some(write) = self
             .model
             .layout_write()
@@ -1428,13 +1442,47 @@ impl Shell {
         {
             self.call_in_order(
                 "layout",
-                command,
+                place,
                 move |calls| calls("workspace", write),
                 |_, written| written.map(drop),
                 cx,
             );
         }
-        Ok(answer)
+    }
+
+    /// program_status takes value, the value that the watch of the program status of the surface of tab delivered
+    /// ([following](../../../docs/spec/program-state.md#following)), checks it and shows a refused value as an error with the source
+    /// `program <tab>` (`Model::program_status`), writes the overlays that the change stored on the tabs through the host, as the page
+    /// writes the layout after it stores them, and draws the window again.
+    pub fn program_status(&mut self, tab: &str, value: &Value, cx: &mut Context<Self>) {
+        let before = self.model.layout_write();
+        self.model.program_status(tab, value);
+        self.write_layout(before, "workspace", cx);
+        cx.notify();
+    }
+
+    /// program_event takes value, the member `program` of the event `program.state` that the sidecar sidecar sent for the background
+    /// session of tab ([background sessions](../../../docs/spec/program-state.md#background-sessions)), checks it and shows a refused
+    /// value as an error with the source `program <tab>` (`Model::program_event`), writes the overlays that the change stored on the
+    /// tabs through the host and draws the window again.
+    pub fn program_event(
+        &mut self,
+        tab: &str,
+        sidecar: &str,
+        value: &Value,
+        cx: &mut Context<Self>,
+    ) {
+        let before = self.model.layout_write();
+        self.model.program_event(tab, sidecar, value);
+        self.write_layout(before, "workspace", cx);
+        cx.notify();
+    }
+
+    /// program_end ends the program state of the background session of tab and the error of its value (`Model::program_end`) and
+    /// draws the window again.
+    pub fn program_end(&mut self, tab: &str, cx: &mut Context<Self>) {
+        self.model.program_end(tab);
+        cx.notify();
     }
 
     /// remove_project removes the project id from the registry through the host calls of command, and takes it out of the window

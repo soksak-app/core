@@ -16,14 +16,17 @@ pub struct TabOverlay {
 }
 
 /// LoadedPlugin is a plugin that the window loaded: its id, its display name, whether it has a surface, the mark of a plugin with a
-/// surface, which the add menu shows, the ids of the sections that it declares, the plugin categories that it serves and the tab
-/// overlays that it declares.
+/// surface, which the add menu shows, the status that carries the program state of its tabs, the ids of the sections that it
+/// declares, the plugin categories that it serves and the tab overlays that it declares.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LoadedPlugin {
     pub id: String,
     pub name: String,
     pub surface: bool,
     pub mark: Option<String>,
+    /// program is the status that `surface.program` names, which carries the program state of the tabs of the plugin, or None
+    /// when the plugin declares none ([declaration](../../../docs/spec/program-state.md#declaration)).
+    pub program: Option<String>,
     pub sections: Vec<String>,
     pub categories: Vec<String>,
     pub overlays: Vec<TabOverlay>,
@@ -50,6 +53,16 @@ impl LoadedPlugin {
             true => Some(manifest["mark"].as_str().ok_or_else(|| {
                 format!("plugin {id}: the mark is {}, not a text", manifest["mark"])
             })?),
+        };
+        let program = match manifest["surface"].get("program") {
+            // default: surface.program is an optional member of plugin.json; a plugin without it reports no program state.
+            None => None,
+            Some(Value::String(program)) => Some(program.clone()),
+            Some(program) => {
+                return Err(format!(
+                    "plugin {id}: the surface program is {program}, not a text"
+                ));
+            }
         };
         let sections = match manifest.get("sections") {
             // default: sections is an optional member of plugin.json; a plugin without it has no sections.
@@ -101,6 +114,7 @@ impl LoadedPlugin {
             name: name.to_string(),
             surface,
             mark: mark.map(str::to_string),
+            program,
             sections,
             categories,
             overlays,

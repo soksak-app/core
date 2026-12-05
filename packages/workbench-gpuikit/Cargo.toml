@@ -91,5 +91,10 @@ name = "layout_writes_cases_test"
 path = "tests/layout_writes_cases_test.rs"
 harness = false
 
+[[test]]
+name = "program_values_cases_test"
+path = "tests/program_values_cases_test.rs"
+harness = false
+
 [lints]
 workspace = true

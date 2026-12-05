@@ -2,9 +2,18 @@
 //! `core.grid` ([program state](../../../docs/spec/program-state.md)), and from which the tab overlays that list `apps` match a tab
 //! ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 
+use std::collections::HashSet;
+
 use serde_json::{Value, json};
 
-use crate::shell::Model;
+use crate::{layout::spaces::space_tabs, shell::Model};
+
+/// STATES are the program states from the first to the last ([value](../../../docs/spec/program-state.md#value)).
+const STATES: [State; 3] = [State::Idle, State::Working, State::Blocked];
+
+/// LARGEST_PID is 2^53, the largest whole number that a JSON number of the page holds exactly, which is the largest process id that a
+/// value gives.
+const LARGEST_PID: f64 = 9_007_199_254_740_992.0;
 
 /// State is whether the program of a tab rests at its prompt, works or waits for the person
 /// ([value](../../../docs/spec/program-state.md#value)).
@@ -43,21 +52,199 @@ impl ProgramState {
     }
 }
 
+/// program_value checks value, a program state value that a status of a surface or the event `program.state` of a background
+/// session reports ([value](../../../docs/spec/program-state.md#value)): an object whose only members are `state`, one of the
+/// program states, `pid`, a positive whole number or null, and `app`, a text of 1 to 64 characters or null, gives its program state,
+/// and null gives None. Any other value fails with the text of the problem that follows the source of the error, which holds the
+/// JSON text of the value with its members in the order of the value.
+pub fn program_value(value: &Value) -> Result<Option<ProgramState>, String> {
+    if value.is_null() {
+        return Ok(None);
+    }
+    let read = || {
+        let object = value.as_object().filter(|object| object.len() == 3)?;
+        let state = object.get("state")?.as_str()?;
+        let state = STATES.into_iter().find(|known| known.name() == state)?;
+        let pid = match object.get("pid")? {
+            Value::Null => None,
+            // A whole number written with a fraction part, such as 5.0, is the number that the JSON text means.
+            Value::Number(number) => Some(
+                number
+                    .as_f64()
+                    .filter(|pid| pid.fract() == 0.0 && (1.0..=LARGEST_PID).contains(pid))
+                    .map(|pid| pid as u64)?,
+            ),
+            _ => return None,
+        };
+        let app = match object.get("app")? {
+            Value::Null => None,
+            Value::String(app) if (1..=64).contains(&app.chars().count()) => Some(app.clone()),
+            _ => return None,
+        };
+        Some(ProgramState { state, pid, app })
+    };
+    read().map(Some).ok_or_else(|| {
+        let states: Vec<&str> = STATES.iter().map(|state| state.name()).collect();
+        format!(
+            "program value {value} is not null or an object with only the members state, pid and app, where state is one of {}, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
+            states.join(", ")
+        )
+    })
+}
+
 impl Model {
-    /// program returns the program state of the tab id, or None while the tab has none.
+    /// program returns the program state of the tab id, or None while the tab has none: the value of the program status of its
+    /// surface, else the value of its background session
+    /// ([background sessions](../../../docs/spec/program-state.md#background-sessions)).
     pub fn program(&self, id: &str) -> Option<&ProgramState> {
-        self.programs.get(id)
+        self.programs
+            .get(id)
+            .or_else(|| self.background_programs.get(id))
     }
 
-    /// take_program takes program, the new program state of the tab id or None when it ended, and then stores in each tab of the
-    /// active space of the shown project the overlays that the tab is offered and does not store yet, after those that it stores, so
-    /// an overlay that matched a tab stays an overlay of it while the tab exists; a tab that no overlay matched stores no member
-    /// `overlays` ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    /// program_status takes value, the value that the watch of the program status of the surface of the tab delivered: a valid value
+    /// becomes the program state of the tab from its surface and withdraws the error of the tab, and a refused value gives the tab no
+    /// program state from its surface and shows `<plugin> exposes <status> on tab <tab>: <problem>` with the source
+    /// `program <tab>`. A tab that no space of the projects of the window holds, or whose loaded plugin declares no program status,
+    /// has no watch, so a value for it shows that the window follows no program status on the tab
+    /// ([following](../../../docs/spec/program-state.md#following)).
+    pub fn program_status(&mut self, tab: &str, value: &Value) {
+        let Some((plugin, status)) = self.program_source(tab) else {
+            self.show_program_error(
+                tab,
+                Some(format!("the window follows no program status on tab {tab}")),
+            );
+            return;
+        };
+        let program = match program_value(value) {
+            Ok(program) => {
+                self.show_program_error(tab, None);
+                program
+            }
+            Err(problem) => {
+                self.show_program_error(
+                    tab,
+                    Some(format!("{plugin} exposes {status} on tab {tab}: {problem}")),
+                );
+                None
+            }
+        };
+        self.take_program(tab, program);
+    }
+
+    /// program_event takes value, the member `program` of the event `program.state` that the sidecar sidecar sent for the background
+    /// session of the tab, null for an event without it: a valid value becomes the program state of the tab from its background
+    /// session and withdraws the error of the tab, and a refused value gives the tab no program state from the session and shows
+    /// `<sidecar> reports program.state on tab <tab>: <problem>` with the source `program <tab>`
+    /// ([background sessions](../../../docs/spec/program-state.md#background-sessions)).
+    pub fn program_event(&mut self, tab: &str, sidecar: &str, value: &Value) {
+        let program = match program_value(value) {
+            Ok(program) => {
+                self.show_program_error(tab, None);
+                program
+            }
+            Err(problem) => {
+                self.show_program_error(
+                    tab,
+                    Some(format!(
+                        "{sidecar} reports program.state on tab {tab}: {problem}"
+                    )),
+                );
+                None
+            }
+        };
+        match program {
+            Some(program) => self.background_programs.insert(tab.to_string(), program),
+            None => self.background_programs.remove(tab),
+        };
+        self.store_offered_overlays();
+    }
+
+    /// program_end ends the program state of the background session of the tab, which ended because the surface of the tab mounted
+    /// or the tab left the window, and withdraws the error of its value
+    /// ([background sessions](../../../docs/spec/program-state.md#background-sessions)).
+    pub fn program_end(&mut self, tab: &str) {
+        if self.background_programs.remove(tab).is_some() {
+            self.store_offered_overlays();
+        }
+        self.show_program_error(tab, None);
+    }
+
+    /// forget_left_programs ends the program state of each tab that left every space of the projects of the window and withdraws
+    /// the error of its value ([value](../../../docs/spec/program-state.md#value)).
+    pub fn forget_left_programs(&mut self) {
+        let held: HashSet<String> = self
+            .held_tabs()
+            .iter()
+            .filter_map(|tab| tab["id"].as_str().map(str::to_string))
+            .collect();
+        self.programs.retain(|tab, _| held.contains(tab));
+        self.background_programs.retain(|tab, _| held.contains(tab));
+        self.failures.retain(|failure| {
+            failure
+                .place
+                .strip_prefix("program ")
+                .is_none_or(|tab| held.contains(tab))
+        });
+    }
+
+    /// held_tabs returns the stored tabs of every space of the projects of the window.
+    fn held_tabs(&self) -> Vec<Value> {
+        self.open
+            .iter()
+            .filter_map(|id| self.project(id))
+            // silent: a project whose stored layout the window cannot read shows no tab, so it holds no tab.
+            .filter_map(|project| space_tabs(&project.record).ok())
+            .flatten()
+            .collect()
+    }
+
+    /// program_source returns the plugin of the tab and the program status that it declares, or None for a tab that no space of the
+    /// projects of the window holds or whose loaded plugin declares no program status.
+    fn program_source(&self, tab: &str) -> Option<(String, String)> {
+        let held = self.held_tabs();
+        let plugin = held.iter().find(|held| held["id"] == tab)?["plugin"].as_str()?;
+        let status = self
+            .plugins
+            .iter()
+            .find(|loaded| loaded.id == plugin)?
+            .program
+            .clone()?;
+        Some((plugin.to_string(), status))
+    }
+
+    /// show_program_error shows text, the error of the program value of the tab, with the source `program <tab>` in place of an
+    /// earlier one, keeps an error of the same text as it is shown, and withdraws the error for None.
+    fn show_program_error(&mut self, tab: &str, text: Option<String>) {
+        let place = format!("program {tab}");
+        if let Some(text) = &text
+            && self
+                .failures
+                .iter()
+                .any(|failure| failure.place == place && failure.text == *text)
+        {
+            return;
+        }
+        self.failures.retain(|failure| failure.place != place);
+        if let Some(text) = text {
+            self.fail(&place, text);
+        }
+    }
+
+    /// take_program takes program, the new program state of the tab id from its surface or None when it ended, and then stores the
+    /// overlays that the tabs are offered (store_offered_overlays).
     pub fn take_program(&mut self, id: &str, program: Option<ProgramState>) {
         match program {
             Some(program) => self.programs.insert(id.to_string(), program),
             None => self.programs.remove(id),
         };
+        self.store_offered_overlays();
+    }
+
+    /// store_offered_overlays stores in each tab of the active space of the shown project the overlays that the tab is offered and
+    /// does not store yet, after those that it stores, so an overlay that matched a tab stays an overlay of it while the tab exists;
+    /// a tab that no overlay matched stores no member `overlays` ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    fn store_offered_overlays(&mut self) {
         let Some(record) = self.opened().map(|project| &project.record) else {
             return;
         };
