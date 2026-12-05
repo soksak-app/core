@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1798-287, F1798-288: page workbench stylesheet가 선언된 act title만 이름하고, mygo가 notice icon을 `icon-stroke`로 그린다.
 - F1798-285, F1798-286: gpuikit home search가 project를 거르고, 각 sidebar switch가 적용된 setting을 보인다.
 - F1798-278: layout join의 Linux presentation wait가 load가 commit한 document를 따른다.
 - F1798-270, F1798-277, F1798-284: `element.rect`가 main web view origin을 더하고, Linux의 mygo가 fork patch와 함께 기술되며, `sok`가 필수 member 없는 registry index를 거부한다.
