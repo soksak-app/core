@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1798-292, F1798-293: `soksak-host-gpuikit`가 `test-seam` 없이 clippy를 통과하고, gpuikit window가 자기 주소를 load한다.
 - F1798-291: snapshot layout frame과 arrangement plan frame이 window point다.
 - F1798-270, F1798-278: Linux gpuikit app에서 element rectangle의 press가 element를 맞히고, gpuikit이 view-source event를 JSON text로 전달한다.
 - F1798-289: `exposure.snapshot`이 item rectangle을 window 좌표로 준다.
