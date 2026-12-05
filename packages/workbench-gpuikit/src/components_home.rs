@@ -21,7 +21,7 @@ use crate::{
     binder::{Binder, Press},
     components::{FontStack, Icon, Look, StackFont},
     components_binder::Bound,
-    components_controls::{editor_style, field_frame, set_text},
+    components_controls::{editor_style, field_events, field_frame, set_text},
     components_sidebar::faded,
     declarations::declarations,
 };
@@ -263,17 +263,22 @@ pub fn home_start(look: &HomeLook, logo: impl IntoElement) -> impl IntoElement {
         )
 }
 
+/// Query is the handler that a change of the text of the home search runs with the text.
+type Query = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
+
 /// HomeSearch is the search field of the project home, the design `.ln-search`: the one-line field of the settings design
 /// (`.set-input`) at the measures of the home, home-search-h high with the radius home-search-r and its text at home-search-text
 /// between the paddings home-search-pad-start and home-search-pad-end, the search icon at home-search-icon-x and home-search-icon-y,
 /// and the key caption of `core.home.search.focus` at its end, with no caption while that key is empty. Its behavior is the input
-/// of `gpui_base`, and it records the element `core.home.search` with the role textbox, whose value sets its text.
+/// of `gpui_base`, and it records the element `core.home.search` with the role textbox, whose value sets its text. Each change of its
+/// text runs its query handler with the text, and Escape empties a field with a text, which runs the handler with the empty text.
 #[derive(IntoElement)]
 pub struct HomeSearch {
     binder: Rc<Binder>,
     state: Entity<InputState>,
     look: Look,
     key: SharedString,
+    query: Option<Query>,
 }
 
 impl HomeSearch {
@@ -284,12 +289,19 @@ impl HomeSearch {
             state: state.clone(),
             look,
             key: SharedString::default(),
+            query: None,
         }
     }
 
     /// key sets the key text of the shortcut that focuses the field; an empty text shows no caption.
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = key.into();
+        self
+    }
+
+    /// on_query sets the handler that each change of the text runs with the text.
+    pub fn on_query(mut self, query: Query) -> Self {
+        self.query = Some(query);
         self
     }
 }
@@ -301,8 +313,17 @@ impl RenderOnce for HomeSearch {
         // The design places the icon and the caption from the outer edge of the field, and an absolute child stands inside its
         // border.
         let border = look.palette.bw;
-        self.state
-            .update(cx, |state, _| state.set_editor_style(editor_style(&look)));
+        let events = field_events(
+            ElementId::Name("core.home.search".into()),
+            &self.state,
+            window,
+            cx,
+        );
+        *events.read(cx).change.borrow_mut() = self.query.clone();
+        self.state.update(cx, |state, _| {
+            state.set_editor_style(editor_style(&look));
+            state.set_clean_on_escape(true);
+        });
         let focused = self.state.focus_handle(cx).is_focused(window);
         let caption = (!self.key.is_empty()).then(|| {
             div()
@@ -339,7 +360,11 @@ impl RenderOnce for HomeSearch {
             .children(caption);
         Bound::new(self.binder, "core.home.search", field)
             .role("textbox")
-            .on_value(set_text(&self.state, &Rc::default(), None))
+            .on_value(set_text(
+                &self.state,
+                &events.read(cx).sent.clone(),
+                self.query,
+            ))
     }
 }
 
@@ -410,30 +435,20 @@ fn empty_row() -> gpui_kit::Div {
     div().flex().flex_row().w_full().items_center()
 }
 
-/// home_path draws the row that opens a typed path as a project (element `core.home.path`): the hint, the path in the mono font and
-/// the open button, a primary Button control. A press of the row runs open.
-pub fn home_path(
-    binder: &Rc<Binder>,
-    path: &str,
-    look: &HomeLook,
-    open: Press,
-    button: impl IntoElement,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.home.path",
-        empty_row()
-            .gap(px(look.empty_gap))
-            .py(px(look.empty_pad_y))
-            .px(px(look.empty_pad_x))
-            .rounded(px(look.radius))
-            .border(px(look.border_width))
-            .border_color(look.edge)
-            .child(home_hint("이 경로를 프로젝트로 연다:", look))
-            .child(home_mono(path, look))
-            .child(button),
-    )
-    .on_press(open)
+/// home_path draws the row that opens a typed path as a project: the hint, the path in the mono font and the open button, the
+/// primary Button control that records the element `core.home.path`
+/// ([project home](../../../docs/spec/projects.md#project-home)).
+pub fn home_path(path: &str, look: &HomeLook, button: impl IntoElement) -> impl IntoElement {
+    empty_row()
+        .gap(px(look.empty_gap))
+        .py(px(look.empty_pad_y))
+        .px(px(look.empty_pad_x))
+        .rounded(px(look.radius))
+        .border(px(look.border_width))
+        .border_color(look.edge)
+        .child(home_hint("이 경로를 프로젝트로 연다:", look))
+        .child(home_mono(path, look))
+        .child(button)
 }
 
 /// home_git_row draws a git address that matches no project in the mono font, with the clone button, the primary Button control that

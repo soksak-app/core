@@ -20,6 +20,7 @@ use gpui_kit::{
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FontStack, Look, Palette},
+    components_controls::{Button, Variant},
     components_home::{
         HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame, home_git_row,
         home_keys, home_list, home_no_results, home_path, home_row, is_git_address, mark_color,
@@ -149,21 +150,23 @@ fn the_lines_that_stand_in_for_rows_record_their_names() {
             .w(px(600.))
             .child(home_no_results(binder, "zeta", &look))
             .child(home_path(
-                binder,
                 "~/work",
                 &look,
-                open.clone(),
-                div().w(px(40.)).h(px(24.)),
+                Button::new(binder, "core.home.path", "열기", base_look())
+                    .variant(Variant::Primary)
+                    .on_press(open.clone()),
             ))
             .into_any_element()
     });
     let none = find(&binder, "core.home.no-results", 0);
     assert_eq!(rect(&none).size.width, px(600.));
     let path = find(&binder, "core.home.path", 0);
-    assert_eq!(
-        rect(&path).origin.y,
-        rect(&none).origin.y + rect(&none).size.height
+    assert_eq!(path.role, Some("button"), "the open button of the path row");
+    assert!(
+        rect(&path).origin.y > rect(&none).origin.y + rect(&none).size.height,
+        "the path row follows the line of no match"
     );
+    assert!(rect(&path).right() <= px(600.));
     cx.press(&path);
     assert_eq!(presses.get(), 1);
 }

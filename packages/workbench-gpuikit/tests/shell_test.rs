@@ -277,3 +277,54 @@ fn the_bell_opens_the_notice_center_and_the_debug_view_opens_over_the_window() {
     press(&binder, cx, "core.debug.close", 0);
     assert_eq!(count(&binder, "core.debug.card"), 0);
 }
+
+/// type_into enters text into the element name, as typing the text does, and draws the next frame.
+fn type_into(binder: &Binder, cx: &mut VisualTestContext, name: &str, text: &str) {
+    let typed = cx.update(|window, cx| {
+        answer(
+            binder,
+            "element.act",
+            &json!({"name": name, "action": "input", "value": text}),
+            window,
+            cx,
+        )
+    });
+    assert!(typed.is_ok(), "{name} {text}: {typed:?}");
+    redraw(cx);
+}
+
+/// The home search runs `core.home.search {query}` with the typed text, and the list keeps each project whose name or path holds
+/// the query without its surrounding spaces, in any letter case; a query that matches no project shows the line of its form
+/// ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn typing_in_the_home_search_filters_the_home_by_name_and_path() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    type_into(&binder, cx, "core.home.search", " Project Q ");
+    assert_eq!(count(&binder, "core.home.open"), 1, "the row of q");
+    type_into(&binder, cx, "core.home.search", "/PROJECTS/P");
+    assert_eq!(count(&binder, "core.home.open"), 1, "the row of p");
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().shown.clone()),
+        Some("p".to_string()),
+        "the path matched the row of p"
+    );
+    press(&binder, cx, "core.statusbar.home", 0);
+    for (query, line) in [
+        ("zeta", "core.home.no-results"),
+        ("~/elsewhere", "core.home.path"),
+        ("git@host:repo.git", "core.home.clone"),
+    ] {
+        type_into(&binder, cx, "core.home.search", query);
+        assert_eq!(count(&binder, "core.home.open"), 0, "{query}: no row");
+        assert_eq!(count(&binder, line), 1, "{query}: the line {line}");
+    }
+    type_into(&binder, cx, "core.home.search", "");
+    assert_eq!(
+        count(&binder, "core.home.open"),
+        2,
+        "an empty query keeps every row"
+    );
+    assert_eq!(count(&binder, "core.home.no-results"), 0);
+}

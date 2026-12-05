@@ -857,14 +857,14 @@ pub(crate) fn editor_style(look: &Look) -> InputEditorStyle {
 }
 
 /// Slot holds the handler of the last frame that drew a component, which a subscription of the component runs.
-type Slot<T> = Rc<RefCell<Option<Change<T>>>>;
+pub(crate) type Slot<T> = Rc<RefCell<Option<Change<T>>>>;
 
 /// FieldEvents is the subscription of a field component to the events of its input, kept in the element state of the field, with
 /// the handlers of the last frame that drew it. sent holds the text that the field last sent or showed as its value.
-struct FieldEvents {
+pub(crate) struct FieldEvents {
     submit: Slot<SharedString>,
-    change: Slot<SharedString>,
-    sent: Rc<RefCell<SharedString>>,
+    pub(crate) change: Slot<SharedString>,
+    pub(crate) sent: Rc<RefCell<SharedString>>,
     _subscription: Subscription,
 }
 
@@ -872,7 +872,7 @@ struct FieldEvents {
 /// the text, and Enter and the loss of the focus run the submit handler with the text when it differs from the text that the field
 /// last sent or showed. The input also reports a change for a key that leaves the text as it was, such as Enter, so the field
 /// compares the text and counts no event.
-fn field_events(
+pub(crate) fn field_events(
     id: ElementId,
     state: &Entity<InputState>,
     window: &mut Window,

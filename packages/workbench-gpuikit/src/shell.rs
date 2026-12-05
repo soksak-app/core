@@ -6,7 +6,9 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{App, Context, IntoElement, Render, ScrollHandle, WeakEntity, Window, px};
+use gpui_kit::{
+    App, Context, IntoElement, Render, ScrollHandle, SharedString, WeakEntity, Window, px,
+};
 use serde_json::{Value, json};
 
 use crate::{
@@ -65,8 +67,8 @@ pub struct Failure {
 }
 
 /// Model is what a window of the workbench shows: the applied theme, mode and text size, the projects of the workspace, the projects
-/// that the window holds as project tabs, the shown project, whether the project home is in front, the settings tab, the notice
-/// center, the debug view and the errors that the window shows.
+/// that the window holds as project tabs, the shown project, whether the project home is in front, the query of the project home
+/// search, the settings tab, the notice center, the debug view and the errors that the window shows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Model {
     pub theme: String,
@@ -79,6 +81,8 @@ pub struct Model {
     pub open: Vec<String>,
     pub shown: Option<String>,
     pub browsing: bool,
+    /// query is the text of the project home search, which filters the rows of the home.
+    pub query: String,
     pub settings: SettingsTab,
     pub notices: bool,
     pub debug: bool,
@@ -116,6 +120,7 @@ impl Model {
             open: Vec::new(),
             shown: None,
             browsing: false,
+            query: String::new(),
             settings: SettingsTab {
                 open: false,
                 front: false,
@@ -131,6 +136,21 @@ impl Model {
     /// project returns the project id.
     pub fn project(&self, id: &str) -> Option<&Project> {
         self.projects.iter().find(|project| project.id == id)
+    }
+
+    /// matching returns the projects of the workspace in its order that the query of the project home matches: each project whose
+    /// name or path holds the query without its surrounding spaces, in any letter case
+    /// ([project home](../../../docs/spec/projects.md#project-home)).
+    pub fn matching(&self) -> Vec<&Project> {
+        let query = self.query.trim().to_lowercase();
+        self.projects
+            .iter()
+            .filter(|project| {
+                format!("{} {}", project.title, project.root)
+                    .to_lowercase()
+                    .contains(&query)
+            })
+            .collect()
     }
 
     /// opened returns the project that the window shows, which the work area draws while the project home is not in front.
@@ -173,6 +193,7 @@ impl Model {
                 self.browsing = true;
                 self.settings.front = false;
             }
+            "core.home.search" => self.query = text("query")?,
             "core.home.back" => {
                 if self.opened().is_none() {
                     return Err(format!("{command}: the window shows no project"));
@@ -325,6 +346,25 @@ impl Draw<'_> {
         Rc::new(move |_, cx: &mut App| {
             let ran = shell.update(cx, |shell, cx| {
                 shell.perform(command, &params);
+                cx.notify();
+            });
+            if let Err(error) = ran {
+                panic!("{command}: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
+    /// input returns the handler that runs the declared command command with the text that it gets as the parameter param on the
+    /// shell and draws the window again; an error of the command shows as a toast of the window.
+    pub fn input(
+        &self,
+        command: &'static str,
+        param: &'static str,
+    ) -> Rc<dyn Fn(SharedString, &mut Window, &mut App)> {
+        let shell = self.shell.clone();
+        Rc::new(move |text: SharedString, _, cx: &mut App| {
+            let ran = shell.update(cx, |shell, cx| {
+                shell.perform(command, &json!({ param: text.as_ref() }));
                 cx.notify();
             });
             if let Err(error) = ran {

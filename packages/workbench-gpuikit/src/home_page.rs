@@ -1,6 +1,6 @@
 //! The project home of a window ([project home](../../../docs/spec/projects.md#project-home)): the launcher column with the start
-//! line, the search field, the action buttons, the list of the projects in their groups and the key hint line, which the page
-//! composes from the home components.
+//! line, the search field, the action buttons, the list of the projects that the search matches in their groups or the line that
+//! stands in for them, and the key hint line, which the page composes from the home components.
 
 use gpui_kit::{IntoElement, Pixels, px};
 use serde_json::json;
@@ -10,23 +10,26 @@ use crate::{
     components_controls::{Badge, Button, Tone, Variant},
     components_home::{
         HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions, home_frame,
-        home_group, home_keys, home_list, home_row, home_start,
+        home_git_row, home_group, home_keys, home_list, home_no_results, home_path, home_row,
+        home_start, is_git_address,
     },
     declarations::declarations,
     shell::{Draw, Project},
     shortcuts::shortcut_hint,
 };
 
-/// home draws the project home of width by height, with the group titles and the rows of the list: the pinned projects under the
-/// title Pinned and the others under the title Recent, each group in the order of the workspace, and a group without projects left
-/// out.
+/// home draws the project home of width by height, with the group titles and the rows of the list: the projects that the search
+/// matches, the pinned projects under the title Pinned and the others under the title Recent, each group in the order of the
+/// workspace, and a group without projects left out. A query that matches no project shows the line of its form in place of the
+/// rows.
 pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     let look = HomeLook::declared(&draw.look);
     let d = declarations();
     let binder = draw.binder;
     let logo = Logo::new(draw.model.mode.clone(), d.length("home-brand-mark"));
     let search = HomeSearch::new(binder, draw.fields.home_search.state(), draw.look)
-        .key(shortcut_hint("core.home.search.focus"));
+        .key(shortcut_hint("core.home.search.focus"))
+        .on_query(draw.input("core.home.search", "query"));
     let button = |name: &'static str, label: &str, icon: &str, primary: bool| {
         let button = Button::new(binder, name, label.to_string(), draw.look)
             .icon(icon.to_string())
@@ -44,12 +47,12 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
             button("core.home.import", "git 저장소 가져오기", "refresh", false),
         ],
     );
+    let matching = draw.model.matching();
     let mut rows = Vec::new();
     for (title, pinned) in [("고정", true), ("최근", false)] {
-        let projects: Vec<&Project> = draw
-            .model
-            .projects
+        let projects: Vec<&Project> = matching
             .iter()
+            .copied()
             .filter(|project| project.pinned == pinned)
             .collect();
         if projects.is_empty() {
@@ -59,6 +62,36 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         for (index, project) in projects.into_iter().enumerate() {
             rows.push(row(draw, &look, project, index > 0).into_any_element());
         }
+    }
+    // A query that matches no project shows in place of the rows the row whose button opens a query that starts with `/` or `~` as
+    // a project, the row whose button clones a git address, and otherwise the line that no project matches.
+    let query = draw.model.query.trim();
+    let primary = |name: &'static str, label: &str, command: &'static str, params| {
+        Button::new(binder, name, label.to_string(), draw.look)
+            .variant(Variant::Primary)
+            .on_press(draw.press(command, params))
+    };
+    if matching.is_empty() && !query.is_empty() {
+        let line = if query.starts_with('/') || query.starts_with('~') {
+            let open = primary(
+                "core.home.path",
+                "열기",
+                "core.home.open-path",
+                json!({"path": query}),
+            );
+            home_path(query, &look, open).into_any_element()
+        } else if is_git_address(query) {
+            let clone = primary(
+                "core.home.clone",
+                "git 저장소 가져오기",
+                "core.home.clone",
+                json!({"address": query}),
+            );
+            home_git_row(query, &look, clone).into_any_element()
+        } else {
+            home_no_results(binder, query, &look).into_any_element()
+        };
+        rows.push(line);
     }
     let list = home_list(&look, rows);
     let (confirm, settings) = (
