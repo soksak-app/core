@@ -255,15 +255,17 @@ bool sp_window_focus_top(GdkDisplay *display, unsigned long top, guint32 time, c
 }
 
 // Sets *unfocused to whether no window holds the input focus of the X server for the keys of the top-level window top: the focus
-// is None, or PointerRoot, as the X server keeps it when no window manager or client set it, while the pointer lies over no child
-// of the root window or over top. Under PointerRoot the X server delivers each key to the window under the pointer, so the
-// keyboard belongs to the client of the window under the pointer.
+// is None, or it is PointerRoot or the root window while the pointer lies over no child of the root window or over top. The X
+// server keeps PointerRoot when no window manager or client set the focus, and leaves the focus on the root window when a focused
+// top-level window whose revert mode is RevertToParent, as GDK and GPUI set it, goes away; in both the X server delivers each key
+// to the window under the pointer (DeliverFocusedEvent of dix/events.c), so the keyboard belongs to the client of that window.
 static void focusUnset(GdkDisplay *display, Window top, bool *unfocused) {
     Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
+    Window screenRoot = GDK_WINDOW_XID(gdk_screen_get_root_window(gdk_display_get_default_screen(display)));
     Window focus = None;
     int revert = 0;
     XGetInputFocus(xdisplay, &focus, &revert);
-    if (focus != PointerRoot) {
+    if (focus != PointerRoot && focus != screenRoot) {
         *unfocused = focus == None;
         return;
     }
@@ -271,7 +273,7 @@ static void focusUnset(GdkDisplay *display, Window top, bool *unfocused) {
     int rootX = 0, rootY = 0, x = 0, y = 0;
     unsigned int mask = 0;
     // The pointer lies on another screen when XQueryPointer returns False; no window of this screen then takes its keys.
-    bool here = XQueryPointer(xdisplay, DefaultRootWindow(xdisplay), &root, &child, &rootX, &rootY, &x, &y, &mask);
+    bool here = XQueryPointer(xdisplay, screenRoot, &root, &child, &rootX, &rootY, &x, &y, &mask);
     *unfocused = !here || child == None || child == top;
 }
 
@@ -394,11 +396,11 @@ void sp_window_show(GtkWindow *window) {
     if (front != None) restack(xdisplay, number, shown, front, Above);
     else if (!wasMapped) restack(xdisplay, number, shown, None, Below);
     // Without a window manager no window takes the focus that no window holds, and the X server then delivers each key to the
-    // window under the pointer, so the framework of a foreign top-level window, such as GPUI, receives no focus event and routes no
-    // key. The show of an application that is not active gives the focus to such a window then, without a raise, which would undo
-    // the place that the show gave it; it takes no focus that another window holds and, under PointerRoot, no keyboard of the
-    // client of another window under the pointer. The read and the request run inside a grab of
-    // the X server, so no focus change of another client comes between them, and the ungrab of GDK flushes the connection.
+    // window under the pointer, so the framework of the top-level window of a container window, such as GPUI, receives no focus
+    // event and routes no key. The show of an application that is not active gives the focus to such a window then, without a
+    // raise, which would undo the place that the show gave it; it takes no focus that another window holds and no keyboard of the
+    // client of another window under the pointer (focusUnset). The read and the request run inside a grab of the X server, so no
+    // focus change of another client comes between them, and the ungrab of GDK flushes the connection.
     if (!foreign || activationManaged(display)) return;
     bool unfocused = false;
     gdk_x11_display_grab(display);

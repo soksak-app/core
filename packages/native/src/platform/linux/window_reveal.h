@@ -56,22 +56,21 @@ void sp_window_after_reveal(GtkWindow *window, sp_window_revealed done, void *co
 // The application is active when one of its toplevel windows has the input focus. An active application presents the window: it
 // maps it, raises it and gives it the input focus. An application that is not active maps the window without the input focus and
 // orders it directly above its own frontmost window in the stacking order of the X server, or behind every window when it shows no
-// other window, and leaves a window that is already its only mapped window where it is. A window manager gives the window the
-// input focus when a person activates it. Without a window manager, the show of a container window by an application that is not
-// active gives its top-level window the input focus, without a raise, while the focus is None, or PointerRoot with the pointer over
-// no other top-level window, because no window would then take the keys for the framework of that window. Before the window, it
-// shows the registered main web view and each container between it and the window, which a framework can leave hidden until it
-// shows the window, and no other widget. For a container window it raises, focuses or orders the top-level window of the
-// container, which the framework maps itself, and leaves
-// the order of the containers in that window; a failure to read that window is written to the application log as
-// `window show`, and the show then changes nothing. A NULL window, the handle 0, is no window, and its show changes nothing, as the
-// show of a nil window does on macOS.
+// other window, and leaves a window that is already its only mapped window where it is. A window manager gives the window the input
+// focus when a person activates it. Without a window manager, the show of a container window by an application that is not active
+// gives its top-level window the input focus, without a raise, while the focus is None, or PointerRoot or the root window with the
+// pointer over no other top-level window, because the X server would then deliver the keys to no window of that framework. Before
+// the window, it shows the registered main web view and each container between it and the window, which a framework can leave
+// hidden until it shows the window, and no other widget. For a container window it raises, focuses or orders the top-level window
+// of the container, which the framework maps itself, and leaves the order of the containers in that window; a failure to read that
+// window is written to the application log as `window show`, and the show then changes nothing. A NULL window, the handle 0, is no
+// window, and its show changes nothing, as the show of a nil window does on macOS.
 //
 // Call it on the thread that runs the default GLib main context.
 void sp_window_show(GtkWindow *window);
 
-// Raises the top-level window (sp_window_foreign_top of window_facts_linux.h) of window, a composition window or a GtkWindow around a
-// foreign GdkWindow, and asks for its input focus with time, an X time that the caller reads: through _NET_ACTIVE_WINDOW when a
+// Raises the top-level window (sp_window_foreign_top of window_facts_linux.h) of window, a container window such as a composition
+// window, and asks for its input focus with time, an X time that the caller reads: through _NET_ACTIVE_WINDOW when a
 // window manager supports it, and from the X server otherwise. Returns false and sets *failure (freed with free) when window has no
 // such top-level window, GDK makes no GdkWindow for it, or the X server answers a request with an error. Call it on the thread that
 // runs the default GLib main context.

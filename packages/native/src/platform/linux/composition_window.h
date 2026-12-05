@@ -32,8 +32,9 @@
 // _NET_ACTIVE_WINDOW when a window manager supports it and from the X server otherwise. The show names the later of the user time
 // of GDK and _NET_WM_USER_TIME of the GPUI window, which GPUI sets from its keys and presses, or either alone when the other is
 // absent, and without a window manager the current time; without a window manager, the show of an application that is not active
-// gives the focus only when no window holds it, and raises no window. The activation names the current time of the X server and
-// ends when the focus lies in the GPUI window.
+// gives the focus only when no window holds it, and raises no window. In an application that is really active the activation names
+// the current time of the X server and ends when the focus lies in the GPUI window; in one that is not, it moves no focus of the X
+// server and makes the composition window the virtual key window (input_virtual.h), as for any other window.
 //
 // The framework destroys the composition window before it destroys its GPUI window, whose destroy would destroy the X window of the
 // composition window under GDK.

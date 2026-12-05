@@ -30,6 +30,7 @@
 #include "webview_geometry.h"
 #include "webview_input.h"
 #include "webview_input_method.h"
+#include "window_facts.h"
 #include "window_facts_linux.h"
 #include "window_keyboard.h"
 #include "window_reveal.h"
@@ -1338,10 +1339,12 @@ static void activateWindow(void *handle, WebKitWebView *target, bool waitForAll,
     }
     g_ptr_array_free(views, TRUE);
     wait->destroyed = g_signal_connect(window, "destroy", G_CALLBACK(activationWindowDestroyed), wait);
-    // A composition window is the key window while the input focus lies in its GPUI window, where GPUI moves it to the focus proxy
-    // or to the composition window, and GTK makes the composition window active only while the focus lies on it. The activation
-    // asks the window manager for the GPUI window and reads the focus changes of that window (composition_window.h).
-    if (sp_composition_window_is(window)) {
+    // In an application that is really active, a composition window is the key window while the input focus lies in its GPUI
+    // window, where GPUI moves it to the focus proxy or to the composition window, and GTK makes the composition window active only
+    // while the focus lies on it: the activation asks for the GPUI window and reads the focus changes of that window
+    // (composition_window.h). In an application that is not really active the activation moves no focus of the X server, and the
+    // composition window becomes the virtual key window, as any other window does below.
+    if (sp_composition_window_is(window) && sp_application_active()) {
         activateComposition(wait);
         return;
     }

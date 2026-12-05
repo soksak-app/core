@@ -18,6 +18,7 @@
 #include "host_api_system.h"
 #include "host_api_webview.h"
 #include "input_inject.h"
+#include "input_virtual.h"
 #include "support/event_wait.h"
 #include "support/main_window.h"
 #include "webview_geometry.h"
@@ -701,6 +702,25 @@ int main(int argc, char **argv) {
         check(activated == SP_ACTIVATE_DONE, "the activation of a composition window after a focus change makes it the key window");
     }
 
+    // An application that is not really active: another client holds the focus. The activation moves no focus of the X server,
+    // takes the keyboard from no other client and makes the composition window the virtual key window, as for any other window.
+    activate(other);
+    waitFocus(other, "another client takes the focus before the activation of an application that is not active");
+    settle();
+    check(!main_sp_application_active(), "the application is not active while another client holds the focus");
+    asked = None;
+    activated = -1;
+    sp_input_activate(window, activationDone, NULL);
+    settle();
+    if (activated == -1) eventWait("the activation of an application that is not active ends", activationEnded, NULL);
+    check(asked == None && focusOf() == other,
+          "the activation of a composition window of an application that is not active moves no focus of the X server");
+    check(activated == SP_ACTIVATE_DONE && sp_input_virtual_is(window),
+          "the activation of a composition window of an application that is not active makes it the virtual key window");
+    sp_input_virtual_end("the check ends the virtual key window");
+    activate(top);
+    waitFocus(proxy, "the GPUI window takes the focus again after the activation of an application that is not active");
+
     // A GPUI window without _NET_WM_USER_TIME: the show asks with the user time of GDK, here a time in the second half of the 32
     // bits of the X time, which a missing user time of 0 would precede.
     XDeleteProperty(gpui, top, atom(gpui, "_NET_WM_USER_TIME"));
@@ -766,6 +786,26 @@ int main(int argc, char **argv) {
           "without a window manager the show of a composition window gives the focus that no window holds to its GPUI window");
     check(stackedBelow(top, other),
           "without a window manager the show of a composition window of an inactive application keeps the place of its GPUI window");
+
+    // The focus on the root window, which RevertToParent leaves when a focused top-level window goes away: the X server delivers
+    // each key to the window under the pointer, as under PointerRoot.
+    XWarpPointer(manager, None, other, 0, 0, 0, 0, 50, 50);
+    XSetInputFocus(manager, DefaultRootWindow(manager), RevertToParent, CurrentTime);
+    XSync(manager, False);
+    settle();
+    sp_window_show(window);
+    settle();
+    check(focusOf() == DefaultRootWindow(manager),
+          "without a window manager the show of a composition window takes no keyboard of another window under the pointer while "
+          "the focus lies on the root window");
+    XWarpPointer(manager, None, DefaultRootWindow(manager), 0, 0, 0, 0, WIDTH + 150, HEIGHT + 150);
+    XSync(manager, False);
+    settle();
+    check(!main_sp_application_active(), "the application is not active while the focus lies on the root window");
+    sp_window_show(window);
+    settle();
+    check(focusOf() == proxy,
+          "without a window manager the show of a composition window gives the focus that lies on the root window to its GPUI window");
 
     // A top-level window that its client destroyed after the library read it: the raise and the focus run inside a trap of X
     // errors, so the request fails with its reason and the process goes on.
