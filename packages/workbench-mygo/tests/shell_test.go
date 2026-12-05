@@ -45,6 +45,17 @@ func (s *storedHost) windowWidth() float64 {
 	return s.width
 }
 
+// hostRoleAnswer is the answer of the role kinds of the workspace call, the typed Go value that the Go host answers with the members of
+// the status core.tab.role (docs/spec/agent-roles.md#tab-role-state); a tab without a role holds the null members.
+type hostRoleAnswer struct {
+	Role        any `json:"role"`
+	Generation  any `json:"generation"`
+	State       any `json:"state"`
+	Seq         int `json:"seq"`
+	Fingerprint any `json:"fingerprint"`
+	Path        any `json:"path"`
+}
+
 type storedHost struct {
 	width          float64                   // The window width in points of a test that needs a wider plane; 0 is the shared window of 1200 points.
 	folderSettings map[string]map[string]any // The settings files of the folders, by root.
@@ -72,6 +83,11 @@ type storedHost struct {
 	// roles are the role definitions of roles.json by identifier, and rolesSeq counts their changes as the host status core.roles does.
 	roles    map[string]map[string]any
 	rolesSeq int
+	// tabRoles are the role states of the tabs by identifier, which the role kinds answer as the Go host does: a typed Go value, not a
+	// decoded JSON object.
+	tabRoles map[string]*hostRoleAnswer
+	// rolePutRefused, when set, is the refusal of each role assignment, as the host answers a failed write of a role file.
+	rolePutRefused error
 	// opens holds the requests of projectOpen, owners the window of each project with 0 as the window of the shell, and windows the
 	// number of further windows that the requests made.
 	opens   []projectOpenRequest
@@ -609,13 +625,36 @@ func (h *storedHost) workspace(argument json.RawMessage) (any, error) {
 	case "tabState", "tabSession":
 		return nil, nil
 	case "role":
-		return map[string]any{"role": nil, "generation": nil, "state": nil, "seq": 0, "fingerprint": nil, "path": nil}, nil
+		if held, ok := h.tabRoles[request.Tab]; ok {
+			return held, nil
+		}
+		return &hostRoleAnswer{}, nil
+	case "roles":
+		definitions := map[string]any{}
+		for id, definition := range h.roles {
+			definitions[id] = definition
+		}
+		return definitions, nil
 	case "rolePut":
-		return map[string]any{"role": request.Role, "generation": 1, "state": "pending", "seq": 1,
-			"fingerprint": "0123456789abcdef", "path": ""}, nil
+		if h.rolePutRefused != nil {
+			return nil, h.rolePutRefused
+		}
+		// The host finds the tab in the stored layout, as the Go host does, so a role of a tab that no stored layout holds is refused.
+		stored, err := json.Marshal(h.projects)
+		if err != nil {
+			return nil, err
+		}
+		if !strings.Contains(string(stored), fmt.Sprintf(`"id":%q`, request.Tab)) {
+			return nil, fmt.Errorf("surface %q has no tab", request.Tab)
+		}
+		if h.tabRoles == nil {
+			h.tabRoles = map[string]*hostRoleAnswer{}
+		}
+		answer := &hostRoleAnswer{Role: request.Role, Generation: 1, State: "pending", Seq: 1, Fingerprint: "0123456789abcdef", Path: ""}
+		h.tabRoles[request.Tab] = answer
+		return answer, nil
 	case "roleConfirm":
-		return map[string]any{"role": nil, "generation": nil, "state": nil, "seq": 0,
-			"fingerprint": nil, "path": nil}, nil
+		return &hostRoleAnswer{}, nil
 	case "tabSessions":
 		return []string{}, nil
 	case "roleDefine":

@@ -48,7 +48,7 @@ import { trace } from "./performance.js";
 import { onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { setSurfaceStatus, setTabError, surfaceErrorText } from "./surface-status.js";
 import { imageDetachHold } from "./image-detach-waits.js";
-import { clearVisibleNotices, missingOriginRecords, onTabReports, recordOrigin, reportError, setVisibleTab, storedLayoutState, tabButtonData, tabError, tabFooter,
+import { clearVisibleNotices, missingOriginRecords, onTabReports, recordOrigin, refusalText, reportError, setVisibleTab, storedLayoutState, tabButtonData, tabError, tabFooter,
   tabLabel, tabModified, tabOrigin, reportFocusedCard, setTargetOfTab, notificationStore } from "./tab-reports.js";
 import { cardNoticeLine } from "./notice-view.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
@@ -2580,19 +2580,7 @@ function reportSaveError(tabId, save, error) {
   // default: a thrown value that is not an Error has no message, so its String form is the cause.
   const cause = String(error?.message ?? error).replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
   report(`${save} failed on tab ${tabId}: ${cause}`);
-  const prefix = `저장하지 못했습니다 · ${save}: `;
-  const limit = 1024;
-  let shown = `${prefix}${cause}`;
-  if (shown.length > limit) {
-    const ellipsis = "…";
-    let kept = "";
-    for (const character of cause) {
-      if (prefix.length + kept.length + character.length + ellipsis.length > limit) break;
-      kept += character;
-    }
-    shown = `${prefix}${kept}${ellipsis}`;
-  }
-  reportError(tabId, shown);
+  reportError(tabId, refusalText(`저장하지 못했습니다 · ${save}: `, cause));
 }
 
 /**
@@ -2778,6 +2766,12 @@ function layoutCard(id) {
   const space = inactiveSpaceOf((cards) => cards.some((entry) => entry.id === id && !isPlace(entry.id)));
   if (space !== null) throw new Error(`card ${id} is in space ${space}, which is not active`);
   throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
+}
+
+/** The identifiers of the tabs of the cards of the shown plane. */
+export function shownTabIds() {
+  // default: a window without a plane shows no tab.
+  return new Set((grid?.cards ?? []).flatMap((card) => tabsOf(card).map((t) => t.id)));
 }
 
 /** The tab named by id, or by current the active tab of the focused card, with its card; null for a tab that this window closed. */

@@ -1280,9 +1280,17 @@ func (s *Shell) observeForView(call viewCallEvent, view *viewState, name string,
 			}
 			s.pushView(call.Surface, view, "status", data)
 		}
+		// A core status that reads the surface of its request, such as core.tab.role, is served by core for that surface, not by the
+		// surface (docs/spec/agent-roles.md#tab-role-state).
 		// A watch without a surface of a status of another plugin, a dependency or the plugin that a category setting names, follows a
 		// section surface of that plugin while no tab surface of it registered the status (docs/spec/exposure.md#choosing-a-surface).
-		if owner := ownerOf(name); surface == nil && owner != call.Plugin {
+		if surface != nil && s.registry.ReadsSurface(name) {
+			stop, err := s.registry.ObserveOnSurface(name, *surface, push)
+			if err != nil {
+				return err
+			}
+			view.observed[key] = stop
+		} else if owner := ownerOf(name); surface == nil && owner != call.Plugin {
 			view.observed[key] = s.registry.ObserveOther(name, owner, push)
 		} else {
 			view.observed[key] = s.registry.Observe(name, surface, surface != nil, push)

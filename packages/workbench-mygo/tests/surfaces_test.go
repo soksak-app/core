@@ -810,6 +810,34 @@ func TestAViewWatchOfASurfaceStatusWithoutASurfaceIsRefused(t *testing.T) {
 	}
 }
 
+// A view watch of core.tab.role on its own surface follows the status that core holds for that tab, not a status of the surface: the
+// change of the role of the tab reaches the view, so the page of the tab sends the first message of the role
+// (docs/spec/agent-roles.md#tab-role-state).
+func TestAViewWatchOfTheRoleOfItsTabReceivesTheRoleThatCoreAssigns(t *testing.T) {
+	f, stored := surfaceShell(t)
+	surface := anySurface(t, stored)
+	if reply := viewCall(t, f, stored, surface, "runtime.status.watch", map[string]any{"name": "core.tab.role", "surface": surface}); reply["error"] != nil {
+		t.Fatalf("the reply is %v", reply)
+	}
+	var changeErr error
+	answered := false
+	f.shell.Registry().RunLater("core.tab.role", json.RawMessage(fmt.Sprintf(`{"tab":%q,"role":"reviewer"}`, surface)), func(_ any, err error) {
+		answered, changeErr = true, err
+	})
+	f.settle()
+	if !answered || changeErr != nil {
+		t.Fatalf("the role change answered %v, %v", answered, changeErr)
+	}
+	stored.hostNameMu.Lock()
+	defer stored.hostNameMu.Unlock()
+	for _, call := range stored.hostName {
+		if strings.HasPrefix(call, "viewEvent ") && strings.Contains(call, `"name":"core.tab.role"`) && strings.Contains(call, `"state":"pending"`) {
+			return
+		}
+	}
+	t.Fatalf("the view received no pending role of its tab; the host calls are %v", stored.hostName)
+}
+
 func TestViewCallReportsItsFocus(t *testing.T) {
 	f, stored := surfaceShell(t)
 	surface := anySurface(t, stored)

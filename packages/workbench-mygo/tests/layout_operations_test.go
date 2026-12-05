@@ -150,8 +150,17 @@ func oneCard(tabs ...map[string]any) map[string]any {
 // apply runs a layout operation with the JSON params and returns its result as JSON.
 func (f *tabShell) apply(name, params string) (string, error) {
 	f.t.Helper()
-	value, err := f.shell.Registry().Run(name, json.RawMessage(params))
+	var value any
+	var err error
+	answered := false
+	// A command that answers later answers after the host calls of the settle.
+	f.shell.Registry().RunLater(name, json.RawMessage(params), func(held any, failure error) {
+		value, err, answered = held, failure, true
+	})
 	f.settle()
+	if !answered {
+		f.t.Fatalf("%s %s did not answer", name, params)
+	}
 	if err != nil {
 		return "", err
 	}
@@ -1292,6 +1301,208 @@ func TestTheRoleStatusIsReadWithTheSurfaceOfItsRequest(t *testing.T) {
 			t.Errorf("the status after the change is %v", answer)
 		}
 	})
+	f.pending.drain(t)
+}
+
+// The status core.tab.role holds what the host answers, the typed Go value of the role kinds: the answer of core.tab.role reaches
+// a watch and a read of the tab, and the first read of a tab whose stored record holds a role answers that role, so a window that
+// starts with a stored role shows it without a change (docs/spec/agent-roles.md#tab-role-state).
+func TestTheRoleStatusHoldsTheAnswerOfTheHost(t *testing.T) {
+	stored := &storedHost{installed: layoutPlugins, projects: []map[string]any{gridProject(oneCard(tab("tab-aaaaaa", "plain"), tab("tab-bbbbbb", "plain")))},
+		tabRoles: map[string]*hostRoleAnswer{"tab-bbbbbb": {Role: "reviewer", Generation: 2, State: "ready", Fingerprint: "fedcba9876543210",
+			Path: "/c/agents/tab-bbbbbb/role.md"}}}
+	f := newTabShell(t, stored)
+	f.open(t)
+	r := f.shell.Registry()
+	asJSON := func(value any) map[string]any {
+		data, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var held map[string]any
+		if err := json.Unmarshal(data, &held); err != nil {
+			t.Fatal(err)
+		}
+		return held
+	}
+	watched := map[string]map[string]any{}
+	watch := func(surface string) {
+		params := fmt.Sprintf(`{"name":"core.tab.role","surface":%q}`, surface)
+		if _, err := r.Answer("status.watch", json.RawMessage(params), func(_ string, value any) { watched[surface] = asJSON(value) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	watch("tab-aaaaaa")
+	watch("tab-bbbbbb")
+	f.pending.drain(t)
+	if held := watched["tab-bbbbbb"]; held["role"] != "reviewer" || held["state"] != "ready" || held["generation"] != 2.0 {
+		t.Fatalf("the watch of the tab with a stored role holds %v, want reviewer ready at generation 2", held)
+	}
+	var changed any
+	r.RunLater("core.tab.role", json.RawMessage(`{"tab":"tab-aaaaaa","role":"reviewer"}`), func(value any, err error) {
+		if err != nil {
+			t.Errorf("the role change answered %v", err)
+		}
+		changed = value
+	})
+	f.pending.drain(t)
+	if changed == nil {
+		t.Fatal("the role change did not answer")
+	}
+	if held := watched["tab-aaaaaa"]; held["role"] != "reviewer" || held["state"] != "pending" || held["generation"] != 1.0 {
+		t.Fatalf("the watch after the change holds %v, want reviewer pending at generation 1", held)
+	}
+	read, err := r.Answer("status.get", json.RawMessage(`{"name":"core.tab.role","surface":"tab-aaaaaa"}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if held := asJSON(read); held["role"] != "reviewer" || held["state"] != "pending" {
+		t.Fatalf("the read after the change answered %v", held)
+	}
+}
+
+// rolePlugins is the installed list of a window with the plugin agent, whose tab params hold the start parameters of an agent CLI.
+const rolePlugins = `{"plugins": [
+	{"id": "agent", "package": "@scope/plugin-agent", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "agent", "name": "Agent", "description": "agent", "mark": "a", "icon": "<path d=\"M1 1h14\"/>",
+		"surface": {"composition": {"kind": "view", "page": "ui/agent.html"},
+			"params": {"type": "object", "properties": {"program": {"type": "string"}, "role": {"type": ["string", "null"]}}}}}},
+	` + fieldprobeEntry + `
+]}`
+
+// core.layout.open with the start parameter role gives the tab that it adds that role: it stores the layout of the tab first, then
+// assigns the role through the role operation of the host, and answers after it, so the status of the tab is pending at the answer.
+// A role that roles.json does not define is refused before the layout changes, and an open that selects the tab assigns nothing
+// (docs/spec/agent-roles.md#start-parameters).
+func TestALayoutOpenWithARoleAssignsTheRoleToTheTabThatItAdds(t *testing.T) {
+	stored := &storedHost{installed: rolePlugins, projects: []map[string]any{gridProject(oneCard(tab("tab-aaaaaa", "agent")))},
+		roles: map[string]map[string]any{"reviewer": {"text": "Review.", "ko": "검토한다.", "files": []any{}}}}
+	f := newTabShell(t, stored)
+	f.open(t)
+	before := f.described()
+	if _, err := f.apply("core.layout.open", `{"card":"main","plugin":"agent","params":{"program":"cat","role":"writer"}}`); err == nil || err.Error() != "unknown agent role writer" {
+		t.Fatalf("an open with a role that roles.json does not define answered %v", err)
+	}
+	if after := f.described(); after != before {
+		t.Fatalf("the refused open changed the layout\n%s\nto\n%s", before, after)
+	}
+	text, err := f.apply("core.layout.open", `{"card":"main","plugin":"agent","params":{"program":"cat","role":"reviewer"}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var opened map[string]string
+	if err := json.Unmarshal([]byte(text), &opened); err != nil {
+		t.Fatal(err)
+	}
+	held := stored.tabRoles[opened["tab"]]
+	if held == nil || held.Role != "reviewer" || held.State != "pending" {
+		t.Fatalf("the added tab %s holds the role state %v, want reviewer pending", opened["tab"], held)
+	}
+	read, err := f.shell.Registry().Answer("status.get", json.RawMessage(fmt.Sprintf(`{"name":"core.tab.role","surface":%q}`, opened["tab"])), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := json.Marshal(read); !strings.Contains(string(data), `"state":"pending"`) {
+		t.Fatalf("the status of the added tab is %s", data)
+	}
+	puts := 0
+	for _, kind := range stored.workspaces {
+		if kind == "rolePut" {
+			puts++
+		}
+	}
+	again, err := f.apply("core.layout.open", `{"card":"main","plugin":"agent","params":{"program":"cat","role":"reviewer"}}`)
+	if err != nil || again != text {
+		t.Fatalf("the repeated open answered %s, %v, want %s", again, err, text)
+	}
+	for _, kind := range stored.workspaces {
+		if kind == "rolePut" {
+			puts--
+		}
+	}
+	if puts != 0 {
+		t.Fatalf("the open that selected the tab assigned its role again")
+	}
+}
+
+// gridTabErrors returns the error that core.grid reports for each tab, "" for none.
+func gridTabErrors(t *testing.T, f *tabShell) map[string]string {
+	t.Helper()
+	value, err := f.shell.Registry().Read("core.grid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var grid struct {
+		Cards []struct {
+			Tabs []struct {
+				ID    string `json:"tab"`
+				Error *string
+			}
+		}
+	}
+	if err := json.Unmarshal(encoded, &grid); err != nil {
+		t.Fatal(err)
+	}
+	errors := map[string]string{}
+	for _, card := range grid.Cards {
+		for _, held := range card.Tabs {
+			errors[held.ID] = ""
+			if held.Error != nil {
+				errors[held.ID] = *held.Error
+			}
+		}
+	}
+	return errors
+}
+
+// A role that core cannot assign is never a silent outcome: the open with the role and the role change answer the failure, and the
+// tab shows it as its error, which core.grid reports and the card shows and records; a later assignment removes it
+// (docs/spec/agent-roles.md#start-parameters).
+func TestARoleThatCannotBeAssignedIsTheErrorOfTheTab(t *testing.T) {
+	stored := &storedHost{installed: rolePlugins, projects: []map[string]any{gridProject(oneCard(tab("tab-aaaaaa", "agent")))},
+		roles:          map[string]map[string]any{"reviewer": {"text": "Review.", "ko": "검토한다.", "files": []any{}}},
+		rolePutRefused: errors.New("role file /c/agents/x/role.md: write failed: disk full")}
+	f := newTabShell(t, stored)
+	f.open(t)
+	var openErr error
+	f.shell.Registry().RunLater("core.layout.open", json.RawMessage(`{"card":"main","plugin":"agent","params":{"program":"cat","role":"reviewer"}}`),
+		func(_ any, err error) { openErr = err })
+	f.pending.drain(t)
+	if openErr == nil || openErr.Error() != "role file /c/agents/x/role.md: write failed: disk full" {
+		t.Fatalf("the open whose role write failed answered %v", openErr)
+	}
+	added := ""
+	tabs := gridTabErrors(t, f)
+	for id := range tabs {
+		if id != "tab-aaaaaa" {
+			added = id
+		}
+	}
+	if added == "" {
+		t.Fatalf("the open whose role failed left no tab to show the failure: %v", tabs)
+	}
+	want := "역할을 지정하지 못했습니다 · reviewer: role file /c/agents/x/role.md: write failed: disk full"
+	if got := tabs[added]; got != want {
+		t.Fatalf("core.grid reports the error %q for the tab, want %q", got, want)
+	}
+	// The card shows the error and records it once.
+	f.declared = append(f.declared, shownRecord{"tab error " + added, want}, shownRecord{"tab error tab-aaaaaa", want})
+	f.settle()
+	var changeErr error
+	f.shell.Registry().RunLater("core.tab.role", json.RawMessage(`{"tab":"tab-aaaaaa","role":"reviewer"}`), func(_ any, err error) { changeErr = err })
+	f.settle()
+	if got := gridTabErrors(t, f)["tab-aaaaaa"]; changeErr == nil || got != want {
+		t.Fatalf("the refused role change answered %v and core.grid reports %q for the tab", changeErr, got)
+	}
+	stored.rolePutRefused = nil
+	f.shell.Registry().RunLater("core.tab.role", json.RawMessage(`{"tab":"tab-aaaaaa","role":"reviewer"}`), func(_ any, err error) { changeErr = err })
+	f.settle()
+	if got := gridTabErrors(t, f)["tab-aaaaaa"]; changeErr != nil || got != "" {
+		t.Fatalf("the assignment answered %v and left the error %q", changeErr, got)
+	}
 }
 
 // The errors of the workbench show as toasts at the bottom of the window, one per distinct text, and each closes on its
@@ -1333,17 +1544,26 @@ func TestTheWorkbenchErrorsShowAsToastsAndEachClosesOnItsOwn(t *testing.T) {
 // confirmation names no tab: it runs on the surface of its caller, and a request without a surface is refused.
 func TestTheRoleCommandsRunThroughTheWorkspaceStore(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
+	answered := 0
 	f.shell.Registry().RunLater("core.tab.role", json.RawMessage(`{"tab":"tab-aaaaaa","role":"reviewer"}`), func(value any, err error) {
-		answer, held := value.(map[string]any)
-		if err != nil || !held || answer["role"] != "reviewer" {
+		answered++
+		// The answer is the value of the host; its JSON form is the status.
+		data, _ := json.Marshal(value)
+		var answer map[string]any
+		if err != nil || json.Unmarshal(data, &answer) != nil || answer["role"] != "reviewer" {
 			t.Errorf("the role change answered %v, %v", value, err)
 		}
 	})
 	f.shell.Registry().RunLater("core.tab.role.confirm", json.RawMessage(`{"fingerprint":"0123456789abcdef"}`), func(_ any, err error) {
+		answered++
 		if err == nil || !strings.Contains(err.Error(), "requires a surface") {
 			t.Errorf("the confirm without a surface failed with %v", err)
 		}
 	})
+	f.pending.drain(t)
+	if answered != 2 {
+		t.Fatalf("%d of the 2 role commands answered", answered)
+	}
 }
 
 // The tabs that a shell creates are stored with the member role null, so the stored layout holds the member of every tab

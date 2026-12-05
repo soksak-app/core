@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -92,8 +93,11 @@ type Registry struct {
 	statuses       map[string]Status
 	statusSurface  map[string]SurfaceStatus
 	surfaceWatches map[string]*watch
-	watches        map[string]*watch
-	elements       Elements
+	// surfaceObservers are the observers of a status that reads the surface of its request, each of one surface, which a view of
+	// that surface follows (ObserveOnSurface).
+	surfaceObservers []*surfaceStatusObserver
+	watches          map[string]*watch
+	elements         Elements
 	// params holds the params of the command of each element that the binder keyed in the last frame, by its key.
 	params   map[Exposed]any
 	surfaces surfaceTable
@@ -876,6 +880,9 @@ func (r *Registry) Changed() error {
 		name, surface, _ := strings.Cut(key, "\x00")
 		entries = append(entries, entry{name: name, watched: watched, onSource: r.statusSurface[name], surface: surface})
 	}
+	for _, observer := range r.surfaceObservers {
+		entries = append(entries, entry{name: observer.name, watched: observer.watch, onSource: r.statusSurface[observer.name], surface: observer.surface})
+	}
 	r.mu.Unlock()
 	var failures []error
 	for _, each := range entries {
@@ -886,4 +893,32 @@ func (r *Registry) Changed() error {
 		failures = append(failures, r.send(each.name, each.watched, each.read()))
 	}
 	return errors.Join(failures...)
+}
+
+// surfaceStatusObserver is one observer of a status that reads the surface of its request, for one surface.
+type surfaceStatusObserver struct {
+	name, surface string
+	watch         *watch
+}
+
+// ObserveOnSurface follows the status name, which the workbench reads with the surface of its request (StatusOnSurface), for surface:
+// fn receives its value now and each changed value, until stop. A view of a tab follows a core status of its own tab this way, which the
+// surface of the view does not serve (docs/spec/native-surfaces.md#view-surfaces).
+func (r *Registry) ObserveOnSurface(name, surface string, fn func(value any)) (stop func(), err error) {
+	r.mu.Lock()
+	read := r.statusSurface[name]
+	r.mu.Unlock()
+	if read == nil {
+		return nil, fmt.Errorf("status %s does not read a surface", name)
+	}
+	observer := &surfaceStatusObserver{name: name, surface: surface, watch: &watch{changed: func(_ string, value any) { fn(value) }}}
+	r.mu.Lock()
+	r.surfaceObservers = append(r.surfaceObservers, observer)
+	r.mu.Unlock()
+	stop = func() {
+		r.mu.Lock()
+		r.surfaceObservers = slices.DeleteFunc(r.surfaceObservers, func(other *surfaceStatusObserver) bool { return other == observer })
+		r.mu.Unlock()
+	}
+	return stop, r.send(name, observer.watch, read(surface))
 }

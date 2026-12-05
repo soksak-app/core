@@ -12,6 +12,7 @@
 - F1851-3: mygo workbench는 main page처럼 탭 오버레이의 오버레이 상태를 처리하고, 닫힌 탭의 오버레이 항목을 레이아웃 쓰기 뒤에 지우며, 시작 때의 맞춤에서 탭이 레이아웃에 있는 동안 그것을 지킨다.
 - F1851-2: `state`를 선언한 탭 오버레이는 page 다시 읽기, view 재시작, 앱 재시작을 넘어 오버레이 상태를 지킨다. 그 view는 view call `overlay.state.write`로 쓰고 `overlay.state.read`로 읽으며, main page는 그것을 `tab-state.json`의 항목 `overlay/<tab>/<overlay>`로 저장하고, `maxBytes`를 넘는 값, 다른 format의 저장된 상태, `state` 없는 오버레이, 다른 종류의 표면을 거부하며, 오버레이에 `tab.state.*`를 계속 거부하고, 탭과 함께 항목을 지운다(docs/spec/plugins.md#overlay-state).
 - F1851-1: plugin.json은 `tabOverlays`에서 탭 오버레이의 `state` `{format, maxBytes}`를 받아들인다. plugin-api와 Go, Rust sok은 다른 형식을 `<plugin>: tab overlay <overlay> state must be {format, maxBytes} with positive integers`로, 모르는 member를 `<plugin> tab overlay <overlay> state: unknown field <member>`로 거부한다.
+- F1860-2: 시작 parameter `role`을 담은 `core.layout.open`은 더한 tab의 layout을 저장한 뒤 그 tab에 role을 할당하고, 정의되지 않은 role은 layout이 바뀌기 전에 `unknown agent role <id>`로 거부한다. mygo 상태 `core.tab.role`은 Go host의 답을 가지고 tab의 첫 read에서 저장된 기록을 읽으며, core가 자기 surface의 `core.tab.role` view watch를 제공하므로 tab의 page가 role을 받는다. core가 할당하지 못한 role은 명령의 답이자 tab의 오류 `역할을 지정하지 못했습니다 · <role>: <error>`이며, card가 보이고 `core.grid`가 보고하고 log가 기록한다.
 - F1860-1: Go와 Rust host에서 window의 space 쓰기는 projects.json이 가진 각 tab의 저장된 role 기록을 유지한다. 그래서 role 할당 뒤의 layout 변경이 더는 tab에 `role: null`을 저장하지 않는다.
 - F1849-2: core 0.0.75를 release한다. v0.0.75는 application zip 세 개와 package 다섯 개를 나열한다.
 - F1849-1: 버전 0.0.75를 선언한다.

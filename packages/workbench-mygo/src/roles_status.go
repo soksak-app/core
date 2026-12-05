@@ -1,26 +1,77 @@
 package workbench
 
+import (
+	"encoding/json"
+	"fmt"
+)
+
 // The role status of each tab (docs/spec/agent-roles.md#tab-role-state): the answer of each role operation of this window
 // updates it, and a change of the stored workspace re-reads the watched tabs. The status of a tab without a role is the null
 // members.
-func (s *Shell) roleStatus(tab string) any {
-	s.rolesMu.Lock()
-	defer s.rolesMu.Unlock()
-	if held, ok := s.roles[tab]; ok {
-		return held
-	}
+
+// noRole is the status of a tab without a role.
+func noRole() map[string]any {
 	return map[string]any{"role": nil, "generation": nil, "state": nil, "seq": 0, "fingerprint": nil, "path": nil}
 }
 
-// setRoleStatus keeps the answer of a role operation of this window as the status of its tab.
-func (s *Shell) setRoleStatus(tab string, value any) {
-	held, ok := value.(map[string]any)
-	if !ok {
+// roleStatus is the status core.tab.role of tab: the last answer of the host. The first read of a tab starts the read of its stored
+// record and holds the null members until the host answers, which the registry then sends to the watches, as rolesDefinitions does.
+func (s *Shell) roleStatus(tab string) any {
+	s.rolesMu.Lock()
+	held, ok := s.roles[tab]
+	reading := s.rolesReading[tab]
+	if !ok && !reading {
+		if s.rolesReading == nil {
+			s.rolesReading = map[string]bool{}
+		}
+		s.rolesReading[tab] = true
+	}
+	s.rolesMu.Unlock()
+	if ok {
+		return held
+	}
+	if !reading {
+		s.readRole(tab)
+	}
+	return noRole()
+}
+
+// readRole reads the role status of tab from the host and gives the answer to the watches of the registry.
+func (s *Shell) readRole(tab string) {
+	s.calls.CallInOrder("role read", "workspace", map[string]any{"kind": "role", "tab": tab}, func(value any, err error) {
+		s.rolesMu.Lock()
+		delete(s.rolesReading, tab)
+		s.rolesMu.Unlock()
+		if err != nil {
+			s.fail(err)
+			return
+		}
+		s.roleAnswered(tab, value)
+	})
+}
+
+// roleAnswered keeps the answer of a role operation or read of the host as the status of its tab and sends it to the watches. The
+// Go host answers a typed value, so the status holds its JSON value, as the page holds the value of the call.
+func (s *Shell) roleAnswered(tab string, value any) {
+	data, err := json.Marshal(value)
+	if err != nil {
+		s.fail(fmt.Errorf("core.tab.role %s: %w", tab, err))
+		return
+	}
+	var held any
+	if err := json.Unmarshal(data, &held); err != nil {
+		s.fail(fmt.Errorf("core.tab.role %s: %w", tab, err))
 		return
 	}
 	s.rolesMu.Lock()
+	if s.roles == nil {
+		s.roles = map[string]any{}
+	}
 	s.roles[tab] = held
 	s.rolesMu.Unlock()
+	if err := s.registry.Changed(); err != nil {
+		s.fail(err)
+	}
 }
 
 // rolesDefinitions is the status core.roles: the last answer of the host. Before the first answer it holds the empty definitions and
@@ -74,10 +125,7 @@ func (s *Shell) refreshRoles() {
 				s.fail(err)
 				return
 			}
-			s.setRoleStatus(tab, value)
-			if err := s.registry.Changed(); err != nil {
-				s.fail(err)
-			}
+			s.roleAnswered(tab, value)
 		})
 	}
 }

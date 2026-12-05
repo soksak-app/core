@@ -1149,11 +1149,17 @@ type layoutOpenParam struct {
 // registerLayout registers the layout operations.
 func (s *Shell) registerLayout() {
 	s.registerLayoutPlan()
-	command(s, "core.layout.open", func(value layoutOpenParam) (any, error) {
-		if err := s.requirePlane(); err != nil {
-			return nil, err
+	s.registry.CommandLater("core.layout.open", func(raw json.RawMessage, answer func(any, error)) {
+		value, err := params[layoutOpenParam](raw)
+		if err != nil {
+			answer(nil, fmt.Errorf("core.layout.open: %w", err))
+			return
 		}
-		return s.layoutOpenWithSession(value)
+		if err := s.requirePlane(); err != nil {
+			answer(nil, err)
+			return
+		}
+		s.layoutOpenWithRole(value, answer)
 	})
 	command(s, "core.layout.select", func(value tabParam) (any, error) {
 		if err := s.requirePlane(); err != nil {

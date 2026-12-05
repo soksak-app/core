@@ -75,13 +75,18 @@ const tabErrorLimit = 1024
 // operation and keeps the cause within tabErrorLimit, cut by characters with an ellipsis; a cut cause is written in full as the detail.
 // Each control character of the cause is written as a space, as reportSaveError of packages/workbench/plane.js does.
 func saveRefusal(save, cause string) (string, string) {
+	return tabRefusal("저장하지 못했습니다 · "+save+": ", cause)
+}
+
+// tabRefusal is the shown text of a failed operation of a tab, prefix and its cause, and the detail that the log adds to it, with the
+// cut and the control characters of saveRefusal.
+func tabRefusal(prefix, cause string) (string, string) {
 	cause = strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) {
 			return ' '
 		}
 		return r
 	}, cause)
-	prefix := "저장하지 못했습니다 · " + save + ": "
 	if shown := prefix + cause; utf16Length(shown) <= tabErrorLimit {
 		return shown, ""
 	}

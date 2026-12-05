@@ -29,7 +29,7 @@ import {
   currentGrid, currentTextScope, dragState, focusCard, foldSidebar,
   drawnCardRects, focused, fresh, fullscreenCard, moveTab, presentedCardRect, toggleCardFullscreen, onPicker, onSurfaceState, openCardMenu, openCardTabs, openCardTools, openSpaceApps, openSurfaceMenu, openTabMenu, onSurfaceContextMenu, pickItem, pickerState, plane, railState, selectTab,
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
-  openInLayout, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
+  openInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames,
 } from "./plane.js";
@@ -56,7 +56,7 @@ import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
 import { onTextScope } from "./text-size.js";
 import { onSectionsChange, sectionDrawn, selectSection, sidebarsState } from "./sidebar-sections.js";
-import { noticeTargetOfTab, notificationStore, onTabReports, reportPageNotice, tabError, tabFooter, tabLabel, tabModified } from "./tab-reports.js";
+import { clearRoleFailure, noticeTargetOfTab, notificationStore, onTabReports, reportPageNotice, reportRoleFailure, tabError, tabFooter, tabLabel, tabModified } from "./tab-reports.js";
 import { appUpdate, followActivation, followFolderChanges, followPluginChanges, followSidecarChanges, onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { followOutdatedSidecars } from "./sidecar-outdated.js";
 import { pageIdentity } from "./page-identity.js";
@@ -986,7 +986,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     return cardState(card, summary);
   });
   // The layout operations of an agent (docs/spec/cli.md#acting-on-a-layout). Each decides and changes the layout in the turn that runs it.
-  registry.command("core.layout.open", (params) => {
+  const openPlaced = (params) => {
     // A tab that shows a session names it in its params, and the session must belong to the plugin of the tab (docs/spec/plugins.md#owned-sessions).
     const session = params.params?.session;
     if (session === undefined) return openInLayout(params);
@@ -995,6 +995,30 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     checkShowOwnedSession(session, params.plugin);
     const placed = openInLayout(params);
     bindShown(session, placed.tab, cardSizeOf(placed.tab));
+    return placed;
+  };
+  // The start parameter role gives the tab that the open adds that agent role (docs/spec/agent-roles.md#start-parameters): a role that
+  // roles.json does not define is refused before the layout changes, the layout of the added tab is stored first, so the role operation
+  // of the host finds the tab, and the open answers after the role file is written. A failed role operation is the answer and the error
+  // of the added tab, which stays. A tab that the open selects keeps its role, because the parameter applies to the start of a tab.
+  registry.command("core.layout.open", async (params) => {
+    // default: params without the member role, or with null, name no role.
+    const role = params.params?.role ?? null;
+    if (role === null) return openPlaced(params);
+    if (typeof role !== "string") throw new Error(`role ${JSON.stringify(role)} is not an agent role identifier`);
+    const { roles } = await projects.rolesStatus();
+    if (!roles.some((entry) => entry.id === role)) throw new Error(`unknown agent role ${role}`);
+    const before = shownTabIds();
+    const placed = openPlaced(params);
+    if (before.has(placed.tab)) return placed;
+    try {
+      await projects.keep("saved layout");
+      await projects.rolePut(placed.tab, role);
+    } catch (error) {
+      reportRoleFailure(placed.tab, role, error);
+      throw error;
+    }
+    clearRoleFailure(placed.tab);
     return placed;
   });
   registry.command("core.session.open", (params, { surface }) => openOwnedSession(params, surface));
@@ -1016,7 +1040,18 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   // The role definitions (docs/spec/agent-roles.md#commands): the host answers the stored definition and notifies every window.
   registry.command("core.role.define", ({ id, text, ko, files }) => projects.roleDefine(id, { text, ko, files }));
   registry.command("core.role.remove", ({ id }) => projects.roleDefinitionRemove(id));
-  registry.command("core.tab.role", ({ tab, role }) => projects.rolePut(tab, role));
+  // A role that core cannot assign is the error of the tab, so the person sees it (docs/spec/agent-roles.md#tab-role-state).
+  registry.command("core.tab.role", async ({ tab, role }) => {
+    try {
+      const status = await projects.rolePut(tab, role);
+      clearRoleFailure(tab);
+      return status;
+    } catch (error) {
+      // default: a role change to null names the role null.
+      if (shownTabIds().has(tab)) reportRoleFailure(tab, role ?? "null", error);
+      throw error;
+    }
+  });
   registry.command("core.tab.role.confirm", ({ fingerprint }, { surface }) => {
     if (surface === undefined) throw new Error("core.tab.role.confirm requires the surface of its caller");
     return projects.roleConfirm(surface, fingerprint);

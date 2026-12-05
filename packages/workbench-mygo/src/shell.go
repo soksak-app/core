@@ -550,9 +550,11 @@ func (record *projectRecord) take(members map[string]any) error {
 type Shell struct {
 	// toastStackHovered states whether the pointer or the focus was on a toast of the last draw, which spreads the deck form.
 	toastStackHovered bool
-	// roles holds the last role status of each tab, and rolesMu guards it (roles_status.go).
-	rolesMu sync.Mutex
-	roles   map[string]map[string]any
+	// roles holds the last role status of each tab as the JSON value of the answer of the host, rolesReading the tabs whose first read
+	// waits for the host, and rolesMu guards both (roles_status.go).
+	rolesMu      sync.Mutex
+	roles        map[string]any
+	rolesReading map[string]bool
 	// rolesStatus is the last status core.roles that the host answered, nil before the first answer (roles_status.go).
 	rolesStatus any
 	// transcript records the host calls of the workbench while diagnostics.transcript is on, and replyHold holds the exposure
