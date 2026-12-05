@@ -18486,6 +18486,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1881",
+    implementation: [
+      { file: "scripts/signal-observation.mjs", symbol: "if (!line.startsWith(SIGNAL_END_PREFIX)) continue;" },
+    ],
+    tests: [
+      { file: "scripts/test/test-runner.test.mjs", id: "a line that names the SIGNAL-END marker inside other text, such as a test name that a reporter prints, writes no record" },
+      { file: "scripts/test/signal-observation.test.mjs", id: "the signal end lines of an output are read where a line starts with the marker, and an unreadable one is named" },
+    ],
+    expected: "The runner reads a signal end only from a line that starts with the marker, so a test name that holds it writes no record.",
+    levels: ["unit"],
+  },
+  {
     id: "F1880",
     implementation: [
       { file: "packages/soksak/scripts/workspace-copy.mjs", symbol: "function ownerOf(copy) {" },

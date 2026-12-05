@@ -18,13 +18,17 @@ test("a text of the system names neither the home folder nor the account and is 
   assert.equal(sanitize("x".repeat(300), 10), `${"x".repeat(9)}…`);
 });
 
-test("the SOKSAK-SIGNAL-END lines of an output are read wherever a line holds them, and an unreadable one is named", () => {
+test("the signal end lines of an output are read where a line starts with the marker, and an unreadable one is named", () => {
   const output = [
     "thread 'a' panicked at file.rs:1:1:",
     'SOKSAK-SIGNAL-END {"pid":12,"signal":9}',
-    "    SOKSAK-SIGNAL-END {broken",
+    "    SOKSAK-SIGNAL-END {inside",
+    "✔ the SOKSAK-SIGNAL-END lines of an output (0.3ms)",
+    "SOKSAK-SIGNAL-END {broken",
   ].join("\n");
-  const [first, second] = signalEnds(output);
+  const ends = signalEnds(output);
+  assert.equal(ends.length, 2);
+  const [first, second] = ends;
   assert.deepEqual(first, { pid: 12, signal: 9 });
   assert.equal(second.line, "{broken");
   assert.match(second.error, /JSON/);

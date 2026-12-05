@@ -45,13 +45,16 @@ export function sanitize(text, length = COMMAND_LENGTH) {
   return clean.length > length ? `${clean.slice(0, length - 1)}…` : clean;
 }
 
-/** The `SOKSAK-SIGNAL-END` lines of the output of a test, each as its JSON value or `{error, line}` when it cannot be read. */
+/**
+ * The `SOKSAK-SIGNAL-END` lines of the output of a test, each as its JSON value or `{error, line}` when it cannot be read. A test
+ * writes the marker at the start of a line of its own, so a line that holds the marker inside other text, such as the name of a
+ * test that a reporter prints, names no program.
+ */
 export function signalEnds(output) {
   const found = [];
   for (const line of output.split('\n')) {
-    const start = line.indexOf(SIGNAL_END_PREFIX);
-    if (start < 0) continue;
-    const text = line.slice(start + SIGNAL_END_PREFIX.length);
+    if (!line.startsWith(SIGNAL_END_PREFIX)) continue;
+    const text = line.slice(SIGNAL_END_PREFIX.length);
     try {
       found.push(JSON.parse(text));
     } catch (error) {

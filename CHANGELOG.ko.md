@@ -7,7 +7,8 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
-- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867, F1870, F1875, F1880, F1774-108-4를 담는다. view 페이지의 view component kit, 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867, F1870, F1875, F1880, F1881, F1774-108-4를 담는다. view 페이지의 view component kit, 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1881: test runner는 `SOKSAK-SIGNAL-END`로 시작하는 줄에서만 signal 종료를 읽으므로, marker를 가진 test 이름이 signal 기록을 쓰지 않는다.
 - F1880: workspace의 끝난 copy를 치우는 sweep은 다른 sweep이 같은 때 지운 copy를 건너뛰므로, 임시 폴더를 함께 쓰는 여러 worktree의 실행이 서로를 실패시키지 않는다.
 - F1875: boundary audit test 둘은 한 제한을 함께 쓰고, save-close, layout-probe, raster-probe의 view test는 다른 view test의 5000 ms 제한을 가지므로, check의 부하가 그중 어느 것도 실패시키지 않는다.
 - F1870: test runner의 signal 기록은 다른 프로그램의 명령줄을 쓰지 않는다. runner tree 밖의 process는 pid, resident size, 실행 파일 이름으로 쓰고, 비밀일 수 있는 인자는 `<redacted>`로 쓴다.
