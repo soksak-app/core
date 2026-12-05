@@ -50,28 +50,51 @@ test("the kernel lines that name the pid are kept before the latest others, in t
   assert.deepEqual(keptLines(["a", "b"], 1), ["a", "b"]);
 });
 
-test("the processes of a reading are the tree of the runner and the largest others", () => {
+test("the processes of a reading are the tree of the runner with its arguments and the largest others by their names only", () => {
   const rows = [
-    { pid: 1, ppid: 0, pgid: 1, residentKb: 10, state: "running", command: "launchd" },
-    { pid: 10, ppid: 1, pgid: 10, residentKb: 2048, state: "running", command: "runner" },
-    { pid: 11, ppid: 10, pgid: 11, residentKb: 1024, state: "running", command: "test" },
-    { pid: 20, ppid: 1, pgid: 20, residentKb: 4096, state: "running", command: "large" },
+    { pid: 1, ppid: 0, pgid: 1, residentKb: 10, state: "running", name: "launchd", command: "/sbin/launchd" },
+    { pid: 10, ppid: 1, pgid: 10, residentKb: 2048, state: "running", name: "node", command: "/usr/local/bin/node scripts/test-hosts.mjs --host tauriv2" },
+    { pid: 11, ppid: 10, pgid: 11, residentKb: 1024, state: "running", name: "sok", command: "/work/target/debug/sok mcp install" },
+    { pid: 20, ppid: 1, pgid: 20, residentKb: 4096, state: "running", name: "Large App", command: "/Applications/Large App.app/Contents/MacOS/Large App --session 42" },
   ];
-  // The command of a row is sanitized, so a command that holds the name of the account, such as `runner` on a CI runner, names it
-  // `<user>`.
   assert.deepEqual(processLines(rows, 10), [
     "processes: 4 alive; the tree of the runner (2):",
-    `  pid 10 ppid 1 pgid 10 2.0 MiB running ${sanitize("runner")}`,
-    `  pid 11 ppid 10 pgid 11 1.0 MiB running ${sanitize("test")}`,
+    "  pid 10 ppid 1 pgid 10 2.0 MiB running node scripts/test-hosts.mjs --host tauriv2",
+    "  pid 11 ppid 10 pgid 11 1.0 MiB running sok mcp install",
     "the 2 largest others by resident size:",
-    `  pid 20 ppid 1 pgid 20 4.0 MiB running ${sanitize("large")}`,
-    `  pid 1 ppid 0 pgid 1 0.0 MiB running ${sanitize("launchd")}`,
+    "  pid 20 4.0 MiB Large App",
+    "  pid 1 0.0 MiB launchd",
   ]);
 });
 
 test("a process whose command holds the name of the account names it <user>", { skip: userInfo().username.length <= 2 && "the sanitizer keeps a name of at most two characters" }, () => {
-  const row = { pid: 2, ppid: 0, pgid: 2, residentKb: 1024, state: "running", command: `/opt/${userInfo().username}/tool` };
-  assert.equal(processLines([row], 2)[1], "  pid 2 ppid 0 pgid 2 1.0 MiB running /opt/<user>/tool");
+  const row = { pid: 2, ppid: 0, pgid: 2, residentKb: 1024, state: "running", name: "tool", command: `/opt/tool /home/${userInfo().username}/file` };
+  assert.equal(processLines([row], 2)[1], "  pid 2 ppid 0 pgid 2 1.0 MiB running tool /home/<user>/file");
+});
+
+// A record that CI keeps as an artifact holds no secret of the person: no command line of another program, and no value of the arguments
+// of the tree of the runner that may be a secret (docs/operations/examples.md#signal-ends).
+test("a record writes no command line of another program and redacts each value of the tree that may be a secret", async () => {
+  const secrets = ["s3cr3t-key", "t0ken-value", "hunter2", "pw@", "eyJhbGciOi", "sk-live-123"];
+  const rows = [
+    { pid: 10, ppid: 1, pgid: 10, residentKb: 2048, state: "running", name: "node",
+      command: "/usr/local/bin/node runner.mjs API_KEY=s3cr3t-key --token t0ken-value --password=hunter2 https://user:pw@example.com/x" },
+    { pid: 11, ppid: 10, pgid: 11, residentKb: 1024, state: "running", name: "curl",
+      command: "/usr/bin/curl -H 'Authorization: Bearer eyJhbGciOi' --header=X-Key:sk-live-123 https://example.com" },
+    { pid: 20, ppid: 1, pgid: 20, residentKb: 4096, state: "running", name: "agent", command: "/opt/agent --api-key sk-live-123 --password hunter2" },
+  ];
+  const lines = [];
+  const recorder = signalRecorder({
+    write: (line) => lines.push(line), file: undefined, root: 10,
+    probes: { memory: () => "fine", processes: () => rows, kernel: () => [], kernelCommand: () => "log show" },
+  });
+  recorder.announceKill({ name: "t", pgid: 11, reason: "limit", limitMs: 1000, elapsedMs: 1000, targets: ["/usr/bin/curl --token t0ken-value"] });
+  await recorder.observe({ name: "t", pid: 12, pgid: 12, signal: 9, command: "sok [\"mcp\", \"install\", \"--key\", \"s3cr3t-key\"]", startedMs: 0, endedMs: 1 });
+  const text = lines.join("\n");
+  for (const secret of secrets) assert.ok(!text.includes(secret), `the record holds ${secret}:\n${text}`);
+  assert.ok(!text.includes("/opt/agent"), "the record holds the command line of another program");
+  assert.match(text, /pid 20 4\.0 MiB agent/);
+  assert.match(text, /API_KEY=<redacted> --token <redacted> --password=<redacted> https:\/\/<redacted>@example\.com\/x/);
 });
 
 test("a reading of the system that fails is stated as not read, and the record still names the signal and the sender", async () => {

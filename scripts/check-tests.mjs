@@ -18486,6 +18486,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1870",
+    implementation: [
+      { file: "scripts/signal-observation.mjs", symbol: "export function redactArguments(command) {" },
+      { file: "scripts/signal-observation.mjs", symbol: "export function commandOfTree(row) {" },
+    ],
+    tests: [
+      { file: "scripts/test/signal-observation.test.mjs", id: "a record writes no command line of another program and redacts each value of the tree that may be a secret" },
+      { file: "scripts/test/signal-observation.test.mjs", id: "the processes of a reading are the tree of the runner with its arguments and the largest others by their names only" },
+    ],
+    expected: "The signal record writes no command line of another program and no argument value that may be a secret.",
+    levels: ["unit"],
+  },
+  {
     id: "F1774-108-1",
     implementation: [
       { file: "scripts/signal-observation.mjs", symbol: "export function signalRecorder(" },

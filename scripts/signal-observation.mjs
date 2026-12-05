@@ -87,9 +87,55 @@ export function keptLines(lines, pid, limit = KERNEL_LINES) {
   return lines.filter((line) => kept.has(line));
 }
 
-const describeRow = (row) => `pid ${row.pid} ppid ${row.ppid} pgid ${row.pgid} ${row.residentKb === undefined ? '?' : mib(row.residentKb * 1024)} ${row.state} ${sanitize(row.command ?? row.name ?? '')}`;
+/** The text that stands for a redacted value. */
+const REDACTED = '<redacted>';
 
-/** The processes alive at the time of a reading: the tree of the runner `root`, then the largest others by resident size. */
+/**
+ * A command without the values that may be secrets, so a record that CI keeps holds none: the value of an environment assignment
+ * `KEY=value` (a name in capitals), the value of an option that names a token, a key, a header, a password, a secret or an authorization (`--token value`,
+ * `--token=value`), the value after `Authorization:` and after `Bearer`, and the credentials of an address (`scheme://user:password@`).
+ */
+export function redactArguments(command) {
+  return String(command)
+    .replace(/(^|\s)([A-Z_][A-Z0-9_]*)=("[^"]*"|'[^']*'|\S+)/g, `$1$2=${REDACTED}`)
+    // The separator is `=`, spaces, or `", "` between the words of an argument list as a test names it (`sok ["--key", "value"]`).
+    .replace(/(--?[A-Za-z0-9-]*(?:token|key|header|password|passwd|secret|auth[A-Za-z]*|credential[A-Za-z]*)[A-Za-z0-9-]*)(=|\s+|",\s*")("[^"]*"|'[^']*'|[^\s"',\]]+)/gi,
+      (_, option, separator) => `${option}${separator}${REDACTED}`)
+    .replace(/\b(Authorization:?)\s*("[^"]*"|'[^']*'|\S+(?:\s+\S+)?)/gi, `$1 ${REDACTED}`)
+    .replace(/\bBearer\s+\S+/gi, `Bearer ${REDACTED}`)
+    .replace(/\b([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^\s/@]+@/g, `$1${REDACTED}@`);
+}
+
+/**
+ * The executable name and the redacted arguments of a process of the tree of the runner: the arguments are those after the path of the
+ * executable, whose last part begins with the name of the process (the kernel keeps 16 characters of it), and the path itself, which
+ * names folders of the machine, is left out.
+ */
+export function commandOfTree(row) {
+  const name = row.name ?? '';
+  const command = String(row.command ?? '');
+  const words = command.split(' ');
+  for (let end = 1; end <= words.length; end += 1) {
+    const path = words.slice(0, end).join(' ');
+    const last = path.slice(path.lastIndexOf('/') + 1);
+    if (name !== '' && last.startsWith(name)) {
+      const rest = words.slice(end).join(' ');
+      return sanitize(redactArguments(rest === '' ? last : `${last} ${rest}`));
+    }
+  }
+  return `${sanitize(name === '' ? 'a process without a name' : name)} (its arguments are not attributed to its executable, so they are left out)`;
+}
+
+/** A process of the tree of the runner: its ids, its size, its state, and its executable with its redacted arguments. */
+const describeTreeRow = (row) => `pid ${row.pid} ppid ${row.ppid} pgid ${row.pgid} ${row.residentKb === undefined ? '?' : mib(row.residentKb * 1024)} ${row.state} ${commandOfTree(row)}`;
+
+/** A process outside the tree of the runner: its pid, its size and the name of its executable only; its command is not written. */
+const describeOtherRow = (row) => `pid ${row.pid} ${row.residentKb === undefined ? '?' : mib(row.residentKb * 1024)} ${sanitize(row.name ?? 'a process without a name')}`;
+
+/**
+ * The processes alive at the time of a reading: the tree of the runner `root` with the redacted arguments that the harness passed, then
+ * the largest others by resident size with their executable names only, so a record holds no command line of another program.
+ */
 export function processLines(rows, root) {
   const tree = new Set([root]);
   for (let grew = true; grew;) {
@@ -100,9 +146,9 @@ export function processLines(rows, root) {
   const largest = rows.filter((row) => !tree.has(row.pid)).sort((a, b) => (b.residentKb ?? 0) - (a.residentKb ?? 0)).slice(0, LARGEST);
   return [
     `processes: ${rows.length} alive; the tree of the runner (${inTree.length}):`,
-    ...inTree.map((row) => `  ${describeRow(row)}`),
+    ...inTree.map((row) => `  ${describeTreeRow(row)}`),
     `the ${largest.length} largest others by resident size:`,
-    ...largest.map((row) => `  ${describeRow(row)}`),
+    ...largest.map((row) => `  ${describeOtherRow(row)}`),
   ];
 }
 
@@ -136,7 +182,7 @@ export function signalRecorder({ write, file = process.env[SIGNAL_LOG_VARIABLE],
     announceKill({ name, pgid, reason, limitMs, elapsedMs, targets = [] }) {
       kills.push({ name, pgid, reason, at: Date.now() });
       const limit = limitMs === undefined ? 'no limit' : `limit ${(limitMs / 1000).toFixed(3)}s`;
-      const ends = targets.length > 0 ? `; it ends ${targets.map((target) => sanitize(target)).join('; ')}` : '';
+      const ends = targets.length > 0 ? `; it ends ${targets.map((target) => sanitize(redactArguments(target))).join('; ')}` : '';
       emit([`KILL ${name} group ${pgid} with SIGKILL: ${reason}; ${limit}, elapsed ${(elapsedMs / 1000).toFixed(3)}s${ends}`]);
     },
     /**
@@ -146,7 +192,7 @@ export function signalRecorder({ write, file = process.env[SIGNAL_LOG_VARIABLE],
     async observe({ name, pid, pgid, signal, command, startedMs, endedMs, usage }) {
       const kill = kills.find((entry) => entry.pgid === pgid || entry.pgid === pid);
       const elapsed = Number.isFinite(startedMs) && Number.isFinite(endedMs) ? `${((endedMs - startedMs) / 1000).toFixed(3)}s after its start` : 'at an unknown time';
-      const lines = [`SIGNAL ${name}: ${pid === null || pid === undefined ? 'a process of unknown pid' : `pid ${pid}`} ended by ${signalName(signal)} ${elapsed}${command ? ` (${sanitize(command)})` : ''}`];
+      const lines = [`SIGNAL ${name}: ${pid === null || pid === undefined ? 'a process of unknown pid' : `pid ${pid}`} ended by ${signalName(signal)} ${elapsed}${command ? ` (${sanitize(redactArguments(command))})` : ''}`];
       const detail = [];
       detail.push(kill
         ? `sender: the runner, which killed the group ${kill.pgid} of ${kill.name}: ${kill.reason}`
