@@ -403,7 +403,7 @@ fn a_tab_that_no_overlay_matches_stores_no_overlays() {
     let mut model = Model::declared(
         "main",
         &environment,
-        &[json!({"id": "termprobe", "surface": {}, "categories": ["terminal"]})],
+        &[json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "surface": {}, "categories": ["terminal"]})],
     )
     .expect("the declared model");
     let mut shown = self::model();
