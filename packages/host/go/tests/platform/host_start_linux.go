@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/ebitengine/purego"
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // ActivitySources are the sources of the activity observers that the native library of Linux registers at the start of a host
@@ -20,11 +21,12 @@ var ActivitySources = []string{
 	"activity.input_source",
 }
 
-// RunHostStart initializes GTK on the X11 backend of GDK on the calling thread, which is the main thread of the process, runs run
-// on a goroutine of its own and runs the main loop of the default GLib main context on the main thread until run returned, as the
-// framework adapter runs the start of a host while the main thread runs its main loop. The native library runs each call that
-// concerns GTK on the thread of the default main context (main_thread_linux.h), so a start that no main loop serves waits without
-// an end. The display is the X server of DISPLAY, which the display run of the tests gives the test. It answers the code of run.
+// RunHostStart initializes GTK on the X11 backend of GDK, which the host selects, on the calling thread, which is the main thread
+// of the process, runs run on a goroutine of its own and runs the main loop of the default GLib main context on the main thread
+// until run returned, as the framework adapter runs the start of a host while the main thread runs its main loop. The native
+// library runs each call that concerns GTK on the thread of the default main context (main_thread_linux.h), so a start that no
+// main loop serves waits without an end. The display is the X server of DISPLAY, which the display run of the tests gives the
+// test. It answers the code of run.
 func RunHostStart(run func() int) (int, error) {
 	if err := startGTK(); err != nil {
 		return 0, err
@@ -44,23 +46,22 @@ func RunHostStart(run func() int) (int, error) {
 	return <-finished, nil
 }
 
-// startGTK loads GTK and initializes it on the X11 backend of GDK on the calling thread.
+// startGTK selects the X11 backend of GDK through the host, as the start of the host does before its framework initializes GTK
+// (docs/spec/hosts.md#x11-display), and then loads GTK and initializes it on the calling thread in place of the framework.
 func startGTK() error {
-	gdk, err := purego.Dlopen("libgdk-3.so.0", purego.RTLD_NOW|purego.RTLD_GLOBAL)
+	system, err := platform.Current()
 	if err != nil {
-		return fmt.Errorf("load libgdk-3.so.0: %w", err)
+		return err
+	}
+	if err := system.SelectDisplayBackend(); err != nil {
+		return err
 	}
 	gtk, err := purego.Dlopen("libgtk-3.so.0", purego.RTLD_NOW|purego.RTLD_GLOBAL)
 	if err != nil {
 		return fmt.Errorf("load libgtk-3.so.0: %w", err)
 	}
-	var (
-		setAllowedBackends func(backends string)
-		initCheck          func(argc, argv uintptr) int32
-	)
-	purego.RegisterLibFunc(&setAllowedBackends, gdk, "gdk_set_allowed_backends")
+	var initCheck func(argc, argv uintptr) int32
 	purego.RegisterLibFunc(&initCheck, gtk, "gtk_init_check")
-	setAllowedBackends("x11")
 	// GTK takes no arguments.
 	if initCheck(0, 0) == 0 {
 		return fmt.Errorf("GTK did not open the X11 display of DISPLAY")

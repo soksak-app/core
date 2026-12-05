@@ -1403,7 +1403,16 @@ const RUST_LINUX_LAYERS = ["packages/host/rust/src/platform/linux/", "packages/h
   "packages/host/gpuikit/src/platform/linux/"];
 const rustLinuxBinding = (path) => RUST_LINUX_LAYERS.some((layer) => path.startsWith(layer) && !path.slice(layer.length).includes("/"))
   && path.endsWith(".rs") && !path.endsWith("_test.rs");
-const bindingSource = (path) => goLinuxBinding(path) || rustLinuxBinding(path) || LINUX_HEADERS.test(path) || path === HOST_API;
+// The test support of the hosts on Linux: the Go and Rust files of a tests/ folder of a host package under a linux/ folder or with
+// the suffix _linux.go, and the test files of the Linux layers. No framework runs in a test, so the test support starts GTK, runs
+// the default main context and makes windows and web views in place of the framework (docs/spec/hosts.md#x11-display).
+const HOST_TESTS = /^packages\/host\/[^/]+\/tests\/(?:.+\/)?(?:linux\/.+|[^/]+_linux)\.(?:go|rs)$/;
+const goTestSupport = (path) => path.endsWith(".go") && (HOST_TESTS.test(path)
+  || (path.startsWith(GO_LINUX_LAYER) && !path.slice(GO_LINUX_LAYER.length).includes("/") && path.endsWith("_test.go")));
+const rustTestSupport = (path) => path.endsWith(".rs") && (HOST_TESTS.test(path)
+  || RUST_LINUX_LAYERS.some((layer) => path.startsWith(layer) && !path.slice(layer.length).includes("/") && path.endsWith("_test.rs")));
+const bindingSource = (path) => goLinuxBinding(path) || rustLinuxBinding(path) || goTestSupport(path) || rustTestSupport(path)
+  || LINUX_HEADERS.test(path) || path === HOST_API;
 // The probes are declarations of the unit whose types clang writes without the typedefs of their top level.
 const PUREGO_PROBE = "sp_purego_probe_";
 const PUREGO_UNIT = "purego_bindings.c";
@@ -1426,14 +1435,14 @@ const HOST_TOOLKIT_BINDING = /^(?:gtk|gdk|webkit|jsc|g)_/;
 const HOST_TOOLKIT_NAMES = { ...TOOLKIT_NAMES, g: "GLib" };
 
 /**
- * The functions of gtk-rs whose toolkit function a function of the Linux library that the host API declares calls: the last
- * segments of the gtk-rs path, which the gtk crate re-exports from the gdk crate, the toolkit function and the declared function.
- * A Rust layer calls the declared function, so that one function of the library is the one path of the fact that it makes, as
- * for the Go host, whose bind calls of toolkit functions are refused (docs/spec/hosts.md#x11-display). The other gtk-rs calls of
- * the Rust layers call toolkit functions that no declared function makes.
+ * The toolkit functions that a function of the Linux library that the host API declares calls, each with that declared function
+ * and the last segments of the path of the gtk-rs function that calls it, which the gtk crate re-exports from the gdk crate. A host
+ * and its test support call the declared function, so that one function of the library is the one path of the fact that it makes
+ * (docs/spec/hosts.md#x11-display). The other gtk-rs calls of the Rust layers call toolkit functions that no declared function
+ * makes, and the test support binds the other toolkit functions in place of the framework.
  */
-export const GTK_RS_LIBRARY_CALLS = [
-  { path: ["gdk", "set_allowed_backends"], toolkit: "gdk_set_allowed_backends", declared: "sp_x11_display_select" },
+export const LIBRARY_TOOLKIT_CALLS = [
+  { toolkit: "gdk_set_allowed_backends", declared: "sp_x11_display_select", gtkRs: ["gdk", "set_allowed_backends"] },
 ];
 
 /**
@@ -1598,8 +1607,12 @@ function filteredDeclarations(text) {
  * - No bind call of a Go file and no extern block of a Rust file binds a function of GTK, GDK, WebKitGTK, JavaScriptCore or GLib
  *   (HOST_TOOLKIT_BINDING): a host calls them through a function of the host API declaration.
  * - No path of the code of a Rust file, with the use items of the file applied, names a function of gtk-rs whose toolkit function a
- *   function of the host API declaration calls (GTK_RS_LIBRARY_CALLS), and each declared function of that list is in the host API
+ *   function of the host API declaration calls (LIBRARY_TOOLKIT_CALLS), and each declared function of that list is in the host API
  *   declaration.
+ * - The test support of the hosts (goTestSupport, rustTestSupport) binds no toolkit function of LIBRARY_TOOLKIT_CALLS: no string
+ *   literal of a Go file names one (scripts/purego-bindings.go -literals), since purego binds a symbol by its text, and neither an
+ *   extern block nor a path of the code of a Rust file names one. It binds the other toolkit functions, because it starts GTK, runs the default main
+ *   context and makes windows and web views in place of the framework, which no test runs.
  * - Each bind("<symbol>", &<variable>) of a Go file names a function that the Linux library declares in a header of its Linux
  *   layer, host_api.h or host_callbacks.h, or a function of a system library that LINUX_SYSTEM_FUNCTIONS lists with its header.
  * - The function type of the variable has the parameters of the C declaration in their number and order, and the result of it.
@@ -1624,11 +1637,17 @@ export async function auditLinuxBindings(sources, { platform = currentSystem() }
     }
     const goFiles = Object.keys(sources).filter(goLinuxBinding).sort();
     const rustFiles = Object.keys(sources).filter(rustLinuxBinding).sort();
-    if (goFiles.length === 0 && rustFiles.length === 0) return [];
-    const bindings = goFiles.length === 0 ? [] : JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/purego-bindings.go`],
-      { cwd: folder, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 }));
-    const rustFacts = readRust(rustFiles.map((file) => ({ file, text: sources[file] })));
-    const rustBindings = rustFacts.flatMap(({ file, foreignFunctions }) => foreignFunctions.map(({ symbol, line }) => ({ symbol, file, line })));
+    const goSupport = Object.keys(sources).filter(goTestSupport).sort();
+    const rustSupport = Object.keys(sources).filter(rustTestSupport).sort();
+    if (goFiles.length + rustFiles.length + goSupport.length + rustSupport.length === 0) return [];
+    const goBindings = (files, args) => files.length === 0 ? [] : JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/purego-bindings.go`, ...args],
+      { cwd: folder, input: files.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 }));
+    const bindings = goBindings(goFiles, []);
+    const allRustFacts = readRust([...rustFiles, ...rustSupport].map((file) => ({ file, text: sources[file] })));
+    const rustFacts = allRustFacts.filter(({ file }) => rustLinuxBinding(file));
+    const supportFacts = allRustFacts.filter(({ file }) => rustTestSupport(file));
+    const foreign = (facts) => facts.flatMap(({ file, foreignFunctions }) => foreignFunctions.map(({ symbol, line }) => ({ symbol, file, line })));
+    const rustBindings = foreign(rustFacts);
     const hostApi = new Set(hostApiFunctions(sources[HOST_API]));
     const nativeFolder = join(folder, "packages/native/");
     const includes = [join(nativeFolder, "include/"), join(folder, LINUX_LAYER)];
@@ -1659,14 +1678,23 @@ export async function auditLinuxBindings(sources, { platform = currentSystem() }
         errors.push({ binding, text: `${binding.symbol} is a function of the Linux library that the host binds and the host API declaration does not declare; declare it in ${HOST_API}` });
       }
     }
-    for (const { path, toolkit, declared } of GTK_RS_LIBRARY_CALLS) {
+    const libraryCall = new Map(LIBRARY_TOOLKIT_CALLS.map((entry) => [entry.toolkit, entry]));
+    const supportCall = (binding) => {
+      const { declared } = libraryCall.get(binding.symbol);
+      const library = HOST_TOOLKIT_NAMES[binding.symbol.slice(0, binding.symbol.indexOf("_"))];
+      errors.push({ binding, text: `${binding.symbol} is a function of ${library} that ${declared} of the Linux library calls; the test support makes that call through the host` });
+    };
+    const supportBindings = [...goBindings(goSupport, ["-literals"]), ...foreign(supportFacts)];
+    for (const binding of supportBindings) if (libraryCall.has(binding.symbol)) supportCall(binding);
+    for (const { toolkit, declared, gtkRs } of LIBRARY_TOOLKIT_CALLS) {
       if (!hostApi.has(declared)) {
-        errors.push({ binding: { file: "scripts/check-host-files.mjs", line: 0 }, text: `GTK_RS_LIBRARY_CALLS names ${declared}, which ${HOST_API} does not declare` });
+        errors.push({ binding: { file: "scripts/check-host-files.mjs", line: 0 }, text: `LIBRARY_TOOLKIT_CALLS names ${declared}, which ${HOST_API} does not declare` });
       }
-      for (const { file, ...facts } of rustFacts) {
+      for (const { file, ...facts } of [...rustFacts, ...supportFacts]) {
         for (const { line, segments } of resolvedRustPaths(facts)) {
-          if (segments.length < path.length || path.some((segment, index) => segments[segments.length - path.length + index] !== segment)) continue;
-          errors.push({ binding: { file, line }, text: `${path.join("::")} of gtk-rs calls ${toolkit}, which ${declared} of the Linux library calls; call ${declared} through the host API` });
+          if (rustTestSupport(file) && segments.at(-1) === toolkit) supportCall({ symbol: toolkit, file, line });
+          if (segments.length < gtkRs.length || gtkRs.some((segment, index) => segments[segments.length - gtkRs.length + index] !== segment)) continue;
+          errors.push({ binding: { file, line }, text: `${gtkRs.join("::")} of gtk-rs calls ${toolkit}, which ${declared} of the Linux library calls; call ${declared} through the host API` });
         }
       }
     }

@@ -26,7 +26,7 @@ const header = [
 ].join("\n");
 
 // The host API declaration of the fixtures declares the functions linux of the fixture header and sp_x11_display_select, which
-// GTK_RS_LIBRARY_CALLS of the audit names.
+// LIBRARY_TOOLKIT_CALLS of the audit names.
 const hostApi = (linux) => JSON.stringify({ core: [], diagnostics: [], records: [], constants: [], linux: [...linux, "sp_x11_display_select"] });
 const DECLARED = ["sp_fixture_open", "sp_fixture_drain", "sp_fixture_take_loss", "sp_fixture_view", "sp_fixture_count"];
 
@@ -210,7 +210,8 @@ test("binding audit of the Linux layer rejects a direct binding of a toolkit fun
 
 // A host makes no call through gtk-rs that a function of the Linux library that the host API declares makes: the X11 backend of
 // GDK is selected only through sp_x11_display_select. The audit resolves the use items of a file, with their aliases and globs,
-// and leaves out the items of test builds; other gtk-rs calls of the Rust layers are not refused.
+// and leaves out the items of test builds, while it reads a test file of a layer as test support, which makes the same call
+// through the host; other gtk-rs calls of the Rust layers are not refused.
 test("binding audit of the Linux layer rejects a gtk-rs call that a declared function of the library makes", { timeout: 120000 }, async () => {
   const files = layer(goView);
   files[`${RUST}/display.rs`] = [
@@ -236,13 +237,67 @@ test("binding audit of the Linux layer rejects a gtk-rs call that a declared fun
   const call = (path, line) => `${path}:${line}: gdk::set_allowed_backends of gtk-rs calls gdk_set_allowed_backends, which sp_x11_display_select of the Linux library calls; call sp_x11_display_select through the host API`;
   assert.deepEqual(await auditLinuxBindings(files, { platform: "linux" }), [
     call(`${GPUIKIT}/start.rs`, 2),
+    call(`${RUST}/display_test.rs`, 1),
     call(`${RUST}/display.rs`, 3),
     call(`${RUST}/glob.rs`, 3),
     call(`${TAURI}/linux.rs`, 4),
   ]);
   files["packages/native/host_api.json"] = JSON.stringify({ core: [], diagnostics: [], records: [], constants: [], linux: DECLARED });
   assert.deepEqual((await auditLinuxBindings(files, { platform: "linux" })).filter((line) => line.startsWith("scripts/")), [
-    "scripts/check-host-files.mjs:0: GTK_RS_LIBRARY_CALLS names sp_x11_display_select, which packages/native/host_api.json does not declare",
+    "scripts/check-host-files.mjs:0: LIBRARY_TOOLKIT_CALLS names sp_x11_display_select, which packages/native/host_api.json does not declare",
+  ]);
+});
+
+// The test support of a host starts GTK, runs its main loop and makes windows and web views in place of the framework, which no
+// test runs, so it binds those functions of the toolkit; it binds no toolkit function that a declared function of the library
+// calls, because the host makes that call. The audit reads the bind and purego.RegisterLibFunc calls of the Go test support, the
+// extern blocks of the Rust test support and the gtk-rs paths of both.
+test("binding audit of the Linux layer rejects a toolkit call of the test support that a declared function makes", { timeout: 120000 }, async () => {
+  const files = layer(goView);
+  files["packages/host/go/tests/platform/host_start_linux.go"] = [
+    "//go:build linux",
+    "",
+    "package platform",
+    "",
+    'import "github.com/ebitengine/purego"',
+    "",
+    "func startGTK(gdk, gtk uintptr) {",
+    "\tvar (",
+    "\t\tsetAllowedBackends func(backends string)",
+    "\t\tinitCheck          func(argc, argv uintptr) int32",
+    "\t)",
+    '\tpurego.RegisterLibFunc(&setAllowedBackends, gdk, "gdk_set_allowed_backends")',
+    '\tpurego.RegisterLibFunc(&initCheck, gtk, "gtk_init_check")',
+    "}",
+  ].join("\n");
+  files[`${GO}/fixture_test.go`] = [
+    "package linux",
+    "",
+    "var setAllowedBackends func(backends string)",
+    "",
+    'func init() { bind("gdk_set_allowed_backends", &setAllowedBackends) }',
+  ].join("\n");
+  files["packages/host/rust/tests/platform/linux/gtk_window.rs"] = [
+    '#[link(name = "gtk-3")]',
+    'unsafe extern "C" {',
+    "    fn gtk_init_check(argc: *mut i32, argv: *mut *mut *mut u8) -> i32;",
+    "    fn gdk_set_allowed_backends(backends: *const u8);",
+    "}",
+  ].join("\n");
+  files["packages/host/gpuikit/tests/platform/linux/window_test.rs"] = [
+    "pub fn start() {",
+    '    gtk::gdk::set_allowed_backends("x11");',
+    '    unsafe { gtk::gdk::ffi::gdk_set_allowed_backends(c"x11".as_ptr()) };',
+    "    let _event = unsafe { gtk::gdk::ffi::gdk_event_new(gtk::gdk::ffi::GDK_FOCUS_CHANGE) };",
+    "}",
+  ].join("\n");
+  const support = (path, line) => `${path}:${line}: gdk_set_allowed_backends is a function of GDK that sp_x11_display_select of the Linux library calls; the test support makes that call through the host`;
+  assert.deepEqual(await auditLinuxBindings(files, { platform: "linux" }), [
+    support(`${GO}/fixture_test.go`, 5),
+    support("packages/host/go/tests/platform/host_start_linux.go", 12),
+    `packages/host/gpuikit/tests/platform/linux/window_test.rs:2: gdk::set_allowed_backends of gtk-rs calls gdk_set_allowed_backends, which sp_x11_display_select of the Linux library calls; call sp_x11_display_select through the host API`,
+    support("packages/host/gpuikit/tests/platform/linux/window_test.rs", 3),
+    support("packages/host/rust/tests/platform/linux/gtk_window.rs", 4),
   ]);
 });
 
