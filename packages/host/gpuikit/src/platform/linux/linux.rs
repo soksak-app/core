@@ -339,7 +339,10 @@ static ENDING: OnceLock<Mutex<std::collections::HashSet<u32>>> = OnceLock::new()
 /// the adapter queues after it the close of the web views that views gives and then remove. GDK and GPUI send their
 /// requests on connections of their own, and Xlib holds the requests of GDK in its buffer, so the X server could run the
 /// destruction of GPUI before the requests of the close; the close therefore ends with a round trip of GDK
-/// (`gdk_display_sync`), after which the X server has run every request of the close.
+/// (`gdk_display_sync`), after which the X server has run every request of the close. The queue attaches its source to the
+/// GLib main context, and GPUI calls the closing hook and a task calls this function outside a dispatch of that context, so
+/// GLib does not wake the context for the source; the adapter wakes it after the queue, and the close runs without waiting
+/// for another event of the context.
 pub fn end_window(
     window: u32,
     views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
@@ -373,6 +376,7 @@ pub fn end_window(
                     format!("the close of the web views is not queued: {error}"),
                 );
             }
+            main_context::wake();
         }
         // Without the shared native library no end of natives was queued, so the web views close at once.
         Err(error) => {

@@ -850,6 +850,42 @@ pub fn the_window_operations_act_on_the_gpui_window_through_the_native_library()
     })
 }
 
+// A task of GPUI ends a window outside a dispatch of the GLib main context, and the end of the window queues the close of its
+// web views on the main-thread queue of the shared native library, which attaches a source to that context. The task here
+// fails right after the window took the focus, so no event of the X server follows the end, and the test answers the error
+// of the task only when the end itself makes the main context run the queued close.
+// contract: gpuikit.platform.linux-window-end-runs-without-another-event
+pub fn a_window_task_that_fails_after_the_focus_ends_its_window_and_answers_its_error()
+-> Result<(), String> {
+    use soksak_host::framework::WindowEvent;
+    use soksak_host_gpuikit::platform::linux::foreign_top;
+
+    const FAILURE: &str = "the task failed after the focus of its window";
+    let _watch = end_after_limit(
+        "a_window_task_that_fails_after_the_focus_ends_its_window_and_answers_its_error",
+    );
+    let answered = with_window_task(|parent| async move {
+        let id = parent.id();
+        let (sender, mut events) = futures::channel::mpsc::unbounded();
+        foreign_top::observe(
+            id,
+            Some(Box::new(move |event: &WindowEvent| {
+                // default: the task of the test reads the events until it ends.
+                let _ = sender.unbounded_send(*event);
+            })),
+        )?;
+        foreign_top::focus(id)?;
+        next_event(&mut events, WindowEvent::Focused(true)).await?;
+        Err(FAILURE.to_string())
+    });
+    match answered {
+        Err(error) if error == FAILURE => Ok(()),
+        other => Err(format!(
+            "the window task answered {other:?}, expected the error {FAILURE:?}"
+        )),
+    }
+}
+
 // The shared native library finds the main web view in the widget tree of the window that it receives, so the window that the
 // adapter gives the host library is the GtkWindow that wry made for the container of the web view, not the X window of GPUI.
 // contract: gpuikit.platform.linux-main-web-view-registers-its-gtk-window
