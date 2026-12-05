@@ -16,6 +16,21 @@ const TINTS = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
 // default: if every color is already in use, the first color is used again.
 export const projectColor = (used) => TINTS.find((tint) => !used.includes(tint)) ?? TINTS[0];
 
+/** The git address without its surrounding spaces and the name of its repository: the part after its last / or : once the address has
+ * lost its trailing / and then its .git suffix. An empty address, an address that starts with -, which git would read as an option, and
+ * an address without a name are refused (docs/spec/projects.md#project-folder). */
+export function repositoryName(address) {
+  const text = address.trim();
+  if (text === '') throw new Error('the address is empty');
+  if (text.startsWith('-')) throw new Error('the address starts with -');
+  const name = text.replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop();
+  if (name === '') throw new Error('the address has no repository name');
+  return { address: text, name };
+}
+
+/** The folder of a clone: <destination>/<name> (docs/spec/projects.md#project-folder). */
+export const cloneTarget = (destination, name) => `${destination.replace(/\/+$/, '')}/${name}`;
+
 /** The suggested name of a new project folder in the save panel. */
 const NEW_FOLDER_NAME = 'my-project';
 
@@ -210,14 +225,6 @@ export function createHome(root) {
   function isGitAddress(text) {
     return /^(https?:\/\/|ssh:\/\/|git@)|\.git$/.test(text);
   }
-
-  /** The folder of a clone: <destination>/<name>, where the name is the last element of the address without .git (docs/spec/projects.md#project-folder). */
-  function cloneTarget(folder, address) {
-    const name = address.replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop();
-    if (name === '') throw new Error('the address has no repository name');
-    return `${folder.replace(/\/+$/, '')}/${name}`;
-  }
-
   /** Opens the project at root. The color is the first one that no project of the list uses. */
   function openProjectAt(root) {
     return projects.open({ root, color: projectColor(projects.all().map((p) => p.color)), layout: fresh() });
@@ -308,14 +315,12 @@ export function createHome(root) {
     clone(address) {
       if (!windows.clonesRepositories) throw new Error('this application cannot import repositories');
       if (typeof address !== 'string') throw new Error('address must be a string');
-      const text = address.trim();
-      if (text === '') throw new Error('the address is empty');
-      if (text.startsWith('-')) throw new Error('the address starts with -');
+      const { address: text, name } = repositoryName(address);
       return perform(async () => {
         const folder = await windows.chooseFolder();
         if (!folder) return;
         cloneOutput = [];
-        const cloned = await windows.cloneProject({ address: text, target: cloneTarget(folder, text) }, (line) => { cloneOutput.push(line); });
+        const cloned = await windows.cloneProject({ address: text, target: cloneTarget(folder, name) }, (line) => { cloneOutput.push(line); });
         await openProjectAt(cloned.root);
       });
     },

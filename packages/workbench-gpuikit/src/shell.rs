@@ -27,7 +27,7 @@ use crate::{
     layout::spaces::{new_space_layout, space_tab_ids},
     projects::{
         Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, add_through, issue_id, open_through,
-        project_color,
+        project_color, repository_name,
     },
     screens, settings_tab_view, settings_values,
 };
@@ -725,6 +725,33 @@ impl Shell {
                 };
                 calls("projectCreate", json!({"parent": parent, "name": name})).map(Some)
             }),
+            "core.home.clone" => params["address"]
+                .as_str()
+                .ok_or_else(|| format!("{command}: the parameter address is no text"))
+                .and_then(repository_name)
+                .and_then(|(address, name)| {
+                    let (address, name) = (address.to_string(), name.to_string());
+                    self.add_folder(command, cx, move |calls| {
+                        let destination = match calls("folderChoose", Value::Null)? {
+                            Value::Null => return Ok(None),
+                            Value::String(destination) => destination,
+                            chosen => {
+                                return Err(format!(
+                                    "folderChoose answered {chosen}, which is no folder"
+                                ));
+                            }
+                        };
+                        let target = Path::new(&destination).join(&name);
+                        let target = target
+                            .to_str()
+                            .ok_or_else(|| format!("the target {} is no text", target.display()))?;
+                        calls(
+                            "projectClone",
+                            json!({"address": address, "target": target}),
+                        )
+                        .map(Some)
+                    })
+                }),
             _ => self.model.run(command, params),
         };
         if let Err(error) = ran {

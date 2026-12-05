@@ -12,6 +12,27 @@ use crate::{host_calls::Calls, shell::Project};
 /// NEW_FOLDER_NAME is the folder name that the save panel of `core.home.add` suggests for a new project folder.
 pub const NEW_FOLDER_NAME: &str = "my-project";
 
+/// repository_name returns the git address without its surrounding spaces and the name of its repository: the part after its last
+/// `/` or `:` once the address has lost its trailing `/` and then its `.git` suffix. An empty address, an address that starts with
+/// `-`, which git would read as an option, and an address without a name are refused
+/// ([project folder](../../../docs/spec/projects.md#project-folder)).
+pub fn repository_name(address: &str) -> Result<(&str, &str), String> {
+    let address = address.trim();
+    if address.is_empty() {
+        return Err("the address is empty".into());
+    }
+    if address.starts_with('-') {
+        return Err("the address starts with -".into());
+    }
+    let path = address.trim_end_matches('/');
+    let path = path.strip_suffix(".git").unwrap_or(path);
+    let name = path.rsplit(['/', ':']).next().unwrap_or(path);
+    if name.is_empty() {
+        return Err("the address has no repository name".into());
+    }
+    Ok((address, name))
+}
+
 /// TINTS are the colors of new projects in the order in which a new project takes them.
 pub const TINTS: [&str; 5] = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
 

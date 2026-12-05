@@ -51,5 +51,10 @@ name = "project_add_cases_test"
 path = "tests/project_add_cases_test.rs"
 harness = false
 
+[[test]]
+name = "project_clone_cases_test"
+path = "tests/project_clone_cases_test.rs"
+harness = false
+
 [lints]
 workspace = true

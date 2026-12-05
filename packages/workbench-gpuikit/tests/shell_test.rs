@@ -66,6 +66,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "folderChoose" if argument.is_null() => Ok(()),
         "folderSave" => decode::<file_place::FolderSaveRequest>("request", argument).map(drop),
         "projectCreate" => decode::<projects::CreateProject>("request", argument).map(drop),
+        "projectClone" => decode::<projects::CloneProject>("request", argument).map(drop),
         _ => Err(format!(
             "the test host decodes no argument {argument} of {name}"
         )),
@@ -831,6 +832,45 @@ fn a_new_project_creates_the_folder_that_the_save_panel_names_and_opens_it() {
     assert_eq!(made[5].1["kind"], "add");
     let shown = cx.update(|_, cx| shell.read(cx).model().opened().map(|p| p.title.clone()));
     assert_eq!(shown.as_deref(), Some("new one"));
+}
+
+/// `core.home.clone {address}` clones nothing when the folder dialog is cancelled, and a clone that the host refuses shows its
+/// error and adds no project ([project folder](../../../docs/spec/projects.md#project-folder)).
+#[test]
+fn a_cancelled_or_refused_clone_adds_nothing() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    let address = json!({"address": "https://example.com/acme/widget.git"});
+    perform(&shell, cx, "core.home.clone", address.clone());
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(names(&host), ["folderChoose"], "a cancelled dialog");
+    host.answer("folderChoose", json!("/chosen/"));
+    host.refuse("projectClone", "/chosen/widget already exists");
+    perform(&shell, cx, "core.home.clone", address);
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.home.clone".to_string(),
+            "/chosen/widget already exists".to_string()
+        )]
+    );
+    assert_eq!(
+        host.made()[2],
+        (
+            "projectClone".to_string(),
+            json!({"address": "https://example.com/acme/widget.git", "target": "/chosen/widget"})
+        )
+    );
+    assert_eq!(host.made().len(), 3, "no add after a refused clone");
+    perform(&shell, cx, "core.home.clone", json!({"address": 5}));
+    assert_eq!(
+        failures(&shell, cx)[1],
+        (
+            "core.home.clone".to_string(),
+            "core.home.clone: the parameter address is no text".to_string()
+        )
+    );
 }
 
 /// perform runs the declared command command with params on the shell, as a request runs it, and draws the next frame after the host
