@@ -21214,6 +21214,26 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1873",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function watchOwnedScreen(session, surface, notify, ended) {" },
+      { file: "packages/plugin-api/view-events.js", symbol: "sessionWatch(id) {" },
+      { file: "packages/plugin-api/view.js", symbol: "const watchSession = (session, listener) => {" },
+      { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) WatchScreen(caller, session string, notify, ended func(), answer func(stop func(done func()), err error)) {" },
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) deliverScreen(surface string, view *viewState, session string, screen *viewScreen) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-screen.test.mjs", id: "a screen watch registers once at the sidecar, notifies each watch, registers again after a reconnection and ends with the session" },
+      { file: "packages/plugin-api/test/view-session-watch.test.mjs", id: "runtime.session.watch refuses before any watch and follows the screen of an owned session until its stop" },
+      { file: "packages/plugin-api/test/view-session-watch.test.mjs", id: "the end of an owned session ends its screen watch" },
+      { file: "packages/workbench-mygo/tests/owned_session_screen_test.go", id: "TestScreenWatchesFollowTheScreenOfAnOwnedSession" },
+      { file: "packages/workbench-mygo/tests/owned_session_screen_test.go", id: "TestTheViewOfTheOwnerReceivesTheScreenEventsOfItsSession" },
+      { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestViewCallSessionWatchRefusesBeforeAnySidecarRequest" },
+    ],
+    expected: "The owner of an owned session follows its screen with runtime.session.watch: the first watch registers the screen notifications at the sidecar and the last stop releases them, each session.screen of the owner reaches the watching views with at most one undelivered event, the connection notice registers again, and the end of the session ends the watch, in the page and the mygo workbench.",
+    levels: ["unit"],
+  },
+  {
     id: "F1867",
     implementation: [
       { file: "packages/workbench/theme-tokens.js", symbol: "export function tokensOf({ theme, mode, radius, gap, font, size }) {" },
