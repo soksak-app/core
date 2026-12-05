@@ -488,6 +488,59 @@ impl GroupTree {
         })
     }
 
+    /// The rectangle of the group card `id` and of each card and group card inside it, in workbench order, while the
+    /// group card is shown across `area`, laid out as if it were the whole space
+    /// ([card commands on a group card](../../../../docs/spec/groups.md#card-commands-on-a-group-card)): its box is
+    /// the root of a plane of the size of `area` with the gap, the minimum, the frames and the heads of the grid, so
+    /// each kid takes its fraction of the extent less the fixed costs, and each card inside it stands below the
+    /// headers that the plane draws inside its top. `None` for an id that is no group card.
+    pub fn fullscreen(&self, id: &str, area: Rect) -> Option<Vec<(String, Rect)>> {
+        let root = self.root();
+        let whole = box_in(&root, id)?;
+        let options = json!({
+            "gap": self.grid.gap(),
+            "minWidth": self.grid.min_width(),
+            "minHeight": self.grid.min_height(),
+            "frames": self.grid.frames(),
+            "width": area.w,
+            "height": area.h,
+        });
+        let mut plane = Grid::new(Some(&json!({"root": whole.to_json()})), &options)
+            .unwrap_or_else(|error| unreachable!("the box of the group card {id}: {error}"));
+        let inside: Vec<String> = self
+            .cards()
+            .into_iter()
+            .filter(|card| {
+                card != id && (box_in(whole, card).is_some() || plane.card(card).is_some())
+            })
+            .collect();
+        let heads: Map<String, Value> = inside
+            .iter()
+            .filter(|card| self.is_group(card))
+            .map(|card| (card.clone(), json!(self.head_step())))
+            .chain([(id.to_string(), json!(self.head_step()))])
+            .collect();
+        plane
+            .set_heads(&heads)
+            .unwrap_or_else(|error| unreachable!("the heads of the group card {id}: {error}"));
+        let mut out = vec![(id.to_string(), area)];
+        for card in inside {
+            let (Some(rect), Ok(heads)) = (plane.rect(&card), plane.heads_above(&card)) else {
+                unreachable!("the plane of the group card {id} holds {card}");
+            };
+            out.push((
+                card,
+                Rect {
+                    x: area.x + rect.x,
+                    y: area.y + rect.y + heads,
+                    w: rect.w,
+                    h: (rect.h - heads).max(0.0),
+                },
+            ));
+        }
+        Some(out)
+    }
+
     /// Gives the grid the frames of the drawing and the head of every group card: the header and the corridor below
     /// it, which the library lays inside the top of its box.
     fn reframe(&mut self) {

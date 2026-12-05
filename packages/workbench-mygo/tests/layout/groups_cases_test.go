@@ -156,6 +156,9 @@ func groupCall(t *testing.T, tree *layout.GroupTree, call string, a groupArgs, d
 		return path, true, nil
 	case "level":
 		return tree.Level(a.Card), true, nil
+	case "fullscreen":
+		grid := tree.Grid()
+		return tree.Fullscreen(a.Group, layout.Rect{W: grid.Width(), H: grid.Height()}), true, nil
 	case "drop", "drag":
 		switch a.Moving {
 		case "":

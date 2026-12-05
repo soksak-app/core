@@ -6607,7 +6607,6 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/group-tree.js", symbol: "share(arrange)" },
       { file: "packages/soksak/src/soksak.ts", symbol: "private frameOf(node: TreeNode, axis: Axis, unit: Record<Axis, number>): number" },
       { file: "packages/workbench/group-tree.js", symbol: "reframe()" },
-      { file: "packages/workbench/group-tree.js", symbol: "headersAbove(path, r0)" },
       { file: "packages/workbench/group-tree.js", symbol: "fullscreen(id, area)" },
       { file: "packages/workbench/group-tree.js", symbol: "drawnRules(rules)" },
       { file: "packages/workbench/settings.js", symbol: "export const currentGroupLook = (level) =>" },

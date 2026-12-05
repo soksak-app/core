@@ -64,6 +64,8 @@ function call(tree, grid, { call: name, args = {} }, { band, bandMargin, strip }
     case "rect": return tree.rect(args.card);
     case "path": return tree.path(args.card);
     case "level": return tree.level(args.card);
+    // The fullscreen layout of a group card across the whole plane, by card id.
+    case "fullscreen": return Object.fromEntries(tree.fullscreen(args.group, { x: 0, y: 0, w: grid.width, h: grid.height }));
     // The target search measures the bands of the case and no tab strip, as the cases give no card a tab strip.
     // A drop measures the tab strip of the case, none without one, and moving "group" is the drop of a dragged group card.
     case "drop": {

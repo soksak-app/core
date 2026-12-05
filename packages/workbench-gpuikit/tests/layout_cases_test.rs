@@ -920,6 +920,22 @@ fn group_call(
         "rect" => Ok(tree.rect(word(args, "card")?).map(rect_json)),
         "path" => Ok(tree.path(word(args, "card")?)),
         "level" => Ok(tree.level(word(args, "card")?).map(|level| json!(level))),
+        "fullscreen" => {
+            let area = outline::Rect {
+                x: 0.,
+                y: 0.,
+                w: tree.grid().width(),
+                h: tree.grid().height(),
+            };
+            Ok(tree.fullscreen(word(args, "group")?, area).map(|rects| {
+                Value::Object(
+                    rects
+                        .into_iter()
+                        .map(|(id, rect)| (id, rect_json(rect)))
+                        .collect(),
+                )
+            }))
+        }
         "drop" | "drag" => {
             let options = TargetOptions {
                 group: match args.get("moving") {
