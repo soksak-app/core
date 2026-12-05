@@ -47,7 +47,7 @@ import {
 import { keyboardResponder } from "./keyboard.js";
 import { dialogSurfacePlugin } from "./dialogs.js";
 import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
-import { hasPlugin, plugin, sectionSurfacePlugin } from "./registry.js";
+import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { retainedSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
 import { liveMounts, onMountedChange, surfaceLeftOut } from "./surface-modules.js";
@@ -290,12 +290,12 @@ const planeOrigin = () => {
 const shift = (rect, origin) => ({ x: rect.x + origin.x, y: rect.y + origin.y, w: rect.w, h: rect.h });
 
 /**
- * Finds the plugin of a surface: the plugin of its section, the plugin of the open dialog, the plugin of a service, or the
- * plugin of a tab of the active space or of a stored space.
+ * Finds the plugin of a surface: the plugin of its section, the plugin of the open dialog, the plugin of a service, the plugin that
+ * declares a tab overlay, or the plugin of a tab of the active space or of a stored space.
  */
 function surfacePlugin(surface) {
-  // default: a surface that is no section is looked up as the page of the open dialog, then as a service.
-  const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface);
+  // default: a surface that is no section is looked up as the page of the open dialog, then as a service, then as a tab overlay.
+  const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface) ?? overlaySurfacePlugin(surface);
   if (owner !== null) return owner;
   // default: there is no card before the plane is created.
   for (const card of currentGrid()?.cards ?? []) {

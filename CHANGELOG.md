@@ -4,13 +4,14 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
-- F1849-2: Release core 0.0.75: v0.0.75 lists the three application zips and the five packages.
+- F1855: The view of a tab overlay in the main page registers the commands, statuses and elements of its plugin: the plugin of an overlay surface is the plugin that declares the overlay, so the exposure registry no longer keeps its registrations pending.
 - F1853: The workbench case `tab-overlay.keeps-its-state` of the host contract states the overlay state, and the overlay state tests of both workbenches declare it.
 - F1852: A card head folds the overlay toggles of its shown tab into the ⋯ menu when the grab width of the active tab and ⋯ no longer fit beside them, before the tab drops, so no toggle stands outside the head down to the minimum width of a card; the ⋯ menu lists the folded toggles first and runs their command, `core.grid` reports `acts.overlays`, and the layout cases of `head.json` take `overlaysWidth` and return `overlays`, in both workbenches.
 - F1851-4: The test host of `@soksak/plugin-api/testing` answers `overlay.state.read` and `overlay.state.write` of a tab overlay with the host fixture `state` and refuses them for another surface kind with `view call <command> is served to a tab overlay only`.
 - F1851-3: The mygo workbench serves the overlay state of a tab overlay as the main page does, removes the entries of the overlays of a closed tab after its layout write and keeps them at the reconcile of a start while their tab is in a layout.
 - F1851-2: A tab overlay that declares `state` keeps its overlay state across a reload of the page, a restart of its view and a restart of the application: its view writes it with the view call `overlay.state.write` and reads it with `overlay.state.read`, and the main page stores it as the entry `overlay/<tab>/<overlay>` of `tab-state.json`, refuses a value over `maxBytes`, a stored state of another format, an overlay without `state` and a surface of another kind, keeps `tab.state.*` refused to the overlay, and removes the entry with its tab (docs/spec/plugins.md#overlay-state).
 - F1851-1: plugin.json accepts `state` `{format, maxBytes}` of a tab overlay in `tabOverlays`; plugin-api and sok in Go and Rust refuse another form with `<plugin>: tab overlay <overlay> state must be {format, maxBytes} with positive integers` and an unknown member with `<plugin> tab overlay <overlay> state: unknown field <member>`.
+- F1849-2: Release core 0.0.75: v0.0.75 lists the three application zips and the five packages.
 - F1849-1: Declare version 0.0.75.
 - F1845-2: Release core 0.0.74: v0.0.74 lists the three application zips and the five packages.
 - F1848: The SIGKILL record test of the runner counts the samples that found the pid of the process and expects that count.

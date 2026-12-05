@@ -41,6 +41,7 @@ const programPlugin = (id, category) => ({ id, name: id, description: "검사용
 const view = (page) => ({ kind: "view", page });
 // The gui plugin draws only over the tabs of other plugins: its overlays are its views, and it declares no surface of its own.
 const gui = { id: GUI, name: GUI, description: "검사용 표면.", maker: "soksak fixtures", mark: "g", icon: "<path/>",
+  exposes: { commands: [{ name: `${GUI}.run`, description: "A command of the overlay view.", params: { type: "object", properties: {} }, result: { type: "null" } }] },
   tabOverlays: [
     { id: "gui", label: "GUI", on: { category: "terminal", apps: ["claude-code", "codex"] }, composition: view("ui/gui.html") },
     { id: "log", label: "LOG", on: { category: "terminal" }, composition: view("ui/log.html") },
@@ -209,6 +210,20 @@ test("core.tab.overlay shows an overlay in the seat of its tab, keeps the active
   assert.deepEqual((await gridOverlays())[CLAUDE], [["guiprobe.gui", true], ["guiprobe.log", false]]);
   assert.equal(slot().dataset.nativeSurfaceId, surface);
   assert.deepEqual(plane.openOverlaysOf(CLAUDE), ["guiprobe.gui", "guiprobe.log"]);
+  await overlay(CLAUDE, "guiprobe.gui", false);
+  await settle();
+});
+
+// A tab overlay registers the statuses, commands and elements of its plugin on its surface, as a tab does (docs/spec/plugins.md#tab-overlays).
+// contract: tab-overlay.registers-its-entries
+test("a tab overlay registers the entries of its plugin on its surface", { timeout: 5000 }, async () => {
+  const surface = `overlay/${CLAUDE}/guiprobe.gui`;
+  await overlay(CLAUDE, "guiprobe.gui", true);
+  await settle();
+  registry.registered({ surface, kind: "command", name: `${GUI}.run` });
+  assert.equal(registry.holdsSurface(GUI, surface), true, "the overlay surface is a surface of its plugin");
+  assert.deepEqual(registry.namesOf(surface), [`command ${GUI}.run`], "the registration of the overlay stays pending");
+  registry.registered({ surface, closed: true });
   await overlay(CLAUDE, "guiprobe.gui", false);
   await settle();
 });

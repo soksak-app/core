@@ -3957,7 +3957,7 @@ const FEATURE_LINKS = [
     id: "F1151",
     implementation: [
       { file: "packages/workbench/dialogs.js", symbol: "export const dialogSurfacePlugin = (surface) =>" },
-      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface);" },
+      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface) ?? overlaySurfacePlugin(surface);" },
     ],
     tests: [
       { file: "packages/workbench/test/dialog-surface.test.mjs", id: "the open dialog surface names its plugin, and no surface does once the dialog ends" },
@@ -19042,7 +19042,7 @@ const FEATURE_LINKS = [
     id: "F365",
     implementation: [
       { file: "packages/workbench/registry.js", symbol: "export function sectionSurfacePlugin(surface)" },
-      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface);" },
+      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface) ?? overlaySurfacePlugin(surface);" },
     ],
     tests: [
       { file: "packages/workbench/test/surface-plugins.test.mjs", id: "a section surface id names the plugin of its registered section" },
@@ -21040,6 +21040,19 @@ const FEATURE_LINKS = [
       { file: "packages/plugin-api/test/testing-host.test.mjs", id: "openView with overlayStart mounts a tab overlay, which serves its commands and is refused the calls that present a tab" },
     ],
     expected: "The test host of @soksak/plugin-api mounts a tab overlay with the start values of overlayStart and refuses the view calls that present a tab, as the workbench refuses them.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1855",
+    implementation: [
+      { file: "packages/workbench/registry.js", symbol: "export function overlaySurfacePlugin(surface) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "function surfacePlugin(surface) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "a tab overlay registers the entries of its plugin on its surface" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayRegistersTheEntriesOfItsPlugin" },
+    ],
+    expected: "The view of a tab overlay registers the entries of its plugin on its surface in both workbenches, because the plugin of an overlay surface is the plugin that declares the overlay.",
     levels: ["unit"],
   },
   {

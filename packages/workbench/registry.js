@@ -106,6 +106,17 @@ export function registerOverlay(overlay) {
   registeredOverlays.push(overlay);
 }
 
+/**
+ * The plugin that declares the tab overlay of the surface id `overlay/<tab id>/<plugin>.<id>`, or null for another surface or an overlay
+ * that no loaded plugin declares (docs/spec/plugins.md#tab-overlays).
+ */
+export function overlaySurfacePlugin(surface) {
+  const parts = surface.split("/");
+  if (parts.length !== 3 || parts[0] !== "overlay" || parts[1] === "") return null;
+  // default: an overlay that no loaded plugin declares has no owner, so the registrations of its surface wait for the plugin.
+  return overlay(parts[2])?.plugin ?? null;
+}
+
 /** The registered tab overlay of the name <plugin>.<id>, or null when no loaded plugin declares it. */
 // default: null states that no loaded plugin declares the overlay, which core.tab.overlay refuses.
 export const overlay = (name) => registeredOverlays.find((o) => o.overlay === name) ?? null;

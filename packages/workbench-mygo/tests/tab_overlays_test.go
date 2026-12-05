@@ -25,6 +25,7 @@ const programSchema = `{"type": ["object", "null"], "required": ["state"], "prop
 // category terminal whose program is claude-code or codex, which keeps an overlay state, and the overlay log over every tab of the category
 // terminal, which keeps none.
 const guiprobeEntry = `{"id": "guiprobe", "package": "@scope/plugin-guiprobe", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "guiprobe", "name": "GUI", "description": "guiprobe", "mark": "g", "icon": "<path d=\"M1 1h14\"/>",
+		"exposes": {"commands": [{"name": "guiprobe.run", "description": "A command of the overlay view.", "params": {"type": "object", "properties": {}}, "result": {"type": "null"}}]},
 		"tabOverlays": [{"id": "gui", "label": "GUI", "on": {"category": "terminal", "apps": ["claude-code", "codex"]}, "state": {"format": 3, "maxBytes": 32}, "composition": {"kind": "view", "page": "ui/gui.html"}},
 			{"id": "log", "label": "LOG", "on": {"category": "terminal"}, "composition": {"kind": "view", "page": "ui/log.html"}}]}}`
 
@@ -433,6 +434,24 @@ func TestATabOverlayKeepsItsStateInTheEntryOfItsSurface(t *testing.T) {
 		if got, want := replyError(w.viewCallReply(w.terminal, "textprobe", command, map[string]any{})), "view call "+command+" is served to a tab overlay only"; got != want {
 			t.Fatalf("%s of a tab answered %q, want %q", command, got, want)
 		}
+	}
+}
+
+// A tab overlay registers the statuses, commands and elements of its plugin on its surface, as a tab does
+// (docs/spec/plugins.md#tab-overlays).
+// contract: tab-overlay.registers-its-entries
+func TestATabOverlayRegistersTheEntriesOfItsPlugin(t *testing.T) {
+	w := newTabOverlayWindow(t)
+	w.program(w.terminal, "textprobe", "textprobe.program", map[string]any{"state": "idle", "pid": 7, "app": "codex"}, 1)
+	f := &tabShell{shellFixture: w.f}
+	gui := "overlay/" + w.terminal + "/guiprobe.gui"
+	if _, err := f.apply("core.tab.overlay", `{"tab":"`+w.terminal+`","overlay":"guiprobe.gui","shown":true}`); err != nil {
+		t.Fatal(err)
+	}
+	w.viewCallOf(gui, "guiprobe", "runtime.command.register", map[string]any{"name": "guiprobe.run"})
+	exposes, _ := w.surfaces()[gui]["exposes"].([]any)
+	if !slices.Contains(exposes, any("command guiprobe.run")) {
+		t.Fatalf("the overlay surface exposes %v", exposes)
 	}
 }
 
