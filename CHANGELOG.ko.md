@@ -7,6 +7,7 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-334: gpuikit이 group card를 그리고 group card를 fullscreen으로 보인다. page는 mygo처럼 크기 규칙으로 fullscreen group을 배치하며, 공유 layout case가 검사한다.
 - F1798-361: gpuikit 설정 tab이 theme swatch를 그리고 누르면 theme를 고르며, 공유 case `settings-theme-swatches.json`을 page, mygo, gpuikit이 검사한다.
 - F1798-351: release가 하나의 선언으로 Linux mygo application을 빼고, 뺀 application과 mygo platform layer의 시작 거부가 어긋나면 검사가 실패한다.
 - F1798-346: gpuikit이 theme, mode, 네 shape 값을 한 번에 쓰는 `core.settings.theme`를 실행하며, 공유 case `settings-theme.json`을 page, mygo, gpuikit이 검사한다.

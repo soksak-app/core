@@ -7,6 +7,7 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-334: gpuikit draws the group cards and presents a group card in fullscreen; the page lays a fullscreen group by the rule of sizes as mygo does, checked by the shared layout case.
 - F1798-361: The gpuikit settings tab draws the theme swatches, and a press chooses the theme, checked by the shared case `settings-theme-swatches.json` on the page, in mygo and in gpuikit.
 - F1798-351: The release withholds the Linux mygo application through one declaration, and a check fails when the withheld applications and the start refusals of the mygo platform layers disagree.
 - F1798-346: gpuikit runs `core.settings.theme`, which writes the theme, its mode and its four shape values in one write, checked by the shared case `settings-theme.json` on the page, in mygo and in gpuikit.
