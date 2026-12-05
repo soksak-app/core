@@ -1,16 +1,16 @@
-//go:build darwin
-
-package system_test
+// The flush of the write queue of a sidecar: a line that the full queue refuses waits in a buffer of the host, and the buffer is
+// written to the sidecar after the queue drains, in the order of sending (docs/spec/sidecars.md).
+package host_test
 
 import (
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
@@ -64,7 +64,7 @@ func TestAReplyHeldForTheQueueIsWrittenBeforeALaterLine(t *testing.T) {
 	directory := t.TempDir()
 	taken, room, release := filepath.Join(directory, "taken"), filepath.Join(directory, "room"), filepath.Join(directory, "go")
 	for _, fifo := range []string{taken, room, release} {
-		if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+		if err := testplatform.MakeFifo(fifo); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -134,7 +134,7 @@ func TestEveryPendingReplyIsFlushedAfterTheQueueDrains(t *testing.T) {
 	fifo := filepath.Join(directory, "go")
 	taken := filepath.Join(directory, "taken")
 	for _, path := range []string{fifo, taken} {
-		if err := syscall.Mkfifo(path, 0o600); err != nil {
+		if err := testplatform.MakeFifo(path); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -248,7 +248,7 @@ func TestACloseThatFindsRoomWritesNoBufferedRecord(t *testing.T) {
 	written := support.CaptureLog(t)
 	directory := t.TempDir()
 	fifo := filepath.Join(directory, "go")
-	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+	if err := testplatform.MakeFifo(fifo); err != nil {
 		t.Fatal(err)
 	}
 	support.Fixture(t, directory, "echo", "wait "+fifo+"\n"+
@@ -299,7 +299,7 @@ func TestACloseThatFindsRoomWritesNoBufferedRecord(t *testing.T) {
 func TestOrderIsCorrectWhenStopFlushesBufferedMessages(t *testing.T) {
 	directory := t.TempDir()
 	fifo := filepath.Join(directory, "go")
-	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+	if err := testplatform.MakeFifo(fifo); err != nil {
 		t.Fatal(err)
 	}
 	received := filepath.Join(directory, "received")
