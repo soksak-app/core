@@ -32,6 +32,8 @@ pub struct Fixture {
     // was shown, as `<name> in <folder>`, the folder empty when the panel names none.
     save_answer: Mutex<Option<PathBuf>>,
     saves: Mutex<Vec<String>>,
+    /// Whether the windows of the framework draw the workbench in native UI and have no main page.
+    without_main_page: bool,
 }
 
 impl Fixture {
@@ -82,6 +84,10 @@ impl Framework for Fixture {
 
     fn display_name(&self) -> &'static str {
         DISPLAY_NAME
+    }
+
+    fn main_page(&self) -> bool {
+        !self.without_main_page
     }
 
     fn post(&self, task: Box<dyn FnOnce() + Send>) -> Result<()> {
@@ -218,6 +224,8 @@ pub struct FixtureFrontend {
     main: Option<usize>,
     /// The frames of a window whose workbench the host draws, or None for a window whose main page draws it.
     frames: Option<Arc<WindowFrames>>,
+    /// The receiver of each event that the window delivers to its workbench, with its name and payload.
+    events: Option<Sender<(String, serde_json::Value)>>,
 }
 
 /// The error of a call that the window of the tests does not hold.
@@ -240,6 +248,7 @@ impl FixtureFrontend {
             main: None,
             listeners: Mutex::new(Vec::new()),
             frames: None,
+            events: None,
         }
     }
 
@@ -281,8 +290,6 @@ impl FixtureFrontend {
     }
 
     /// The window name that has no native window, so no step reaches the platform.
-    // Only the tests of the notices of the event log name their windows.
-    #[allow(dead_code)]
     pub fn named(name: &str) -> Self {
         Self {
             name: name.to_string(),
@@ -303,6 +310,16 @@ impl FixtureFrontend {
         Self {
             frames: Some(frames),
             ..Self::without_native_window("the test window has no native window")
+        }
+    }
+
+    /// The window named name whose workbench receives its events and sends each of them to events, and that has no native
+    /// window.
+    pub fn with_events(name: &str, events: Sender<(String, serde_json::Value)>) -> Self {
+        Self {
+            events: Some(events),
+            page: true,
+            ..Self::named(name)
         }
     }
 
@@ -430,8 +447,16 @@ impl Frontend for FixtureFrontend {
         Vec::new()
     }
 
-    fn emit(&self, _name: &str, _payload: serde_json::Value) -> Result<()> {
-        if self.page { Ok(()) } else { Err(absent()) }
+    fn emit(&self, name: &str, payload: serde_json::Value) -> Result<()> {
+        if !self.page {
+            return Err(absent());
+        }
+        match &self.events {
+            Some(events) => events
+                .send((name.to_string(), payload))
+                .map_err(|error| Error::from(error.to_string())),
+            None => Ok(()),
+        }
     }
 
     fn emit_webviews(&self, name: &str, payload: serde_json::Value) -> Result<()> {
@@ -557,6 +582,14 @@ impl Frontend for FixtureFrontend {
 /// The application of the test framework. The first application of the test process names the host.
 pub fn application() -> AppHandle {
     AppHandle::new(Arc::new(Fixture::default()))
+}
+
+/// The application of a framework whose windows draw the workbench in native UI and have no main page.
+pub fn application_without_main_page() -> AppHandle {
+    AppHandle::new(Arc::new(Fixture {
+        without_main_page: true,
+        ..Fixture::default()
+    }))
 }
 
 /// The application of a framework that the test holds to queue main-thread tasks.

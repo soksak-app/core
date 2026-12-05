@@ -3616,7 +3616,8 @@ impl Host {
     /// The same as page, and calls sent after the request is sent and before it waits for the response. The request has no
     /// time limit: it waits for the answer, the end of the page or the end of the endpoint connection of reply. A page that
     /// is not ready cannot receive the request, so 1003 is returned. The readiness is checked after the request is
-    /// registered, so a request of a page that was reloaded in between is rejected here or ends with abandon.
+    /// registered, so a request of a page that was reloaded in between is rejected here or ends with abandon. A window
+    /// without a main page receives the request in its workbench through the event of the Frontend, without a main web view.
     pub(crate) fn page_then(
         &self,
         window: &Window,
@@ -3626,7 +3627,9 @@ impl Host {
         sent: impl FnOnce(),
     ) -> Result<Box<RawValue>, Failure> {
         let label = window.label().to_string();
-        root_view_on_main(window).map_err(|error| Failure::new(MISSING_DOCUMENT, error))?;
+        if self.0.framework().main_page() {
+            root_view_on_main(window).map_err(|error| Failure::new(MISSING_DOCUMENT, error))?;
+        }
         let data = window_data(window).map_err(|e| Failure::new(MISSING_DOCUMENT, e))?;
         self.0.state::<Exposure>().relay.request(&label, |id| {
             if !data.ready.load(Ordering::Relaxed) {

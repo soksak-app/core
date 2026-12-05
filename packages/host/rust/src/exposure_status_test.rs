@@ -450,6 +450,7 @@ fn each_window_keeps_its_own_latest_read_on_the_same_thread() {
 
 /// A workbench without a main page answers the `exposure-request` of its window through its host calls: its reply reaches the
 /// request that waits for it, and a change that it sends of a host status is refused, as a change of the main page is.
+// contract: exposure.request.no-main-page-goes-to-the-workbench
 #[test]
 fn the_workbench_of_a_window_without_a_main_page_answers_its_requests() {
     let app = crate::test_framework::application();
@@ -475,5 +476,53 @@ fn the_workbench_of_a_window_without_a_main_page_answers_its_requests() {
     assert_eq!(
         workbench_changed(&window, change("host.window")),
         Err("the page cannot change host status host.window".to_string())
+    );
+}
+
+/// A request of the endpoint to a window without a main page goes to the workbench of that window: the host sends
+/// `exposure-request` through the Frontend without asking for a main web view, and the reply of the workbench answers it.
+// contract: exposure.request.no-main-page-goes-to-the-workbench
+#[test]
+fn a_request_to_a_window_without_a_main_page_goes_to_its_workbench() {
+    let app = crate::test_framework::application_without_main_page();
+    app.manage(Exposure::default());
+    let (events, received) = mpsc::channel();
+    // The request answers on the channel of the events, so a request that ends before the workbench receives it ends the wait.
+    let answers = events.clone();
+    let window = app.window_of(Arc::new(
+        crate::test_framework::FixtureFrontend::with_events("workbench-probe", events),
+    ));
+    let records = Arc::new(crate::windows::WindowData::default());
+    records.ready.store(true, Ordering::Relaxed);
+    let windows = crate::windows::Windows::default();
+    crate::windows::register_records(&windows, "workbench-probe", records);
+    app.manage(windows);
+    let (asking, host) = (window.clone(), app.clone());
+    std::thread::spawn(move || {
+        let params = Map::from_iter([("name".to_string(), json!("core.grid"))]);
+        let answer = match Host(host).page(&asking, "status.get", params, None) {
+            Ok(text) => json!({"result": text.get()}),
+            Err(failure) => json!({"error": failure.message}),
+        };
+        answers.send(("answer".to_string(), answer)).unwrap();
+    });
+    let (name, request) = received.recv().unwrap();
+    assert_eq!(
+        (name.as_str(), &request["method"], &request["params"]),
+        (
+            "exposure-request",
+            &json!("status.get"),
+            &json!({"name": "core.grid"})
+        ),
+        "the workbench receives the request: {request}"
+    );
+    workbench_reply(
+        &window,
+        json!({"id": request["id"], "result": {"cards": []}}).to_string(),
+    )
+    .unwrap();
+    assert_eq!(
+        received.recv().unwrap(),
+        ("answer".to_string(), json!({"result": r#"{"cards":[]}"#}))
     );
 }

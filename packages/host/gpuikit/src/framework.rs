@@ -52,6 +52,11 @@ impl port::Framework for Framework {
         "GPUI"
     }
 
+    /// Each window of the adapter shows the workbench in its main wry web view (docs/spec/hosts.md#gpui-framework).
+    fn main_page(&self) -> bool {
+        true
+    }
+
     /// On the main thread the task runs before post returns, because the library waits there for the result of the
     /// task that it posts; another thread queues it for the main thread.
     fn post(&self, task: Box<dyn FnOnce() + Send>) -> port::Result<()> {

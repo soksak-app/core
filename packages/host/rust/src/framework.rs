@@ -55,6 +55,10 @@ pub trait Framework: Send + Sync {
     fn application_name(&self) -> &'static str;
     /// The end of a window title, as "Tauri v2".
     fn display_name(&self) -> &'static str;
+    /// Reports whether a window shows the workbench in a main page. A framework that draws the workbench in native UI has no
+    /// main web view, and the library sends the requests of the endpoint to the workbench of such a window through
+    /// [`Frontend::emit`] without asking for a main web view.
+    fn main_page(&self) -> bool;
     /// Runs task as a step of the main thread and returns without waiting for it from another thread. On the main thread
     /// the framework runs it before it returns, because the library waits on the posting thread for a task that it posts.
     fn post(&self, task: Box<dyn FnOnce() + Send>) -> Result<()>;

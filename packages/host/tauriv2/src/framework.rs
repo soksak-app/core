@@ -52,6 +52,11 @@ impl port::Framework for Framework {
         "Tauri v2"
     }
 
+    /// Each window of Tauri shows the workbench in its main web view.
+    fn main_page(&self) -> bool {
+        true
+    }
+
     /// On the main thread Tauri runs the task before it returns.
     fn post(&self, task: Box<dyn FnOnce() + Send>) -> port::Result<()> {
         application().run_on_main_thread(task).map_err(error)
