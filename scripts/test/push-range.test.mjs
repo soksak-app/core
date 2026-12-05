@@ -1,6 +1,6 @@
 // Checks the commit ranges that the pre-push hook derives from the ref lines git gives it (scripts/push-range.mjs).
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -78,4 +78,19 @@ test("a deleted ref sends no commits", (t) => {
   const ranges = runScript(work, `(delete) ${ZERO} refs/heads/gone ${local}\n`);
 
   assert.equal(ranges, "");
+});
+
+test("a push that updates main asks for the preflight, and a push of another branch or a deletion of main does not", async () => {
+  const { pushesMain } = await import(script);
+  const sha = "1".repeat(40);
+  assert.equal(pushesMain(`refs/heads/x ${sha} refs/heads/main ${ZERO}\n`), true);
+  assert.equal(pushesMain(`HEAD ${sha} refs/heads/main ${"2".repeat(40)}\nrefs/heads/a ${sha} refs/heads/a ${ZERO}\n`), true);
+  assert.equal(pushesMain(`refs/heads/main ${sha} refs/heads/feat/main ${ZERO}\n`), false);
+  assert.equal(pushesMain(`(delete) ${ZERO} refs/heads/main ${sha}\n`), false);
+});
+
+test("the pre-push hook runs the preflight before a push that updates main", () => {
+  const hook = readFileSync(fileURLToPath(new URL("../../.githooks/pre-push", import.meta.url)), "utf8");
+  assert.match(hook, /push-range\.mjs" --main/);
+  assert.match(hook, /check-preflight/);
 });

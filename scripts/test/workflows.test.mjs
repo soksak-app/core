@@ -111,7 +111,7 @@ test('the push check runs the commit message, checklist history and format check
   assert.ok(history, 'ci.yml has no step Checklist history');
   assert.equal(history.text.replace('check-checklist-history', 'check-commits').replace('Checklist history', 'Commit messages'), messages.text,
     'the checklist history step of ci.yml does not run on the range and the condition of the commit message step');
-  assert.match(read('.githooks/pre-push'), /make -C "\$\(git rev-parse --show-toplevel\)" check-push/);
+  assert.match(read('.githooks/pre-push'), /root=\$\(git rev-parse --show-toplevel\)[\s\S]*make -C "\$root" check-push/);
 });
 
 test('the Tauri host job builds its tests with line tables as debug information, set on the job so that the Rust cache key holds it', { timeout: 1000 }, () => {

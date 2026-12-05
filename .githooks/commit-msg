@@ -1,6 +1,12 @@
 #!/bin/sh
 # Checks the form of the commit message. `make install-hooks` sets this folder as the git hook folder.
 root=$(git rev-parse --show-toplevel) || exit 1
+# A hook folder set as an absolute path runs the hooks of one checkout for every worktree, so a hook that acts in another checkout
+# hands the work to the hook of that checkout, which holds the checks of its own commits (#F1883).
+own="$root/.githooks/commit-msg"
+if [ -f "$own" ] && [ "$(cd "$(dirname "$0")" && pwd -P)/commit-msg" != "$(cd "$root/.githooks" && pwd -P)/commit-msg" ]; then
+  exec sh "$own" "$@"
+fi
 # pnpm takes a node_modules that is a symbolic link into another checkout for the install of that checkout and removes it for the
 # install of this one, so the hook refuses that form before it runs pnpm (#F918).
 if [ -L "$root/node_modules" ]; then

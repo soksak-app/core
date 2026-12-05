@@ -21276,6 +21276,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1883",
+    implementation: [
+      { file: "scripts/push-range.mjs", symbol: "export function pushesMain(input) {" },
+      { file: "scripts/check-preflight.mjs", symbol: "const JOBS = [" },
+    ],
+    tests: [
+      { file: "scripts/test/push-range.test.mjs", id: "a push that updates main asks for the preflight, and a push of another branch or a deletion of main does not" },
+      { file: "scripts/test/push-range.test.mjs", id: "the pre-push hook runs the preflight before a push that updates main" },
+      { file: "scripts/test/check-preflight.test.mjs", id: "the preflight lists the page-wire case check and the host contract declarations, which no build stands before" },
+      { file: "scripts/test/githooks.test.mjs", id: "a hook of another checkout runs the hook of the checkout that it acts in, so each worktree checks with its own hooks" },
+    ],
+    expected: "A push that updates main runs the preflight after the commit checks, and the preflight runs the page-wire case check and the host contract declarations, which the linux-node job of CI runs.",
+    levels: ["unit"],
+  },
+  {
     id: "F1873",
     implementation: [
       { file: "packages/workbench/owned-sessions.js", symbol: "export async function watchOwnedScreen(session, surface, notify, ended) {" },

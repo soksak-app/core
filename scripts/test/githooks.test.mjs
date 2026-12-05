@@ -3,7 +3,7 @@
 // that form with an error that names the link before it runs pnpm.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -33,4 +33,23 @@ test("every git hook refuses a node_modules that is a symbolic link into another
     assert.ok((done.stderr ?? "").includes(`${repository}/node_modules is a symbolic link to`),
       `${hook} names the link, but answered ${JSON.stringify(done.stderr ?? done.stdout)}`);
   }
+});
+
+test("a hook of another checkout runs the hook of the checkout that it acts in, so each worktree checks with its own hooks", { timeout: 20_000 }, (t) => {
+  const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const repository = join(holder, "repository");
+  execFileSync("git", ["init", "-q", repository]);
+  mkdirSync(join(repository, ".githooks"));
+  const marker = join(holder, "ran");
+  for (const hook of ["pre-commit", "commit-msg", "pre-push"]) {
+    writeFileSync(join(repository, ".githooks", hook), `#!/bin/sh\necho ${hook} >> "${marker}"\n`, { mode: 0o755 });
+  }
+  const message = join(holder, "message");
+  writeFileSync(message, "test(scope): Subject (#F1883)\n");
+  for (const [hook, args] of [["pre-commit", []], ["commit-msg", [message]], ["pre-push", ["origin"]]]) {
+    const done = spawnSync("sh", [join(ROOT, ".githooks", hook), ...args], { cwd: repository, encoding: "utf8", input: "" });
+    assert.equal(done.status, 0, `${hook}: ${done.stderr}`);
+  }
+  assert.equal(readFileSync(marker, "utf8"), "pre-commit\ncommit-msg\npre-push\n");
 });

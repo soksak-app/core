@@ -46,3 +46,8 @@ test("the preflight lists the lockfile rejection that every CI job runs through 
   const targets = preflightTargets();
   assert.ok(targets.includes("check-lockfiles"), "check-lockfiles is listed");
 });
+
+test("the preflight lists the page-wire case check and the host contract declarations, which no build stands before", () => {
+  const targets = preflightTargets();
+  for (const name of ["check-page-wire-cases", "check-host-contracts"]) assert.ok(targets.includes(name), `${name} is listed`);
+});

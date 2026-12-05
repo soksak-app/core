@@ -396,6 +396,8 @@ jobs:
         env:
           npm_config_offline: 'true'
         run: make -C core test-headless-owners
+      - name: Page-wire cases and host contract declarations
+        run: make -C core check-page-wire-cases check-host-contracts
       - name: Reject lockfile changes
         if: always()
         run: make -C core check-lockfiles
