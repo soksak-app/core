@@ -12,10 +12,13 @@
 // from the X server.
 #include "composition_window.h"
 #include "host_api_webview.h"
+#include "input_inject.h"
 #include "support/event_wait.h"
 #include "support/main_window.h"
 #include "webview_geometry.h"
+#include "window_facts_linux.h"
 #include "window_keyboard.h"
+#include "window_reveal.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
@@ -280,6 +283,8 @@ static bool allocatedHeight400(void *widget) { return gtk_widget_get_allocated_h
 
 static bool mapped(void *widget) { return gtk_widget_get_mapped(widget); }
 
+static bool active(void *window) { return gtk_window_is_active(window); }
+
 static int quits;
 static gboolean quit(GtkAccelGroup *group, GObject *acceleratable, guint key, GdkModifierType modifiers, gpointer data) {
     (void)group;
@@ -331,6 +336,19 @@ static bool holdsOnlyProxy(void *data) {
     bool only = count == 1 && children[0] == proxy;
     if (children) XFree(children);
     return only;
+}
+
+// The result of an activation of sp_input_activate, -1 while it runs.
+static int activated = -1;
+static void activationDone(void *context, sp_activate_result result, const char *frontmost) {
+    (void)context;
+    (void)frontmost;
+    activated = result;
+    eventWake();
+}
+static bool activationEnded(void *data) {
+    (void)data;
+    return activated >= 0;
 }
 
 // Makes the stand-in of the window manager a window manager that supports _NET_ACTIVE_WINDOW (EWMH), before GDK reads the root
@@ -574,6 +592,48 @@ int main(int argc, char **argv) {
     waitFocus(proxy, "GPUI moves the focus to the proxy at the FocusIn of a window without a window manager");
     check(true, "GPUI moves the focus to the target at the FocusIn of a window that no window manager manages");
     manage(top);
+
+    // The window operations take the GPUI window as the top-level window of the composition window.
+    uint32_t number = 0;
+    check(sp_window_number(window, &number, &failure) && number == top, "the window number of a composition window is its GPUI window");
+    free(failure);
+    failure = NULL;
+    asked = None;
+    sp_window_show(window);
+    settle();
+    check(asked == top, "the show of a composition window of an active application asks the window manager for the GPUI window");
+
+    // An activation of a composition window while another window of the application holds the focus asks the window manager for
+    // the GPUI window, and GPUI gives the focus to the view that holds the keyboard.
+    GtkWidget *plain = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_move(GTK_WINDOW(plain), WIDTH, 200);
+    gtk_window_set_default_size(GTK_WINDOW(plain), 100, 100);
+    gtk_widget_show_all(plain);
+    eventWait("the other window of the application shows", mapped, plain);
+    gtk_widget_grab_focus(entry);
+    waitFocus(own, "the view takes the keyboard before the other window of the application");
+    Window plainWindow = GDK_WINDOW_XID(gtk_widget_get_window(plain));
+    activate(plainWindow);
+    eventWait("the other window of the application becomes active", active, plain);
+    settle();
+    asked = None;
+    sp_input_activate(window, activationDone, NULL);
+    settle();
+    check(asked == top, "the activation of a composition window asks the window manager for the GPUI window");
+    if (asked == top) {
+        eventWait("the activation of the composition window ends", activationEnded, NULL);
+        check(activated == SP_ACTIVATE_DONE && focusOf() == own,
+              "the activation of a composition window whose view holds the keyboard makes it the key window");
+    }
+    activate(plainWindow);
+    eventWait("the other window of the application becomes active again", active, plain);
+    sp_window_focus_workbench(window);
+    activated = -1;
+    sp_input_activate(window, activationDone, NULL);
+    settle();
+    check(activated == SP_ACTIVATE_NOT_KEY,
+          "the activation of a composition window whose workbench holds the keyboard is refused, because GTK cannot make it active");
+    gtk_widget_destroy(plain);
 
     XResizeWindow(gpui, top, 500, 400);
     XSync(gpui, False);

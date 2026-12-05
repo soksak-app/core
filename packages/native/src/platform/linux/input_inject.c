@@ -21,6 +21,7 @@
 #include <webkit2/webkit2.h>
 
 #include "application_log.h"
+#include "composition_window.h"
 #include "image_region_linux.h"
 #include "input_inject_linux.h"
 #include "input_press_context.h"
@@ -31,6 +32,7 @@
 #include "webview_input_method.h"
 #include "window_facts_linux.h"
 #include "window_keyboard.h"
+#include "window_reveal.h"
 
 static bool onMainThread(void) { return gettid() == getpid(); }
 
@@ -1270,6 +1272,24 @@ static void activateWindow(void *handle, WebKitWebView *target, bool waitForAll,
     // from the PropertyNotify of a property change on the window: the X server ignores a focus request whose time is earlier than
     // its last focus change or later than its current time, and the clock of the X server is not a clock of this process.
     if (!gtk_window_is_active(window) && sp_input_virtual_real_active()) {
+        // GTK makes a composition window active only while the X input focus lies on it, where GPUI moves it while a view of the
+        // window holds the keyboard; the window manager activates the GPUI window, the top-level window of the composition window,
+        // and no window manager manages the composition window itself (composition_window.h).
+        if (sp_composition_window_is(window)) {
+            if (!gtk_window_get_focus(window)) {
+                finishActivation(wait, SP_ACTIVATE_NOT_KEY);
+                return;
+            }
+            char *failure = NULL;
+            if (!sp_window_focus_foreign_top(window, &failure)) {
+                sp_log_error("input inject", failure);
+                free(failure);
+                finishActivation(wait, SP_ACTIVATE_NOT_KEY);
+                return;
+            }
+            wait->focusAsked = true;
+            return;
+        }
         wait->focusAsked = true;
         GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
         gdk_window_focus(native, gdk_x11_get_server_time(native));

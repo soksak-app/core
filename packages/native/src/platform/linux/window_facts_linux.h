@@ -31,7 +31,9 @@ char *main_sp_window_register_main_webview(uintptr_t window, void *main);
 // the frame of a reparenting window manager is no window of GDK. The operations that concern the window itself, the placement, the
 // raise and restack of a show, the opacity of a reveal and the frame, content and on-screen facts, act on the top-level window: the
 // nearest X window from the GdkWindow toward the root window that holds WM_STATE, which an ICCCM window manager sets on the client
-// windows that it manages, or the child of the root window when none does, as without a window manager.
+// windows that it manages, or the child of the root window when none does, as without a window manager. The composition window
+// of a gpuikit window (composition_window.h) is a container window of the same form: GDK created its GdkWindow, and the library
+// reparents it into the X window of GPUI through a foreign GdkWindow that GDK keeps.
 //
 // Sets *top to that top-level window, or to 0 when window is no container window, which GTK places, stacks and makes transparent
 // itself. Returns false and sets *failure (freed with free) when window is not realized or the X server answers a read of the

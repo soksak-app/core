@@ -189,6 +189,16 @@ static bool focusForeignTop(GdkDisplay *display, Window top, char **failure) {
     return true;
 }
 
+bool sp_window_focus_foreign_top(GtkWindow *window, char **failure) {
+    uint32_t top = 0;
+    if (!sp_window_foreign_top(window, &top, failure)) return false;
+    if (top == 0) {
+        *failure = failureText("the window has no foreign top-level window");
+        return false;
+    }
+    return focusForeignTop(gtk_widget_get_display(GTK_WIDGET(window)), top, failure);
+}
+
 // Sets *mapped to whether the X window window is mapped. Returns false and sets *failure (freed with free) when the X server gives
 // no attributes of the window.
 static bool windowMapped(GdkDisplay *display, Window window, bool *mapped, char **failure) {

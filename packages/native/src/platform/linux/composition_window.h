@@ -25,6 +25,10 @@
 // window under the pointer lies outside it, so the keys of the workbench go to GPUI and the keys of a view to GTK wherever the
 // pointer lies.
 //
+// No window manager manages the composition window, so the window operations that concern its top-level window, the window
+// number, the frame, the stacking, the show and the activation, take the GPUI window as that window (sp_window_foreign_top of
+// window_facts_linux.h).
+//
 // The framework destroys the composition window before it destroys its GPUI window, whose destroy would destroy the X window of the
 // composition window under GDK.
 
