@@ -7,6 +7,7 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-303: gpuikit이 `core.home.select`로 home의 row를 선택해 열고, 세 workbench가 도는 clone의 마지막 줄을 home에 보인다.
 - F1798-318: contract audit의 Rust fixture test가 자기 Cargo home으로 build하므로, 공유 package cache lock을 잡은 Cargo가 그것을 멈추지 않는다.
 - F1798-322: contract audit의 static check test가 생성한 저장소에서 check의 결과를 검사한다.
 - F1798-310: view start handoff test가 view surface 배치가 적는 대로 합성이 선언된 뒤에 각 view를 배치한다.

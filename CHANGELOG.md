@@ -7,6 +7,7 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-303: gpuikit selects and opens a row of the home by `core.home.select`, and the three workbenches show the last line of a running clone in the home.
 - F1798-318: The Rust fixture test of the contract audit builds with a Cargo home of its own, so a Cargo that holds the shared package cache lock does not stop it.
 - F1798-322: The static check test of the contract audit checks the result of the check on a generated repository.
 - F1798-310: The view start handoff test places each view after its composition is declared, as the placement of a view surface states.
