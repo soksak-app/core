@@ -532,11 +532,15 @@ const directLayerFile = (path) => path.startsWith(MAIN_THREAD_LAYER) && !path.sl
 const bindingFile = (path) => path.startsWith(MAIN_THREAD_BINDINGS) && !path.slice(MAIN_THREAD_BINDINGS.length).includes("/") && path.endsWith(".go");
 const mainThreadImplementation = (path) => directLayerFile(path) || bindingFile(path) || NATIVE_HOST_IMPLEMENTATIONS.test(path);
 const NATIVE_HEADERS = /^packages\/native\/(include|src\/platform\/darwin)\/.+\.h$/;
-// The Linux layer of packages/native holds the host API functions that the Go and the Rust language host libraries call: the
-// canonical host_api implementations and webview.c. The
-// host API declaration names them, and the headers of include/ and of the Linux layer declare the native functions.
+// The Linux layer of packages/native holds the host API functions that the Go and the Rust language host libraries call, in the
+// canonical host_api implementations and webview.c, and the native functions that they run, in the other C files of the layer. The
+// host API declaration names the host API functions, and the headers of include/ and of the Linux layer declare the native
+// functions. The audit reads every C file of the library; web_process/extension.c is a module of the web process of WebKitGTK,
+// which runs no function of a host.
 const LINUX_LAYER = "packages/native/src/platform/linux/";
-const LINUX_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/linux\/(?:host_api_[^/]+|webview)\.c$/;
+const LINUX_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/linux\/[^/]+\.c$/;
+// The units that define the host API functions, whose calls the audit follows from each host API function.
+const LINUX_HOST_API_UNITS = /^packages\/native\/src\/platform\/linux\/(?:host_api_[^/]+|webview)\.c$/;
 const LINUX_HEADERS = /^packages\/native\/(include|src\/platform\/linux)\/.+\.h$/;
 const HOST_API = "packages/native/host_api.json";
 // The unit that the Linux audit writes into its folder to read the declarations of include/host_api.h, which declares every function
@@ -724,7 +728,7 @@ function enclosing(entry) {
  * platform: the darwin layer against the Apple frameworks, which only macOS has, and the Linux layer against GTK 3 and WebKitGTK
  * 4.1 (auditLinuxFolder). A platform without a compiler of its layer rejects with PlatformOperationNotImplemented.
  */
-export async function auditMainThreadCalls(sources, { platform = currentSystem() } = {}) {
+export async function auditMainThreadCalls(sources, { platform = currentSystem(), indirectCalls = [] } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "main-thread-audit-"));
   try {
     for (const [path, text] of Object.entries(sources)) {
@@ -733,7 +737,7 @@ export async function auditMainThreadCalls(sources, { platform = currentSystem()
       writeFileSync(join(folder, path), text);
     }
     const audit = platform === "linux" ? auditLinuxFolder : auditFolder;
-    return await audit(folder, Object.keys(sources), platform);
+    return await audit(folder, Object.keys(sources), platform, indirectCalls);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -779,7 +783,7 @@ async function auditFolder(folder, paths, platform) {
           && (node.name?.startsWith("sp_host_callback_") || node.name?.startsWith("sp_host_diagnostic_callback_"))) callbackEntries.add(node.name);
       if (place?.file !== main && place?.file !== unit.file) continue;
       const line = unit.line(place.line);
-      if (node.kind === "FunctionDecl" && node.inner?.some((child) => child.kind === "CompoundStmt")) {
+      if (node.kind === "FunctionDecl" && LINUX_HOST_API_UNITS.test(unit) && node.inner?.some((child) => child.kind === "CompoundStmt")) {
         definitions.set(node.name, { path: unit.path, line });
         continue;
       }
@@ -880,14 +884,207 @@ export const LINUX_MAIN_THREAD_FREE = {
   sp_connection_activity_hold: "the endpoint calls it on the goroutine or thread of a connection when the first connection opens and when the last one closes, and it changes a state under a lock and writes the change to the event ring",
 };
 
+/**
+ * The indirect calls of the Linux layer outside a task of hostRunOnWorker, each as `<file> <function> <callee>`, in groups with
+ * the reason why the call runs no Go function of a language host library on the main thread. An indirect call calls a function
+ * pointer, which can hold a function that a host passed to the layer; such a function runs only in a task of hostRunOnWorker
+ * (docs/spec/hosts.md#linux-state). A language host library passes a function only through installMainThread, the callback tables
+ * and the observations main_sp_window_observe_scale, main_sp_window_observe_occlusion and main_sp_webview_observe_process_end,
+ * whose receivers call it in tasks of hostRunOnWorker.
+ */
+export const LINUX_INDIRECT_CALLS = [
+  {
+    reason: "hostRunOnWorker and hostRunOnMain call the two functions that the framework adapter installed with installMainThread, which hand the task to the worker or to the main thread (main_thread_linux.h); they dispatch the tasks and are no host function that a task runs",
+    calls: [
+      "main_thread.c hostRunOnMain installedMain",
+      "main_thread.c hostRunOnWorker installedWorker",
+    ],
+  },
+  {
+    reason: "the handler of a signal calls the earlier handler that sigaction returned when the library installed its own, which the C runtime, GLib or another library installed and which is no function of a host",
+    calls: [
+      "application_log.c fatalSignal previous.__sigaction_handler.sa_handler",
+      "application_log.c fatalSignal previous.__sigaction_handler.sa_sigaction",
+      "signals.c recordTermination earlier.__sigaction_handler.sa_handler",
+      "signals.c recordTermination earlier.__sigaction_handler.sa_sigaction",
+    ],
+  },
+  {
+    reason: "the function chains up to the method of the parent class or of the class of the widget, a function of GTK, GIO or WebKitGTK that the GObject type system holds",
+    calls: [
+      "document_blur.c drawBlurred widget->g_class->draw",
+      "document_scheme.c coreStreamFinalize g_type_check_class_cast()->finalize",
+      "document_scheme.c fileStreamClose g_type_check_class_cast()->close_fn",
+      "document_scheme.c fileStreamFinalize g_type_check_class_cast()->finalize",
+      "webview_geometry.c clipFixedDraw g_type_check_class_cast()->draw",
+      "webview_geometry.c clipFixedFinalize g_type_check_class_cast()->finalize",
+      "webview_geometry.c viewDraw view->g_class->draw",
+      "webview_input_method.c finalize g_type_check_class_cast()->finalize",
+      "webview_paint.c drawFullHeight widget->g_class->draw",
+    ],
+  },
+  {
+    reason: "the function calls a clock or a schedule that only a native test sets (sp_event_test_set_report_clock, sp_event_test_set_gated_schedule, sp_observe_test_set_clock, sp_stall_set_blocked_hook_for_test), and no host binds these setters",
+    calls: [
+      "event_ring.c reportGated readNow",
+      "event_ring.c wakeWriterForCount schedule",
+      "observe.c monotonicNs readNow",
+      "stall_watch.c sp_stall_await_awake blocked",
+    ],
+  },
+  {
+    reason: "observe.c calls the GLib handler, emission hook, filter, deadline or JSON builder that a module of the layer registered through it and the poll function of GLib around which it measures, and on Linux only modules of the layer register reports with sp_event_on_policy; no host binds these registrations",
+    calls: [
+      "event_ring.c sp_event_set_policy policyReports[]",
+      "observe.c deliverDbusSignal delivery->handler",
+      "observe.c deliverFd delivery->handler",
+      "observe.c deliverFilter delivery->filter",
+      "observe.c deliverHook delivery->hook",
+      "observe.c dispatchDeadline deadline->handler",
+      "observe.c objectText build",
+      "observe.c observedPoll earlierPoll",
+      "observe.c observedPoll pollAfter",
+      "observe.c observedPoll pollBefore",
+    ],
+  },
+  {
+    reason: "the main queue runs the steps that the layer enqueues with sp_ui_enqueue: the capture steps of capture.c, and nativeUIRun of host_api_ui_queue.c, which runs the host callback in a task of hostRunOnWorker",
+    calls: [
+      "capture.c onMain step",
+      "capture.c runQueuedStep queued->step",
+      "capture.c runRecordingStep queued->step",
+      "ui_queue.c runQueuedCall call->callback",
+    ],
+  },
+  {
+    reason: "only the gpuikit host observes a foreign top-level window, with a Rust function that runs on the main thread of GTK, where GPUI runs its windows; that host has no Go code and no worker",
+    calls: [
+      "foreign_top.c topChanged watched->changed",
+    ],
+  },
+  {
+    reason: "the pointer holds a function of the Linux layer or of a native test: no host binds the native function that takes it, and the host API functions pass functions of their units, which run each host callback in a task of hostRunOnWorker (the rule of the registered host callbacks)",
+    calls: [
+      "appearance.c settingChanged appearanceReport",
+      "document_capture.c deliver run->reply",
+      "document_capture.c refuseCapture refusal->reply",
+      "document_capture.c scrollFinished run->moved",
+      "document_capture.c snapshotFinished run->taken",
+      "document_page.c boxesMeasured call->reply",
+      "document_page.c pressed region->event",
+      "document_page.c refuseBoxes refusal->reply",
+      "document_page.c scriptFinished call->done",
+      "document_page.c sendMessage region->message",
+      "document_page.c sendStream region->stream",
+      "document_page.c sp_document_query reply",
+      "document_region.c deliver region->changed",
+      "document_region.c finishStoreEnd end->closed",
+      "document_region.c processTerminated region->viewEnded",
+      "document_region.c responsivenessChanged region->viewResponsiveness",
+      "document_region.c sp_document_store_close closed",
+      "document_region.c viewMessaged region->viewMessage",
+      "document_view.c sp_core_root_resolve coreRootResolver",
+      "file_drop.c deliver receiver->event",
+      "file_drop.c sp_window_file_drop previous",
+      "file_drop.c webviewDisposed receiver->release",
+      "host_api_layout.c sp_host_presentation_complete presented",
+      "image_region.c deliver region->event",
+      "image_region.c regionDestroyed region->released",
+      "image_region.c reportFrame region->event",
+      "image_region.c sp_region_present region->released",
+      "input_inject.c activateWindow done",
+      "input_inject.c finishActivation wait->done",
+      "input_inject.c finishScroll wait->done",
+      "input_inject.c heldDone done",
+      "input_inject.c pointerThen done",
+      "input_inject.c requestAnswered request->done",
+      "input_inject.c requestWindowDestroyed request->done",
+      "input_inject.c sp_input_activate_at done",
+      "input_reference.c reply done",
+      "input_reference.c sp_input_reference done",
+      "input_source.c finish wait->adopted",
+      "input_source.c finishMatching failure",
+      "input_source.c finishMatching matches",
+      "input_source.c sp_input_source_select_and_await adopted",
+      "memory_pressure.c receive reportFunction",
+      "mouse_buttons.c rawButton reported",
+      "mouse_buttons.c sp_mouse_buttons_watch changed",
+      "notifications.c answerDelivered answer->done",
+      "notifications.c emitObject handler",
+      "process_exit.c answer done",
+      "quit_request.c queryEnd requestFunction",
+      "surface_layout.c answerRequest request->ready",
+      "surface_layout.c answerSettled done",
+      "surface_layout.c askPresentation presentation->present",
+      "surface_layout.c deliverDrawn done->done",
+      "surface_layout.c endClosedJoin join->ended",
+      "surface_layout.c endPresentationWait wait->done",
+      "surface_layout.c endViewJoins join->ended",
+      "surface_layout.c joinPresented join->ended",
+      "surface_layout.c refreshFrame done",
+      "surface_layout.c releasePresentation presentation->ended",
+      "surface_layout.c sp_surface_layout_after_drawn done",
+      "surface_layout.c sp_surface_layout_after_refresh done",
+      "surface_layout.c sp_surface_layout_after_settled done",
+      "surface_layout.c sp_surface_layout_ended layoutEnded",
+      "surface_layout.c sp_surface_layout_started layoutStarted",
+      "surface_layout.c tracedPresented done",
+      "webview_dialogs.c ask hold->requested",
+      "webview_dialogs.c downloadEnded request->answered",
+      "webview_dialogs.c sp_dialog_answer answered",
+      "webview_geometry.c objectsCounted call->done",
+      "webview_geometry.c sp_webview_count_objects done",
+      "webview_input.c endAll token->ended",
+      "webview_input.c finishWait wait->done",
+      "webview_input.c webviewInputObserveEnd ended",
+      "webview_input.c webviewInputSendThen done",
+      "webview_input.c webviewInputSendThen send",
+      "window_fullscreen.c answer done",
+      "window_fullscreen.c sp_window_fullscreen done",
+      "window_keyboard.c dropPiece piece->deliver",
+      "window_keyboard.c giveKeys piece->deliver",
+      "window_objects.c settle waiter->done",
+      "window_observation.c cursorChanged observation->changed",
+      "window_observation.c endOcclusion observation->release",
+      "window_observation.c focusSet observation->changed",
+      "window_observation.c judge observation->changed",
+      "window_observation.c scaleNotified observation->changed",
+      "window_observation.c scaleWindowDestroyed observation->release",
+      "window_reveal.c revealEnd waiter.done",
+      "window_reveal.c sp_window_after_reveal done",
+      "window_reveal.c sp_window_show showHold.held",
+    ],
+  },
+];
+
 const linuxMainThreadFree = (name) => Object.keys(LINUX_MAIN_THREAD_FREE)
   .some((key) => key.endsWith("*") ? name.startsWith(key.slice(0, -1)) : name === key);
 
-// GTK, GDK and WebKitGTK are not thread safe: their functions run only on the thread of the default main context, the main thread
-// (docs/spec/hosts.md#linux-state). A function of these libraries is a toolkit function of the audit, as an NS function is on macOS.
-const TOOLKIT_FUNCTION = /^(?:gtk|gdk|webkit)_/;
-const TOOLKIT_NAMES = { gtk: "GTK", gdk: "GDK", webkit: "WebKitGTK" };
+// GTK, GDK, WebKitGTK and the JavaScriptCore of WebKitGTK are not thread safe: their functions run only on the thread of the default
+// main context, the main thread (docs/spec/hosts.md#linux-state). A function of these libraries is a toolkit function of the audit,
+// as an NS function is on macOS.
+const TOOLKIT_FUNCTION = /^(?:gtk|gdk|webkit|jsc)_/;
+const TOOLKIT_NAMES = { gtk: "GTK", gdk: "GDK", webkit: "WebKitGTK", jsc: "JavaScriptCore" };
 const LINUX_WRAPPERS = new Set(["hostRunOnWorker", "hostRunOnMain"]);
+
+/**
+ * Returns the text of the callee of an indirect call: a variable, a member of a structure (`observation->changed`), an element of
+ * an array (`steps[]`) or a call result, through casts and parentheses.
+ */
+function calleeText(node) {
+  if (node === undefined) return "?";
+  switch (node.kind) {
+    case "DeclRefExpr": return node.referencedDecl?.name ?? "?";
+    case "MemberExpr": return `${calleeText(node.inner?.[0])}${node.isArrow ? "->" : "."}${node.name}`;
+    case "ArraySubscriptExpr": return `${calleeText(node.inner?.[0])}[]`;
+    case "CallExpr": return `${calleeText(node.inner?.[0])}()`;
+    case "UnaryOperator": return node.opcode === "*" ? `*${calleeText(node.inner?.[0])}` : calleeText(node.inner?.[0]);
+    case "ImplicitCastExpr":
+    case "CStyleCastExpr":
+    case "ParenExpr": return calleeText(node.inner?.[0]);
+    default: return node.kind;
+  }
+}
 
 /** Returns the name of the function that the expression `node` names, through casts and parentheses, or undefined. */
 function referencedFunction(node) {
@@ -907,19 +1104,22 @@ function referencedFunction(node) {
  *
  * - A registered host callback (sp_host_callback_*, sp_host_diagnostic_callback_*) is referenced only in a task of
  *   hostRunOnWorker, so its Go or Rust function runs on the worker while the main thread waits in C.
- * - A task of hostRunOnWorker calls no native function and no GTK, GDK or WebKitGTK function.
- * - A host API function that the layer defines calls no native function and no GTK, GDK or WebKitGTK function outside a task of
- *   hostRunOnMain, directly or through another function of the layer; a task is not called, so the audit does not follow the
- *   reference that passes it to hostRunOnMain.
- * - A host API function that the layer does not define is a function of a system library, or a native function or a toolkit
+ * - A task of hostRunOnWorker calls no native function and no GTK, GDK, WebKitGTK or JavaScriptCore function.
+ * - A host API function that a host_api implementation or webview.c defines calls no native function and no GTK, GDK, WebKitGTK
+ *   or JavaScriptCore function outside a task of hostRunOnMain, directly or through another function of its unit; a task is not
+ *   called, so the audit does not follow the reference that passes it to hostRunOnMain.
+ * - A host API function that those units do not define is a function of a system library, or a native function or a toolkit
  *   function that LINUX_MAIN_THREAD_FREE lists with its reason.
+ * - An indirect call, whose callee is no function declaration but a function pointer, a member of a structure or an element of
+ *   an array, runs in a task of hostRunOnWorker or in the definition of a registered host callback, unless indirectCalls
+ *   (LINUX_INDIRECT_CALLS for the check) names it with its reason; a name of the list that names no such call is an error.
  *
- * clang reads each host_api implementation and webview.c with the toolkit headers of the Linux library (nativeSyntaxTree of
+ * clang reads each C file of the layer with the toolkit headers of the Linux library (nativeSyntaxTree of
  * scripts/platform/platform.js) and dumps its AST as JSON, with the macros expanded and each called function resolved to its
  * declaration; a function that a header of packages/native declares is a native function. A static function is known by its unit
  * and its name, because several units define static functions of the same name.
  */
-async function auditLinuxFolder(folder, paths, platform) {
+async function auditLinuxFolder(folder, paths, platform, indirectCalls) {
   const units = paths.filter((path) => LINUX_IMPLEMENTATIONS.test(path)).sort();
   if (units.length === 0) return [];
   const declaration = JSON.parse(readFileSync(join(folder, HOST_API), "utf8"));
@@ -958,7 +1158,7 @@ async function auditLinuxFolder(folder, paths, platform) {
           && (node.name?.startsWith("sp_host_callback_") || node.name?.startsWith("sp_host_diagnostic_callback_"))) callbackEntries.add(node.name);
       if (place?.file !== main) continue;
       if (node.kind === "FunctionDecl" && node.storageClass === "static") statics.get(unit).add(node.name);
-      if (node.kind === "FunctionDecl" && node.inner?.some((child) => child.kind === "CompoundStmt")) {
+      if (node.kind === "FunctionDecl" && LINUX_HOST_API_UNITS.test(unit) && node.inner?.some((child) => child.kind === "CompoundStmt")) {
         definitions.set(node.storageClass === "static" ? `${unit}#${node.name}` : node.name, { path: unit, line: place.line, name: node.name });
       }
     }
@@ -975,6 +1175,7 @@ async function auditLinuxFolder(folder, paths, platform) {
       const at = { path: unit, line: place.line, definition: key(unit, definition) };
       if (node.kind === "DeclRefExpr" && node.referencedDecl?.kind === "FunctionDecl") uses.push({ kind: "reference", name: node.referencedDecl.name, ...at });
       if (node.kind !== "CallExpr") continue;
+      if (referencedFunction(node.inner?.[0]) === undefined) uses.push({ kind: "indirect", callee: calleeText(node.inner?.[0]), ...at });
       const name = calleeName(node);
       if (name === undefined) continue;
       uses.push({ kind: "call", name, target: key(unit, name), ...at });
@@ -988,6 +1189,28 @@ async function auditLinuxFolder(folder, paths, platform) {
   const toolkit = (name) => TOOLKIT_FUNCTION.test(name) && !linuxMainThreadFree(name);
   const toolkitName = (name) => TOOLKIT_NAMES[name.slice(0, name.indexOf("_"))];
   const errors = [];
+  // A registered host callback runs only in a task of hostRunOnWorker (the rule below), so its definition calls the installed host
+  // function on the worker.
+  const onWorker = (definition) => workerTasks.has(definition) || callbackEntries.has(definition);
+  const named = new Set();
+  for (const group of indirectCalls) {
+    if (!group.reason) errors.push({ path: "scripts/check-host-files.mjs", line: 0, text: `LINUX_INDIRECT_CALLS names ${group.calls.join(", ")} without a reason` });
+    for (const name of group.calls) {
+      if (named.has(name)) errors.push({ path: "scripts/check-host-files.mjs", line: 0, text: `LINUX_INDIRECT_CALLS names ${name} twice` });
+      named.add(name);
+    }
+  }
+  const listed = new Set();
+  for (const use of uses) {
+    if (use.kind !== "indirect" || onWorker(use.definition)) continue;
+    const function_ = use.definition.slice(use.definition.indexOf("#") + 1);
+    const name = `${use.path.slice(LINUX_LAYER.length)} ${function_} ${use.callee}`;
+    if (named.has(name)) listed.add(name);
+    else errors.push({ path: use.path, line: use.line, text: `${function_} calls ${use.callee} outside a task of hostRunOnWorker; run a host function in a task of hostRunOnWorker or list the call with its reason in LINUX_INDIRECT_CALLS` });
+  }
+  for (const name of [...named].filter((name) => !listed.has(name)).sort()) {
+    errors.push({ path: "scripts/check-host-files.mjs", line: 0, text: `LINUX_INDIRECT_CALLS names ${name}, which is no indirect call of the Linux layer outside a task of hostRunOnWorker` });
+  }
   for (const use of uses) {
     if (use.kind === "reference" && callbackEntries.has(use.name) && !workerTasks.has(use.definition)) {
       errors.push({ path: use.path, line: use.line, text: `${use.name} is a registered host callback and is referenced outside a task of hostRunOnWorker` });
@@ -1372,7 +1595,7 @@ export async function hostStructureErrors(tracked, read, {
   const markerErrors = findUnimplementedMarkers(tracked, read);
   const sources = Object.fromEntries(tracked.filter(mainThreadSource).map((path) => [path, read(path)]));
   try {
-    errors.push(...await auditMainThreadCalls(sources, { platform }));
+    errors.push(...await auditMainThreadCalls(sources, { platform, indirectCalls: LINUX_INDIRECT_CALLS }));
   } catch (error) {
     if (!(error instanceof PlatformOperationNotImplemented)) throw error;
     errors.push(`the main-thread audit: ${error.message}`);

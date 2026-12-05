@@ -77,3 +77,50 @@ test("main-thread audit of the Linux layer rejects native and GTK calls outside 
     `${LAYER}/host_api_window.c:9: sp_host_callback_ready is a registered host callback and is referenced outside a task of hostRunOnWorker`,
   ]);
 });
+
+test("main-thread audit of the Linux layer rejects JavaScriptCore calls in worker tasks", { timeout: 30000 }, async () => {
+  const files = layer(["sp_mono_ns"], [
+    "#include <jsc/jsc.h>",
+    "static void readOnWorker(void *context) { jsc_value_is_string(context); }",
+    "void sp_window_read(void *value) { hostRunOnWorker(readOnWorker, value); }",
+  ].join("\n"));
+  assert.deepEqual(await auditMainThreadCalls(files, { platform: "linux" }), [
+    `${LAYER}/host_api_window.c:6: jsc_value_is_string runs on the worker in the task readOnWorker of hostRunOnWorker; run it through hostRunOnMain`,
+  ]);
+});
+
+test("main-thread audit of the Linux layer accepts indirect calls in worker tasks and listed ones", { timeout: 30000 }, async () => {
+  const files = layer(["sp_mono_ns"], [
+    "typedef void (*changedFunction)(void *context);",
+    "typedef struct { changedFunction changed; void *context; } receiver;",
+    "static void changedOnWorker(void *context) { receiver *held = context; held->changed(held->context); }",
+    "static void runStep(changedFunction step) { step(NULL); }",
+    "void sp_window_deliver(receiver *held) {",
+    "    hostRunOnWorker(changedOnWorker, held);",
+    "    runStep(held->changed);",
+    "}",
+  ].join("\n"));
+  const indirectCalls = [{ reason: "the step is a function of the layer", calls: ["host_api_window.c runStep step"] }];
+  assert.deepEqual(await auditMainThreadCalls(files, { platform: "linux", indirectCalls }), []);
+});
+
+test("main-thread audit of the Linux layer rejects indirect calls outside worker tasks and list entries without a call or reason", { timeout: 30000 }, async () => {
+  const files = layer(["sp_mono_ns"], [
+    "typedef void (*changedFunction)(void *context, bool onScreen);",
+    "typedef struct { changedFunction changed; void *context; } observation;",
+    "static void judge(observation *watched) { watched->changed(watched->context, true); }",
+    "void sp_window_judge(observation *watched, changedFunction release) {",
+    "    judge(watched);",
+    "    (*release)(watched->context, false);",
+    "}",
+  ].join("\n"));
+  const indirectCalls = [
+    { reason: "", calls: ["host_api_window.c judge watched->changed"] },
+    { reason: "the call was removed", calls: ["host_api_window.c judge removed"] },
+  ];
+  assert.deepEqual(await auditMainThreadCalls(files, { platform: "linux", indirectCalls }), [
+    `${LAYER}/host_api_window.c:10: sp_window_judge calls *release outside a task of hostRunOnWorker; run a host function in a task of hostRunOnWorker or list the call with its reason in LINUX_INDIRECT_CALLS`,
+    "scripts/check-host-files.mjs: LINUX_INDIRECT_CALLS names host_api_window.c judge watched->changed without a reason",
+    "scripts/check-host-files.mjs: LINUX_INDIRECT_CALLS names host_api_window.c judge removed, which is no indirect call of the Linux layer outside a task of hostRunOnWorker",
+  ]);
+});
