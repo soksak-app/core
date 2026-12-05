@@ -258,6 +258,59 @@ fn end_window(
     }
 }
 
+/// The warnings and critical messages of GDK and GTK that the process logged while a test ran (`without_toolkit_warnings`), and
+/// `None` while no test runs.
+static TOOLKIT_MESSAGES: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
+
+/// Runs test and fails it with each warning and critical message that GDK and GTK logged while it ran. GTK writes its messages
+/// as structured log messages, which only the log writer function of GLib receives, not a handler of `g_log_set_handler`. GLib
+/// takes one writer function for a process, so the first call sets it, and the function writes every message as GLib writes it.
+pub fn without_toolkit_warnings(test: fn() -> Result<(), String>) -> Result<(), String> {
+    use gtk::glib;
+    use std::sync::PoisonError;
+
+    static WRITER: std::sync::Once = std::sync::Once::new();
+    WRITER.call_once(|| {
+        glib::log_set_writer_func(|level, fields| {
+            let field = |key: &str| {
+                fields
+                    .iter()
+                    .find(|field| field.key() == key)
+                    .and_then(|field| field.value_str())
+                    .unwrap_or_default()
+                    .to_string()
+            };
+            let domain = field("GLIB_DOMAIN");
+            if matches!(level, glib::LogLevel::Warning | glib::LogLevel::Critical)
+                && matches!(domain.as_str(), "Gdk" | "Gtk")
+                && let Some(messages) = TOOLKIT_MESSAGES
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .as_mut()
+            {
+                messages.push(format!("{domain}: {}", field("MESSAGE")));
+            }
+            glib::log_writer_default(level, fields)
+        });
+    });
+    // default: a poisoned lock still holds the list.
+    *TOOLKIT_MESSAGES
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = Some(Vec::new());
+    let ran = test();
+    // default: a poisoned lock still holds the list, and only this function takes the list that it set before the test.
+    let messages = TOOLKIT_MESSAGES
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take()
+        .unwrap_or_default();
+    match (ran, messages.is_empty()) {
+        (ran, true) => ran,
+        (Ok(()), false) => Err(format!("GDK and GTK warned: {messages:?}")),
+        (Err(error), false) => Err(format!("{error}; GDK and GTK warned: {messages:?}")),
+    }
+}
+
 /// Runs work with the parent window of a GPUI window on the main thread of a GPUI application whose GLib main context runs, and
 /// returns its answer. work puts the web views that it leaves open into its list, and the window ends with them
 /// (`end_window`).
@@ -412,28 +465,22 @@ fn answer_panel(
             let dialog = &shown_dialog()?;
             sink.borrow_mut().title = dialog.title().map(|title| title.to_string());
             sink.borrow_mut().transient_for = Some(transient_for(dialog)?);
-            let respond = {
-                let dialog = dialog.clone();
-                let folder = folder.clone();
-                move || {
-                    let current = dialog.current_folder();
-                    if current.as_deref() == Some(folder.as_path()) {
-                        dialog.response(response);
-                        true
-                    } else {
-                        false
-                    }
-                }
-            };
             // The file chooser loads a folder before it makes it the current folder, so the answer waits for the change of the
-            // current folder when the folder is not the current folder yet.
-            if !respond() {
-                let pending = std::cell::Cell::new(Some(respond));
-                dialog.connect_current_folder_changed(move |_| {
-                    if let Some(respond) = pending.take()
-                        && !respond()
-                    {
-                        pending.set(Some(respond));
+            // current folder when the folder is not the current folder yet. GTK reads the widgets of the dialog after it emitted
+            // the change, and the response destroys the dialog, so the answer responds from an idle callback after the
+            // emission, as a person responds from an event of the main context.
+            if dialog.current_folder().as_deref() == Some(folder.as_path()) {
+                dialog.response(response);
+            } else {
+                let pending = std::cell::Cell::new(Some(folder.clone()));
+                dialog.connect_current_folder_changed(move |dialog| {
+                    if let Some(folder) = pending.take() {
+                        if dialog.current_folder().as_deref() == Some(folder.as_path()) {
+                            let dialog = dialog.clone();
+                            gtk::glib::idle_add_local_once(move || dialog.response(response));
+                        } else {
+                            pending.set(Some(folder));
+                        }
                     }
                 });
                 if !dialog.set_current_folder(&folder) {
@@ -841,14 +888,22 @@ pub fn the_gtk_window_of_the_container_takes_the_focus_of_its_x_window() -> Resu
                 "the GdkWindow of the X window gives its events to {owner:?}, not to its GtkWindow {host_window:?}"
             ));
         }
+        // GDK gives the focus change of an X window the keyboard of its seat, so the event of the test carries it too.
+        let keyboard = gdk_window
+            .display()
+            .default_seat()
+            .and_then(|seat| seat.keyboard())
+            .ok_or("the display of GDK has no keyboard")?;
         // SAFETY: the event is a new focus-change event that holds its own reference of the window and is freed after GTK
-        // handled it; gtk_main_do_event runs on the main thread of GTK, which runs this callback.
+        // handled it; gdk_event_set_device keeps the device of the seat, which outlives the event. gtk_main_do_event runs on
+        // the main thread of GTK, which runs this callback.
         unsafe {
             let event = gtk::gdk::ffi::gdk_event_new(gtk::gdk::ffi::GDK_FOCUS_CHANGE);
             let focus = event as *mut gtk::gdk::ffi::GdkEventFocus;
             (*focus).window = gtk::glib::gobject_ffi::g_object_ref(gdk_pointer as *mut _) as *mut _;
             (*focus).send_event = 1;
             (*focus).in_ = 1;
+            gtk::gdk::ffi::gdk_event_set_device(event, keyboard.to_glib_none().0);
             gtk::ffi::gtk_main_do_event(event);
             gtk::gdk::ffi::gdk_event_free(event);
         }
@@ -867,26 +922,10 @@ pub fn the_gtk_window_of_the_container_takes_the_focus_of_its_x_window() -> Resu
 // the web view is created and its widgets ask for a size larger than its container.
 // contract: gpuikit.platform.linux-child-web-view-shows-without-gdk-critical
 pub fn a_child_web_view_shows_without_a_gdk_critical_message() -> Result<(), String> {
-    use gtk::glib;
     use gtk::prelude::*;
-    use std::sync::{Arc, Mutex, PoisonError};
     use wry::WebViewExtUnix as _;
 
-    let messages = Arc::new(Mutex::new(Vec::<String>::new()));
-    let sink = Arc::clone(&messages);
-    let handler = glib::log_set_handler(
-        Some("Gdk"),
-        glib::LogLevels::LEVEL_CRITICAL | glib::LogLevels::LEVEL_WARNING,
-        false,
-        false,
-        move |_, level, message| {
-            // default: a poisoned lock still holds the list, which the test reads after the web view.
-            sink.lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .push(format!("{level:?}: {message}"));
-        },
-    );
-    let ran = with_child_web_view(|view| {
+    with_child_web_view(|view| {
         let window = view
             .webview()
             .toplevel()
@@ -908,14 +947,7 @@ pub fn a_child_web_view_shows_without_a_gdk_critical_message() -> Result<(), Str
             );
         }
         Ok(())
-    });
-    glib::log_remove_handler(Some("Gdk"), handler);
-    // default: a poisoned lock still holds the list.
-    let messages = messages.lock().unwrap_or_else(PoisonError::into_inner);
-    if !messages.is_empty() {
-        return Err(format!("GDK logged {messages:?} for the child web view"));
-    }
-    ran
+    })
 }
 
 // The GtkWindow that wry made for the container of a child web view owns the X window of the container, so the drop of the web
@@ -924,30 +956,9 @@ pub fn a_child_web_view_shows_without_a_gdk_critical_message() -> Result<(), Str
 pub fn a_closed_child_web_view_frees_its_gtk_window() -> Result<(), String> {
     use gtk::glib;
     use gtk::prelude::*;
-    use std::sync::{Arc, Mutex, PoisonError};
     use wry::WebViewExtUnix as _;
 
-    let messages = Arc::new(Mutex::new(Vec::<String>::new()));
-    let handlers: Vec<_> = ["Gdk", "Gtk"]
-        .into_iter()
-        .map(|domain| {
-            let sink = Arc::clone(&messages);
-            let handler = glib::log_set_handler(
-                Some(domain),
-                glib::LogLevels::LEVEL_CRITICAL | glib::LogLevels::LEVEL_WARNING,
-                false,
-                false,
-                move |domain, level, message| {
-                    // default: a poisoned lock still holds the list, which the test reads after the close.
-                    sink.lock()
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .push(format!("{domain:?} {level:?}: {message}"));
-                },
-            );
-            (domain, handler)
-        })
-        .collect();
-    let ran = with_window(|parent, _| {
+    with_window(|parent, _| {
         let toplevels = gtk::Window::list_toplevels().len();
         let bounds = wry::Rect {
             position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
@@ -978,18 +989,7 @@ pub fn a_closed_child_web_view_frees_its_gtk_window() -> Result<(), String> {
             ));
         }
         Ok(())
-    });
-    for (domain, handler) in handlers {
-        glib::log_remove_handler(Some(domain), handler);
-    }
-    // default: a poisoned lock still holds the list.
-    let messages = messages.lock().unwrap_or_else(PoisonError::into_inner);
-    if !messages.is_empty() {
-        return Err(format!(
-            "GDK and GTK logged {messages:?} for the child web view"
-        ));
-    }
-    ran
+    })
 }
 
 // The menu bar sits above the web view in the GtkWindow of the main web view; an item of the host runs its call when it is
@@ -1102,34 +1102,6 @@ pub fn the_menu_bar_of_the_window_runs_the_items_of_the_host() -> Result<(), Str
     })
 }
 
-/// The warnings and critical messages of GDK and GTK that the process logged.
-static TOOLKIT_MESSAGES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
-/// Records each warning and critical message of GDK and GTK in TOOLKIT_MESSAGES and writes every message as GLib writes it.
-fn record_toolkit_messages() {
-    use gtk::glib;
-    glib::log_set_writer_func(|level, fields| {
-        let field = |key: &str| {
-            fields
-                .iter()
-                .find(|field| field.key() == key)
-                .and_then(|field| field.value_str())
-                .unwrap_or_default()
-                .to_string()
-        };
-        let domain = field("GLIB_DOMAIN");
-        if matches!(level, glib::LogLevel::Warning | glib::LogLevel::Critical)
-            && matches!(domain.as_str(), "Gdk" | "Gtk")
-        {
-            TOOLKIT_MESSAGES
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .push(format!("{domain}: {}", field("MESSAGE")));
-        }
-        glib::log_writer_default(level, fields)
-    });
-}
-
 // GPUI destroys its X window when it removes a window, and the X server destroys the containers of the web views with it,
 // behind GDK. The adapter closes the web views first, through GTK, so GDK destroys the windows of their widgets itself, and the
 // close of the GPUI window that follows ends no process with an X error and makes GDK and GTK warn nothing.
@@ -1142,7 +1114,6 @@ pub fn the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing()
     use x11rb::connection::Connection as _;
     use x11rb::protocol::xproto::{self, ConnectionExt as _};
 
-    record_toolkit_messages();
     let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
     let application = linux::application()?;
     let shared = Rc::clone(&answer);
@@ -1230,20 +1201,14 @@ pub fn the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing()
                     }
                 }
                 // GDK reads the events that the X server sent before the answer of its sync, so the main context then holds
-                // the DestroyNotify of every window of GDK that the destruction ended.
+                // the DestroyNotify of every window of GDK that the destruction ended, and GDK and GTK log each warning of
+                // the close while the test runs (`without_toolkit_warnings`).
                 gtk::gdk::Display::default()
                     .ok_or("GDK has no display")?
                     .sync();
                 let context = gtk::glib::MainContext::default();
                 while context.pending() {
                     context.iteration(false);
-                }
-                let messages = TOOLKIT_MESSAGES
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .clone();
-                if !messages.is_empty() {
-                    return Err(format!("GDK and GTK warned at the close: {messages:?}"));
                 }
                 Ok(())
             };
