@@ -57,6 +57,10 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                     look,
                 )
                 .on(model.shown.as_deref() == Some(project.id.as_str()))
+                .activity(
+                    "core.activity.project",
+                    model.project_activity(&project.id).map(str::to_string),
+                )
                 .on_press(draw.press("core.project.activate", json!({"id": project.id})))
                 .close(TabClose {
                     name: "core.project-tab.close".into(),

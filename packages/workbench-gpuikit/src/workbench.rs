@@ -1,5 +1,6 @@
 //! The workbench of the gpuikit host ([gpuikit workbench](../../../docs/spec/hosts.md#gpuikit-workbench)).
 
+pub mod activity;
 pub mod binder;
 pub mod card_commands;
 pub mod cards;

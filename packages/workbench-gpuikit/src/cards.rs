@@ -89,6 +89,12 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
             draw.frame,
         )
         .on(active == Some(id.as_str()))
+        .activity(
+            "core.activity.space",
+            draw.model
+                .space_activity(&project.id, &id)
+                .map(str::to_string),
+        )
         .on_press(draw.press("core.space.activate", json!({"id": id})));
         if closable {
             tab = tab.close(TabClose {
@@ -771,6 +777,15 @@ fn group(
         },
     )
     .tools(tools);
+    let space = draw
+        .model
+        .opened()
+        .and_then(|project| Some((project.id.as_str(), project.active_space()?["id"].as_str()?)));
+    let head =
+        match space.and_then(|(project, space)| draw.model.group_activity(project, space, id)) {
+            Some(activity) => head.activity(activity.to_string()),
+            None => head,
+        };
     group_card(
         draw.binder,
         &draw.look,
@@ -807,8 +822,19 @@ fn card(
         .as_ref()
         .and_then(|tab| tab["id"].as_str())
         .unwrap_or_default();
+    // silent: a layout that the derivation cannot read shows its error from the publication of the activities, and its tabs draw no
+    // activity.
+    let activities = draw
+        .model
+        .window_activities()
+        .map(|activities| activities.tabs)
+        .unwrap_or_default();
     let tabs = card_data::tabs_of(data).into_iter().map(|tab| {
         let key = tab["id"].as_str().unwrap_or_default().to_string();
+        let activity = activities
+            .get(&key)
+            .and_then(Value::as_str)
+            .map(str::to_string);
         CardTab::new(
             draw.binder,
             key.clone(),
@@ -816,6 +842,7 @@ fn card(
             draw.look,
         )
         .on(key == active_id)
+        .activity(activity)
         .on_press(draw.press("core.tab.select", json!({"tab": key})))
         .on_close(draw.press("core.tab.close", json!({"tab": key})))
     });

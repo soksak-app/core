@@ -112,13 +112,14 @@ impl BarTab {
         self
     }
 
-    /// activity shows the icon of the activity activity as the element name.
+    /// activity shows the icon of the activity activity as the element name, and none for None.
     pub fn activity(
         mut self,
         name: impl Into<SharedString>,
-        activity: impl Into<SharedString>,
+        activity: Option<impl Into<SharedString>>,
     ) -> Self {
-        self.activity = Some((name.into(), activity.into()));
+        let name = name.into();
+        self.activity = activity.map(|activity| (name, activity.into()));
         self
     }
 

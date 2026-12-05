@@ -192,7 +192,7 @@ impl Model {
     }
 
     /// held_tabs returns the stored tabs of every space of the projects of the window.
-    fn held_tabs(&self) -> Vec<Value> {
+    pub(crate) fn held_tabs(&self) -> Vec<Value> {
         self.open
             .iter()
             .filter_map(|id| self.project(id))

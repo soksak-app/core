@@ -10,13 +10,15 @@
  {"name":"running stands above idle","plugin":"probe","tab":"t1","statuses":[{"name":"probe.a","value":"idle"},{"name":"probe.b","value":"running"}],"returns":{"activity":"running","error":null}},
  {"name":"a string that is no activity gives none and is an error that names the plugin, the status and the value","plugin":"probe","tab":"t1","statuses":[{"name":"probe.s","value":"busy"}],"returns":{"activity":null,"error":"probe exposes probe.s on tab t1: activity value \"busy\" is not one of attention, running, failed, idle"}},
  {"name":"a value that is not a string is an error","plugin":"probe","tab":"t1","statuses":[{"name":"probe.s","value":{"busy":true}}],"returns":{"activity":null,"error":"probe exposes probe.s on tab t1: activity value {\"busy\":true} is not one of attention, running, failed, idle"}},
+ {"name":"the text of an object value holds its members in code point order of their names at every level","plugin":"probe","tab":"t1","statuses":[{"name":"probe.s","value":{"b":1,"a":{"d":2,"c":3}}}],"returns":{"activity":null,"error":"probe exposes probe.s on tab t1: activity value {\"a\":{\"c\":3,\"d\":2},\"b\":1} is not one of attention, running, failed, idle"}},
  {"name":"a status with a wrong value leaves the activities of the other statuses, and the first wrong status in the order of the statuses is the error","plugin":"probe","tab":"t1","statuses":[{"name":"probe.a","value":"running"},{"name":"probe.b","value":"Running"},{"name":"probe.c","value":3}],"returns":{"activity":"running","error":"probe exposes probe.b on tab t1: activity value \"Running\" is not one of attention, running, failed, idle"}}
 ],
 "backgrounds":[
  {"name":"an activity that the sidecar reports is the activity of the hidden tab","sidecar":"@scope/vt","tab":"t1","value":"attention","returns":{"activity":"attention","error":null}},
  {"name":"null reports no activity","sidecar":"@scope/vt","tab":"t1","value":null,"returns":{"activity":null,"error":null}},
  {"name":"a string that is no activity gives none and is an error that names the sidecar and the value","sidecar":"@scope/vt","tab":"t1","value":"busy","returns":{"activity":null,"error":"@scope/vt reports activity on tab t1: activity value \"busy\" is not one of attention, running, failed, idle"}},
- {"name":"a value that is not a string is an error","sidecar":"@scope/vt","tab":"t1","value":3,"returns":{"activity":null,"error":"@scope/vt reports activity on tab t1: activity value 3 is not one of attention, running, failed, idle"}}
+ {"name":"a value that is not a string is an error","sidecar":"@scope/vt","tab":"t1","value":3,"returns":{"activity":null,"error":"@scope/vt reports activity on tab t1: activity value 3 is not one of attention, running, failed, idle"}},
+ {"name":"the text of an object value holds its members in code point order of their names at every level","sidecar":"@scope/vt","tab":"t1","value":{"b":[{"y":1,"x":2}],"a":true},"returns":{"activity":null,"error":"@scope/vt reports activity on tab t1: activity value {\"a\":true,\"b\":[{\"x\":2,\"y\":1}]} is not one of attention, running, failed, idle"}}
 ],
 "windows":[
  {"name":"a window in which no tab has an activity reports nothing","projects":[{"id":"p1","spaces":[{"id":"s1","layout":{"state":{"root":{"card":"card-1","data":{"tabs":[{"id":"t1"}]}}}}}]}],"tabs":{},"returns":{"spaces":{},"tabs":{}}},

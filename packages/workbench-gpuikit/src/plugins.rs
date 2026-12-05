@@ -29,6 +29,9 @@ pub struct LoadedPlugin {
     /// program is the status that `surface.program` names, which carries the program state of the tabs of the plugin, or None
     /// when the plugin declares none ([declaration](../../../docs/spec/program-state.md#declaration)).
     pub program: Option<String>,
+    /// activities are the statuses that the plugin declares with `activity: true` in `exposes.status`, which carry the activity of
+    /// its tabs, in the order of their declaration ([declaration](../../../docs/spec/activity.md#declaration)).
+    pub activities: Vec<String>,
     /// params is the `surface.params` schema of the tabs of the plugin, or None when the plugin declares none.
     pub params: Option<Map<String, Value>>,
     pub sections: Vec<String>,
@@ -70,6 +73,7 @@ impl LoadedPlugin {
                 ));
             }
         };
+        let activities = activity_statuses(id, manifest)?;
         let params = match manifest["surface"].get("params") {
             // default: surface.params is an optional member of plugin.json; a plugin without it declares no tab params.
             None => None,
@@ -132,6 +136,7 @@ impl LoadedPlugin {
             mark: mark.map(str::to_string),
             icon: icon.map(str::to_string),
             program,
+            activities,
             params,
             sections,
             categories,
@@ -219,4 +224,32 @@ pub fn is_plugin_id(id: &str) -> bool {
     let mut chars = id.chars();
     chars.next().is_some_and(|first| first.is_ascii_lowercase())
         && chars.all(|char| char.is_ascii_lowercase() || char.is_ascii_digit() || char == '-')
+}
+
+/// activity_statuses returns the names of the statuses of the plugin id that its manifest declares with `activity: true` in
+/// `exposes.status`, in their order, and fails for an entry whose `activity` is not true with `<plugin> exposes <status>: activity
+/// must be true` and for a status list or an entry of another form ([declaration](../../../docs/spec/activity.md#declaration)).
+fn activity_statuses(id: &str, manifest: &Value) -> Result<Vec<String>, String> {
+    let entries = match manifest["exposes"].get("status") {
+        // default: exposes.status is an optional member of plugin.json; a plugin without it declares no status.
+        None => return Ok(Vec::new()),
+        Some(Value::Array(entries)) => entries,
+        Some(entries) => {
+            return Err(format!(
+                "plugin {id}: exposes.status is {entries}, not a list"
+            ));
+        }
+    };
+    let mut names = Vec::new();
+    for entry in entries {
+        let name = entry["name"]
+            .as_str()
+            .ok_or_else(|| format!("plugin {id}: the name of a status is {}", entry["name"]))?;
+        match entry.get("activity") {
+            None => {}
+            Some(Value::Bool(true)) => names.push(name.to_string()),
+            Some(_) => return Err(format!("{id} exposes {name}: activity must be true")),
+        }
+    }
+    Ok(names)
 }

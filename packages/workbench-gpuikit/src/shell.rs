@@ -19,6 +19,7 @@ use gpui_kit::{
 use serde_json::{Map, Value, json};
 
 use crate::{
+    activity::Activities,
     binder::{Binder, Press, Text},
     card_commands::{self, Picker},
     cards,
@@ -226,6 +227,10 @@ pub struct Model {
     /// background_programs holds the program state of each tab that the event `program.state` of its background session gave, by
     /// tab id ([background sessions](../../../docs/spec/program-state.md#background-sessions)).
     pub(crate) background_programs: HashMap<String, ProgramState>,
+    /// activities holds the values of the statuses of the tabs that declare activity, the activities of their background sessions,
+    /// the record of the project activities that the host sent and the published activities of the projects of the window
+    /// ([activity](../../../docs/spec/activity.md)).
+    pub(crate) activities: Activities,
     /// fullscreen is the content card or the group card of the shown space that the window presents across the plane, or None
     /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen),
     /// [card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
@@ -323,6 +328,7 @@ impl Model {
             overlays_open: HashMap::new(),
             programs: HashMap::new(),
             background_programs: HashMap::new(),
+            activities: Activities::default(),
             fullscreen: None,
             picker: None,
             group_requests: Default::default(),
@@ -1299,9 +1305,12 @@ impl Shell {
     }
 
     /// publish runs after each frame that the window drew: it keeps the size of the plane that the frame drew, closes the selection
-    /// layer whose anchor the frame did not draw, gives the receiver of each watched status the value that changed, and shows each
-    /// read of a watched status that failed.
+    /// layer whose anchor the frame did not draw, ends the activities of the tabs that left the window and publishes the activities of
+    /// the spaces of each project of the window that changed (publish_activities), gives the receiver of each watched status the value
+    /// that changed, and shows each read of a watched status that failed. Every change of the model draws a frame, so the activities
+    /// follow each change of a layout, a project or a value.
     fn publish(&mut self, cx: &mut Context<Self>) {
+        self.publish_activities(cx);
         if let Some(bounds) = cards::drawn_plane(&self.binder) {
             self.plane = Some(bounds.size);
         }
@@ -1322,6 +1331,95 @@ impl Shell {
         }
         for (name, error) in failures {
             self.model.fail(&name, error);
+        }
+        cx.notify();
+    }
+
+    /// publish_activities ends the values and the errors of the tabs that left every space of the projects of the window and sends
+    /// each publication of the activities of the spaces of a project that changed through the host call `projectActivity`, one after
+    /// the other in the order of their changes, and draws the window again when an error changed
+    /// ([activity of a project](../../../docs/spec/activity.md#activity-of-a-project)). A layout that the derivation cannot read shows
+    /// its error once with the source `activity`.
+    fn publish_activities(&mut self, cx: &mut Context<Self>) {
+        let shown = self.model.failures.clone();
+        self.model.forget_left_activities();
+        match self.model.activity_publications() {
+            Ok(publications) => {
+                self.model
+                    .failures
+                    .retain(|failure| failure.place != "activity");
+                for publication in publications {
+                    // default: each publication names its project id.
+                    let place = format!(
+                        "projectActivity {}",
+                        publication["id"].as_str().unwrap_or_default()
+                    );
+                    self.call_in_order(
+                        "activity",
+                        &place,
+                        move |calls| calls("projectActivity", publication),
+                        |_, sent| sent.map(drop),
+                        cx,
+                    );
+                }
+            }
+            Err(error) => {
+                if !self
+                    .model
+                    .failures
+                    .iter()
+                    .any(|failure| failure.place == "activity" && failure.text == error)
+                {
+                    self.model
+                        .failures
+                        .retain(|failure| failure.place != "activity");
+                    self.model.fail("activity", error);
+                }
+            }
+        }
+        if self.model.failures != shown {
+            cx.notify();
+        }
+    }
+
+    /// activity_status takes value, the value that the watch of the status status of the surface of tab delivered, null while the
+    /// surface has not registered it ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab),
+    /// `Model::activity_status`), and draws the window again, after which the window publishes the activities that changed.
+    pub fn activity_status(
+        &mut self,
+        tab: &str,
+        status: &str,
+        value: &Value,
+        cx: &mut Context<Self>,
+    ) {
+        self.model.activity_status(tab, status, value);
+        cx.notify();
+    }
+
+    /// activity_event takes value, the value of the event `activity` that the sidecar sidecar sent for the background session of tab
+    /// (`Model::activity_event`), and draws the window again.
+    pub fn activity_event(
+        &mut self,
+        tab: &str,
+        sidecar: &str,
+        value: &Value,
+        cx: &mut Context<Self>,
+    ) {
+        self.model.activity_event(tab, sidecar, value);
+        cx.notify();
+    }
+
+    /// activity_end ends the activity of the background session of tab (`Model::activity_end`) and draws the window again.
+    pub fn activity_end(&mut self, tab: &str, cx: &mut Context<Self>) {
+        self.model.activity_end(tab);
+        cx.notify();
+    }
+
+    /// project_activity takes the record of the project activities that the host sent with the event `project-activity`
+    /// (`Model::take_project_activity`) and draws the window again; a value of another form shows as an error of the window.
+    pub fn project_activity(&mut self, published: &Value, cx: &mut Context<Self>) {
+        if let Err(error) = self.model.take_project_activity(published) {
+            self.model.fail("project-activity", error);
         }
         cx.notify();
     }
@@ -1749,6 +1847,7 @@ fn read_status(
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
         "core.picker" => Some(model.picker_status()),
+        "core.activity" => Some(model.activity_state()),
         _ => None,
     }
 }

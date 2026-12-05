@@ -1170,12 +1170,15 @@ const TAB_CLOSE_TIP: &str = "닫기";
 /// has fg3, and fg while the pointer stands on it. The close mark stands at the opacity `tab-x-opacity`, and the pointer over it fills
 /// it with no mixed at `tab-x-hover-mix` ([card tabs](../../../docs/spec/example-model.md#card-tabs)). The head of its card decides
 /// whether the tab is shown, and the active tab of a head that shows one tab shrinks to the room of the head, cutting its name; a tab
-/// that the head does not show is recorded out of the layout with its close control.
+/// that the head does not show is recorded out of the layout with its close control. The icon of the activity of the tab,
+/// `core.activity.tab`, stands immediately before the name, `activity-icon-em` of the name size wide and `activity-gap-em` of it
+/// before the name ([drawing](../../../docs/spec/activity.md#drawing)).
 #[derive(IntoElement)]
 pub struct CardTab {
     binder: Rc<Binder>,
     key: SharedString,
     title: SharedString,
+    activity: Option<SharedString>,
     on: bool,
     look: Look,
     press: Option<Press>,
@@ -1196,6 +1199,7 @@ impl CardTab {
             binder: binder.clone(),
             key: key.into(),
             title: title.into(),
+            activity: None,
             on: false,
             look,
             press: None,
@@ -1220,7 +1224,21 @@ impl CardTab {
             Some(_) => points("tab-gap") + 2. * points("tab-x-pad") + text(TAB_CLOSE_MARK),
             None => 0.,
         };
-        (2. * points("tab-pad-x") + text(&self.title) + close).min(points("tab-max-w"))
+        let activity = match self.activity {
+            Some(_) => {
+                let (icon, gap) = activity_mark(size);
+                f64::from(f32::from(icon + gap))
+            }
+            None => 0.,
+        };
+        (2. * points("tab-pad-x") + activity + text(&self.title) + close).min(points("tab-max-w"))
+    }
+
+    /// activity shows the icon of the activity activity of the tab, which `workbench.json` declares, before the name, and none for
+    /// None.
+    pub fn activity(mut self, activity: Option<impl Into<SharedString>>) -> Self {
+        self.activity = activity.map(Into::into);
+        self
     }
 
     /// on marks the active tab of its card.
@@ -1321,6 +1339,16 @@ impl RenderOnce for CardTab {
             .tipped(self.title.clone(), self.look)
             .when_some(press, |tab, press| {
                 tab.on_click(move |_, window, cx| press(window, cx))
+            })
+            .when_some(self.activity, |tab, activity| {
+                let (icon, gap) = activity_mark(size);
+                tab.child(div().flex_none().mr(gap).child(ActivityIcon::new(
+                    &self.binder,
+                    ("core.activity.tab", self.key.clone()),
+                    activity,
+                    icon,
+                    self.look,
+                )))
             })
             .child(
                 div()

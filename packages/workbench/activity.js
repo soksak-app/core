@@ -30,7 +30,7 @@ export function tabActivity(plugin, tab, statuses) {
     if (value === undefined || value === null) return null;
     if (ACTIVITIES.includes(value)) return value;
     // default: the first invalid value among the statuses is the error that the tab reports.
-    error ??= `${plugin} exposes ${name} on tab ${tab}: activity value ${JSON.stringify(value)} is not one of ${ACTIVITIES.join(", ")}`;
+    error ??= `${plugin} exposes ${name} on tab ${tab}: activity value ${jsonText(value)} is not one of ${ACTIVITIES.join(", ")}`;
     return null;
   });
   return { activity: highestActivity(activities), error };
@@ -43,7 +43,7 @@ export function tabActivity(plugin, tab, statuses) {
  */
 export function backgroundActivity(sidecar, tab, value) {
   if (value === null || ACTIVITIES.includes(value)) return { activity: value, error: null };
-  return { activity: null, error: `${sidecar} reports activity on tab ${tab}: activity value ${JSON.stringify(value)} is not one of ${ACTIVITIES.join(", ")}` };
+  return { activity: null, error: `${sidecar} reports activity on tab ${tab}: activity value ${jsonText(value)} is not one of ${ACTIVITIES.join(", ")}` };
 }
 
 /** The card nodes of the stored tree under node, in tree order (docs/spec/groups.md#storage). */

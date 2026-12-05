@@ -126,5 +126,10 @@ name = "program_values_cases_test"
 path = "tests/program_values_cases_test.rs"
 harness = false
 
+[[test]]
+name = "activity_cases_test"
+path = "tests/activity_cases_test.rs"
+harness = false
+
 [lints]
 workspace = true

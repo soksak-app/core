@@ -61,7 +61,7 @@ fn a_tab_holds_its_activity_its_name_and_its_close_control(app: &mut TestAppCont
         vec![
             BarTab::new(binder, "core.space-tab", "s1", "main", TabKind::Space, look)
                 .on(true)
-                .activity("core.activity.space", "running")
+                .activity("core.activity.space", Some("running"))
                 .on_press(show.clone())
                 .close(TabClose {
                     name: "core.space-tab.close".into(),
