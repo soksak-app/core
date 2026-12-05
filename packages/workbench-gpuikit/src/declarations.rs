@@ -12,6 +12,7 @@ use std::{
 
 use gpui_kit::{Pixels, px};
 use serde_json::{Map, Value};
+use soksak_host::command_params::command_params_refusal;
 
 /// The copy of the exposure declaration.
 const EXPOSURE: &str = include_str!("exposure.json");
@@ -47,7 +48,8 @@ pub struct Shadow {
 /// Declarations are the names and the values that the workbench reads from its declaration copies.
 pub struct Declarations {
     statuses: HashSet<String>,
-    commands: HashSet<String>,
+    /// commands holds the params schema of each declared command.
+    commands: HashMap<String, Map<String, Value>>,
     elements: HashSet<String>,
     many: HashSet<String>,
     shortcuts: Vec<Shortcut>,
@@ -133,12 +135,30 @@ impl Declarations {
             &mut root("exposure.json", exposure)?,
             "exposes",
         )?;
-        let mut names = |kind: &str| -> Result<(HashSet<String>, HashSet<String>), String> {
+        type Names = (
+            HashSet<String>,
+            HashSet<String>,
+            HashMap<String, Map<String, Value>>,
+        );
+        let mut names = |kind: &str| -> Result<Names, String> {
             let entries = list("exposure.json", &mut exposes, kind)?;
             let mut names = HashSet::new();
             let mut many = HashSet::new();
+            let mut params = HashMap::new();
             for entry in &entries {
                 let name = text("exposure.json", kind, entry, "name")?;
+                if kind == "commands" {
+                    match entry.get("params") {
+                        Some(Value::Object(schema)) => {
+                            params.insert(name.clone(), schema.clone());
+                        }
+                        other => {
+                            return Err(format!(
+                                "exposure.json: params of commands {name} is {other:?}, not an object"
+                            ));
+                        }
+                    }
+                }
                 match entry.get("many") {
                     None | Some(Value::Bool(false)) => {}
                     Some(Value::Bool(true)) => {
@@ -154,11 +174,11 @@ impl Declarations {
                     return Err(format!("exposure.json declares {kind} {name} twice"));
                 }
             }
-            Ok((names, many))
+            Ok((names, many, params))
         };
-        let (statuses, _) = names("status")?;
-        let (commands, _) = names("commands")?;
-        let (elements, many) = names("element")?;
+        let (statuses, ..) = names("status")?;
+        let (_, _, commands) = names("commands")?;
+        let (elements, many, _) = names("element")?;
         let shortcuts = list(
             "shortcuts.json",
             &mut root("shortcuts.json", shortcuts)?,
@@ -294,7 +314,22 @@ impl Declarations {
     }
 
     pub fn is_command(&self, name: &str) -> bool {
-        self.commands.contains(name)
+        self.commands.contains_key(name)
+    }
+
+    /// params_refusal returns the refusal of params, the parameters of a run of the command name, by the declared params schema of
+    /// the command, or None when the command may run ([command parameters](../../../docs/spec/exposure.md#command-parameters)): a
+    /// command that the declaration does not hold, params that are no object, and then the refusal of the member names, of the
+    /// required members and of the schema, with the texts of the page, which the endpoint of the Rust host refuses a host command
+    /// with.
+    pub fn params_refusal(&self, name: &str, params: &Value) -> Option<String> {
+        let Some(schema) = self.commands.get(name) else {
+            return Some(format!("command {name} is not registered"));
+        };
+        let Value::Object(params) = params else {
+            return Some(format!("command.run for {name} requires params"));
+        };
+        command_params_refusal(name, schema, params)
     }
 
     pub fn is_element(&self, name: &str) -> bool {

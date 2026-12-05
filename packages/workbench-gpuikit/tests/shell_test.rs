@@ -947,7 +947,7 @@ fn a_cancelled_or_refused_clone_adds_nothing() {
         failures(&shell, cx)[1],
         (
             "core.home.clone".to_string(),
-            "core.home.clone: the parameter address is no text".to_string()
+            "invalid params for core.home.clone".to_string()
         )
     );
 }
@@ -1074,8 +1074,9 @@ fn a_setting_change_converts_the_text_of_a_control_and_refuses_another_form() {
             "projectOpening is global",
         ),
         (
+            // The declared schema of the command takes the scopes common and project.
             json!({"key": "left", "value": true, "scope": "window"}),
-            "core.settings.change: the scope \"window\" is not common or project",
+            "invalid params for core.settings.change",
         ),
     ] {
         perform(&shell, cx, "core.settings.change", params.clone());
@@ -1938,8 +1939,8 @@ fn the_arrow_keys_and_enter_of_the_home_select_a_row_and_open_it() {
     assert_eq!(screen(&shell, cx), (Screen::Work, Some("q".to_string())));
 }
 
-/// `core.home.pin` refuses a project that the workspace does not hold and a parameter that is no text, and a pin that the host
-/// refuses to store shows its error and keeps the pin of the project ([project home](../../../docs/spec/projects.md#project-home)).
+/// `core.home.pin` refuses a project that the workspace does not hold and a member that its schema does not declare, and a pin
+/// that the host refuses to store shows its error and keeps the pin of the project ([project home](../../../docs/spec/projects.md#project-home)).
 #[test]
 fn a_refused_pin_shows_its_error_and_keeps_the_pin() {
     let mut app = TestAppContext::single();
@@ -1958,7 +1959,7 @@ fn a_refused_pin_shows_its_error_and_keeps_the_pin() {
             ),
             (
                 "core.home.pin".to_string(),
-                "core.home.pin: the parameter project is no text".to_string()
+                "command core.home.pin: unknown parameter id".to_string()
             ),
             ("core.home.pin".to_string(), "the disk is full".to_string()),
         ]

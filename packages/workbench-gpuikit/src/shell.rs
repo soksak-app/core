@@ -1115,11 +1115,10 @@ impl Model {
             }
             "core.notices.toggle" => self.notices = !self.notices,
             "core.notices.close" => {
-                let id = params["id"]
-                    .as_u64()
-                    .ok_or_else(|| format!("{command}: the parameter id is no number"))?;
+                // The declared id of a notice is a text: the number of the failure in decimal.
+                let id = text("id")?;
                 let before = self.failures.len();
-                self.failures.retain(|failure| failure.id != id);
+                self.failures.retain(|failure| failure.id.to_string() != id);
                 if self.failures.len() == before {
                     return Err(format!("{command}: no notice {id}"));
                 }
@@ -1557,9 +1556,15 @@ impl Shell {
         );
     }
 
-    /// perform runs the declared command command with params and shows its error as a toast of the window. A command that calls the
-    /// host changes the model when the host answers.
+    /// perform runs the declared command command with params and shows its error as a toast of the window. Params that the declared
+    /// schema of the command refuses run nothing and show the refusal
+    /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)). A command that calls the host changes the model
+    /// when the host answers.
     pub fn perform(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) {
+        if let Some(refusal) = declarations().params_refusal(command, params) {
+            self.model.fail(command, refusal);
+            return;
+        }
         let ran = match command {
             // A theme stores the theme, the mode and the shape of the theme in one write, as the page and mygo store them.
             "core.settings.change" | "core.settings.theme" => match command {
@@ -1699,7 +1704,7 @@ impl Shell {
                     cloning
                 }),
             // A press or a text of an element runs its command for its change, and the element takes no answer.
-            _ => self.answer(command, params, cx).map(drop),
+            _ => self.run_checked(command, params, cx).map(drop),
         };
         if let Err(error) = ran {
             self.model.fail(command, error);
@@ -1707,11 +1712,25 @@ impl Shell {
     }
 
     /// answer runs the declared command command with params on the model of the window and returns its answer, null for a command
-    /// whose result is null, or its error, which the window does not show. A command of the card head reads the plane and the
-    /// elements of the last frame ([card tools](../../../docs/spec/example-model.md#card-tools)). A command that changed the layout
-    /// of the shown project stores it through the host, as the page stores the layout after each change
-    /// ([persistence](../../../docs/spec/projects.md#persistence)).
+    /// whose result is null, or its error, which the window does not show. Params that the declared schema of the command refuses
+    /// run nothing and fail with the refusal ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
     pub fn answer(
+        &mut self,
+        command: &str,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<Value, String> {
+        if let Some(refusal) = declarations().params_refusal(command, params) {
+            return Err(refusal);
+        }
+        self.run_checked(command, params, cx)
+    }
+
+    /// run_checked runs the declared command command with params, which its declared schema takes, on the model of the window and
+    /// returns its answer. A command of the card head reads the plane and the elements of the last frame
+    /// ([card tools](../../../docs/spec/example-model.md#card-tools)). A command that changed the layout of the shown project stores
+    /// it through the host, as the page stores the layout after each change ([persistence](../../../docs/spec/projects.md#persistence)).
+    fn run_checked(
         &mut self,
         command: &str,
         params: &Value,

@@ -152,7 +152,7 @@ fn the_close_mark_of_a_tab_closes_the_tab_and_the_last_tab_closes_its_card() {
         failures(&shell, cx),
         [(
             "core.tab.close".to_string(),
-            "core.tab.close: the parameter tab is no text".to_string()
+            "command core.tab.close: unknown parameter id".to_string()
         )]
     );
 }

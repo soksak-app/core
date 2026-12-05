@@ -1016,8 +1016,9 @@ fn split_puts_a_new_card_with_a_tab_beside_the_card_or_the_group() {
     let before = layout(&shell, cx);
     for (params, refusal) in [
         (
+            // The declared schema of the command takes the four sides, so another side is refused before the command runs.
             json!({"card": "b", "side": "middle", "plugin": "acme"}),
-            "unknown side middle; use left, right, top or bottom",
+            "invalid params for core.card.split",
         ),
         (
             json!({"card": "b", "side": "right", "plugin": "gone"}),
@@ -1280,6 +1281,49 @@ fn card_commands_refuse_a_loaded_plugin_without_a_surface_as_an_unknown_plugin()
         layout(&shell, cx),
         before,
         "a refused command changes no layout"
+    );
+}
+
+/// A request and a press run a command only with params that its declared schema takes: the window refuses an unknown member, a
+/// missing required member and a member of another type with the texts of the page, before the command changes anything
+/// ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
+#[test]
+fn a_command_runs_only_with_the_params_of_its_declared_schema() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    let before = layout(&shell, cx);
+    for (command, params, refusal) in [
+        (
+            "core.card.add-tab",
+            json!({"card": "b", "plugin": "acme", "zone": 1}),
+            "command core.card.add-tab: unknown parameter zone",
+        ),
+        (
+            "core.card.split",
+            json!({"card": "b", "plugin": "acme"}),
+            "command core.card.split: parameter side is required",
+        ),
+        (
+            "core.card.focus",
+            json!({"card": 7}),
+            "invalid params for core.card.focus",
+        ),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, command, params),
+            Err(refusal.to_string()),
+            "{command}"
+        );
+    }
+    assert_eq!(
+        layout(&shell, cx),
+        before,
+        "a refused command changes no layout"
+    );
+    assert_eq!(
+        refused(&shell, cx, "core.home.search", json!({"query": 7})),
+        Some("invalid params for core.home.search".to_string()),
+        "a press shows the refusal of its params"
     );
 }
 

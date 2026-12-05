@@ -2,6 +2,7 @@
 //! source ([workbench conformance](../../../docs/spec/host-parity.md#workbench-conformance), rule 1).
 
 use gpui_kit::px;
+use serde_json::{Value, json};
 use soksak_workbench_gpuikit::declarations::{Declarations, declarations, rgba};
 
 /// The declarations name the entries of the workbench, the first row of the shortcut table and the chrome metrics.
@@ -169,5 +170,62 @@ fn a_color_that_is_not_hexadecimal_is_refused() {
     assert_eq!(
         rgba("1e1e1e"),
         Err("\"1e1e1e\" is not a color #rrggbb or #rrggbbaa".to_string())
+    );
+}
+
+/// Each case of docs/spec/cases/command-params.json gives the refusal of the params of its command by the schema of the case before
+/// the command runs, or none: the workbench refuses each run of a command with the refusal of its declared params schema
+/// ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
+// contract: exposure.command-params.checked-before-the-run
+#[test]
+fn the_params_of_each_case_are_refused_with_the_text_of_the_case() {
+    let read = |path: &str| {
+        std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR")))
+            .unwrap_or_else(|error| panic!("{path}: {error}"))
+    };
+    let file: Value = serde_json::from_str(&read("../../docs/spec/cases/command-params.json"))
+        .expect("command-params.json is JSON");
+    let cases = file["cases"].as_array().expect("cases is a list");
+    assert!(
+        cases.len() >= 8,
+        "command-params.json holds {} cases, fewer than eight",
+        cases.len()
+    );
+    let (shortcuts, workbench) = (read("src/shortcuts.json"), read("src/workbench.json"));
+    let mut failures = Vec::new();
+    for case in cases {
+        let exposure = json!({"exposes": {"status": [], "element": [], "commands": [{
+            "name": case["command"], "description": "Runs.", "params": case["schema"], "result": {"type": "null"},
+        }]}});
+        let declared = Declarations::parse(&exposure.to_string(), &shortcuts, &workbench)
+            .expect("the declarations of the case");
+        let command = case["command"].as_str().expect("a case has a command");
+        let got = declared.params_refusal(command, &case["params"]);
+        let want = case["error"].as_str().map(str::to_string);
+        if got != want {
+            failures.push(format!(
+                "{}: refused with {got:?}, want {want:?}",
+                case["name"]
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Params that are no object and a command that the declaration does not hold are refused with the texts of the page.
+#[test]
+fn params_that_are_no_object_and_an_undeclared_command_are_refused() {
+    let declared = declarations();
+    assert_eq!(
+        declared.params_refusal("core.home.search", &Value::Null),
+        Some("command.run for core.home.search requires params".to_string())
+    );
+    assert_eq!(
+        declared.params_refusal("core.absent", &json!({})),
+        Some("command core.absent is not registered".to_string())
+    );
+    assert_eq!(
+        declared.params_refusal("core.home.search", &json!({"query": "a"})),
+        None
     );
 }
