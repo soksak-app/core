@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
@@ -12,7 +13,8 @@ import (
 
 // settingsPluginValuesCases is the file of the shared cases of the settings that plugins declare
 // (docs/spec/cases/settings-plugin-values.json, docs/spec/plugins.md#settings-declarations): the plugin.json of each loaded plugin, the
-// settings of the environment declaration, the settings of an environment declaration that the load refuses with an error, the applied
+// settings of the environment declaration, the settings of an environment declaration that the load refuses with an error, the settings
+// of an environment declaration whose plugin value of a key the load marks missing with its load error, the applied
 // value of a setting before a change, and for each change of a key the error that refuses it, or null for a stored change.
 type settingsPluginValuesCases struct {
 	Description string            `json:"description"`
@@ -23,6 +25,12 @@ type settingsPluginValuesCases struct {
 		Environment map[string]any `json:"environment"`
 		Error       string         `json:"error"`
 	} `json:"loads"`
+	Missing []struct {
+		Name        string         `json:"name"`
+		Environment map[string]any `json:"environment"`
+		Key         string         `json:"key"`
+		Error       string         `json:"error"`
+	} `json:"missing"`
 	Defaults []struct {
 		Name  string `json:"name"`
 		Key   string `json:"key"`
@@ -98,6 +106,30 @@ func TestEachSharedSettingsPluginValuesLoadIsRefused(t *testing.T) {
 		_, err := madeShell(t, settingsPluginValuesHost(t, file, c.Environment), declared)
 		if err == nil || err.Error() != c.Error {
 			t.Errorf("%s: the window starts with %v, not %s", c.Name, err, c.Error)
+		}
+	}
+}
+
+// contract: settings.plugin-values.declared-by-the-loaded-plugins
+func TestEachSharedSettingsPluginValuesMissingLoadMarksItsKey(t *testing.T) {
+	file := readSettingsPluginValuesCases(t)
+	for _, c := range file.Missing {
+		f := startCategoryShell(t, settingsPluginValuesHost(t, file, c.Environment))
+		shown := 0
+		for _, record := range f.shownRecords() {
+			if record.text == c.Error {
+				shown++
+			}
+		}
+		if shown != 1 {
+			t.Errorf("%s: the load error %q shows %d times, want once", c.Name, c.Error, shown)
+		}
+		if got, ok := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)[c.Key]; ok {
+			t.Errorf("%s: the missing setting %s has the value %v", c.Name, c.Key, got)
+		}
+		f.clickQuiet("core.chrome.settings", "")
+		if missing := f.modal().Missing; !slices.Equal(missing, []string{c.Key}) {
+			t.Errorf("%s: the missing settings are %q, want %s", c.Name, missing, c.Key)
 		}
 	}
 }

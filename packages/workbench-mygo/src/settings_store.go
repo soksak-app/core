@@ -663,6 +663,10 @@ func (s *SettingsStore) Status() SettingsStatus {
 	}
 	overridden := nonNil(slices.Sorted(maps.Keys(s.overrides)))
 	values := s.effective(s.common, s.overrides)
+	// A missing plugin setting has no value (docs/spec/plugins.md#plugin-categories), so values holds no member for its key.
+	for key := range s.missing {
+		delete(values, key)
+	}
 	common := make(map[string]any, len(values))
 	for key := range values {
 		common[key] = s.Scoped(key, "common")
