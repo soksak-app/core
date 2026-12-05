@@ -21,7 +21,8 @@ const SIDES: [(&str, &str); 4] = [
 ];
 
 /// chrome_bar draws the bar of the window, width wide: the brand, the tabs of the projects of the window with the button that adds
-/// one while the work is in front, the chip of the open settings tab, and the tools of the screen in front with the bell last.
+/// one while the work is in front, the chip of the open settings tab, and the tools of the screen in front with the bell last. Each
+/// window sidebar switch shows the applied value of its side and writes its negation to the scope that the value comes from.
 pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
     let model = draw.model;
     let look = draw.frame;
@@ -87,8 +88,9 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
     }
     if screen == Screen::Work {
         for (side, title) in SIDES {
-            let on = declarations().default(side).as_bool().unwrap_or_else(|| {
-                panic!("workbench.json: settings.defaults.{side} is no boolean")
+            let (value, scope) = model.applied(side);
+            let on = value.as_bool().unwrap_or_else(|| {
+                panic!("the applied setting {side} of the {scope} scope is no boolean: {value}")
             });
             bar = bar.tool(
                 Act::new(
@@ -99,7 +101,10 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                 )
                 .title(format!("{title} 사이드바 보이기"))
                 .on(on)
-                .on_press(draw.press("core.settings.change", json!({"key": side, "value": !on}))),
+                .on_press(draw.press(
+                    "core.settings.change",
+                    json!({"key": side, "value": !on, "scope": scope}),
+                )),
             );
         }
         bar = bar.tool(ToolSeparator::new(look));

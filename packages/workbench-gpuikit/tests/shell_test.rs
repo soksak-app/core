@@ -4,8 +4,8 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
-use serde_json::{Value, json};
+use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
+use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     declarations::declarations,
@@ -36,6 +36,7 @@ fn project(id: &str, pinned: bool) -> Project {
         title: format!("project {id}"),
         root: format!("/projects/{id}"),
         pinned,
+        settings: Map::new(),
         record: json!({
             "activeSpaceId": "s1",
             "spaces": [
@@ -327,4 +328,58 @@ fn typing_in_the_home_search_filters_the_home_by_name_and_path() {
         "an empty query keeps every row"
     );
     assert_eq!(count(&binder, "core.home.no-results"), 0);
+}
+
+/// switches returns the on state of each window sidebar switch of the last frame from the accessibility tree, in the order of the
+/// sides.
+fn switches(cx: &mut VisualTestContext) -> Vec<Option<bool>> {
+    let buttons = cx.update(|window, _| {
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(Role::Button))
+            .map(|snapshot| (snapshot.label().map(str::to_string), snapshot.checked()))
+            .collect::<Vec<_>>()
+    });
+    ["왼쪽", "오른쪽", "위", "아래"]
+        .iter()
+        .map(|side| {
+            let label = format!("{side} 사이드바 보이기");
+            let found = buttons
+                .iter()
+                .find(|(text, _)| text.as_deref() == Some(label.as_str()))
+                .unwrap_or_else(|| panic!("no switch {label} in {buttons:?}"));
+            found.1
+        })
+        .collect()
+}
+
+/// A window sidebar switch shows the applied value of its side: the project value while the shown project overrides the side, else
+/// the stored common value, else the declared default; so each switch is on exactly when its sidebar shows
+/// ([window tools](../../../docs/spec/external-sidebars.md#window-tools)).
+#[test]
+fn each_sidebar_switch_is_on_exactly_when_its_applied_setting_shows_the_sidebar() {
+    let mut app = TestAppContext::single();
+    let mut model = workspace();
+    model.common.insert("left".into(), json!(false));
+    model.common.insert("top".into(), json!(true));
+    model.projects[0]
+        .settings
+        .insert("right".into(), json!(false));
+    model.projects[0]
+        .settings
+        .insert("bottom".into(), json!(true));
+    let (binder, _, cx) = open(&mut app, model);
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(
+        switches(cx),
+        [Some(false), Some(false), Some(true), Some(true)],
+        "the switches of p, which overrides right and bottom"
+    );
+    press(&binder, cx, "core.statusbar.home", 0);
+    press(&binder, cx, "core.home.open", 1);
+    assert_eq!(
+        switches(cx),
+        [Some(false), Some(true), Some(true), Some(false)],
+        "the switches of q, which overrides no side"
+    );
 }

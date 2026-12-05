@@ -9,7 +9,7 @@ use std::rc::Rc;
 use gpui_kit::{
     App, Context, IntoElement, Render, ScrollHandle, SharedString, WeakEntity, Window, px,
 };
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::{
     binder::{Binder, Press},
@@ -25,8 +25,8 @@ use crate::{
     home_page, screens, settings_tab_view,
 };
 
-/// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, and its
-/// stored record with its spaces, the active space and the layout of each space
+/// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
+/// record with its spaces, the active space and the layout of each space, and the settings that the project overrides
 /// ([persistence](../../../docs/spec/projects.md#persistence)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Project {
@@ -35,6 +35,8 @@ pub struct Project {
     pub root: String,
     pub pinned: bool,
     pub record: Value,
+    /// settings holds the explicit project overrides of the settings, the members of `.soksak/settings.json` of the project.
+    pub settings: Map<String, Value>,
 }
 
 impl Project {
@@ -66,9 +68,9 @@ pub struct Failure {
     pub text: String,
 }
 
-/// Model is what a window of the workbench shows: the applied theme, mode and text size, the projects of the workspace, the projects
-/// that the window holds as project tabs, the shown project, whether the project home is in front, the query of the project home
-/// search, the settings tab, the notice center, the debug view and the errors that the window shows.
+/// Model is what a window of the workbench shows: the applied theme, mode and text size, the stored common settings, the projects of
+/// the workspace, the projects that the window holds as project tabs, the shown project, whether the project home is in front, the
+/// query of the project home search, the settings tab, the notice center, the debug view and the errors that the window shows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Model {
     pub theme: String,
@@ -77,6 +79,9 @@ pub struct Model {
     pub text_size: f32,
     /// controls_width is the width that the window controls keep at the start of the chrome bar.
     pub controls_width: f32,
+    /// common holds the stored common settings, the members of `settings.json`; a key that it does not hold takes its declared
+    /// default.
+    pub common: Map<String, Value>,
     pub projects: Vec<Project>,
     pub open: Vec<String>,
     pub shown: Option<String>,
@@ -116,6 +121,7 @@ impl Model {
             mode: text("mode")?,
             text_size: text_size as f32,
             controls_width: 0.,
+            common: Map::new(),
             projects: Vec::new(),
             open: Vec::new(),
             shown: None,
@@ -151,6 +157,27 @@ impl Model {
                     .contains(&query)
             })
             .collect()
+    }
+
+    /// applied returns the applied value of the setting key and the scope that it comes from: the value of the shown project while
+    /// the work screen is in front and the project overrides the key, with the scope `project`, else the stored common value or the
+    /// declared default, with the scope `common`, as the project home applies only the common settings
+    /// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+    pub fn applied(&self, key: &str) -> (Value, &'static str) {
+        let overridden = self
+            .opened()
+            .filter(|_| self.screen() == Screen::Work)
+            .and_then(|project| project.settings.get(key));
+        match overridden {
+            Some(value) => (value.clone(), "project"),
+            None => (
+                self.common
+                    .get(key)
+                    .unwrap_or_else(|| declarations().default(key))
+                    .clone(),
+                "common",
+            ),
+        }
     }
 
     /// opened returns the project that the window shows, which the work area draws while the project home is not in front.
