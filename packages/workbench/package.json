@@ -34,6 +34,7 @@
     "view-focus.js",
     "keyboard.js",
     "dialogs.js",
+    "url-open.js",
     "dialog-seat.js",
     "services.js",
     "page-identity.js",

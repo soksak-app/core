@@ -109,7 +109,6 @@
 .set-link {
   color: var(--rail);
   text-decoration: underline;
-  text-underline-offset: 2px;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
