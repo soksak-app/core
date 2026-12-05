@@ -7,6 +7,7 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-321: 배치된 실행 file의 test가 contract case를 선언하고, Go sok이 Rust sok처럼 배치된 copy를 검사한다.
 - F1798-320: gpuikit이 page와 mygo처럼 secret plugin setting의 environment 값을 load에서 거부한다.
 - F1798-316: contract audit가 일부 platform의 case를 선언한 platform 폴더 밖의 test를 보고하고, Go Linux frame test가 line reader로 실제 memfd를 읽는다.
 - F1798-312: page와 mygo가 gpuikit처럼 secret plugin setting의 변경을 거부하므로, 어떤 settings 파일도 secret을 담지 않는다.
