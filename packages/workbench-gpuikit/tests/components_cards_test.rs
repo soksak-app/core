@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
     components::{Look, Palette},
+    components_activity::activity_mark,
     components_binder::Root,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
@@ -164,6 +165,50 @@ fn the_status_line_of_a_content_card_records_the_role_status_at_the_bottom_of_th
             WIDTH - 2. * border,
             STATUS
         )
+    );
+}
+
+/// A group header draws the icon of the activity of its group card, `core.activity.group`, immediately before its name, which drops
+/// its start padding beside the icon, so the icon and its gap are the shares of the text size of the name
+/// ([drawing](../../../docs/spec/activity.md#drawing)).
+#[gpui_kit::test]
+fn a_group_header_draws_the_icon_of_its_activity_before_its_name(app: &mut TestAppContext) {
+    let (binder, _, _) = draw_page(app, (0, 400.), |binder, _| {
+        let look = look();
+        let colors = GroupColors::level(&look, 1, false);
+        vec![
+            GroupHead::new(
+                binder,
+                "g",
+                (look, colors),
+                ((px(400.), px(HEAD)), declarations().length("card-head-pad")),
+                "그룹 1",
+                GroupPresses {
+                    name: Rc::new(|_, _| {}),
+                    tools: Rc::new(|_, _| {}),
+                },
+            )
+            .activity("running")
+            .into_any_element(),
+        ]
+    });
+    let icons = named(&binder, "core.activity.group");
+    assert_eq!(icons.len(), 1, "the header draws one activity icon");
+    assert_eq!(icons[0].role, Some("img"));
+    let icon = icons[0].bounds.expect("the icon is drawn");
+    let name = named(&binder, "core.group.name")[0]
+        .bounds
+        .expect("the name is drawn");
+    let (side, gap) = activity_mark(look().text("text-small-at-base"));
+    // The layout rounds an edge to the pixel grid of the window.
+    let near = |a: Pixels, b: Pixels| (f32::from(a) - f32::from(b)).abs() <= 0.5;
+    assert!(
+        near(icon.size.width, side) && near(icon.size.height, side),
+        "the icon is activity-icon-em of the name size: {icon:?}"
+    );
+    assert!(
+        near(name.origin.x, icon.origin.x + icon.size.width + gap),
+        "the name starts activity-gap-em after the icon: {icon:?} {name:?}"
     );
 }
 

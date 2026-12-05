@@ -16,6 +16,7 @@ use serde_json::{Map, Value, json};
 use crate::{
     binder::{Binder, Press},
     components::{Icon, Look, Palette, Tipped, hovered, mix, transparent},
+    components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -886,8 +887,10 @@ pub struct GroupPresses {
 /// place of the tab strip it shows the name of the group, `core.group.name`, in fg2 at the small text size inside the padding
 /// `tab-pad-x` of a tab, cut with an ellipsis, and then its tools; it folds through the head fold with the name as its one tab and no
 /// leading button, so in the stage `menu` it keeps the fullscreen toggle and the leader mark beside ⋯ (`core.card.tools`), and in the
-/// stage `all` shows ⋯ alone. The head reports for its group card the state of each tool, as the head of a content card reports its
-/// `acts`.
+/// stage `all` shows ⋯ alone. The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
+/// `activity-icon-em` of the name size wide and `activity-gap-em` of it before the name, which drops its start padding beside the icon,
+/// and the fold counts it with the name ([drawing](../../../docs/spec/activity.md#drawing)). The head reports for its group card the
+/// state of each tool, as the head of a content card reports its `acts`.
 #[derive(IntoElement)]
 pub struct GroupHead {
     binder: Rc<Binder>,
@@ -899,6 +902,7 @@ pub struct GroupHead {
     name: SharedString,
     presses: GroupPresses,
     tools: Vec<HeadTool>,
+    activity: Option<SharedString>,
 }
 
 impl GroupHead {
@@ -922,7 +926,14 @@ impl GroupHead {
             name: name.into(),
             presses,
             tools: Vec::new(),
+            activity: None,
         }
+    }
+
+    /// activity shows the icon of the activity activity of the group card, which `workbench.json` declares, before the name.
+    pub fn activity(mut self, activity: impl Into<SharedString>) -> Self {
+        self.activity = Some(activity.into());
+        self
     }
 
     /// tools sets the tools of the group card in the order of the header.
@@ -940,7 +951,12 @@ impl GroupHead {
             .text_system()
             .layout_line(&self.name, size, &[run], None);
         // A text element lays out at the whole points above the width of its line.
-        let name = f64::from(f32::from(line.width.ceil())) + 2. * points("tab-pad-x");
+        let mut name = f64::from(f32::from(line.width.ceil())) + 2. * points("tab-pad-x");
+        if self.activity.is_some() {
+            // The name drops its start padding beside the icon of the activity, which stands with its gap before it.
+            let (icon, gap) = activity_mark(size);
+            name += f64::from(f32::from(icon + gap)) - points("tab-pad-x");
+        }
         let pad = f64::from(f32::from(self.pad));
         HeadWidths {
             width: f64::from(f32::from(self.size.0)),
@@ -969,6 +985,20 @@ impl RenderOnce for GroupHead {
         let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("tools".into(), json!(tools_fit.name()));
         let size = look.text("text-small-at-base");
+        let pad_x = d.length("tab-pad-x");
+        let (icon, gap) = activity_mark(size);
+        let activity = self.activity.map(|activity| {
+            div()
+                .flex_none()
+                .mr(gap - d.length("card-head-gap"))
+                .child(ActivityIcon::new(
+                    &self.binder,
+                    "core.activity.group",
+                    activity,
+                    icon,
+                    look.palette,
+                ))
+        });
         let press = self.presses.name.clone();
         let name = Bound::new(
             self.binder.clone(),
@@ -980,7 +1010,8 @@ impl RenderOnce for GroupHead {
                 .flex_grow(1.)
                 .flex_shrink(1.)
                 .min_w(px(0.))
-                .px(d.length("tab-pad-x"))
+                .pl(if activity.is_some() { px(0.) } else { pad_x })
+                .pr(pad_x)
                 .truncate()
                 .text_size(size)
                 .text_color(look.palette.fg2)
@@ -1012,6 +1043,7 @@ impl RenderOnce for GroupHead {
             .bg(self.colors.head)
             .border_b(look.palette.bw)
             .border_color(self.colors.line)
+            .children(activity)
             .child(name)
             .children(tools)
             .child(more);
