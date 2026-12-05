@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1845-1: Declare version 0.0.74.
 - F1844-3: The mygo workbench offers tab overlays as the main page does: the toggles in the head of the card of the shown tab, `core.tab.overlay`, the `overlays` of `core.grid`, the surface kind `overlay` of `core.surfaces`, and the refused view calls of an overlay.
 - F1844-4: `overlayStart(plugin, overlay, tab, {origin, project})` of `@soksak/plugin-api/testing` gives the start values of a tab overlay, so `openView` mounts it in a plugin test, and the test host refuses the view calls that present a tab with `view call <command> is not served to a tab overlay`.
 - F1844-2: The main page offers tab overlays: the head of a card draws one `core.tab.overlay` toggle for each overlay of its shown tab after the tab strip and before the card tools, `core.tab.overlay {tab, overlay, shown}` shows the overlay surface `overlay/<tab>/<plugin>.<id>` in the seat of its tab and stores it as the member `overlay` of the tab, while the tab stays the active tab and keeps its size; `core.grid` reports `overlays` for each tab and `core.surfaces` the kind `overlay`. `core.tab.action` and the `actions` of `core.grid` are removed.

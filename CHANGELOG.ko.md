@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1845-1: 버전 0.0.74를 선언한다.
 - F1844-3: mygo workbench가 메인 페이지처럼 탭 오버레이를 제공한다. 보이는 탭의 카드 머리 토글, `core.tab.overlay`, `core.grid`의 `overlays`, `core.surfaces`의 표면 종류 `overlay`, 오버레이에서 거부되는 view call이 같다.
 - F1844-4: `@soksak/plugin-api/testing`의 `overlayStart(plugin, overlay, tab, {origin, project})`가 탭 오버레이의 start value를 주므로 plugin test에서 `openView`가 그것을 mount하고, test host는 탭을 보이는 view call을 `view call <command> is not served to a tab overlay`로 거부한다.
 - F1844-2: 메인 페이지가 탭 오버레이를 제공한다. 카드 머리는 보이는 탭의 오버레이마다 tab strip 뒤, 카드 도구 앞에 `core.tab.overlay` 토글 하나를 그리고, `core.tab.overlay {tab, overlay, shown}`은 오버레이 표면 `overlay/<tab>/<plugin>.<id>`를 탭의 자리에 보이고 탭의 member `overlay`로 저장하며, 그동안 탭은 active 탭으로 남아 크기를 지킨다. `core.grid`는 각 탭의 `overlays`를, `core.surfaces`는 종류 `overlay`를 알린다. `core.tab.action`과 `core.grid`의 `actions`는 없어졌다.
