@@ -109,13 +109,13 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
     )
 }
 
-/// plane draws the stage of the active space of project, width by height: the plane at the inset of the stage, the gap of the theme
+/// plane draws the stage of the active space of project, width by height: the plane at the inset of the stage, the gap setting
 /// or the border width at the seam, each card that the plane shows at its rectangle, and at the seam the rules where the cards break
 /// on a line; a fullscreen card stands alone across the plane, without rules
 /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
 fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl IntoElement {
     let p = draw.palette();
-    let gap = theme_gap(&draw.applied.theme);
+    let gap = draw.applied.gap;
     let seam = gap == 0.;
     let inset = if seam { f32::from(p.bw) } else { gap };
     let plane = Size {
@@ -124,7 +124,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
     };
     let mut parts =
         vec![plane_element(draw.binder, px(inset), plane.width, plane.height).into_any_element()];
-    match space_tree(project, &draw.applied.theme, plane) {
+    match space_tree(project, gap, plane) {
         None => {}
         Some(Err(error)) => {
             parts.push(
@@ -190,14 +190,13 @@ pub fn shown_cards(tree: &GroupTree, fullscreen: Option<&str>) -> Vec<(String, R
         .collect()
 }
 
-/// space_tree returns the group tree of the active space of project on a plane of the size plane, with the gap of the theme theme,
-/// or None for a project without a space.
+/// space_tree returns the group tree of the active space of project on a plane of the size plane, with the gap setting gap, or None
+/// for a project without a space.
 pub fn space_tree(
     project: &Project,
-    theme: &str,
+    gap: f32,
     plane: Size<Pixels>,
 ) -> Option<Result<GroupTree, String>> {
-    let gap = theme_gap(theme);
     project.active_space().map(|space| {
         GroupTree::read(
             &space["layout"],
@@ -224,7 +223,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
     let (Some(project), Some(applied), Some(size)) = (model.opened(), model.look()?, plane) else {
         return Ok(Value::Null);
     };
-    let tree = match space_tree(project, &applied.theme, size) {
+    let tree = match space_tree(project, applied.gap, size) {
         None => return Ok(Value::Null),
         Some(tree) => tree.map_err(|error| format!("{}: {error}", project.title))?,
     };
@@ -618,11 +617,4 @@ fn card(
             ],
         ),
     )
-}
-
-/// theme_gap returns the gap between the cards that the theme theme declares in its shape, in points.
-fn theme_gap(theme: &str) -> f32 {
-    declarations()
-        .theme_shape(theme, "gap")
-        .unwrap_or_else(|error| panic!("{error}"))
 }

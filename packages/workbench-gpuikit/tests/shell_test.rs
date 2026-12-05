@@ -1184,13 +1184,18 @@ fn look(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Option<Applied> {
         .expect("the look of the applied settings")
 }
 
-/// applied returns the look of theme, mode, scheme and text size.
+/// applied returns the look of theme, mode, scheme and text size with the gap, the radius, the font and the size of the default
+/// settings, the shape of the default theme midnight.
 fn applied(theme: &str, mode: &str, scheme: &str, text_size: f32) -> Option<Applied> {
     Some(Applied {
         theme: theme.to_string(),
         mode: mode.to_string(),
         scheme: scheme.to_string(),
         text_size,
+        gap: 12.,
+        radius: 10.,
+        font: "mono-system".to_string(),
+        size: 13.,
     })
 }
 
@@ -1902,5 +1907,67 @@ fn a_refused_pin_shows_its_error_and_keeps_the_pin() {
             "workspace".to_string(),
             json!({"kind": "patch", "id": "q", "patch": {"pinned": true}})
         )]
+    );
+}
+
+/// A change of `gap` sets the gap between the cards of the plane at once: `core.grid` reports it, and the cards stand that far apart
+/// ([values](../../../docs/spec/settings.md#values)).
+#[test]
+fn a_change_of_the_gap_sets_the_gap_between_the_cards() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    press(&binder, cx, "core.home.open", 0);
+    for gap in [20., 7.] {
+        perform(
+            &shell,
+            cx,
+            "core.settings.change",
+            json!({"key": "gap", "value": gap}),
+        );
+        assert_eq!(failures(&shell, cx), []);
+        let (a, b) = (
+            bounds(&binder, "core.card", 0),
+            bounds(&binder, "core.card", 1),
+        );
+        assert_eq!(
+            (grid(&shell, cx)["gap"].as_f64(), b.0 - (a.0 + a.2)),
+            (Some(gap), gap),
+            "the gap of core.grid and the distance between the cards a and b at the gap {gap}"
+        );
+    }
+}
+
+/// The settings `radius` and `size` set the radius of a card and the base text size of the look that the window draws with, and the
+/// text size factor `textSize` scales the text of the frame chrome and of the content once
+/// ([values](../../../docs/spec/settings.md#values), [rendering](../../../docs/spec/text-size.md#rendering)).
+#[test]
+fn the_radius_and_the_size_set_the_look_that_the_text_size_scales_once() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, workspace());
+    for (key, value) in [("radius", 4.), ("size", 16.), ("textSize", 2.)] {
+        perform(
+            &shell,
+            cx,
+            "core.settings.change",
+            json!({"key": key, "value": value}),
+        );
+    }
+    assert_eq!(failures(&shell, cx), []);
+    let applied = look(&shell, cx).expect("the look of a window of the mode dark");
+    let (frame, content) = (
+        applied.frame().expect("the frame look"),
+        applied.content().expect("the content look"),
+    );
+    let d = declarations();
+    let control = 16. * d.number("text-control-at-base") / d.number("text-base") * 2.;
+    assert_eq!(
+        (
+            f32::from(frame.palette.r),
+            f32::from(content.palette.r),
+            f32::from(frame.text("text-control-at-base")),
+            content.size,
+        ),
+        (4., 4., control, 32.),
+        "the radius of the frame and the content, the control text of the frame and the base text size of the content"
     );
 }

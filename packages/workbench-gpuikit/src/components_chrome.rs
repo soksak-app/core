@@ -12,7 +12,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, Icon, Logo, hovered, mix, transparent},
+    components::{FontStack, FrameLook, Icon, Logo, StackFont, hovered, mix, transparent},
     components_binder::Bound,
     components_tabs::TabKind,
     declarations::declarations,
@@ -664,14 +664,18 @@ impl RenderOnce for ChromeBar {
 pub struct WindowRoot {
     size: (Pixels, Pixels),
     look: FrameLook,
+    font: FontStack,
     children: Vec<AnyElement>,
 }
 
 impl WindowRoot {
-    pub fn new(size: (Pixels, Pixels), look: FrameLook) -> Self {
+    /// new returns the root of a window of size in the look look, whose text takes the font stack font of the font setting unless
+    /// a component sets its own, as the page sets `--font` on its body.
+    pub fn new(size: (Pixels, Pixels), look: FrameLook, font: FontStack) -> Self {
         Self {
             size,
             look,
+            font,
             children: Vec::new(),
         }
     }
@@ -701,6 +705,7 @@ impl RenderOnce for WindowRoot {
             .overflow_hidden()
             .bg(p.bg)
             .text_color(p.fg)
+            .stack_font(&self.font)
             .children(self.children)
     }
 }

@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use crate::{
     binder::Binder,
     cards::{drawn_plane, shown_cards, space_tree, tool_states},
-    components::{Palette, plane_map},
+    components::plane_map,
     components_cards::CARD_TOOLS,
     components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
     declarations::declarations,
@@ -187,7 +187,7 @@ impl Model {
             return Err(none());
         };
         let applied = self.look()?.ok_or_else(none)?;
-        space_tree(project, &applied.theme, plane)
+        space_tree(project, applied.gap, plane)
             .ok_or_else(none)?
             .map_err(|error| format!("{}: {error}", project.title))
     }
@@ -980,7 +980,7 @@ impl Model {
         let applied = self
             .look()?
             .ok_or("the window has no look while a menu is open")?;
-        let palette = Palette::declared(&applied.theme, &applied.scheme)?;
+        let palette = applied.palette()?;
         let number =
             |name: &str| f64::from(f32::from(declarations().length(&format!("picker-{name}"))));
         let icon = f64::from(f32::from(palette.bw)) + number("outer-pad") + number("pad");

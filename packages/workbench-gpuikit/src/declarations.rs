@@ -224,7 +224,7 @@ impl Declarations {
                 global.insert(key.to_string());
             }
         }
-        Ok(Self {
+        let mut declared = Self {
             statuses,
             commands,
             elements,
@@ -242,7 +242,37 @@ impl Declarations {
             global,
             settings_pages,
             settings_menu: list("workbench.json", &mut workbench, "settingsMenu")?,
-        })
+        };
+        declared.shape_defaults()?;
+        Ok(declared)
+    }
+
+    /// shape_defaults adds the defaults of the shape settings `gap`, `radius`, `font` and `size`: the shape of the default theme
+    /// ([values](../../../docs/spec/settings.md#values)). A length of the shape is a whole number of px, as the integer ranges of these
+    /// settings take it.
+    fn shape_defaults(&mut self) -> Result<(), String> {
+        let theme = self
+            .defaults
+            .get("theme")
+            .and_then(Value::as_str)
+            .ok_or("workbench.json: settings.defaults.theme is no text")?
+            .to_string();
+        for (key, shape) in [("gap", "gap"), ("radius", "r"), ("size", "size")] {
+            let text = self.theme_shape_value(&theme, shape)?;
+            let length = text
+                .as_str()
+                .and_then(|text| text.strip_suffix("px"))
+                .and_then(|number| number.parse::<u64>().ok())
+                .ok_or_else(|| {
+                    format!(
+                        "workbench.json: theme {theme} shape {shape} is {text}, not a whole length in px"
+                    )
+                })?;
+            self.defaults.insert(key.to_string(), Value::from(length));
+        }
+        let font = self.theme_shape_value(&theme, "font")?.clone();
+        self.defaults.insert("font".to_string(), font);
+        Ok(())
     }
 
     /// is_status, is_command and is_element return whether name is a declared status, command or element name.

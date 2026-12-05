@@ -393,6 +393,12 @@ impl FontStack {
     }
 }
 
+/// ui_font returns the UI font of the declaration (`ui-font`), in which the settings tab draws its text whatever the font setting is,
+/// as the settings of the page workbench draw them in `--ui-font`.
+pub fn ui_font() -> FontStack {
+    FontStack::declared(declarations().token("ui-font"))
+}
+
 /// mono_font returns the UI mono font of the declaration (`ui-mono-font`), in which the controls and the settings draw the values of
 /// code, as the settings of the page workbench draw them in `--ui-mono-font`.
 pub fn mono_font() -> FontStack {

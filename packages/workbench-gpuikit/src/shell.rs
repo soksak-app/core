@@ -17,7 +17,7 @@ use crate::{
     card_commands::{self, Picker},
     cards,
     chrome::{self, chrome_bar},
-    components::{FrameLook, Look, Palette, read_font_families},
+    components::{FontStack, FrameLook, Look, Palette, read_font_families},
     components_binder::Root,
     components_chrome::{WindowRoot, chrome_height},
     components_controls::FieldState,
@@ -104,14 +104,64 @@ impl SettingChange {
 }
 
 /// Applied is the look that the settings give a window: the applied theme, the applied mode, `dark`, `light` or `system`, its
-/// palette mode, `dark` or `light`, and the text size, the factor of the text and of the frame chrome
-/// ([theme](../../../docs/spec/settings.md#theme)).
+/// palette mode, `dark` or `light`, the text size, the factor of the text and of the frame chrome
+/// ([theme](../../../docs/spec/settings.md#theme)), and the shape settings: the gap between two cards, the radius of a card, the
+/// font id of the text of the window and the base text size ([values](../../../docs/spec/settings.md#values)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Applied {
     pub theme: String,
     pub mode: String,
     pub scheme: String,
     pub text_size: f32,
+    pub gap: f32,
+    pub radius: f32,
+    pub font: String,
+    pub size: f32,
+}
+
+impl Applied {
+    /// palette returns the colors of the applied theme in its palette mode with the border width of the theme and the radius
+    /// setting as the radius of a card (`--r`).
+    pub fn palette(&self) -> Result<Palette, String> {
+        let palette = Palette::declared(&self.theme, &self.scheme)?;
+        Ok(Palette {
+            r: px(self.radius),
+            ..palette
+        })
+    }
+
+    /// half_gap returns half the gap between two cards (`--half-gap`): half the gap setting, or at a gap of 0, where the cards share
+    /// one line, half the border width of the applied theme.
+    pub fn half_gap(&self) -> Result<f32, String> {
+        Ok(match self.gap {
+            0. => declarations().theme_shape(&self.theme, "bw")? / 2.,
+            gap => gap / 2.,
+        })
+    }
+
+    /// font_stack returns the font stack of the font setting, the font of the text of the window (`--font`).
+    pub fn font_stack(&self) -> FontStack {
+        FontStack::declared(declarations().font_stack(&self.font))
+    }
+
+    /// frame returns the look of the frame chrome: the palette, the size setting as the base text size and the text size as the
+    /// frame factor, which scales every length and text of the frame chrome once
+    /// ([rendering](../../../docs/spec/text-size.md#rendering)).
+    pub fn frame(&self) -> Result<FrameLook, String> {
+        Ok(FrameLook {
+            palette: self.palette()?,
+            size: self.size,
+            frame: self.text_size,
+        })
+    }
+
+    /// content returns the look of the content: the palette and the size setting scaled by the text size, which scales every card.
+    pub fn content(&self) -> Result<Look, String> {
+        Ok(Look {
+            palette: self.palette()?,
+            size: self.size * self.text_size,
+        })
+    }
 }
 
 /// Model is what a window of the workbench shows: the appearance of the system, the stored common settings, the projects of the
@@ -492,7 +542,7 @@ impl Model {
         }
     }
 
-    /// look returns the look that the applied settings `theme`, `mode` and `textSize` give the window, or None while the applied mode
+    /// look returns the look that the applied settings `theme`, `mode`, `textSize`, `gap`, `radius`, `font` and `size` give the window, or None while the applied mode
     /// is `system` and the host has not reported the appearance of the system, whose palette that mode takes
     /// ([theme](../../../docs/spec/settings.md#theme)). An applied value of another form fails with its key and value.
     pub fn look(&self) -> Result<Option<Applied>, String> {
@@ -517,15 +567,22 @@ impl Model {
                 ));
             }
         };
-        let (size, _) = self.applied("textSize");
-        let text_size = size
-            .as_f64()
-            .ok_or_else(|| format!("the applied setting textSize is {size}, not a number"))?;
+        let number = |key: &str| {
+            let (value, _) = self.applied(key);
+            value
+                .as_f64()
+                .map(|number| number as f32)
+                .ok_or_else(|| format!("the applied setting {key} is {value}, not a number"))
+        };
         Ok(Some(Applied {
             theme,
             mode,
             scheme,
-            text_size: text_size as f32,
+            text_size: number("textSize")?,
+            gap: number("gap")?,
+            radius: number("radius")?,
+            font: text("font")?,
+            size: number("size")?,
         }))
     }
 
@@ -1645,21 +1702,19 @@ impl Render for Shell {
             self.fields.home_search.focus(window, cx);
         }
         self.drawn = Some(screen);
-        let palette = Palette::declared(&applied.theme, &applied.scheme)
+        let frame = applied
+            .frame()
             .unwrap_or_else(|error| panic!("the applied theme: {error}"));
-        let size = declarations().number("text-base") * applied.text_size;
-        let frame = FrameLook {
-            palette,
-            size,
-            frame: applied.text_size,
-        };
+        let look = applied
+            .content()
+            .unwrap_or_else(|error| panic!("the applied theme: {error}"));
         let draw = Draw {
             binder: &self.binder,
             model,
             applied: &applied,
             fields: &self.fields,
             frame,
-            look: Look { palette, size },
+            look,
             shell: cx.entity().downgrade(),
         };
         let viewport = window.viewport_size();
@@ -1667,7 +1722,8 @@ impl Render for Shell {
         let top = chrome_height(&frame);
         let bar = chrome::status_bar_height(&draw);
         let content = (height - top - bar).max(px(0.));
-        let root = WindowRoot::new((width, height), frame).part(chrome_bar(&draw, width));
+        let root = WindowRoot::new((width, height), frame, applied.font_stack())
+            .part(chrome_bar(&draw, width));
         let root = match (screen, model.opened()) {
             (Screen::Settings, _) => root.part(settings_tab_host(
                 width,

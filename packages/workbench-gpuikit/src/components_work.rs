@@ -7,7 +7,10 @@ use gpui_kit::{
     prelude::FluentBuilder, px, relative,
 };
 
-use crate::{components::Look, declarations::declarations};
+use crate::{
+    components::{Look, StackFont, ui_font},
+    declarations::declarations,
+};
 
 /// ProjectTabs is the place of the project tabs around the work: the width of the column at the left and at the right, and the height
 /// of the row at the bottom, each 0 where no project tabs stand.
@@ -94,9 +97,15 @@ pub fn work_column(spaces: impl IntoElement, stage: impl IntoElement) -> impl In
 
 /// settings_tab_host draws the settings tab in the content rectangle of width by height, which the work or the project home takes
 /// while the tab stands behind them, so the status bar keeps its place at the bottom edge
-/// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)).
+/// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)), in the UI font, which the tab draws its text in
+/// ([pages](../../../docs/spec/settings.md#pages)).
 pub fn settings_tab_host(width: Pixels, height: Pixels, tab: impl IntoElement) -> impl IntoElement {
-    div().w(width).h(height).flex_shrink_0().child(tab)
+    div()
+        .w(width)
+        .h(height)
+        .flex_shrink_0()
+        .stack_font(&ui_font())
+        .child(tab)
 }
 
 /// placeholder draws the placeholder of a tab whose plugin is not loaded, centered in its room: the line of its reason in the body
