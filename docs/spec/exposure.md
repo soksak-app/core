@@ -115,6 +115,8 @@ The view reads the rows that it may forward with the view call `runtime.shortcut
 | `Enter` | workbench | core.home.open | — | The project home is shown and a row is selected |
 | `Escape` | workbench | core.picker.close | — | A picker layer is open |
 | `Tab` | workbench | core.picker.close | — | A picker layer is open |
+| `ArrowUp` | workbench | core.picker.focus | — | A picker layer is open; the command gets step -1 |
+| `ArrowDown` | workbench | core.picker.focus | — | A picker layer is open; the command gets step 1 |
 | ` ` | workbench | core.settings.change | — | A settings picker is open and has a highlighted option: Space chooses it and runs the command of the option click, which is core.settings.change for a settings value |
 | `Escape` | workbench | core.toasts.list | — | The toast list is open; the command gets open false |
 | `Escape` | workbench | core.notices.toggle | — | The notice center is open |
@@ -123,6 +125,8 @@ The view reads the rows that it may forward with the view call `runtime.shortcut
 | `text input keys` | view | none | — | A plugin view has a text input focused; the view handles the key itself and it keeps its default action |
 
 A native modal menu is a modal web view of the mode `menu` ([native modals](native-modals.md)), which only the Wails and the Tauri host create. The mygo workbench draws its picker itself and keeps the keyboard, so on that host Escape and a press outside an open picker run `core.picker.close` through the registry, and `core.modal.dismiss` is not the answer of a key.
+
+A picker layer is a menu of the [WAI-ARIA menu pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu/). When it opens, its active item holds the keyboard focus of the layer, or its first item when no item is active. ArrowDown and ArrowUp run `core.picker.focus {step}` with the step 1 and -1, which moves the focus to the next and the previous item and wraps from the last item to the first and from the first to the last, as the pattern defines Down Arrow and Up Arrow; the layer stays open. `core.picker` reports the index of the focused item in `focused`, or null while no layer is open or no item of the layer holds the focus. `core.picker.focus` with no open layer fails with `no menu is open`. Home and End, which the pattern lists as optional keys, have no row. The native menu view of the Wails and the Tauri host takes the keys of its layer itself, so the page refuses `core.picker.focus` while that view shows its layer with `core.picker.focus: the native menu view takes the keys of the menu`, and reports `focused` null.
 
 `core.home.search.focus` takes no parameters and focuses the search field `core.home.search` of the project home. It rejects a hidden project home explicitly, without showing it. The main-page keyboard handler and a forwarded shortcut command use this same operation. `core.focus.set` remains the generic command for focusing a named exposed DOM element.
 

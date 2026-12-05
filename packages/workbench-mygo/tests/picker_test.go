@@ -16,9 +16,10 @@ import (
 
 // pickerStatus is the status core.picker as JSON.
 type pickerStatus struct {
-	Open  bool   `json:"open"`
-	Title string `json:"title"`
-	Items []struct {
+	Open    bool   `json:"open"`
+	Title   string `json:"title"`
+	Focused *int   `json:"focused"`
+	Items   []struct {
 		Key    string  `json:"key"`
 		Name   string  `json:"name"`
 		Active bool    `json:"active"`

@@ -47,6 +47,7 @@ impl Render for Picker {
             depth,
             grouped: false,
             active: key == "b",
+            focused: false,
         };
         let pick = |key: &'static str| {
             let log = self.log.clone();
@@ -66,6 +67,7 @@ impl Render for Picker {
             },
             picker_size(false, px(600.)),
             Rc::new(move |_, _| log.borrow_mut().push("close".to_string())),
+            Vec::new(),
             div()
                 .child(picker_head(&look, "Move the tab to"))
                 .child(picker_list(

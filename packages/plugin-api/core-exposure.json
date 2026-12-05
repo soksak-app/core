@@ -193,6 +193,7 @@
     "core.tab.menu",
     "core.picker.pick",
     "core.picker.close",
+    "core.picker.focus",
     "core.modal.dismiss",
     "core.rename.begin",
     "core.rename.set",

@@ -15,7 +15,7 @@ use gpui_kit::{Bounds, IntoElement, Pixels, Size};
 use serde_json::{Value, json};
 
 use crate::{
-    binder::Binder,
+    binder::{Binder, Press},
     cards::{drawn_plane, head_tool_states, shown_cards, space_tree},
     components::{drawn_icon, plane_map, plugin_icon},
     components_cards::{CARD_TOOLS, overlay_tip},
@@ -24,13 +24,15 @@ use crate::{
     layout::{
         card_data, cuts::unknown_side, groups::GroupTree, spaces::space_tab_ids, tree::is_place,
     },
+    platform::MAC_KEYS,
     plugins::LoadedPlugin,
     projects::issue_id,
     shell::{Draw, Model, Screen},
+    shortcuts::keystroke,
 };
 
 /// CARD_COMMANDS are the commands that [Model::card_command] runs.
-pub const CARD_COMMANDS: [&str; 16] = [
+pub const CARD_COMMANDS: [&str; 17] = [
     "core.card.focus",
     "core.card.menu",
     "core.card.tools",
@@ -44,6 +46,7 @@ pub const CARD_COMMANDS: [&str; 16] = [
     "core.group.dissolve",
     "core.picker.pick",
     "core.picker.close",
+    "core.picker.focus",
     "core.card.add-tab",
     "core.card.split",
     "core.group.create",
@@ -121,7 +124,8 @@ pub enum Pick {
 
 /// Picker is the open selection layer of a window: its question, its items and headings, the card whose head opened it, the
 /// element name of its anchor in that head, whether it stands on the start edge of the anchor, the bounds of the anchor when it
-/// opened, and what its pick runs.
+/// opened, what its pick runs, and the item that `core.picker.focus` gave the keyboard focus of the layer, or None while the item
+/// that took the focus when the layer opened holds it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Picker {
     pub title: String,
@@ -132,6 +136,18 @@ pub struct Picker {
     pub start: bool,
     pub opened_at: Bounds<Pixels>,
     pub pick: Pick,
+    pub focus: Option<usize>,
+}
+
+impl Picker {
+    /// focused returns the index of the item that holds the keyboard focus of the layer: the item that `core.picker.focus` gave it,
+    /// or the active item, or the first item when none is active, as the layer of the page takes the focus when it opens; None for
+    /// a layer without items.
+    pub fn focused(&self) -> Option<usize> {
+        self.focus
+            .or_else(|| self.items.iter().position(|item| item.active))
+            .or_else(|| (!self.items.is_empty()).then_some(0))
+    }
 }
 
 impl Model {
@@ -156,6 +172,13 @@ impl Model {
             "core.picker.close" => {
                 self.picker = None;
                 return Ok(Value::Null);
+            }
+            "core.picker.focus" => {
+                let step = match params["step"].as_i64() {
+                    Some(step @ (-1 | 1)) => step,
+                    _ => return Err(format!("{command}: the parameter step is not -1 or 1")),
+                };
+                return self.focus_item(step);
             }
             "core.picker.pick" => {
                 let index = params["index"]
@@ -354,6 +377,7 @@ impl Model {
             start: false,
             opened_at: at,
             pick: Pick::Plugin(tool),
+            focus: None,
         });
     }
 
@@ -428,6 +452,7 @@ impl Model {
             start: false,
             opened_at: at,
             pick: Pick::Tool(toggles),
+            focus: None,
         });
         Ok(Value::Null)
     }
@@ -464,6 +489,7 @@ impl Model {
             start: true,
             opened_at: at,
             pick: Pick::Tab,
+            focus: None,
         });
         Ok(Value::Null)
     }
@@ -528,6 +554,7 @@ impl Model {
             start: true,
             opened_at: at,
             pick: Pick::SpaceTab,
+            focus: None,
         });
         Ok(Value::Null)
     }
@@ -692,6 +719,7 @@ impl Model {
             start: false,
             opened_at: at,
             pick: Pick::Group,
+            focus: None,
         });
     }
 
@@ -777,6 +805,18 @@ impl Model {
             layout["focusedId"] = Value::Null;
         }
         Ok(())
+    }
+
+    /// focus_item runs `core.picker.focus {step}`: it gives the keyboard focus of the layer to the next item with step 1 and to the
+    /// previous item with step -1, and wraps at the ends of the list, as the WAI-ARIA menu pattern defines Down Arrow and Up Arrow
+    /// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)). A window without an open layer is refused.
+    fn focus_item(&mut self, step: i64) -> Result<Value, String> {
+        let picker = self.picker.as_mut().ok_or("no menu is open")?;
+        let count = picker.items.len() as i64;
+        if let Some(at) = picker.focused() {
+            picker.focus = Some((at as i64 + step).rem_euclid(count) as usize);
+        }
+        Ok(Value::Null)
     }
 
     /// pick_item runs `core.picker.pick {index}`: it closes the layer and runs the pick of its item index. A window without an open
@@ -1177,7 +1217,7 @@ impl Model {
     pub fn picker_status(&self) -> Result<Value, String> {
         let Some(picker) = &self.picker else {
             return Ok(json!({
-                "open": false, "title": "", "items": [], "groups": [], "columns": {"groups": [], "items": []},
+                "open": false, "title": "", "focused": null, "items": [], "groups": [], "columns": {"groups": [], "items": []},
             }));
         };
         let applied = self
@@ -1200,6 +1240,7 @@ impl Model {
         Ok(json!({
             "open": true,
             "title": picker.title,
+            "focused": picker.focused(),
             "items": picker.items.iter().map(|item| json!({
                 "key": item.key, "name": item.name, "active": item.active, "group": item.group,
                 "icon": item.icon.is_some(),
@@ -1236,6 +1277,7 @@ pub fn layer(
                 depth: item_depth(picker, item),
                 grouped,
                 active: item.active,
+                focused: picker.focus == Some(index),
             },
             draw.press("core.picker.pick", json!({ "index": index })),
         )
@@ -1271,9 +1313,34 @@ pub fn layer(
         },
         picker_size(grouped, height),
         draw.press("core.picker.close", json!({})),
+        layer_keys(draw),
         picker.title.clone(),
         rows,
     ))
+}
+
+/// layer_keys returns the keys that the open layer takes while it holds the keyboard, each as a keystroke of GPUI with the press
+/// of its command: the key of each workbench row of the shortcut table whose command is `core.picker.close` or `core.picker.focus`,
+/// with the params of the row ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)). The declarations are part
+/// of the build, and a test presses each key, so a key without a keystroke is a defect of the build.
+fn layer_keys(draw: &Draw) -> Vec<(String, Press)> {
+    declarations()
+        .shortcuts()
+        .iter()
+        .filter(|row| {
+            row.owner == "workbench"
+                && matches!(
+                    row.command.as_str(),
+                    "core.picker.close" | "core.picker.focus"
+                )
+        })
+        .map(|row| {
+            let key = keystroke(&row.command, &row.key, MAC_KEYS)
+                .unwrap_or_else(|error| panic!("shortcuts.json: {error}"));
+            let params = row.params.clone().map_or_else(|| json!({}), Value::Object);
+            (key, draw.press(row.command.as_str(), params))
+        })
+        .collect()
 }
 
 /// item_icon returns the asset path of the declared icon name as an item of the picker draws it (`.picker__item svg` of the page

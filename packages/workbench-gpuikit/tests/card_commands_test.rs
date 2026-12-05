@@ -1327,6 +1327,63 @@ fn escape_closes_the_open_menu_of_the_card_head_and_changes_no_layout() {
     assert_eq!(layout(&shell, cx), before, "Escape changes no layout");
 }
 
+// contract: picker.arrows-move-between-the-items
+#[test]
+fn the_arrow_keys_move_the_focus_between_the_items_of_the_open_menu() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    let before = layout(&shell, cx);
+    perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+    let menu = status(&shell, cx, "core.picker");
+    let items = menu["items"].as_array().expect("the menu lists its items");
+    let count = items.len();
+    assert!(count >= 2, "the tab list holds {count} items");
+    let active = items
+        .iter()
+        .position(|item| item["active"] == true)
+        .expect("the tab list has the shown tab");
+    assert_eq!(
+        menu["focused"],
+        json!(active),
+        "the shown tab holds the focus when the menu opens"
+    );
+    let mut key = |key: &str| {
+        cx.simulate_keystrokes(key);
+        redraw(cx);
+        status(&shell, cx, "core.picker")["focused"].clone()
+    };
+    assert_eq!(
+        key("down"),
+        json!((active + 1) % count),
+        "ArrowDown focuses the next item"
+    );
+    assert_eq!(
+        key("up"),
+        json!(active),
+        "ArrowUp focuses the previous item"
+    );
+    assert_eq!(
+        key("up"),
+        json!((active + count - 1) % count),
+        "ArrowUp wraps from the first item to the last"
+    );
+    assert_eq!(
+        key("down"),
+        json!(active),
+        "ArrowDown wraps from the last item to the first"
+    );
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        true,
+        "the menu stays open"
+    );
+    assert_eq!(
+        layout(&shell, cx),
+        before,
+        "the arrow keys change no layout"
+    );
+}
+
 /// Tab closes an open menu as Escape does: the shortcut table binds both to `core.picker.close` while a layer is open
 /// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)).
 #[test]

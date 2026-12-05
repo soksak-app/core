@@ -849,6 +849,30 @@ test("Escape closes the open menu of the card head and changes no layout", { tim
   assert.equal(stored(), before, "Escape changes no layout");
 });
 
+// contract: picker.arrows-move-between-the-items
+test("ArrowDown and ArrowUp move the focus between the items of the open menu and wrap at the ends", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  const before = stored();
+  await run("core.card.tab-list", { card: "card-1" });
+  const { items, focused } = plane.pickerState();
+  const count = items.length;
+  assert.ok(count >= 2, `the tab list holds at least two items: ${count}`);
+  assert.equal(focused, items.findIndex((item) => item.active), "the shown tab holds the focus when the menu opens");
+  const key = async (name) => {
+    document.activeElement.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: name, bubbles: true }));
+    await drawn();
+    return plane.pickerState();
+  };
+  assert.equal((await key("ArrowDown")).focused, (focused + 1) % count, "ArrowDown focuses the next item");
+  assert.equal((await key("ArrowUp")).focused, focused, "ArrowUp focuses the previous item");
+  const last = await key("ArrowUp");
+  assert.equal(last.focused, (focused - 1 + count) % count, "ArrowUp wraps from the first item to the last");
+  assert.equal((await key("ArrowDown")).focused, focused, "ArrowDown wraps from the last item to the first");
+  assert.equal(last.open, true, "the menu stays open");
+  assert.equal(stored(), before, "the arrow keys change no layout");
+  plane.closePicker("test end");
+});
+
 // contract: grid.focused.reports-the-focused-card
 test("core.grid reports the focused card, the first content card of a focused group card and no card after a focus of null", { timeout: 5000 }, async () => {
   arrange();

@@ -1660,7 +1660,7 @@
       },
       {
         "name": "core.picker",
-        "description": "Whether the add, tab, tool or space apps menu is open, its title, its items in order and its group headings in order; group is the card of an item in a grouped menu and null otherwise, icon tells whether the icon slot of an item draws an icon, and a heading reports the card id, its name and its indentation depth.",
+        "description": "Whether the add, tab, tool or space apps menu is open, its title, its items in order and its group headings in order; group is the card of an item in a grouped menu and null otherwise, icon tells whether the icon slot of an item draws an icon, a heading reports the card id, its name and its indentation depth, and focused is the index of the item that holds the keyboard focus of the menu, or null.",
         "schema": {
           "type": "object",
           "properties": {
@@ -1669,6 +1669,9 @@
             },
             "title": {
               "type": "string"
+            },
+            "focused": {
+              "type": ["integer", "null"]
             },
             "items": {
               "type": "array",
@@ -5667,6 +5670,22 @@
         "params": {
           "type": "object",
           "properties": {}
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.picker.focus",
+        "description": "Moves the keyboard focus of the open menu to the next item with step 1 and to the previous item with step -1, wrapping at the ends of the list.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "step": {
+              "enum": [-1, 1]
+            }
+          },
+          "required": ["step"]
         },
         "result": {
           "type": "null"

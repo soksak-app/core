@@ -2,14 +2,15 @@
 //! layer of the picker at its anchor or its position, its question, its list, the heading of a group and an item. The layer takes its
 //! place from the `Positioner` of `gpui_base`, which anchors it below its trigger, flips it when no room is below and keeps it in the
 //! window; the open state and the dismissal belong to the picker model of the workbench, which runs `core.picker.close` for a press
-//! outside the layer and for the keys of the shortcut table, which the layer takes while it holds the keyboard. Each component takes
-//! its measures from the chrome tokens of `workbench.json` and its colors from the look; the radius setting comes from the caller.
+//! outside the layer and the commands of the keys of the shortcut table, which the layer takes while it holds the keyboard. Each
+//! component takes its measures from the chrome tokens of `workbench.json` and its colors from the look; the radius setting comes
+//! from the caller.
 
 use std::rc::Rc;
 
 use gpui_kit::{
     Anchor, AnyElement, App, Bounds, BoxShadow, InteractiveElement, IntoElement, KeyDownEvent,
-    Keystroke, Modifiers, ParentElement, Pixels, Point, RenderOnce, SharedString, Size,
+    Keystroke, ParentElement, Pixels, Point, RenderOnce, SharedString, Size,
     StatefulInteractiveElement, Styled, Window,
     base::{Align, Button, POPUP_PRIORITY, Placement, Positioner},
     deferred, div, point,
@@ -63,13 +64,14 @@ pub fn picker_size(grouped: bool, window_height: Pixels) -> Size<Pixels> {
 /// card fill with the edge line of the theme border width, the middle radius of the radius setting by `r-sm-ratio`, and the shadow
 /// `picker-shadow-y`, `picker-shadow-blur` in black at `picker-shadow-alpha`. Below its anchor it stands `picker-anchor-gap` away.
 /// The panel takes the pointer over its bounds and runs close for a press outside it, and it holds the keyboard while it is open and
-/// runs close for each key that the shortcut table binds to `core.picker.close` ([LayerKeys]).
+/// runs the press of each key of keys, a keystroke of GPUI with its press ([LayerKeys]).
 pub fn picker_layer(
     look: &Look,
     radius: Pixels,
     place: PickerPlace,
     max: Size<Pixels>,
     close: Press,
+    keys: Vec<(String, Press)>,
     content: impl IntoElement,
 ) -> impl IntoElement {
     let declared = declarations();
@@ -106,24 +108,22 @@ pub fn picker_layer(
             spread_radius: px(0.),
             inset: false,
         }])
-        .on_mouse_down_out({
-            let close = close.clone();
-            move |_, window, cx| close(window, cx)
-        })
+        .on_mouse_down_out(move |_, window, cx| close(window, cx))
         .child(LayerKeys {
-            close,
+            keys,
             content: content.into_any_element(),
         });
     deferred(positioner.margin(px(0.)).occlude().child(panel)).with_priority(POPUP_PRIORITY)
 }
 
 /// LayerKeys holds the keyboard of the window while the layer that draws it is open, as the layer of the page and of the mygo
-/// workbench take their keys with their own handler: it takes the focus when it is drawn without it, and runs close for each key of
-/// a workbench row of the shortcut table whose command is `core.picker.close`, Escape and Tab
-/// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)). It lays out its content as a column.
+/// workbench take their keys with their own handler: it takes the focus when it is drawn without it, and runs the press of each key
+/// of keys, the keys of the workbench rows of the shortcut table that the layer takes: Escape and Tab run `core.picker.close`, and
+/// ArrowUp and ArrowDown run `core.picker.focus` ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)). It lays
+/// out its content as a column.
 #[derive(IntoElement)]
 struct LayerKeys {
-    close: Press,
+    keys: Vec<(String, Press)>,
     content: AnyElement,
 }
 
@@ -136,31 +136,26 @@ impl RenderOnce for LayerKeys {
         if !focus.contains_focused(window, cx) {
             window.focus(&focus, cx);
         }
-        let close = self.close;
+        let keys = self.keys;
         div()
             .track_focus(&focus)
             .flex()
             .flex_col()
             .min_h_0()
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                if closes(&event.keystroke) {
+                let os = cx.platform_info().os;
+                let pressed = &event.keystroke;
+                if let Some((_, press)) = keys.iter().find(|(key, _)| {
+                    let key = Keystroke::parse_with_os(key, os)
+                        .unwrap_or_else(|error| panic!("the key {key} of the layer: {error}"));
+                    key.modifiers == pressed.modifiers && key.key == pressed.key
+                }) {
                     cx.stop_propagation();
-                    close(window, cx);
+                    press(window, cx);
                 }
             })
             .child(self.content)
     }
-}
-
-/// closes returns whether keystroke is the key of a workbench row of the shortcut table whose command is `core.picker.close`. A
-/// named key of the table without a modifier, such as `Escape` and `Tab`, is the GPUI key of its name in lower case.
-fn closes(keystroke: &Keystroke) -> bool {
-    keystroke.modifiers == Modifiers::none()
-        && declarations()
-            .shortcuts()
-            .iter()
-            .filter(|row| row.owner == "workbench" && row.command == "core.picker.close")
-            .any(|row| row.key.to_lowercase() == keystroke.key)
 }
 
 /// picker_head draws the question of the layer over its items with the padding `picker-head-pad-top`, `picker-head-pad-x` and
@@ -201,7 +196,8 @@ pub enum PickerRow {
 }
 
 /// picker_menu draws the layer of the picker at place, at most max in size, with the question title over the list of rows, each
-/// heading drawn by [picker_group] and each item by [picker_item]; a press outside the layer runs close.
+/// heading drawn by [picker_group] and each item by [picker_item]; a press outside the layer runs close, and each key of keys runs its
+/// press while the layer holds the keyboard.
 #[allow(clippy::too_many_arguments)]
 pub fn picker_menu(
     binder: &Rc<Binder>,
@@ -210,6 +206,7 @@ pub fn picker_menu(
     place: PickerPlace,
     max: Size<Pixels>,
     close: Press,
+    keys: Vec<(String, Press)>,
     title: impl Into<SharedString>,
     rows: Vec<PickerRow>,
 ) -> impl IntoElement {
@@ -227,6 +224,7 @@ pub fn picker_menu(
         place,
         max,
         close,
+        keys,
         div()
             .child(picker_head(look, title))
             .child(picker_list(div().children(rows))),
@@ -287,7 +285,7 @@ pub fn picker_group(
 
 /// PickerItem is an item of the layer as its row draws it: the element name of its button, `core.picker.item` unless the item names
 /// its own, its key among the items, its name, the asset path of its icon, the mark at its end, its depth under its group, whether
-/// it stands in a layer of groups and whether it is the active item.
+/// it stands in a layer of groups, whether it is the active item and whether a key gave it the keyboard focus of the layer.
 #[derive(Clone)]
 pub struct PickerItem {
     pub expose: SharedString,
@@ -298,6 +296,7 @@ pub struct PickerItem {
     pub depth: usize,
     pub grouped: bool,
     pub active: bool,
+    pub focused: bool,
 }
 
 /// picker_item draws an item of the layer: a button of the role `button` named by the item, which runs press when a person or the
@@ -306,7 +305,8 @@ pub struct PickerItem {
 /// `picker-icon-h`, or `picker-grouped-icon` wide in a layer of groups so that the names of the items and of the headings start at
 /// one x, named `core.picker.item-icon`, whose icon takes fg as the name does, the name in the control size named `core.picker.item-name`, and the mark at the end
 /// of the row after `picker-item-note-gap` in the caption size and the muted color. The row takes fg at the share `chip-hover-mix`
-/// under the pointer and at the share `chip-sel-mix` for the active item.
+/// under the pointer and for the item that a key gave the focus, as `.picker__item:focus-visible` of the page draws the look of a
+/// hovered item, and at the share `chip-sel-mix` for another active item.
 pub fn picker_item(
     binder: &Rc<Binder>,
     look: &Look,
@@ -332,7 +332,8 @@ pub fn picker_item(
         .pl(pad + metric("indent") * item.depth as f32)
         .rounded(rounded(radius, "r-xs-ratio"))
         .cursor_pointer()
-        .when(item.active, |row| row.bg(active))
+        .when(item.focused, |row| row.bg(hover))
+        .when(item.active && !item.focused, |row| row.bg(active))
         .hover(move |row| row.bg(hover))
         .on_click(move |_, window, cx| click(window, cx))
         .child(Bound::new(

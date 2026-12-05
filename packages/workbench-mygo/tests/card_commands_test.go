@@ -534,6 +534,55 @@ func TestEscapeClosesTheMenuOfTheCardHead(t *testing.T) {
 	}
 }
 
+// contract: picker.arrows-move-between-the-items
+func TestTheArrowKeysMoveTheFocusBetweenTheItemsOfTheMenu(t *testing.T) {
+	f := layoutShell(t, columnSpace(0.5))
+	before := f.storedText()
+	f.mustApply("core.card.tab-list", `{"card": "card-1"}`)
+	f.settle()
+	menu := f.menu()
+	count := len(menu.Items)
+	if count < 2 {
+		t.Fatalf("the tab list holds %d items", count)
+	}
+	active := -1
+	for index, item := range menu.Items {
+		if item.Active {
+			active = index
+		}
+	}
+	focused := func() int {
+		menu := f.menu()
+		if menu.Focused == nil {
+			t.Fatal("no item of the menu holds the focus")
+		}
+		return *menu.Focused
+	}
+	if got := focused(); got != active {
+		t.Fatalf("the menu opens with the focus on %d, not on the shown tab %d", got, active)
+	}
+	key := func(key ui.Key) int {
+		f.tester.Key(0, key)
+		f.settle()
+		return focused()
+	}
+	if got := key(ui.KeyDown); got != (active+1)%count {
+		t.Fatalf("ArrowDown focused %d", got)
+	}
+	if got := key(ui.KeyUp); got != active {
+		t.Fatalf("ArrowUp focused %d", got)
+	}
+	if got := key(ui.KeyUp); got != (active-1+count)%count {
+		t.Fatalf("ArrowUp from the first item focused %d", got)
+	}
+	if got := key(ui.KeyDown); got != active {
+		t.Fatalf("ArrowDown from the last item focused %d", got)
+	}
+	if !f.menu().Open || f.storedText() != before {
+		t.Fatalf("the arrow keys closed the menu %v or changed the layout", f.menu().Open)
+	}
+}
+
 // contract: card.focus.restores-the-arrangement
 func TestAFocusOfAHiddenCardRestoresTheArrangement(t *testing.T) {
 	f := layoutShell(t, columnSpace(0.5))

@@ -897,10 +897,20 @@ export function onPicker(fn) {
   pickerChanged = fn;
 }
 
+/**
+ * The index of the item of the layer that holds the keyboard focus, or null. The native menu view takes the keys of its layer, so
+ * no item of the hidden element holds the focus then (docs/spec/exposure.md#keyboard-shortcuts).
+ */
+function pickerFocused() {
+  const index = [...pickerEl.querySelectorAll(".picker__item")].indexOf(document.activeElement);
+  return index < 0 ? null : index;
+}
+
 /** The state of the picker layer. The title and the items are read from the element. */
 export const pickerState = () => ({
   open: picker !== null,
   title: picker ? pickerEl.getAttribute("aria-label") : "",
+  focused: picker ? pickerFocused() : null,
   items: picker ? pickerItems(pickerEl) : [],
   groups: picker ? pickerGroups(pickerEl) : [],
   columns: picker ? picker.columns : { groups: [], items: [] },
@@ -919,6 +929,8 @@ const PICKER_ASK = {
 };
 
 delegate(pickerEl);
+// A focus that moves between the items changes the focused item of the status, by a key or by a command.
+pickerEl.addEventListener("focusin", () => { if (picker) pickerChanged(); });
 
 const onPickerOutside = (e) => {
   if (pickerEl.contains(e.target)) return;
@@ -928,6 +940,11 @@ const onPickerOutside = (e) => {
   return run("core.picker.close");
 };
 const onPickerKey = (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    e.stopPropagation();
+    return run("core.picker.focus", { step: e.key === "ArrowDown" ? 1 : -1 });
+  }
   if (e.key !== "Escape") return;
   e.stopPropagation();
   return run("core.picker.close");
@@ -3488,6 +3505,20 @@ export function pickItem(index) {
   if (current.showing) return current.showing.then(pickNow);
   pickNow();
   return Promise.resolve();
+}
+
+/**
+ * Moves the keyboard focus of the open layer to the next item with step 1 and to the previous item with step -1, wrapping at the
+ * ends of the list, as the WAI-ARIA menu pattern defines Down Arrow and Up Arrow (docs/spec/exposure.md#keyboard-shortcuts). With
+ * no focused item, step 1 focuses the first item and step -1 the last.
+ */
+export function focusPickerItem(step) {
+  if (!picker) throw new Error("no menu is open");
+  if (native) throw new Error("core.picker.focus: the native menu view takes the keys of the menu");
+  const items = [...pickerEl.querySelectorAll(".picker__item")];
+  const at = pickerFocused();
+  const next = at === null ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length;
+  items[next]?.focus();
 }
 
 export { closePicker };

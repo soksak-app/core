@@ -60,6 +60,9 @@ type picker struct {
 	dismiss func()
 	// drawn holds the anchors of the current frame.
 	drawn map[string]ui.Element
+	// focusedItem is the index of the item that held the keyboard focus in the last frame, and focusItem the index of the item that
+	// core.picker.focus gives the focus in the next frame; each is nil for none.
+	focusedItem, focusItem *int
 }
 
 // pickerMetrics are the chrome metrics of the layer.
@@ -117,6 +120,29 @@ func (s *Shell) closePicker() {
 	if dismiss != nil {
 		dismiss()
 	}
+}
+
+// focusPickerItem moves the keyboard focus of the open layer to the next item with step 1 and to the previous item with step -1,
+// wrapping at the ends of the list, as the WAI-ARIA menu pattern defines Down Arrow and Up Arrow
+// (docs/spec/exposure.md#keyboard-shortcuts). With no focused item, step 1 focuses the first item and step -1 the last.
+func (s *Shell) focusPickerItem(step int) error {
+	if step != -1 && step != 1 {
+		return fmt.Errorf("the focus step is %d, not -1 or 1", step)
+	}
+	if !s.picker.open {
+		return errors.New("no menu is open")
+	}
+	count := len(s.picker.items)
+	next := 0
+	switch {
+	case s.picker.focusedItem != nil:
+		next = (*s.picker.focusedItem + step + count) % count
+	case step < 0:
+		next = count - 1
+	}
+	s.picker.focusItem = &next
+	s.options.Invalidate()
+	return nil
 }
 
 // pickItem chooses one item of the open layer.
@@ -580,13 +606,14 @@ type pickerGroupStatus struct {
 type pickerStatus struct {
 	Open    bool                `json:"open"`
 	Title   string              `json:"title"`
+	Focused *int                `json:"focused"`
 	Items   []pickerStatusItem  `json:"items"`
 	Groups  []pickerGroupStatus `json:"groups"`
 	Columns pickerColumns       `json:"columns"`
 }
 
 func (s *Shell) pickerStatus() pickerStatus {
-	status := pickerStatus{Open: s.picker.open, Title: s.picker.title, Items: []pickerStatusItem{}, Groups: []pickerGroupStatus{},
+	status := pickerStatus{Open: s.picker.open, Title: s.picker.title, Focused: s.picker.focusedItem, Items: []pickerStatusItem{}, Groups: []pickerGroupStatus{},
 		Columns: pickerColumns{Groups: []pickerColumn{}, Items: []pickerColumn{}}}
 	metrics := s.readPickerMetrics()
 	icon := s.palette.BorderWidth + metrics.outerPad + metrics.pad
@@ -757,6 +784,11 @@ func (s *Shell) registerPicker() {
 		return s.pickItem(value.Index)
 	})
 	act(s, "core.picker.close", func(struct{}) error { s.closePicker(); return nil })
+	act(s, "core.picker.focus", func(value struct {
+		Step int `json:"step"`
+	}) error {
+		return s.focusPickerItem(value.Step)
+	})
 	act(s, "core.modal.dismiss", func(struct{}) error { s.closePicker(); return nil })
 	s.registry.Status("core.picker", func() any { return s.pickerStatus() })
 	s.registry.Status("core.modal", s.modalStatus)

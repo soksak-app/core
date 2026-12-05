@@ -48,6 +48,7 @@ func (s *Shell) drawPickerHead(c *ui.Context, title string, metrics pickerMetric
 // drawPickerList draws the items of the layer in a scroll area, with the heading of each group before its first item.
 func (s *Shell) drawPickerList(c *ui.Context, metrics pickerMetrics) {
 	layer := &s.picker
+	layer.focusedItem = nil
 	ui.Scroll(c).Grow(1).Column().ThinScrollbars(true).Children(func() {
 		heading := ""
 		for index, item := range layer.items {
@@ -88,6 +89,13 @@ func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem, metric
 		button.Absolute().Left(0).Top(0).Right(0).Bottom(0).Label(item.Name).FocusRing(false)
 		if index == s.pickerTakesFocus() {
 			button.AutoFocus()
+		}
+		if s.picker.focusItem != nil && *s.picker.focusItem == index {
+			button.Focus()
+			s.picker.focusItem = nil
+		}
+		if button.Focused() {
+			s.picker.focusedItem = &index
 		}
 		switch {
 		case button.Hovered() || button.FocusVisible():
