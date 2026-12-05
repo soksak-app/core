@@ -173,9 +173,11 @@ test('a host mygo runs the Go language host library, its framework adapter and t
 test('Go host run profiles preserve shared coverage with CGO0 for every mygo run and separate generic from cgo link flags', () => {
   const flags = { ldflags: '-s -w', cgoLdflags: '-extldflags=-mmacosx-version-min=14.4' };
   const mygo = GO_RUNS.mygo(flags), wails = GO_RUNS.wailsv3(flags);
-  assert.equal(mygo.length, 5);
+  assert.equal(mygo.length, 6);
   assert.ok(mygo.some((run) => run.patterns.includes('./packages/host/go/...')));
   assert.ok(mygo.some((run) => run.patterns.includes('./packages/host/mygo/...')));
+  assert.ok(mygo.some((run) => run.patterns.includes('./packages/watch/go/...')));
+  assert.ok(wails.some((run) => run.patterns.includes('./packages/watch/go/...')));
   for (const run of mygo) {
     assert.equal(run.env.CGO_ENABLED, '0', run.id);
     assert.equal(run.ldflags, flags.ldflags, run.id);
@@ -369,12 +371,12 @@ test('every contract case of each host scope has a declaring test in the current
     }
     return { tests, errors };
   };
-  const wails = sourcesOf(['packages/host/go', 'packages/host/wailsv3', 'packages/sok/go'], '_test.go');
-  const mygo = sourcesOf(['packages/host/go', 'packages/host/mygo', 'packages/sok/go'], '_test.go');
+  const wails = sourcesOf(['packages/host/go', 'packages/host/wailsv3', 'packages/sok/go', 'packages/watch/go'], '_test.go');
+  const mygo = sourcesOf(['packages/host/go', 'packages/host/mygo', 'packages/sok/go', 'packages/watch/go'], '_test.go');
   const tauri = sourcesOf(['packages/host/rust/tests', 'packages/host/rust/src', 'packages/host/tauriv2/tests', 'packages/host/tauriv2/src',
-    'packages/sok/rust/tests', 'packages/sok/rust/src'], '.rs');
+    'packages/sok/rust/tests', 'packages/sok/rust/src', 'packages/watch/rust/tests', 'packages/watch/rust/src'], '.rs');
   const gpuikit = sourcesOf(['packages/host/rust/tests', 'packages/host/rust/src', 'packages/host/gpuikit/tests', 'packages/host/gpuikit/src',
-    'packages/sok/rust/tests', 'packages/sok/rust/src'], '.rs');
+    'packages/sok/rust/tests', 'packages/sok/rust/src', 'packages/watch/rust/tests', 'packages/watch/rust/src'], '.rs');
   const { declared } = auditDeclarations(cases, [
     { name: 'wailsv3', language: 'go', ...wails },
     { name: 'tauriv2', language: 'rust', ...tauri },

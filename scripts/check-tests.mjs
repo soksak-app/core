@@ -195,6 +195,8 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("empty mygo window benchmark", "go", ["packages/host/mygo/benchmark/empty_window.go", "packages/host/mygo/benchmark/platform/darwin/main.go"], ["packages/host/mygo/benchmark/empty_window_test.go"], { sharedTests: true }),
   lane("Wails command line", "go", ["packages/sok/go/src/**/*.go"], ["packages/sok/go/tests/**/*.go", "packages/sok/go/src/manifest_programs_test.go", "packages/sok/go/src/manifest_values_test.go", "packages/sok/go/src/registry_test.go", "packages/sok/go/src/manifest_section_rules_test.go", "packages/sok/go/src/manifest_depends_on_test.go", "packages/sok/go/src/manifest_accounts_test.go", "packages/sok/go/src/manifest_grants_test.go", "packages/sok/go/src/manifest_setup_status_test.go", "packages/sok/go/src/manifest_secret_test.go", "packages/sok/go/src/diagnostics_test.go", "packages/sok/go/src/dev_test.go", "packages/sok/go/src/wailsv3_test.go", "packages/sok/go/src/mygo_test.go", "packages/sok/go/src/identity_test.go", "packages/sok/go/src/debug_test.go", "packages/sok/go/src/event_log_loss_test.go", "packages/sok/go/src/event_log_idle_test.go"], { sharedTests: true }),
   lane("Tauri command line", "rust", ["packages/sok/rust/src/**/*.rs"], ["packages/sok/rust/tests/**/*.rs", "packages/sok/rust/src/manifest_programs_test.rs", "packages/sok/rust/src/manifest_values_test.rs", "packages/sok/rust/src/manifest_accounts_test.rs", "packages/sok/rust/src/manifest_grants_test.rs", "packages/sok/rust/src/manifest_section_rules_test.rs", "packages/sok/rust/src/manifest_depends_on_test.rs", "packages/sok/rust/src/manifest_secret_test.rs", "packages/sok/rust/src/manifest_categories_test.rs", "packages/sok/rust/src/manifest_setup_status_test.rs", "packages/sok/rust/src/event_log_lock_test.rs", "packages/sok/rust/src/event_log_flush_test.rs", "packages/sok/rust/src/event_log_placed_test.rs", "packages/sok/rust/src/debug_test.rs", "packages/sok/rust/src/registry_test.rs", "packages/sok/rust/src/event_log_loss_test.rs", "packages/sok/rust/src/process_wait_test.rs", "packages/sok/rust/src/platform/*/process_wait_signal_test.rs"]),
+  lane("Go file watch library", "go", ["packages/watch/go/src/**/*.go"], ["packages/watch/go/tests/**/*.go"]),
+  lane("Rust file watch library", "rust", ["packages/watch/rust/src/**/*.rs"], ["packages/watch/rust/tests/**/*.rs"]),
   lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["apps/wailsv3/tests/**/*.go", "e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("grant probe sidecar", "go", ["e2e/fixtures/sidecars/grantprobe/main.go"], ["e2e/grant-folder.test.mjs", "e2e/fixtures/sidecars/grantprobe/main.go", "e2e/fixtures/sidecars/grantprobe/resolve_test.go"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("mygo application bootstrap", "go", ["apps/mygo/src/main.go"], ["packages/host/mygo/tests/framework_test.go"], { sharedTests: true }),
@@ -306,6 +308,21 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 // The inventory remains structural, and the behavior is proved by the referenced test.
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
+  {
+    id: "F1871-4",
+    implementation: [
+      { file: "packages/watch/go/src/watch.go", symbol: "func (w *Watcher) Watch(paths []string, recursive bool) (Watch, error) {" },
+      { file: "packages/watch/rust/src/watch.rs", symbol: "pub fn watch(&self, paths: &[PathBuf], recursive: bool) -> Result<Watch, String> {" },
+      { file: "packages/watch/rust/src/platform/darwin/kqueue.rs", symbol: "fn read_folder(&mut self, path: &Path, report: bool, events: &mut Vec<SystemEvent>) {" },
+      { file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.1" },
+    ],
+    tests: [
+      { file: "packages/watch/go/tests/cases_test.go", id: "TestTheFileWatchLibraryPassesTheContractCases" },
+      { file: "packages/watch/rust/tests/cases_test.rs", id: "the_file_watch_library_passes_the_contract_cases" },
+    ],
+    expected: "The Go package and the Rust crate pass every case of docs/spec/cases/file-watch/cases.json on macOS: the Go package through fsnotify of the fork, the Rust crate through its own kqueue code.",
+    levels: ["unit"],
+  },
   {
     id: "F1664",
     implementation: [{ file: "packages/workbench-mygo/src/shell_commands.go", symbol: 's.registry.Command("core.notices.close"' }],
@@ -23947,6 +23964,7 @@ export function auditFailureMatrix(files, readSource = (file) => readFileSync(`$
       "packages/host/rust/src/",
       "packages/host/tauriv2/src/",
       "packages/sok/rust/src/",
+      "packages/watch/rust/src/",
       "apps/tauriv2/src/",
     ].flatMap((scope) => auditRustFailurePropagation(files, readSource, scope))],
     ["go", auditGoFailurePropagation(files, readSource)],
@@ -24764,11 +24782,13 @@ function sectionCases(specification, title) {
   return [...section.matchAll(/^\| `([^`]+)` \|/gm)].map((match) => match[1]);
 }
 
-// The test sources of the hosts and of sok that declare contract cases (docs/spec/host-contract.md#declaration), read on every
-// platform: a file that the build of the checking machine leaves out still declares only cases of the table.
+// The test sources of the hosts, of sok and of the file watch libraries that declare contract cases
+// (docs/spec/host-contract.md#declaration), read on every platform: a file that the build of the checking machine leaves out still
+// declares only cases of the table.
 const CONTRACT_DECLARATION_SOURCES = [
   { directory: "packages/host/", file: /(?:_test\.go|\.rs)$/ },
   { directory: "packages/sok/", file: /(?:_test\.go|\.rs)$/ },
+  { directory: "packages/watch/", file: /(?:_test\.go|\.rs)$/ },
 ];
 
 /**

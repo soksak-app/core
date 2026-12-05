@@ -252,6 +252,7 @@ const TWO_TABLES = `## Allowed differences
 | H2 | \`go.mod\` | \`Cargo.toml\` | Manifests of the libraries |
 | C1 | \`src/cmd/sok/main.go\` | \`src/main.rs\` | Command |
 | C2 | \`go.mod\` | \`Cargo.toml\` | Manifests of the command lines |
+| W1 | \`go.mod\` | \`Cargo.toml\` | Manifests of the file watch libraries |
 
 ### Framework table
 
@@ -272,6 +273,7 @@ test("host structure audit compares the language host libraries, the framework a
     "packages/host/tauriv2/src/host.rs",
     "packages/sok/go/go.mod", "packages/sok/go/src/sok.go", "packages/sok/go/src/cmd/sok/main.go",
     "packages/sok/rust/Cargo.toml", "packages/sok/rust/src/sok.rs", "packages/sok/rust/src/main.rs",
+    "packages/watch/go/go.mod", "packages/watch/go/src/watch.go", "packages/watch/rust/Cargo.toml", "packages/watch/rust/src/watch.rs",
     "apps/wailsv3/src/main.go", "apps/wailsv3/runtime/index.js", "apps/tauriv2/src/main.rs", "apps/tauriv2/runtime/index.js", "apps/tauriv2/build.rs",
     "packages/host/mygo/src/host.go", "packages/host/mygo/src/workbench.go", "apps/mygo/src/main.go",
     "packages/host/gpuikit/src/host.rs", "packages/host/gpuikit/src/frontend.rs", "apps/gpuikit/src/main.rs", "apps/gpuikit/runtime/index.js",

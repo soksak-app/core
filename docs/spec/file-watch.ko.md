@@ -27,6 +27,7 @@
 
 - watcher 는 자기 watch 의 system watch 만 잡는다. close 는 모든 system watch 를 놓고 event 전달을 끝낸다.
 - 감시하는 folder 와 file 마다 descriptor 를 잡는 backend 는 watcher 가 시작할 때 process 의 open descriptor soft limit 를 hard limit 까지 올린다. Go runtime 이 process 시작 때 하는 것과 같다. macOS 의 application 은 soft limit 256 으로 시작한다.
+- Go package 는 process 가 `New` 에 넘기는 함수, 곧 그 process 의 goroutine 입구로 자기 goroutine 을 시작한다. 그래서 watcher 의 panic 은 그 process 의 다른 goroutine 의 panic 처럼 회복되고 기록된다([logging](logging.ko.md)). Rust crate 는 이름 있는 thread 를 시작하며, 그 panic 은 process 의 panic hook 이 기록한다.
 
 ## Backends
 
@@ -37,7 +38,7 @@
 | Go | fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.1 의 fsnotify, kqueue |
 | Rust | core 의 kqueue code(`src/platform/darwin/kqueue.rs`) |
 
-Linux backend 는 Linux 후보 실행이 정하며, 아직 어떤 case 도 고르지 않았다. 후보: fsnotify upstream 과 fork(Go), `notify` 9.0.0 INotifyWatcher 와 core 의 inotify code(Rust), files sidecar 의 inotify watcher.
+Linux backend 는 Linux 후보 실행이 정하며, 아직 어떤 case 도 고르지 않았다. 후보: fsnotify upstream 과 fork(Go), `notify` 9.0.0 INotifyWatcher 와 core 의 inotify code(Rust), files sidecar 의 inotify watcher. 그때까지 Linux 에서 Go package 는 fsnotify 를, Rust crate 는 `notify` 9.0.0 INotifyWatcher 를 돌리며, 둘 다 case 가 고른 것이 아니다.
 
 macOS 에서 case 는 다음과 같이 골랐다.
 

@@ -1,0 +1,37 @@
+[package]
+name = "soksak-watch"
+version = "0.0.76"
+edition = "2024"
+description = "File watch library of core in Rust (docs/spec/file-watch.md)"
+# The cases run as one test target: the runner counts the descriptors of the process, which another test of the same process would
+# change.
+autotests = false
+
+[lib]
+path = "src/watch.rs"
+
+[[test]]
+name = "cases"
+path = "tests/cases_test.rs"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
+# notify 9.0.0 INotifyWatcher runs on Linux, but no case has chosen it yet: the candidate runs on Linux (F1871-3) choose the
+# Linux backend (docs/spec/file-watch.md#backends).
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+notify = { version = "9.0.0", default-features = false }
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+
+# The runner of the cases counts and limits the descriptors of the process on macOS and Linux (tests/platform).
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dev-dependencies]
+libc = "0.2"
+
+[lints]
+workspace = true

@@ -78,6 +78,7 @@ jobs:
           go -C packages/host/go mod download
           go -C packages/host/wailsv3 mod download
           go -C packages/sok/go mod download
+          go -C packages/watch/go mod download
       - name: Wails host tests
         env:
           SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
@@ -180,6 +181,7 @@ jobs:
           go -C packages/host/go mod download
           go -C packages/host/mygo mod download
           go -C packages/sok/go mod download
+          go -C packages/watch/go mod download
       - name: mygo host tests
         env:
           SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
@@ -325,6 +327,7 @@ jobs:
           go -C packages/host/go mod download
           go -C packages/host/wailsv3 mod download
           go -C packages/sok/go mod download
+          go -C packages/watch/go mod download
       - name: Fetch locked Rust dependencies
         working-directory: core
         run: cargo fetch --locked

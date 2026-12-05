@@ -19,7 +19,7 @@ func TestEndpointClosesOnInvalidJSON(t *testing.T) {
 fn invalid_json_closes_connection() {
 ```
 
-테스트 함수 하나는 쉼표로 나눈 여러 사례를 선언할 수 있다. 열일곱 개 선언 경로에서 선택된 테스트 함수는 사례를 하나 이상 선언한다: `packages/host/go/tests/`, `packages/host/go/src/*_test.go`, `packages/host/wailsv3/tests/`, `packages/host/wailsv3/src/*_test.go`, `packages/host/mygo/tests/`, `packages/host/mygo/src/*_test.go`, `packages/host/mygo/benchmark/`, `packages/sok/go/tests/`, `packages/sok/go/src/*_test.go`, `packages/host/rust/tests/`, `packages/host/rust/src/`, `packages/host/tauriv2/tests/`, `packages/host/tauriv2/src/`, `packages/host/gpuikit/tests/`, `packages/host/gpuikit/src/`, `packages/sok/rust/tests/`, `packages/sok/rust/src/`. 테스트는 단언이 사례의 결과를 확인할 때만 그 사례를 선언한다. Go 선언 inventory는 현재 `GOOS`와 `GOARCH`에서 host-contract의 각 설정에 대해 `go list`가 선택한 `_test.go` 파일의 합집합이다. 모든 설정에서 제외된 파일은 이 platform의 host-contract inventory에 포함하지 않는다. 시험 목록 검사(`scripts/check-tests.mjs`, `make check-tests`)는 `packages/host/`와 `packages/sok/` 아래 `_test.go`와 `.rs` 파일의 선언을 모든 platform에 대해 source에서 읽는다. 이 검사는 run 전에 돌고, 검사하는 기계의 build가 빼는 파일이라도 계약 사례 표에 없는 사례를 선언하면 실패한다. 그래서 사례가 없는 보류 platform의 시험은 사례를 선언하지 않는다. 공유 계약 텍스트는 어느 패키지도 소유하지 않는 `docs/spec/cases`에 있다(manifest 사례표와 log-contract fixture). 테스트는 거기서 읽고, `make check-boundaries`는 핵심 패키지의 테스트가 다른 핵심 패키지의 경로를 읽는 것을 거부한다.
+테스트 함수 하나는 쉼표로 나눈 여러 사례를 선언할 수 있다. 스물한 개 선언 경로에서 선택된 테스트 함수는 사례를 하나 이상 선언한다: `packages/host/go/tests/`, `packages/host/go/src/*_test.go`, `packages/host/wailsv3/tests/`, `packages/host/wailsv3/src/*_test.go`, `packages/host/mygo/tests/`, `packages/host/mygo/src/*_test.go`, `packages/host/mygo/benchmark/`, `packages/sok/go/tests/`, `packages/sok/go/src/*_test.go`, `packages/host/rust/tests/`, `packages/host/rust/src/`, `packages/host/tauriv2/tests/`, `packages/host/tauriv2/src/`, `packages/host/gpuikit/tests/`, `packages/host/gpuikit/src/`, `packages/sok/rust/tests/`, `packages/sok/rust/src/`, `packages/watch/go/tests/`, `packages/watch/go/src/*_test.go`, `packages/watch/rust/tests/`, `packages/watch/rust/src/`. 테스트는 단언이 사례의 결과를 확인할 때만 그 사례를 선언한다. Go 선언 inventory는 현재 `GOOS`와 `GOARCH`에서 host-contract의 각 설정에 대해 `go list`가 선택한 `_test.go` 파일의 합집합이다. 모든 설정에서 제외된 파일은 이 platform의 host-contract inventory에 포함하지 않는다. 시험 목록 검사(`scripts/check-tests.mjs`, `make check-tests`)는 `packages/host/`, `packages/sok/`, `packages/watch/` 아래 `_test.go`와 `.rs` 파일의 선언을 모든 platform에 대해 source에서 읽는다. 이 검사는 run 전에 돌고, 검사하는 기계의 build가 빼는 파일이라도 계약 사례 표에 없는 사례를 선언하면 실패한다. 그래서 사례가 없는 보류 platform의 시험은 사례를 선언하지 않는다. 공유 계약 텍스트는 어느 패키지도 소유하지 않는 `docs/spec/cases`에 있다(manifest 사례표와 log-contract fixture). 테스트는 거기서 읽고, `make check-boundaries`는 핵심 패키지의 테스트가 다른 핵심 패키지의 경로를 읽는 것을 거부한다.
 
 ## 검사
 
@@ -85,6 +85,7 @@ fn invalid_json_closes_connection() {
 
 | 사례 | 동작 | 범위 |
 | --- | --- | --- |
+| `file-watch.library.passes-the-cases` | 그 언어의 file watch library 가 platform 의 backend 로 `docs/spec/cases/file-watch/cases.json` 의 모든 case 를 통과한다([file watch](file-watch.ko.md#cases)). | all |
 | `authorization.surface.cross-surface-rejected` | 한 표면의 호출자가 다른 표면에 대해 요청하면 거부한다. | all |
 | `authorization.surface.own-surface-accepted` | 자기 표면에 대한 호출자의 요청을 받아들인다. | all |
 | `authorization.surface.unscoped-caller-rejected-for-document` | 표면이 없는 호출자가 표면을 대상으로 한 문서 요청을 거부한다. | all |

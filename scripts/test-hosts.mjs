@@ -430,7 +430,7 @@ const HOST_SOURCES = {
 /** The limit of one contract test. A test that needs more is reported by the run and gets its own limit with its reason. */
 const TEST_TIMEOUT_MS = 120_000;
 
-/** The Go runs of each Go host: its framework adapter with the Go language host library, and the Go sok. */
+/** The Go runs of each Go host: its framework adapter with the Go language host library, the Go sok and the Go file watch library. */
 const goRuns = (host, adapter, tag) => (options = {}) => {
   if (options === null || typeof options !== 'object' || Array.isArray(options)) throw new Error('Go run options must be an object');
   const { ldflags = '', cgoLdflags = '' } = options;
@@ -440,12 +440,14 @@ const goRuns = (host, adapter, tag) => (options = {}) => {
   const tags = (...names) => ({ ...([...names, ...tag].length > 0 ? { tags: [...names, ...tag].join(' ') } : {}) });
   const library = ['./packages/host/go/...', adapter];
   const sok = ['./packages/sok/go/...'];
+  const watch = ['./packages/watch/go/...'];
   return [
     { id: `${host}-tests`, patterns: library, ...tags(), ldflags: selectedFlags, env },
     { id: `${host}-diagnostics-tests`, patterns: library, ...tags('diagnostics'), ldflags: selectedFlags, env },
     { id: `${host}-sok-tests`, patterns: sok, ...tags(), ldflags: selectedFlags, env },
     { id: `${host}-sok-diagnostics-tests`, patterns: sok, ...tags('diagnostics'), ldflags: selectedFlags, env },
     { id: `${host}-sok-dev-tests`, patterns: sok, ...tags('diagnostics', 'dev'), ldflags: selectedFlags, env },
+    { id: `${host}-watch-tests`, patterns: watch, ...tags(), ldflags: selectedFlags, env },
   ];
 };
 
@@ -468,6 +470,7 @@ export const RUST_RUNS = [
   { id: 'rust-sok-tests', packageName: 'soksak-sok', hosts: RUST_HOSTS },
   { id: 'rust-sok-diagnostics-tests', packageName: 'soksak-sok', features: 'diagnostics', hosts: RUST_HOSTS },
   { id: 'rust-sok-dev-tests', packageName: 'soksak-sok', features: 'diagnostics,dev', hosts: RUST_HOSTS },
+  { id: 'rust-watch-tests', packageName: 'soksak-watch', hosts: RUST_HOSTS },
 ];
 
 /** The hosts of the Rust run whose id is `id`. */
@@ -477,12 +480,13 @@ function runHosts(id) {
   return run.hosts;
 }
 
-/** The source files in the Rust host and CLI crates, including files excluded by this target's cfg. */
+/** The source files in the Rust host, CLI and file watch crates, including files excluded by this target's cfg. */
 function rustSourceFiles() {
   return [...sources('packages/host/rust/tests', '.rs'), ...sources('packages/host/rust/src', '.rs'),
     ...sources('packages/host/tauriv2/tests', '.rs'), ...sources('packages/host/tauriv2/src', '.rs'),
     ...sources('packages/host/gpuikit/tests', '.rs'), ...sources('packages/host/gpuikit/src', '.rs'),
-    ...sources('packages/sok/rust/tests', '.rs'), ...sources('packages/sok/rust/src', '.rs')];
+    ...sources('packages/sok/rust/tests', '.rs'), ...sources('packages/sok/rust/src', '.rs'),
+    ...sources('packages/watch/rust/tests', '.rs'), ...sources('packages/watch/rust/src', '.rs')];
 }
 
 /**
@@ -550,7 +554,7 @@ function rustSourceDeclarations() {
 }
 
 /** The Rust crates of the hosts and the CLI, whose manifests declare their test targets. */
-const RUST_CRATES = ['packages/host/rust', 'packages/host/tauriv2', 'packages/host/gpuikit', 'packages/sok/rust'];
+const RUST_CRATES = ['packages/host/rust', 'packages/host/tauriv2', 'packages/host/gpuikit', 'packages/sok/rust', 'packages/watch/rust'];
 
 /**
  * The source files of the test targets that the manifests of the Rust crates declare with `harness = false`, as paths from the

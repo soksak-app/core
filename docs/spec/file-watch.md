@@ -27,6 +27,7 @@ This contract defines the file watch library of core: one Go package (`packages/
 
 - A watcher holds the system watches of its watches only. Close releases every system watch and ends the delivery of events.
 - A backend that holds a descriptor for each watched folder and file raises the soft limit of open descriptors of the process to its hard limit when the watcher starts, as the Go runtime does at the start of a process; an application on macOS starts with a soft limit of 256.
+- The Go package starts its goroutine through the function that the process passes to `New`, the goroutine entrance of the process, so a panic of the watcher is recovered and recorded as a panic of any goroutine of the process ([logging](logging.md)); the Rust crate starts a named thread, whose panic the panic hook of the process records.
 
 ## Backends
 
@@ -37,7 +38,7 @@ The contract cases choose the backend of each language on each platform. Each ca
 | Go | fsnotify of the fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.1, kqueue |
 | Rust | kqueue code of core (`src/platform/darwin/kqueue.rs`) |
 
-The candidate runs on Linux choose the Linux backends; no case has chosen them yet. Candidates: fsnotify upstream and the fork (Go), the INotifyWatcher of `notify` 9.0.0 and inotify code of core (Rust), and the inotify watcher of the files sidecar.
+The candidate runs on Linux choose the Linux backends; no case has chosen them yet. Candidates: fsnotify upstream and the fork (Go), the INotifyWatcher of `notify` 9.0.0 and inotify code of core (Rust), and the inotify watcher of the files sidecar. Until then the Go package runs fsnotify and the Rust crate the INotifyWatcher of `notify` 9.0.0 on Linux, which no case has chosen.
 
 The cases chose them as follows on macOS:
 

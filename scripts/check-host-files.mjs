@@ -24,11 +24,12 @@ export const FRAMEWORK_TABLE = { title: "Framework table", left: "Wails", right:
 export const MYGO_TABLE = { ...FRAMEWORK_TABLE, right: "mygo" };
 export const GPUIKIT_TABLE = { ...FRAMEWORK_TABLE, right: "gpuikit" };
 
-// A pair reads the rows of its table whose ID starts with its letter: H for the host packages, C for the command lines and A for the
-// applications.
+// A pair reads the rows of its table whose ID starts with its letter: H for the host packages, C for the command lines, W for the
+// file watch libraries and A for the applications.
 const PAIRS = [
   { left: "packages/host/go", right: "packages/host/rust", table: LANGUAGE_TABLE, letter: "H" },
   { left: "packages/sok/go", right: "packages/sok/rust", table: LANGUAGE_TABLE, letter: "C" },
+  { left: "packages/watch/go", right: "packages/watch/rust", table: LANGUAGE_TABLE, letter: "W" },
   { left: "packages/host/wailsv3", right: "packages/host/tauriv2", table: FRAMEWORK_TABLE, letter: "H" },
   { left: "apps/wailsv3", right: "apps/tauriv2", table: FRAMEWORK_TABLE, letter: "A" },
   { left: "packages/host/wailsv3", right: "packages/host/mygo", table: MYGO_TABLE, letter: "H" },

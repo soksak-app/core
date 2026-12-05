@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | `packages/host/go` | Go | Go language host library. 모듈 `github.com/soksak-app/core/packages/host/go`. `src/`의 패키지 `host`이며 `github.com/soksak-app/core/packages/host/go/src`로 가져온다 |
 | `packages/host/rust` | Rust | Rust language host library. 크레이트 `soksak-host`, `[lib] path = "src/host.rs"` |
+| `packages/watch/go` | Go | Go file watch library([file watch](file-watch.ko.md)). 모듈 `github.com/soksak-app/core/packages/watch/go`, `src/`의 package `watch`, `github.com/soksak-app/core/packages/watch/go/src`로 import |
+| `packages/watch/rust` | Rust | Rust file watch library([file watch](file-watch.ko.md)). 크레이트 `soksak-watch`, `[lib] path = "src/watch.rs"` |
 | `packages/host/wailsv3` | Go | Wails framework adapter. 모듈 `github.com/soksak-app/core/packages/host/wailsv3`. `src/`의 패키지 `adapter`이며 `github.com/soksak-app/core/packages/host/wailsv3/src`로 가져온다 |
 | `packages/host/tauriv2` | Rust | Tauri framework adapter. 크레이트 `soksak-host-tauriv2`, `[lib] path = "src/host.rs"` |
 
@@ -275,7 +277,7 @@ host는 `application.Run` 바로 앞에서 framework가 init에서 main thread�
 
 ## 허용 차이
 
-허용 차이는 두 표이며, 행 ID는 두 표를 통틀어 하나다. 언어 표는 `packages/host/go`와 `packages/host/rust`(H 행), `packages/sok/go`와 `packages/sok/rust`(C 행), 두 언어의 endpoint method(E 행), 두 언어의 framework port method(P 행)를 비교한다. Framework 표는 `packages/host/wailsv3`를 `packages/host/tauriv2` 및 `packages/host/mygo`와(H 행), `apps/wailsv3`를 `apps/tauriv2` 및 `apps/mygo`와(A 행) 비교한다. `scripts/check-host-files.mjs`는 각 쌍의 표에서 ID가 그 쌍의 글자로 시작하는 행을 읽는다. 내용만 다름 칸은 그 열의 쌍이 양쪽에 가진 파일을 뜻하므로, 그 행은 그 쌍에 파일을 나열하지 않는다.
+허용 차이는 두 표이며, 행 ID는 두 표를 통틀어 하나다. 언어 표는 `packages/host/go`와 `packages/host/rust`(H 행), `packages/sok/go`와 `packages/sok/rust`(C 행), `packages/watch/go`와 `packages/watch/rust`(W 행), 두 언어의 endpoint method(E 행), 두 언어의 framework port method(P 행)를 비교한다. Framework 표는 `packages/host/wailsv3`를 `packages/host/tauriv2` 및 `packages/host/mygo`와(H 행), `apps/wailsv3`를 `apps/tauriv2` 및 `apps/mygo`와(A 행) 비교한다. `scripts/check-host-files.mjs`는 각 쌍의 표에서 ID가 그 쌍의 글자로 시작하는 행을 읽는다. 내용만 다름 칸은 그 열의 쌍이 양쪽에 가진 파일을 뜻하므로, 그 행은 그 쌍에 파일을 나열하지 않는다.
 
 ### 언어 표
 
@@ -355,6 +357,8 @@ host는 `application.Run` 바로 앞에서 framework가 init에서 main thread�
 | C17 | `tests/support/sok_build.go` | 없음 | Agent command와 setup command의 test는 build한 `sok`을 실행하고, build tag가 그 identifier와 진단 command를 정한다. Go test package는 그 `sok`을 `go build`와, `go test`가 test binary의 build information에 기록한 `-tags` 설정으로 build하며, 외부 test package와 `tests/platform/darwin`이 함께 쓰는 하나의 helper를 쓴다. Cargo는 Rust test의 binary target을 test run의 feature로 build하고 그 경로를 `CARGO_BIN_EXE_sok`으로 준다 |
 | C18 | `src/user_path.go`, `tests/user_path_test.go` | `src/platform/darwin/user_path.rs` | Go의 CLI와 host 진입점은 사용자 PATH 등록 절차를 공유하며 platform package를 통해 native 작업을 수행한다. Rust는 Darwin platform에서 등록을 구현하고 `tests/platform/darwin/setup_test.rs`에서 검증한다. 두 구현은 사용자 PATH setup 계약을 검증한다 |
 | C19 | `tests/plugin_category_test.go` | `src/manifest_categories_test.rs` | Rust test는 `manifest.rs`의 child이다. `sok.rs`는 `mod manifest`를 private으로 선언하고 `matches_schema`만 다시 내보내므로, test는 private module의 `validate_manifest`와 `PLUGIN_CATEGORIES`를 public으로 만들지 않고 호출한다. Go test는 external test package에서 공개 `src` package를 호출한다. 양쪽은 `plugin.json`의 plugin category 항목을 검사한다(`docs/spec/plugins.md#plugin-categories`). 이 정확한 두 경로는 비공개 test 배치 차이만 기록한다 |
+| W1 | `go.mod`, `go.sum` | `Cargo.toml` | 언어마다 자기 manifest 와 lock file 을 가진다. Rust package 의 lock file 은 workspace 의 `Cargo.lock` 이다 |
+| W2 | none | `src/platform/darwin/kqueue.rs`, `src/platform/linux/inotify.rs` | Go package 는 fsnotify 로 folder 를 감시하며, macOS 에서 그 kqueue backend 가 folder 의 case 를 통과한다([file watch](file-watch.ko.md#backends)). Rust crate 는 macOS 에서 어떤 Rust library 도 그 case 를 통과하지 못하므로 자체 kqueue code 로 감시한다. Linux 에서는 둘 다 아직 case 가 고르지 않은 backend(fsnotify, notify 의 inotify watcher)를 돌리며, Linux 후보 실행이 고를 때까지 그렇다 |
 | C20 | `src/image_detach_test.go`(`TestAShownSurfaceSendsTheDrawingStateOfItsRegion`, `TestAMountedPageOfAShownSurfaceSendsTheDrawingStateAfterApply`, `TestAHiddenTabSelectedAfterARestartSendsItsDrawingState`), `src/view_theme_test.go`(`TestAViewCreatedAfterAReloadReceivesTheCurrentTheme`) | `tests/surface_fixture_test.rs`, `tests/view_theme_reload_test.rs` | 네 case의 Go 대응 테스트는 unexported 시나리오 helper `realViewProbe`, `shownRegionScenario`, `reloadSurfaceDocumentsOf`를 호출하므로 package `host`의 `src` 테스트다. Rust 테스트는 crate API와 `support/` 모듈을 거치는 integration test다. |
 | C21 | `src/registry_test.go` | `src/registry_test.rs` | 두 test는 registry plugin의 최신 version을 검사한다. 가장 높은 `x.y.z` version과, `x.y.z`가 아닌 version을 그 문구와 함께 거부하는 동작이다(`cli.registry.newest-version-is-semver`). Go unit test는 registry build의 최신 version 선택을 직접 호출한다. |
 | C22 | `tests/support/github_releases.go` | `src/release_server.rs` | 두 파일은 registry build test를 위해 GitHub API의 release 목록을 로컬 HTTP server로 제공하며, 주소는 환경 변수 `SOK_GITHUB_API`가 정한다(docs/spec/registry.ko.md#build). Go support package와 Rust `release_server` module은 registry 폴더의 plugin release 파일마다 release 하나를 test 횟수와 함께 나열한다. |
