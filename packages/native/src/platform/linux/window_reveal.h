@@ -57,9 +57,12 @@ void sp_window_after_reveal(GtkWindow *window, sp_window_revealed done, void *co
 // maps it, raises it and gives it the input focus. An application that is not active maps the window without the input focus and
 // orders it directly above its own frontmost window in the stacking order of the X server, or behind every window when it shows no
 // other window, and leaves a window that is already its only mapped window where it is. A window manager gives the window the
-// input focus when a person activates it. Before the window, it shows the registered main web view and each container between it
-// and the window, which a framework can leave hidden until it shows the window, and no other widget. For a container window it
-// raises, focuses or orders the top-level window of the container, which the framework maps itself, and leaves
+// input focus when a person activates it. Without a window manager, the show of a container window by an application that is not
+// active gives its top-level window the input focus, without a raise, while the focus is None, or PointerRoot with the pointer over
+// no other top-level window, because no window would then take the keys for the framework of that window. Before the window, it
+// shows the registered main web view and each container between it and the window, which a framework can leave hidden until it
+// shows the window, and no other widget. For a container window it raises, focuses or orders the top-level window of the
+// container, which the framework maps itself, and leaves
 // the order of the containers in that window; a failure to read that window is written to the application log as
 // `window show`, and the show then changes nothing. A NULL window, the handle 0, is no window, and its show changes nothing, as the
 // show of a nil window does on macOS.
@@ -73,6 +76,13 @@ void sp_window_show(GtkWindow *window);
 // such top-level window, GDK makes no GdkWindow for it, or the X server answers a request with an error. Call it on the thread that
 // runs the default GLib main context.
 bool sp_window_focus_foreign_top(GtkWindow *window, guint32 time, char **failure);
+
+// Raises the top-level X window top of another client and asks for its input focus with time, as sp_window_focus_foreign_top does
+// for the top-level window that it reads: through _NET_ACTIVE_WINDOW when a window manager supports it, and otherwise with
+// RaiseWindow and SetInputFocus inside a trap of X errors, so a window that its client destroyed after the caller read it ends no
+// process. Returns false and sets *failure (freed with free), which names the refused request, when GDK makes no GdkWindow for
+// top or the X server refuses a request. Call it on the thread that runs the default GLib main context.
+bool sp_window_focus_top(GdkDisplay *display, unsigned long top, guint32 time, char **failure);
 
 // The call of sp_window_show_hold_next with the window whose show it held.
 typedef void (*sp_window_held)(void *context, GtkWindow *window);

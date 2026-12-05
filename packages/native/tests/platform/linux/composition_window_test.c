@@ -739,9 +739,21 @@ int main(int argc, char **argv) {
     sp_window_show(window);
     settle();
     check(focusOf() == other, "without a window manager the show of a composition window takes no focus that another window holds");
-    // With the focus PointerRoot and the pointer over the root window alone, no window of the application holds the keyboard.
+    // With the focus PointerRoot the X server delivers each key to the window under the pointer: the show takes no keyboard of the
+    // client of another window under the pointer.
     gtk_widget_destroy(plain);
     XRaiseWindow(manager, other);
+    XWarpPointer(manager, None, other, 0, 0, 0, 0, 50, 50);
+    XSetInputFocus(manager, PointerRoot, RevertToPointerRoot, CurrentTime);
+    XSync(manager, False);
+    settle();
+    check(!main_sp_application_active(), "the application is not active while the pointer lies over another window under PointerRoot");
+    sp_window_show(window);
+    settle();
+    check(focusOf() == PointerRoot,
+          "without a window manager the show of a composition window takes no keyboard of another window under the pointer");
+
+    // With the focus PointerRoot and the pointer over the root window alone, no window of the application holds the keyboard.
     XWarpPointer(manager, None, DefaultRootWindow(manager), 0, 0, 0, 0, WIDTH + 150, HEIGHT + 150);
     XSetInputFocus(manager, PointerRoot, RevertToPointerRoot, CurrentTime);
     XSync(manager, False);
@@ -754,6 +766,19 @@ int main(int argc, char **argv) {
           "without a window manager the show of a composition window gives the focus that no window holds to its GPUI window");
     check(stackedBelow(top, other),
           "without a window manager the show of a composition window of an inactive application keeps the place of its GPUI window");
+
+    // A top-level window that its client destroyed after the library read it: the raise and the focus run inside a trap of X
+    // errors, so the request fails with its reason and the process goes on.
+    Window ended = XCreateSimpleWindow(gpui, DefaultRootWindow(gpui), 0, 0, 10, 10, 0, 0, 0);
+    XMapWindow(gpui, ended);
+    XSync(gpui, False);
+    XDestroyWindow(gpui, ended);
+    XSync(gpui, False);
+    bool focusedEnded = sp_window_focus_top(gdk_display_get_default(), ended, GDK_CURRENT_TIME, &failure);
+    check(!focusedEnded && failure != NULL && strstr(failure, "RaiseWindow") != NULL,
+          "without a window manager the focus of a destroyed top-level window fails with the refused request");
+    free(failure);
+    failure = NULL;
 
     XResizeWindow(gpui, top, 500, 400);
     XSync(gpui, False);
