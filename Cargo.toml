@@ -70,7 +70,14 @@ strip = false
 # tag muda-v0.22.1, merges one patch: submenu-accelerators removes the submenus with their items and accelerators before
 # it destroys the menu items that hold them (test remove_for_gtk_window_removes_the_accelerators_of_submenu_items). The
 # override is removed when a muda release on crates.io carries the change.
+# gpui-pre-linux 0.3.15 paces every X11 window by the mode of the first CRTC of the screen, takes 60 Hz when it finds
+# none, and reads it once, so a window draws at a rate that is not the rate of its display (docs/spec/hosts.md#linux-state,
+# V3). The fork release gpui-pre-v0.3.15-soksak.1, built on the import of the published 0.3.15 crates (tag
+# v0.3.15-import), merges one patch: crtc-rate paces each window by the CRTC that holds it, reads the CRTCs again on
+# ConfigureNotify and the RandR change events, and paces a window without a CRTC rate by Present NotifyMSC completions.
+# The override is removed when a gpui-pre release on crates.io gives the gpuikit host an interface for the rate.
 [patch.crates-io]
+gpui-pre-linux = { git = "https://github.com/min-0-max/gpui-pre", tag = "gpui-pre-v0.3.15-soksak.1" }
 muda = { git = "https://github.com/min-0-max/muda", tag = "muda-v0.22.1-soksak.1" }
 tao = { git = "https://github.com/min-0-max/tao", tag = "tao-v0.38.0-soksak.1" }
 wry = { git = "https://github.com/min-0-max/wry", tag = "wry-v0.58.2-soksak.3" }
