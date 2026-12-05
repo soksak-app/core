@@ -8,6 +8,7 @@
 
 ## 2026-12-05
 - F1798-338: The Go Linux host selects the X11 backend through `sp_x11_display_select` of the native library, and the binding audit refuses a direct toolkit binding of a host.
+- F1798-302-5: gpuikit checks a program state value at the boundary and takes it from a surface status watch or a background session; the shared case `program-values.json` runs in the three workbenches.
 - F1798-328-2: The Wails fork runs the Linux GTK3 callbacks of Go on a worker thread and forwards each toolkit call to the main thread, and refuses the purego GTK3 build; the release tag `v3.1.0-soksak.3` is pending.
 - F1798-332: `host_api.json` declares the Linux host functions, and the checks run each function that a host passes only in a worker task and refuse a binding that the file does not declare.
 - F1798-325, F1798-329: gpuikit binds ↑, ↓ and Enter of the home, and pins a project row through `core.home.pin`, checked by the shared case `home-pin` in the three workbenches.
