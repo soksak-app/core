@@ -1,0 +1,13 @@
+{
+"description":"The command core.settings.theme (docs/spec/settings.md#values): each case gives the stored common settings of a window without a selected project, the members of settings.json, the parameters of one core.settings.theme request, and its answer: error is the text of the refusal, which stores nothing, or null for a request that writes, in one write of the common scope, the theme, the mode (the given mode, or else the stored mode of the common scope) and the gap, radius, font and size of the shape of the theme. stored is the common settings after the request.",
+"cases":[
+ {"name":"a theme without a mode is written with the default mode and its shape","settings":{},"params":{"name":"solar"},"error":null,"stored":{"theme":"solar","mode":"dark","gap":14,"radius":6,"font":"mono-system","size":13}},
+ {"name":"a given mode is written with the theme in the common scope","settings":{},"params":{"name":"forest","mode":"light","scope":"common"},"error":null,"stored":{"theme":"forest","mode":"light","gap":12,"radius":14,"font":"sans-system","size":13}},
+ {"name":"the shape of the theme replaces the stored shape values","settings":{"gap":20,"radius":3,"font":"mono-d2coding","size":18},"params":{"name":"ember"},"error":null,"stored":{"theme":"ember","mode":"dark","gap":8,"radius":4,"font":"mono-jet","size":13}},
+ {"name":"a request without a mode keeps the stored mode","settings":{"mode":"system"},"params":{"name":"nord"},"error":null,"stored":{"theme":"nord","mode":"system","gap":10,"radius":8,"font":"mono-system","size":13}},
+ {"name":"choosing the applied theme again restores its shape","settings":{"theme":"midnight","gap":0,"radius":20},"params":{"name":"midnight","mode":"dark"},"error":null,"stored":{"theme":"midnight","mode":"dark","gap":12,"radius":10,"font":"mono-system","size":13}},
+ {"name":"a theme whose cards share one line writes a gap of 0","settings":{},"params":{"name":"slate"},"error":null,"stored":{"theme":"slate","mode":"dark","gap":0,"radius":0,"font":"sans-system","size":13}},
+ {"name":"the other stored settings are kept","settings":{"textSize":1.25,"left":false},"params":{"name":"paper","mode":"light"},"error":null,"stored":{"textSize":1.25,"left":false,"theme":"paper","mode":"light","gap":0,"radius":0,"font":"sans-system","size":13}},
+ {"name":"a theme that the catalog does not declare is refused and stores nothing","settings":{"gap":20},"params":{"name":"dusk"},"error":"unknown theme: dusk","stored":{"gap":20}}
+]
+}

@@ -208,6 +208,7 @@
     "docs/spec/cases/form-components-sheet.json",
     "docs/spec/cases/group-look.json",
     "docs/spec/cases/look-settings.json",
+    "docs/spec/cases/settings-theme.json",
     "docs/spec/cases/home-search.json",
     "docs/spec/cases/home-select.json",
     "docs/spec/cases/home-confirm.json",
