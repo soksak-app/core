@@ -1,7 +1,8 @@
 // Checks that each generated copy tracked in the repository is byte-identical to what its source produces now.
-// The Go sok module embeds copies of three declarations (Makefile target copy-sok-json), and packages/soksak/dist is the
-// output of tsc over packages/soksak/src. A copy that differs from its source is a defect of the tracked state, so the
-// check fails and names each file. The check writes the dist output into a temporary folder and removes it before it exits.
+// The Go sok module embeds copies of three declarations (Makefile target copy-sok-json), packages/soksak/dist is the
+// output of tsc over packages/soksak/src, and the view component kit of plugin-api holds the shapes, the stylesheet and the icons of the
+// form components of the workbench (scripts/generate-view-ui.mjs). A copy that differs from its source is a defect of the tracked state,
+// so the check fails and names each file. The check writes the dist output into a temporary folder and removes it before it exits.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -9,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emitDomReference } from '../packages/soksak/scripts/emit-dom-reference.mjs';
+import { viewUiFindings } from './generate-view-ui.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -75,16 +77,16 @@ export function distFindings(root) {
   }
 }
 
-/** Runs both comparisons under root and returns the findings. */
-export function generatedCopyFindings(root = ROOT) {
-  return [...copyFindings(root), ...distFindings(root)];
+/** Runs the three comparisons under root and returns the findings. */
+export async function generatedCopyFindings(root = ROOT) {
+  return [...copyFindings(root), ...distFindings(root), ...await viewUiFindings(root)];
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const findings = generatedCopyFindings();
+  const findings = await generatedCopyFindings();
   if (findings.length > 0) {
     for (const finding of findings) console.error(`check-generated-copies: ${finding}`);
-    console.error(`Generated copies check failed: ${findings.length} findings. Regenerate with make copy-sok-json and pnpm -F soksak build.`);
+    console.error(`Generated copies check failed: ${findings.length} findings. Regenerate with make copy-sok-json, pnpm -F soksak build and node scripts/generate-view-ui.mjs.`);
     process.exit(1);
   }
   console.log('Generated copies check passed: the tracked copies match their sources.');

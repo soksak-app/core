@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { copyFindings } from "../check-generated-copies.mjs";
+import { KIT_CLASSES, VIEW_UI_FILES, kitStyle, viewUiFindings } from "../generate-view-ui.mjs";
 
 function withTree(files, run) {
   const root = mkdtempSync(join(tmpdir(), "generated-copies-test-"));
@@ -38,4 +40,69 @@ test("a missing copy is reported with its source", () => {
       "copy/a.json: the tracked copy is missing; its source is src/a.json",
     ]);
   });
+});
+
+// The view component kit (scripts/generate-view-ui.mjs): the tracked files of plugin-api follow the form components of the workbench, and a
+// change of a source without a new generation is a finding that names the file.
+const KIT_SOURCES = ["packages/workbench/components-form.js", "packages/workbench/settings.css", "packages/workbench/app.css",
+  "packages/workbench/workbench.json", "packages/workbench/settings.js", "packages/workbench/icons.js", "packages/workbench/chrome-metrics.js"];
+
+/** A tree with the sources of the kit and the generated files as the repository holds them. */
+function kitTree() {
+  const repository = fileURLToPath(new URL("../../", import.meta.url));
+  const files = {};
+  for (const path of [...KIT_SOURCES, ...Object.values(VIEW_UI_FILES)]) files[path] = readFileSync(join(repository, path), "utf8");
+  return files;
+}
+
+test("the tracked files of the view component kit are what the workbench sources generate", async () => {
+  assert.deepEqual(await viewUiFindings(), []);
+});
+
+for (const [source, edit, generated] of [
+  ["packages/workbench/settings.css", (text) => text.replace(".set-btn {\n  display: inline-flex;", ".set-btn {\n  display: flex;"), VIEW_UI_FILES.style],
+  ["packages/workbench/components-form.js", (text) => `${text}\n// a change of the shapes\n`, VIEW_UI_FILES.shapes],
+  ["packages/workbench/workbench.json", (text) => text.replace('"settings-close": "', '"settings-close": "<path d=\\"M1 1\\"/>'), VIEW_UI_FILES.icons],
+]) {
+  test(`a change of ${source} that is not generated again is a finding of ${generated}`, async () => {
+    const files = kitTree();
+    const changed = edit(files[source]);
+    assert.notEqual(changed, files[source], `the edit changes nothing in ${source}`);
+    files[source] = changed;
+    const root = mkdtempSync(join(tmpdir(), "generated-copies-kit-"));
+    try {
+      for (const [path, text] of Object.entries(files)) {
+        mkdirSync(join(root, dirname(path)), { recursive: true });
+        writeFileSync(join(root, path), text);
+      }
+      assert.deepEqual(await viewUiFindings(root), [`${generated}: the generated file differs from its workbench sources; node scripts/generate-view-ui.mjs writes it`]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
+
+test("the kit takes the selectors of a rule that name only kit classes, and the values that they read from the chrome metrics and app.css", () => {
+  const { css, properties } = kitStyle({
+    settingsCss: ".set-btn,\n.set-menu .set-btn {\n  height: var(--field-h);\n  color: var(--fg);\n  gap: var(--gap);\n}\n.set-menu {\n  width: var(--w);\n}\n",
+    appCss: ":root{--gap:var(--space-1)}\n.other{color:red}\n",
+    chrome: { "field-h": "28px", "space-1": "4px", "w": "1px", "set-pop-gap": "4px", "set-pop-edge": "8px" },
+    tokens: new Set(["--fg"]),
+  });
+  assert.deepEqual([...properties], [["--field-h", "28px"], ["--gap", "var(--space-1)"], ["--space-1", "4px"]]);
+  assert.equal(css, `:where(${KIT_CLASSES.map((name) => `.${name}`).join(", ")}) {\n  --field-h: 28px;\n  --gap: var(--space-1);\n  --space-1: 4px;\n}\n\n.set-btn {\n  height: var(--field-h);\n  color: var(--fg);\n  gap: var(--gap);\n}\n`);
+  assert.throws(() => kitStyle({ settingsCss: ".set-btn {\n  color: var(--nowhere);\n}\n", appCss: "", chrome: { "set-pop-gap": "4px", "set-pop-edge": "8px" }, tokens: new Set() }),
+    /the kit reads --nowhere, which is no theme token, no chrome metric and no :root value of app.css/);
+});
+
+test("the kit keeps a container query with the rules of the kit inside it and the values that they read, and leaves out another at-rule", () => {
+  const { css, properties } = kitStyle({
+    settingsCss: "@container (max-width: 479.98px) {\n  .set-row {\n    gap: var(--space-1);\n  }\n\n  .set-menu .set-row {\n    width: 0;\n  }\n}\n" +
+      "@container (max-width: 99px) {\n  .set-menu {\n    width: 0;\n  }\n}\n@media (max-width: 9px) {\n  .set-row {\n    width: 0;\n  }\n}\n",
+    appCss: "",
+    chrome: { "space-1": "4px", "set-pop-gap": "4px", "set-pop-edge": "8px" },
+    tokens: new Set(),
+  });
+  assert.deepEqual([...properties], [["--space-1", "4px"]]);
+  assert.equal(css, `:where(${KIT_CLASSES.map((name) => `.${name}`).join(", ")}) {\n  --space-1: 4px;\n}\n\n@container (max-width: 479.98px) {\n  .set-row {\n    gap: var(--space-1);\n  }\n}\n`);
 });

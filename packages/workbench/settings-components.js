@@ -1,9 +1,12 @@
 // The component set of the settings tab (docs/spec/settings.md#controls). Each component is built once from the markup and the CSS of the
 // settings design (settings-36, its form component section) on the tokens of workbench.json; it carries its element name and runs its declared
-// command through the shared binder (commands.js). The pages and the renderer of declared pages draw only these components.
+// command through the shared binder (commands.js). The pages and the renderer of declared pages draw only these components. The form
+// components draw their shapes through components-form.js, the one source of the shapes that the view component kit draws too.
 import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
+import { formBadge, formButton, formCaption, formChip, formChoice, formField, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
+  formSelect, formText, formToast, formToggle, formValue } from "./components-form.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
@@ -15,10 +18,6 @@ function element(tag, className, text = null) {
   if (text !== null) el.textContent = text;
   return el;
 }
-
-const BUTTON_VARIANTS = ["primary", "secondary", "ghost", "danger"];
-const BUTTON_SIZES = ["md", "sm"];
-const TONES = ["ok", "warn", "err", "acc", "neutral"];
 
 /**
  * letterMark draws the Mark, the mark of a project and the icon of a plugin (docs/spec/projects.md#mark): the capital first letter of
@@ -38,44 +37,41 @@ export function letterMark({ name, id }) {
  * Section: the group of the settings design (.c-grp). An optional title (.c-grp-t) and description (.c-grp-d), the rows in one box
  * (.c-card), a component that draws its own card, such as an Order, placed inside that box as sideGridC of the design does, and the parts that the design draws under
  * it, such as a line of shortcuts or a fix button (docs/spec/settings.md#controls). A declared section carries its id as data-group.
+ * fold makes the whole head row the toggle of the box: {folded, command, params, expose, end, summary}; its press runs command with params
+ * and folded as the other state, and a folded section hides its box only and shows the summary in its head (docs/spec/settings.md#controls).
  */
-export function section({ id = null, label = null, description = null, rows = null, card = null, content = null, before = [], after = [], row = null }) {
+export function section({ id = null, label = null, description = null, rows = null, card = null, content = null, before = [], after = [], row = null, fold = null }) {
   // A Section draws its rows or its card in the box of the rows, or its content, a part that is its own box such as the look preview,
   // without that box (docs/spec/settings.md#look).
   if ([rows, card, content].filter((part) => part !== null).length !== 1) throw new Error("a Section takes one of rows, a card or a content");
-  const el = element("section", "set-group");
+  // A section whose components draw only parts outside the box, as the set rows, draws no empty box.
+  const box = content !== null ? null : card !== null ? [card] : rows.length > 0 ? rows : null;
+  // default: a fold without end or summary shows none in its head.
+  const { end = [], summary = null } = fold === null ? {} : fold;
+  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: icon("chevron-right"), end, summary, id: `set-fold-${++foldCount}` };
+  // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
+  const { el, head } = formSection(document, { label, description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
   if (id !== null) el.dataset.group = id;
   // A section whose parts all follow one key, such as an Order with the line after its box, is drawn again as a whole for that key.
   if (row !== null) el.dataset.row = row;
-  if (label !== null && label !== "") el.append(element("h3", "set-group__name", label));
-  if (description !== null && description !== "") el.append(element("p", "set-group__desc", description));
-  // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
-  el.append(...before);
-  if (content !== null) el.append(content, ...after);
-  else if (card !== null) {
-    const box = element("div", "set-box");
-    box.append(card);
-    el.append(box, ...after);
+  if (head !== null) {
+    head.dataset.expose = fold.expose;
+    // default: a fold without params runs its command with the fold state only.
+    mark(head, fold.command, { ...(fold.params === undefined ? {} : fold.params), folded: !fold.folded });
   }
-  else if (rows.length > 0) {
-    const box = element("div", "set-box");
-    box.append(...rows);
-    el.append(box, ...after);
-  }
-  // A section whose components draw only parts outside the box, as the set rows, draws no empty box.
-  else el.append(...after);
   return el;
 }
+
+/** The count of the folded sections of the page, which names the box that the head of each one controls. */
+let foldCount = 0;
 
 /**
  * Toast: the status line of the foot with its text and the button core.settings-tab.undo that runs core.settings-tab.undo (docs/spec/settings.md#saving-and-undo).
  */
 export function toast({ text }) {
-  const el = element("div", "set-toast");
-  el.setAttribute("role", "status");
+  const undo = button({ label: "되돌리기", variant: "ghost", size: "sm", command: "core.settings-tab.undo", params: {}, expose: "core.settings-tab.undo" });
+  const el = formToast(document, { text, actions: [undo] });
   el.dataset.expose = "core.settings-tab.toast";
-  el.append(element("span", "set-toast__text", text));
-  el.append(button({ label: "되돌리기", variant: "ghost", size: "sm", command: "core.settings-tab.undo", params: {}, expose: "core.settings-tab.undo" }));
   return el;
 }
 
@@ -112,7 +108,20 @@ export function closedHintContent() {
 
 /** Caption: one line of muted help text, with the class of the place that shows it (docs/spec/settings.md#search). */
 export function caption(text, className = null) {
-  return element("p", className === null ? "set-caption" : `set-caption ${className}`, text);
+  return formCaption(document, text, className);
+}
+
+/** Choice: one choice of a list in a box of rows, its text and description and the small Button label, primary for the current choice. */
+export function choiceRow({ text, current, label = "선택", description = null, command, params = {}, expose }) {
+  const { el, button } = formChoice(document, { text, current, label, description });
+  button.dataset.expose = expose;
+  mark(button, command, params);
+  return el;
+}
+
+/** Value: a read-only value of a row in one line in the text color, or in the mono font with mono; a long value ends in an ellipsis. */
+export function value({ text, mono = false }) {
+  return formValue(document, { text, mono });
 }
 
 /**
@@ -169,25 +178,9 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
-  if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
-  if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
-  if (iconOnly && icon === null) throw new Error(`the icon-only button ${label} names no icon`);
-  const el = element("button", "set-btn");
-  el.type = "button";
+  const el = formButton(document, { label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled, title });
   el.dataset.expose = expose;
-  el.dataset.variant = variant;
-  if (size === "sm") el.classList.add("set-btn--sm");
   if (key !== null) el.dataset.key = key;
-  if (icon !== null) el.insertAdjacentHTML("afterbegin", designIcon(icon));
-  if (iconOnly) {
-    el.classList.add("set-btn--icon");
-    el.setAttribute("aria-label", label);
-    el.title = label;
-  } else {
-    el.append(label);
-    if (title !== null) el.title = title;
-  }
-  el.disabled = disabled;
   mark(el, command, params);
   return el;
 }
@@ -208,14 +201,9 @@ export function backLink({ label, command, params = {}, expose = "core.settings-
 export function toggle({ key, now, label, disabled = false, command = "core.settings.change", params = null, scope = "common", valueName = "value",
   expose = "core.settings-tab.set" }) {
   if (typeof now !== "boolean") throw new Error(`the switch ${key} shows ${String(now)}, which is not a boolean`);
-  const el = element("button", "set-toggle");
-  el.type = "button";
-  el.setAttribute("role", "switch");
-  el.setAttribute("aria-checked", String(now));
-  el.setAttribute("aria-label", label);
+  const el = formToggle(document, { now, label, disabled });
   el.dataset.expose = expose;
   el.dataset.set = key;
-  el.disabled = disabled;
   // default: a command without params takes the item key and scope.
   mark(el, command, { ...(params ?? { key, scope }), [valueName]: !now });
   return el;
@@ -228,37 +216,24 @@ export function segmented({ key, options, now, icons = {}, disabled = false, com
   // filter core.settings-tab.filter of the page installed, has more.
   if (options.length < 2) throw new Error(`Segmented takes at least 2 values, and ${key} has ${options.length}`);
   if (!options.some(([value]) => value === now)) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
-  const box = element("span", "set-segmented");
-  box.setAttribute("role", "group");
+  const shapeIcons = Object.fromEntries(Object.entries(icons).map(([value, name]) => [value, designIcon(name)]));
+  // A segment of a number value keys its icon by the text of the value, as an object keys it.
+  const { box, segments } = formSegmented(document, { options, now, icons: shapeIcons, disabled, label });
   box.dataset.expose = "core.settings-tab.segmented";
   box.dataset.key = key;
-  if (label !== null) box.setAttribute("aria-label", label);
-  for (const [value, text] of options) {
-    const pressed = value === now;
-    const el = element("button", "set-segmented__b");
-    el.type = "button";
+  for (const { value, el } of segments) {
     el.dataset.expose = expose;
     el.dataset.key = key;
-    el.dataset.on = String(pressed);
-    el.setAttribute("aria-pressed", String(pressed));
-    if (Object.hasOwn(icons, value)) el.insertAdjacentHTML("afterbegin", designIcon(icons[value]));
-    el.append(text);
-    el.disabled = disabled;
     mark(el, command, params(value));
-    box.append(el);
   }
   return box;
 }
 
 /** Badge: a tone (ok, warn, err, acc or neutral) and an optional declared icon before the text; `expose` null names no element. */
 export function badge({ text, tone = "neutral", icon = null, title = null, expose = "core.settings-tab.badge", key = null }) {
-  if (!TONES.includes(tone)) throw new Error(`badge tone ${tone} is not one of ${TONES.join(", ")}`);
-  const el = element("span", "set-badge", text);
-  el.dataset.tone = tone;
+  const el = formBadge(document, { text, tone, icon: icon === null ? null : designIcon(icon), title });
   if (expose !== null) el.dataset.expose = expose;
-  if (icon !== null) el.insertAdjacentHTML("afterbegin", designIcon(icon));
   if (key !== null) el.dataset.key = key;
-  if (title !== null) el.title = title;
   return el;
 }
 
@@ -288,30 +263,16 @@ export function entryName({ label, expose, command, params, key }) {
 }
 
 export function chip({ text, remove = null, missing = null, key = null, expose = "core.settings-tab.value-chip" }) {
-  const el = element("span", "set-chip", text);
+  const { el, x } = formChip(document, { text, missing, remove: remove === null ? null : { label: `${text} 빼기`, icon: designIcon("settings-close") } });
   el.dataset.expose = expose;
   if (key !== null) el.dataset.key = key;
-  if (missing !== null) {
-    el.classList.add("set-chip--missing");
-    el.title = missing;
-  }
-  if (remove !== null) {
-    el.classList.add("set-chip--rm");
-    const x = element("button", "set-chip__x");
-    x.type = "button";
-    x.setAttribute("aria-label", `${text} 빼기`);
-    x.title = `${text} 빼기`;
+  if (x !== null) {
     x.dataset.expose = "core.settings-tab.row-act";
     if (key !== null) x.dataset.key = key;
-    x.insertAdjacentHTML("afterbegin", designIcon("settings-close"));
     mark(x, remove.command, remove.params);
-    el.append(x);
   }
   return el;
 }
-
-/** The window of the component, which places a list beside its control. */
-const viewOf = (el) => el.ownerDocument.defaultView;
 
 /**
  * Select: the value and the chevron in one box, and the list of its options under the box, or over it when no room is below
@@ -350,14 +311,17 @@ export function categoryChips({ options, now, command, params = (value) => ({ ca
 
 export function select({ key, options, now, label = null, disabled = false, command = "core.settings.change", params = null, scope = "common",
   valueName = "value", expose = "core.settings-tab.choice" }) {
-  const chosen = options.find(([value]) => value === now);
-  if (!chosen) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
-  const wrap = element("div", "set-select-w");
-  const box = element("button", "set-select");
-  box.type = "button";
+  if (!options.some(([value]) => value === now)) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
+  // A chosen option sends the event settings-choose with its value to the box, which runs the command with that value.
+  const choose = (value, box) => box.dispatchEvent(new (box.ownerDocument.defaultView.CustomEvent)("settings-choose", { detail: value }));
+  const option = (item) => {
+    item.dataset.expose = expose;
+    item.dataset.set = key;
+  };
+  const { wrap, box, shown } = formSelect(document, { options, now, label, disabled, chevron: designIcon("settings-down"), check: designIcon("settings-check"),
+    gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]), choose, option });
   box.dataset.expose = expose;
   box.dataset.set = key;
-  box.value = String(now);
   box.dataset.options = JSON.stringify(options.map(([value]) => String(value)));
   // The box is connected to the command of its options, as the mygo shell binds its trigger (docs/spec/exposure.md#user-interface): a
   // chosen option sends the event settings-choose with its value to the box, which runs the command with that value. The press of the
@@ -368,90 +332,14 @@ export function select({ key, options, now, label = null, disabled = false, comm
   bind(box, command, (e) => ({ ...shared, [valueName]: e.detail }), { event: "settings-choose" });
   box.dataset.selectCommand = command;
   box.dataset.selectParams = JSON.stringify(shared);
-  box.setAttribute("aria-haspopup", "listbox");
-  box.setAttribute("aria-expanded", "false");
-  if (label !== null) box.setAttribute("aria-label", label);
-  box.disabled = disabled;
-  const shown = element("span", "set-select__v", chosen[1]);
   shown.dataset.expose = "core.settings-tab.select-value";
   shown.dataset.key = key;
-  box.append(shown);
-  box.insertAdjacentHTML("beforeend", designIcon("settings-down"));
-  wrap.append(box);
-  let list = null;
-  let at = 0;
-  const view = () => viewOf(wrap);
-  const close = () => {
-    if (list === null) return;
-    list.remove();
-    list = null;
-    box.setAttribute("aria-expanded", "false");
-    view().removeEventListener("mousedown", outside, true);
-    view().removeEventListener("click", afterChoice);
-  };
-  const outside = (e) => { if (!wrap.contains(e.target)) close(); };
-  // The list closes after the delegated command of the option ran: the window hears the click after the root of the tab.
-  const afterChoice = (e) => { if (list !== null && list.contains(e.target)) { close(); box.focus(); } };
-  const highlight = (index) => {
-    at = index;
-    [...list.children].forEach((item, i) => item.classList.toggle("set-opt--hi", i === index));
-    list.children[index].scrollIntoView({ block: "nearest" });
-  };
-  const open = () => {
-    const r = box.getBoundingClientRect();
-    const gap = parseFloat(CHROME["set-pop-gap"]);
-    const edge = parseFloat(CHROME["set-pop-edge"]);
-    list = element("div", "set-pop");
-    list.setAttribute("role", "listbox");
-    list.style.left = `${r.left}px`;
-    list.style.top = `${r.bottom + gap}px`;
-    list.style.minWidth = `${r.width}px`;
-    for (const [value, text, hint] of options) {
-      const item = element("div", "set-opt");
-      item.setAttribute("role", "option");
-      item.setAttribute("aria-selected", String(value === now));
-      item.dataset.expose = expose;
-      item.dataset.set = key;
-      const check = element("span", "set-opt__check");
-      if (value === now) check.innerHTML = designIcon("settings-check");
-      item.append(check, element("span", "", text));
-      if (hint !== undefined) item.append(element("span", "set-opt__hint", hint));
-      // The press keeps the focus on the box, so ↑, ↓, Enter and Escape stay with it.
-      item.addEventListener("mousedown", (e) => e.preventDefault());
-      item.addEventListener("mousemove", () => highlight([...list.children].indexOf(item)));
-      item.addEventListener("click", () => box.dispatchEvent(new (view().CustomEvent)("settings-choose", { detail: value })));
-      list.append(item);
-    }
-    wrap.append(list);
-    const placed = list.getBoundingClientRect();
-    if (placed.bottom > view().innerHeight - edge) list.style.top = `${Math.max(edge, r.top - gap - placed.height)}px`;
-    box.setAttribute("aria-expanded", "true");
-    highlight(Math.max(0, options.findIndex(([value]) => value === now)));
-    view().addEventListener("mousedown", outside, true);
-    view().addEventListener("click", afterChoice);
-  };
-  box.addEventListener("click", () => (list === null ? open() : close()));
-  box.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      if (list === null) open();
-      else highlight((at + (e.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
-    } else if ((e.key === "Enter" || e.key === " ") && list !== null) {
-      e.preventDefault();
-      list.children[at].click();
-    } else if (e.key === "Escape" && list !== null) {
-      e.preventDefault();
-      e.stopPropagation();
-      close();
-    } else if (e.key === "Tab") close();
-  });
   return wrap;
 }
 
 /** The error line of a field, under the field. Its text goes through the error display path of the tab (settings-errors.js). */
 function helpLine(key) {
-  const line = element("div", "set-help set-help--err");
-  line.setAttribute("role", "alert");
+  const line = formHelp(document);
   line.dataset.expose = "core.settings-tab.text-error";
   line.dataset.key = key;
   return line;
@@ -460,9 +348,7 @@ function helpLine(key) {
 /** The error line of a field whose message the page computes: the warn icon before the message, or an empty line (docs/spec/settings.md#controls). */
 export function fieldError(key, message) {
   const line = helpLine(key);
-  if (message === null) return line;
-  line.insertAdjacentHTML("afterbegin", designIcon("badge-warn"));
-  line.append(message);
+  formHelpText(line, designIcon("badge-warn"), message);
   return line;
 }
 
@@ -473,15 +359,7 @@ const ADDRESS_ERROR = "http:// 또는 https:// 로 시작";
  * as the identifier field of a new account does (docs/spec/settings.md#controls). It carries no command; the caller marks it.
  */
 export function textInput({ key, now = "", secret = false, placeholder = null, maxLength = null, mono = false, label = null, disabled = false, expose }) {
-  const input = element("input", `set-input${mono ? " set-input--mono" : ""}`);
-  input.type = secret ? "password" : "text";
-  input.value = now;
-  input.spellcheck = false;
-  input.autocomplete = "off";
-  if (placeholder !== null) input.placeholder = placeholder;
-  if (maxLength !== null) input.maxLength = maxLength;
-  if (label !== null) input.setAttribute("aria-label", label);
-  input.disabled = disabled;
+  const input = formField(document, { now, secret, placeholder, maxLength, mono, label, disabled });
   input.dataset.set = key;
   input.dataset.expose = expose;
   return input;
@@ -494,7 +372,6 @@ export function textInput({ key, now = "", secret = false, placeholder = null, m
 export function text({ key, now = "", kind = "text", placeholder = null, maxLength = null, mono = kind === "address", label = null, disabled = false,
   command = "core.settings.change", params = null, scope = "common", valueName = "value", expose = "core.settings-tab.text", error = null, validate = null }) {
   if (kind !== "text" && kind !== "address" && kind !== "secret") throw new Error(`text kind ${kind} of ${key} is not text, address or secret`);
-  const wrap = element("div", "set-text-w");
   // A secret shows no value: its stored state is the status core.settings.secret, and the typed text is only the value of its set command.
   const input = textInput({ key, now: kind === "secret" ? "" : now, secret: kind === "secret", placeholder, maxLength, mono, label, disabled,
     expose: kind === "secret" ? "core.settings-tab.secret" : expose });
@@ -506,10 +383,8 @@ export function text({ key, now = "", kind = "text", placeholder = null, maxLeng
   const show = (message) => {
     input.classList.toggle("set-input--invalid", message !== null);
     input.setAttribute("aria-invalid", String(message !== null));
-    line.replaceChildren();
+    formHelpText(line, designIcon("badge-warn"), message);
     if (message === null) return hideTabError(where);
-    line.insertAdjacentHTML("afterbegin", designIcon("badge-warn"));
-    line.append(message);
     showTabError(where, message);
   };
   // validate(value) gives the message of a value that is shown while it is typed; error is a fixed message of the whole field.
@@ -526,7 +401,7 @@ export function text({ key, now = "", kind = "text", placeholder = null, maxLeng
   // An invalid value stops its change before the delegated root of the tab, so the stored value stays.
   input.addEventListener("change", (e) => { if (!check()) e.stopPropagation(); });
   input.addEventListener("input", () => { if (kind === "address" || validate !== null) check(); });
-  wrap.append(input, line);
+  const wrap = formText(document, input, line);
   if (error !== null) show(error);
   else if (kind === "address" && !isSettingAddress(now)) show(ADDRESS_ERROR);
   else if (validate !== null) show(validate(now));
@@ -669,14 +544,7 @@ function keyText(name, shortcut) {
  * .lay-cap (docs/spec/settings.md#order-rows).
  */
 export function keyLine(pairs, controls = []) {
-  const line = element("div", "set-keys");
-  for (const [key, label] of pairs) {
-    const item = element("span", "");
-    item.append(element("kbd", "", key), document.createTextNode(` ${label}`));
-    line.append(item);
-  }
-  line.append(...controls);
-  return line;
+  return formKeyLine(document, pairs, controls);
 }
 
 /** Search: the search icon, one line and the shortcut hint. Each typed text runs command with the text as valueName. */

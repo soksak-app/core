@@ -93,6 +93,7 @@
     "components-cards.js",
     "components-debug.js",
     "components-notice.js",
+    "components-form.js",
     "plane.js",
     "group-tree.js",
     "picker-layer.js",

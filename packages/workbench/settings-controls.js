@@ -1,7 +1,7 @@
 // The standard control set of the settings tab (docs/spec/settings.md#controls). Each form has one control, every control runs a declared
 // command through the shared binder (commands.js), and every control and every reset, chip and badge of a row follows the scope rule
 // (docs/spec/settings.md#scope-of-a-control).
-import { designIcon } from "./icons.js";
+import { formRow } from "./components-form.js";
 import { appliedChip, badge, button as componentButton, segmented, select } from "./settings-components.js";
 import { isOverridden, global, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
 import { scopedValue } from "./settings.js";
@@ -11,14 +11,6 @@ export function valueText(value, labels = null, unit = "") {
   if (typeof value === "boolean") return value ? "켬" : "끔";
   if (labels && Object.hasOwn(labels, value)) return labels[value];
   return `${value}${unit}`;
-}
-
-/** Creates an element with a class and a text. It is private because no other module imports it (F1290-32). */
-function element(tag, className = "", text = null) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text !== null) el.textContent = text;
-  return el;
 }
 
 /** An icon-only button of a row: the small ghost icon-only Button of the component set with the design icon of its name, which keeps its
@@ -32,32 +24,11 @@ export function iconButton(name, title, { expose, command, params = {}, key = nu
  * without a label keeps an empty label cell (docs/spec/settings.md#rows). wide rows take the whole row.
  */
 export function row({ label = "", description = null, meta = null, lead = null, control = null, key = null, wide = false, indent = false, extras = [], badges = [] }) {
-  const el = element("div", "set-row");
-  if (wide) el.classList.add("set-row--wide");
-  if (indent) el.classList.add("set-row--indent");
+  // The badges stand after the name on its line, and a lead element, such as the letter icon of a plugin, stands before the name
+  // (docs/spec/settings.md#plugin-page). A description is a text under the name, the .c-desc help caption of the design, or an element
+  // that the row draws in its place; meta is the line of a plugin row under its name (.pl-meta of the settings design).
+  const el = formRow(document, { label, description, meta, lead, control, wide, indent, extras, badges });
   if (key !== null) el.dataset.row = key;
-  const head = element("div", "set-row__label");
-  const name = element("span", "set-row__name", label);
-  // The badges stand after the name on its line (docs/spec/settings.md#plugin-page).
-  head.append(name, ...badges);
-  // A description is a text under the name, the .c-desc help caption of the design, or an element that the row draws in its place
-  // (docs/spec/settings.md#plugin-page).
-  if (description) head.append(typeof description === "string" ? element("p", "set-caption set-caption--help", description) : description);
-  // The meta line of a plugin row, under its name (.pl-meta of the settings design).
-  if (meta) head.append(element("p", "set-plugin-meta", meta));
-  if (lead === null) el.append(head);
-  else {
-    // A lead element, such as the letter icon of a plugin, stands before the name (docs/spec/settings.md#plugin-page).
-    const wrap = element("div", "set-row__lead");
-    wrap.append(lead, head);
-    el.append(wrap);
-  }
-  if (control || extras.length) {
-    const column = element("div", "set-row__control");
-    if (control) column.append(control);
-    column.append(...extras);
-    el.append(column);
-  }
   return el;
 }
 

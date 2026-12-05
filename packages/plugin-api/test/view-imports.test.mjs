@@ -9,7 +9,9 @@ import test from "node:test";
 import { PAGE_IMPORTS, VIEW_IMPORTS, pageImportsForBuild, viewImports } from "../index.js";
 
 const PACKAGE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const ENTRIES = ["index.js", "view.js"];
+const ENTRIES = ["index.js", "view.js", "ui.js"];
+// The entries of the fixture packages, which hold no kit.
+const FIXTURE_ENTRIES = ["index.js", "view.js"];
 
 /** The specifiers of the static and dynamic imports and the re-exports of a module, without comments. */
 function specifiersOf(source) {
@@ -63,11 +65,12 @@ function walkViewImports(root, entries, listed) {
   return { files: [...reached].sort(), problems };
 }
 
-test("the view import map has exactly the five entries of rule 4", () => {
+test("the view import map has exactly the six entries of rule 4", () => {
   assert.deepEqual(VIEW_IMPORTS, {
     "soksak": "soksak://core/modules/soksak/dist/index.js",
     "@soksak/plugin-api": "soksak://core/modules/@soksak/plugin-api/index.js",
     "@soksak/plugin-api/view": "soksak://core/modules/@soksak/plugin-api/view.js",
+    "@soksak/plugin-api/ui": "soksak://core/modules/@soksak/plugin-api/ui.js",
     "@soksak/plugin-api/screen-hash": "soksak://core/modules/@soksak/plugin-api/screen-hash.js",
     "@soksak/shared/": "soksak://core/shared/",
   });
@@ -94,12 +97,13 @@ test("diagnostic workbench pages map the observer imported by installed diagnost
   assert.throws(() => pageImportsForBuild({}), /requires diagnostics as a boolean/);
 });
 
-test("every import of index.js and view.js is served by the core targets or the view import map", () => {
+test("every import of index.js, view.js and ui.js is served by the core targets or the view import map", () => {
   const listed = JSON.parse(readFileSync(join(PACKAGE, "package.json"), "utf8")).files;
   const { files, problems } = walkViewImports(PACKAGE, ENTRIES, listed);
   assert.deepEqual(problems, []);
   assert.ok(files.includes("view.js"));
   assert.ok(files.includes("calls.js"));
+  assert.ok(["ui.js", "ui-shapes.js", "ui-style.js", "ui-icons.js"].every((file) => files.includes(file)), `the kit files are reached: ${files}`);
 });
 
 test("view.js imports nothing under runtime/ and no workbench specifier", () => {
@@ -123,7 +127,7 @@ test("a fixture module that imports a bare specifier outside the map is refused"
   const specifier = ["@soksak", "workbench/state.js"].join("/");
   writeFileSync(join(root, "index.js"), `import "${specifier}";\n`);
   writeFileSync(join(root, "view.js"), `export {};\n`);
-  const { problems } = walkViewImports(root, ENTRIES, ["index.js", "view.js"]);
+  const { problems } = walkViewImports(root, FIXTURE_ENTRIES, ["index.js", "view.js"]);
   assert.deepEqual(problems, [`index.js imports ${specifier}, which the view import map does not serve`]);
 });
 
@@ -133,7 +137,7 @@ test("a fixture module that imports a runtime path outside the package is refuse
   mkdirSync(join(root, "pkg"));
   writeFileSync(join(root, "pkg", "index.js"), `export {};\n`);
   writeFileSync(join(root, "pkg", "view.js"), `import { run } from "../runtime/index.js";\nexport { run };\n`);
-  const { problems } = walkViewImports(join(root, "pkg"), ENTRIES, ["index.js", "view.js"]);
+  const { problems } = walkViewImports(join(root, "pkg"), FIXTURE_ENTRIES, ["index.js", "view.js"]);
   assert.deepEqual(problems, ["view.js imports ../runtime/index.js, which is outside the package"]);
 });
 
@@ -143,7 +147,7 @@ test("a reached file that the package does not list is refused", (t) => {
   writeFileSync(join(root, "index.js"), `export {};\n`);
   writeFileSync(join(root, "view.js"), `import { x } from "./helper.js";\nexport { x };\n`);
   writeFileSync(join(root, "helper.js"), `export const x = 1;\n`);
-  const { problems } = walkViewImports(root, ENTRIES, ["index.js", "view.js"]);
+  const { problems } = walkViewImports(root, FIXTURE_ENTRIES, ["index.js", "view.js"]);
   assert.deepEqual(problems, ["helper.js is reached but is not in the files of the package"]);
 });
 
@@ -158,7 +162,7 @@ test("the view map's plugin-api entries are the browser exports of the package, 
   const exported = Object.keys(packageExports).filter((key) => key !== "." && !key.endsWith("-check") && key !== "./package.json")
     .map((key) => `@soksak/plugin-api${key.slice(1)}`);
   const mapped = Object.keys(VIEW_IMPORTS).filter((key) => key.startsWith("@soksak/plugin-api/")).sort();
-  assert.deepEqual(mapped, ["@soksak/plugin-api/screen-hash", "@soksak/plugin-api/view"]);
+  assert.deepEqual(mapped, ["@soksak/plugin-api/screen-hash", "@soksak/plugin-api/ui", "@soksak/plugin-api/view"]);
   assert.ok(mapped.every((key) => exported.includes(key)), `every mapped entry is an export of the package: ${mapped}`);
   const diagnosticMapped = Object.keys(viewImports({ diagnostics: true }))
     .filter((key) => key.startsWith("@soksak/plugin-api/")).sort();

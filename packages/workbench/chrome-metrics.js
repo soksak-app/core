@@ -12,6 +12,115 @@ export const THEME_BORDER_WIDTHS = declaration.themes.map((theme) => parseFloat(
 /** The rule of background.js, which runs in every web document and reads no module, so a test holds that script to this value. */
 export const backgroundBlurRule = `:root { filter: blur(${CHROME["scrim-blur"]}) !important }`;
 
+/**
+ * The rules of a row in a narrow box (docs/spec/settings.md#rows): a box below set-row-narrow-w keeps the label at its own width up to
+ * set-row-label-max of the row and lets the value follow it and fill the rest, and a box below set-row-stack-w sets the label above its
+ * value and the Button of a Choice under its text. A container query reads no custom property, so the widths of the conditions come from the chrome metrics here; the page installs
+ * the rules beside settings.css (installRowWidthRules), and the view component kit carries them in its stylesheet.
+ */
+export const ROW_WIDTH_RULES = `@container (width < ${CHROME["set-row-narrow-w"]}) {
+  .set-row {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-3);
+    min-height: 0;
+  }
+
+  .set-box > .set-row {
+    padding-top: var(--space-1);
+    padding-right: var(--space-3);
+    padding-bottom: var(--space-1);
+    padding-left: var(--space-3);
+    column-gap: var(--space-3);
+  }
+
+  .set-row__label {
+    flex: none;
+    max-width: ${CHROME["set-row-label-max"]};
+  }
+
+  .set-row__control {
+    flex: 1 1 0;
+    justify-content: flex-start;
+    max-width: none;
+    min-height: var(--field-h);
+  }
+
+  .set-row__control > .set-path--elide,
+  .set-row__control > .set-caption {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .set-row--wide {
+    flex-direction: column;
+    align-items: stretch;
+    row-gap: var(--space-1);
+  }
+
+  .set-row--wide > .set-row__label {
+    max-width: none;
+  }
+
+  .set-box > .set-choice {
+    padding-top: var(--space-1);
+    padding-right: var(--space-3);
+    padding-bottom: var(--space-1);
+    padding-left: var(--space-3);
+    column-gap: var(--space-3);
+    min-height: 0;
+  }
+}
+
+@container (width < ${CHROME["set-row-stack-w"]}) {
+  .set-row {
+    flex-direction: column;
+    align-items: stretch;
+    row-gap: var(--space-1);
+  }
+
+  .set-box > .set-row {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  .set-row__label {
+    max-width: none;
+  }
+
+  .set-row__control {
+    flex: none;
+    min-height: 0;
+  }
+
+  .set-choice {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: var(--space-2);
+  }
+
+  .set-box > .set-choice {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  .set-choice__body {
+    flex: none;
+    align-self: stretch;
+  }
+}
+`;
+
+/**
+ * Adopts ROW_WIDTH_RULES in doc as a constructed stylesheet. The adopted stylesheets of a document follow its style sheets in the cascade,
+ * so the rules of a narrow row follow the rules of settings.css.
+ */
+export function installRowWidthRules(doc) {
+  const sheet = new doc.defaultView.CSSStyleSheet();
+  sheet.replaceSync(ROW_WIDTH_RULES);
+  doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+}
+
 /** The sizes of the grip of a divider, for the stylesheet of the plane. */
 export const gripMetrics = () => ({ gripThickness: parseFloat(CHROME["sp-grip-thickness"]), gripLength: parseFloat(CHROME["sp-grip-length"]) });
 

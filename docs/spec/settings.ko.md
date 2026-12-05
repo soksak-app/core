@@ -71,6 +71,8 @@
 
 설정 하나가 행 하나다. 행은 굵은 라벨, 라벨 아래의 설명, 오른쪽 컨트롤 칸의 컨트롤을 보여 준다. 컨트롤 칸의 폭은 260pt다. 라벨이 없는 행도 빈 라벨 칸을 유지하므로 컨트롤은 컨트롤 칸에 남는다. 넓은 컨트롤(테마 견본, 계정 목록, 설치 상태)은 행 전체를 쓴다. 단위는 컨트롤의 일부다.
 
+행은 자신을 담은 상자의 폭으로 배치된다. group의 상자와 view 페이지의 surface는 자신의 폭을 묻는 query container다. `set-row-narrow-w`(480pt) 이상인 상자에서 행은 위와 같고, settings 탭은 상자를 그만큼 넓게 그린다. 더 좁은 상자에서는 라벨이 행의 `set-row-label-max`(45퍼센트)까지 자신의 폭을 지키고 폭 0으로 잘리지 않으며, 컨트롤은 라벨 12pt 뒤에서 시작해 행의 나머지를 쓰고, 그 안에서 경로와 긴 글은 생략된다. 행의 높이는 부분의 높이에 위아래 4pt를 더한 만큼이다. `set-row-stack-w`(320pt) 미만에서는 라벨이 컨트롤 위에 서고, 컨트롤은 행 전체를 쓴다. container query는 custom property를 읽지 못하므로 `chrome-metrics.js`가 세 chrome metric의 값으로 이 규칙을 쓰고, 페이지는 `settings.css` 뒤에 그것을 설치한다.
+
 모든 컨트롤은 키보드로 쓸 수 있고, 포커스가 보이고, 비활성 상태가 있다. 한국어 글은 띄어쓰기에서 줄을 바꾼다.
 
 페이지의 묶음마다 `id`가 있다. `id`는 그 페이지 안에서 유일하고 `workbench.json`의 행 선언에 적는다. `id`는 `core.settings-tab.nav {page, group}`에서 묶음을 가리키고, 묶음 이름은 제목일 뿐이다.
@@ -499,6 +501,8 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | ChipClose | 없음 | 아이콘 settings-close를 그리는 칩의 닫기 컨트롤, 이름은 설정 탭 닫기 | `core.settings.close` |
 | ClosedHint | 없음 | 텍스트 설정이 닫혀 있다와 설정 열기 버튼(primary, `sm`, 기어 아이콘) | `core.settings.open` |
 | Caption | `text`, `className`? | 한 줄의 흐린 도움말 텍스트 | 없음 |
+| Value | `text`, `mono`? | 글 색 한 줄, 또는 mono 글꼴의 row 읽기 전용 값. 말줄임으로 끝난다 | 없음 |
+| Choice | `text`, `current`, `label`?(`선택`), `description`?, `command`, `params`?, `expose` | 상자의 행으로 놓이는 목록의 선택지 하나. 글은 row label의 굵기로 행의 나머지를 차지하며 낱말 사이와 긴 낱말 안에서 줄을 바꾸고 잘리지 않는다. 설명은 그 아래 도움말 caption이다. 행 끝의 작은 Button `label`은 현재 선택이면 primary, 아니면 secondary이고, 한 줄을 지키며 줄어들지 않는다. 상자 행의 여백과 구분선을 가지고 행처럼 상자의 폭으로 배치되며, `set-row-stack-w` 미만에서는 Button이 글 아래에 선다 | `params`와 `command` |
 | SearchHead | `query`, `countLine`, `scope` | “<query>” 찾기 제목, 개수 줄, 범위 세그먼트 또는 배지 | 없음 |
 | PluginList | `rows` | 검색 결과의 설치된 플러그인 행 | 행이 이름 붙인 명령 |
 | BrowseCard | `count`, `names`, `query` | 설치되지 않은 찾아보기 플러그인 개수, 이름, 찾아보기에서 보기 버튼(secondary, `sm`) | `core.settings-tab.browse {query}` |
@@ -526,6 +530,23 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 - 글자 입력칸은 Enter와 포커스 해제(blur) 때 값을 저장한다.
 - 값을 바꾸는 키 입력은 자기 컨트롤의 명령을 실행한다. 포커스나 강조만 옮기는 키는 명령을 실행하지 않는다.
 - 컨트롤의 모든 색은 적용된 테마의 토큰이다. 배지의 톤은 `ok`, `warn`, `acc`, `neutral`, `err` 중 하나이며 테마 토큰으로 그린다. `ok`는 `ok`, `acc`는 `rail`, `warn`은 `focus`, `neutral`은 `muted`, `err`는 디자인의 `err` 값과 같은 `no` 토큰을 쓴다. 아래쪽 줄의 ok 아이콘과 메뉴에서 켜진 플러그인의 점도 `ok`를 쓴다. 강조 색 위의 글자(`acc-fg`)는 강조 색의 WCAG 상대 휘도(sRGB 채널에서 계산)가 0.4보다 크면 `#111111`, 아니면 `#ffffff`다.
+
+### form component의 모양
+
+`packages/workbench/components-form.js`가 form component의 모양을 그린다. Surface, 접기를 가진 Section, Row, Choice, Caption, Value, Button, Toggle, Segmented, 목록을 가진 Select, 오류 줄을 가진 Text, Badge, Chip, Toast, KeyLine, Path, 홀로 쓰는 아이콘의 요소, class, 글, 접근 가능한 이름과 core 아이콘과 design 아이콘의 마크업이다. 이 module은 아무것도 import하지 않고 받은 문서에 그린다. `settings-components.js`와 `settings-controls.js`는 이것으로 component를 그리고 조작 가능한 각 요소에 command와 요소 이름을 붙이므로 객체 하나는 모양 하나를 가진다. plugin-api의 [view component kit](plugins.ko.md#view-component-kit)는 이 module의 추적되는 사본으로 같은 모양을 그리고, 이 stylesheet에서 kit의 class만 이름 짓는 규칙을 쓴다.
+
+- **접기.** `fold` `{folded, command, params, expose, end, summary}`를 가진 Section은 머리 줄 전체를 제목 heading 안의 field 높이 버튼 하나로 만든다: box가 열려 있는 동안 아래로 도는 core 아이콘 `chevron-right`, 말줄임표로 끝나는 제목, 개수 Badge 같은 `end`의 끝 자리. 머리는 pointer 아래에서 `inset` 배경, 버튼의 focus ring, `aria-expanded`, box를 이름 짓는 `aria-controls`를 가지며, 누르면 `command`를 `params`와 다른 상태 `folded`로 실행한다. 접힌 section은 box만 숨긴다. 제목, 설명, box 뒤의 부분은 남고 끝 자리는 `summary`를 보인다. 선언은 접기를 이름 짓지 않으며 page나 view가 준다.
+- **여러 줄 Text.** Text의 칸은 `multiline`과 2 이상의 `rows`를 받는다: 줄 높이로 그 수만큼의 줄을 가진 textarea이며, 내용은 줄을 바꾸고 손잡이로 아래로 늘어난다. 값은 blur에 저장한다. 칸은 입력할 때마다, 그리고 폭이 바뀔 때마다 적어도 내용만큼 높고 넘치는 부분을 숨기므로, 스크롤하지 않고 크기 손잡이 하나만 그린다. 스크롤하는 칸은 스크롤 막대의 모서리에 손잡이를 하나 더 그린다. 손잡이는 칸을 높이고, 내용보다 낮게 만들지 않는다. secret Text는 한 줄이다.
+- **Path와 Surface.** Path는 UI mono 글꼴, `set-text-xs`, 흐린 색의 한 줄 경로이며 앞을 줄이고 경로 전체를 title로 둔다. Surface는 `app.css`를 읽지 않는 문서를 위해 `.settings-tab`의 글 색, 글꼴, 크기와 page의 줄 높이, 낱말 끊기를 가진다. 같은 까닭으로 component set의 버튼은 page의 모든 버튼이 가진 focus ring과 물려받는 글꼴(`app.css`)을 스스로 밝힌다.
+
+### 글 배치
+
+component는 탭과 view에서 한 규칙으로 글을 놓는다.
+
+- label, 버튼, badge, chip, segment, option은 한 줄을 지키고 줄어들지 않는다(`white-space: nowrap`, `flex: none`).
+- Section의 제목, 접기의 제목, row label, Select의 값, Path는 자리보다 넓으면 말줄임표로 끝난다. Path는 앞을 줄이므로(box의 `direction: rtl`, 고립된 왼쪽에서 오른쪽 run 안의 경로) 경로의 끝, 곧 파일이 남는다.
+- caption, Section의 설명, Toast의 글, 여러 줄 Text는 긴 낱말 안에서도 줄을 바꾼다(`overflow-wrap: anywhere`).
+- UI mono 글꼴은 코드에만 쓴다: Path, KeyLine의 키 상자, option의 hint, `mono`로 표시한 Text.
 
 ### 프레임 컴포넌트
 

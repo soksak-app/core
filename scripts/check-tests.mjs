@@ -55,6 +55,7 @@ const MATRIX = [
     "scripts/check-e2e-host-parity.mjs",
     "scripts/check-exposure.mjs",
     "scripts/check-generated-copies.mjs",
+    "scripts/generate-view-ui.mjs",
     "scripts/check-hosts-same.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
@@ -434,7 +435,7 @@ const FEATURE_LINKS = [
   {
     id: "F1641",
     expected: "Each tracked generated copy of the Go sok module and of packages/soksak/dist is byte-identical to the output of its source.",
-    implementation: [{ file: "scripts/check-generated-copies.mjs", symbol: "export function generatedCopyFindings(" }],
+    implementation: [{ file: "scripts/check-generated-copies.mjs", symbol: "export async function generatedCopyFindings(" }],
     tests: [
       { file: "scripts/test/check-generated-copies.test.mjs", id: "a copy that differs from its source is reported with both paths" },
       { file: "scripts/test/check-generated-copies.test.mjs", id: "a copy with the same bytes as its source has no finding" },
@@ -19451,7 +19452,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/host.js", symbol: "if (deferredViews.length) surfaceModules.holdCompositionDeclarations(deferredViews, scheduled);" },
       { file: "packages/workbench-mygo/src/shell_exposure.go", symbol: "func (s *Shell) closeRegistrations(surface string) {" },
       { file: "packages/workbench-mygo/src/components_picker.go", symbol: "ui.Row(c).Grow(1).Justify(ui.End).AlignItems(ui.Center).PaddingStart(metrics.noteGap)" },
-      { file: "packages/workbench/settings-components.js", symbol: "const input = element(\"input\", `set-input${mono ? \" set-input--mono\" : \"\"}`);" },
+      { file: "packages/workbench/components-form.js", symbol: "const input = part(doc, multiline ? \"textarea\" : \"input\", `set-input${multiline ? \" set-input--multi\" : \"\"}${mono ? \" set-input--mono\" : \"\"}`);" },
       { file: "packages/workbench/settings-plugins.js", symbol: "plugCaption(text, \"core.settings-tab.plugins.contribution\");" },
       { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsRow, error) {" },
       { file: "packages/workbench/verify.js", symbol: "const hasPlace = (s) => s.visible !== false || (s.declared.w > 0 && s.declared.h > 0);" },
@@ -21075,6 +21076,155 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAViewWatchOfTheRoleOfItsTabReceivesTheRoleThatCoreAssigns" },
     ],
     expected: "The mygo test of the role watch of a view takes the tab of the plugin whose view call it sends.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865",
+    implementation: [
+      { file: "packages/plugin-api/ui.js", symbol: "export function createUi({ root, binder, report }) {" },
+      { file: "packages/plugin-api/index.js", symbol: "\"@soksak/plugin-api/ui\": `soksak://core/${modulePath(\"@soksak/plugin-api\", \"ui.js\")}`," },
+      { file: "packages/workbench/components-form.js", symbol: "export function formSection(doc, { label = null, description = null, before = [], box = null, after = [], fold = null }) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "a press of a kit component runs a command of the view through the view bridge" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Button and IconButton of the kit draw the Button of core for each variant, size, icon, icon-only form and disabled state" },
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "the tracked files of the view component kit are what the workbench sources generate" },
+    ],
+    expected: "A view page draws the form components of core with the view component kit @soksak/plugin-api/ui, the sixth entry of the view import map, from one source of their shapes, rules and icons, bound to declared commands through the view bridge.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-6",
+    implementation: [
+      { file: "packages/plugin-api/ui.js", symbol: "function requireNode(component, prop, value) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "each component refuses a prop of another kind by name instead of drawing it as text" },
+    ],
+    expected: "Each component of the view component kit refuses a prop of another kind by name, so no value is drawn as its text.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-9",
+    implementation: [
+      { file: "packages/workbench/components-form.js", symbol: "export function formChoice(doc, { text, current, label, description = null }) {" },
+      { file: "packages/plugin-api/ui.js", symbol: 'function Choice({ text, current, label = "선택", description = null, command, params = {}, expose }) {' },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "Choice draws the text, the description and the small Button of a choice, primary when current, and its press runs its command" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Choice of the kit draws the Choice of core, the current choice and another, with and without a description" },
+    ],
+    expected: "A view draws a choice of a list with Choice of the kit, the shape that core draws as choiceRow: a text that is never cut and a Button at the end.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-10",
+    implementation: [{ file: "packages/workbench/components-form.js", symbol: "function fitLines(doc, input) {" }],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "a Text of several lines never scrolls: it hides its overflow and its height follows its content at each input" },
+    ],
+    expected: "A Text of several lines is at least as high as its content and hides its overflow, so it never scrolls and draws one resize handle.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-8",
+    implementation: [
+      { file: "packages/workbench/components-form.js", symbol: "export function formValue(doc, { text, mono = false }) {" },
+      { file: "packages/plugin-api/ui.js", symbol: "function Value({ text, mono = false }) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "Value draws a read-only value of a row in the text color at the size of the rows, which elides in one line and keeps its title" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Value of the kit draws the Value of core, the read-only value of a row, in the text font and in the mono font" },
+    ],
+    expected: "A view draws the read-only value of a row with Value of the kit, the shape that core draws as value, in the text color in one line.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-7",
+    implementation: [
+      { file: "packages/workbench/chrome-metrics.js", symbol: "export const ROW_WIDTH_RULES = `@container (width < ${CHROME[\"set-row-narrow-w\"]}) {" },
+      { file: "scripts/generate-view-ui.mjs", symbol: 'if (prelude.startsWith("@container")) {' },
+    ],
+    tests: [
+      { file: "e2e/kit-row-layout.test.mjs", id: "rows of the kit lay out by the width of their box at 280, 400 and 760" },
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "the kit keeps a container query with the rules of the kit inside it and the values that they read, and leaves out another at-rule" },
+      { file: "packages/workbench/test/chrome-metrics.test.mjs", id: "the rules of a narrow row take their widths from the chrome metrics, and the page installs them after settings.css" },
+    ],
+    expected: "A Row of the view component kit lays out by the width of its box: every label is drawn and no value reaches past its box at 280, 400 and 760 points.",
+    levels: ["unit", "application"],
+  },
+  {
+    id: "F1865-1",
+    implementation: [
+      { file: "packages/workbench/components-form.js", symbol: "export function formButton(doc, { label, variant = \"secondary\", size = \"md\", icon = null, iconOnly = false, disabled = false, title = null }) {" },
+      { file: "packages/workbench/settings-components.js", symbol: "const { el, head } = formSection(document, { label, description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });" },
+      { file: "packages/workbench/settings-controls.js", symbol: "const el = formRow(document, { label, description, meta, lead, control, wide, indent, extras, badges });" },
+      { file: "packages/workbench/icons.js", symbol: "export const contextIcons = Object.freeze({ ...PATHS });" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Toggle, Segmented and Select of the kit draw the controls of core" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Text of the kit draws the Text of core, with its error line" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Badge and Chip of the kit draw the Badge and the Chip of core" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "the icons of the kit are the core icons and the design icons of the workbench, by the same names and markup" },
+      { file: "packages/workbench/test/settings-components.test.mjs", id: "the choice and the set layout are the Segmented, and no module draws a second segment box" },
+    ],
+    expected: "The settings components draw the shapes of components-form.js and add the command and the element name of core, so the settings tab and the kit draw one object from one source.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-2",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "\"@soksak/plugin-api\": Object.freeze([\"index.js\", \"view.js\", \"ui.js\", \"screen-hash.js\"])," },
+      { file: "packages/plugin-api/ui.js", symbol: "export function viewBinder(bridge, { declarations = globalThis.window?.sokSurface?.declarations } = {}) {" },
+      { file: "packages/plugin-api/ui.js", symbol: "function installStyle(root) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view-imports.test.mjs", id: "the view import map has exactly the six entries of rule 4" },
+      { file: "packages/plugin-api/test/view-imports.test.mjs", id: "every import of index.js, view.js and ui.js is served by the core targets or the view import map" },
+      { file: "packages/plugin-api/test/view-core-targets.test.mjs", id: "viewCoreTargets returns the sorted core root paths of the closure of the view entries" },
+      { file: "packages/plugin-api/test/view-page-contract.test.mjs", id: "the published map text is the JSON of VIEW_IMPORTS" },
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "createUi installs the stylesheet of the kit once in the document and once in each shadow root" },
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "every operable element that the kit draws is bound to a command and carries its element name, so the audit of the view is empty" },
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "a press whose command fails reaches report with the failure" },
+    ],
+    expected: "VIEW_IMPORTS has six entries with @soksak/plugin-api/ui, whose files are core targets, and createUi installs its stylesheet once per root and binds each operable element to a declared command with its element name.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-3",
+    implementation: [
+      { file: "scripts/generate-view-ui.mjs", symbol: "export function kitStyle({ settingsCss, appCss, chrome, tokens }) {" },
+      { file: "scripts/generate-view-ui.mjs", symbol: "export async function viewUiFindings(root = ROOT) {" },
+      { file: "scripts/check-generated-copies.mjs", symbol: "export async function generatedCopyFindings(root = ROOT) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "a change of ${source} that is not generated again is a finding of ${generated}" },
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "the kit takes the selectors of a rule that name only kit classes, and the values that they read from the chrome metrics and app.css" },
+    ],
+    expected: "The shapes, the stylesheet and the icons of the kit are generated from the workbench, and make check-generated-copies names each generated file that differs from its source.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-4",
+    implementation: [
+      { file: "packages/workbench/components-form.js", symbol: "export function setFormFolded(section, folded) {" },
+      { file: "packages/workbench/components-form.js", symbol: "export function formPath(doc, text) {" },
+      { file: "packages/workbench/settings.css", symbol: ".set-group[data-folded=\"true\"] > .set-box {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "the text layout rules hold in the stylesheet of the kit: labels keep one line, titles and paths elide, content wraps" },
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "Section draws the title and description outside the box and the rows in one box, and its fold toggles the box from the whole head" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Section, Row, Caption, Toast and KeyLine of the kit draw the components of core, and a folded Section draws the fold of core" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "the surface of the kit takes the text of the settings tab: its color, font and size, and the line height and word break of the page" },
+    ],
+    expected: "The components keep labels on one line, elide titles and the front of paths, wrap content and keep the mono font for code, and a folded Section hides its box only and shows its summary.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-5",
+    implementation: [{ file: "packages/workbench/components-form.js", symbol: "const within = (e, el) => e.composedPath().includes(el);" }],
+    tests: [{ file: "packages/plugin-api/test/ui-kit.test.mjs", id: "Select opens its list, moves the highlight, and a chosen option runs the command with its value${shadow ? \" inside a shadow root\" : \"\"}" }],
+    expected: "The list of a Select stays open for a press inside it in a document and in a shadow root.",
     levels: ["unit"],
   },
   {

@@ -4,7 +4,18 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
-- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864를 담는다. 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865를 담는다. view 페이지의 view component kit, 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1865: view 페이지는 view import map의 여섯째 항목인 view component kit `@soksak/plugin-api/ui`로 core의 component를 그린다. `createUi({root, binder, report})`는 view의 theme token 위에서 view의 문서나 shadow root에 Surface, 접기를 가진 Section, Row, Caption, Button, IconButton, Toggle, Segmented, Select, 한 줄이나 여러 줄 Text, Badge, Chip, Toast, KeyLine, Path, Icon, DesignIcon을 주고, `viewBinder(bridge)`는 각 누름의 command를 view bridge로 실행한다.
+- F1865-6: view component kit의 각 component는 다른 종류의 prop을 `<Component> requires <prop> as <kind>`로 거부한다. Section은 node 하나를 content로 받고, 어떤 component도 목록을 그 글로 그리지 않는다.
+- F1865-7: view component kit의 Row는 Section 상자나 Surface의 폭으로 배치된다. 480pt 미만의 상자에서는 값이 폭 0으로 잘리지 않는 라벨 뒤에 오고, 320pt 미만에서는 라벨이 값 위에 선다.
+- F1865-8: view component kit에 `Value({text, mono?})`가 있다. 행 글자 크기의 글 색으로 그리는 행의 읽기 전용 값이고, 말줄임으로 끝난다. core는 같은 모양을 `value`로 그린다.
+- F1865-9: view component kit에 `Choice`가 있다. 줄을 바꾸고 잘리지 않는 글과, 현재 선택이면 primary인 작은 Button으로 된, 상자 행 하나의 선택지다. core는 같은 모양을 `choiceRow`로 그린다.
+- F1865-10: 여러 줄 Text는 적어도 내용만큼 높고 넘치는 부분을 숨기므로, 스크롤하지 않고 크기 손잡이 하나만 그린다.
+- F1865-1: settings 탭의 form component는 kit도 그리는 모양의 한 원본인 `packages/workbench/components-form.js`로 모양을 그리며, Section은 접기를 받는다.
+- F1865-2: `VIEW_IMPORTS`는 `@soksak/plugin-api/ui`를 더한 여섯 항목을 가진다. plugin-api는 `ui.js`, `ui-shapes.js`, `ui-style.js`, `ui-icons.js`를 나열하고 내보내며, staging은 그것을 core target으로 쓰고, `contract/view-page.json`의 공개 map 글은 새 map이다.
+- F1865-3: `scripts/generate-view-ui.mjs`가 workbench에서 kit의 모양, stylesheet, 아이콘을 쓰고, 생성 파일이 원본과 다르면 `make check-generated-copies`가 실패한다.
+- F1865-4: component는 label을 한 줄로 지키고, 제목과 경로를 줄이며(Path는 앞을 줄인다), caption, 설명, Toast의 글을 줄바꿈하고, mono 글꼴을 코드에만 쓴다. 접힌 Section은 box만 숨기고 머리에 요약을 보인다.
+- F1865-5: Select는 누름의 composed path를 읽으므로 shadow root 안에서도 목록 안의 누름에 목록이 열린 채로 있다.
 - F1864: view의 role watch를 보는 mygo test는 창의 아무 표면이 아니라 그 view call을 보내는 textprobe 탭을 고른다.
 - F1863: `surface_host_test`의 숨긴 표면 keyboard 검사는 사람의 press를 스스로 누른 상태로 두고 virtual key window에서 돌므로, 기계에서 사람이 누른 press가 더는 그것을 실패시키지 않는다.
 - F1862: Rust host의 program과 account run test는 program의 시작을 marker로, child의 끝을 그 process로 판정하며, 10초 timer 대신 test의 한도가 대기를 묶는다.

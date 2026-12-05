@@ -78,11 +78,12 @@ export function pageImportsForBuild({ diagnostics }) {
   });
 }
 
-/** The five entries of the release view import map (docs/spec/plugins.md, view page). */
+/** The six entries of the release view import map (docs/spec/plugins.md, view page). */
 export const VIEW_IMPORTS = Object.freeze({
   "soksak": `soksak://core/${modulePath("soksak", "dist/index.js")}`,
   "@soksak/plugin-api": `soksak://core/${modulePath("@soksak/plugin-api", "index.js")}`,
   "@soksak/plugin-api/view": `soksak://core/${modulePath("@soksak/plugin-api", "view.js")}`,
+  "@soksak/plugin-api/ui": `soksak://core/${modulePath("@soksak/plugin-api", "ui.js")}`,
   "@soksak/plugin-api/screen-hash": `soksak://core/${modulePath("@soksak/plugin-api", "screen-hash.js")}`,
   "@soksak/shared/": "soksak://core/shared/",
 });
@@ -99,7 +100,7 @@ export function viewImports({ diagnostics }) {
 
 /** The entry files of the view import closure, by package name (docs/spec/plugin-processes.md, rule 4). */
 const VIEW_CLOSURE_ENTRIES = Object.freeze({
-  "@soksak/plugin-api": Object.freeze(["index.js", "view.js", "screen-hash.js"]),
+  "@soksak/plugin-api": Object.freeze(["index.js", "view.js", "ui.js", "screen-hash.js"]),
   "soksak": Object.freeze(["dist/index.js"]),
 });
 
