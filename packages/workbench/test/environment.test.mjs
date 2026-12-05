@@ -46,6 +46,8 @@ const installed = { plugins: [
 const { environment, installEnvironment, pluginDiagnostics, pluginUnits } = await import("../environment.js");
 const registry = await import("../registry.js");
 const settings = await import("../settings.js");
+// A dialog surface names the window of its page.
+(await import("../window-name.js")).nameWindow("main");
 
 test("the environment registers card plugins, sections, and sidebar defaults from the installed manifests", async () => {
   assert.throws(() => environment(), /not loaded/);

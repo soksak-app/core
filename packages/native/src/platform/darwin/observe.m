@@ -221,9 +221,11 @@ id sp_observe_extension_matching(const char *source, sp_observe_mode mode, NSDic
     NSString *target = json ? [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease] : attributes.description;
     source_record *record = recordRegistration(source, mode, "extension_matching", target);
     if (!record) return nil;
+    // The system calls each watcher on a queue of its own, so the count is taken after the handler: a count that a reader sees
+    // stands for handlers that ended, and the records of those handlers are stored.
     return [extension beginMatchingExtensionsWithAttributes:attributes completion:^(NSArray *extensions, NSError *error) {
-        deliver(record);
         handler();
+        deliver(record);
     }];
 }
 

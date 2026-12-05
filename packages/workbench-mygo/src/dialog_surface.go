@@ -19,7 +19,7 @@ type dialogSurface struct {
 	answer viewAnswer
 }
 
-// id is the surface id of the dialog, dialog/<plugin>/<name>.
+// id is the surface id of the dialog, dialog/<window>/<plugin>/<name>.
 func (d *dialogSurface) id() string { return d.surface.tab.ID }
 
 // dialogRefusal is the refusal of a modal of the workbench while a dialog is open, and nil when the window shows no dialog
@@ -64,7 +64,8 @@ func (s *Shell) openDialog(call viewCallEvent, view *viewState, unit *installedU
 	if len(params) == 0 {
 		params = json.RawMessage("null")
 	}
-	id := "dialog/" + unit.ID + "/" + fields.Name
+	// Two windows may show the same dialog at once, and the host keys a surface across the windows, so the id names the window.
+	id := "dialog/" + s.options.Name + "/" + unit.ID + "/" + fields.Name
 	entry := &dialogSurface{plugin: unit.ID, name: fields.Name, answer: answer, surface: &heldSurface{
 		tab:         layout.Tab{ID: id, Plugin: unit.ID, Rest: map[string]json.RawMessage{"params": params}},
 		composition: composition, dialog: &dialogStart{Name: fields.Name, Opener: call.Surface},

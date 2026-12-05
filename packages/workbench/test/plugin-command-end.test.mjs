@@ -25,7 +25,7 @@ test("a plugin command passes end true to the operation and refuses another end"
   const { installCoreExposure } = await import("../core-exposure.js");
   const parts = { home: { state: () => null }, renames: { state: () => null }, chrome: () => null, drawn: async () => {}, memorySaver: await pageMemorySaver() };
   await installCoreExposure(parts);
-  const run = (name, params) => registry.handle({ method: "command.run", params: { name, params } });
+  const run = (name, params) => registry.handle({ method: "command.run", params: { name, params, caller: { kind: "outside" } } });
   for (const name of ["core.plugins.install", "core.plugins.update", "core.plugins.enable"]) {
     // The declared params refuse an end that is not a boolean, and the command refuses false.
     for (const [end, message] of [["yes", `invalid params for ${name}`], [1, `invalid params for ${name}`], [false, "end must be true"]]) {

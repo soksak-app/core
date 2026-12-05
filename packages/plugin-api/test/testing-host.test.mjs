@@ -3,7 +3,7 @@
 // The view page is the bridge calls below, which the page module of a plugin makes through the same bridge.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openView, turn } from "../testing.js";
+import { openView, overlayStart, serviceStart, turn } from "../testing.js";
 
 const START = { surface: "probe-surface", params: null, origin: { directory: null }, project: null, section: null };
 const PROJECT = { id: "p1", root: "/projects/p1" };
@@ -459,4 +459,106 @@ test("a program run without a fixture rejects in the view and close names the ro
   await assert.rejects(view.bridge.runtime.program.run("probe-tool", []), /view host: program.probe-tool has no fixture/);
   await view.settled();
   await assert.rejects(view.close(), /view host: program.probe-tool has no fixture/);
+});
+
+// The service of a plugin is a view without presentation (docs/spec/plugins.md#services): openView with the start values of serviceStart
+// mounts it, its commands answer the requests of the host, and the view calls that present are refused as the workbench refuses them.
+test("openView with serviceStart mounts the service of a plugin, which serves its commands and is refused the calls that present", { timeout: 5000 }, async () => {
+  const start = serviceStart("probe", { project: PROJECT });
+  assert.deepEqual(start, { surface: "service/main/probe", params: null, origin: { directory: null }, project: PROJECT, section: null, dialog: null });
+  const { surface: _surface, ...withoutSurface } = fixtures({ declarations: PROBE });
+  const view = await openView("probe", { start, declarations: PROBE, host: withoutSurface });
+  const page = await view.load(PAGE);
+  await page.ready;
+  assert.deepEqual(await view.request("probe.echo", { n: 5 }), { echo: { n: 5 } });
+  await assert.rejects(page.bridge.calls.request("tab.title", "Service"), { message: "view call tab.title is not served to a service" });
+  await view.settled();
+  assert.equal(view.observed.tab.title, null, "the refused title reaches no tab");
+  await view.close();
+});
+
+// A tab overlay is a view of its own kind over a tab (docs/spec/plugins.md#tab-overlays): openView with the start values of overlayStart
+// mounts it, it serves its commands, and the view calls that present a tab are refused as the workbench refuses them.
+test("openView with overlayStart mounts a tab overlay, which serves its commands and is refused the calls that present a tab", { timeout: 5000 }, async () => {
+  const origin = { directory: "/projects/p1/src" };
+  const start = overlayStart("probe", "gui", "tab-aaaaa1", { origin, project: PROJECT });
+  assert.deepEqual(start, { surface: "overlay/tab-aaaaa1/probe.gui", params: { tab: "tab-aaaaa1" }, origin, project: PROJECT, section: null, dialog: null });
+  assert.throws(() => overlayStart("probe", "Gui", "tab-aaaaa1"), { message: "overlayStart overlay must be an overlay id of the form [a-z][a-z0-9-]*, found 'Gui'" });
+  assert.throws(() => overlayStart("probe", "gui", "a/b"), { message: "overlayStart tab must be a tab id, found 'a/b'" });
+  const { surface: _surface, ...withoutSurface } = fixtures({ declarations: PROBE });
+  const view = await openView("probe", { start, declarations: PROBE, host: withoutSurface });
+  const page = await view.load(PAGE);
+  await page.ready;
+  assert.deepEqual(await view.request("probe.echo", { n: 6 }), { echo: { n: 6 } });
+  await assert.rejects(page.bridge.calls.request("tab.title", "GUI"), { message: "view call tab.title is not served to a tab overlay" });
+  await assert.rejects(page.bridge.calls.request("tab.params", { params: null }), { message: "view call tab.params is not served to a tab overlay" });
+  await view.settled();
+  assert.equal(view.observed.tab.title, null, "the refused title reaches no tab");
+  await view.close();
+});
+
+// A tab overlay keeps its overlay state through overlay.state.read and overlay.state.write (docs/spec/plugins.md#overlay-state): the test
+// host answers them with the fixture state, refuses them without it as the workbench refuses an overlay without state, refuses them for
+// a tab, and keeps tab.state refused to the overlay.
+test("overlay.state.read and overlay.state.write of a tab overlay use the fixture state and are refused outside a tab overlay", { timeout: 5000 }, async () => {
+  const start = overlayStart("probe", "gui", "tab-aaaaa1", { project: PROJECT });
+  let stored = { draft: "hello" };
+  const written = [];
+  const state = { read: () => stored, write: (value) => { written.push(value); stored = value; } };
+  const { surface: _surface, ...withoutSurface } = fixtures({ declarations: PROBE, state });
+  const view = await openView("probe", { start, declarations: PROBE, host: withoutSurface });
+  try {
+    assert.deepEqual(await view.bridge.calls.request("overlay.state.read", null), { draft: "hello" });
+    assert.equal(await view.bridge.calls.request("overlay.state.write", { draft: "hello world", queue: ["next"] }), null);
+    assert.deepEqual(written, [{ draft: "hello world", queue: ["next"] }]);
+    assert.deepEqual(await view.bridge.calls.request("overlay.state.read", null), { draft: "hello world", queue: ["next"] });
+    await assert.rejects(view.bridge.calls.request("tab.state.read", null), { message: "view call tab.state.read is not served to a tab overlay" });
+    await view.settled();
+  } finally {
+    await view.close();
+  }
+  const { surface: _other, ...undeclared } = fixtures({ declarations: PROBE });
+  const without = await openView("probe", { start, declarations: PROBE, host: undeclared });
+  try {
+    await assert.rejects(without.bridge.calls.request("overlay.state.read", null), { message: "view call overlay.state.read: the overlay state is not declared" });
+    await assert.rejects(without.bridge.calls.request("overlay.state.write", {}), { message: "view call overlay.state.write: the overlay state is not declared" });
+  } finally {
+    await without.close();
+  }
+  const tab = await openView("probe", { start: START, host: fixtures({ state }) });
+  try {
+    await assert.rejects(tab.bridge.calls.request("overlay.state.read", null), { message: "view call overlay.state.read is served to a tab overlay only" });
+    await assert.rejects(tab.bridge.calls.request("overlay.state.write", {}), { message: "view call overlay.state.write is served to a tab overlay only" });
+    assert.deepEqual(written, [{ draft: "hello world", queue: ["next"] }], "a refused write stores nothing");
+  } finally {
+    await tab.close();
+  }
+});
+
+// A view of a tab replaces the parameters of its own tab with tab.params {params}, which the test host checks against the surface.params
+// that its fixture tabParams declares, as the workbench checks them; a section and a dialog are refused (docs/spec/plugins.md#pluginjson).
+test("tab.params replaces the params of the tab of the view after the checks of the workbench and is refused outside a tab", { timeout: 5000 }, async () => {
+  const tabParams = { type: "object", properties: { tab: { type: "string" } } };
+  const view = await openView("probe", { start: START, host: fixtures({ tabParams }) });
+  try {
+    assert.equal(await view.bridge.calls.request("tab.params", { params: { tab: "tab-bbbbb1" } }), null);
+    assert.deepEqual(view.observed.tab.params, { tab: "tab-bbbbb1" });
+    await assert.rejects(view.bridge.calls.request("tab.params", { params: { tab: 5 } }), { message: "params do not match probe surface.params" });
+    await assert.rejects(view.bridge.calls.request("tab.params", { params: { other: "x" } }),
+      { message: "params do not match probe surface.params: unknown parameter other" });
+    await assert.rejects(view.bridge.calls.request("tab.params", { tab: "tab-bbbbb1" }), { message: "view call tab.params takes only params" });
+    assert.equal(await view.bridge.calls.request("tab.params", { params: null }), null);
+    assert.equal(view.observed.tab.params, null, "null removes the params");
+    await view.settled();
+  } finally {
+    await view.close();
+  }
+  const section = await openView("probe", { start: { ...START, surface: "spc-aaaaaa/left/probe.tree", section: { name: "probe.tree" } },
+    host: fixtures({ surface: "spc-aaaaaa/left/probe.tree", tabParams }) });
+  try {
+    await assert.rejects(section.bridge.calls.request("tab.params", { params: { tab: "x" } }), { message: "view call tab.params is served to a tab only" });
+    await section.settled();
+  } finally {
+    await section.close();
+  }
 });

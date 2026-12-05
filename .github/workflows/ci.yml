@@ -13,7 +13,7 @@ jobs:
   core-node:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
           fetch-depth: 0
@@ -40,7 +40,7 @@ jobs:
         run: node core/packages/soksak/scripts/check-breaks.mjs --changed "$MUTATION_BASE...$MUTATION_HEAD"
       - name: Keep required mutation evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: required-mutation-evidence
           path: ${{ runner.temp }}/soksak-break-evidence-*
@@ -54,7 +54,7 @@ jobs:
     env:
       GOTOOLCHAIN: local
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
       - uses: ./core/.github/actions/setup-node
@@ -78,12 +78,20 @@ jobs:
           go -C packages/sok/go mod download
       - name: Wails host tests
         env:
+          SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
           npm_config_offline: 'true'
           GOPROXY: 'off'
           GOSUMDB: 'off'
           GOFLAGS: -mod=readonly
           CARGO_NET_OFFLINE: 'true'
         run: make -C core test-wailsv3
+      - name: Keep the record of signal ends
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signal-ends-macos-wailsv3
+          path: ${{ runner.temp }}/soksak-signal-ends
+          if-no-files-found: ignore
       - name: Go format checks
         env:
           GOPROXY: 'off'
@@ -102,7 +110,7 @@ jobs:
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
       - uses: ./core/.github/actions/setup-node
@@ -121,12 +129,20 @@ jobs:
         run: cargo fetch --locked
       - name: Tauri host tests
         env:
+          SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
           npm_config_offline: 'true'
           CARGO_NET_OFFLINE: 'true'
           CARGO_INCREMENTAL: '0'
           GOPROXY: 'off'
           GOFLAGS: -mod=readonly
         run: make -C core test-tauriv2
+      - name: Keep the record of signal ends
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signal-ends-macos-tauriv2
+          path: ${{ runner.temp }}/soksak-signal-ends
+          if-no-files-found: ignore
       - name: Rust format and clippy checks
         env:
           CARGO_NET_OFFLINE: 'true'
@@ -140,7 +156,7 @@ jobs:
     env:
       GOTOOLCHAIN: local
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
       - uses: ./core/.github/actions/setup-node
@@ -164,12 +180,20 @@ jobs:
           go -C packages/sok/go mod download
       - name: mygo host tests
         env:
+          SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
           npm_config_offline: 'true'
           GOPROXY: 'off'
           GOSUMDB: 'off'
           GOFLAGS: -mod=readonly
           CARGO_NET_OFFLINE: 'true'
         run: make -C core test-mygo
+      - name: Keep the record of signal ends
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signal-ends-macos-mygo
+          path: ${{ runner.temp }}/soksak-signal-ends
+          if-no-files-found: ignore
       - name: Reject lockfile changes
         if: always()
         run: make -C core check-lockfiles
@@ -182,7 +206,7 @@ jobs:
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
       - uses: ./core/.github/actions/setup-node
@@ -201,10 +225,18 @@ jobs:
         run: cargo fetch --locked
       - name: gpuikit host tests
         env:
+          SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
           npm_config_offline: 'true'
           CARGO_NET_OFFLINE: 'true'
           CARGO_INCREMENTAL: '0'
         run: make -C core test-gpuikit
+      - name: Keep the record of signal ends
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signal-ends-macos-gpuikit
+          path: ${{ runner.temp }}/soksak-signal-ends
+          if-no-files-found: ignore
       - name: Reject lockfile changes
         if: always()
         run: make -C core check-lockfiles
@@ -212,7 +244,7 @@ jobs:
   build-native:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
       - uses: ./core/.github/actions/setup-node
@@ -247,7 +279,7 @@ jobs:
           printf 'directory=%s\n' "$directory" >> "$GITHUB_OUTPUT"
       - name: Keep native Darwin failure evidence
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: native-darwin-failure
           path: |
@@ -265,7 +297,7 @@ jobs:
     env:
       GOTOOLCHAIN: local
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
           fetch-depth: 0
@@ -332,7 +364,7 @@ jobs:
     env:
       GOTOOLCHAIN: local
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
           fetch-depth: 0

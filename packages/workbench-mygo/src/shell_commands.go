@@ -218,7 +218,18 @@ func (s *Shell) register() {
 		}
 		s.calls.CallInOrder("role", "workspace", map[string]any{"kind": "rolePut", "tab": params.Tab, "role": role},
 			func(value any, err error) {
-				s.setRoleStatus(params.Tab, value)
+				switch {
+				case err == nil:
+					s.clearRoleFailure(params.Tab)
+					s.roleAnswered(params.Tab, value)
+				case s.cardOfTab(params.Tab) != "":
+					// A role that core cannot assign is the error of the tab, so the person sees it (docs/spec/agent-roles.md#tab-role-state).
+					named := "null"
+					if params.Role != nil {
+						named = *params.Role
+					}
+					s.showRoleFailure(params.Tab, named, err)
+				}
 				answer(value, err)
 			})
 	})
@@ -261,7 +272,9 @@ func (s *Shell) register() {
 		}
 		s.calls.CallInOrder("role confirm", "workspace", map[string]any{"kind": "roleConfirm", "tab": surface, "fingerprint": params.Fingerprint},
 			func(value any, err error) {
-				s.setRoleStatus(surface, value)
+				if err == nil {
+					s.roleAnswered(surface, value)
+				}
 				answer(value, err)
 			})
 	})
@@ -438,6 +451,7 @@ func (s *Shell) register() {
 		return s.selectTab(value.Tab)
 	})
 	s.registerTabReload()
+	s.registerServiceReload()
 	command(s, "core.tab.close", func(value tabParam) (any, error) {
 		if err := s.requirePlane(); err != nil {
 			return nil, err

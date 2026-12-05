@@ -5,7 +5,7 @@ use std::ffi::OsString;
 use std::path::Path;
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::account_run::{create, homes, remove};
 use crate::program_run::{Declaration, Declarations, End, Finished, ProgramRuns, Request, Slot};
@@ -68,18 +68,14 @@ fn start(
 }
 
 fn wait_for(marker: &Path) -> String {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    // The start of the program is judged by its marker and by nothing else: no timer judges it, and the limit of the test bounds the
+    // wait (docs/spec/verification.md#agent-verification-rules). A new program file can take seconds to start on a loaded machine.
     loop {
         if let Ok(text) = std::fs::read_to_string(marker)
             && let Some(line) = text.strip_suffix('\n')
         {
             return line.to_string();
         }
-        assert!(
-            Instant::now() < deadline,
-            "the program did not start {}",
-            marker.display()
-        );
         std::thread::sleep(Duration::from_millis(10));
     }
 }

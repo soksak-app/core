@@ -256,6 +256,8 @@ fn run(app: &AppHandle, value: &str) -> Result<(), String> {
     arguments.insert("name".to_string(), json!(link.name()));
     arguments.insert("params".to_string(), json!(link.params));
     endpoint::name(&arguments).map_err(|failure| failure.message)?;
+    // A link that the application is asked to open comes from outside every surface (docs/spec/exposure.md#the-caller-of-a-command).
+    arguments.insert("caller".to_string(), json!({"kind": "outside"}));
     service
         .call(window, "command.run", arguments, None)
         .map_err(|failure| failure.message)?;

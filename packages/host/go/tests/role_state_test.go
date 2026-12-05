@@ -382,3 +382,38 @@ func TestTheRoleOperationsOfOneSurfaceRunInArrivalOrder(t *testing.T) {
 		t.Fatalf("the confirmation of the current fingerprint answered %v", ready)
 	}
 }
+
+// contract: roles.layout-write-keeps-role-record
+func TestALayoutWriteKeepsTheStoredRoleRecordOfEachTab(t *testing.T) {
+	config, w, _ := roleFixture(t)
+	roleAsk(t, w, host.WorkspaceRequest{Kind: "rolePut", Tab: "tab-aaaaaa", Role: "a"})
+	record := storedRole(t, config, "tab-aaaaaa")
+	// The window writes the spaces of its own layout, which holds the member role as the tab was created, null, and a new tab.
+	var document struct {
+		Projects []struct {
+			Spaces []any `json:"spaces"`
+		} `json:"projects"`
+	}
+	if err := json.Unmarshal(readFileOrFatal(t, filepath.Join(config, "projects.json")), &document); err != nil {
+		t.Fatal(err)
+	}
+	spaces := document.Projects[0].Spaces
+	root := spaces[0].(map[string]any)["layout"].(map[string]any)["state"].(map[string]any)["root"].(map[string]any)
+	data := root["kids"].([]any)[1].(map[string]any)["node"].(map[string]any)["data"].(map[string]any)
+	tabs := data["tabs"].([]any)
+	tabs[0].(map[string]any)["role"] = nil
+	data["tabs"] = append(tabs, map[string]any{"id": "tab-cccccc", "plugin": "terminal", "title": "c", "role": nil})
+	if _, err := w.Apply(host.WorkspaceRequest{Kind: "patch", ID: "prj-aaaaaa", Patch: host.Record{"spaces": spaces}}); err != nil {
+		t.Fatal(err)
+	}
+	if held := storedRole(t, config, "tab-aaaaaa"); !reflect.DeepEqual(held, record) {
+		t.Fatalf("the layout write left the member role %v, want the stored record %v", held, record)
+	}
+	if held := storedRole(t, config, "tab-cccccc"); held != nil {
+		t.Fatalf("the new tab stores the member role %v, want null as the window wrote it", held)
+	}
+	status := roleAsk(t, w, host.WorkspaceRequest{Kind: "role", Tab: "tab-aaaaaa"}).(map[string]any)
+	if status["role"] != "a" || status["state"] != "pending" || status["generation"] != 1.0 {
+		t.Fatalf("the status after the layout write is %v, want role a pending at generation 1", status)
+	}
+}

@@ -152,6 +152,7 @@
   margin: 0;
   color: var(--muted);
   font-size: var(--text-caption);
+  overflow-wrap: anywhere;
 }
 /* The help caption of a set card: the .c-desc of the design. It keeps the weight of its line, so the usage line stays at weight 600 of .set-n. */
 .set-caption--help {
@@ -177,6 +178,7 @@
   margin-bottom: var(--set-grp-gap);
 }
 
+/* A title stays on one line and ends in an ellipsis when it is wider than its section (docs/spec/settings.md#text-layout). */
 .set-group__name {
   margin-top: 0;
   margin-right: 0;
@@ -185,6 +187,9 @@
   font-size: var(--set-text-sm);
   font-weight: 650;
   color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .set-group__desc {
@@ -195,6 +200,82 @@
   margin-left: var(--set-grp-indent);
   font-size: var(--set-text-help);
   color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* The fold of a Section: the whole head row is one button of the field height in the title heading, with the chevron, the title and the end
+   slot of a count or a summary. The chevron turns down while the box is open, and a folded section hides its box only and shows its
+   summary in the end slot (docs/spec/settings.md#controls). */
+.set-group__name--fold {
+  margin-left: 0;
+}
+
+.set-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: var(--fill);
+  height: var(--field-h);
+  padding-top: 0;
+  padding-right: var(--space-2);
+  padding-bottom: 0;
+  padding-left: var(--set-grp-indent);
+  border: 0;
+  border-radius: var(--set-r);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.set-fold:hover {
+  background: var(--inset);
+}
+
+.set-fold > svg {
+  flex: none;
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--muted);
+  transition: transform var(--set-toggle-transition);
+}
+
+.set-fold[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+
+.set-fold__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-fold__end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 400;
+}
+
+.set-fold__summary {
+  color: var(--muted);
+  font-size: var(--set-text-help);
+  white-space: nowrap;
+}
+
+.set-group:not([data-folded="true"]) .set-fold__summary,
+.set-group[data-folded="true"] > .set-box {
+  display: none;
 }
 
 .set-box {
@@ -218,6 +299,44 @@
 
 .set-box > .set-row:first-child {
   border-top-style: none;
+}
+
+/* A Choice is a row of a box: its text and description, which take the rest of the row and wrap, and the small Button at the end, which
+   keeps one line (docs/spec/settings.md#controls). */
+.set-choice {
+  display: flex;
+  align-items: center;
+  column-gap: var(--set-row-gap);
+  min-height: var(--set-row-h);
+}
+
+.set-box > .set-choice {
+  padding-top: var(--set-row-pad-y);
+  padding-right: var(--set-row-pad-x);
+  padding-bottom: var(--set-row-pad-y);
+  padding-left: var(--set-row-pad-x);
+  border-top-width: var(--bw);
+  border-top-style: solid;
+  border-top-color: var(--edge);
+}
+
+.set-box > .set-choice:first-child {
+  border-top-style: none;
+}
+
+.set-choice__body {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.set-choice__text {
+  font-size: var(--set-text);
+  font-weight: 550;
+  color: var(--fg);
+  overflow-wrap: anywhere;
 }
 
 .set-list {
@@ -278,6 +397,14 @@
   gap: var(--space-2);
   min-width: 0;
   max-width: var(--set-control-w);
+}
+
+/* A box and a surface are query containers of their width, so a row lays out by the width of the box that holds it and not by the
+   width of the window (docs/spec/settings.md#rows). A container query reads no custom property, so the rules of the narrow widths are
+   ROW_WIDTH_RULES of chrome-metrics.js, which takes its widths from the chrome metrics. */
+.set-surface,
+.set-box {
+  container-type: inline-size;
 }
 
 .set-chips,
@@ -706,6 +833,7 @@
 .set-toast__text {
   flex: 1 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .set-dot {
@@ -742,12 +870,81 @@
   overflow-wrap: anywhere;
 }
 
+/* A value is the read-only value of a row: one line in the text color at the size of the rows, which ends in an ellipsis where its place
+   ends; a mono value is code, in the UI mono font at set-text-sm as a mono Text (docs/spec/settings.md#controls). */
+.set-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--fg);
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-value--mono {
+  font-family: var(--ui-mono-font);
+  font-size: var(--set-text-sm);
+}
+
 /* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color. The rule stands after
    .set-caption, so the folder caption takes its size. */
 .set-path {
   color: var(--muted);
   font-family: var(--ui-mono-font);
   font-size: var(--set-text-xs);
+}
+
+/* A Path of one line elides its front, so the end of the path, its file, stays in view; its run keeps the order of the path
+   (docs/spec/settings.md#text-layout). */
+.set-path--elide {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+/* The surface of the form components in a document of its own, such as a view: the text color, font, size and line height of the settings
+   tab, which the tab takes from .settings-tab and from the body of the page (docs/spec/plugins.md#view-component-kit). */
+.set-surface,
+.set-surface * {
+  box-sizing: border-box;
+}
+
+.set-surface {
+  color: var(--fg);
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+  line-height: var(--line-height);
+  word-break: keep-all;
+}
+
+/* A standalone icon: the context icon carries no style of its own, so it takes the stroke of the core icons. */
+.set-icon {
+  flex: none;
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The controls of the component set take the font of their place, as every control of the page does (app.css), also in a document that
+   does not load app.css; each rule below sets its own family and size after it. */
+.set-btn,
+.set-toggle,
+.set-segmented__b,
+.set-chip__x,
+.set-input,
+.set-select {
+  font: inherit;
+  letter-spacing: inherit;
 }
 
 /* The component set (settings-components.js). Each rule is the rule of the settings design (settings-36, its form component section) on the
@@ -778,6 +975,18 @@
 
 .set-btn:hover:not(:disabled) {
   background: var(--bg4);
+}
+
+/* The focus ring of the buttons of the component set, the ring of every button of the page (app.css button:focus-visible), stated for a
+   document that does not load app.css. */
+.set-btn:focus-visible,
+.set-toggle:focus-visible,
+.set-segmented__b:focus-visible,
+.set-chip__x:focus-visible,
+.set-select:focus-visible,
+.set-fold:focus-visible {
+  outline: var(--focus-outline) solid var(--focus);
+  outline-offset: calc(0px - var(--focus-outline));
 }
 
 .set-btn[data-variant="primary"] {
@@ -965,6 +1174,7 @@
 
 .set-chip {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--set-chip-gap);
   box-sizing: border-box;
@@ -1071,6 +1281,21 @@
 .set-input--mono {
   font-family: var(--ui-mono-font);
   font-size: var(--set-text-sm);
+}
+
+/* A Text of several lines: the rows of the field, which wrap their content and grow downward by the handle. The field is at least as high
+   as its content (fitLines of components-form.js), so it never scrolls: a field that scrolls draws a second resize handle in the corner
+   of its scroll bar. */
+.set-input--multi {
+  display: block;
+  height: auto;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+  line-height: var(--line-height);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  resize: vertical;
 }
 
 .set-input:disabled,

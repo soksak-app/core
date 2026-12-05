@@ -134,10 +134,11 @@ func RoleTexts(roleFile string) map[string]string {
 	}
 }
 
-// checkSurface refuses a surface identifier that is empty, names a relative path part, or holds a path separator or a control
-// character, so that the role folder of the surface stays inside the configuration directory.
+// checkSurface refuses a surface identifier that is empty, names a relative path part, or holds a control character. The role
+// folder is named by the percent-encoding of the identifier (roleFolder), which encodes every separator, so the folder stays
+// inside the configuration directory.
 func checkSurface(surface string) error {
-	if surface == "" || surface == "." || surface == ".." || strings.ContainsAny(surface, `/\`) || strings.IndexFunc(surface, unicode.IsControl) >= 0 {
+	if surface == "" || surface == "." || surface == ".." || strings.IndexFunc(surface, unicode.IsControl) >= 0 {
 		return fmt.Errorf("surface %q holds a path part or a control character", surface)
 	}
 	return nil
@@ -185,7 +186,7 @@ func prepareRoleFile(configDirectory, surface, identifier, text, ko string, file
 	if err != nil {
 		return nil, err
 	}
-	folder := filepath.Join(configDirectory, "agents", surface)
+	folder := roleFolder(configDirectory, surface)
 	if err := system.CreatePrivateDirectories(folder); err != nil {
 		return nil, writeFailed(folder, err)
 	}
@@ -266,4 +267,25 @@ func writeRoleContent(file *os.File, content string) (os.FileInfo, error) {
 		return nil, err
 	}
 	return file.Stat()
+}
+
+// roleFolder returns the role folder of surface in the configuration directory: agents/<name>, where <name> is the RFC 3986
+// percent-encoding of the surface identifier that keeps the unreserved characters (letters, digits, "-", ".", "_" and "~"), so a
+// section or service surface identifier, which holds "/", names one folder and a tab identifier names itself
+// (docs/spec/agent-roles.md#role-file). The standard library has no RFC 3986 encoder: url.PathEscape keeps ":" and url.QueryEscape
+// writes a space as "+".
+func roleFolder(configDirectory, surface string) string {
+	const hex = "0123456789ABCDEF"
+	var name strings.Builder
+	for i := 0; i < len(surface); i++ {
+		c := surface[i]
+		if 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '-' || c == '.' || c == '_' || c == '~' {
+			name.WriteByte(c)
+			continue
+		}
+		name.WriteByte('%')
+		name.WriteByte(hex[c>>4])
+		name.WriteByte(hex[c&15])
+	}
+	return filepath.Join(configDirectory, "agents", name.String())
 }

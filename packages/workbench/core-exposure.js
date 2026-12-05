@@ -20,14 +20,16 @@ import { onFocusSourceChange, setResponder } from "./view-focus.js";
 import { trackPointer } from "./pointer-state.js";
 import { losses, onPluginProcessChange, openCalls, views } from "./plugin-processes.js";
 import { tabMenuItems } from "./tab-menu.js";
+import { declaredTabOverlays, overlaysOnTab } from "./tab-overlays.js";
 import { checkNotice, checkNoticeDone, checkNoticeProgress, EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import * as projects from "./projects.js";
 import {
+  nameOfWindow,
   activeTab, addTabTo, assignSidebar, openFile, capture, cardActs, cardTextSizes, changeTextSize, closeCard, closePicker, closeTabById,
   currentGrid, currentTextScope, dragState, focusCard, foldSidebar,
   drawnCardRects, focused, fresh, fullscreenCard, moveTab, presentedCardRect, toggleCardFullscreen, onPicker, onSurfaceState, openCardMenu, openCardTabs, openCardTools, openSpaceApps, openSurfaceMenu, openTabMenu, onSurfaceContextMenu, pickItem, pickerState, plane, railState, selectTab,
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
-  openInLayout, selectInLayout, moveInLayout, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
+  openInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames,
 } from "./plane.js";
@@ -44,7 +46,8 @@ import {
 } from "./host.js";
 import { keyboardResponder } from "./keyboard.js";
 import { dialogSurfacePlugin } from "./dialogs.js";
-import { hasPlugin, plugin, sectionSurfacePlugin } from "./registry.js";
+import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
+import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { retainedSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
 import { liveMounts, onMountedChange, surfaceLeftOut } from "./surface-modules.js";
@@ -53,7 +56,7 @@ import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
 import { onTextScope } from "./text-size.js";
 import { onSectionsChange, sectionDrawn, selectSection, sidebarsState } from "./sidebar-sections.js";
-import { noticeTargetOfTab, notificationStore, onTabReports, reportPageNotice, tabError, tabFooter, tabLabel, tabModified } from "./tab-reports.js";
+import { clearRoleFailure, noticeTargetOfTab, notificationStore, onTabReports, reportPageNotice, reportRoleFailure, tabError, tabFooter, tabLabel, tabModified } from "./tab-reports.js";
 import { appUpdate, followActivation, followFolderChanges, followPluginChanges, followSidecarChanges, onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { followOutdatedSidecars } from "./sidecar-outdated.js";
 import { pageIdentity } from "./page-identity.js";
@@ -168,6 +171,17 @@ export function onProgramError(receiver) {
 // default: a tab without a reported program state has program null in core.grid (docs/spec/program-state.md#status).
 const programOf = (tab) => activity.programs()[tab] ?? null;
 
+/**
+ * The overlays of the tab tab of plugin, [{overlay, label, shown}]: the declared overlays of the loaded plugins that match the categories of
+ * the plugin and the program state of the tab, the overlays open on it and the overlays that matched it before, which it stores
+ * (docs/spec/plugins.md#tab-overlays).
+ */
+function tabOverlaysOn(tab, plugin) {
+  // default: a tab of a plugin that the window did not load serves no category, so only its open overlays are on it.
+  const categories = pluginUnits().find((unit) => unit.id === plugin)?.categories ?? [];
+  return overlaysOnTab(declaredTabOverlays(pluginUnits()), categories, programOf(tab), new Set([...openOverlaysOf(tab), ...storedOverlaysOf(tab)]), storedOverlayOf(tab));
+}
+
 /** Calls listener after the activities of this window changed. */
 export function onActivity(listener) {
   activityListeners.add(listener);
@@ -196,7 +210,8 @@ async function dropFiles(payload) {
     const command = plugin(slot.dataset.nativePlugin).drop;
     if (!command) throw new Error(`plugin ${slot.dataset.nativePlugin} declares no drop command`);
     record.command = command;
-    const reply = await registry.handle({ method: "command.run", params: { name: command, params: { urls }, surface: record.surface } });
+    // The drop is a step of the workbench, so core is the caller of the command (docs/spec/exposure.md#the-caller-of-a-command).
+    const reply = await registry.handle({ method: "command.run", params: { name: command, params: { urls }, surface: record.surface, caller: { kind: "core" } } });
     if (reply.error) throw new Error(reply.error.message);
     log(`drop: command ${command} accepted ${urls.length} file(s) on surface ${record.surface}`);
   } catch (error) {
@@ -276,12 +291,12 @@ const planeOrigin = () => {
 const shift = (rect, origin) => ({ x: rect.x + origin.x, y: rect.y + origin.y, w: rect.w, h: rect.h });
 
 /**
- * Finds the plugin of a surface: the plugin of its section, the plugin of the open dialog, or the
- * plugin of a tab of the active space or of a stored space.
+ * Finds the plugin of a surface: the plugin of its section, the plugin of the open dialog, the plugin of a service, the plugin that
+ * declares a tab overlay, or the plugin of a tab of the active space or of a stored space.
  */
 function surfacePlugin(surface) {
-  // default: a surface that is no section is looked up as the page of the open dialog.
-  const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface);
+  // default: a surface that is no section is looked up as the page of the open dialog, then as a service, then as a tab overlay.
+  const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface) ?? overlaySurfacePlugin(surface);
   if (owner !== null) return owner;
   // default: there is no card before the plane is created.
   for (const card of currentGrid()?.cards ?? []) {
@@ -300,14 +315,19 @@ function surfacePlugin(surface) {
   return null;
 }
 
-/** Order of the surfaces that receive a request: the tab of the focused card, then the visible surfaces. */
+/**
+ * Order of the surfaces that receive a request: the shown overlay of the tab of the focused card, that tab, then the visible surfaces
+ * (docs/spec/exposure.md#choosing-a-surface).
+ */
 function preferred() {
   const grid = currentGrid();
   const card = grid && focused() ? grid.card(focused()) : null;
-  const first = card ? activeTab(card)?.id : null;
+  // default: a focused card without an active tab prefers no surface.
+  const tab = card ? activeTab(card) ?? null : null;
+  const first = tab ? [seatedId(tab), tab.id] : [];
   // default: a window that has not reported a composition yet has no visible surfaces.
   const visible = (latest()?.surfaces ?? []).filter((s) => s.visible).map((s) => s.id);
-  return [first, ...visible].filter(Boolean);
+  return [...new Set([...first, ...visible])];
 }
 
 function gridState() {
@@ -338,8 +358,8 @@ function gridState() {
       fixed: Boolean(card.fixed), width: card.width ?? null, focused: card.id === focused(),
       pane: drawn ? pane++ : null,
       // The members of a tab are those of the layout tabs (docs/spec/groups.md#status-and-queries), beside its presentation members.
-      tabs: tabs.map(({ id }) => ({ ...tabDescription(card, id, tabLabel(id)), label: tabLabel(id),
-        footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id) })),
+      tabs: tabs.map(({ id, plugin: kind }) => ({ ...tabDescription(card, id, tabLabel(id)), label: tabLabel(id),
+        footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id), overlays: tabOverlaysOn(id, kind) })),
       // The newest shown notice of the card, and the text of its content footer, which is null while a notice shows (docs/spec/notifications.md#card-status-line).
       notice: cardNotice(card.id),
       // A fixed window sidebar has no status line, so its status is null (docs/spec/plugins.md#sections).
@@ -967,7 +987,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     return cardState(card, summary);
   });
   // The layout operations of an agent (docs/spec/cli.md#acting-on-a-layout). Each decides and changes the layout in the turn that runs it.
-  registry.command("core.layout.open", (params) => {
+  const openPlaced = (params) => {
     // A tab that shows a session names it in its params, and the session must belong to the plugin of the tab (docs/spec/plugins.md#owned-sessions).
     const session = params.params?.session;
     if (session === undefined) return openInLayout(params);
@@ -976,6 +996,30 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     checkShowOwnedSession(session, params.plugin);
     const placed = openInLayout(params);
     bindShown(session, placed.tab, cardSizeOf(placed.tab));
+    return placed;
+  };
+  // The start parameter role gives the tab that the open adds that agent role (docs/spec/agent-roles.md#start-parameters): a role that
+  // roles.json does not define is refused before the layout changes, the layout of the added tab is stored first, so the role operation
+  // of the host finds the tab, and the open answers after the role file is written. A failed role operation is the answer and the error
+  // of the added tab, which stays. A tab that the open selects keeps its role, because the parameter applies to the start of a tab.
+  registry.command("core.layout.open", async (params) => {
+    // default: params without the member role, or with null, name no role.
+    const role = params.params?.role ?? null;
+    if (role === null) return openPlaced(params);
+    if (typeof role !== "string") throw new Error(`role ${JSON.stringify(role)} is not an agent role identifier`);
+    const { roles } = await projects.rolesStatus();
+    if (!roles.some((entry) => entry.id === role)) throw new Error(`unknown agent role ${role}`);
+    const before = shownTabIds();
+    const placed = openPlaced(params);
+    if (before.has(placed.tab)) return placed;
+    try {
+      await projects.keep("saved layout");
+      await projects.rolePut(placed.tab, role);
+    } catch (error) {
+      reportRoleFailure(placed.tab, role, error);
+      throw error;
+    }
+    clearRoleFailure(placed.tab);
     return placed;
   });
   registry.command("core.session.open", (params, { surface }) => openOwnedSession(params, surface));
@@ -997,7 +1041,18 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   // The role definitions (docs/spec/agent-roles.md#commands): the host answers the stored definition and notifies every window.
   registry.command("core.role.define", ({ id, text, ko, files }) => projects.roleDefine(id, { text, ko, files }));
   registry.command("core.role.remove", ({ id }) => projects.roleDefinitionRemove(id));
-  registry.command("core.tab.role", ({ tab, role }) => projects.rolePut(tab, role));
+  // A role that core cannot assign is the error of the tab, so the person sees it (docs/spec/agent-roles.md#tab-role-state).
+  registry.command("core.tab.role", async ({ tab, role }) => {
+    try {
+      const status = await projects.rolePut(tab, role);
+      clearRoleFailure(tab);
+      return status;
+    } catch (error) {
+      // default: a role change to null names the role null.
+      if (shownTabIds().has(tab)) reportRoleFailure(tab, role ?? "null", error);
+      throw error;
+    }
+  });
   registry.command("core.tab.role.confirm", ({ fingerprint }, { surface }) => {
     if (surface === undefined) throw new Error("core.tab.role.confirm requires the surface of its caller");
     return projects.roleConfirm(surface, fingerprint);
@@ -1014,12 +1069,28 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     return { tab };
   });
   registry.element("core.tab.reload");
+  // The host restarts the service of the plugin in this window (docs/spec/plugins.md#services).
+  registry.command("core.service.reload", async ({ plugin }) => {
+    const surface = serviceSurfaceOf(nameOfWindow(), plugin);
+    await reloadView(surface);
+    return { surface };
+  });
   registry.command("core.tab.keep", ({ tab, keep }) => {
     memoryTab(tab);
     if (typeof keep !== "boolean") throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "keep must be a boolean");
     memory.keep(tab, keep);
     return null;
   });
+  // A tab overlay shows over its tab or hides, and the tab stays the active tab of its card (docs/spec/plugins.md#tab-overlays).
+  registry.command("core.tab.overlay", ({ tab, overlay, shown }) => {
+    if (typeof shown !== "boolean") throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "shown must be a boolean");
+    const named = tabInLayout(tab);
+    if (!tabOverlaysOn(named.tab, named.plugin).some((entry) => entry.overlay === overlay)) {
+      throw new Error(`tab overlay ${overlay} does not match tab ${named.tab}`);
+    }
+    return showTabOverlay(named.tab, overlay, shown);
+  });
+  setTabOverlayReader(tabOverlaysOn);
   registry.command("core.tab.menu", ({ tab, x, y }) => { openTabMenu(tab, x, y, tabMenuItems(memoryTab(tab), memory.reasons(tab))); });
   // A right click on a tab button opens its context menu when the menu has items; otherwise the page menu opens.
   document.addEventListener("contextmenu", (event) => {

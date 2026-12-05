@@ -187,7 +187,10 @@
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "$generated-2"
+            "surface": "$generated-2",
+            "caller": {
+              "kind": "core"
+            }
           }
         }
       }
@@ -350,7 +353,10 @@
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "$generated-3"
+            "surface": "$generated-3",
+            "caller": {
+              "kind": "core"
+            }
           }
         }
       }
@@ -528,7 +534,10 @@
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "$generated-4"
+            "surface": "$generated-4",
+            "caller": {
+              "kind": "core"
+            }
           }
         }
       }
@@ -704,7 +713,10 @@
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "$generated-4"
+            "surface": "$generated-4",
+            "caller": {
+              "kind": "core"
+            }
           }
         }
       }
@@ -841,7 +853,10 @@
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "$generated-5"
+            "surface": "$generated-5",
+            "caller": {
+              "kind": "core"
+            }
           }
         }
       }
@@ -978,7 +993,10 @@
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "$generated-6"
+            "surface": "$generated-6",
+            "caller": {
+              "kind": "core"
+            }
           }
         }
       }
@@ -1141,7 +1159,10 @@
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "$generated-7"
+            "surface": "$generated-7",
+            "caller": {
+              "kind": "core"
+            }
           }
         }
       }

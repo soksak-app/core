@@ -3595,7 +3595,29 @@ pub struct ViewRequest {
     pub id: u64,
     pub command: String,
     pub params: Option<Value>,
+    /// The caller of the request (docs/spec/exposure.md#the-caller-of-a-command); the member is required, and a value that is no
+    /// caller is refused by view_request_message.
+    pub caller: Value,
     pub cids: Vec<String>,
+}
+
+/// Whether value is the caller of a command request: {"kind": "surface", "surface"} with a non-empty surface, {"kind": "core"} or
+/// {"kind": "outside"}, with no other member (docs/spec/exposure.md#the-caller-of-a-command).
+pub fn valid_command_caller(value: &Value) -> bool {
+    let Some(members) = value.as_object() else {
+        return false;
+    };
+    match members.get("kind").and_then(Value::as_str) {
+        Some("surface") => {
+            members.len() == 2
+                && members
+                    .get("surface")
+                    .and_then(Value::as_str)
+                    .is_some_and(|surface| !surface.is_empty())
+        }
+        Some("core" | "outside") => members.len() == 1,
+        _ => false,
+    }
 }
 
 impl<'de> Deserialize<'de> for ViewRequest {
@@ -3614,6 +3636,7 @@ impl<'de> Deserialize<'de> for ViewRequest {
                 let mut id = None;
                 let mut command = None;
                 let mut params = None;
+                let mut caller = None;
                 let mut cids = None;
                 while let Some(key) = map.next_key::<String>()? {
                     match key.as_str() {
@@ -3622,6 +3645,7 @@ impl<'de> Deserialize<'de> for ViewRequest {
                         "id" => id = map.next_value::<Option<u64>>()?,
                         "command" => command = map.next_value::<Option<String>>()?,
                         "params" => params = value_field(&mut map)?,
+                        "caller" => caller = Some(map.next_value::<Value>()?),
                         "cids" => cids = map.next_value::<Option<Vec<String>>>()?,
                         _ => {
                             map.next_value::<de::IgnoredAny>()?;
@@ -3634,6 +3658,7 @@ impl<'de> Deserialize<'de> for ViewRequest {
                     id: id.ok_or_else(|| de::Error::missing_field("id"))?,
                     command: command.ok_or_else(|| de::Error::missing_field("command"))?,
                     params,
+                    caller: caller.ok_or_else(|| de::Error::missing_field("caller"))?,
                     // default: an absent cids member is an empty list, and a null member counts as absent (docs/spec/native-host.md).
                     cids: cids.unwrap_or_default(),
                 })
@@ -3643,8 +3668,8 @@ impl<'de> Deserialize<'de> for ViewRequest {
     }
 }
 
-/// Returns the host message of a command request: {"sok", "id", "command", "params"}, with the member "cids" when the request has
-/// cids. A request has an id and a command, and a request without params carries null. A cids list that a log line cannot hold is
+/// Returns the host message of a command request: {"sok", "id", "command", "params", "caller"}, with the member "cids" when the request
+/// has cids. A request has an id, a command and a caller, and a request without params carries null. A cids list that a log line cannot hold is
 /// refused (docs/spec/logging.md#correlation-identifier).
 pub fn view_request_message(request: &ViewRequest) -> Result<Value, String> {
     if request.generation == 0 {
@@ -3666,11 +3691,15 @@ pub fn view_request_message(request: &ViewRequest) -> Result<Value, String> {
             request.id
         ));
     }
+    if !valid_command_caller(&request.caller) {
+        return Err(format!("view request {} has no valid caller", request.id));
+    }
     let mut message = json!({
         "sok": 1,
         "id": request.id,
         "command": request.command,
         "params": request.params,
+        "caller": request.caller,
     });
     if !request.cids.is_empty() {
         message["cids"] = json!(request.cids);

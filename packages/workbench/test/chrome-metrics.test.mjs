@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 
-import { backgroundBlurRule, CHROME, focusMarkBox } from "../chrome-metrics.js";
+import { backgroundBlurRule, CHROME, ROW_WIDTH_RULES, focusMarkBox, installRowWidthRules } from "../chrome-metrics.js";
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 const declared = () => JSON.parse(read("workbench.json")).chrome;
@@ -43,4 +43,20 @@ test("the focus mark surrounds the slot, outside it on every side by the chrome 
 
 test("the background blur of each web document is the chrome metric scrim-blur", () => {
   assert.ok(read("background.js").includes(backgroundBlurRule));
+});
+
+test("the rules of a narrow row take their widths from the chrome metrics, and the page installs them after settings.css", () => {
+  const chrome = declared();
+  assert.ok(ROW_WIDTH_RULES.includes(`@container (width < ${chrome["set-row-narrow-w"]}) {`));
+  assert.ok(ROW_WIDTH_RULES.includes(`@container (width < ${chrome["set-row-stack-w"]}) {`));
+  assert.ok(ROW_WIDTH_RULES.includes(`max-width: ${chrome["set-row-label-max"]};`));
+  // jsdom has no constructed stylesheets, so the document records the sheet that the page adopts after the one that it holds.
+  class Sheet { replaceSync(text) { this.text = text; } }
+  const held = new Sheet();
+  const doc = { defaultView: { CSSStyleSheet: Sheet }, adoptedStyleSheets: [held] };
+  installRowWidthRules(doc);
+  assert.equal(doc.adoptedStyleSheets.length, 2);
+  assert.equal(doc.adoptedStyleSheets[0], held);
+  assert.equal(doc.adoptedStyleSheets[1].text, ROW_WIDTH_RULES);
+  assert.match(read("index.html"), /installChromeMetrics\(document\.documentElement\);\ninstallRowWidthRules\(document\);/);
 });

@@ -34,7 +34,10 @@
           "method": "command.run",
           "params": {
             "name": "core.fixture.wait",
-            "params": {}
+            "params": {},
+            "caller": {
+              "kind": "outside"
+            }
           }
         }
       }

@@ -604,6 +604,9 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
     });
     let changed = app.clone();
     sidecars.on_closing_changed(move || crate::exposure::sidecars_changed(&changed));
+    // A retain keeps the sessions of the services of the open windows (docs/spec/plugins.md#services).
+    let windows = app.clone();
+    sidecars.on_window_open(move |name| windows.get_window(name).is_some());
     app.manage(sidecars);
     // The dialogs of a window are held from its registration, whose close ends them.
     exposure::hold_dialogs(app);

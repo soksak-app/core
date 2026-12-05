@@ -79,7 +79,7 @@ func TestACommandAnswersAfterTheFrameThatShowsItsChange(t *testing.T) {
 		}
 		answered = true
 		_, focused = f.shell.Registry().Answer("command.run",
-			json.RawMessage(`{"name":"core.focus.set","params":{"name":"core.home.search","index":0}}`), nil)
+			json.RawMessage(`{"caller":{"kind":"outside"},"name":"core.focus.set","params":{"name":"core.home.search","index":0}}`), nil)
 	})
 	if answered {
 		t.Fatal("core.projects.browse answered before a frame drew the project home")

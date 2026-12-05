@@ -40,6 +40,8 @@ async function runCase(testCase) {
       element.addEventListener("click", () => effects.push(`click ${element.id}`));
     }
     const port = {
+
+      caller: { kind: "surface", surface: "probe-surface" },
       // The remover of the request listener is the one that the host port returns; dispose must call it.
       onRequest(listener) {
         request = listener;

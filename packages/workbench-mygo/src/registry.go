@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -92,8 +93,11 @@ type Registry struct {
 	statuses       map[string]Status
 	statusSurface  map[string]SurfaceStatus
 	surfaceWatches map[string]*watch
-	watches        map[string]*watch
-	elements       Elements
+	// surfaceObservers are the observers of a status that reads the surface of its request, each of one surface, which a view of
+	// that surface follows (ObserveOnSurface).
+	surfaceObservers []*surfaceStatusObserver
+	watches          map[string]*watch
+	elements         Elements
 	// params holds the params of the command of each element that the binder keyed in the last frame, by its key.
 	params   map[Exposed]any
 	surfaces surfaceTable
@@ -330,6 +334,10 @@ func (r *Registry) Reply(method string, params json.RawMessage, changed Changed,
 // ReplyFor is Reply for the request origin of the host, the id of its exposure-request: each forward to a surface that serves the
 // request names it, so the end of the request ends the forward (docs/spec/exposure.md#relay). origin 0 names no request.
 func (r *Registry) ReplyFor(origin uint64, method string, params json.RawMessage, changed Changed, answer func(result any, err error)) {
+	if err := callerRefusal(method, params); err != nil {
+		answer(nil, err)
+		return
+	}
 	if name, command := commandOf(method, params); command && r.recorder != nil {
 		started, answered := time.Now(), answer
 		answer = func(result any, err error) {
@@ -392,6 +400,9 @@ func (r *Registry) ReplyFor(origin uint64, method string, params json.RawMessage
 // Answer answers one request of the relay (docs/spec/exposure.md#relay) with its result, or with a Refusal in the words of the page.
 // A status that the request starts to watch sends its values to changed.
 func (r *Registry) Answer(method string, params json.RawMessage, changed Changed) (any, error) {
+	if err := callerRefusal(method, params); err != nil {
+		return nil, err
+	}
 	name, command := commandOf(method, params)
 	if !command || r.recorder == nil {
 		return r.dispatch(method, params, changed)
@@ -461,6 +472,32 @@ func commandOf(method string, params json.RawMessage) (string, bool) {
 		return "", false
 	}
 	return *request.Name, true
+}
+
+// coreCaller is the caller of a run that the workbench makes itself, such as a press, a key, a menu item or a step of the workbench
+// (docs/spec/exposure.md#the-caller-of-a-command).
+var coreCaller = json.RawMessage(`{"kind":"core"}`)
+
+// surfaceCaller is the caller of a run that surface made, through a call of its view.
+func surfaceCaller(surface string) json.RawMessage {
+	caller, _ := json.Marshal(map[string]string{"kind": "surface", "surface": surface}) // silent: a map of strings always encodes.
+	return caller
+}
+
+// callerRefusal refuses a request command.run whose caller is missing or is no caller, as the registry of the page refuses it: every run
+// names its caller, which core sets from the channel of the request (docs/spec/exposure.md#the-caller-of-a-command).
+func callerRefusal(method string, params json.RawMessage) error {
+	name, command := commandOf(method, params)
+	if !command {
+		return nil
+	}
+	var fields struct {
+		Caller json.RawMessage `json:"caller"`
+	}
+	if json.Unmarshal(params, &fields) != nil || !host.ValidCommandCaller(fields.Caller) {
+		return Refuse(InvalidParams, "command.run for %s requires a caller", name)
+	}
+	return nil
 }
 
 // dispatch answers a request of the method.
@@ -843,6 +880,9 @@ func (r *Registry) Changed() error {
 		name, surface, _ := strings.Cut(key, "\x00")
 		entries = append(entries, entry{name: name, watched: watched, onSource: r.statusSurface[name], surface: surface})
 	}
+	for _, observer := range r.surfaceObservers {
+		entries = append(entries, entry{name: observer.name, watched: observer.watch, onSource: r.statusSurface[observer.name], surface: observer.surface})
+	}
 	r.mu.Unlock()
 	var failures []error
 	for _, each := range entries {
@@ -853,4 +893,32 @@ func (r *Registry) Changed() error {
 		failures = append(failures, r.send(each.name, each.watched, each.read()))
 	}
 	return errors.Join(failures...)
+}
+
+// surfaceStatusObserver is one observer of a status that reads the surface of its request, for one surface.
+type surfaceStatusObserver struct {
+	name, surface string
+	watch         *watch
+}
+
+// ObserveOnSurface follows the status name, which the workbench reads with the surface of its request (StatusOnSurface), for surface:
+// fn receives its value now and each changed value, until stop. A view of a tab follows a core status of its own tab this way, which the
+// surface of the view does not serve (docs/spec/native-surfaces.md#view-surfaces).
+func (r *Registry) ObserveOnSurface(name, surface string, fn func(value any)) (stop func(), err error) {
+	r.mu.Lock()
+	read := r.statusSurface[name]
+	r.mu.Unlock()
+	if read == nil {
+		return nil, fmt.Errorf("status %s does not read a surface", name)
+	}
+	observer := &surfaceStatusObserver{name: name, surface: surface, watch: &watch{changed: func(_ string, value any) { fn(value) }}}
+	r.mu.Lock()
+	r.surfaceObservers = append(r.surfaceObservers, observer)
+	r.mu.Unlock()
+	stop = func() {
+		r.mu.Lock()
+		r.surfaceObservers = slices.DeleteFunc(r.surfaceObservers, func(other *surfaceStatusObserver) bool { return other == observer })
+		r.mu.Unlock()
+	}
+	return stop, r.send(name, observer.watch, read(surface))
 }

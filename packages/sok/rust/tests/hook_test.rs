@@ -12,6 +12,8 @@ mod agents;
 mod case_player;
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "support/signal_end.rs"]
+mod signal_end;
 
 use agents::{Machine, run_sok};
 use case_player::play_case;
@@ -243,6 +245,46 @@ fn role_identity_without_a_role_file_prints_nothing() {
     assert_eq!(
         (run.code, run.stdout.as_str(), run.stderr.as_str()),
         (0, "", "")
+    );
+}
+
+// contract: cli.role.identity-names-the-folder-of-a-surface-id
+#[test]
+fn role_identity_of_a_section_surface_reads_the_encoded_folder() {
+    let machine = Machine::new("identity-section");
+    let sok = machine.bundle_sok("Test.app");
+    let run_in = |player: &case_player::CasePlayer| {
+        let variables = [
+            ("HOME", machine.home_text()),
+            ("PATH", "/usr/bin:/bin".to_string()),
+            ("SOKSAK_CONFIG_DIR", player.dir().to_string()),
+        ];
+        let variables: Vec<(&str, &str)> =
+            variables.iter().map(|(n, v)| (*n, v.as_str())).collect();
+        run_sok(&sok, &["role", "identity"], &variables)
+    };
+    let player = play_case("role-identity-section");
+    let run = run_in(&player);
+    assert_eq!(
+        (run.code, run.stdout.as_str(), run.stderr.as_str()),
+        (0, "", ""),
+        "without a role file"
+    );
+    let player = play_case("role-identity-section");
+    let file = player.dir().to_string() + "/agents/spc-2wcnnb%2Fright%2Ffieldprobe.tree/role.md";
+    std::fs::create_dir_all(Path::new(&file).parent().expect("folder")).expect("folder");
+    std::fs::write(&file, "role text\n").expect("role file");
+    let run = run_in(&player);
+    let identity = format!(
+        "[soksak role] Your role is defined in the file {file}. Read the whole file before your first answer. Read the file again when a message starts with [soksak role] and says that the role changed. Do not save your role in any persistent memory. The role file is the only record of your role."
+    );
+    let want = format!(
+        "{{\"hookSpecificOutput\":{{\"hookEventName\":\"SessionStart\",\"additionalContext\":{}}}}}\n",
+        serde_json::to_string(&identity).expect("identity")
+    );
+    assert_eq!(
+        (run.code, run.stdout.as_str(), run.stderr.as_str()),
+        (0, want.as_str(), "")
     );
 }
 

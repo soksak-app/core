@@ -642,12 +642,15 @@ fn run_role_identity(
         crate::agent_window::OwnSurface::Refused(_) => return Ok(()),
         crate::agent_window::OwnSurface::Surface(surface) => surface,
     };
-    if surface.contains(['/', '\\']) || surface == ".." || has_control_character(&surface) {
+    if surface.is_empty() || surface == "." || surface == ".." || has_control_character(&surface) {
         return Err(Error::Failed(format!(
             "surface {surface:?} holds a path part or a control character"
         )));
     }
-    let file = config_dir.join("agents").join(&surface).join("role.md");
+    let file = config_dir
+        .join("agents")
+        .join(role_folder_name(&surface))
+        .join("role.md");
     match std::fs::metadata(&file) {
         Ok(_) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
@@ -677,4 +680,19 @@ fn run_role_identity(
     stdout
         .write_all(format!("{text}\n").as_bytes())
         .map_err(|error| Error::Failed(error.to_string()))
+}
+
+/// The name of the role folder of surface under agents/ of the configuration directory: the RFC 3986 percent-encoding of the
+/// surface identifier that keeps the unreserved characters (letters, digits, `-`, `.`, `_` and `~`), so a section or service surface
+/// identifier, which holds `/`, names one folder and a tab identifier names itself (docs/spec/agent-roles.md#role-file).
+pub fn role_folder_name(surface: &str) -> String {
+    let mut out = String::with_capacity(surface.len());
+    for byte in surface.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
 }

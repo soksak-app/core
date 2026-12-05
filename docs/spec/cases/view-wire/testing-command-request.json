@@ -26,7 +26,7 @@
     {"reply":{"result":null}},
     {"call":{"command":"runtime.native.on","params":{"name":"exposure-request"}}},
     {"reply":{"result":null}},
-    {"request":{"id":1001,"command":"probe.add","params":{"by":2}}},
+    {"request":{"id":1001,"command":"probe.add","params":{"by":2},"caller":{"kind":"outside"}}},
     {"call":{"command":"runtime.native.call","params":{"name":"registered","payload":{"kind":"status","name":"core.surface.document"}}}},
     {"reply":{"result":null}},
     {"call":{"command":"runtime.native.call","params":{"name":"registered","payload":{"kind":"status","name":"core.surface.input"}}}},
@@ -35,7 +35,7 @@
     {"reply":{"result":null}},
     {"call":{"command":"runtime.native.call","params":{"name":"registered","payload":{"kind":"command","name":"core.surface.clock"}}}},
     {"reply":{"result":null}},
-    {"request":{"id":1002,"command":"probe.add","params":{"by":"x"}}},
+    {"request":{"id":1002,"command":"probe.add","params":{"by":"x"},"caller":{"kind":"outside"}}},
     {"call":{"command":"runtime.log","params":{"action":"batch","events":"$events"}}},
     {"reply":{"result":null}}
   ]

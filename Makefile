@@ -563,7 +563,7 @@ comma := ,
 WAILS_DEBUG_TAGS     = diagnostics dev
 # The declared core release candidate is the RELEASE constant of scripts/check-versions.mjs.
 DIAGNOSTIC_RELEASE := $(filter 0.0.%,$(shell sed -n 's/^export const RELEASE = "\(.*\)";$$/\1/p' scripts/check-versions.mjs))
-.PHONY: build-native build-sok build-fixture-registry build-fixture-registry-from-sok copy-frontend-browser run-browser copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit build-gpuikit build-gpuikit-release test-wailsv3 test-tauriv2 test-mygo test-gpuikit test-hosts check-release-wailsv3 check-release-tauriv2 check-release-mygo check-rust-format check-rust-clippy check-go-format run-tauriv2 run-tauriv2-release build-tauriv2 build-tauriv2-release run-wailsv3 run-wailsv3-release build-wailsv3 build-wailsv3-release run-mygo run-mygo-release build-mygo build-mygo-release test-app test-app-start-linux test-app-capture-input-close test-app-host-go test-app-host-go-library test-app-activation test-app-section-design test-app-component-sheet-hosts test-app-person-button-elsewhere test-app-activity-icons benchmark-input-latency measure-examples-size run-tauriv2 run-tauriv2-release run-wailsv3 run-wailsv3-release test-app
+.PHONY: build-native build-sok build-fixture-registry build-fixture-registry-from-sok copy-frontend-browser run-browser copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit build-gpuikit build-gpuikit-release test-wailsv3 test-tauriv2 test-mygo test-gpuikit test-hosts check-release-wailsv3 check-release-tauriv2 check-release-mygo check-rust-format check-rust-clippy check-go-format run-tauriv2 run-tauriv2-release build-tauriv2 build-tauriv2-release run-wailsv3 run-wailsv3-release build-wailsv3 build-wailsv3-release run-mygo run-mygo-release build-mygo build-mygo-release test-app test-app-start-linux test-app-capture-input-close test-app-host-go test-app-host-go-library test-app-activation test-app-section-design test-app-component-sheet-hosts test-app-kit-row-layout test-app-person-button-elsewhere test-app-activity-icons benchmark-input-latency measure-examples-size run-tauriv2 run-tauriv2-release run-wailsv3 run-wailsv3-release test-app
 
 # rustup installs cargo in $(CARGO_HOME)/bin, which is ~/.cargo/bin when CARGO_HOME is not set, and adds the path to
 # the shell profile. The shell of make does not read the profile, and a hosted runner sets CARGO_HOME outside HOME.
@@ -1117,6 +1117,11 @@ test-app-section-design: $(E2E_BUILD)
 # the hosts within 0.5 (e2e/component-sheet-hosts.test.mjs, F1259-5-3).
 test-app-component-sheet-hosts: $(E2E_BUILD)
 	@node scripts/test-app.mjs --script test-app:component-sheet-hosts
+
+# Draws rows of the view component kit in boxes 280, 400 and 760 points wide in the WebKit of each host and checks that each row lays out by
+# the width of its box: every label drawn, no value past its box (e2e/kit-row-layout.test.mjs, F1865-7).
+test-app-kit-row-layout: $(E2E_BUILD)
+	@node scripts/test-app.mjs --script test-app:kit-row-layout
 
 # Double-clicks a group name of each host while a person holds the trackpad or a mouse button in another application; the check
 # waits for that press (e2e/activation/manual/person-button-elsewhere.test.mjs, F1774-142).

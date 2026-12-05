@@ -421,7 +421,7 @@ test("core.group.create refuses the drawn minimum before the request and the plu
     state: { root: { cut: "y", kids: [{ share: 0.9, node: content("card-1", [view("tab-aaaaa1", PLAIN)]) },
       { share: 0.1, node: content("card-2", [view("tab-aaaaa2", PLAIN)]) }] } } }, "spc-aaaaaa");
   const refusal = await registry.handle({ id: 1, method: "command.run", params: { name: "core.group.create",
-    params: { card: "card-2", side: "bottom", plugin: PLAIN } } });
+    params: { card: "card-2", side: "bottom", plugin: PLAIN }, caller: { kind: "outside" } } });
   const minimum = refusal.error?.message ?? "";
   assert.match(minimum, /^card card-2 cannot hold a group toward bottom: card card-\d+ would be \d+x\d+, below its minimum 127x96$/,
     `the group of card-2 toward bottom is not refused by the drawn minimum: ${minimum}`);

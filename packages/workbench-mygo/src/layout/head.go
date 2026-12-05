@@ -11,9 +11,12 @@ type Head struct {
 	Width        float64 `json:"width"`
 	PaddingLeft  float64 `json:"paddingLeft"`
 	PaddingRight float64 `json:"paddingRight"`
-	// Lead is the width of the button at the start of the head, and Gap is the gap between the elements of the head.
+	// Lead is the width of the elements at the start of the head, and Gap is the gap between the elements of the head.
 	Lead float64 `json:"lead"`
 	Gap  float64 `json:"gap"`
+	// OverlaysWidth is the width of the row of the overlay toggles of the shown tab, and 0 for a tab without one
+	// (docs/spec/plugins.md#tab-overlays).
+	OverlaysWidth float64 `json:"overlaysWidth"`
 	// ToolsWidth is the width of the tools, MoreWidth is the width of the ⋯ button that holds them in the menu stage, and KeptWidth is
 	// the width of the tools that the menu stage keeps beside ⋯ with their gaps: the fullscreen toggle and the leader mark.
 	ToolsWidth float64 `json:"toolsWidth"`
@@ -31,18 +34,39 @@ type Head struct {
 	Grab   float64 `json:"grab"`
 }
 
-// HeadFit is the stage of a card head: Fit is strip (every tab), one (the active tab) or ham (no tab), and Tools is bar, menu (⋯ with the
-// kept tools beside it) or all (⋯ alone).
+// HeadFit is the stage of a card head: Fit is strip (every tab), one (the active tab) or ham (no tab), Tools is bar, menu (⋯ with the
+// kept tools beside it) or all (⋯ alone), and Overlays is bar (the overlay toggles stand in the head with the lead) or menu (they fold
+// into the ⋯ menu).
 type HeadFit struct {
-	Fit   string `json:"fit"`
-	Tools string `json:"tools"`
+	Fit      string `json:"fit"`
+	Tools    string `json:"tools"`
+	Overlays string `json:"overlays"`
 }
 
 // FitHead returns the stage of a card head. The head folds in this order: the other tabs, the tools into the ⋯ menu beside the kept
-// tools down to the minimum width of the title, the kept tools into the menu down to the grab width of the title, then the title. The
-// first stage whose condition holds is used.
+// tools down to the minimum width of the title, the kept tools into the menu down to the grab width of the title, the overlay toggles
+// into the menu, then the title. The first stage whose condition holds is used.
 func FitHead(head Head) HeadFit {
-	inner := head.Width - head.PaddingLeft - head.PaddingRight - (head.Lead + head.Gap)
+	// The toggles stand with the lead and the head gap after them in every stage that holds them (docs/spec/plugins.md#tab-overlays).
+	toggles := 0.0
+	if head.OverlaysWidth > 0 {
+		toggles = head.OverlaysWidth + head.Gap
+	}
+	stage := foldStage(head, head.Lead+toggles)
+	if toggles == 0 || stage.Fit != "ham" {
+		stage.Overlays = "bar"
+		return stage
+	}
+	// The grab width of the tab and ⋯ do not fit beside the toggles, so the toggles fold into the menu before the tab drops.
+	if foldStage(head, head.Lead).Fit == "ham" {
+		return HeadFit{Fit: "ham", Tools: "all", Overlays: "menu"}
+	}
+	return HeadFit{Fit: "one", Tools: "all", Overlays: "menu"}
+}
+
+// foldStage returns the stage of the tabs and of the tools of a head whose elements before the tabs take lead.
+func foldStage(head Head, lead float64) HeadFit {
+	inner := head.Width - head.PaddingLeft - head.PaddingRight - (lead + head.Gap)
 	whole, widest := 0.0, 0.0
 	for _, w := range head.TabWidths {
 		whole += w

@@ -60,6 +60,7 @@ const MATRIX = [
     "scripts/check-e2e-host-parity.mjs",
     "scripts/check-exposure.mjs",
     "scripts/check-generated-copies.mjs",
+    "scripts/generate-view-ui.mjs",
     "scripts/check-hosts-same.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
@@ -67,7 +68,7 @@ const MATRIX = [
   lane("test inventory", "js-ts", ["scripts/check-tests.mjs"], ["scripts/test/check-tests.test.mjs", "scripts/test/check-tests-stand-ins.test.mjs"]),
   lane("host contract audit", "js-ts", ["scripts/test-hosts.mjs"], ["scripts/test/test-hosts.test.mjs", "scripts/test/view-region-calls.test.mjs", "scripts/test/plugin-host-calls.test.mjs", "scripts/test/fixtures/host-contract-rust/**/*"], { testExtensions: new Set([".mjs", ".rs", ".toml", ".lock"]) }),
 lane("command supervision", "js-ts", ["scripts/test-command.mjs"], ["scripts/test/test-command.test.mjs", "scripts/test/fixtures/test-command/**/*"], { testExtensions: new Set([".mjs", ".cjs"]) }),
-lane("test runner", "js-ts", ["scripts/test-runner.mjs", "scripts/test-event-reporter.mjs", "scripts/rust-tests.mjs", "scripts/macos-minimum.mjs", "scripts/node-warnings.mjs"], ["scripts/test/test-runner.test.mjs", "scripts/test/platform/darwin/test-runner-temporary.test.mjs", "scripts/test/repeat-rust.test.mjs", "scripts/test/macos-minimum.test.mjs", "scripts/test/fixtures/repeat-rust/**/*", "scripts/test/fixtures/test-runner-temporary/**/*", "scripts/test/fixtures/test-runner/**/*.mjs", "scripts/test/fixtures/read-only-folder.mjs"], { sharedTests: true, testExtensions: new Set([".mjs", ".cjs", ".rs", ".c", ".toml", ".lock"]) }),
+lane("test runner", "js-ts", ["scripts/test-runner.mjs", "scripts/test-event-reporter.mjs", "scripts/rust-tests.mjs", "scripts/macos-minimum.mjs", "scripts/node-warnings.mjs", "scripts/signal-observation.mjs", "scripts/platform/darwin/signal-end.mjs", "scripts/platform/linux/signal-end.mjs"], ["scripts/test/test-runner.test.mjs", "scripts/test/signal-observation.test.mjs", "scripts/test/platform/darwin/system/signal-end.test.mjs", "scripts/test/platform/darwin/test-runner-temporary.test.mjs", "scripts/test/repeat-rust.test.mjs", "scripts/test/macos-minimum.test.mjs", "scripts/test/fixtures/repeat-rust/**/*", "scripts/test/fixtures/test-runner-temporary/**/*", "scripts/test/fixtures/test-runner/**/*.mjs", "scripts/test/fixtures/read-only-folder.mjs"], { sharedTests: true, testExtensions: new Set([".mjs", ".cjs", ".rs", ".c", ".toml", ".lock"]) }),
 lane("test discovery", "js-ts", ["scripts/test-discovery.mjs"], ["scripts/test/test-discovery.test.mjs"]),
 lane("node tests", "js-ts", ["scripts/node-tests.mjs"], ["scripts/test/node-tests.test.mjs"]),
 lane("Node execution evidence", "js-ts", ["scripts/node-test-evidence.mjs"], ["scripts/test/node-test-evidence.test.mjs"]),
@@ -509,7 +510,7 @@ const FEATURE_LINKS = [
   {
     id: "F1641",
     expected: "Each tracked generated copy of the Go sok module and of packages/soksak/dist is byte-identical to the output of its source.",
-    implementation: [{ file: "scripts/check-generated-copies.mjs", symbol: "export function generatedCopyFindings(" }],
+    implementation: [{ file: "scripts/check-generated-copies.mjs", symbol: "export async function generatedCopyFindings(" }],
     tests: [
       { file: "scripts/test/check-generated-copies.test.mjs", id: "a copy that differs from its source is reported with both paths" },
       { file: "scripts/test/check-generated-copies.test.mjs", id: "a copy with the same bytes as its source has no finding" },
@@ -3459,7 +3460,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/shell_project.go", symbol: "func (s *Shell) browse() error {" },
     ],
     tests: [
-      { file: "packages/workbench/test/projects-switch.test.mjs", id: "browsing shows the project home in the draw that empties the plane, not where a later host reply resolves" },
+      { file: "packages/workbench/test/projects-switch.test.mjs", id: "browsing shows the project home in the draw that empties the plane, not where a later host reply resolves, and keeps the project of the window" },
       { file: "packages/workbench-mygo/tests/project_opening_test.go", id: "TestTheHomeNamesNoProjectInTheAddress" },
     ],
     expected: "The library names no project in the window address, so a new start of the workbench after a plugin change starts at the library.",
@@ -4028,9 +4029,9 @@ const FEATURE_LINKS = [
   {
     id: "F1152",
     implementation: [
-      { file: "packages/plugin-api/index.js", symbol: "programs requires a surface or sections" },
-      { file: "packages/sok/go/src/manifest.go", symbol: "programs requires a surface or sections" },
-      { file: "packages/sok/rust/src/manifest.rs", symbol: "programs requires a surface or sections" },
+      { file: "packages/plugin-api/index.js", symbol: "programs requires a surface, sections, a service or tab overlays" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "programs requires a surface, sections, a service or tab overlays" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "programs requires a surface, sections, a service or tab overlays" },
       { file: "packages/workbench/environment.js", symbol: "function sectionSurfaceOf(pluginId, section, declarations, diagnostics, sidecars, programs) {" },
       { file: "packages/workbench/environment.js", symbol: "function dialogSurfaceOf(pluginId, name, { page, regions }, declarations, diagnostics, sidecars, programs) {" },
     ],
@@ -4044,7 +4045,7 @@ const FEATURE_LINKS = [
     id: "F1151",
     implementation: [
       { file: "packages/workbench/dialogs.js", symbol: "export const dialogSurfacePlugin = (surface) =>" },
-      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface);" },
+      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface) ?? overlaySurfacePlugin(surface);" },
     ],
     tests: [
       { file: "packages/workbench/test/dialog-surface.test.mjs", id: "the open dialog surface names its plugin, and no surface does once the dialog ends" },
@@ -4055,7 +4056,7 @@ const FEATURE_LINKS = [
   {
     id: "F1150",
     implementation: [
-      { file: "packages/workbench/memory-saver.js", symbol: "if (kind === \"dialog\") continue;" },
+      { file: "packages/workbench/memory-saver.js", symbol: "if (kind === \"dialog\" || kind === \"service\" || kind === \"overlay\") continue;" },
     ],
     tests: [
       { file: "packages/workbench/test/memory-saver.test.mjs", id: "a dialog surface is left out of the memory saver, and an unknown kind is refused" },
@@ -4175,7 +4176,7 @@ const FEATURE_LINKS = [
     id: "F1141",
     implementation: [
       { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) sessionsLocked(process *sidecar) int {" },
-      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn sessions_of<O>(state: &State<O>, process: &Process) -> usize {" },
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn sessions_of<O>(state: &State<O>, name: &str, process: &Process) -> usize {" },
     ],
     tests: [
       { file: "packages/host/go/tests/sidecars_transport_test.go", id: "TestTheRemovalOfThePluginOfAServiceKeepsTheSessionsOfItsLayoutSurfaces" },
@@ -4536,7 +4537,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/sidecars_sessions_test.go", id: "TestSessionsRefusesAnEntryWithAnInvalidProgram" },
       { file: "packages/host/rust/src/sidecars_sessions_test.rs", id: "service_sessions_refuses_an_entry_with_an_invalid_program" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestAnAdoptedSessionKeepsTheProgramStateOfItsEntry" },
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, ends the session whose owner is absent and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
     ],
     expected: "An adopted session keeps the program state of its sessions entry, and the hosts refuse an entry whose program is invalid.",
     levels: ["unit"],
@@ -4606,7 +4607,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/sidecars_sessions_test.rs", id: "service_sessions_refuses_an_entry_without_plugin" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestAnAdoptedSessionOfAnOwnerWithoutSidecarIsReadThroughItsOpeningPlugin" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestAdoptionEndsASessionWhoseOpeningPluginDeclaresNoSessions" },
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, ends the session whose owner is absent and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
     ],
     expected: "An adopted session is served by the plugin that opened it, and the hosts refuse a sessions entry without plugin.",
     levels: ["unit"],
@@ -4662,7 +4663,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) showRestored(live func(surface string) bool) {" },
     ],
     tests: [
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, ends the session whose owner is absent and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestRestoredTabShowsItsOpenSessionAfterAdoption" },
     ],
     expected: "A restored tab whose session did not return shows restored tab <tab>: session <id> is not open on the page and on mygo.",
@@ -6260,7 +6261,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1106",
-    implementation: [{ file: "packages/workbench/tab-params.js", symbol: "function mismatch(plugin, declaration, params) {" }],
+    implementation: [{ file: "packages/plugin-api/index.js", symbol: "export function tabParamsProblem(plugin, declaration, params) {" }],
     tests: [{ file: "packages/workbench/test/tab-params.test.mjs", id: "params with a member that the declaration does not name do not match it, in a new tab and in a stored tab" }],
     expected: "A tab parameter that the properties of surface.params do not name fails a new tab and opens a stored tab as a placeholder with the reason.",
     levels: ["unit"],
@@ -6298,7 +6299,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) Status() []map[string]any {" },
     ],
     tests: [
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, ends the session whose owner is absent and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestOpenWithoutParamsSendsNullAndRecordsNull" },
     ],
     expected: "core.sessions lists the params of each owned session at its open and after a restart.",
@@ -7329,7 +7330,7 @@ const FEATURE_LINKS = [
   {
     id: "F767-1",
     implementation: [
-      { file: "scripts/test-runner.mjs", symbol: "function endGroup(pgid, leader, readTable) {" },
+      { file: "scripts/test-runner.mjs", symbol: "function endGroup(pgid, leader, readTable, announce = () => {}) {" },
     ],
     tests: [
       { file: "scripts/test/test-runner.test.mjs", id: "a test over its limit is stopped before the process table is read, and its elapsed time is taken at the stop" },
@@ -17055,7 +17056,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/page-layout.js", symbol: "async empty(show)" },
     ],
     tests: [
-      { file: "packages/workbench/test/projects-switch.test.mjs", id: "browsing shows the project home in the draw that empties the plane, not where a later host reply resolves" },
+      { file: "packages/workbench/test/projects-switch.test.mjs", id: "browsing shows the project home in the draw that empties the plane, not where a later host reply resolves, and keeps the project of the window" },
     ],
     expected: "The switch to the library shows the library screen in the prepared draw that empties the plane, before the observation round.",
     levels: ["unit", "application"],
@@ -17929,7 +17930,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/plugin-api/test/view-operations-contract.test.mjs", id: "view.operation.begin-logs-first-event-and-carries-cids" },
       { file: "packages/plugin-api/test/view-commands-contract.test.mjs", id: "view.commands.run-passes-cids-to-handler" },
-      { file: "packages/plugin-api/test/exposure.test.mjs", id: "a command run hands the cids of its cause and the surface of its caller to the handler as its context, and refuses a list a line cannot hold" },
+      { file: "packages/plugin-api/test/exposure.test.mjs", id: "a command run hands the cids of its cause, the surface it names and its caller to the handler as its context, and refuses a list a line cannot hold" },
       { file: "packages/workbench/test/view-calls.test.mjs", id: "a call that carries the cids of its cause hands them to the command of its plugin" },
       { file: "packages/workbench/test/view-calls.test.mjs", id: "a core command call that carries the cids of its cause hands them to runCore" },
       { file: "packages/workbench/test/app-update.test.mjs", id: "the release page of a command that carries the cids of its cause opens it with those cids" },
@@ -18578,6 +18579,62 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1774-108-4",
+    implementation: [
+      { file: "packages/sok/rust/tests/support/agents.rs", symbol: 'std::fs::copy(env!("CARGO_BIN_EXE_sok"), &sok).expect("copy sok");' },
+      { file: "packages/host/mygo/tests/support/support.go", symbol: "func copyExecutable(source, path string) (err error) {" },
+    ],
+    tests: [
+      { file: "packages/sok/rust/tests/skill_test.rs", id: "a_placed_sok_is_a_file_of_its_own" },
+      { file: "packages/host/mygo/tests/framework_test.go", id: "TestABundledExecutableIsAFileOfItsOwn" },
+    ],
+    expected: "Each sok and test binary that a check places is a file of its own, so Gatekeeper finds its path while it runs and ends no process of a check.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1870",
+    implementation: [
+      { file: "scripts/signal-observation.mjs", symbol: "export function redactArguments(command) {" },
+      { file: "scripts/signal-observation.mjs", symbol: "export function commandOfTree(row) {" },
+    ],
+    tests: [
+      { file: "scripts/test/signal-observation.test.mjs", id: "a record writes no command line of another program and redacts each value of the tree that may be a secret" },
+      { file: "scripts/test/signal-observation.test.mjs", id: "the processes of a reading are the tree of the runner with its arguments and the largest others by their names only" },
+    ],
+    expected: "The signal record writes no command line of another program and no argument value that may be a secret.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1774-108-1",
+    implementation: [
+      { file: "scripts/signal-observation.mjs", symbol: "export function signalRecorder(" },
+      { file: "scripts/test-runner.mjs", symbol: "export function usageSampler({ sample, intervalMs }) {" },
+      { file: "scripts/test-runner.mjs", symbol: "for (const end of ends) await signals.observe({ name: item.name, pgid: child.pid, ...end });" },
+      { file: "scripts/platform/darwin/signal-end.mjs", symbol: "export async function kernelLog({ sinceMs, pid }) {" },
+      { file: "packages/sok/rust/tests/support/signal_end.rs", symbol: "pub fn code(&self, command: &str) -> i32 {" },
+    ],
+    tests: [
+      { file: "scripts/test/test-runner.test.mjs", id: "a test process that another process kills with SIGKILL is recorded with the signal, the sender, its usage, the memory, the processes and the kernel lines" },
+      { file: "scripts/test/test-runner.test.mjs", id: "a kill of the runner at a limit is announced with its reason, its limit and the elapsed time before it is sent, and the record names the runner as the sender" },
+      { file: "scripts/test/test-runner.test.mjs", id: "a program that a test names with a SOKSAK-SIGNAL-END line is recorded with the usage that its parent read" },
+      { file: "scripts/test/test-runner.test.mjs", id: "a run in which no process ends by a signal and the runner kills nothing writes no record" },
+      { file: "packages/sok/rust/tests/skill_test.rs", id: "a_run_that_a_signal_ends_names_its_time_and_output" },
+    ],
+    expected: "Each kill of the runner is announced with its reason, limit and elapsed time before it is sent, and each process that a signal ended is recorded with the signal, the sender, its usage, the memory state, the processes alive and the kernel lines of its span.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1774-108-2",
+    implementation: [
+      { file: "scripts/platform/darwin/signal-end.mjs", symbol: "...['\"[sok]\"', '\"sok[\"'].map((word) => `eventMessage CONTAINS ${word}`)," },
+    ],
+    tests: [
+      { file: "scripts/test/platform/darwin/system/signal-end.test.mjs", id: "the kernel lines leave out the code signature notes that the first start of each ad-hoc signed sok writes" },
+    ],
+    expected: "The kernel lines of a record name the process sok by [sok] or sok[<pid>] and leave out the notes of the code signature that the kernel writes with the path of each new ad-hoc signed sok at its first start.",
+    levels: ["unit"],
+  },
+  {
     id: "F1774-136",
     implementation: [
       { file: "packages/host/go/src/diagnostics.go", symbol: "--system-notifications must be off" },
@@ -19015,7 +19072,7 @@ const FEATURE_LINKS = [
   {
     id: "F299",
     implementation: [
-      { file: "scripts/test-runner.mjs", symbol: "function endGroup(pgid, leader, readTable)" },
+      { file: "scripts/test-runner.mjs", symbol: "function endGroup(pgid, leader, readTable, announce" },
       { file: "packages/window-check/process-group.mjs", symbol: "export function processTable()" },
     ],
     tests: [
@@ -19118,7 +19175,7 @@ const FEATURE_LINKS = [
     id: "F365",
     implementation: [
       { file: "packages/workbench/registry.js", symbol: "export function sectionSurfacePlugin(surface)" },
-      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface);" },
+      { file: "packages/workbench/core-exposure.js", symbol: "const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface) ?? overlaySurfacePlugin(surface);" },
     ],
     tests: [
       { file: "packages/workbench/test/surface-plugins.test.mjs", id: "a section surface id names the plugin of its registered section" },
@@ -19205,7 +19262,7 @@ const FEATURE_LINKS = [
   {
     id: "F344",
     implementation: [
-      { file: "packages/plugin-api/view-answer.js", symbol: "function statusWatchOf(command, params, plugin, holdsSurface, dependsOn)" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "function statusWatchOf(command, params, plugin, holdsSurface, reaches)" },
     ],
     tests: [
       { file: "packages/workbench/test/view-calls.test.mjs", id: "a status unwatch of a surface that the window no longer holds ends the view's own watch" },
@@ -19244,7 +19301,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F341",
-    implementation: [{ file: "packages/workbench/exposure.js", symbol: "observe(name, surface, fn, { exact = false } = {})" }],
+    implementation: [{ file: "packages/workbench/exposure.js", symbol: "observe(name, surface, fn, { exact = false, sections = null } = {})" }],
     tests: [{ file: "packages/workbench/test/exposure.test.mjs", id: "without a registered surface the observer receives null" }],
     expected: "A status observation delivers null while no surface registers the status.",
     levels: ["unit"],
@@ -19276,7 +19333,7 @@ const FEATURE_LINKS = [
   {
     id: "F336",
     implementation: [
-      { file: "scripts/check-versions.mjs", symbol: 'export const RELEASE = "0.0.67"' },
+      { file: "scripts/check-versions.mjs", symbol: 'export const RELEASE = "0.0.76"' },
     ],
     tests: [
       { file: "scripts/test/versions.test.mjs", id: "every declared workspace version is the release candidate" },
@@ -19527,7 +19584,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/host.js", symbol: "if (deferredViews.length) surfaceModules.holdCompositionDeclarations(deferredViews, scheduled);" },
       { file: "packages/workbench-mygo/src/shell_exposure.go", symbol: "func (s *Shell) closeRegistrations(surface string) {" },
       { file: "packages/workbench-mygo/src/components_picker.go", symbol: "ui.Row(c).Grow(1).Justify(ui.End).AlignItems(ui.Center).PaddingStart(metrics.noteGap)" },
-      { file: "packages/workbench/settings-components.js", symbol: "const input = element(\"input\", `set-input${mono ? \" set-input--mono\" : \"\"}`);" },
+      { file: "packages/workbench/components-form.js", symbol: "const input = part(doc, multiline ? \"textarea\" : \"input\", `set-input${multiline ? \" set-input--multi\" : \"\"}${mono ? \" set-input--mono\" : \"\"}`);" },
       { file: "packages/workbench/settings-plugins.js", symbol: "plugCaption(text, \"core.settings-tab.plugins.contribution\");" },
       { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsRow, error) {" },
       { file: "packages/workbench/verify.js", symbol: "const hasPlace = (s) => s.visible !== false || (s.declared.w > 0 && s.declared.h > 0);" },
@@ -20904,6 +20961,750 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1831",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "service must be {page}" },
+      { file: "packages/workbench/services.js", symbol: "export function serviceCandidates(window) {" },
+      { file: "packages/workbench-mygo/src/service_surface.go", symbol: "func (s *Shell) holdServices() {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/services.test.mjs", id: "a loaded plugin with a service has one hidden service surface in the window, which no tab or section holds" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestAWindowHoldsOneServiceOfAPluginOutsideTheLayout" },
+    ],
+    expected: "A plugin declares a service, a view without presentation that each window that loads the plugin runs, so its commands and statuses do not depend on the layout, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1831-1",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "service must be {page}" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "service must be {page}" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "service must be {{page}}" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+    ],
+    expected: "plugin-api and sok in Go and Rust accept service and refuse each invalid form with the text of the cases service.* of docs/spec/cases/manifest-validation.json.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1831-2",
+    implementation: [
+      { file: "packages/workbench/services.js", symbol: "export function serviceCandidates(window) {" },
+      { file: "packages/workbench/exposure.js", symbol: "function serviceOf(owners, owner) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.service.reload\", async ({ plugin }) => {" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "if (isServiceSurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a service`);" },
+      { file: "packages/host/go/src/view_lifecycle.go", symbol: "again = \"core.service.reload runs\"" },
+      { file: "packages/host/rust/src/view_lifecycle.rs", symbol: "\"core.service.reload runs\"" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/services.test.mjs", id: "a loaded plugin with a service has one hidden service surface in the window, which no tab or section holds" },
+      { file: "packages/workbench/test/exposure.test.mjs", id: "the service of the owner answers a command without surface before its tabs and sections, and a named surface takes that surface" },
+      { file: "packages/workbench/test/service-view-calls.test.mjs", id: "a service is refused tab.title, tab.focus, tab.footer, surface.menu and runtime.dialog.open, and nothing runs" },
+      { file: "packages/workbench/test/service-reload-command.test.mjs", id: "core.service.reload restarts the service of its plugin through the host and refuses a plugin without one" },
+      { file: "packages/host/go/src/view_lifecycle_test.go", id: "TestViewStopReasonOfAServiceNamesTheReload" },
+      { file: "packages/host/rust/tests/documents_test.rs", id: "view_stop_reason_of_a_service_names_the_reload" },
+    ],
+    expected: "The main page holds one hidden service surface for each loaded plugin with a service, chooses it first for a request without surface, refuses its view calls that present, restarts it with core.service.reload and on a project change, and the hosts name core.service.reload in its restart limit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1831-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/service_surface.go", symbol: "func (s *Shell) holdServices() {" },
+      { file: "packages/workbench-mygo/src/service_surface.go", symbol: "func (s *Shell) registerServiceReload() {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestAWindowHoldsOneServiceOfAPluginOutsideTheLayout" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestTheServiceAnswersTheNamesOfItsPluginWithoutASurface" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestTheServiceRefusesTheCallsThatPresent" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestTheReloadOfAServiceRestartsItsView" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestTheServiceRestartsWithTheProjectOfTheWindow" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestTheServiceEndsWithThePlugin" },
+    ],
+    expected: "The mygo workbench holds one hidden service surface for each loaded plugin with a service, chooses it first for a request without surface, refuses its view calls that present, restarts it with core.service.reload and on a project change, and ends it with the plugin.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1831-4",
+    implementation: [
+      { file: "packages/plugin-api/testing.js", symbol: "export function serviceStart(plugin, { window = \"main\", project = null } = {}) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/testing-host.test.mjs", id: "openView with serviceStart mounts the service of a plugin, which serves its commands and is refused the calls that present" },
+    ],
+    expected: "openView of @soksak/plugin-api/testing with the start values of serviceStart mounts the service of a plugin, whose commands answer and whose calls that present are refused.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1830",
+    implementation: [
+      { file: "packages/sok/go/src/hook.go", symbol: "func RoleFolderName(surface string) string {" },
+      { file: "packages/sok/rust/src/hook.rs", symbol: "pub fn role_folder_name(surface: &str) -> String {" },
+      { file: "packages/host/go/src/role_file.go", symbol: "func roleFolder(configDirectory, surface string) string {" },
+      { file: "packages/host/rust/src/role_file.rs", symbol: "pub fn role_folder(config: &Path, surface: &str) -> PathBuf {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/hook_test.go", id: "TestRoleIdentityOfASectionSurfaceReadsTheEncodedFolder" },
+      { file: "packages/sok/rust/tests/hook_test.rs", id: "role_identity_of_a_section_surface_reads_the_encoded_folder" },
+      { file: "packages/host/go/tests/role_file_test.go", id: "TestRolePathMatchesSharedCases" },
+    ],
+    expected: "The role folder of a surface is the percent-encoding of its identifier in the hosts and in sok, so a process of a section or service surface runs sok role identity without a refusal.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1821",
+    implementation: [
+      { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return sectionSurface(surface) || !held(surface) })" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/surface_requests_test.go", id: "TestAnObserverLeavesATabThatTheWindowClosedBeforeItsRegistrationsEnd" },
+      { file: "packages/workbench/test/exposure.test.mjs", id: "an observation chooses no surface that a drawing or a place left out, so no watch is forwarded to it" },
+    ],
+    expected: "A status that the workbench follows takes no surface that the window no longer holds, a closed tab included, while its registrations stand, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1846",
+    implementation: [{ file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "static bool sendHeartbeat(bool inWaitInjection) {" }],
+    tests: [
+      { file: "packages/native/tests/platform/darwin/stall_watch_test.m", id: "a turn of work has at least 3 samples that name the function of the work" },
+      { file: "packages/native/tests/platform/darwin/stall_watch_test.m", id: "the turn that a heartbeat was sent into answers it before its wait" },
+    ],
+    expected: "The stall watch test judges the samples taken during the sampled work and answers a heartbeat sent into a source turn in that turn, on a loaded machine too.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1847",
+    implementation: [{ file: "packages/native/src/platform/darwin/observe.m", symbol: "id sp_observe_extension_matching(const char *source, sp_observe_mode mode, NSDictionary *attributes, void (^handler)(void)) {" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/activity_observers_test.m", id: "the system calls both watchers of the installation within 10 s of their start" }],
+    expected: "An extension watcher counts its delivery after its handler stored its record, so a check that waits for the count reads the records.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1860",
+    implementation: [
+      { file: "packages/host/go/src/role_state.go", symbol: "func keepStoredRoles(projects []Record, spaces any) {" },
+      { file: "packages/host/rust/src/role_state.rs", symbol: "pub fn keep_stored_roles(projects: &[Value], spaces: &mut Value) {" },
+      { file: "packages/workbench-mygo/src/roles_status.go", symbol: "func (s *Shell) roleAnswered(tab string, value any) {" },
+      { file: "packages/workbench-mygo/src/registry.go", symbol: "func (r *Registry) ObserveOnSurface(name, surface string, fn func(value any)) (stop func(), err error) {" },
+      { file: "packages/workbench-mygo/src/layout_open_role.go", symbol: "func (s *Shell) layoutOpenWithRole(value layoutOpenParam, answer func(any, error)) {" },
+      { file: "packages/workbench-mygo/src/layout_open_role.go", symbol: "func (s *Shell) showRoleFailure(tab, role string, err error) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.layout.open\", async (params) => {" },
+      { file: "packages/workbench/tab-reports.js", symbol: "export function reportRoleFailure(tabId, role, error) {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/role_state_test.go", id: "TestALayoutWriteKeepsTheStoredRoleRecordOfEachTab" },
+      { file: "packages/host/rust/tests/role_state_test.rs", id: "a_layout_write_keeps_the_stored_role_record_of_each_tab" },
+      { file: "packages/workbench-mygo/tests/layout_operations_test.go", id: "TestTheRoleStatusHoldsTheAnswerOfTheHost" },
+      { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAViewWatchOfTheRoleOfItsTabReceivesTheRoleThatCoreAssigns" },
+      { file: "packages/workbench-mygo/tests/layout_operations_test.go", id: "TestALayoutOpenWithARoleAssignsTheRoleToTheTabThatItAdds" },
+      { file: "packages/workbench-mygo/tests/layout_operations_test.go", id: "TestARoleThatCannotBeAssignedIsTheErrorOfTheTab" },
+      { file: "packages/workbench/test/layout-open-role.test.mjs", id: "an open with a role assigns it to the tab that it adds, and a role that core cannot assign is the error of its tab" },
+    ],
+    expected: "An open with a role assigns it to the tab that it adds, the page of the tab receives its role, a layout write keeps the role record, and a role that core cannot assign is the error of its tab, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1848",
+    implementation: [{ file: "scripts/test-runner.mjs", symbol: "export function usageSampler({ sample, intervalMs }) {" }],
+    tests: [{ file: "scripts/test/test-runner.test.mjs", id: "a test process that another process kills with SIGKILL is recorded with the signal, the sender, its usage, the memory, the processes and the kernel lines" }],
+    expected: "The record of a killed process names as many runner samples as found its pid.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1844",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "function checkTabOverlays(where, overlays, sidecars) {" },
+      { file: "packages/workbench/tab-overlays.js", symbol: "export function overlaysOnTab(declared, categories, program, open, shown) {" },
+      { file: "packages/workbench/plane.js", symbol: "export function showTabOverlay(tabId, name, shown) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "core.tab.overlay shows an overlay in the seat of its tab, keeps the active tab, stores the shown overlay and keeps it open after a hide" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayShowsInTheSeatOfItsTab" },
+    ],
+    expected: "A plugin declares tabOverlays, whose views both workbenches offer in the card head of the shown tab and show over the tab in its seat, as a surface of the kind overlay that lives as long as the tab.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1844-1",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "function checkTabOverlays(where, overlays, sidecars) {" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "func checkTabOverlays(where string, raw any, sidecars []string) error {" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_tab_overlays(where_: &str, raw: &Value, sidecars: &[&str]) -> Result<(), String> {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+      { file: "packages/sok/go/tests/plugins_test.go", id: "TestPluginInstallRefusesAReleaseWithoutTheViewPage" },
+      { file: "packages/sok/rust/tests/plugins_test.rs", id: "plugin_install_refuses_a_release_without_the_view_page" },
+    ],
+    expected: "plugin-api and sok in Go and Rust accept tabOverlays, refuse each invalid form and tabActions with the texts of the cases tab-overlays.* of docs/spec/cases/manifest-validation.json, and the installers refuse a release without the page of an overlay.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1844-2",
+    implementation: [
+      { file: "packages/workbench/tab-overlays.js", symbol: "export function overlaysOnTab(declared, categories, program, open, shown) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.tab.overlay\", ({ tab, overlay, shown }) => {" },
+      { file: "packages/workbench/plane.js", symbol: "function drawOverlayToggles(chrome, card) {" },
+      { file: "packages/workbench/plane.js", symbol: "export function unseatedOverlays(tabs, seated) {" },
+      { file: "packages/workbench/stored-layout.js", symbol: "function checkTabOverlay(tab) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/tab-overlays.test.mjs", id: "an overlay is on a tab whose plugin lists its category and, with apps, whose program state names a listed app" },
+      { file: "packages/workbench/test/tab-overlays.test.mjs", id: "an open overlay stays on its tab after the program changes, and the shown overlay reports shown" },
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "a tab overlay is offered on the tabs of its category whose program state names a listed app, and the head draws the toggles of the shown tab only" },
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "core.tab.overlay shows an overlay in the seat of its tab, keeps the active tab, stores the shown overlay and keeps it open after a hide" },
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "core.tab.overlay with an overlay that is not an overlay of the tab, or on a tab outside the shown space, fails and changes nothing" },
+      { file: "packages/workbench/test/chrome-fold-edges.test.mjs", id: "the fold takes the width of the overlay toggles of the shown tab beside the lead, so it can fold them into the menu" },
+      { file: "packages/workbench/test/tab-overlay-state.test.mjs", id: "the mount of a shown tab overlay reports the state of the overlay surface" },
+      { file: "packages/workbench/test/surface-without-host.test.mjs", id: "a tab overlay without a host shows a placeholder with the name of its plugin, which registers no tab plugin" },
+    ],
+    expected: "The main page offers the tab overlays of its loaded plugins in the head of the card of the shown tab, reports them in core.grid, and core.tab.overlay shows an overlay in the seat of its tab and stores it in the tab.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1844-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) tabOverlayMatches(overlay TabOverlay, owner *LoadedPlugin, id string) bool {" },
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) showTabOverlay(value tabOverlayParam) (map[string]any, error) {" },
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) standOverlay(c *ui.Context, tab layout.Tab, name string, unit *installedUnit, box layout.Rect) {" },
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) drawOverlayToggles(c *ui.Context, tab layout.Tab, overlays []tabOverlayStatus) {" },
+      { file: "packages/workbench-mygo/src/layout/stored.go", symbol: "func checkTabOverlay(tab map[string]json.RawMessage) error {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayIsOfferedOnTheTabsOfItsCategoryAndApp" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayShowsInTheSeatOfItsTab" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayRefusesATabThatItIsNotAnOverlayOf" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayToggleIsAButtonThatIsPressedWhileItsOverlayIsShown" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestTheFoldOfAHeadKeepsTheRoomOfTheOverlayToggles" },
+    ],
+    expected: "The mygo workbench offers, draws, shows and stores the tab overlays as the main page does: the toggles in the card head of the shown tab, core.tab.overlay, the grid overlays, the surface kind overlay and the refused view calls.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1844-4",
+    implementation: [
+      { file: "packages/plugin-api/testing.js", symbol: "export function overlayStart(plugin, overlay, tab, { origin = { directory: null }, project = null } = {}) {" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "export const isOverlaySurface = (surface) => typeof surface === \"string\" && surface.startsWith(\"overlay/\");" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/testing-host.test.mjs", id: "openView with overlayStart mounts a tab overlay, which serves its commands and is refused the calls that present a tab" },
+    ],
+    expected: "The test host of @soksak/plugin-api mounts a tab overlay with the start values of overlayStart and refuses the view calls that present a tab, as the workbench refuses them.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1864",
+    implementation: [
+      { file: "packages/workbench-mygo/src/roles_status.go", symbol: "func (s *Shell) roleStatus(tab string) any {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAViewWatchOfTheRoleOfItsTabReceivesTheRoleThatCoreAssigns" },
+    ],
+    expected: "The mygo test of the role watch of a view takes the tab of the plugin whose view call it sends.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865",
+    implementation: [
+      { file: "packages/plugin-api/ui.js", symbol: "export function createUi({ root, binder, report }) {" },
+      { file: "packages/plugin-api/index.js", symbol: "\"@soksak/plugin-api/ui\": `soksak://core/${modulePath(\"@soksak/plugin-api\", \"ui.js\")}`," },
+      { file: "packages/workbench/components-form.js", symbol: "export function formSection(doc, { label = null, description = null, before = [], box = null, after = [], fold = null }) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "a press of a kit component runs a command of the view through the view bridge" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Button and IconButton of the kit draw the Button of core for each variant, size, icon, icon-only form and disabled state" },
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "the tracked files of the view component kit are what the workbench sources generate" },
+    ],
+    expected: "A view page draws the form components of core with the view component kit @soksak/plugin-api/ui, the sixth entry of the view import map, from one source of their shapes, rules and icons, bound to declared commands through the view bridge.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-6",
+    implementation: [
+      { file: "packages/plugin-api/ui.js", symbol: "function requireNode(component, prop, value) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "each component refuses a prop of another kind by name instead of drawing it as text" },
+    ],
+    expected: "Each component of the view component kit refuses a prop of another kind by name, so no value is drawn as its text.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1867",
+    implementation: [
+      { file: "packages/workbench/theme-tokens.js", symbol: "export function tokensOf({ theme, mode, radius, gap, font, size }) {" },
+      { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "tokens := make(map[string]string, len(declared.ThemeTokens))" },
+      { file: "packages/plugin-api/testing.js", symbol: "window.sokTheme = { scheme: DEFAULT_THEME.scheme, tokens: { ...DEFAULT_THEME.tokens } };" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestTheThemeOfTheViewsHoldsEveryDeclaredThemeToken" },
+      { file: "packages/plugin-api/test/testing.test.mjs", id: "the testing host sets every theme token of core on the root of the view" },
+      { file: "packages/workbench/test/theme-tokens.test.mjs", id: "every theme in each mode gives a value to every theme token that workbench.json lists, and to no other name" },
+      { file: "packages/workbench/test/theme-tokens.test.mjs", id: "the theme that the page sends to the views is computed by tokensOf" },
+    ],
+    expected: "Every view receives every theme token that themeTokens of workbench.json lists, from the page workbench, the mygo workbench and the testing host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-9",
+    implementation: [
+      { file: "packages/workbench/components-form.js", symbol: "export function formChoice(doc, { text, current, label, description = null }) {" },
+      { file: "packages/plugin-api/ui.js", symbol: 'function Choice({ text, current, label = "선택", description = null, command, params = {}, expose }) {' },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "Choice draws the text, the description and the small Button of a choice, primary when current, and its press runs its command" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Choice of the kit draws the Choice of core, the current choice and another, with and without a description" },
+    ],
+    expected: "A view draws a choice of a list with Choice of the kit, the shape that core draws as choiceRow: a text that is never cut and a Button at the end.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-10",
+    implementation: [{ file: "packages/workbench/components-form.js", symbol: "function fitLines(doc, input) {" }],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "a Text of several lines never scrolls: it hides its overflow and its height follows its content at each input" },
+    ],
+    expected: "A Text of several lines is at least as high as its content and hides its overflow, so it never scrolls and draws one resize handle.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-8",
+    implementation: [
+      { file: "packages/workbench/components-form.js", symbol: "export function formValue(doc, { text, mono = false }) {" },
+      { file: "packages/plugin-api/ui.js", symbol: "function Value({ text, mono = false }) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "Value draws a read-only value of a row in the text color at the size of the rows, which elides in one line and keeps its title" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Value of the kit draws the Value of core, the read-only value of a row, in the text font and in the mono font" },
+    ],
+    expected: "A view draws the read-only value of a row with Value of the kit, the shape that core draws as value, in the text color in one line.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-7",
+    implementation: [
+      { file: "packages/workbench/chrome-metrics.js", symbol: "export const ROW_WIDTH_RULES = `@container (width < ${CHROME[\"set-row-narrow-w\"]}) {" },
+      { file: "scripts/generate-view-ui.mjs", symbol: 'if (prelude.startsWith("@container")) {' },
+    ],
+    tests: [
+      { file: "e2e/kit-row-layout.test.mjs", id: "rows of the kit lay out by the width of their box at 280, 400 and 760" },
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "the kit keeps a container query with the rules of the kit inside it and the values that they read, and leaves out another at-rule" },
+      { file: "packages/workbench/test/chrome-metrics.test.mjs", id: "the rules of a narrow row take their widths from the chrome metrics, and the page installs them after settings.css" },
+    ],
+    expected: "A Row of the view component kit lays out by the width of its box: every label is drawn and no value reaches past its box at 280, 400 and 760 points.",
+    levels: ["unit", "application"],
+  },
+  {
+    id: "F1865-1",
+    implementation: [
+      { file: "packages/workbench/components-form.js", symbol: "export function formButton(doc, { label, variant = \"secondary\", size = \"md\", icon = null, iconOnly = false, disabled = false, title = null }) {" },
+      { file: "packages/workbench/settings-components.js", symbol: "const { el, head } = formSection(document, { label, description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });" },
+      { file: "packages/workbench/settings-controls.js", symbol: "const el = formRow(document, { label, description, meta, lead, control, wide, indent, extras, badges });" },
+      { file: "packages/workbench/icons.js", symbol: "export const contextIcons = Object.freeze({ ...PATHS });" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Toggle, Segmented and Select of the kit draw the controls of core" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Text of the kit draws the Text of core, with its error line" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Badge and Chip of the kit draw the Badge and the Chip of core" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "the icons of the kit are the core icons and the design icons of the workbench, by the same names and markup" },
+      { file: "packages/workbench/test/settings-components.test.mjs", id: "the choice and the set layout are the Segmented, and no module draws a second segment box" },
+    ],
+    expected: "The settings components draw the shapes of components-form.js and add the command and the element name of core, so the settings tab and the kit draw one object from one source.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-2",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "\"@soksak/plugin-api\": Object.freeze([\"index.js\", \"view.js\", \"ui.js\", \"screen-hash.js\"])," },
+      { file: "packages/plugin-api/ui.js", symbol: "export function viewBinder(bridge, { declarations = globalThis.window?.sokSurface?.declarations } = {}) {" },
+      { file: "packages/plugin-api/ui.js", symbol: "function installStyle(root) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view-imports.test.mjs", id: "the view import map has exactly the six entries of rule 4" },
+      { file: "packages/plugin-api/test/view-imports.test.mjs", id: "every import of index.js, view.js and ui.js is served by the core targets or the view import map" },
+      { file: "packages/plugin-api/test/view-core-targets.test.mjs", id: "viewCoreTargets returns the sorted core root paths of the closure of the view entries" },
+      { file: "packages/plugin-api/test/view-page-contract.test.mjs", id: "the published map text is the JSON of VIEW_IMPORTS" },
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "createUi installs the stylesheet of the kit once in the document and once in each shadow root" },
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "every operable element that the kit draws is bound to a command and carries its element name, so the audit of the view is empty" },
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "a press whose command fails reaches report with the failure" },
+    ],
+    expected: "VIEW_IMPORTS has six entries with @soksak/plugin-api/ui, whose files are core targets, and createUi installs its stylesheet once per root and binds each operable element to a declared command with its element name.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-3",
+    implementation: [
+      { file: "scripts/generate-view-ui.mjs", symbol: "export function kitStyle({ settingsCss, appCss, chrome, tokens }) {" },
+      { file: "scripts/generate-view-ui.mjs", symbol: "export async function viewUiFindings(root = ROOT) {" },
+      { file: "scripts/check-generated-copies.mjs", symbol: "export async function generatedCopyFindings(root = ROOT) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "a change of ${source} that is not generated again is a finding of ${generated}" },
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "the kit takes the selectors of a rule that name only kit classes, and the values that they read from the chrome metrics and app.css" },
+    ],
+    expected: "The shapes, the stylesheet and the icons of the kit are generated from the workbench, and make check-generated-copies names each generated file that differs from its source.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-4",
+    implementation: [
+      { file: "packages/workbench/components-form.js", symbol: "export function setFormFolded(section, folded) {" },
+      { file: "packages/workbench/components-form.js", symbol: "export function formPath(doc, text) {" },
+      { file: "packages/workbench/settings.css", symbol: ".set-group[data-folded=\"true\"] > .set-box {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "the text layout rules hold in the stylesheet of the kit: labels keep one line, titles and paths elide, content wraps" },
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "Section draws the title and description outside the box and the rows in one box, and its fold toggles the box from the whole head" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Section, Row, Caption, Toast and KeyLine of the kit draw the components of core, and a folded Section draws the fold of core" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "the surface of the kit takes the text of the settings tab: its color, font and size, and the line height and word break of the page" },
+    ],
+    expected: "The components keep labels on one line, elide titles and the front of paths, wrap content and keep the mono font for code, and a folded Section hides its box only and shows its summary.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1865-5",
+    implementation: [{ file: "packages/workbench/components-form.js", symbol: "const within = (e, el) => e.composedPath().includes(el);" }],
+    tests: [{ file: "packages/plugin-api/test/ui-kit.test.mjs", id: "Select opens its list, moves the highlight, and a chosen option runs the command with its value${shadow ? \" inside a shadow root\" : \"\"}" }],
+    expected: "The list of a Select stays open for a press inside it in a document and in a shadow root.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1863",
+    implementation: [
+      { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "void webviewSetSurfaceHidden(void *handle, bool hidden) {" },
+    ],
+    tests: [
+      { file: "packages/native/tests/platform/darwin/surface_host_test.m", id: "a transient surface hide keeps the document's keyboard focus" },
+    ],
+    expected: "The keyboard check of a hidden surface judges the keyboard of its own window in the virtual key window, with a press of the person held, whatever the mouse of the machine is.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1862",
+    implementation: [
+      { file: "packages/host/rust/src/program_run_test.rs", symbol: "fn start_holding(" },
+      { file: "packages/host/rust/src/account_run_test.rs", symbol: "fn wait_for(marker: &Path) -> String {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/program_run_test.rs", id: "a_cancel_sends_the_kill_to_the_group_and_sends_no_reply" },
+      { file: "packages/host/rust/src/account_run_test.rs", id: "a_repeated_account_run_cancel_ends_the_run_once" },
+    ],
+    expected: "The program and account run tests of the Rust host wait for the marker of a program and the end of its child without a timer, bounded by the limit of the test.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1861",
+    implementation: [
+      { file: "packages/workbench/plane.js", symbol: "function storeOfferedOverlays() {" },
+      { file: "packages/workbench/stored-layout.js", symbol: "function checkTabOverlay(tab) {" },
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) storeOfferedOverlays() error {" },
+      { file: "packages/workbench-mygo/src/layout/stored.go", symbol: "func checkTabOverlay(tab map[string]json.RawMessage) error {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "a tab overlay is offered on the tabs of its category whose program state names a listed app, and the head draws the toggles of the shown tab only" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayIsOfferedOnTheTabsOfItsCategoryAndApp" },
+      { file: "packages/workbench/test/layout-cases.test.mjs", id: "stored: ${kase.name}" },
+    ],
+    expected: "An overlay that matched a tab stays an overlay of it while the tab exists, which both workbenches store in the member overlays of the tab, and the stored layout refuses an invalid member overlays.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1855",
+    implementation: [
+      { file: "packages/workbench/registry.js", symbol: "export function overlaySurfacePlugin(surface) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "function surfacePlugin(surface) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "a tab overlay registers the entries of its plugin on its surface" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayRegistersTheEntriesOfItsPlugin" },
+    ],
+    expected: "The view of a tab overlay registers the entries of its plugin on its surface in both workbenches, because the plugin of an overlay surface is the plugin that declares the overlay.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1853",
+    implementation: [
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) runOverlayState(call viewCallEvent, done func(), answer viewAnswer) error {" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "    case \"overlay.state.read\":" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state.write stores the params as the entry of the overlay surface and overlay.state.read returns them" },
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state calls are refused for a tab overlay without state and for a tab" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayKeepsItsStateInTheEntryOfItsSurface" },
+    ],
+    expected: "The workbench case tab-overlay.keeps-its-state of the host contract binds the overlay state of the page and of the mygo workbench.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1852",
+    implementation: [
+      { file: "packages/workbench/head-fit.js", symbol: "export function fitHead(head) {" },
+      { file: "packages/workbench-mygo/src/layout/head.go", symbol: "func FitHead(head Head) HeadFit {" },
+      { file: "packages/workbench/plane.js", symbol: "export function openCardTools(id) {" },
+      { file: "packages/workbench-mygo/src/picker.go", symbol: "func (s *Shell) openCardTools(card string) error {" },
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) drawAbsentOverlayToggles(c *ui.Context, tab layout.Tab, overlays []tabOverlayStatus) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/layout-cases.test.mjs", id: "head: ${kase.name}" },
+      { file: "packages/workbench-mygo/tests/layout/cases_test.go", id: "TestHeadCases" },
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "a narrow head folds the overlay toggles into the tool menu before its tab drops, and the menu runs them" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestTheFoldOfAHeadKeepsTheRoomOfTheOverlayToggles" },
+      { file: "packages/workbench/test/chrome-fold-edges.test.mjs", id: "the fold takes the width of the overlay toggles of the shown tab beside the lead, so it can fold them into the menu" },
+    ],
+    expected: "A card head folds the overlay toggles of its shown tab into the ⋯ menu before its active tab drops, so down to the minimum width of a card no toggle stands outside the head and the tab keeps its grab width; both workbenches fold at the widths of the cases of docs/spec/cases/layout/head.json, report acts.overlays and list the folded toggles first in the ⋯ menu.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1851",
+    implementation: [
+      { file: "packages/plugin-api/view-answer.js", symbol: "    case \"overlay.state.read\":" },
+      { file: "packages/workbench/surface-modules.js", symbol: "function storedState(id, owner, { format, maxBytes }, isDisposed) {" },
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) runOverlayState(call viewCallEvent, done func(), answer viewAnswer) error {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state.write stores the params as the entry of the overlay surface and overlay.state.read returns them" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayKeepsItsStateInTheEntryOfItsSurface" },
+    ],
+    expected: "A tab overlay that declares state keeps its overlay state in the entry of its surface id of tab-state.json, which both workbenches serve through overlay.state.read and overlay.state.write and keep as long as the tab.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1851-1",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "function checkStateDeclaration(where, label, member, declaration) {" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "func checkStateDeclaration(where, label, member string, raw any) error {" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_state_declaration(" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+    ],
+    expected: "plugin-api and sok in Go and Rust accept the state of a tab overlay and refuse each invalid form with the texts of the cases tab-overlays.state-* of docs/spec/cases/manifest-validation.json.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1851-2",
+    implementation: [
+      { file: "packages/workbench/surface-modules.js", symbol: "function storedState(id, owner, { format, maxBytes }, isDisposed) {" },
+      { file: "packages/workbench/tab-state.js", symbol: "    async removeAfter(layoutWrite, tabs) {" },
+      { file: "packages/workbench/section-surfaces.js", symbol: "export function storedSurfaceKept(tabIds, spaceCards) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state.write stores the params as the entry of the overlay surface and overlay.state.read returns them" },
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state calls are refused for a tab overlay without state and for a tab" },
+      { file: "packages/workbench/test/tab-state.test.mjs", id: "the removal of a tab removes the entries of its tab overlays after the layout write is confirmed" },
+      { file: "packages/workbench/test/section-surfaces.test.mjs", id: "a load keeps the entry of a tab overlay while its tab is a layout tab (docs/spec/plugins.md#overlay-state)" },
+    ],
+    expected: "The main page serves the overlay state of a tab overlay from the tab state store, refuses it for an overlay without state and for another surface kind, and removes the entries of the overlays of a tab with the tab.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1851-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) runOverlayState(call viewCallEvent, done func(), answer viewAnswer) error {" },
+      { file: "packages/workbench-mygo/src/tab_store.go", symbol: "func (s *TabStates) Remove(tabs []string, answer func()) {" },
+      { file: "packages/workbench-mygo/src/sidecar_sessions.go", symbol: "func (s *Shell) storedSurfaceKept() (func(id string) bool, error) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayKeepsItsStateInTheEntryOfItsSurface" },
+      { file: "packages/workbench-mygo/tests/sidecar_sessions_test.go", id: "TestTheStoredStatesOfTheOverlaysOfATabLiveAsLongAsItsTab" },
+    ],
+    expected: "The mygo workbench serves the overlay state of a tab overlay as the main page does and keeps its entry as long as the tab.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1851-4",
+    implementation: [
+      { file: "packages/plugin-api/view-host.js", symbol: "    if (isOverlaySurface(surface)) overlay.state = state;" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/testing-host.test.mjs", id: "overlay.state.read and overlay.state.write of a tab overlay use the fixture state and are refused outside a tab overlay" },
+    ],
+    expected: "The test host of @soksak/plugin-api answers the overlay state calls of a tab overlay with the fixture state and refuses them for another surface kind, as the workbench does.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1842",
+    implementation: [
+      { file: "packages/host/go/src/endpoint.go", symbol: "func (e *Endpoint) connectionCaller(ctx context.Context, conn *endpointConn) (json.RawMessage, error) {" },
+      { file: "packages/host/rust/src/endpoint.rs", symbol: "fn connection_caller(shared: &Shared, peer_process: Result<u32, String>) -> Result<Value, Failure> {" },
+      { file: "packages/plugin-api/calls.js", symbol: "export function isCommandCaller(value) {" },
+      { file: "packages/workbench-mygo/src/registry.go", symbol: "func callerRefusal(method string, params json.RawMessage) error {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/tests/endpoint_test.rs", id: "scripted_command_run_caller" },
+      { file: "packages/host/rust/tests/endpoint_test.rs", id: "scripted_command_run_caller_outside" },
+      { file: "packages/workbench/test/exposure.test.mjs", id: "a core command receives the caller of its run: core for a run of the document, and the caller that the host sets for an endpoint request" },
+      { file: "packages/workbench-mygo/tests/surface_requests_test.go", id: "TestACommandRequestWithoutACallerIsRefused" },
+    ],
+    expected: "The handler of a command receives the caller that core sets from the channel of the request, the endpoint refuses a request that names one, and both workbenches refuse a run without one.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1840",
+    implementation: [
+      { file: "packages/workbench/plane.js", symbol: "export function replaceTabParams(tabId, params) {" },
+      { file: "packages/workbench-mygo/src/shell_project.go", symbol: "func (s *Shell) replaceTabParams(id string, params json.RawMessage) error {" },
+      { file: "packages/plugin-api/index.js", symbol: "export function tabParamsProblem(plugin, declaration, params) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/layout-operations.test.mjs", id: "the params that the view of a tab replaces are held by the layout, matched by core.layout.open and checked as an open checks them" },
+      { file: "packages/workbench-mygo/tests/layout_apply_sessions_test.go", id: "TestTheViewOfATabReplacesTheParamsOfItsTab" },
+      { file: "packages/workbench-mygo/tests/card_sidebars_test.go", id: "TestASectionIsRefusedTheParamsOfATab" },
+      { file: "packages/plugin-api/test/testing-host.test.mjs", id: "tab.params replaces the params of the tab of the view after the checks of the workbench and is refused outside a tab" },
+    ],
+    expected: "The view of a tab replaces the params of its tab, which the layout, core.grid and the matching read, in both workbenches and the test host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1838",
+    implementation: [
+      { file: "packages/workbench-mygo/src/service_surface.go", symbol: "func (s *Shell) holdServices() {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestBrowsingTheHomeKeepsTheProjectOfTheService" },
+      { file: "packages/workbench/test/projects-switch.test.mjs", id: "browsing shows the project home in the draw that empties the plane, not where a later host reply resolves, and keeps the project of the window" },
+    ],
+    expected: "Browsing the project home keeps the project of the window and of its service, which restarts only when the window shows another project or holds none.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1833",
+    implementation: [
+      { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) liveServices() map[string]bool {" },
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn live_services(&self) -> HashSet<String> {" },
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function reconcileOwnedSessions() {" },
+      { file: "packages/workbench-mygo/src/owned_sessions_shell.go", symbol: "func (s *Shell) liveOwners(surfaces []retainedSurface) func(string) bool {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/sidecars_transport_test.go", id: "TestPersistentRetainKeepsTheServicesOfOpenWindows" },
+      { file: "packages/host/rust/tests/sidecars_transport_test.rs", id: "persistent_retain_keeps_the_services_of_open_windows" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
+      { file: "packages/workbench-mygo/tests/layout_apply_sessions_test.go", id: "TestTheStartAdoptsTheSessionsOfTheServiceOfTheWindow" },
+    ],
+    expected: "The owned sessions of the service of a window stay across a page reload and an application restart: the hosts keep them while the window is open, and both workbenches adopt them.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1837",
+    implementation: [
+      { file: "packages/workbench/environment.js", symbol: "function dialogSurfaceOf(pluginId, name, { page, regions }, declarations, diagnostics, sidecars, programs) {" },
+      { file: "packages/workbench/window-name.js", symbol: "export function nameOfWindow() {" },
+      { file: "packages/workbench-mygo/src/dialog_surface.go", symbol: "func (s *Shell) openDialog(call viewCallEvent, view *viewState, unit *installedUnit, answer viewAnswer) error {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/dialog-registration.test.mjs", id: "the surface of a dialog names the window, the page, the plugin declarations and the start value dialog" },
+      { file: "packages/workbench-mygo/tests/dialog_surface_test.go", id: "TestADialogOpensOverTheWindowAndRepliesWithTheResultOfItsClose" },
+    ],
+    expected: "The dialog surface names the window, so two windows that show the same dialog hold two surfaces, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1835",
+    implementation: [
+      { file: "packages/host/go/src/workspace.go", symbol: "var sectionSurfaceID = regexp.MustCompile(" },
+      { file: "packages/host/rust/src/workspace.rs", symbol: "fn valid_section_surface(id: &str) -> bool {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/workspace_test.go", id: "TestTabSessionNamesASectionSurfaceFile" },
+      { file: "packages/host/rust/tests/workspace_test.rs", id: "tab_session_names_a_section_surface_file" },
+    ],
+    expected: "The Go and Rust hosts accept the section surface id of a window sidebar on each of the four sides, so the section of a top or bottom window sidebar keeps the session history of its document regions.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1836",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "export function validateDiagnostics(manifest, diagnostics) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/exposure.test.mjs", id: "diagnostic declarations extend a plugin with a surface, sections, a service or tab overlays once and are rejected otherwise" },
+      { file: "packages/plugin-api/test/diagnostics-contract.test.mjs", id: "diagnostics validator publishes acceptance and refusal cases" },
+    ],
+    expected: "A plugin whose only view is its service keeps a diagnostic declaration, and the validator refuses the declaration of a plugin without a view with the text that names a surface, sections and a service.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1834",
+    implementation: [
+      { file: "packages/native/tests/platform/darwin/document_caches_test.m", symbol: "static BOOL growthBounded(const long *early, const long *late) {" },
+    ],
+    tests: [
+      { file: "packages/native/tests/platform/darwin/document_caches_test.m", id: "the medians hold a window with one high reading" },
+      { file: "packages/native/tests/platform/darwin/document_caches_test.m", id: "the medians refuse a window that grew in every reading" },
+    ],
+    expected: "The cache check of a document region compares the medians of five footprint readings at pages 16 to 20 and 56 to 60, so one reading that the system moves does not decide it, and a growth in every reading fails it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1820",
+    implementation: [
+      { file: "packages/workbench/exposure.js", symbol: "return [...(owners?.keys() ?? [])].find((surface) => isSectionSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));" },
+      { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "if sectionSurface(candidate) && r.surfaces.links.Plugin(candidate) == owner {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/exposure.test.mjs", id: "runOwned of a view of another plugin runs a command that no tab surface of the owner registered on the section surface of the owner that registered it first" },
+      { file: "packages/workbench-mygo/tests/view_dependency_test.go", id: "TestAViewRunsNoCommandOnASectionThatTheWindowLeftOut" },
+    ],
+    expected: "A command or a status of a dependency, or of the plugin that a category setting names, is served by no section that a drawing or a place left out, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1818",
+    implementation: [
+      { file: "packages/plugin-api/view-answer.js", symbol: "if (!runtime.holdsSurface(owner, fields.surface)) throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${owner}`);" },
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "if held := s.surfaces.held[fields.Surface]; held == nil || held.tab.Plugin != owner {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view-answer-category-plugin.test.mjs", id: "a view runs a declared command of the named plugin on a named surface of that plugin, and a surface of another plugin is refused" },
+      { file: "packages/plugin-api/test/view-answer-category-plugin.test.mjs", id: "a view follows a status of the named plugin on a named surface of that plugin, and a surface of another plugin is refused" },
+      { file: "packages/workbench-mygo/tests/view_dependency_test.go", id: "TestAViewNamesASurfaceOfThePluginThatACategorySettingNames" },
+    ],
+    expected: "A view runs a declared command and follows a declared status of a dependency or of the plugin that a category setting names on a named surface of that plugin, and a surface of another plugin is refused, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1817",
+    implementation: [
+      { file: "packages/workbench/exposure.js", symbol: "const chosen = tab === undefined && other ? sectionOf(owners, owner) : tab;" },
+      { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "func (r *Registry) sectionOf(owners []string, owner string) string {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/exposure.test.mjs", id: "runOwned of a view of another plugin runs a command that no tab surface of the owner registered on the section surface of the owner that registered it first" },
+      { file: "packages/workbench/test/exposure.test.mjs", id: "observe with sections follows a section surface of the owner while no tab surface registered the status, and moves to a tab that registers it" },
+      { file: "packages/workbench-mygo/tests/surface_requests_test.go", id: "TestAViewOfAnotherPluginRunsACommandOnASectionOfTheOwner" },
+      { file: "packages/workbench-mygo/tests/surface_requests_test.go", id: "TestAnObserverOfAnotherPluginFollowsASectionOfTheOwner" },
+    ],
+    expected: "A view of another plugin runs a command and follows a status of the owner on the section surface that registered the name first while no tab surface of the owner registered it, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1816",
+    implementation: [
+      { file: "packages/plugin-api/command-route.js", symbol: "if (dependsOn(owner) || chosen(owner)) {" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "const reaches = (viewPlugin, owner) => [runtime.dependsOn, runtime.chosen].some((reach) => reach(viewPlugin, owner));" },
+      { file: "packages/workbench/settings.js", symbol: "export function settingNamesPlugin(pluginId, owner) {" },
+      { file: "packages/workbench-mygo/src/shell_exposure.go", symbol: "func (s *Shell) chosen(plugin, owner string) bool {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view-answer-category-plugin.test.mjs", id: "a view runs a command that the plugin named by a category setting of its plugin declares, under that plugin" },
+      { file: "packages/plugin-api/test/view-answer-category-plugin.test.mjs", id: "a view follows a status of the named plugin, and a status of a plugin that no setting names is refused" },
+      { file: "packages/plugin-api/test/view-answer-category-plugin.test.mjs", id: "the view test host reaches the plugin that a chosen fixture names while the setting holds its id" },
+      { file: "packages/workbench/test/plugin-settings-category.test.mjs", id: "a category setting names the plugin of its value to the views of its plugin: the stored value, or the one plugin of the category, and no plugin without a value" },
+      { file: "packages/workbench-mygo/tests/view_dependency_test.go", id: "TestAViewUsesThePluginThatACategorySettingOfItsPluginNames" },
+    ],
+    expected: "A view runs the declared commands and follows the declared statuses of the plugin that a category setting of its plugin names, under the refusals of a dependency, and reads no project data of it, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
     id: "F1814",
     implementation: [
       { file: "packages/host/rust/src/sidecars.rs", symbol: "crate::routine::spawn_named(\"sidecar-quit-starts\", finish);" },
@@ -21310,8 +22111,8 @@ const FEATURE_LINKS = [
   {
     id: "F1379",
     implementation: [
-      { file: "packages/plugin-api/command-route.js", symbol: "if (dependsOn(owner)) {" },
-      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "case s.dependsOn(call.Plugin, owner):" },
+      { file: "packages/plugin-api/command-route.js", symbol: "if (dependsOn(owner) || chosen(owner)) {" },
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "case s.reaches(call.Plugin, owner):" },
     ],
     tests: [
       { file: "packages/plugin-api/test/view-answer-dependency-commands.test.mjs", id: "a view runs a command that a plugin in its dependencies declares, under the owner of the dependency" },
@@ -21343,7 +22144,7 @@ const FEATURE_LINKS = [
       { file: "packages/sok/go/src/registration.go", symbol: "func (s Setup) InstallMCP() (MCPInstall, error) {" },
       { file: "packages/sok/go/src/setup.go", symbol: "func (s Setup) Install(kinds []string) (SetupParts, error) {" },
       { file: "packages/sok/rust/src/setup.rs", symbol: "pub fn install(setup: &Setup, kinds: &[Kind]) -> Result<Installed, String> {" },
-      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.layout.open\", (params) => {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.layout.open\", async (params) => {" },
     ],
     tests: [
       { file: "packages/sok/go/tests/mcp_server_test.go", id: "TestTheMCPServerReplaysTheEndpointCases" },
@@ -22125,7 +22926,7 @@ const FEATURE_LINKS = [
   {
     id: "F1064",
     implementation: [
-      { file: "packages/plugin-api/index.js", symbol: "extends requires a surface or sections" },
+      { file: "packages/plugin-api/index.js", symbol: "extends requires a surface, sections, a service or tab overlays" },
     ],
     tests: [
       { file: "packages/plugin-api/test/validate.test.mjs", id: "extends is accepted with a surface or with sections and refused without either" },
@@ -22170,8 +22971,8 @@ const FEATURE_LINKS = [
   {
     id: "F1070",
     implementation: [
-      { file: "packages/sok/go/src/manifest.go", symbol: "extends requires a surface or sections" },
-      { file: "packages/sok/rust/src/manifest.rs", symbol: "extends requires a surface or sections" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "extends requires a surface, sections, a service or tab overlays" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "extends requires a surface, sections, a service or tab overlays" },
     ],
     tests: [
       { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
@@ -23599,6 +24400,9 @@ export function auditFeatureLinks(features, files, readSource = (file) => readFi
 // F1201 releases the core 0.0.60 and F1201-2 confirms the release run;
 // F1208 releases the core 0.0.61 and F1208-2 confirms the release run;
 // F1781 releases the core 0.0.62 and F1781-2 confirms the release run;
+// F1819 releases the core 0.0.69 and F1819-2 confirms the release run;
+// F1815 releases the core 0.0.68 and F1815-2 confirms the release run;
+// F1784 pins the action releases of the workflows, which the release run of 0.0.68 checks;
 // F1810 releases the core 0.0.67 and F1810-2 confirms the release run;
 // F1806 releases the core 0.0.66 and F1806-2 confirms the release run;
 // F1802 releases the core 0.0.65 and F1802-2 confirms the release run;
@@ -23645,7 +24449,7 @@ export function auditFeatureLinks(features, files, readSource = (file) => readFi
 // F1811 closes the parent of F1811-1, F1811-2 and F1811-3, which hold the tests.
 // F1410 and F1410-2 connect settings and surface tests to their page-wire cases and add no product behavior.
 // F1798-3, F1798-5, F1798-7 and F1798-8 state rules of the development guidance, and F1798-6 tracks the design document; they add no product behavior.
-const NON_CAPABILITY_COMPLETIONS = new Set(["F1811", "F1810", "F1810-2", "F1806", "F1806-2", "F1802", "F1802-2", "F1804", "F1791", "F1791-2", "F1787", "F1787-2", "F1781", "F1781-2", "F1233", "F1253", "F1282", "F1283", "F1283-2", "F1650", "F1452", "F1652", "F1546", "F1410", "F1410-2", "F1464", "F1662", "F1669", "F1368", "F1227", "F1716", "F1289-2", "F1289-2-9", "F1289-2-9-5", "F1561", "F1555-1", "F1289-2-9-10", "F1289-2-9-11", "F1289-2-9-9", "F1289-2-9-8", "F1711", "F1715", "F1699", "F1714", "F1713", "F1712", "F1710", "F1709", "F1708", "F1707", "F1706", "F1334", "F1695", "F1661", "F1669-1", "F1661-2", "F1217-18-16-3", "F1217-18-16-2", "F1250-4-9-1", "F1691-1", "F1691", "F1690", "F1690-5", "F1690-8", "F1690-7", "F1690-6", "F1690-4", "F1690-3", "F1690-2", "F1690-1", "F1689", "F1682", "F1688", "F1687", "F1686", "F1685", "F1684", "F1683", "F1681", "F1680", "F1679", "F1678", "F1677", "F1675", "F1674", "F1673", "F1671", "F1437", "F1651", "F1250", "F909", "F1264", "F1426-4", "F1426-2", "F1423", "F1414", "F1361", "F1349", "F1384", "F1381", "F1358", "F1391", "F1377", "F1366", "F1296-1", "F1330", "F1329", "F1333", "F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863", "F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258", "F1798-3", "F1798-5", "F1798-6", "F1798-7", "F1798-8"]);
+const NON_CAPABILITY_COMPLETIONS = new Set(["F1849", "F1849-2", "F1845", "F1845-2", "F1843", "F1841", "F1841-2", "F1832", "F1832-2", "F1826", "F1826-2", "F1819", "F1819-2", "F1815", "F1815-2", "F1784", "F1811", "F1810", "F1810-2", "F1806", "F1806-2", "F1802", "F1802-2", "F1804", "F1791", "F1791-2", "F1787", "F1787-2", "F1781", "F1781-2", "F1233", "F1253", "F1282", "F1283", "F1283-2", "F1650", "F1452", "F1652", "F1546", "F1410", "F1410-2", "F1464", "F1662", "F1669", "F1368", "F1227", "F1716", "F1289-2", "F1289-2-9", "F1289-2-9-5", "F1561", "F1555-1", "F1289-2-9-10", "F1289-2-9-11", "F1289-2-9-9", "F1289-2-9-8", "F1711", "F1715", "F1699", "F1714", "F1713", "F1712", "F1710", "F1709", "F1708", "F1707", "F1706", "F1334", "F1695", "F1661", "F1669-1", "F1661-2", "F1217-18-16-3", "F1217-18-16-2", "F1250-4-9-1", "F1691-1", "F1691", "F1690", "F1690-5", "F1690-8", "F1690-7", "F1690-6", "F1690-4", "F1690-3", "F1690-2", "F1690-1", "F1689", "F1682", "F1688", "F1687", "F1686", "F1685", "F1684", "F1683", "F1681", "F1680", "F1679", "F1678", "F1677", "F1675", "F1674", "F1673", "F1671", "F1437", "F1651", "F1250", "F909", "F1264", "F1426-4", "F1426-2", "F1423", "F1414", "F1361", "F1349", "F1384", "F1381", "F1358", "F1391", "F1377", "F1366", "F1296-1", "F1330", "F1329", "F1333", "F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863", "F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258", "F1798-3", "F1798-5", "F1798-6", "F1798-7", "F1798-8"]);
 
 // Completed capabilities whose implementation and tests are in a plugin or sidecar repository: those that
 // moved there (R1-5, docs/spec/plugins.md#repositories) and changes made there (F98, F100, F101, F109, and F203, the service exits of vt item S66), the window checks of plugins (F110) and the registry listing of the hwp plugin (F141, registry items G37 and G38). Core cannot read
@@ -23655,9 +24459,10 @@ const NON_CAPABILITY_COMPLETIONS = new Set(["F1811", "F1810", "F1810-2", "F1806"
 // kit; the kit holds their implementation and tests. F239-170, F239-197, F239-247, F273 and F273-1 wrote rules of
 // the event source check, which F355-3-5 moves to the kit.
 // F596 is a change of the mygo fork: its tests are there, and no host draws through that plugin.
+// F1856 states the kept surface of an ended session, which the persistent terminal service implements and tests (sidecar vt S298).
 // F6 is the selection, paste, file drop and inline image contract of the terminal plugin. F715-2 removes its window checks from
 // core, whose checks reach views only through fixtures; the terminal plugin repository checks it.
-const MOVED_COMPLETIONS = new Set(["F1135", "F6", "F596","F239-170", "F239-197", "F239-247", "F273", "F273-1", "F167", "F224", "F287", "R3", "R5", "F0.3", "F1.4", "F2.1-1", "F2.10", "F2.1", "F2.4-1", "F2.4", "F2.5", "F2.8", "F2.9", "F2", "F3", "F6.3-10", "F6.6-1", "F6.6-2", "F7.14", "F7.15", "F7.16", "F7.17", "F7", "G1.2", "F18", "F19", "F98", "F100", "F101", "F109", "F110", "F203", "F210", "F141"]);
+const MOVED_COMPLETIONS = new Set(["F1856", "F1135", "F6", "F596","F239-170", "F239-197", "F239-247", "F273", "F273-1", "F167", "F224", "F287", "R3", "R5", "F0.3", "F1.4", "F2.1-1", "F2.10", "F2.1", "F2.4-1", "F2.4", "F2.5", "F2.8", "F2.9", "F2", "F3", "F6.3-10", "F6.6-1", "F6.6-2", "F7.14", "F7.15", "F7.16", "F7.17", "F7", "G1.2", "F18", "F19", "F98", "F100", "F101", "F109", "F110", "F203", "F210", "F141"]);
 
 // Completed capabilities whose implementation a later item removed: F68 wrote the WebKit child record, which F196.22
 // removed with the start that ended the recorded processes.

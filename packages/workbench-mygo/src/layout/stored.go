@@ -282,6 +282,9 @@ func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
 			if err := checkTabRole(tab); err != nil {
 				return err
 			}
+			if err := checkTabOverlay(tab); err != nil {
+				return err
+			}
 			tabID, hasID := tab["id"]
 			if strictEqual(tabID, hasID, activeID, hasActive) {
 				active = true
@@ -350,6 +353,39 @@ var (
 	roleIdentifierPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
 	fingerprintPattern    = regexp.MustCompile(`^[0-9a-f]{16}$`)
 )
+
+// overlayName is the form of a tab overlay name, <plugin id>.<overlay id> (docs/spec/plugins.md#tab-overlays).
+var overlayName = regexp.MustCompile(`^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$`)
+
+// checkTabOverlay checks the member overlay of a stored tab, the tab overlay that it shows: absent while the tab shows its own content, or
+// an overlay name. A stored name of an overlay that no loaded plugin declares opens, and the tab shows itself; any other value is refused
+// with the id of the tab.
+func checkTabOverlay(tab map[string]json.RawMessage) error {
+	var id string
+	if value, named := tab["id"]; named && json.Unmarshal(value, &id) != nil {
+		id = string(value)
+	}
+	if raw, has := tab["overlay"]; has {
+		var name string
+		if json.Unmarshal(raw, &name) != nil || !overlayName.MatchString(name) {
+			return fmt.Errorf("tab %s member overlay is invalid", id)
+		}
+	}
+	// The overlays that matched the tab, which stay overlays of the tab (docs/spec/plugins.md#tab-overlays): a list of different names.
+	if raw, has := tab["overlays"]; has {
+		var names []string
+		valid := json.Unmarshal(raw, &names) == nil && len(names) > 0
+		seen := map[string]bool{}
+		for _, name := range names {
+			valid = valid && overlayName.MatchString(name) && !seen[name]
+			seen[name] = true
+		}
+		if !valid {
+			return fmt.Errorf("tab %s member overlays is invalid", id)
+		}
+	}
+	return nil
+}
 
 // checkTabRole checks the member role of a stored tab: null, or the whole record of the tab role with exactly the four members of
 // docs/spec/agent-roles.md#tab-role-state. An absent member or another value is refused with the id of the tab.

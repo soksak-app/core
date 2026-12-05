@@ -7,6 +7,8 @@ mod agents;
 mod folder;
 #[path = "support/platform/foreign_owner.rs"]
 mod foreign_owner;
+#[path = "support/signal_end.rs"]
+mod signal_end;
 
 use std::path::{Path, PathBuf};
 

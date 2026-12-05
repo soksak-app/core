@@ -49,9 +49,9 @@ const (
 )
 
 // topLevelKeys are the members that plugin.json may hold (validateManifest).
-var topLevelKeys = []string{"id", "name", "description", "maker", "mark", "icon", "surface", "sections", "preview", "dependencies", "background",
-	"programs", "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts",
-	"categories", "requires", "grants"}
+var topLevelKeys = []string{"id", "name", "description", "maker", "mark", "icon", "surface", "sections", "service", "preview", "dependencies",
+	"background", "programs", "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts",
+	"categories", "requires", "grants", "tabOverlays"}
 
 // pluginCategoryCases is the case file of the plugin categories (docs/spec/cases/plugin-categories.json), the one authored list of core.
 // The copy beside this file is made by make copy-sok-json.
@@ -759,6 +759,10 @@ func ValidateManifest(value any) error {
 	if _, ok := manifest["settingsView"]; ok {
 		return fmt.Errorf("plugin %s: settingsView is removed; a plugin declares its settings", jsFieldText(manifest, "id"))
 	}
+	// The tab actions are removed: a plugin draws its view of a tab as a tab overlay over that tab (docs/spec/plugins.md#tab-overlays).
+	if _, ok := manifest["tabActions"]; ok {
+		return fmt.Errorf("plugin %s: tabActions is removed; a plugin declares tabOverlays", jsFieldText(manifest, "id"))
+	}
 	if err := only("plugin.json", manifest, topLevelKeys...); err != nil {
 		return err
 	}
@@ -790,15 +794,16 @@ func ValidateManifest(value any) error {
 		return fmt.Errorf("%s: maker must be 1 to %d characters", where, makerMax)
 	}
 	_, hasSurface := manifest["surface"]
-	_, hasSections := manifest["sections"]
 	_, hasContributes := manifest["contributes"]
+	// A tab, a section, the service and a tab overlay are the views of a plugin (docs/spec/plugins.md#services).
+	hasView := hasManifestView(manifest)
 	if err := checkData(where, manifest); err != nil {
 		return err
 	}
 	dependencies := map[string]any{}
 	if raw, ok := manifest["dependencies"]; ok {
-		if !hasSurface && !hasSections && !hasContributes {
-			return fmt.Errorf("%s: dependencies require a surface, sections or contributes", where)
+		if !hasView && !hasContributes {
+			return fmt.Errorf("%s: dependencies require a surface, sections, a service, tab overlays or contributes", where)
 		}
 		deps, err := checkDependencies(where, raw)
 		if err != nil {
@@ -810,8 +815,8 @@ func ValidateManifest(value any) error {
 	if _, has := manifest["categories"]; has && !hasSurface {
 		return fmt.Errorf("%s: categories require a surface", where)
 	}
-	if _, has := manifest["requires"]; has && !hasSurface && !hasSections {
-		return fmt.Errorf("%s: requires require a surface or sections", where)
+	if _, has := manifest["requires"]; has && !hasView {
+		return fmt.Errorf("%s: requires require a surface, sections, a service or tab overlays", where)
 	}
 	if _, _, err := ManifestCategories(manifest); err != nil {
 		return err
@@ -830,8 +835,8 @@ func ValidateManifest(value any) error {
 		}
 	}
 	if raw, ok := manifest["extends"]; ok {
-		if _, hasSections := manifest["sections"]; !hasSurface && !hasSections {
-			return fmt.Errorf("%s: extends requires a surface or sections", where)
+		if !hasView {
+			return fmt.Errorf("%s: extends requires a surface, sections, a service or tab overlays", where)
 		}
 		if err := checkExtends(where, raw); err != nil {
 			return err
@@ -854,16 +859,16 @@ func ValidateManifest(value any) error {
 		if raw != true {
 			return fmt.Errorf("%s: sessions must be true", where)
 		}
-		if !hasSurface {
-			return fmt.Errorf("%s: sessions requires a surface", where)
+		if _, hasService := manifest["service"]; !hasSurface && !hasService {
+			return fmt.Errorf("%s: sessions requires a surface or a service", where)
 		}
 		if len(sidecars) != 1 {
 			return fmt.Errorf("%s: sessions requires one sidecar in dependencies", where)
 		}
 	}
 	if raw, ok := manifest["programs"]; ok {
-		if _, hasSections := manifest["sections"]; !hasSurface && !hasSections {
-			return fmt.Errorf("%s: programs requires a surface or sections", where)
+		if !hasView {
+			return fmt.Errorf("%s: programs requires a surface, sections, a service or tab overlays", where)
 		}
 		if err := checkPrograms(where, raw); err != nil {
 			return err
@@ -884,6 +889,11 @@ func ValidateManifest(value any) error {
 			return err
 		}
 	}
+	if raw, ok := manifest["service"]; ok {
+		if err := checkService(where, raw); err != nil {
+			return err
+		}
+	}
 	if raw, ok := manifest["preview"]; ok {
 		if !hasSurface {
 			return fmt.Errorf("%s: preview requires a surface", where)
@@ -892,9 +902,14 @@ func ValidateManifest(value any) error {
 			return err
 		}
 	}
+	if raw, ok := manifest["tabOverlays"]; ok {
+		if err := checkTabOverlays(where, raw, sidecars); err != nil {
+			return err
+		}
+	}
 	if raw, ok := manifest["exposes"]; ok {
-		if !hasSurface && !hasSections {
-			return fmt.Errorf("%s: exposes require a surface or sections", where)
+		if !hasView {
+			return fmt.Errorf("%s: exposes require a surface, sections, a service or tab overlays", where)
 		}
 		// The member dom is removed: an exposed element is declared in exposes.element (docs/spec/exposure.md#declarations).
 		if exposes, isObject := raw.(map[string]any); isObject {
@@ -911,8 +926,8 @@ func ValidateManifest(value any) error {
 			return err
 		}
 	}
-	if !hasSurface && !hasSections && !hasContributes {
-		return fmt.Errorf("%s: a plugin requires a surface, sections or contributes", where)
+	if !hasView && !hasContributes {
+		return fmt.Errorf("%s: a plugin requires a surface, sections, a service, tab overlays or contributes", where)
 	}
 	if raw, ok := manifest["sidebars"]; ok {
 		if err := checkSidebarDefaults(where, manifest, raw); err != nil {
@@ -922,17 +937,25 @@ func ValidateManifest(value any) error {
 	return nil
 }
 
-// checkData checks the data declarations (validateManifest): a surface or sections is required, and each key holds a schema
-// and a default that matches it, with a positive integer format.
+// hasManifestView tells whether plugin.json declares a view of the plugin: a surface, sections, a service or tab overlays
+// (docs/spec/plugins.md#services).
+func hasManifestView(manifest map[string]any) bool {
+	_, hasSurface := manifest["surface"]
+	_, hasSections := manifest["sections"]
+	_, hasService := manifest["service"]
+	_, hasTabOverlays := manifest["tabOverlays"]
+	return hasSurface || hasSections || hasService || hasTabOverlays
+}
+
+// checkData checks the data declarations (validateManifest): a surface, sections, a service or tab overlays is required, and each key
+// holds a schema and a default that matches it, with a positive integer format.
 func checkData(where string, manifest map[string]any) error {
 	raw, ok := manifest["data"]
 	if !ok {
 		return nil
 	}
-	_, hasSurface := manifest["surface"]
-	_, hasSections := manifest["sections"]
-	if !hasSurface && !hasSections {
-		return fmt.Errorf("%s: data requires a surface or sections", where)
+	if !hasManifestView(manifest) {
+		return fmt.Errorf("%s: data requires a surface, sections, a service or tab overlays", where)
 	}
 	data, ok := raw.(map[string]any)
 	if !ok {
@@ -1022,6 +1045,93 @@ func checkCategoryList(where, member string, raw any, served []string) ([]string
 func isPluginCategory(value any) bool {
 	name, ok := value.(string)
 	return ok && slices.Contains(pluginCategories, name)
+}
+
+// The most overlays that tabOverlays lists, the most characters of the label of one, and the most characters of a program name of
+// its apps (docs/spec/plugins.md#tab-overlays).
+const (
+	tabOverlaysMax     = 8
+	tabOverlayLabelMax = 16
+	tabOverlayAppMax   = 64
+)
+
+// checkTabOverlays checks tabOverlays (checkTabOverlays of the reader): 1 to 8 overlays {id, label, on: {category, apps?}, state?,
+// composition}, each id of the form of an id and listed once, a label of 1 to 16 characters, a category that a plugin provides, apps as
+// different program names of 1 to 64 characters, a state {format, maxBytes} of positive integers (docs/spec/plugins.md#overlay-state),
+// and a view composition of the form of surface.composition (docs/spec/plugins.md#tab-overlays).
+func checkTabOverlays(where string, raw any, sidecars []string) error {
+	overlays, ok := raw.([]any)
+	if !ok || len(overlays) == 0 || len(overlays) > tabOverlaysMax {
+		return fmt.Errorf("%s: tabOverlays must be a list of 1 to %d overlays", where, tabOverlaysMax)
+	}
+	seen := map[string]bool{}
+	for _, rawOverlay := range overlays {
+		overlay, ok := rawOverlay.(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s: a tab overlay must be an object", where)
+		}
+		if err := only(where+" tab overlay", overlay, "id", "label", "on", "state", "composition"); err != nil {
+			return err
+		}
+		id, isText := overlay["id"].(string)
+		if !isText || !idPattern.MatchString(id) {
+			return fmt.Errorf("%s: tab overlay id %s must have the form [a-z][a-z0-9-]*", where, jsFieldText(overlay, "id"))
+		}
+		at := where + ": tab overlay " + id
+		if seen[id] {
+			return fmt.Errorf("%s is repeated", at)
+		}
+		seen[id] = true
+		label, isText := overlay["label"].(string)
+		if count := utf8.RuneCountInString(label); !isText || count < 1 || count > tabOverlayLabelMax {
+			return fmt.Errorf("%s label must be 1 to %d characters", at, tabOverlayLabelMax)
+		}
+		on, ok := overlay["on"].(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s on must be an object", at)
+		}
+		if err := only(where+" tab overlay "+id+" on", on, "category", "apps"); err != nil {
+			return err
+		}
+		category, isText := on["category"].(string)
+		if !isText || !slices.Contains(pluginCategories, category) || !slices.Contains(pluginCategoryFunctions, category) {
+			return fmt.Errorf("%s category %s must be a plugin category that a plugin provides", at, jsFieldText(on, "category"))
+		}
+		if rawApps, has := on["apps"]; has {
+			apps, ok := rawApps.([]any)
+			valid := ok && len(apps) > 0
+			for _, app := range apps {
+				name, isText := app.(string)
+				count := utf8.RuneCountInString(name)
+				valid = valid && isText && count >= 1 && count <= tabOverlayAppMax
+			}
+			if !valid {
+				return fmt.Errorf("%s apps must be a list of program names of 1 to %d characters", at, tabOverlayAppMax)
+			}
+			listed := map[string]bool{}
+			for _, app := range apps {
+				name := app.(string)
+				if listed[name] {
+					return fmt.Errorf("%s app %s is repeated", at, name)
+				}
+				listed[name] = true
+			}
+		}
+		// default: state is optional; an overlay without it keeps no overlay state (docs/spec/plugins.md#overlay-state).
+		if state, has := overlay["state"]; has {
+			if err := checkStateDeclaration(where, "tab overlay "+id, "state", state); err != nil {
+				return err
+			}
+		}
+		composition, has := overlay["composition"]
+		if !has {
+			return fmt.Errorf("%s requires a composition", at)
+		}
+		if err := checkComposition(where+" tab overlay "+id, composition, sidecars); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // checkGrants checks the folder grants of plugin.json: each names a dependency sidecar and a global folder setting of the plugin,
@@ -1657,16 +1767,22 @@ func checkSurface(where string, manifest map[string]any, raw any, sidecars []str
 	return nil
 }
 
-// checkUnload checks an unload declaration of a surface or a section: {format, maxBytes} with positive integers
-// (docs/spec/plugins.md#memory-saver). label names the owner in the messages.
+// checkUnload checks an unload declaration of a surface or a section (docs/spec/plugins.md#memory-saver).
 func checkUnload(where, label string, raw any) error {
-	unload, ok := raw.(map[string]any)
-	format, isFormat := integerValue(unload["format"])
-	maxBytes, isMax := integerValue(unload["maxBytes"])
+	return checkStateDeclaration(where, label, "unload", raw)
+}
+
+// checkStateDeclaration checks a stored state declaration {format, maxBytes} with positive integers: the unload of a surface or a
+// section (docs/spec/plugins.md#memory-saver) and the state of a tab overlay (docs/spec/plugins.md#overlay-state). label names the
+// owner and member the declaring member in the messages.
+func checkStateDeclaration(where, label, member string, raw any) error {
+	declaration, ok := raw.(map[string]any)
+	format, isFormat := integerValue(declaration["format"])
+	maxBytes, isMax := integerValue(declaration["maxBytes"])
 	if !ok || !isFormat || format < 1 || !isMax || maxBytes < 1 {
-		return fmt.Errorf("%s: %s unload must be {format, maxBytes} with positive integers", where, label)
+		return fmt.Errorf("%s: %s %s must be {format, maxBytes} with positive integers", where, label, member)
 	}
-	return only(where+" "+label+" unload", unload, "format", "maxBytes")
+	return only(where+" "+label+" "+member, declaration, "format", "maxBytes")
 }
 
 // checkMenu checks the context menu of a surface (validateManifest of the reader).
@@ -2642,6 +2758,19 @@ func checkExposes(owner string, raw any) error {
 				return fmt.Errorf("%s: activity must be true", at)
 			}
 		}
+	}
+	return nil
+}
+
+// checkService checks the service of plugin.json (checkService of the reader): {page}, whose page is a path inside the
+// plugin release that ends in .html (docs/spec/plugins.md#services).
+func checkService(where string, raw any) error {
+	service, ok := raw.(map[string]any)
+	if _, hasPage := service["page"]; !ok || !hasPage || len(service) != 1 {
+		return fmt.Errorf("%s: service must be {page}", where)
+	}
+	if !isViewPage(service["page"]) {
+		return fmt.Errorf("%s: service page must be a path inside the plugin release that ends in .html", where)
 	}
 	return nil
 }

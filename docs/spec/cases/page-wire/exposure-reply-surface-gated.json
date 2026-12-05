@@ -35,7 +35,10 @@
           "method": "command.run",
           "params": {
             "name": "core.fixture.gated",
-            "params": {}
+            "params": {},
+            "caller": {
+              "kind": "outside"
+            }
           }
         }
       }

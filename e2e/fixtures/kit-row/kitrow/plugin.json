@@ -1,0 +1,97 @@
+{
+  "id": "kitrow",
+  "name": "Kit rows",
+  "maker": "soksak fixtures",
+  "description": "Window check fixture that draws rows, Choices and a field of several lines of the view component kit in boxes 280, 400 and 760 points wide and reports the boxes of their labels and values.",
+  "surface": {
+    "composition": {
+      "kind": "view",
+      "page": "ui/page.html"
+    }
+  },
+  "mark": "R",
+  "icon": "<rect x=\"3\" y=\"4\" width=\"10\" height=\"8\" rx=\"1\"/>",
+  "exposes": {
+    "status": [
+      {
+        "name": "kitrow.layout",
+        "description": "For each box width, the layout of each row: its height, the boxes of its label and its value, whether the value is clipped by the box, and the list of the open Select.",
+        "schema": {
+          "type": "object"
+        }
+      }
+    ],
+    "commands": [
+      {
+        "name": "kitrow.choose",
+        "description": "A choice of the Select of a row; it does nothing.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {}
+      },
+      {
+        "name": "kitrow.switch",
+        "description": "A press of the Toggle of a row; it does nothing.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "boolean"
+            }
+          }
+        },
+        "result": {}
+      },
+      {
+        "name": "kitrow.name",
+        "description": "A change of the Text of a row; it does nothing.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {}
+      },
+      {
+        "name": "kitrow.pick",
+        "description": "A press of the Button of a Choice; it does nothing.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {}
+      }
+    ],
+    "element": [
+      {
+        "name": "kitrow.select",
+        "description": "The Select of a row."
+      },
+      {
+        "name": "kitrow.toggle",
+        "description": "The Toggle of a row."
+      },
+      {
+        "name": "kitrow.text",
+        "description": "The Text of a row."
+      },
+      {
+        "name": "kitrow.pick",
+        "description": "The Button of a Choice."
+      }
+    ]
+  }
+}

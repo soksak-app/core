@@ -1,6 +1,6 @@
 {
   "name": "owned-sessions-restart",
-  "description": "The page reads the owned sessions of its sidecar at its restart, adopts each session whose owner surface is in the restored layout as a session of the plugin that its entry names, also when the owner surface belongs to a plugin without sessions, ends the session whose owner is absent with owner-absent and the session whose plugin is not installed with plugin-absent, shows the adopted session in the restored tab whose params name it, and states the error of the restored tab whose session did not return.",
+  "description": "The page reads the owned sessions of its sidecar at its restart, adopts each session whose owner surface is in the restored layout as a session of the plugin that its entry names, also when the owner surface belongs to a plugin without sessions, adopts each session whose owner is the service of a loaded plugin in this window, leaves the session of the service of another window to the retain of the host, ends the session whose owner is absent with owner-absent and the session whose plugin is not installed with plugin-absent, shows the adopted session in the restored tab whose params name it, and states the error of the restored tab whose session did not return.",
   "replay": false,
   "reason": "The host side of the owned session messages lands with the host work of F1062-3; the producer runs this case once the host answers the owned session messages.",
   "variables": {
@@ -106,6 +106,34 @@
               "plugin": "fixture-removed",
               "program": null,
               "params": null
+            },
+            {
+              "session": "ses-service",
+              "surface": "service/main/fixture-session",
+              "root": "/work/project",
+              "creation": "c-service",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
+              "plugin": "fixture-session",
+              "program": null,
+              "params": null
+            },
+            {
+              "session": "ses-elsewhere",
+              "surface": "service/project-window-2/fixture-session",
+              "root": "/work/project",
+              "creation": "c-elsewhere",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
+              "plugin": "fixture-session",
+              "program": null,
+              "params": null
             }
           ]
         }
@@ -193,6 +221,21 @@
     },
     {
       "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "service/main/fixture-session",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -233,7 +276,22 @@
                 "session": "ses-orphan",
                 "reason": "plugin-absent"
               }
-            },
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
             {
               "ts_us": "$ts-us-1",
               "mono_ns": "$mono-ns-1",

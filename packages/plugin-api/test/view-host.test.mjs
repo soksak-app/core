@@ -153,6 +153,17 @@ const FIXTURES = {
     let stored = null;
     return { ...base(), state: { read: () => stored, write: (value) => { stored = value; } } };
   },
+  // The overlay state of a tab overlay (docs/spec/plugins.md#overlay-state): the fixture state answers as the tab state store of the
+  // workbench, which refuses a value over maxBytes and, after the case stored a state of format 2, the read of that state.
+  "view-calls-overlay-state": () => {
+    const surface = "overlay/tab-a/probe.gui";
+    const reads = [() => null, () => ({ draft: "hi", queue: ["a"] }),
+      () => { throw new Error(`tab overlay ${surface} state format 2 is not 3`); }];
+    const writes = [() => {}, () => { throw new RangeError(`tab overlay ${surface} state of 52 bytes exceeds 32`); }];
+    return { ...base(), surface, state: { read: () => reads.shift()(), write: () => writes.shift()() } };
+  },
+  "view-calls-overlay-state-undeclared": () => ({ ...base(), surface: "overlay/tab-a/probe.gui" }),
+  "view-calls-overlay-state-tab": () => ({ ...base(), surface: "tab-view", state: { read: () => null, write: () => {} } }),
   "view-calls-settings": () => ({ ...base(), settings: { home: "https://example.test" } }),
   "view-calls-settings-other": () => ({ ...base(), settings: { home: "https://example.test" } }),
   "view-calls-push-refused": () => ({ ...base(), settings: { home: "https://example.test" } }),

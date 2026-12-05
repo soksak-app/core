@@ -5,13 +5,13 @@
 #![allow(dead_code)]
 
 use std::os::unix::fs::PermissionsExt;
-use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
 use super::folder::Folder;
+use super::signal_end;
 
 /// The fixture program of the external commands of the setup operations, found from the manifest folder upwards.
 pub fn fixture_program() -> PathBuf {
@@ -49,11 +49,13 @@ impl Machine {
         self.sok_in(&folder)
     }
 
-    /// Places the built sok in the folder and returns its path with symbolic links resolved.
+    /// Places a copy of the built sok in the folder and returns its path with symbolic links resolved. The copy is a file of its own
+    /// (a clone on APFS), not a hard link: Gatekeeper looks an executable up by a path of its inode at each start, and a hard link whose
+    /// other path another check removed is ended by SIGKILL before its first instruction (F1774-108).
     pub fn sok_in(&self, folder: &Path) -> PathBuf {
         std::fs::create_dir_all(folder).expect("sok folder");
         let sok = folder.join("sok");
-        std::fs::hard_link(env!("CARGO_BIN_EXE_sok"), &sok).expect("link sok");
+        std::fs::copy(env!("CARGO_BIN_EXE_sok"), &sok).expect("copy sok");
         sok.canonicalize().expect("canonical sok")
     }
 
@@ -129,23 +131,13 @@ pub fn run_command(mut command: Command, args: &[&str], variables: &[(&str, &str
             command.env("SETUP_FIXTURE_LOG", log);
         }
     }
-    let started = std::time::Instant::now();
-    let output = command.output().expect("run sok");
-    let elapsed = started.elapsed();
+    let ended = signal_end::run(&mut command);
     Run {
         // A sok that a signal ended has no exit status; the failure names the signal, the time from the start of the process to its
-        // end and the bytes that it wrote, so an end at the start of the process tells from an end while it ran.
-        code: output.status.code().unwrap_or_else(|| {
-            panic!(
-                "sok {args:?} ended by the signal {:?} without an exit status {} ms after its start, with {} bytes of standard output; standard error: {}",
-                output.status.signal(),
-                elapsed.as_millis(),
-                output.stdout.len(),
-                String::from_utf8_lossy(&output.stderr)
-            )
-        }),
-        stdout: String::from_utf8(output.stdout).expect("stdout"),
-        stderr: String::from_utf8(output.stderr).expect("stderr"),
+        // end, the bytes that it wrote and its use, and carries the SOKSAK-SIGNAL-END line that the test runner records.
+        code: ended.code(&format!("sok {args:?}")),
+        stdout: String::from_utf8(ended.stdout).expect("stdout"),
+        stderr: String::from_utf8(ended.stderr).expect("stderr"),
     }
 }
 

@@ -32,6 +32,65 @@
 - F1798-275, F1798-276: Linux native library가 현재 fork의 wry container를 찾아 제자리에 둔다.
 - F1798-279: 새 project의 save dialog가 `projectsFolder`에서 열린다.
 - F1798-280: `exposure.json`이 두 status bar group을 선언한다.
+- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867, F1870, F1774-108-4를 담는다. view 페이지의 view component kit, 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1870: test runner의 signal 기록은 다른 프로그램의 명령줄을 쓰지 않는다. runner tree 밖의 process는 pid, resident size, 실행 파일 이름으로 쓰고, 비밀일 수 있는 인자는 `<redacted>`로 쓴다.
+- F1774-108-4: check는 실행하는 sok와 test binary를 hard link가 아닌 자기 파일로 놓으므로, 다른 check가 폴더를 지워도 Gatekeeper가 check의 process를 끝내지 않는다.
+- F1867: mygo workbench와 plugin-api testing host의 view가 core의 모든 theme token을 받는다. `workbench.json`의 `themeTokens`가 이름의 유일한 목록이고, `theme-tokens.js`의 `tokensOf`가 값을 계산한다.
+- F1865: view 페이지는 view import map의 여섯째 항목인 view component kit `@soksak/plugin-api/ui`로 core의 component를 그린다. `createUi({root, binder, report})`는 view의 theme token 위에서 view의 문서나 shadow root에 Surface, 접기를 가진 Section, Row, Caption, Button, IconButton, Toggle, Segmented, Select, 한 줄이나 여러 줄 Text, Badge, Chip, Toast, KeyLine, Path, Icon, DesignIcon을 주고, `viewBinder(bridge)`는 각 누름의 command를 view bridge로 실행한다.
+- F1865-6: view component kit의 각 component는 다른 종류의 prop을 `<Component> requires <prop> as <kind>`로 거부한다. Section은 node 하나를 content로 받고, 어떤 component도 목록을 그 글로 그리지 않는다.
+- F1865-7: view component kit의 Row는 Section 상자나 Surface의 폭으로 배치된다. 480pt 미만의 상자에서는 값이 폭 0으로 잘리지 않는 라벨 뒤에 오고, 320pt 미만에서는 라벨이 값 위에 선다.
+- F1865-8: view component kit에 `Value({text, mono?})`가 있다. 행 글자 크기의 글 색으로 그리는 행의 읽기 전용 값이고, 말줄임으로 끝난다. core는 같은 모양을 `value`로 그린다.
+- F1865-9: view component kit에 `Choice`가 있다. 줄을 바꾸고 잘리지 않는 글과, 현재 선택이면 primary인 작은 Button으로 된, 상자 행 하나의 선택지다. core는 같은 모양을 `choiceRow`로 그린다.
+- F1865-10: 여러 줄 Text는 적어도 내용만큼 높고 넘치는 부분을 숨기므로, 스크롤하지 않고 크기 손잡이 하나만 그린다.
+- F1865-1: settings 탭의 form component는 kit도 그리는 모양의 한 원본인 `packages/workbench/components-form.js`로 모양을 그리며, Section은 접기를 받는다.
+- F1865-2: `VIEW_IMPORTS`는 `@soksak/plugin-api/ui`를 더한 여섯 항목을 가진다. plugin-api는 `ui.js`, `ui-shapes.js`, `ui-style.js`, `ui-icons.js`를 나열하고 내보내며, staging은 그것을 core target으로 쓰고, `contract/view-page.json`의 공개 map 글은 새 map이다.
+- F1865-3: `scripts/generate-view-ui.mjs`가 workbench에서 kit의 모양, stylesheet, 아이콘을 쓰고, 생성 파일이 원본과 다르면 `make check-generated-copies`가 실패한다.
+- F1865-4: component는 label을 한 줄로 지키고, 제목과 경로를 줄이며(Path는 앞을 줄인다), caption, 설명, Toast의 글을 줄바꿈하고, mono 글꼴을 코드에만 쓴다. 접힌 Section은 box만 숨기고 머리에 요약을 보인다.
+- F1865-5: Select는 누름의 composed path를 읽으므로 shadow root 안에서도 목록 안의 누름에 목록이 열린 채로 있다.
+- F1864: view의 role watch를 보는 mygo test는 창의 아무 표면이 아니라 그 view call을 보내는 textprobe 탭을 고른다.
+- F1863: `surface_host_test`의 숨긴 표면 keyboard 검사는 사람의 press를 스스로 누른 상태로 두고 virtual key window에서 돌므로, 기계에서 사람이 누른 press가 더는 그것을 실패시키지 않는다.
+- F1862: Rust host의 program과 account run test는 program의 시작을 marker로, child의 끝을 그 process로 판정하며, 10초 timer 대신 test의 한도가 대기를 묶는다.
+- F1861: 탭에 맞았던 오버레이는 탭이 있는 동안, agent가 끝난 뒤와 다시 읽기, 재시작 뒤에도 그 탭의 오버레이로 남는다. 탭은 제공받는 오버레이의 이름을 member `overlays`에 저장하며, 두 workbench가 같다.
+- F1860-2: 시작 parameter `role`을 담은 `core.layout.open`은 더한 tab의 layout을 저장한 뒤 그 tab에 role을 할당하고, 정의되지 않은 role은 layout이 바뀌기 전에 `unknown agent role <id>`로 거부한다. mygo 상태 `core.tab.role`은 Go host의 답을 가지고 tab의 첫 read에서 저장된 기록을 읽으며, core가 자기 surface의 `core.tab.role` view watch를 제공하므로 tab의 page가 role을 받는다. core가 할당하지 못한 role은 명령의 답이자 tab의 오류 `역할을 지정하지 못했습니다 · <role>: <error>`이며, card가 보이고 `core.grid`가 보고하고 log가 기록한다.
+- F1860-1: Go와 Rust host에서 window의 space 쓰기는 projects.json이 가진 각 tab의 저장된 role 기록을 유지한다. 그래서 role 할당 뒤의 layout 변경이 더는 tab에 `role: null`을 저장하지 않는다.
+- F1856: 영속 서비스 명세는 끝난 session의 표면을 마지막 화면과 함께 명시적으로 닫을 때까지 지키고, 재연결을 그것에 붙이며, child process가 필요한 입력을 거부하고, plugin의 명시적 요청에만 그 안에서 새 session을 시작한다. alternate screen의 지켜진 행은 그 화면과 함께 남는다. feature link check는 F1856을 증거가 terminal sidecar에 있는 완료 항목으로 센다.
+- F1854-1: 버전 0.0.76을 선언한다.
+- F1855: main page에서 탭 오버레이의 view가 그 플러그인의 command, status, element를 등록한다. 오버레이 표면의 플러그인은 오버레이를 선언한 플러그인이므로, exposure registry가 그 등록을 더는 대기 상태로 두지 않는다.
+- F1853: host contract의 workbench case `tab-overlay.keeps-its-state`가 오버레이 상태를 기술하고, 두 workbench의 오버레이 상태 test가 그것을 선언한다.
+- F1852: 카드 머리는 활성 탭의 잡는 너비와 ⋯가 보이는 탭의 오버레이 토글 옆에 더는 맞지 않으면 탭이 빠지기 전에 토글을 ⋯ menu로 접는다. 그래서 카드의 최소 너비까지 어떤 토글도 머리 밖에 서지 않는다. ⋯ menu는 접힌 토글을 맨 앞에 나열하고 그 명령을 실행하며, `core.grid`는 `acts.overlays`를 알리고, `head.json`의 layout case는 `overlaysWidth`를 받고 `overlays`를 돌려준다. 두 workbench가 같다.
+- F1851-4: `@soksak/plugin-api/testing`의 test host는 탭 오버레이의 `overlay.state.read`와 `overlay.state.write`에 host fixture `state`로 답하고, 다른 종류의 표면에는 `view call <command> is served to a tab overlay only`로 거부한다.
+- F1851-3: mygo workbench는 main page처럼 탭 오버레이의 오버레이 상태를 처리하고, 닫힌 탭의 오버레이 항목을 레이아웃 쓰기 뒤에 지우며, 시작 때의 맞춤에서 탭이 레이아웃에 있는 동안 그것을 지킨다.
+- F1851-2: `state`를 선언한 탭 오버레이는 page 다시 읽기, view 재시작, 앱 재시작을 넘어 오버레이 상태를 지킨다. 그 view는 view call `overlay.state.write`로 쓰고 `overlay.state.read`로 읽으며, main page는 그것을 `tab-state.json`의 항목 `overlay/<tab>/<overlay>`로 저장하고, `maxBytes`를 넘는 값, 다른 format의 저장된 상태, `state` 없는 오버레이, 다른 종류의 표면을 거부하며, 오버레이에 `tab.state.*`를 계속 거부하고, 탭과 함께 항목을 지운다(docs/spec/plugins.md#overlay-state).
+- F1851-1: plugin.json은 `tabOverlays`에서 탭 오버레이의 `state` `{format, maxBytes}`를 받아들인다. plugin-api와 Go, Rust sok은 다른 형식을 `<plugin>: tab overlay <overlay> state must be {format, maxBytes} with positive integers`로, 모르는 member를 `<plugin> tab overlay <overlay> state: unknown field <member>`로 거부한다.
+- F1849-2: core 0.0.75를 release한다. v0.0.75는 application zip 세 개와 package 다섯 개를 나열한다.
+- F1849-1: 버전 0.0.75를 선언한다.
+- F1845-2: core 0.0.74를 release한다. v0.0.74는 application zip 세 개와 package 다섯 개를 나열한다.
+- F1848: runner의 SIGKILL record test는 process의 pid를 찾은 sample을 세고 그 수를 기대한다.
+- F1847: extension watcher는 handler가 실행된 뒤에 전달을 세고, activity observers test는 설치의 두 전달을 기다린다.
+- F1846: stall watch test는 sampled work 동안 읽은 sample만 판단하고, heartbeat turn을 worker가 run loop의 wait 동안 signal하는 run loop source로 실행한다.
+- F1845-1: 버전 0.0.74를 선언한다.
+- F1844-3: mygo workbench가 메인 페이지처럼 탭 오버레이를 제공한다. 보이는 탭의 카드 머리 토글, `core.tab.overlay`, `core.grid`의 `overlays`, `core.surfaces`의 표면 종류 `overlay`, 오버레이에서 거부되는 view call이 같다.
+- F1844-4: `@soksak/plugin-api/testing`의 `overlayStart(plugin, overlay, tab, {origin, project})`가 탭 오버레이의 start value를 주므로 plugin test에서 `openView`가 그것을 mount하고, test host는 탭을 보이는 view call을 `view call <command> is not served to a tab overlay`로 거부한다.
+- F1844-2: 메인 페이지가 탭 오버레이를 제공한다. 카드 머리는 보이는 탭의 오버레이마다 tab strip 뒤, 카드 도구 앞에 `core.tab.overlay` 토글 하나를 그리고, `core.tab.overlay {tab, overlay, shown}`은 오버레이 표면 `overlay/<tab>/<plugin>.<id>`를 탭의 자리에 보이고 탭의 member `overlay`로 저장하며, 그동안 탭은 active 탭으로 남아 크기를 지킨다. `core.grid`는 각 탭의 `overlays`를, `core.surfaces`는 종류 `overlay`를 알린다. `core.tab.action`과 `core.grid`의 `actions`는 없어졌다.
+- F1844-1: Breaking: plugin.json은 `tabOverlays` `[{id, label, on: {category, apps?}, composition}]`를 선언한다. 이는 core가 맞는 플러그인의 탭 위에 그리는 view다(docs/spec/plugins.md#tab-overlays). `tabActions`는 없어졌다. plugin-api와 Go, Rust의 sok는 그것을 가진 manifest를 `plugin <id>: tabActions is removed; a plugin declares tabOverlays`로 거부하고, 설치기는 오버레이 page가 없는 release를 거부한다.
+- F1841-2: core 0.0.73을 release한다. v0.0.73은 application zip 세 개와 package 다섯 개를 나열한다.
+- F1774-108-3: signal 기록은 운영체제별 코드를 platform/<os>/에 둔다. usage sample의 field, 전체 kernel log 명령(macOS는 `log show`, Linux는 `journalctl -k`), Rust `sok` 테스트의 최대 resident 크기 단위가 그렇다. 그 테스트는 sanitize한 command를 기대하므로 계정이 `runner`인 곳에서도 통과한다.
+- F1774-108-2: signal 기록의 kernel 줄은 process `sok`를 `[sok]`나 `sok[<pid>]`로 고르고, kernel이 새 ad-hoc 서명 `sok`를 처음 시작할 때마다 그 경로와 함께 쓰는 `has no CMS blob?`와 `Unrecoverable CT signature issue, bailing out.`는 뺀다. 그 줄들은 기록을 채웠지만 kill을 말하지 않았다.
+- F1774-108-1: 테스트 runner는 process group을 kill하기 전에 이유, limit, 경과 시간을 알리고(`KILL`), signal로 끝난 test process와 Rust test의 `sok`를 보낸 쪽, 최대 memory와 CPU time, system의 memory 상태, 살아 있는 process, 그 구간의 system log kernel 줄과 함께 기록한다(`SIGNAL`). CI의 host test job은 실패하면 그 기록을 artifact `signal-ends-<job>`으로 남긴다.
+- F1841-1: 버전 0.0.73을 선언한다.
+- F1843: terminal read spec은 `view` event 옆에 sidecar-vt 0.0.53의 event `{event: "alternate", active, history, dropped}`를 alternate 상태의 출처로 명시한다.
+- F1842: 모든 명령 handler는 context에서 `caller`를 받고, core가 요청이 들어온 경로에서 그것을 정한다. 호출한 surface, core, 또는 surface가 없는 endpoint 연결이면 outside다. Go와 Rust endpoint는 전달하는 각 `command.run`에 그것을 더하고 그것을 적은 요청을 거부한다. view 요청은 그것을 view에 전달하고, `@soksak/plugin-api`의 `createExpose`, `view.js`, view command와 mygo workbench가 그것을 요구한다. 이전 core는 caller를 보내지 않으므로, 0.0.73 `@soksak/plugin-api`를 쓰는 plugin은 `engines.soksak`을 `^0.0.73`으로 선언한다.
+- F1840: tab의 view는 view call `tab.params {params}`로 자기 tab의 인자를 바꾼다. 인자는 `surface.params`로 검사하고 `core.grid`, 저장된 layout, `core.layout.open`과 tab action의 일치 판단이 그것을 읽는다. `@soksak/plugin-api`의 test host는 fixture `tabParams`로 이 call을 처리하고, mygo workbench는 `surface.params`가 이름하지 않은 tab 인자를 거부한다.
+- F1838: service 규칙은 두 workbench가 하는 대로 project home을 둘러봐도 창과 그 service의 project가 유지된다고 말한다. service는 창이 다른 project를 보이거나 더는 project를 갖지 않을 때 다시 시작한다.
+- F1833: service의 owned session은 복원된 tab의 session처럼 page 다시 읽기와 application 재시작을 넘어 남는다. Go와 Rust host는 retain 목록과 별도로 열린 창의 service session을 유지하고, 두 workbench는 자기 창의 service session을 채택한다.
+- F1837: 두 workbench에서 dialog surface는 `dialog/<window>/<plugin>/<name>`이므로, 같은 dialog를 보이는 두 창은 host가 두 번째 창에 거부하는 id 하나 대신 surface 둘을 가진다.
+- F1836: view가 service뿐인 plugin이 `diagnostics.json`을 둔다. validator는 view가 없는 plugin의 선언을 `diagnostics require a surface, sections or a service`로 거부한다.
+- F1835: Go와 Rust host는 `spc-aaaaaa/top/probe.tree`처럼 위쪽이나 아래쪽 window sidebar의 section surface id를 그 document region의 session history에 받는다.
+- F1832-1: 버전 0.0.72를 선언한다.
+- F1831: plugin은 plugin.json에 `service` {page}를 선언한다. 이는 plugin을 불러오는 각 창이 `service/<window>/<plugin>`으로 실행하는, 표시가 없는 view이고 layout 안의 자리 없이 plugin의 command와 status에 tab과 section보다 먼저 답한다. `core.service.reload`가 다시 시작하고, `@soksak/plugin-api/testing`의 `serviceStart`가 plugin test에서 mount한다.
+- F1830: section이나 service surface의 process가 `sok role identity`를 실행한다. host와 Go·Rust sok은 role folder를 surface 식별자의 percent-encoding으로 이름 지으므로, `/`가 있는 식별자는 거부되지 않고 folder 하나를 가리킨다.
+- F1834: document region의 cache 검사는 단일 읽기 두 개가 아니라 page 16~20과 56~60의 footprint 다섯 읽기의 median을 비교해서, system이 움직인 한 읽기로 실패하지 않는다.
+- F1826: core 0.0.71을 릴리즈했다. v0.0.71은 application zip 세 개와 package 다섯 개를 나열한다.
 
 ## 2026-12-04
 - F1798-267: 쓸 수 없는 folder의 Rust `sok` test가 root에서 통과하고, 실패한 replacement write가 file을 이름한다.
@@ -250,6 +309,21 @@
 - F1798-58: Linux에서 공유 native library는 process가 끝나기 전에 자신이 쓴 clipboard를 clipboard manager로 저장하므로, application이 끝난 뒤에도 text가 남는다. clipboard manager가 없으면 application log가 text가 process와 함께 끝난다고 기록한다.
 - F1798-59: Linux의 창 사실은 web view와 native surface의 위치를 top-level window 기준으로 주고, 그 container가 외부 top-level window 안에 있을 때도 그렇다. 위치를 읽지 못하면 이유와 함께 실패한다. 이전에는 실패한 변환이 (0, 0)을 주었다.
 - F1798-60: Linux에서 screen, window frame, pointer, window 이동은 primary display의 왼쪽 위를 원점으로 하는 좌표를 쓴다.
+- F1826-1: 버전 0.0.71을 선언한다.
+- F1825-3: mygo workbench가 메인 페이지처럼 탭 동작을 그리고 알리고 실행하며, 탭 측정에 버튼 너비를 두고, `status-values.json`의 기록된 `core.grid` 값은 `actions`를 담는다.
+- F1825-2: 메인 페이지가 불러온 플러그인의 탭 동작을 category와 프로그램 app이 맞는 탭에 `core.tab.action` 버튼으로 그리고, `core.grid`의 각 탭 `actions`로 알리고, `core.tab.action {tab, action}`을 탭의 카드에서 선언한 플러그인의 `core.layout.open`으로 실행한다. 그래서 동작은 그 플러그인의 page 없이도 있다. page-wire case `tab-actions-page`가 프로그램 상태의 watch를 담는다.
+- F1825-1: plugin-api와 Go, Rust의 sok가 plugin.json의 member `tabActions`를 받아들이고, 잘못된 각 형태를 `docs/spec/plugins.md#tab-overlays`의 글로 거부한다. `manifest-validation.json`의 공유 case `tab-actions.*` 20개가 이를 정한다.
+- F1822-1: 버전 0.0.70을 선언한다.
+- F1821: native workbench는 자기가 따르는 status에 창이 닫은 tab을 그 tab의 등록이 남아 있는 동안에도 고르지 않는다. exposure.md가 닫힌 tab에 대한 규칙을 적는다.
+- F1820: 의존 plugin의 view call 규칙이 drawing이나 place가 빼 놓은 section은 command와 status를 제공하지 않는다고 적는다. native workbench의 테스트가 그런 section이 call을 받지 않음을 확인한다.
+- F1819: core 0.0.69를 릴리즈했다. v0.0.69는 application zip 세 개와 package 다섯 개를 나열한다.
+- F1819-1: 버전 0.0.69를 선언한다.
+- F1818: view는 `runtime.command.run`과 `runtime.status.watch`에 의존 plugin이나 category 설정이 가리키는 plugin의 surface를 적어, 그 surface에서 선언된 command를 실행하고 선언된 status를 따른다.
+- F1817: 다른 plugin의 view는 의존 plugin이나 category 설정이 가리키는 plugin의 tab surface가 이름을 등록하지 않은 동안, 그 이름을 가장 먼저 등록한 그 plugin의 section surface에서 command를 실행하고 status를 따른다.
+- F1816: view는 자기 plugin의 category 설정이 가리키는 plugin을 의존 plugin과 같이 다룬다. 그 plugin의 선언된 command를 실행하고 선언된 status를 따르며, 같은 거부를 받고, 그 project data는 읽지 않는다. view 테스트 host는 fixture `chosen`을 받는다.
+- F1815: core 0.0.68을 릴리즈했다. v0.0.68은 application zip 세 개와 package 다섯 개를 나열한다.
+- F1815-1: 버전 0.0.68을 선언한다.
+- F1784: core의 workflow는 `action.yml`이 `node24`를 선언하는 checkout, setup-node, setup-go, pnpm/action-setup, upload-artifact, download-artifact, action-gh-release release를 고정한다. pnpm이 그 뒤에 설치되므로 setup-node는 package manager cache를 끈다.
 - F1814: 두 host의 quit 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤에 끝난다.
 - F1782: 두 host의 종료 멈춤은 그보다 먼저 시작된 각 시작이 끝난 뒤 반환하므로, 그런 시작의 프로세스가 멈춤보다 오래 남지 않는다.
 - F1788: 두 workbench 모두 toast는 창 아래 상태줄 위에 있고, 가장 새것이 가장 아래에 있으며, 한 줄은 가운데에 있다.

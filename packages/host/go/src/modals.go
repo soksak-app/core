@@ -73,7 +73,7 @@ type modal struct {
 	view *nativeWebview
 }
 
-// IsDialogSurface tells whether surface is the id of a dialog surface, dialog/<plugin>/<name> (docs/spec/plugins.md#dialogs): the
+// IsDialogSurface tells whether surface is the id of a dialog surface, dialog/<window>/<plugin>/<name> (docs/spec/plugins.md#dialogs): the
 // host marks its surface host, so the native container keeps it above every other surface host, and derives the dialog of the
 // window from its placement.
 func IsDialogSurface(surface string) bool { return strings.HasPrefix(surface, "dialog/") }

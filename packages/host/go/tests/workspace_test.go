@@ -677,6 +677,8 @@ func TestTabSessionNamesASectionSurfaceFile(t *testing.T) {
 		{"tab-a", "tab-a.json"},
 		{"spc-aaaaaa/left/probe.tree", "spc-aaaaaa%2Fleft%2Fprobe.tree.json"},
 		{"spc-aaaaaa/c3:right/probe.dom", "spc-aaaaaa%2Fc3%3Aright%2Fprobe.dom.json"},
+		{"spc-aaaaaa/top/probe.tree", "spc-aaaaaa%2Ftop%2Fprobe.tree.json"},
+		{"spc-aaaaaa/bottom/probe.tree", "spc-aaaaaa%2Fbottom%2Fprobe.tree.json"},
 	} {
 		if _, err := store.Apply(host.WorkspaceRequest{Kind: "tabSessionPut", Tab: c.tab, Regions: regions}); err != nil {
 			t.Fatalf("put of %s: %v", c.tab, err)
@@ -690,11 +692,11 @@ func TestTabSessionNamesASectionSurfaceFile(t *testing.T) {
 		}
 	}
 	listed, err := store.Apply(host.WorkspaceRequest{Kind: "tabSessions"})
-	if err != nil || !slices.Equal(listed.([]string), []string{"spc-aaaaaa/c3:right/probe.dom", "spc-aaaaaa/left/probe.tree", "tab-a"}) {
+	if err != nil || !slices.Equal(listed.([]string), []string{"spc-aaaaaa/bottom/probe.tree", "spc-aaaaaa/c3:right/probe.dom", "spc-aaaaaa/left/probe.tree", "spc-aaaaaa/top/probe.tree", "tab-a"}) {
 		t.Fatalf("the listing is %v (%v)", listed, err)
 	}
 	for _, tab := range []string{"spc-aaaaaa/left/Probe.tree", "spc-aaaaaa/probe.tree", "spc-aaaaaa/left/probe.tree/x", "spc-aaaaaa/c3:middle/probe.tree",
-		"left/probe.tree", "c3:right/probe.dom", "spc-aaaaa/left/probe.tree", "spc-aaaaa1/left/probe.tree", "prj-aaaaaa/left/probe.tree"} {
+		"spc-aaaaaa/middle/probe.tree", "left/probe.tree", "c3:right/probe.dom", "spc-aaaaa/left/probe.tree", "spc-aaaaa1/left/probe.tree", "prj-aaaaaa/left/probe.tree"} {
 		if _, err := store.Apply(host.WorkspaceRequest{Kind: "tabSession", Tab: tab}); err == nil || err.Error() != "invalid tab session tab: "+tab {
 			t.Fatalf("a read of %q returned %v, want the invalid tab error", tab, err)
 		}

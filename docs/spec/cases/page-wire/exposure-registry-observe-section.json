@@ -1,0 +1,88 @@
+{
+  "name": "exposure-registry-observe-section",
+  "description": "The page watches a status of another plugin on the section surface of its owner while no tab surface registered it, moves the watch to a tab surface that registers it, and ends the watches.",
+  "replay": false,
+  "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "steps": [
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "spc-aaaaaa/left/probe.tree",
+          "method": "status.watch",
+          "params": {
+            "name": "probe.lines"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 2,
+          "surface": "spc-aaaaaa/left/probe.tree",
+          "method": "status.unwatch",
+          "params": {
+            "name": "probe.lines"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 3,
+          "surface": "tab-a",
+          "method": "status.watch",
+          "params": {
+            "name": "probe.lines"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 4,
+          "surface": "tab-a",
+          "method": "status.unwatch",
+          "params": {
+            "name": "probe.lines"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    }
+  ]
+}

@@ -2639,20 +2639,43 @@ func (s *Surfaces) pushViewEvent(req ViewEventRequest) (bool, error) {
 	return true, nil
 }
 
-// ViewRequestRequest is the command request that the main page sends to the view of Surface. Params is the params of the command, and
-// Cids are the correlation identifiers of the cause of the request, which the request carries only when it has some.
+// ViewRequestRequest is the command request that the main page sends to the view of Surface. Params is the params of the command,
+// Caller is the caller of the request (docs/spec/exposure.md#the-caller-of-a-command), and Cids are the correlation identifiers of the
+// cause of the request, which the request carries only when it has some.
 type ViewRequestRequest struct {
 	Surface    string          `json:"surface"`
 	Generation uint64          `json:"generation"`
 	ID         uint64          `json:"id"`
 	Command    string          `json:"command"`
 	Params     json.RawMessage `json:"params,nullvalue"`
+	Caller     json.RawMessage `json:"caller"`
 	Cids       []string        `json:"cids,omitempty"`
 }
 
-// pushViewRequest posts the command request of req to the ready document of its view as {"sok": 1, "id", "command", "params"}, with the
-// member "cids" when req has cids. A request has an id and a command; a request without params carries null. A view without a ready
-// document refuses it, and so does a cids list that a log line cannot hold (docs/spec/logging.md#correlation-identifier).
+// ValidCommandCaller reports whether raw is the caller of a command request: {"kind": "surface", "surface"} with a non-empty surface,
+// {"kind": "core"} or {"kind": "outside"}, with no other member (docs/spec/exposure.md#the-caller-of-a-command).
+func ValidCommandCaller(raw json.RawMessage) bool {
+	var members map[string]json.RawMessage
+	if len(raw) == 0 || json.Unmarshal(raw, &members) != nil || members == nil {
+		return false
+	}
+	var kind string
+	if json.Unmarshal(members["kind"], &kind) != nil {
+		return false
+	}
+	switch kind {
+	case "surface":
+		var surface string
+		return len(members) == 2 && json.Unmarshal(members["surface"], &surface) == nil && surface != ""
+	case "core", "outside":
+		return len(members) == 1
+	}
+	return false
+}
+
+// pushViewRequest posts the command request of req to the ready document of its view as {"sok": 1, "id", "command", "params", "caller"},
+// with the member "cids" when req has cids. A request has an id, a command and a caller; a request without params carries null. A view
+// without a ready document refuses it, and so does a cids list that a log line cannot hold (docs/spec/logging.md#correlation-identifier).
 func (s *Surfaces) pushViewRequest(req ViewRequestRequest) (any, error) {
 	if req.Surface == "" {
 		return nil, errors.New("view request names no surface")
@@ -2669,6 +2692,9 @@ func (s *Surfaces) pushViewRequest(req ViewRequestRequest) (any, error) {
 	if !validCauseCids(req.Cids) {
 		return nil, fmt.Errorf("view request %d cids must be non-empty strings without a quote, a backslash or a control character", req.ID)
 	}
+	if !ValidCommandCaller(req.Caller) {
+		return nil, fmt.Errorf("view request %d has no valid caller", req.ID)
+	}
 	if !s.currentViewGeneration(req.Surface, req.Generation) {
 		return map[string]any{"cancelled": true, "sourceGeneration": req.Generation}, nil
 	}
@@ -2676,7 +2702,7 @@ func (s *Surfaces) pushViewRequest(req ViewRequestRequest) (any, error) {
 	if len(params) == 0 {
 		params = json.RawMessage(`null`)
 	}
-	message := map[string]any{"id": req.ID, "command": req.Command, "params": params}
+	message := map[string]any{"id": req.ID, "command": req.Command, "params": params, "caller": req.Caller}
 	if len(req.Cids) > 0 {
 		message["cids"] = req.Cids
 	}

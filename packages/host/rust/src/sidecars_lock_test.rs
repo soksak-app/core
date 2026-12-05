@@ -633,6 +633,7 @@ fn retain_notifies_outdated_session_counts() {
             &sidecars.core,
             &mut sidecars.core.state.lock().unwrap(),
             &[("tab-fixture", "probe")].into(),
+            &Default::default(),
         )
         .is_none(),
         "a status-only fixture has no UI invalidation consumer"
@@ -642,6 +643,7 @@ fn retain_notifies_outdated_session_counts() {
         super::retain_layout_owners(
             &sidecars.core,
             &mut sidecars.core.state.lock().unwrap(),
+            &Default::default(),
             &Default::default(),
         )
         .is_none(),
@@ -661,6 +663,7 @@ fn retain_notifies_outdated_session_counts() {
         super::retain_layout_owners(
             &sidecars.core,
             &mut sidecars.core.state.lock().unwrap(),
+            &Default::default(),
             &Default::default(),
         )
         .is_none(),
@@ -691,6 +694,7 @@ fn reused_retained_surface_notifies_outdated_session_count() {
         super::retain_layout_owners(
             &sidecars.core,
             &mut sidecars.core.state.lock().unwrap(),
+            &Default::default(),
             &Default::default(),
         )
         .is_none(),

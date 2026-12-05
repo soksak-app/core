@@ -124,6 +124,27 @@ export function chromeTab({ id, name }) {
   return tab;
 }
 
+/** The row of the overlay toggles of a card head, between the tab strip and the card tools (docs/spec/plugins.md#tab-overlays). */
+export function chromeOverlays() {
+  const row = element("div", "chrome__overlays");
+  row.hidden = true;
+  return row;
+}
+
+/**
+ * The toggle of the tab overlay label over the shown tab of a card (docs/spec/plugins.md#tab-overlays): a workbench button whose text and
+ * accessible name are the label, pressed while the overlay is shown, with the tooltip that names what a press shows.
+ */
+export function overlayToggle(label, shown) {
+  const button = element("button", "ui-button chrome__overlay", label);
+  button.type = "button";
+  button.title = shown ? `${label} 닫고 탭 보기` : `${label} 보기`;
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-pressed", String(shown));
+  button.dataset.expose = "core.tab.overlay";
+  return button;
+}
+
 /** The close button of a tab. */
 function closeTab() {
   const close = element("button", "tab__x", "✕");

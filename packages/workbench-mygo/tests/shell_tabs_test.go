@@ -22,7 +22,7 @@ func TestACommandThatAnswersLaterRepliesThroughTheRelay(t *testing.T) {
 	var answer func(any, error)
 	r.CommandLater("core.file.place", func(params json.RawMessage, reply func(any, error)) { answer = reply })
 	relay := newRelay(t, r)
-	relay.requests.Deliver(map[string]any{"id": uint64(7), "method": "command.run", "params": json.RawMessage(`{"name":"core.file.place","params":{"name":"a.md"}}`)})
+	relay.requests.Deliver(map[string]any{"id": uint64(7), "method": "command.run", "params": json.RawMessage(`{"caller":{"kind":"outside"},"name":"core.file.place","params":{"name":"a.md"}}`)})
 	relay.queue.run()
 	select {
 	case reply := <-relay.replies:
@@ -32,7 +32,7 @@ func TestACommandThatAnswersLaterRepliesThroughTheRelay(t *testing.T) {
 	answer(map[string]string{"path": "a.md"}, nil)
 	equal(t, <-relay.replies, `{"id":7,"result":{"path":"a.md"}}`)
 	relay.queue.run()
-	code, text := relay.refused(relay.ask("command.run", `{"name":"core.file.place","params":{"name":3}}`))
+	code, text := relay.refused(relay.ask("command.run", `{"caller":{"kind":"outside"},"name":"core.file.place","params":{"name":3}}`))
 	equal(t, code, workbench.InvalidParams)
 	equal(t, text, "invalid params for core.file.place")
 	list, err := r.Answer("exposure.list", nil, nil)

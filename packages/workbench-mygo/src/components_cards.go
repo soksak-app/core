@@ -219,6 +219,35 @@ func (s *Shell) closeMarkText(c *ui.Context, size float32, color ui.Color) {
 	ui.Text(c, tabCloseMark).SingleLine().LineHeight(s.metrics.lineHeightTight).FontSize(size).TextColor(color)
 }
 
+// overlayToggleLook is the frame and the fill of a toggle of a tab overlay, the workbench button (.ui-button): the border edge and the fill bg,
+// the border rail on a hover, and the fill chip-on over bg with the border rail while its overlay is shown.
+func overlayToggleLook(palette Palette, hovered, shown bool, chipOnMix float32) (fill, border ui.Color) {
+	fill, border = palette.Bg, palette.Edge
+	if hovered || shown {
+		border = palette.Rail
+	}
+	if shown {
+		fill = mixed(palette.Rail, palette.Bg, chipOnMix)
+	}
+	return fill, border
+}
+
+// overlayToggleRow draws the row of the toggles of the tab overlays of a card head, which keeps its width (docs/spec/plugins.md#tab-overlays).
+func (s *Shell) overlayToggleRow(c *ui.Context, children func()) {
+	ui.Row(c).Gap(s.metrics.cardActsGap).AlignItems(ui.Center).Shrink(0).Children(children)
+}
+
+// overlayToggle dresses button as the toggle of a tab overlay: the workbench button at the height of a card button and width, with label
+// at the small text size, the tooltip title, and the pressed state while the overlay is shown.
+func (s *Shell) overlayToggle(c *ui.Context, button ui.Element, label, title string, shown bool, width float32) {
+	m := s.metrics
+	fill, border := overlayToggleLook(s.palette, button.Hovered(), shown, m.chipOnMix)
+	button.Size(width, m.cardButton).Center().Shrink(0).Border(s.palette.BorderWidth, border).Radius(s.radiusSmall()).Background(fill).
+		Cursor(ui.CursorPointer).Label(label).Tooltip(title).Checked(shown).Children(func() {
+		ui.Text(c, label).SingleLine().LineHeight(m.lineHeightTight).FontSize(s.textSmall()).TextColor(s.palette.Fg)
+	})
+}
+
 // surfaceStatusRow draws the row of the state of a native surface in the status line of its card.
 func (s *Shell) surfaceStatusRow(c *ui.Context, children func()) {
 	m := s.metrics

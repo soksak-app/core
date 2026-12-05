@@ -13,18 +13,24 @@ import { timed, trace } from "./performance.js";
 import { emitEvent } from "./page-log.js";
 import {
   EXPOSE_KINDS, EXPOSURE_ERRORS, ExposureError, METHOD_KINDS, inertRefusal, surfaceDocumentEntry, declarationKey, declarationMap,
-  exposureEntries, replyPayload, secretParamsShown, validateExposes, validateExposureFile,
+  exposureEntries, isCommandCaller, replyPayload, secretParamsShown, validateExposes, validateExposureFile,
 } from "@soksak/plugin-api";
 
 /**
- * The command.run request of a run. A surface and the cids of the cause are members only when given, so a request without them is the
- * same request as before.
+ * The command.run request of a run of this document. A surface and the cids of the cause are members only when given; the caller names who
+ * made the request (docs/spec/exposure.md#the-caller-of-a-command).
  */
-const commandRequest = (name, params, surface, cids) => ({
+const commandRequest = (name, params, surface, cids, caller) => ({
   name, params,
   ...(surface === undefined ? {} : { surface }),
   ...(cids === undefined ? {} : { cids }),
+  caller,
 });
+
+/** The caller of a run that core makes: a press, a key, a menu item or a step of the workbench. */
+import { isOverlaySurface } from "./tab-overlays.js";
+
+const CORE_CALLER = Object.freeze({ kind: "core" });
 
 /** Elements of a core element entry. They are found in the main document by the data-expose attribute. */
 const byAttribute = (name) => () => [...document.querySelectorAll(`[data-expose="${name}"]`)];
@@ -35,7 +41,7 @@ const ownerOf = (name) => name.slice(0, name.indexOf("."));
 const surfaceName = (name) => ownerOf(name) !== "core" || surfaceDocumentEntry(name);
 
 /**
- * Whether a surface id names a dialog surface, `dialog/<plugin id>/<dialog name>` (docs/spec/plugins.md#dialogs). No space has the id
+ * Whether a surface id names a dialog surface, `dialog/<window>/<plugin id>/<dialog name>` (docs/spec/plugins.md#dialogs). No space has the id
  * dialog, so a section id never has this form.
  */
 export function isDialogSurface(surface) {
@@ -47,7 +53,21 @@ export function isDialogSurface(surface) {
  * so the form tells a tab from a section and a dialog, a dialog id starts with dialog/.
  */
 export function isSectionSurface(surface) {
-  return surface.includes("/") && !isDialogSurface(surface);
+  return surface.includes("/") && !isDialogSurface(surface) && !isServiceSurface(surface) && !isOverlaySurface(surface);
+}
+
+/**
+ * Whether a surface id names a tab overlay, `overlay/<tab id>/<plugin>.<id>` (docs/spec/plugins.md#tab-overlays). No space has the id
+ * overlay, so a section id never has this form.
+ */
+export { isOverlaySurface };
+
+/**
+ * Whether a surface id names the service of a plugin, `service/<window>/<plugin>` (docs/spec/plugins.md#services). No space has the id
+ * service, so a section id never has this form.
+ */
+export function isServiceSurface(surface) {
+  return surface.startsWith("service/");
 }
 
 /**
@@ -204,6 +224,10 @@ export function createRegistry({ call = null, report = null } = {}) {
       }
       return requested;
     }
+    // The service of the plugin of the name answers first, so its plugin serves without a place in the layout
+    // (docs/spec/exposure.md#choosing-a-surface).
+    const service = serviceOf(owners, ownerOf(name));
+    if (service !== undefined) return service;
     const choices = tabSurfacesOf(owners);
     if (!choices.length) throw new ExposureError(EXPOSURE_ERRORS.unregistered, `${kind} ${name} is not registered`);
     const first = options.preferred().find((surface) => choices.includes(surface));
@@ -298,6 +322,11 @@ export function createRegistry({ call = null, report = null } = {}) {
 
   /** Answers one request. origin is the id of the exposure-request that it answers, or undefined for a request of this document. */
   function answer(method, params, origin) {
+    // Every run names its caller, which core sets from the channel of the request: a run of this document, a call of a surface or the host
+    // for a request of the endpoint (docs/spec/exposure.md#the-caller-of-a-command).
+    if (method === "command.run" && typeof params?.name === "string" && !isCommandCaller(params.caller)) {
+      return Promise.reject(new ExposureError(EXPOSURE_ERRORS.invalidParams, `command.run for ${params.name} requires a caller`));
+    }
     return method === "command.run" && typeof params?.name === "string"
       // default: a request without parameters runs the command with none, as dispatch gives it.
       ? recorded(params.name, params.params ?? {}, () => timed(params.name, () => dispatch(method, params, origin))) : dispatch(method, params, origin);
@@ -469,8 +498,31 @@ export function createRegistry({ call = null, report = null } = {}) {
     return out;
   }
 
-  /** The surface that a request of this document uses among the surfaces that registered the name: wanted when it registered, otherwise null. */
-  function target(kind, name, wanted, exact = false) {
+  /**
+   * The section surface of plugin owner that registered the name first, among the section surfaces of owner that hold its registration:
+   * a view of another plugin reaches it when no tab surface of owner registered the name (docs/spec/exposure.md#choosing-a-surface). A
+   * hidden section counts, as it keeps running while hidden; a surface that a drawing or a place left out does not. undefined when none.
+   */
+  /**
+   * The service surface of plugin owner among the surfaces that registered the name: it answers a request without surface first
+   * (docs/spec/exposure.md#choosing-a-surface). undefined when the service of owner did not register it.
+   */
+  function serviceOf(owners, owner) {
+    // default: a name that no surface registered has no owners, so it has no service.
+    return [...(owners?.keys() ?? [])].find((surface) => isServiceSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
+  }
+
+  function sectionOf(owners, owner) {
+    // default: a name that no surface registered has no owners, so it has no section surface.
+    return [...(owners?.keys() ?? [])].find((surface) => isSectionSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
+  }
+
+  /**
+   * The surface that a request of this document uses among the surfaces that registered the name: wanted when it registered, otherwise
+   * the preferred tab surface, otherwise, when sections names the plugin owner of the name for a view of another plugin, the section
+   * surface of sectionOf, otherwise null.
+   */
+  function target(kind, name, wanted, exact = false, sections = null) {
     if (pageOf(kind, name)) return null;
     const owners = surfaces.get(declarationKey(kind, name));
     if (!owners?.size) return null;
@@ -478,9 +530,15 @@ export function createRegistry({ call = null, report = null } = {}) {
     // will close its view, so no request of this document goes to it (docs/spec/plugins.md#sections).
     if (wanted && owners.has(wanted)) return options.leftOut(wanted) ? null : wanted;
     if (exact) return null;
+    const service = serviceOf(owners, ownerOf(name));
+    if (service !== undefined) return service;
     const choices = tabSurfacesOf(owners).filter((surface) => !options.leftOut(surface));
     // default: when the preferred surface has not registered, the surface registered last answers.
-    return options.preferred().find((surface) => choices.includes(surface)) ?? choices.at(-1) ?? null;
+    const tab = options.preferred().find((surface) => choices.includes(surface)) ?? choices.at(-1);
+    if (tab !== undefined) return tab;
+    if (sections === null) return null;
+    // default: a name that no section surface of the owner registered has no surface.
+    return sectionOf(owners, sections) ?? null;
   }
 
   /** Reports the failure of an observation with the name and the surface attached. */
@@ -527,7 +585,7 @@ export function createRegistry({ call = null, report = null } = {}) {
       }, observeFailed(observer.name, "state")));
       return;
     }
-    const surface = target("status", observer.name, observer.wanted, observer.exact);
+    const surface = target("status", observer.name, observer.wanted, observer.exact, observer.sections);
     const live = observer.watch && following.get(watchKey(observer.name, surface)) === observer.watch;
     if (observer.surface === surface && (surface === null || live)) return;
     detach(observer);
@@ -590,8 +648,8 @@ export function createRegistry({ call = null, report = null } = {}) {
 
     /** Registers a core status. subscribe(fn) returns a function that unsubscribes. */
     status: (name, read, subscribe, options) => core.status(name, read, subscribe, options),
-    // The handler receives the context of the request, {cids} with the correlation identifiers of its cause when the request has them
-    // and {surface} with the surface of the caller when the request names one (a view that runs a core command, docs/spec/exposure.md).
+    // The handler receives the context of the request: {caller} with who made it (docs/spec/exposure.md#the-caller-of-a-command), {cids}
+    // with the correlation identifiers of its cause when the request has them, and {surface} with the surface that the request names.
     command: (name, run) => core.command(name, async (params, context) => {
       // A core command has no time limit: its handler's reply or error ends it, and its layout presentation follows by its own events.
       const result = await run(params, context);
@@ -608,7 +666,7 @@ export function createRegistry({ call = null, report = null } = {}) {
     /**
      * Runs one core command of this document. It is validated by the params schema of the declaration. The UI of the document performs operations through this path, so a human operation and an external request go through the same command. cids are the correlation identifiers of the operation that causes the run; a command of a view receives them (docs/spec/native-surfaces.md#view-surfaces).
      */
-    run: (name, params = {}, surface, cids) => answer("command.run", commandRequest(name, params, surface, cids)),
+    run: (name, params = {}, surface, cids) => answer("command.run", commandRequest(name, params, surface, cids, CORE_CALLER)),
 
     /**
      * Installs what observes each command request of this document and of the host: watch(name, params) is called when the command
@@ -633,24 +691,34 @@ export function createRegistry({ call = null, report = null } = {}) {
      * (docs/spec/native-surfaces.md#view-surfaces, view calls).
      */
     runOwned(name, params, owner, cids, surface, caller) {
-      if (pageOf("command", name)) return answer("command.run", commandRequest(name, params, undefined, cids));
+      // The view that runs the command is its caller (docs/spec/exposure.md#the-caller-of-a-command).
+      if (typeof caller !== "string" || caller === "") return Promise.reject(new TypeError("runOwned requires the surface of the calling view"));
+      const from = { kind: "surface", surface: caller };
+      if (pageOf("command", name)) return answer("command.run", commandRequest(name, params, undefined, cids, from));
       const owners = surfaces.get(declarationKey("command", name));
       if (surface !== undefined) {
         if (!owners?.has(surface) || options.surfacePlugin(surface) !== owner) {
           return Promise.reject(new ExposureError(EXPOSURE_ERRORS.unregistered, `surface ${surface} has not registered command ${name}`));
         }
-        return answer("command.run", commandRequest(name, params, surface, cids));
+        return answer("command.run", commandRequest(name, params, surface, cids, from));
       }
       // A view runs the commands that it registered itself; a section surface is chosen only this way, as the caller.
-      if (caller !== undefined && owners?.has(caller) && options.surfacePlugin(caller) === owner && !options.leftOut(caller)) {
-        return answer("command.run", commandRequest(name, params, caller, cids));
+      if (owners?.has(caller) && options.surfacePlugin(caller) === owner && !options.leftOut(caller)) {
+        return answer("command.run", commandRequest(name, params, caller, cids, from));
       }
+      // The service of the owner comes before its tabs and its sections (docs/spec/exposure.md#choosing-a-surface).
+      const service = serviceOf(owners, owner);
+      if (service !== undefined) return answer("command.run", commandRequest(name, params, service, cids, from));
       const choices = tabSurfacesOf(owners).filter((candidate) => options.surfacePlugin(candidate) === owner);
       // default: when the preferred surface has not registered, the surface registered last answers.
-      const chosen = options.preferred().find((candidate) => choices.includes(candidate)) ?? choices.at(-1);
+      const tab = options.preferred().find((candidate) => choices.includes(candidate)) ?? choices.at(-1);
+      // A view of another plugin, a dependent or a plugin whose category setting names owner, reaches a section surface of owner when
+      // no tab surface of owner registered the command (docs/spec/exposure.md#choosing-a-surface).
+      const other = options.surfacePlugin(caller) !== owner;
+      const chosen = tab === undefined && other ? sectionOf(owners, owner) : tab;
       // default: the error sentence writes a missing owner (null) as none.
       if (chosen === undefined) return Promise.reject(new ExposureError(EXPOSURE_ERRORS.unregistered, `owner ${owner ?? "none"} has not registered command ${name}`));
-      return answer("command.run", commandRequest(name, params, chosen, cids));
+      return answer("command.run", commandRequest(name, params, chosen, cids, from));
     },
 
     /**
@@ -689,11 +757,11 @@ export function createRegistry({ call = null, report = null } = {}) {
      * status that the core table of this document registers is followed there, because no surface registers it, and a wanted
      * surface is the surface of its read, as for core.tab.role; from is then "core".
      */
-    observe(name, surface, fn, { exact = false } = {}) {
+    observe(name, surface, fn, { exact = false, sections = null } = {}) {
       // default: an observation that names no surface reads the core status without one.
       if (core.registered("status", name)) return core.follow(name, (value) => fn(value, "core"), surface ?? undefined);
       // default: an observation that names no surface has null as the wanted surface.
-      const observer = { name, wanted: surface ?? null, exact, fn, surface: undefined, watch: null, listener: null,
+      const observer = { name, wanted: surface ?? null, exact, sections, fn, surface: undefined, watch: null, listener: null,
         pageEntry: null, stopPage: null };
       observer.listener = (value, from) => fn(value, from);
       observers.add(observer);
@@ -715,7 +783,7 @@ export function createRegistry({ call = null, report = null } = {}) {
         const stop = core.follow(name, (value) => fn(value, "core"), surface);
         return { stop, leave: stop };
       }
-      const observer = { name, wanted: surface, exact: true, fn, surface: undefined, watch: null, listener: null, pageEntry: null,
+      const observer = { name, wanted: surface, exact: true, sections: null, fn, surface: undefined, watch: null, listener: null, pageEntry: null,
         stopPage: null };
       observer.listener = (value, from) => fn(value, from);
       observers.add(observer);

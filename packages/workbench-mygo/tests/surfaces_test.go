@@ -153,6 +153,8 @@ func (h *surfaceHost) keyboardTarget() (*string, bool) {
 
 func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 	table := h.table()
+	// The host restarts the view of a surface; a test that follows the restarts serves the call in extra.
+	table["viewReload"] = func(context.Context, json.RawMessage) (any, error) { return nil, nil }
 	for name, call := range h.extra {
 		table[name] = call
 	}
@@ -806,6 +808,34 @@ func TestAViewWatchOfASurfaceStatusWithoutASurfaceIsRefused(t *testing.T) {
 	if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != "status.watch for core.tab.role requires a surface" {
 		t.Fatalf("the reply is %v", reply)
 	}
+}
+
+// A view watch of core.tab.role on its own surface follows the status that core holds for that tab, not a status of the surface: the
+// change of the role of the tab reaches the view, so the page of the tab sends the first message of the role
+// (docs/spec/agent-roles.md#tab-role-state).
+func TestAViewWatchOfTheRoleOfItsTabReceivesTheRoleThatCoreAssigns(t *testing.T) {
+	f, stored := surfaceShell(t)
+	surface := pluginSurface(t, stored, "textprobe")
+	if reply := viewCall(t, f, stored, surface, "runtime.status.watch", map[string]any{"name": "core.tab.role", "surface": surface}); reply["error"] != nil {
+		t.Fatalf("the reply is %v", reply)
+	}
+	var changeErr error
+	answered := false
+	f.shell.Registry().RunLater("core.tab.role", json.RawMessage(fmt.Sprintf(`{"tab":%q,"role":"reviewer"}`, surface)), func(_ any, err error) {
+		answered, changeErr = true, err
+	})
+	f.settle()
+	if !answered || changeErr != nil {
+		t.Fatalf("the role change answered %v, %v", answered, changeErr)
+	}
+	stored.hostNameMu.Lock()
+	defer stored.hostNameMu.Unlock()
+	for _, call := range stored.hostName {
+		if strings.HasPrefix(call, "viewEvent ") && strings.Contains(call, `"name":"core.tab.role"`) && strings.Contains(call, `"state":"pending"`) {
+			return
+		}
+	}
+	t.Fatalf("the view received no pending role of its tab; the host calls are %v", stored.hostName)
 }
 
 func TestViewCallReportsItsFocus(t *testing.T) {
@@ -2465,5 +2495,52 @@ func TestTheCloseOfAToastOverAViewTakesThePointer(t *testing.T) {
 	frames()
 	if f.tester.HasText(failure) {
 		t.Fatalf("the click on the close control left the toast open")
+	}
+}
+
+// The theme of the views holds every theme token that themeTokens of workbench.json lists, the one list that the page workbench sends too
+// (docs/spec/settings.md#theme-tokens), and no other name; each color token is the color of the default theme in its mode.
+func TestTheThemeOfTheViewsHoldsEveryDeclaredThemeToken(t *testing.T) {
+	_, stored := surfaceShell(t)
+	var theme struct {
+		Scheme string            `json:"scheme"`
+		Tokens map[string]string `json:"tokens"`
+	}
+	if err := json.Unmarshal([]byte(stored.theme), &theme); err != nil {
+		t.Fatalf("setTheme took %q: %v", stored.theme, err)
+	}
+	raw, err := os.ReadFile("../src/workbench.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var declared struct {
+		ThemeTokens []string `json:"themeTokens"`
+		Themes      []struct {
+			Name string            `json:"name"`
+			Dark map[string]string `json:"dark"`
+		} `json:"themes"`
+	}
+	if err := json.Unmarshal(raw, &declared); err != nil {
+		t.Fatal(err)
+	}
+	if len(declared.ThemeTokens) == 0 {
+		t.Fatal("workbench.json lists no themeTokens")
+	}
+	var missing []string
+	for _, name := range declared.ThemeTokens {
+		if theme.Tokens[name] == "" {
+			missing = append(missing, name)
+		}
+	}
+	if len(missing) > 0 {
+		t.Fatalf("the theme of the views lacks the theme tokens %v: %v", missing, theme.Tokens)
+	}
+	if len(theme.Tokens) != len(declared.ThemeTokens) {
+		t.Fatalf("the theme of the views holds %d tokens and workbench.json lists %d: %v", len(theme.Tokens), len(declared.ThemeTokens), theme.Tokens)
+	}
+	for key, want := range declared.Themes[0].Dark {
+		if got := theme.Tokens["--"+key]; got != want {
+			t.Fatalf("the token --%s of the views is %q, not the %s dark color %q", key, got, declared.Themes[0].Name, want)
+		}
 	}
 }

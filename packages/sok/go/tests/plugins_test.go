@@ -288,8 +288,8 @@ func TestPluginInstallRefusesAReleaseEntryOutsidePackage(t *testing.T) {
 }
 
 // contract: cli.plugin.install-requires-loaded-modules
-// The surface module, the view page and the dialog pages that plugin.json loads are files of the release, so a release
-// without one is refused before anything is installed (F355-2, F1129-1).
+// The surface module, the view page, the dialog pages, the service page and the tab overlay pages that plugin.json loads are files of the release,
+// so a release without one is refused before anything is installed (F355-2, F1129-1, F1831-1, F1844-1).
 func TestPluginInstallRefusesAReleaseWithoutTheViewPage(t *testing.T) {
 	config, code, stderr := installRelease(t, probeEntries(viewManifest, support.ReleaseEntry{Name: "package/ui/b.js", Content: "b", Mode: 0o644}))
 	if code != 1 || stderr != "sok: plugin probe 0.2.0 package: plugin.json: view page ui/page.html is not in the release\n" {
@@ -306,6 +306,22 @@ func TestPluginInstallRefusesAReleaseWithoutTheViewPage(t *testing.T) {
 		t.Fatalf("code %d stderr %q", code, stderr)
 	}
 	if _, code, stderr := installRelease(t, probeEntries(dialogManifest, support.ReleaseEntry{Name: "package/ui/page.html", Content: "<!doctype html>", Mode: 0o644}, support.ReleaseEntry{Name: "package/ui/edit.html", Content: "<!doctype html>", Mode: 0o644})); code != 0 || stderr != "" {
+		t.Fatalf("code %d stderr %q", code, stderr)
+	}
+	// The service page is a page of the plugin like a dialog page (docs/spec/plugins.md#services).
+	serviceManifest := `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "service": {"page": "ui/service.html"}}`
+	if _, code, stderr := installRelease(t, probeEntries(serviceManifest, support.ReleaseEntry{Name: "package/ui/page.html", Content: "<!doctype html>", Mode: 0o644})); code != 1 || stderr != "sok: plugin probe 0.2.0 package: plugin.json: service page ui/service.html is not in the release\n" {
+		t.Fatalf("code %d stderr %q", code, stderr)
+	}
+	if _, code, stderr := installRelease(t, probeEntries(serviceManifest, support.ReleaseEntry{Name: "package/ui/service.html", Content: "<!doctype html>", Mode: 0o644})); code != 0 || stderr != "" {
+		t.Fatalf("code %d stderr %q", code, stderr)
+	}
+	// The page of a tab overlay is a page of the plugin like a dialog page (docs/spec/plugins.md#tab-overlays).
+	overlayManifest := `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "tabOverlays": [{"id": "gui", "label": "GUI", "on": {"category": "terminal"}, "composition": {"kind": "view", "page": "ui/gui.html"}}]}`
+	if _, code, stderr := installRelease(t, probeEntries(overlayManifest, support.ReleaseEntry{Name: "package/ui/page.html", Content: "<!doctype html>", Mode: 0o644})); code != 1 || stderr != "sok: plugin probe 0.2.0 package: plugin.json: tab overlay page ui/gui.html is not in the release\n" {
+		t.Fatalf("code %d stderr %q", code, stderr)
+	}
+	if _, code, stderr := installRelease(t, probeEntries(overlayManifest, support.ReleaseEntry{Name: "package/ui/gui.html", Content: "<!doctype html>", Mode: 0o644})); code != 0 || stderr != "" {
 		t.Fatalf("code %d stderr %q", code, stderr)
 	}
 	// The settings view is removed: a plugin declares its settings, which the settings tab draws (docs/spec/settings.md#controls).

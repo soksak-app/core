@@ -419,7 +419,11 @@ export function surfaceContextRuntime(surface, declarations = {}) {
   // port removes the registrations of the surface whether or not a callback was added. It removes them once: a later mount of the
   // same surface owns the registrations made after it (docs/spec/exposure.md).
   let unregistered = false;
+  // The caller of the commands that this surface runs: a press on a bound element of the surface and a call of its context
+  // (docs/spec/exposure.md#the-caller-of-a-command).
+  const caller = Object.freeze({ kind: "surface", surface: surfaceId });
   const port = {
+    caller,
     register: (kind, name) => registry.registered({ surface: surfaceId, kind, name }),
     // A surface module in this document gives each value of a watched status to the registry (docs/spec/exposure.md#relay).
     changed: (name, value, version) => registry.changed({ surface: surfaceId, name, value, version }),
@@ -450,7 +454,7 @@ export function surfaceContextRuntime(surface, declarations = {}) {
       if (name.includes(".")) {
         // default: a command without parameters omits the payload. cids are the correlation identifiers of the cause of the command, and
         // the request carries them only when there are some.
-        const params = { name, params: payload ?? {}, surface: surfaceId, ...(cids === undefined ? {} : { cids }) };
+        const params = { name, params: payload ?? {}, surface: surfaceId, caller, ...(cids === undefined ? {} : { cids }) };
         return registry.handle({ method: "command.run", params })
           .then((reply) => reply.error ? Promise.reject(new Error(reply.error.message)) : reply.result);
       }

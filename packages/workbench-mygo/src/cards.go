@@ -273,10 +273,17 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	buttons := float32(len(s.headTools(id)) + len(sides.shown))
 	group := buttons*m.cardButton + (buttons-1)*m.cardActsGap + 2*m.cardActsPad + 2*s.palette.BorderWidth + s.pairWidth(s.headTools(id))
 	kept := keptTools(s.headTools(id))
-	// The lead of the head is the accent dot, the head gap after it and the leading button, as cardHeader draws them.
+	// The lead of the head is the accent dot, the head gap after it and the leading button, as cardHeader draws them. The fold counts the
+	// toggles of the overlays of the shown tab with the lead, with the head gap after them, and folds them into ⋯ before the tab drops
+	// (docs/spec/plugins.md#tab-overlays).
 	lead := m.cardHeadDot + m.cardHeadGap + m.cardButton
+	var overlays []tabOverlayStatus
+	if active != nil && s.units[active.Plugin] != nil {
+		overlays = s.tabOverlays(*active)
+	}
+	toggles := s.overlayTogglesWidth(c, overlays)
 	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(m.cardHeadPad), PaddingRight: float64(m.cardHeadPad),
-		Lead: float64(lead), Gap: float64(m.cardHeadGap), ToolsWidth: float64(group), MoreWidth: float64(m.cardButton),
+		Lead: float64(lead), OverlaysWidth: float64(toggles), Gap: float64(m.cardHeadGap), ToolsWidth: float64(group), MoreWidth: float64(m.cardButton),
 		KeptWidth: float64(s.keptWidth(kept)), TabWidths: widths, TabGap: float64(m.cardTabsGap), Peek: float64(m.tabPeekW),
 		MinTab: float64(m.tabMinW), Grab: float64(m.tabGrabW)})
 	s.heads[id] = fit
@@ -284,6 +291,10 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	tools := s.moreWidth(kept)
 	if fit.Tools == "bar" {
 		tools = group
+	}
+	// The toggles that stand in the head take their width and the head gap after them from the strip.
+	if toggles > 0 && fit.Overlays == "bar" {
+		lead += toggles + m.cardHeadGap
 	}
 	strip := width - 2*m.cardHeadPad - lead - 2*m.cardHeadGap - tools
 	s.cardHeader(c, id, width, height, func() {
@@ -299,6 +310,10 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 				s.binder.Absent(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id})
 			} else {
 				s.drawAbsentTools(c, id, sides, kept)
+			}
+			// The toggles that fold into ⋯ stand out of the flow (docs/spec/plugins.md#tab-overlays).
+			if active != nil && fit.Overlays == "menu" {
+				s.drawAbsentOverlayToggles(c, *active, overlays)
 			}
 		})
 		if s.fullscreen == id {
@@ -327,6 +342,9 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 					}
 				})
 			})
+		}
+		if active != nil && fit.Overlays == "bar" {
+			s.drawOverlayToggles(c, *active, overlays)
 		}
 		if fit.Tools == "bar" {
 			s.headToolsRow(c, func() {
@@ -1133,11 +1151,17 @@ type layoutOpenParam struct {
 // registerLayout registers the layout operations.
 func (s *Shell) registerLayout() {
 	s.registerLayoutPlan()
-	command(s, "core.layout.open", func(value layoutOpenParam) (any, error) {
-		if err := s.requirePlane(); err != nil {
-			return nil, err
+	s.registry.CommandLater("core.layout.open", func(raw json.RawMessage, answer func(any, error)) {
+		value, err := params[layoutOpenParam](raw)
+		if err != nil {
+			answer(nil, fmt.Errorf("core.layout.open: %w", err))
+			return
 		}
-		return s.layoutOpenWithSession(value)
+		if err := s.requirePlane(); err != nil {
+			answer(nil, err)
+			return
+		}
+		s.layoutOpenWithRole(value, answer)
 	})
 	command(s, "core.layout.select", func(value tabParam) (any, error) {
 		if err := s.requirePlane(); err != nil {

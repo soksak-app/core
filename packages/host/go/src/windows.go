@@ -701,6 +701,18 @@ func (h *Host) newWindow(name, url string) *Surfaces {
 	return s
 }
 
+// windowOpen tells whether a window of the name is open: its records stand until it closes (docs/spec/plugins.md#services).
+func (h *Host) windowOpen(name string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, s := range h.windows {
+		if s.name == name {
+			return true
+		}
+	}
+	return false
+}
+
 // removeWindowRecords removes the records of the window id of s that closes and reports whether the application quits: it quits when
 // the closed window was the last one, so the application never stays without a window (docs/spec/hosts.md#process-lifecycle). A window
 // that its page kept (windowCloseKept) does not close and is not removed. The caller holds h.mu.

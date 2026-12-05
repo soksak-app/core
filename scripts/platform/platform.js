@@ -148,3 +148,24 @@ export async function nativeSyntaxTree(file, { platform = process.platform, cwd,
 export async function processExecutable(pid, { platform = process.platform, ...options } = {}) {
   return (await implementation('processExecutable', platform))(pid, options);
 }
+
+/**
+ * The memory state of the system as one line, for the observation of a test process that a signal ended
+ * (docs/operations/examples.md#signal-ends).
+ */
+export async function memoryState({ platform = process.platform } = {}) {
+  return (await implementation('memoryState', platform))();
+}
+
+/**
+ * The lines of the kernel log of the system from `sinceMs` (ms since the epoch) to now that can name the end of the process `pid` by
+ * a signal: a line that names the pid, a memory kill or a code signing kill (docs/operations/examples.md#signal-ends).
+ */
+export async function kernelLog({ sinceMs, pid }, { platform = process.platform } = {}) {
+  return (await implementation('kernelLog', platform))({ sinceMs, pid });
+}
+
+/** The command line that shows the whole kernel log of the system from `sinceMs` (ms since the epoch) on, for a person to run. */
+export async function kernelLogCommand(sinceMs, { platform = process.platform } = {}) {
+  return (await implementation('kernelLogCommand', platform))(sinceMs);
+}

@@ -8,7 +8,7 @@ const reader = (files) => (path) => (Object.hasOwn(files, path) ? files[path] : 
 test("a page whose module graph imports only the view import map entries passes", () => {
   const files = {
     "ui/view.js": 'import { createExpose } from "@soksak/plugin-api";\nimport { createViewBridge } from "@soksak/plugin-api/view";\nimport { mount } from "./page.js";\n',
-    "ui/page.js": 'import { x } from "soksak";\nimport { y } from "@soksak/shared/widget.js";\nexport const z = 1;\n',
+    "ui/page.js": 'import { x } from "soksak";\nimport { y } from "@soksak/shared/widget.js";\nimport { createUi } from "@soksak/plugin-api/ui";\nexport const z = 1;\n',
   };
   assert.deepEqual(checkViewModules(reader(files), "ui/view.js"), []);
 });

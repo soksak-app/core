@@ -492,7 +492,7 @@
         "description": "Sample."
       },
       "accepted": false,
-      "error": "plugin probe: a plugin requires a surface, sections or contributes",
+      "error": "plugin probe: a plugin requires a surface, sections, a service, tab overlays or contributes",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -525,7 +525,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: data requires a surface or sections",
+      "error": "plugin probe: data requires a surface, sections, a service or tab overlays",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -1019,7 +1019,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: dependencies require a surface, sections or contributes",
+      "error": "plugin probe: dependencies require a surface, sections, a service, tab overlays or contributes",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -1643,7 +1643,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: extends requires a surface or sections",
+      "error": "plugin probe: extends requires a surface, sections, a service or tab overlays",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -5305,7 +5305,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: exposes require a surface or sections",
+      "error": "plugin probe: exposes require a surface, sections, a service or tab overlays",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -8457,7 +8457,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: sessions requires a surface",
+      "error": "plugin probe: sessions requires a surface or a service",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -9208,7 +9208,7 @@
         }
       },
       "accepted": false,
-      "error": "plugin probe: programs requires a surface or sections",
+      "error": "plugin probe: programs requires a surface, sections, a service or tab overlays",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -10314,6 +10314,354 @@
         "ui/edit.html"
       ],
       "error": "plugin probe: dialogs requires a surface or sections"
+    },
+    {
+      "id": "service.accepts-with-exposes",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "exposes": {
+          "commands": [
+            {
+              "name": "probe.run",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            }
+          ]
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.accepts-with-sessions",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "dependencies": {
+          "@scope/sidecar-x": "^0.1.0"
+        },
+        "sessions": true
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.accepts-with-declarations",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "data": {
+          "k": {
+            "schema": {
+              "type": "string"
+            },
+            "default": "a"
+          }
+        },
+        "programs": {
+          "run": {
+            "program": "git",
+            "args": [
+              "status"
+            ]
+          }
+        },
+        "requires": [
+          "terminal"
+        ],
+        "extends": {
+          "p": {
+            "version": "1.0.0",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "dependencies": {
+          "@scope/sidecar-x": "^0.1.0"
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.not-object",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": "ui/service.html"
+      },
+      "accepted": false,
+      "error": "plugin probe: service must be {page}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.array",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": [
+          {
+            "page": "ui/service.html"
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: service must be {page}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.without-page",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {}
+      },
+      "accepted": false,
+      "error": "plugin probe: service must be {page}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.extra-member",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html",
+          "regions": []
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service must be {page}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-not-text",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": 7
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-empty",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": ""
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-not-html",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.js"
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-absolute",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "/ui/service.html"
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-outside",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "../service.html"
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.page-binary",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/.binary/service.html"
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: service page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.dialogs-require-view",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "dialogs": {
+          "edit": {
+            "page": "ui/edit.html"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: dialogs requires a surface or sections",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.categories-require-surface",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "categories": [
+          "terminal"
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: categories require a surface",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
+    },
+    {
+      "id": "service.preview-requires-surface",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "service": {
+          "page": "ui/service.html"
+        },
+        "preview": {
+          "ink": "--fg"
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: preview requires a surface",
+      "packageFiles": [
+        "plugin.json",
+        "ui/service.html"
+      ]
     },
     {
       "id": "settingsView.removed",
@@ -11893,7 +12241,7 @@
         ]
       },
       "accepted": false,
-      "error": "plugin probe: requires require a surface or sections",
+      "error": "plugin probe: requires require a surface, sections, a service or tab overlays",
       "packageFiles": [
         "plugin.json"
       ]
@@ -18101,6 +18449,873 @@
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
+      ]
+    },
+    {
+      "id": "tab-overlays.accepts-category-and-apps",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/gui.html"
+      ]
+    },
+    {
+      "id": "tab-overlays.accepts-category-without-apps",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/gui.html"
+      ]
+    },
+    {
+      "id": "tab-overlays.is-a-view",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "requires": [
+          "terminal"
+        ],
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/gui.html"
+      ]
+    },
+    {
+      "id": "tab-overlays.tab-actions-removed",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "tabActions": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "open": {
+              "params": {
+                "tab": "$tab"
+              }
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tabActions is removed; a plugin declares tabOverlays",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.empty-list",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": []
+      },
+      "accepted": false,
+      "error": "plugin probe: tabOverlays must be a list of 1 to 8 overlays",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.more-than-eight",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "o0",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          },
+          {
+            "id": "o1",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          },
+          {
+            "id": "o2",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          },
+          {
+            "id": "o3",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          },
+          {
+            "id": "o4",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          },
+          {
+            "id": "o5",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          },
+          {
+            "id": "o6",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          },
+          {
+            "id": "o7",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          },
+          {
+            "id": "o8",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tabOverlays must be a list of 1 to 8 overlays",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.entry-not-object",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          "gui"
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: a tab overlay must be an object",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.unknown-field",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            },
+            "icon": "g"
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe tab overlay: unknown field icon",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.id-form",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "Gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay id Gui must have the form [a-z][a-z0-9-]*",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.id-repeated",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          },
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui is repeated",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.label-length",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "LLLLLLLLLLLLLLLLL",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui label must be 1 to 16 characters",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.on-not-object",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": "terminal",
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui on must be an object",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.on-unknown-field",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "plugin": "term"
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe tab overlay gui on: unknown field plugin",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.category-catalog-only",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "edit"
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui category edit must be a plugin category that a plugin provides",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.apps-empty",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": []
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui apps must be a list of program names of 1 to 64 characters",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.app-repeated",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "codex",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui app codex is repeated",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.state-accepted",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": {
+              "format": 1,
+              "maxBytes": 65536
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/gui.html"
+      ]
+    },
+    {
+      "id": "tab-overlays.state-not-object",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": 1,
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui state must be {format, maxBytes} with positive integers",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.state-format-zero",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": {
+              "format": 0,
+              "maxBytes": 65536
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui state must be {format, maxBytes} with positive integers",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.state-max-bytes-fraction",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": {
+              "format": 1,
+              "maxBytes": 1.5
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui state must be {format, maxBytes} with positive integers",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.state-max-bytes-missing",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": {
+              "format": 1
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui state must be {format, maxBytes} with positive integers",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.state-unknown-field",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": {
+              "format": 1,
+              "maxBytes": 65536,
+              "keep": true
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe tab overlay gui state: unknown field keep",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.composition-missing",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui requires a composition",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.composition-kind",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "hybrid",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe tab overlay gui composition: kind hybrid is removed; the composition takes kind view",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.composition-page",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.js"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe tab overlay gui composition: page must be a path inside the plugin release that ends in .html",
+      "packageFiles": [
+        "plugin.json"
       ]
     }
   ]

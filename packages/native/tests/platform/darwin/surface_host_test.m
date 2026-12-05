@@ -2,10 +2,19 @@
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
+#import <objc/runtime.h>
+#import "input_virtual.h"
 #import "webview_geometry.h"
 #import "window_facts.h"
 
 static int failures;
+
+// +[NSEvent pressedMouseButtons] while a person holds the left button: a press of the person on the shared machine during the check.
+static NSUInteger personHoldsLeftButton(id self, SEL selector) {
+    (void)self;
+    (void)selector;
+    return 1;
+}
 static void check(BOOL ok, const char *message) {
     fprintf(ok ? stdout : stderr, "%s: %s\n", ok ? "PASS" : "FAIL", message);
     if (!ok) failures++;
@@ -148,7 +157,13 @@ int main(void) { @autoreleasepool {
     hit = [window.contentView hitTest:outside];
     check(hit != field && ![hit isDescendantOf:field], "native input cannot cross the surface boundary");
     // Layout preparation hides the surface until the DOM is drawn and shows it again. The keyboard owner must not
-    // change in between.
+    // change in between. The return of the keyboard waits for the release of a press that a person holds, which the machine reports for
+    // every application, so a person who held the left button during the check failed it. The check holds such a press itself and
+    // makes its window the virtual key window, which reads no press of the person, so it judges the keyboard of its own window and not
+    // the mouse or the front application of the machine.
+    Method pressed = class_getClassMethod(NSEvent.class, @selector(pressedMouseButtons));
+    IMP machineButtons = method_setImplementation(pressed, (IMP)personHoldsLeftButton);
+    check(sp_input_virtual_enter((__bridge void *)window), "the test window becomes the virtual key window");
     WKWebView *focusedDocument = [[[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 100, 40)] autorelease];
     [plane addSubview:focusedDocument];
     check([window makeFirstResponder:focusedDocument], "a document in the surface takes keyboard focus");
@@ -161,6 +176,8 @@ int main(void) { @autoreleasepool {
     [window makeFirstResponder:main];
     webviewSetSurfaceHidden(surface, false);
     check(window.firstResponder == main, "a focus change while the surface is hidden is not replaced on show");
+    sp_input_virtual_end("the keyboard checks of a hidden surface ended");
+    method_setImplementation(pressed, machineButtons);
     [focusedDocument removeFromSuperview];
     webviewSetSurfaceAlpha(surface, 0.5);
     check(surface.alphaValue == 0.5, "dimming applies to the logical surface");

@@ -1813,10 +1813,19 @@ func watchTopic(e *Endpoint, params json.RawMessage, on bool) (topic, bool, erro
 	return t, on, nil
 }
 
-func commandRun(e *Endpoint, _ *endpointConn, params json.RawMessage, reply *ReplyScope) (any, error) {
+func commandRun(e *Endpoint, conn *endpointConn, params json.RawMessage, reply *ReplyScope) (any, error) {
 	window, name, err := e.named(params)
 	if err != nil {
 		return nil, err
+	}
+	// The application sets the caller of a command from the channel of the request, so a request that names one is refused
+	// (docs/spec/exposure.md#the-caller-of-a-command).
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(params, &members); err != nil {
+		return nil, rpcError(codeInvalidParams, "%v", err)
+	}
+	if _, named := members["caller"]; named {
+		return nil, rpcError(codeInvalidParams, "command.run takes no caller: the application sets it")
 	}
 	if isHostName(name) {
 		if _, ok := hostCommands[name]; !ok {
@@ -1839,7 +1848,48 @@ func commandRun(e *Endpoint, _ *endpointConn, params json.RawMessage, reply *Rep
 		}
 		return e.backend.HostCommand(window, name, fields.Params, reply)
 	}
-	return e.pageRequest(reply.Context(), window, "command.run", withoutWindow(params))
+	// A request of the host without a connection, a link that the application is asked to open, comes from outside every surface.
+	caller := outsideCaller
+	if conn != nil {
+		if caller, err = e.connectionCaller(reply.Context(), conn); err != nil {
+			return nil, err
+		}
+	}
+	delete(members, "window")
+	members["caller"] = caller
+	return e.pageRequest(reply.Context(), window, "command.run", mustJSON(members))
+}
+
+// outsideCaller and coreCaller are the callers of a command request that no surface made: a request from outside every surface, and a
+// step of the host itself (docs/spec/exposure.md#the-caller-of-a-command).
+var (
+	outsideCaller = json.RawMessage(`{"kind":"outside"}`)
+	coreCaller    = json.RawMessage(`{"kind":"core"}`)
+)
+
+// connectionCaller returns the caller of a command request of the connection (docs/spec/exposure.md#the-caller-of-a-command):
+// {kind: "surface", surface} with the surface of the process that made the connection, which the host reads from the socket as
+// agent.surface does, or {kind: "outside"} for a process outside every surface. It is read for each request, as agent.surface is, so a
+// surface that closed after the connection was made is no longer the caller. A failure that is no refusal of the surface is the error
+// of the request.
+func (e *Endpoint) connectionCaller(ctx context.Context, conn *endpointConn) (json.RawMessage, error) {
+	current, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
+	pid, err := current.PeerProcess(conn.conn)
+	if err != nil {
+		return nil, err
+	}
+	surface, err := e.backend.ProcessSurface(ctx, pid)
+	var refusal *ProcessIdentityError
+	switch {
+	case errors.As(err, &refusal):
+		return outsideCaller, nil
+	case err != nil:
+		return nil, err
+	}
+	return mustJSON(map[string]string{"kind": "surface", "surface": surface}), nil
 }
 
 func elementRequest(method string) endpointMethod {

@@ -16,7 +16,7 @@ test("declared sidebar command admits all card sides to the persistence boundary
   const { registry, saved } = fixture();
   for (const place of ["card-left", "card-right", "card-top", "card-bottom"]) {
     const params = { place, plugin: "fixture", set: "fixture.main", scope: "common" };
-    assert.deepEqual(await registry.handle({ method: "command.run", params: { name: "core.settings.link", params } }),
+    assert.deepEqual(await registry.handle({ method: "command.run", params: { name: "core.settings.link", params, caller: { kind: "outside" } } }),
       { result: null }, `${place} was rejected before persistence`);
   }
   assert.deepEqual(saved.map(({ place }) => place), ["card-left", "card-right", "card-top", "card-bottom"]);
@@ -26,7 +26,7 @@ test("declared sidebar command rejects obsolete rail and invalid places without 
   const { registry, saved } = fixture();
   for (const place of ["rail", "middle"]) {
     const reply = await registry.handle({ method: "command.run", params: { name: "core.settings.link",
-      params: { place, plugin: "fixture", set: "fixture.main", scope: "common" } } });
+      params: { place, plugin: "fixture", set: "fixture.main", scope: "common" }, caller: { kind: "outside" } } });
     assert.ok(reply.error, `${place} reached persistence`);
   }
   assert.deepEqual(saved, []);

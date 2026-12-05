@@ -16,11 +16,11 @@ test("the registry of a document refuses the parameters of each case before the 
     let runs = 0;
     entries.command(command, () => { runs++; return null; });
     if (error === null) {
-      assert.equal(await entries.answer("command.run", { name: command, params }), null, name);
+      assert.equal(await entries.answer("command.run", { name: command, params, caller: { kind: "core" } }), null, name);
       assert.equal(runs, 1, `${name}: the command did not run`);
       continue;
     }
-    await assert.rejects(entries.answer("command.run", { name: command, params }),
+    await assert.rejects(entries.answer("command.run", { name: command, params, caller: { kind: "core" } }),
       (refusal) => refusal.code === EXPOSURE_ERRORS.invalidParams && refusal.message === error, `${name}: not refused with ${error}`);
     assert.equal(runs, 0, `${name}: the refused command ran`);
   }

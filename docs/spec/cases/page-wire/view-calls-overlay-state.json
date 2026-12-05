@@ -1,0 +1,303 @@
+{
+  "name": "view-calls-overlay-state",
+  "description": "A tab overlay that declares state writes and reads its overlay state, which the tab state store keeps under the overlay surface id; a value larger than maxBytes, a stored state of another format and tab.state.read are refused.",
+  "replay": false,
+  "reason": "The view calls reach the page as the notice view-call of a view that the host runs in a window, which the Go producer does not run (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "start": "start-a7f8c300",
+  "steps": [
+    {
+      "call": {
+        "name": "compositionDeclare",
+        "payload": {
+          "plugin": "probe",
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html",
+            "regions": [],
+            "overlays": []
+          },
+          "surface": "overlay/tab-a/probe.gui"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "overlay/tab-a/probe.gui",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 1,
+          "command": "overlay.state.read",
+          "params": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 1,
+          "result": null,
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "overlay/tab-a/probe.gui"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "overlay/tab-a/probe.gui",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 2,
+          "command": "overlay.state.write",
+          "params": {
+            "draft": "hi",
+            "queue": [
+              "a"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 2,
+          "result": null,
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "overlay/tab-a/probe.gui"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "overlay/tab-a/probe.gui",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 3,
+          "command": "overlay.state.read",
+          "params": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 3,
+          "result": {
+            "draft": "hi",
+            "queue": [
+              "a"
+            ]
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "overlay/tab-a/probe.gui"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "overlay/tab-a/probe.gui",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 4,
+          "command": "overlay.state.write",
+          "params": {
+            "draft": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 4,
+          "error": {
+            "code": -32000,
+            "message": "tab overlay overlay/tab-a/probe.gui state of 52 bytes exceeds 32"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "overlay/tab-a/probe.gui"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "overlay/tab-a/probe.gui",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 5,
+          "command": "overlay.state.read",
+          "params": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 5,
+          "error": {
+            "code": -32000,
+            "message": "tab overlay overlay/tab-a/probe.gui state format 2 is not 3"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "overlay/tab-a/probe.gui"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "overlay/tab-a/probe.gui",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 6,
+          "command": "tab.state.read",
+          "params": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 6,
+          "error": {
+            "code": -32000,
+            "message": "view call tab.state.read is not served to a tab overlay"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "overlay/tab-a/probe.gui"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabStatePut",
+          "tab": "overlay/tab-a/probe.gui",
+          "entry": {
+            "state": {
+              "format": 2,
+              "value": {
+                "draft": "old"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$tab-bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "fd0b21d6-34db-45e2-8b21-0332c81f158a",
+      "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    }
+  }
+}

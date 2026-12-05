@@ -19,7 +19,7 @@ globalThis.innerHeight = 768;
 const { behindDialog, orderedCallsAnswered, surfaces } = await import("../host.js");
 const { registerDialog } = await import("../registry.js");
 const { closeDialog, openDialog } = await import("../dialogs.js");
-registerDialog({ plugin: "probe", name: "edit", page: "ui/edit.html", surface: (opener, params) => ({ surfaceId: "dialog/probe/edit", pluginId: "probe", params, section: null, dialog: { name: "edit", opener } }) });
+registerDialog({ plugin: "probe", name: "edit", page: "ui/edit.html", surface: (opener, params) => ({ surfaceId: "dialog/main/probe/edit", pluginId: "probe", params, section: null, dialog: { name: "edit", opener } }) });
 
 test("an error toast is cut out of the surface hosts and takes the pointer while a dialog surface is open", async () => {
   document.getElementById("plane").getBoundingClientRect = () => ({ left: 0, top: 0, width: 1024, height: 768 });
@@ -30,7 +30,7 @@ test("an error toast is cut out of the surface hosts and takes the pointer while
   await surfaces.place({ surfaces: [], grabs: [], settled: true, drawn: false });
   await orderedCallsAnswered();
   await wire.finish();
-  closeDialog("dialog/probe/edit", null);
+  closeDialog("dialog/main/probe/edit", null);
   await open;
   dom.window.close();
 });

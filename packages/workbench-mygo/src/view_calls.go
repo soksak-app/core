@@ -386,11 +386,29 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		}
 		return value, nil
 	}
+	// A service presents nothing, so the calls that present are refused to it (docs/spec/plugins.md#services).
+	service := s.isService(call.Surface)
+	if service {
+		if err := serviceRefusal(call.Command); err != nil {
+			return err
+		}
+	}
+	// A tab overlay covers a tab and is not one, so the calls that present a tab are refused to it (docs/spec/plugins.md#tab-overlays).
+	if held := s.surfaces.held[call.Surface]; held != nil && held.overlay != nil {
+		if err := overlayRefusal(call.Command); err != nil {
+			return err
+		}
+	}
 	if strings.HasPrefix(call.Command, "document.") || strings.HasPrefix(call.Command, "image.") {
 		return s.runRegion(call, answer)
 	}
 	switch call.Command {
 	case "composition.declaration":
+		// The view of a service has the composition of the service, a view without regions and overlays.
+		if service {
+			answer(map[string]any{"kind": "view", "regions": []json.RawMessage{}, "overlays": []string{}}, nil)
+			return nil
+		}
 		// The view of a dialog has the composition of its dialog, with the regions that the dialog declares and no overlays, not the one
 		// of the tab surface of its plugin (docs/spec/plugins.md#dialogs).
 		if s.dialog != nil && s.dialog.id() == call.Surface {
@@ -552,6 +570,9 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		}
 		s.tabs.states.Write(call.Surface, state)
 		done()
+	// The overlay state of a tab overlay, which keeps its own entry beside the tab state of its tab (docs/spec/plugins.md#overlay-state).
+	case "overlay.state.read", "overlay.state.write":
+		return s.runOverlayState(call, done, answer)
 	case "tab.focus":
 		if err := s.exposedFocus.SetViewFocus(call.Surface, call.Params); err != nil {
 			return err
@@ -674,13 +695,26 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		if err != nil {
 			return err
 		}
-		if owner := firstPart(fields.Name, "."); owner != call.Plugin {
+		// A command of the plugin, or a declared command of a dependency or of the plugin that a category setting names, runs on a
+		// named surface of its owner (docs/spec/native-surfaces.md#view-surfaces).
+		owner := firstPart(fields.Name, ".")
+		other := owner != call.Plugin && owner != "" && s.reaches(call.Plugin, owner)
+		if owner != call.Plugin && !other {
 			return fmt.Errorf("view call %s %s is not a command of %s", call.Command, fields.Name, call.Plugin)
 		}
-		if held := s.surfaces.held[fields.Surface]; held == nil || held.tab.Plugin != call.Plugin {
-			return fmt.Errorf("view call %s surface %s is not a surface of %s", call.Command, fields.Surface, call.Plugin)
+		if other {
+			declared, err := s.declaresCommand(owner, fields.Name)
+			if err != nil {
+				return err
+			}
+			if !declared {
+				return fmt.Errorf("view call %s %s is not a declared command", call.Command, fields.Name)
+			}
 		}
-		s.registry.RunOwned(fields.Name, fields.Params, call.Cids, call.Plugin, fields.Surface, "", answer)
+		if held := s.surfaces.held[fields.Surface]; held == nil || held.tab.Plugin != owner {
+			return fmt.Errorf("view call %s surface %s is not a surface of %s", call.Command, fields.Surface, owner)
+		}
+		s.registry.RunOwned(fields.Name, fields.Params, call.Cids, owner, fields.Surface, "", surfaceCaller(call.Surface), answer)
 	case "runtime.status.watch", "runtime.status.unwatch":
 		fields, err := viewFields[struct {
 			Name    string  `json:"name"`
@@ -692,7 +726,7 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		if fields.Name == "" {
 			return fmt.Errorf("view call %s requires a non-empty name", call.Command)
 		}
-		if owner := ownerOf(fields.Name); owner != "core" && owner != call.Plugin && !s.dependsOn(call.Plugin, owner) {
+		if owner := ownerOf(fields.Name); owner != "core" && owner != call.Plugin && !s.reaches(call.Plugin, owner) {
 			return fmt.Errorf("view call %s %s is neither a core status nor a status of %s or of its dependencies", call.Command, fields.Name, call.Plugin)
 		}
 		// A status that reads the surface of its request has no value without one, so the watch is refused as the page refuses it.
@@ -795,6 +829,20 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		}
 		s.options.Report(fmt.Sprintf("surface %s %s: %s", call.Surface, fields.Where, fields.Text))
 		done()
+	case "tab.params":
+		// A view of a tab replaces the params of its own tab (docs/spec/plugins.md#pluginjson).
+		var fields map[string]json.RawMessage
+		err := json.Unmarshal(call.Params, &fields)
+		if _, named := fields["params"]; err != nil || len(fields) != 1 || !named {
+			return fmt.Errorf("view call %s takes only params", call.Command)
+		}
+		if strings.Contains(call.Surface, "/") {
+			return fmt.Errorf("view call %s is served to a tab only", call.Command)
+		}
+		if err := s.replaceTabParams(call.Surface, fields["params"]); err != nil {
+			return err
+		}
+		done()
 	case "tab.title", "tab.footer", "tab.directory", "tab.error":
 		value, err := text()
 		if err != nil {
@@ -849,7 +897,7 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 }
 
 // runCommandCall runs the command that names a call: a core command, a command that the view registered, or a command that a plugin
-// in the dependencies of the plugin declares, under that plugin. Any other name is refused as runCommandCall of
+// in the dependencies of the plugin or the plugin that a category setting of the plugin names declares, under that plugin. Any other name is refused as runCommandCall of
 // packages/plugin-api/command-route.js refuses it.
 func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 	owner, _, dotted := strings.Cut(call.Command, ".")
@@ -860,12 +908,13 @@ func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 		s.registry.RunLaterOn(call.Command, call.Params, call.Surface, answer)
 		return nil
 	case owner == call.Plugin:
-		s.registry.RunOwned(call.Command, call.Params, call.Cids, call.Plugin, "", call.Surface, answer)
+		s.registry.RunOwned(call.Command, call.Params, call.Cids, call.Plugin, "", call.Surface, surfaceCaller(call.Surface), answer)
 		return nil
 	case owner == "tab" || owner == "runtime":
 		return fmt.Errorf("view call %s is not served", call.Command)
-	case s.dependsOn(call.Plugin, owner):
-		// A dependency gives the views of the plugin only the commands that it declares (docs/spec/plugins.md#pluginjson).
+	case s.reaches(call.Plugin, owner):
+		// A dependency, and the plugin that a category setting of the plugin names, give the views of the plugin only the commands that
+		// they declare (docs/spec/plugins.md#pluginjson, docs/spec/plugins.md#plugin-categories).
 		declared, err := s.declaresCommand(owner, call.Command)
 		if err != nil {
 			return err
@@ -873,7 +922,7 @@ func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 		if !declared {
 			return fmt.Errorf("view call %s is not a declared command", call.Command)
 		}
-		s.registry.RunOwned(call.Command, call.Params, call.Cids, owner, "", call.Surface, answer)
+		s.registry.RunOwned(call.Command, call.Params, call.Cids, owner, "", call.Surface, surfaceCaller(call.Surface), answer)
 		return nil
 	}
 	return fmt.Errorf("command %s belongs to %s, not %s", call.Command, owner, call.Plugin)
@@ -882,7 +931,7 @@ func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 // runViewCommand sends a command that the view of surface registered to that view. The reply arrives as the event view-reply, and
 // the post may instead settle the command, for a view whose source was replaced. The command has no time limit: the reply, the
 // post that settles it or the end of the view ends it (docs/spec/exposure.md, command timeout).
-func (s *Shell) runViewCommand(surface string, view *viewState, name string, params, cids json.RawMessage, answer viewAnswer) {
+func (s *Shell) runViewCommand(surface string, view *viewState, name string, params, cids, caller json.RawMessage, answer viewAnswer) {
 	s.surfaces.command++
 	id := s.surfaces.command
 	ended := false
@@ -903,7 +952,7 @@ func (s *Shell) runViewCommand(surface string, view *viewState, name string, par
 	view.requests[id] = settle
 	s.processes.openCall(id, view.plugin)
 	s.options.Invalidate()
-	request := map[string]any{"surface": surface, "generation": view.generation, "id": id, "command": name, "params": rawOrNull(params)}
+	request := map[string]any{"surface": surface, "generation": view.generation, "id": id, "command": name, "params": rawOrNull(params), "caller": caller}
 	if len(cids) > 0 {
 		request["cids"] = cids
 	}
@@ -975,6 +1024,7 @@ func (s *Shell) viewExposure(data []any) bool {
 			Name   string          `json:"name"`
 			Params json.RawMessage `json:"params"`
 			Cids   json.RawMessage `json:"cids"`
+			Caller json.RawMessage `json:"caller"`
 		} `json:"params"`
 	}](data[0])
 	if err != nil || request.Surface == "" {
@@ -982,7 +1032,7 @@ func (s *Shell) viewExposure(data []any) bool {
 	}
 	answer := func(result any, err error) { s.requests.ReplyFor(request.Surface, request.ID, result, err) }
 	if view := s.surfaces.views[request.Surface]; view != nil && request.Method == "command.run" && view.commands[request.Params.Name] {
-		s.runViewCommand(request.Surface, view, request.Params.Name, request.Params.Params, request.Params.Cids, answer)
+		s.runViewCommand(request.Surface, view, request.Params.Name, request.Params.Params, request.Params.Cids, request.Params.Caller, answer)
 		return true
 	}
 	if !s.viewEvent("exposure-request", data) {
@@ -1000,13 +1050,14 @@ func (s *Shell) viewSettings(unit *installedUnit) map[string]any {
 	return values
 }
 
-// surfaceTextSize returns the text scale of the surface: the frame factor multiplied by the factor of its card, and false for a tab of a
-// space off the screen, which has no card.
+// surfaceTextSize returns the text scale of the surface: the frame factor multiplied by the factor of its card, the card of the covered
+// tab for a tab overlay, and false for a tab of a space off the screen, which has no card.
 func (s *Shell) surfaceTextSize(surface string) (float64, bool) {
 	if held := s.surfaces.held[surface]; held != nil && held.section != nil {
 		return s.text.Frame(), true
 	}
-	card := s.cardOfTab(surface)
+	// A tab overlay has the text scale of the tab that it covers (docs/spec/plugins.md#tab-overlays).
+	card := s.cardOfTab(s.tabOfSurface(surface))
 	if card == "" {
 		return 0, false
 	}
@@ -1069,7 +1120,13 @@ func (s *Shell) unloadOf(surface string, unit *installedUnit) *surfaceUnload {
 
 // readTabState returns the value of the state of the tab: null without one, and a state of another format is refused.
 func readTabState(tab string, unload *surfaceUnload, states *TabStates) (any, error) {
-	entry, _ := states.Entry(tab) // silent: a tab without an entry reads null, as a tab without a state.
+	return readStoredState(tab, "tab "+tab, unload, states)
+}
+
+// readStoredState returns the value of the state of the entry id of the tab state store: null without one, and a state of another format
+// is refused. owner names the surface in the errors.
+func readStoredState(id, owner string, declaration *surfaceUnload, states *TabStates) (any, error) {
+	entry, _ := states.Entry(id) // silent: a surface without an entry reads null, as a surface without a state.
 	if len(entry.State) == 0 {
 		return nil, nil
 	}
@@ -1078,12 +1135,44 @@ func readTabState(tab string, unload *surfaceUnload, states *TabStates) (any, er
 		Value  json.RawMessage `json:"value"`
 	}
 	if err := json.Unmarshal(entry.State, &stored); err != nil {
-		return nil, fmt.Errorf("tab %s state: %w", tab, err)
+		return nil, fmt.Errorf("%s state: %w", owner, err)
 	}
-	if string(stored.Format) != string(unload.Format) {
-		return nil, fmt.Errorf("tab %s state format %s is not %s", tab, stored.Format, unload.Format)
+	if string(stored.Format) != string(declaration.Format) {
+		return nil, fmt.Errorf("%s state format %s is not %s", owner, stored.Format, declaration.Format)
 	}
 	return stored.Value, nil
+}
+
+// runOverlayState answers overlay.state.read and overlay.state.write of a tab overlay that declares state from the entry of its surface
+// id in the tab state store (docs/spec/plugins.md#overlay-state). Another surface kind and an overlay without state are refused.
+func (s *Shell) runOverlayState(call viewCallEvent, done func(), answer viewAnswer) error {
+	held := s.surfaces.held[call.Surface]
+	if held == nil || held.overlay == nil {
+		return fmt.Errorf("view call %s is served to a tab overlay only", call.Command)
+	}
+	_, overlay := s.declaredOverlay(held.overlay.Overlay)
+	if overlay == nil || overlay.State == nil || s.tabs == nil || s.tabs.states == nil {
+		return fmt.Errorf("view call %s: the overlay state is not declared", call.Command)
+	}
+	owner := "tab overlay " + call.Surface
+	if call.Command == "overlay.state.read" {
+		value, err := readStoredState(call.Surface, owner, overlay.State, s.tabs.states)
+		if err != nil {
+			return err
+		}
+		answer(value, nil)
+		return nil
+	}
+	if len(call.Params) > overlay.State.MaxBytes {
+		return fmt.Errorf("%s state of %d bytes exceeds %d", owner, len(call.Params), overlay.State.MaxBytes)
+	}
+	state, err := json.Marshal(map[string]json.RawMessage{"format": overlay.State.Format, "value": call.Params})
+	if err != nil {
+		return err
+	}
+	s.tabs.states.Write(call.Surface, state)
+	done()
+	return nil
 }
 
 // readClipboard answers the call runtime.clipboard.read. A PNG travels through the binary store of the view.
@@ -1171,20 +1260,41 @@ func (s *Shell) observeForView(call viewCallEvent, view *viewState, name string,
 		answer(nil, nil)
 		return nil
 	}
-	if surface != nil && (*surface == "" || s.surfacePlugin(*surface) != call.Plugin) {
-		return fmt.Errorf("view call %s surface %s is not a surface of %s", call.Command, *surface, call.Plugin)
+	// A status of a dependency or of the plugin that a category setting names is followed on a surface of that plugin; every other
+	// status on a surface of the plugin of the view.
+	holder := call.Plugin
+	if owner := ownerOf(name); owner != "core" && owner != call.Plugin {
+		holder = owner
+	}
+	if surface != nil && (*surface == "" || s.surfacePlugin(*surface) != holder) {
+		return fmt.Errorf("view call %s surface %s is not a surface of %s", call.Command, *surface, holder)
 	}
 	if !s.registry.isDeclared("status", name) {
 		return fmt.Errorf("view call %s %s is not a declared status", call.Command, name)
 	}
 	if view.observed[key] == nil {
-		view.observed[key] = s.registry.Observe(name, surface, surface != nil, func(value any) {
+		push := func(value any) {
 			data := map[string]any{"name": name, "value": value}
 			if surface != nil {
 				data["surface"] = *surface
 			}
 			s.pushView(call.Surface, view, "status", data)
-		})
+		}
+		// A core status that reads the surface of its request, such as core.tab.role, is served by core for that surface, not by the
+		// surface (docs/spec/agent-roles.md#tab-role-state).
+		// A watch without a surface of a status of another plugin, a dependency or the plugin that a category setting names, follows a
+		// section surface of that plugin while no tab surface of it registered the status (docs/spec/exposure.md#choosing-a-surface).
+		if surface != nil && s.registry.ReadsSurface(name) {
+			stop, err := s.registry.ObserveOnSurface(name, *surface, push)
+			if err != nil {
+				return err
+			}
+			view.observed[key] = stop
+		} else if owner := ownerOf(name); surface == nil && owner != call.Plugin {
+			view.observed[key] = s.registry.ObserveOther(name, owner, push)
+		} else {
+			view.observed[key] = s.registry.Observe(name, surface, surface != nil, push)
+		}
 	}
 	answer(nil, nil)
 	return nil
@@ -1268,6 +1378,10 @@ func (s *Shell) runNativeCall(call viewCallEvent, view *viewState, unit *install
 		}
 		if kind == "command" && !surfaceNames[name] {
 			return fmt.Errorf("view call %s: command %s is registered through runtime.command.register", fields.Name, name)
+		}
+		// A service presents nothing, so it has no element (docs/spec/plugins.md#services).
+		if kind == "element" && s.isService(call.Surface) {
+			return fmt.Errorf("view call %s element %s is not served to a service", fields.Name, name)
 		}
 		// The registry applies the registration, then the host records it, as the page does.
 		if err := s.registry.Registered(SurfaceRegistered{Surface: call.Surface, Kind: kind, Name: name}); err != nil {
@@ -1417,6 +1531,10 @@ func (s *Shell) viewStopped(data []any) {
 	// The host sends view-stopped for a view that stopped its restarts and for a page that failed before its first call; a page that
 	// failed after a call keeps its surface (docs/spec/native-surfaces.md#view-surfaces).
 	s.surfaces.failed[event.Surface] = event.Reason
+	// A service has no seat that shows the reason, so the error display shows it at service <plugin> (docs/spec/plugins.md#services).
+	if held := s.surfaces.held[event.Surface]; held != nil && held.service {
+		s.errors.Show(serviceErrorPlace(held.tab.Plugin), event.Reason, "")
+	}
 	// A dialog whose view stopped its restarts is removed, and its open call fails (docs/spec/plugins.md#dialogs).
 	if s.dialog != nil && s.dialog.id() == event.Surface {
 		s.failDialog(event.Reason)

@@ -170,7 +170,7 @@ $(PKGCONFIG): pkgconfig-current | $(BUILD)
 	  'dynamic_library=$(MYGO_LIBRARY)' \
 	  'Name: soksak-darwin' \
 	  'Description: Shared macOS window, webview, and surface layout code' \
-	  'Version: 0.0.67' \
+	  'Version: 0.0.76' \
 	  'Cflags: -I$(CURDIR)/include $(MINIMUM)' \
 	  'Libs: -L$(BUILD) -lsoksak-darwin $(FRAMEWORKS) $(MINIMUM)' > $@.next
 	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
@@ -648,7 +648,7 @@ $(HOST_TEST_PKGCONFIG): pkgconfig-current Makefile | $(BUILD)
 	  'callback_worker_library=$(HOST_CALLBACK_WORKER_LIBRARY)' \
 	  'Name: soksak-host-test' \
 	  'Description: Native-only test sampler, recorder, dispatcher and transfer frame support' \
-	  'Version: 0.0.67' \
+	  'Version: 0.0.76' \
 	  'Cflags: -I$(CURDIR)/tests/platform/darwin/support $(MINIMUM)' \
 	  'Libs: -L$(HOST_TEST_BUILD) -lhost_test $(HOST_TEST_FRAMEWORKS) $(MINIMUM)' > $@.next
 	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
@@ -713,7 +713,7 @@ $(LINUX_PKGCONFIG): pkgconfig-current | $(BUILD)
 	  'shared_library=$(LINUX_LIBRARY)' \
 	  'Name: soksak-linux' \
 	  'Description: Shared Linux window, webview, and surface layout code on GTK 3, WebKitGTK 4.1 and X11' \
-	  'Version: 0.0.67' \
+	  'Version: 0.0.76' \
 	  'Requires.private: $(LINUX_PACKAGES)' \
 	  'Cflags: -I$(CURDIR)/include' \
 	  'Libs: -L$(BUILD) -lsoksak-linux' > $@.next

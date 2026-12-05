@@ -70,6 +70,8 @@ The head of a page shows the title, a one-line description and the scope control
 
 A setting is a row. The row shows its label in bold, its description under the label and its control in the control column at the right. The control column is 260 points wide. A row without a label keeps an empty label cell, so its control stays in the control column. Wide controls (the theme swatches, the account list, the setup state) take the whole row. A unit is part of its control.
 
+A row lays out by the width of the box that holds it: the box of a group and the surface of a view page are query containers of their width. In a box of `set-row-narrow-w` (480 points) or more the row is as above, and the settings tab draws its boxes that wide. In a narrower box the label keeps its own width up to `set-row-label-max` (45 percent) of the row and is never cut to nothing, the control starts 12 points after it and takes the rest of the row, where a path and a long text elide, and the row is as high as its parts, 4 points above and below them. Below `set-row-stack-w` (320 points) the label stands above its control, which takes the whole row. A container query reads no custom property, so `chrome-metrics.js` writes these rules with the values of the three chrome metrics, and the page installs them after `settings.css`.
+
 Every control is usable from the keyboard, shows its focus and has a disabled state. Korean text wraps at spaces.
 
 Each group of a page has an `id`, unique within its page, in the rows declaration of `workbench.json`. The `id` names the group for `core.settings-tab.nav {page, group}`; the group name is only its title.
@@ -498,6 +500,8 @@ A Stepper button at its bound is disabled and dims at `set-step-disabled-opacity
 | ChipClose | none | the close control of the chip with the icon settings-close, labelled 설정 탭 닫기 | `core.settings.close` |
 | ClosedHint | none | the text 설정이 닫혀 있다 and the button 설정 열기 (primary, `sm`, with the gear icon) | `core.settings.open` |
 | Caption | `text`, `className`? | one line of muted help text | none |
+| Value | `text`, `mono`? | the read-only value of a row in one line in the text color, or in the mono font, which ends in an ellipsis | none |
+| Choice | `text`, `current`, `label`? (`선택`), `description`?, `command`, `params`?, `expose` | one choice of a list as a row of a box: the text in the weight of a row label, which takes the rest of the row and wraps between words and inside a long word and is never cut, the description under it as a help caption, and the small Button `label` at the end of the row, primary for the current choice and secondary for another, which keeps one line and does not shrink; it has the padding and the dividers of the rows of a box and lays out by the width of the box as a row: below `set-row-stack-w` the Button stands under the text | `command` with `params` |
 | SearchHead | `query`, `countLine`, `scope` | the title “<query>” 찾기, the count line, and the scope segment or the badge | none |
 | PluginList | `rows` | the installed plugin rows of a search result | the commands named by the rows |
 | BrowseCard | `count`, `names`, `query` | the count of the catalog plugins that are not installed, their names, and the button 찾아보기에서 보기 (secondary, `sm`) | `core.settings-tab.browse {query}` |
@@ -525,6 +529,23 @@ Sizes and keys of the controls:
 - A text field stores its value on Enter and on blur.
 - A key press that changes a value runs the command of its control. A key that only moves the focus or the highlight runs no command.
 - Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `acc`, `neutral` and `err`, drawn from the theme tokens: `ok` from `ok`, `acc` from `rail`, `warn` from `focus`, `neutral` from `muted` and `err` from `no`, the token that the design's `err` value equals. The ok icon of the foot and the dot of an enabled plugin in the menu use `ok` too. The text on an accent (`acc-fg`) is `#111111` when the WCAG relative luminance of the accent, computed from the sRGB channels, is above 0.4, else `#ffffff`.
+
+### Shapes of the form components
+
+`packages/workbench/components-form.js` draws the shapes of the form components: the elements, classes, texts and accessible names of the Surface, the Section with its fold, the Row, the Choice, the Caption, the Value, the Button, the Toggle, the Segmented, the Select with its list, the Text with its error line, the Badge, the Chip, the Toast, the KeyLine, the Path and a standalone icon, and the markup of the core icons and of the design icons. It imports nothing and draws in the document that it is given. `settings-components.js` and `settings-controls.js` draw these components through it and add the command and the element name of each operable element, so one object has one shape; the [view component kit](plugins.md#view-component-kit) of plugin-api draws the same shapes through the tracked copy of the module, with the rules of this stylesheet that name only its classes.
+
+- **Fold.** A Section with `fold` `{folded, command, params, expose, end, summary}` makes its whole head row one button of the field height in the title heading: the core icon `chevron-right`, which turns down while the box is open, the title, which ends in an ellipsis, and the end slot of `end`, such as a count Badge. The head has the `inset` background under the pointer, the focus ring of the buttons, `aria-expanded` and `aria-controls` naming the box, and its press runs `command` with `params` and `folded`, the other state. A folded section hides its box only: its title, its description and the parts after the box stay, and the end slot shows `summary`. A declaration names no fold: a page or a view gives it.
+- **Text of several lines.** The field of a Text takes `multiline` with `rows`, two or more: a textarea of that many rows at the line height, whose content wraps and which grows downward by its handle; it stores its value on blur. The field is at least as high as its content, after each input and each change of its width, and hides its overflow, so it never scrolls and draws one resize handle: a field that scrolls draws a second handle in the corner of its scroll bar. The handle makes the field taller, never shorter than its content. A secret Text is one line.
+- **Path and Surface.** A Path is a path in one line in the UI mono font at `set-text-xs` in the muted color, which elides its front and keeps the whole path as its title. A Surface carries the text color, the font and the size of `.settings-tab` and the line height and word break of the page, for a document that does not load `app.css`. The buttons of the component set state the focus ring and the inherited font of every button of the page (`app.css`) themselves for the same reason.
+
+### Text layout
+
+The components lay out their text by one rule, in the tab and in a view:
+
+- A label, a button, a badge, a chip, a segment and an option keep one line and do not shrink (`white-space: nowrap`, `flex: none`).
+- A title of a Section, the title of a fold, a row label, the value of a Select and a Path end in an ellipsis when they are wider than their place; a Path elides its front (`direction: rtl` on the box, the path in an isolated left-to-right run), so the end of the path, its file, stays.
+- A caption, the description of a Section, the text of a Toast and a Text of several lines wrap, also inside a long word (`overflow-wrap: anywhere`).
+- The UI mono font is the font of code only: a Path, a key box of a KeyLine, the hint of an option and a Text marked `mono`.
 
 ### Frame components
 
@@ -739,6 +760,12 @@ The command refuses the whole list, and writes nothing, with an error that names
 - a key that the list names twice (the error names the key).
 
 A key that the project does not override is removed without a change. The command validates the effective values that remain after the removal and refuses the reset when one is invalid.
+
+## Theme tokens
+
+The theme tokens are the custom properties that core sets on the root of its page and sends to every other document of the window: a view, a surface page and a modal page, with `setTheme` and the start theme `window.sokTheme` of a view ([native surfaces](native-surfaces.md#view-surfaces)). `themeTokens` of `workbench.json` is the one list of their names: the colors of the theme in its mode (`--bg`, `--card`, `--fg`, `--muted`, `--edge`, `--rule`, `--rail`, `--focus`, `--no`, `--fail`, `--ok`, `--warn`, `--bg4`, `--line2`, `--bg0`, `--bg1`, `--bg2`, `--line`, `--fg2`, `--fg3`, `--acc-soft`), the text on the accent `--acc-fg`, the shape `--r`, `--half-gap` and `--bw`, the fonts `--font`, `--font-mono`, `--set-preview-font` and the font stacks of the chrome texts, and the text size `--size`. `tokensOf` of `theme-tokens.js` computes the value of each of them from the theme, the mode and the shape and text settings; the page workbench sends that value, the mygo workbench sends the same names with the same values, and a name without a value is refused by name. The testing host of `@soksak/plugin-api` starts a view with every theme token at its value in the default settings (`view-theme.js`, generated from these sources).
+
+The fonts of the view component kit, `--ui-font` and `--ui-mono-font`, are no theme tokens: the stylesheet of the kit declares them on its own elements ([plugins](plugins.md#view-component-kit)), so a view root holds the theme tokens only.
 
 ## Earlier formats
 

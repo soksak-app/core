@@ -5,7 +5,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::program_run::{
     Declaration, Declarations, End, Finished, ProgramRuns, RUNS_PER_SURFACE, Request, Slot,
@@ -66,12 +66,12 @@ fn script(project: &Path, relative: &str, body: &str) {
         .unwrap();
 }
 
-/// A program that starts a child in the background, writes the identifier of the child to its first argument and waits.
-const HOLDING_BODY: &str = "sleep 60 & echo $! > \"$1\"\nwait";
+/// A program that starts a child in the background, writes the identifier of the child to its first argument and waits. The child
+/// sleeps longer than the limit of a test, so a child that no group kill ended outlives the test and fails it at its limit.
+const HOLDING_BODY: &str = "sleep 600 & echo $! > \"$1\"\nwait";
 
 /// Starts a run of the holding program and waits until the program writes the identifier of its child to marker. It fails the
-/// test with the answer of the run when the run ends before that, and fails it when the program has not written the identifier
-/// within 10 seconds, so a run that fails before its start ends the test at once.
+/// test with the answer of the run when the run ends before that, so a run that fails before its start ends the test at once.
 fn start_holding(
     runs: &Arc<ProgramRuns>,
     project: &Path,
@@ -81,7 +81,8 @@ fn start_holding(
     let runs = Arc::clone(runs);
     let request = request(id, "run", &[marker.to_str().unwrap()], project);
     let handle = std::thread::spawn(move || runs.run(request));
-    let deadline = Instant::now() + Duration::from_secs(10);
+    // The start of the program is judged by its marker and by nothing else: no timer judges it, and the limit of the test bounds the
+    // wait (docs/spec/verification.md#agent-verification-rules). A new program file can take seconds to start on a loaded machine.
     loop {
         if let Ok(text) = std::fs::read_to_string(marker)
             && let Some(pid) = text.strip_suffix('\n')
@@ -94,11 +95,6 @@ fn start_holding(
                 handle.join().unwrap()
             );
         }
-        assert!(
-            Instant::now() < deadline,
-            "the program did not start {}",
-            marker.display()
-        );
         std::thread::sleep(Duration::from_millis(10));
     }
 }
@@ -109,12 +105,9 @@ fn process_alive(pid: u32) -> bool {
 }
 
 fn assert_ends_with_group_kill(pid: u32) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    // The end of the child is judged by its process and by nothing else; the limit of the test bounds the wait, which the child of
+    // HOLDING_BODY outlives unless a group kill ends it.
     while process_alive(pid) {
-        assert!(
-            Instant::now() < deadline,
-            "the child {pid} of the program still runs"
-        );
         std::thread::sleep(Duration::from_millis(20));
     }
 }

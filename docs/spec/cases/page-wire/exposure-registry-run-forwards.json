@@ -21,7 +21,10 @@
           "params": {
             "name": "probe.send",
             "params": {},
-            "surface": "tab-a"
+            "surface": "tab-a",
+            "caller": {
+              "kind": "core"
+            }
           }
         }
       }

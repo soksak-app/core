@@ -103,6 +103,26 @@ func (s *Shell) dependsOn(plugin, owner string) bool {
 	return unit != nil && slices.Contains(unit.Plugins, owner)
 }
 
+// chosen tells whether a category setting of the plugin names the plugin owner as its value now: the stored value, or the one plugin
+// of the category while none is stored, which lets a view of the plugin follow the statuses and run the commands that owner declares as
+// those of a dependency (docs/spec/plugins.md#plugin-categories). A stored value that names no loaded plugin of the category has no value.
+func (s *Shell) chosen(plugin, owner string) bool {
+	for _, definition := range s.settings.Definitions {
+		if definition.Type == "plugin" && definition.Plugin == plugin {
+			if id, _ := s.settings.Value(definition.Key).(string); id == owner { // silent: a setting without a value holds nil, which names no plugin.
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// reaches tells whether a view of the plugin reaches the declared statuses and commands of the plugin owner: a dependency of the plugin
+// or the plugin that a category setting of the plugin names (docs/spec/native-surfaces.md#view-surfaces).
+func (s *Shell) reaches(plugin, owner string) bool {
+	return s.dependsOn(plugin, owner) || s.chosen(plugin, owner)
+}
+
 // declaresCommand tells whether the loaded plugin declares the command name in its exposure, with the commands of its diagnostics
 // in a diagnostic build. An entry that is not an object with a name is the error of the plugin.
 func (s *Shell) declaresCommand(plugin, name string) (bool, error) {
@@ -169,7 +189,11 @@ func (s *Shell) preferredSurfaces() []string {
 	var order []string
 	if s.plane != nil {
 		if data, err := s.cardData(s.focused); err == nil {
+			// The shown overlay of the active tab answers before the tab (docs/spec/exposure.md#choosing-a-surface).
 			if tab := data.ActiveTab(); tab != nil {
+				if seated := s.seatedID(*tab); seated != tab.ID {
+					order = append(order, seated)
+				}
 				order = append(order, tab.ID)
 			}
 		}

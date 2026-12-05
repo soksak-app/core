@@ -155,12 +155,22 @@ test("the delay unloads a hidden tab and a show restores it", () => {
 // is refused (docs/spec/plugins.md#memory-saver).
 test("a dialog surface is left out of the memory saver, and an unknown kind is refused", () => {
   const h = harness();
-  h.observe(new Set(["a", "dialog/probe/edit"]), [...tabs("a"), { id: "dialog/probe/edit", plugin: "fixture", kind: "dialog" }]);
-  h.observe(new Set(["a"]), [...tabs("a"), { id: "dialog/probe/edit", plugin: "fixture", kind: "dialog" }]);
+  h.observe(new Set(["a", "dialog/main/probe/edit"]), [...tabs("a"), { id: "dialog/main/probe/edit", plugin: "fixture", kind: "dialog" }]);
+  h.observe(new Set(["a"]), [...tabs("a"), { id: "dialog/main/probe/edit", plugin: "fixture", kind: "dialog" }]);
   h.tick(120 * MINUTE);
-  assert.equal(h.state("dialog/probe/edit"), null);
+  assert.equal(h.state("dialog/main/probe/edit"), null);
   assert.deepEqual(h.commits, []);
   assert.throws(() => h.observe(new Set(), [{ id: "x", plugin: "fixture", kind: "window" }]), /^TypeError: memory saver: surface x has kind window$/);
+});
+
+// A service presents nothing, so the memory saver never unloads it, as it never unloads a dialog surface (docs/spec/plugins.md#services).
+test("a service is left out of the memory saver", () => {
+  const h = harness();
+  const service = { id: "service/main/fixture", plugin: "fixture", kind: "service", unload: true };
+  h.observe(new Set(["a"]), [...tabs("a"), service]);
+  h.tick(120 * MINUTE);
+  assert.equal(h.state("service/main/fixture"), null);
+  assert.deepEqual(h.commits, []);
 });
 
 test("shown protects the shown tab", () => {

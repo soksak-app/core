@@ -80,7 +80,7 @@
     {"reply":{"result":null}},
     {"notice":{"event":"sidecar.message","data":{"id":"tab-9","body":{"event":"session","session":"s1","created":true,"mode":"image","rows":3,"scrollback":{"offset":0,"history":0}}}}},
     {"notice":{"event":"sidecar.message","data":{"id":"tab-9","body":{"event":"frame","generation":1,"raster":1,"sequence":1,"scale":2,"grid":{"rows":3,"cols":10,"cellWidth":16,"cellHeight":32},"rows":3,"scrollback":{"offset":0,"history":0},"inputs":[]}}}},
-    {"request":{"id":1001,"command":"rasterprobe.history","params":{"count":250}}},
+    {"request":{"id":1001,"command":"rasterprobe.history","params":{"count":250},"caller":{"kind":"outside"}}},
     {"call":{"command":"runtime.sidecar.send","params":{"id":"tab-9","sidecar":"@sok-check/sidecar-rasterprobe","body":{"operation":"history","count":250},"cids":[]}}},
     {"reply":{"result":null}},
     {"notice":{"event":"sidecar.message","data":{"id":"tab-9","body":{"event":"scrollback","offset":0,"history":250}}}},

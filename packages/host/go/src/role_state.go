@@ -30,7 +30,7 @@ type roleAnswer struct {
 
 // rolePath returns the path of the role file of a tab.
 func (w *Workspace) rolePath(tab string) string {
-	return filepath.Join(w.directory, "agents", tab, roleFileName)
+	return filepath.Join(roleFolder(w.directory, tab), roleFileName)
 }
 
 // roleGet answers the status of the role of a tab: the record of the tab in projects.json decides every member, and a tab
@@ -174,8 +174,8 @@ func (w *Workspace) roleClear(tab string) (*roleAnswer, error) {
 	if _, err := w.storeTabRole(at, nil); err != nil {
 		return nil, err
 	}
-	if err := os.RemoveAll(filepath.Join(w.directory, "agents", tab)); err != nil {
-		return nil, writeFailed(filepath.Join(w.directory, "agents", tab), err)
+	if err := os.RemoveAll(roleFolder(w.directory, tab)); err != nil {
+		return nil, writeFailed(roleFolder(w.directory, tab), err)
 	}
 	w.roleSeq[tab]++
 	return w.answerOf(tab, nil), nil
@@ -222,8 +222,8 @@ func (w *Workspace) roleConfirm(tab, fingerprint string) (*roleAnswer, error) {
 func (w *Workspace) roleRemove(tab string) error {
 	w.roleRemoved[tab] = true
 	delete(w.roleSeq, tab)
-	if err := os.RemoveAll(filepath.Join(w.directory, "agents", tab)); err != nil {
-		return writeFailed(filepath.Join(w.directory, "agents", tab), err)
+	if err := os.RemoveAll(roleFolder(w.directory, tab)); err != nil {
+		return writeFailed(roleFolder(w.directory, tab), err)
 	}
 	return nil
 }
@@ -460,4 +460,52 @@ func findTabInLayout(registry string, layout any, id string) (Record, error) {
 		}
 	})
 	return found, err
+}
+
+// keepStoredRoles gives each tab of spaces, the spaces that a window writes, the member role that projects.json holds for a tab
+// with its identifier, in any project and space. The role operations are the only writers of the member, so a layout write of a
+// window, whose layout holds the member as the tab was created, never replaces the record of a role; a tab that projects.json
+// does not hold yet keeps the member that the window gives it (docs/spec/agent-roles.md#tab-role-state).
+func keepStoredRoles(projects []Record, spaces any) {
+	stored := map[string]any{}
+	for _, project := range projects {
+		layoutTabs(project["spaces"], func(tab map[string]any) {
+			if role, has := tab["role"]; has {
+				stored[tab["id"].(string)] = role
+			}
+		})
+	}
+	layoutTabs(spaces, func(tab map[string]any) {
+		if role, has := stored[tab["id"].(string)]; has {
+			tab["role"] = role
+		}
+	})
+}
+
+// layoutTabs visits every tab record with a text identifier in the spaces of a project, at any depth of their layouts: a tab is an
+// object of the tab list of the data of a card. Another form visits nothing, because the reader and walkTabs judge the form.
+func layoutTabs(node any, visit func(tab map[string]any)) {
+	switch held := node.(type) {
+	case []any:
+		for _, item := range held {
+			layoutTabs(item, visit)
+		}
+	case map[string]any:
+		if data, isData := held["data"].(map[string]any); isData {
+			if tabs, isList := data["tabs"].([]any); isList {
+				for _, entry := range tabs {
+					if tab, isTab := entry.(map[string]any); isTab {
+						if _, named := tab["id"].(string); named {
+							visit(tab)
+						}
+					}
+				}
+			}
+		}
+		for key, value := range held {
+			if key != "data" {
+				layoutTabs(value, visit)
+			}
+		}
+	}
 }

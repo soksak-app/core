@@ -1,6 +1,9 @@
 package host
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 // contract: view.call.peer-lost
 // A view process that ends with a call open ends that call with the reason process-ended, and the host writes
@@ -61,7 +64,7 @@ func TestSuccessfulViewDeliveryKeepsTheViewAlive(t *testing.T) {
 				case "event":
 					_, err = p.s.pushViewEvent(ViewEventRequest{Surface: "probe-surface", Generation: generation, Event: "probe.changed", Data: []byte(`null`)})
 				case "request":
-					_, err = p.s.pushViewRequest(ViewRequestRequest{Surface: "probe-surface", Generation: generation, ID: 7, Command: "probe.read"})
+					_, err = p.s.pushViewRequest(ViewRequestRequest{Surface: "probe-surface", Generation: generation, ID: 7, Command: "probe.read", Caller: json.RawMessage(`{"kind":"core"}`)})
 				}
 			})
 			if err != nil {

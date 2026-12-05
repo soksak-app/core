@@ -36,13 +36,13 @@
     {"reply":{"result":null}},
     {"call":{"command":"runtime.native.call","params":{"name":"registered","payload":{"kind":"status","name":"layoutprobe.section"}}}},
     {"reply":{"result":null}},
-    {"request":{"id":1001,"command":"layoutprobe.open","params":{"path":"notes/b.lprobe"}}},
+    {"request":{"id":1001,"command":"layoutprobe.open","params":{"path":"notes/b.lprobe"},"caller":{"kind":"outside"}}},
     {"call":{"command":"core.file.open","params":{"path":"notes/b.lprobe"}}},
     {"reply":{"result":{"tab":"tab-8"}}},
-    {"request":{"id":1002,"command":"layoutprobe.open","params":{"path":"notes/b.unknown"}}},
+    {"request":{"id":1002,"command":"layoutprobe.open","params":{"path":"notes/b.unknown"},"caller":{"kind":"outside"}}},
     {"call":{"command":"core.file.open","params":{"path":"notes/b.unknown"}}},
     {"reply":{"error":"no plugin opens notes/b.unknown"}},
-    {"request":{"id":1003,"command":"layoutprobe.open","params":{"path":""}}},
+    {"request":{"id":1003,"command":"layoutprobe.open","params":{"path":""},"caller":{"kind":"outside"}}},
     {"call":{"command":"runtime.log","params":{"action":"batch","events":"$events"}}},
     {"reply":{"result":null}}
   ]

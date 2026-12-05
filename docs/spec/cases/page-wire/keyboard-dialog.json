@@ -15,7 +15,7 @@
       "call": {
         "name": "surfaceFocus",
         "payload": {
-          "surface": "dialog/probe/edit"
+          "surface": "dialog/main/probe/edit"
         }
       }
     },

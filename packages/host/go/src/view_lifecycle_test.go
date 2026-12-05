@@ -370,7 +370,16 @@ func TestViewStopReasonNamesTheWindowInSeconds(t *testing.T) {
 // The stop reason of a dialog surface states that the view is created again when its dialog is opened again (docs/spec/plugins.md#dialogs).
 func TestViewStopReasonOfADialogNamesTheDialog(t *testing.T) {
 	const want = "the view failed 4 times within 300 seconds and is created again when its dialog is opened again"
-	if got := viewStopReason("dialog/probe/edit"); got != want {
+	if got := viewStopReason("dialog/main/probe/edit"); got != want {
+		t.Fatalf("stop reason %q, want %q", got, want)
+	}
+}
+
+// contract: view.restart.limit-shows-service-error
+// The stop reason of a service states that the view is created again when core.service.reload runs (docs/spec/plugins.md#services).
+func TestViewStopReasonOfAServiceNamesTheReload(t *testing.T) {
+	const want = "the view failed 4 times within 300 seconds and is created again when core.service.reload runs"
+	if got := viewStopReason("service/main/probe"); got != want {
 		t.Fatalf("stop reason %q, want %q", got, want)
 	}
 }

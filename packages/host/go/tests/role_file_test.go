@@ -200,9 +200,9 @@ func TestWriteRoleFileRemovesLeftoverTemporaryFiles(t *testing.T) {
 }
 
 // contract: roles.role-file-refuses-surface
-func TestWriteRoleFileRefusesSurfaceWithPathParts(t *testing.T) {
+func TestWriteRoleFileRefusesASurfaceWithARelativePartOrAControlCharacter(t *testing.T) {
 	config := t.TempDir()
-	for _, surface := range []string{"", "..", "a/b", "../x", "a\x01b", "a\tb"} {
+	for _, surface := range []string{"", ".", "..", "a\x01b", "a\tb"} {
 		if _, err := host.WriteRoleFile(config, surface, "reviewer", "You review.\n", "검토한다.\n", nil); err == nil {
 			t.Fatalf("surface %q was accepted", surface)
 		}

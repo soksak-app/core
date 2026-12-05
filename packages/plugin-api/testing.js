@@ -12,8 +12,9 @@ import { fileURLToPath } from "node:url";
 import { inspect, isDeepStrictEqual } from "node:util";
 import { runInContext, runInNewContext } from "node:vm";
 import { JSDOM } from "jsdom";
-import { createExpose } from "./index.js";
+import { commandCaller, createExpose, isCommandCaller } from "./index.js";
 import { answerViewCall } from "./view-answer.js";
+import { DEFAULT_THEME } from "./view-theme.js";
 import { createViewBridge } from "./view.js";
 import { createTestHost } from "./view-host.js";
 import { createWire, readCase } from "./wire-case.js";
@@ -230,7 +231,9 @@ const SHAPE = {
     request(request, where, fail, only) {
       if (!Number.isInteger(request.id)) fail(`${where} request must have an integer id`);
       if (typeof request.command !== "string" || request.command === "") fail(`${where} request must name a command`);
-      only(["id", "command", "params"]);
+      // The host sends the caller of every request (docs/spec/exposure.md#the-caller-of-a-command).
+      if (!isCommandCaller(request.caller)) fail(`${where} request must have a caller`);
+      only(["id", "command", "params", "caller"]);
     },
   },
 };
@@ -280,6 +283,31 @@ const SHAPE = {
  * replied and the route work of the test host has ended. close ends the view as a page ends: pagehide, then the window is removed
  * after the writer chain of the page ended, then the check that the case was played (case mode) or the failures (host mode).
  */
+/**
+ * The start values of the service of plugin (docs/spec/plugins.md#services): the surface service/<window>/<plugin>, params, section
+ * and dialog null, an origin without a directory and the project of the window, or null at the home. openView with these start values
+ * and host fixtures mounts the service: the fixtures take the surface of the start values, and the test host refuses the view calls that
+ * present as the workbench refuses them.
+ */
+export function serviceStart(plugin, { window = "main", project = null } = {}) {
+  if (typeof plugin !== "string" || plugin === "") throw new TypeError(`serviceStart requires the plugin id, found ${inspect(plugin)}`);
+  if (typeof window !== "string" || window === "" || window.includes("/")) throw new TypeError(`serviceStart window must be a window name, found ${inspect(window)}`);
+  return { surface: `service/${window}/${plugin}`, params: null, origin: { directory: null }, project, section: null, dialog: null };
+}
+
+/**
+ * The start values of the tab overlay <plugin>.<overlay> over the tab tab (docs/spec/plugins.md#tab-overlays): the surface
+ * overlay/<tab>/<plugin>.<overlay>, params {tab}, section and dialog null, the origin of the tab and the project of the window, or null at the
+ * home. openView with these start values and host fixtures mounts the overlay: the fixtures take the surface of the start values, and the
+ * test host refuses the view calls that present a tab as the workbench refuses them.
+ */
+export function overlayStart(plugin, overlay, tab, { origin = { directory: null }, project = null } = {}) {
+  if (typeof plugin !== "string" || plugin === "") throw new TypeError(`overlayStart requires the plugin id, found ${inspect(plugin)}`);
+  if (typeof overlay !== "string" || !/^[a-z][a-z0-9-]*$/.test(overlay)) throw new TypeError(`overlayStart overlay must be an overlay id of the form [a-z][a-z0-9-]*, found ${inspect(overlay)}`);
+  if (typeof tab !== "string" || tab === "" || tab.includes("/")) throw new TypeError(`overlayStart tab must be a tab id, found ${inspect(tab)}`);
+  return { surface: `overlay/${tab}/${plugin}.${overlay}`, params: { tab }, origin, project, section: null, dialog: null };
+}
+
 export async function openView(name, { cases, host: fixtures, start, declarations = {}, layout = {}, html = "<!doctype html><body></body>", root, page = "" }) {
   if (cases !== undefined && fixtures !== undefined) throw new TypeError("openView takes either the case folder `cases` or the host fixtures `host`, not both");
   if (fixtures === undefined && !(cases instanceof URL)) throw new TypeError(`openView requires the case folder \`cases\` as a URL or the host fixtures \`host\`, found ${inspect(cases)}`);
@@ -291,7 +319,8 @@ export async function openView(name, { cases, host: fixtures, start, declaration
   // In host mode name is the plugin id of the view, so the fixtures do not name it a second time.
   if (fixtures !== undefined && "plugin" in fixtures) throw new TypeError("openView host fixtures take no plugin: the plugin of the view is the name");
   // default: a view that is not a dialog starts with dialog null (docs/spec/plugins.md#dialogs).
-  const testHost = fixtures === undefined ? null : createTestHost({ ...fixtures, plugin: name, dialog: start?.dialog ?? null });
+  // default: host fixtures without a surface take the surface of the start values, as the service of serviceStart does.
+  const testHost = fixtures === undefined ? null : createTestHost({ surface: start?.surface, ...fixtures, plugin: name, dialog: start?.dialog ?? null });
   const kase = testHost === null ? readCase(cases, name, SHAPE) : null;
   const plugin = testHost === null ? kase.plugin : name;
   const wire = kase === null ? null : createWire(name, kase, SHAPE);
@@ -302,7 +331,8 @@ export async function openView(name, { cases, host: fixtures, start, declaration
   // The sok-view handler of the window is the host side of the page: in host mode each message of the page, the ready message of the
   // start script included, is answered by the test host. In case mode the case answers the calls of the bridge, and the handler is idle.
   window.webkit = { messageHandlers: { "sok-view": { postMessage: (message) => { if (testHost !== null) deliverFromView(message); } } } };
-  window.sokTheme = { scheme: "dark", tokens: {} };
+  // The start theme of a view is the theme of the default settings of core with every theme token, as core sends it.
+  window.sokTheme = { scheme: DEFAULT_THEME.scheme, tokens: { ...DEFAULT_THEME.tokens } };
   // The start values of a view hold the core declarations before the declarations of its plugin.
   // default: a view that declares nothing of a kind has only the core declarations of that kind.
   const merged = Object.fromEntries(["status", "commands", "element"].map((kind) => [kind, [...CORE_DECLARATIONS[kind], ...(declarations[kind] ?? [])]]));
@@ -509,7 +539,8 @@ export async function openView(name, { cases, host: fixtures, start, declaration
     const request = nextHostStep("request", `run ${command}`);
     if (request.command !== command) throw wire.fail(`run ${command}: the case requests ${request.command}`);
     sameAs(`run ${command}`, request.params, params);
-    host({ id: request.id, command, params });
+    // The case records the caller that the host sent with the request (docs/spec/exposure.md#the-caller-of-a-command).
+    host({ id: request.id, command, params, caller: request.caller });
     const answered = await sentWhere((message) => message.reply === request.id);
     if ("error" in answered) throw new Error(answered.error.message);
     return answered.result;
@@ -576,11 +607,17 @@ export async function openView(name, { cases, host: fixtures, start, declaration
      * Runs the command `command` of the page as the host runs a command of a view (host mode): a command request with a fresh id, which the
      * page answers. Resolves with the result of the command, or rejects with its error. The commands of a page are registered with
      * runtime.command.register, so the host reaches them by a command request, not by an exposure request (native-surfaces.md, view commands).
+     * options.caller is the caller of the request that the handler receives in its context, {kind: "surface", surface}, {kind: "core"} or
+     * {kind: "outside"} (docs/spec/exposure.md#the-caller-of-a-command).
      */
-    request(command, params) {
+    request(command, params, options = {}) {
       hostOnly("request");
+      const unknown = Object.keys(options).filter((key) => key !== "caller");
+      if (unknown.length) throw new TypeError(`view.request has no option ${unknown.join(", ")}`);
+      // default: a request without a named caller is one that core made, such as a press of the workbench.
+      const caller = commandCaller(options.caller ?? { kind: "core" });
       const id = ++requestIds;
-      host({ id, command, params: structuredClone(params) });
+      host({ id, command, params: structuredClone(params), caller: structuredClone(caller) });
       return commandAnswer(id);
     },
     /**

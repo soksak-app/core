@@ -4,7 +4,7 @@
 // use the same rules as the calls of a plugin process (docs/spec/plugin-processes.md, rule 3): a command has no time limit, and
 // its reply, the close of its surface or the end of the view ends it.
 
-import { causeCids, createCalls } from "./calls.js";
+import { causeCids, commandCaller, createCalls } from "./calls.js";
 
 /** The code of a command that failed: EXPOSURE_ERRORS.failed of plugin-api. */
 const FAILED_COMMAND = -32000;
@@ -18,7 +18,8 @@ const FAILED_COMMAND = -32000;
  *
  * Returns {run, receive, close}. run(name, params) resolves with the result of the view, or rejects with its error. receive(event)
  * takes a view-reply event {surface, plugin, id, result} or {surface, plugin, id, error}. close() ends every open call with surface-closed.
- * run(name, params, cids) carries the correlation identifiers of the cause of the request to the view, which passes them to the handler.
+ * run(name, params, cids, caller) carries the correlation identifiers of the cause of the request and its caller to the view, which passes
+ * them to the handler (docs/spec/exposure.md#the-caller-of-a-command).
  */
 export function createViewCommands({ plugin, post, report, generation = null, ...rest }) {
   if (typeof post !== "function" || typeof report !== "function") {
@@ -59,15 +60,16 @@ export function createViewCommands({ plugin, post, report, generation = null, ..
     report,
   });
   return {
-    run(name, params, cids) {
-      // A list that a line cannot hold is refused before the request is sent, so the view never receives it.
+    run(name, params, cids, caller) {
+      // A list that a line cannot hold and a request without a caller are refused before the request is sent, so the view never receives them.
       let carried;
       try {
         carried = causeCids(cids);
+        commandCaller(caller);
       } catch (error) {
         return Promise.reject(error);
       }
-      return calls.request(name, params, { cids: carried });
+      return calls.request(name, params, { cids: carried, caller });
     },
     receive(event) {
       if (!deliver) throw new Error(`view command reply ${event.id} arrived after the surface closed`);

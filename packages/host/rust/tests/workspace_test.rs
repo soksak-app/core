@@ -667,6 +667,14 @@ fn tab_session_names_a_section_surface_file() {
             "spc-aaaaaa/c3:right/probe.dom",
             "spc-aaaaaa%2Fc3%3Aright%2Fprobe.dom.json",
         ),
+        (
+            "spc-aaaaaa/top/probe.tree",
+            "spc-aaaaaa%2Ftop%2Fprobe.tree.json",
+        ),
+        (
+            "spc-aaaaaa/bottom/probe.tree",
+            "spc-aaaaaa%2Fbottom%2Fprobe.tree.json",
+        ),
     ] {
         apply(
             &store,
@@ -684,8 +692,10 @@ fn tab_session_names_a_section_surface_file() {
     assert_eq!(
         apply(&store, json!({"kind":"tabSessions"})),
         json!([
+            "spc-aaaaaa/bottom/probe.tree",
             "spc-aaaaaa/c3:right/probe.dom",
             "spc-aaaaaa/left/probe.tree",
+            "spc-aaaaaa/top/probe.tree",
             "tab-a"
         ])
     );
@@ -694,6 +704,7 @@ fn tab_session_names_a_section_surface_file() {
         "spc-aaaaaa/probe.tree",
         "spc-aaaaaa/left/probe.tree/x",
         "spc-aaaaaa/c3:middle/probe.tree",
+        "spc-aaaaaa/middle/probe.tree",
         "left/probe.tree",
         "c3:right/probe.dom",
         "spc-aaaaa/left/probe.tree",

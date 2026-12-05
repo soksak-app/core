@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // sessionPlugins holds the plugin term, which declares sessions and one sidecar, and whose tabs take the session in their params.
@@ -243,4 +245,108 @@ func TestARestartWithATabWhoseSessionEndedRecordsItAndShowsNoView(t *testing.T) 
 		}
 	}
 	equal(t, f.status("core.sessions"), `[]`)
+}
+
+// servicePlugins is sessionPlugins in which term also declares a service.
+var servicePlugins = strings.Replace(sessionPlugins, `"sessions": true}`, `"sessions": true, "service": {"page": "ui/service.html"}}`, 1)
+
+// The service of a plugin restarts with the window as a restored tab does: at the start the session that the service of the plugin in
+// this window owns is adopted, the session of the service of another window is left to the retain of the host, and the retain that
+// follows the adoption does not end it (docs/spec/persistent-services.md#owned-sessions).
+// contract: service.keeps-its-sessions
+func TestTheStartAdoptsTheSessionsOfTheServiceOfTheWindow(t *testing.T) {
+	if servicePlugins == sessionPlugins {
+		t.Fatal("the plugin term declares no service")
+	}
+	entry := func(session, surface string) map[string]any {
+		return map[string]any{"session": session, "deferred": false, "started": true, "surface": surface, "root": "/work", "creation": "c-" + session,
+			"size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "term", "program": nil, "params": nil}
+	}
+	owned := &ownedHost{sessions: []map[string]any{
+		entry("s-service", "service/"+windowName+"/term"),
+		entry("s-elsewhere", "service/project-window-2/term"),
+		entry("s-gone", "tab-gone"),
+	}}
+	calls := owned.table()
+	// The service of the window restarts when the window shows the project of its start.
+	calls["viewReload"] = func(context.Context, json.RawMessage) (any, error) { return nil, nil }
+	f := newTabShell(t, &storedHost{installed: servicePlugins, extra: calls,
+		projects: []map[string]any{gridProject(oneCard(tab("tab-owner", "term")))}})
+	f.open(t)
+	f.settle()
+	equal(t, f.status("core.sessions"), `[{"owner":"service/`+windowName+`/term","params":null,"plugin":"term","program":null,"session":"s-service","shownBy":null}]`)
+	sent := owned.sent()
+	if len(sent) != 1 || sent[0].surface != "tab-gone" || sent[0].body["session"] != "s-gone" {
+		t.Fatalf("the start sent %+v, want the end of s-gone alone", sent)
+	}
+}
+
+// followPlugins holds the plugin follow, whose tabs take the tab that they follow in their params.
+const followPlugins = `{"plugins": [
+	{"id": "follow", "package": "@scope/plugin-follow", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "follow", "name": "Follow", "description": "follow", "mark": "f", "icon": "<path d=\"M1 1h14\"/>",
+		"surface": {"composition": {"kind": "view", "page": "ui/index.html"}, "params": {"type": "object", "properties": {"tab": {"type": "string"}}}}}}
+]}`
+
+// The view call tab.params replaces the params of the tab of the view: core.grid and the stored layout hold them, core.layout.open matches
+// them, and the refusals are those of the open of a tab (docs/spec/plugins.md#pluginjson).
+// contract: tab-params.replaces-the-params-of-the-tab
+func TestTheViewOfATabReplacesTheParamsOfItsTab(t *testing.T) {
+	var mu sync.Mutex
+	var replies []map[string]any
+	calls := map[string]workbench.HostCall{"viewReply": func(_ context.Context, argument json.RawMessage) (any, error) {
+		var reply map[string]any
+		if err := json.Unmarshal(argument, &reply); err != nil {
+			return nil, err
+		}
+		mu.Lock()
+		replies = append(replies, reply)
+		mu.Unlock()
+		return nil, nil
+	}}
+	stored := &storedHost{installed: followPlugins, extra: calls,
+		projects: []map[string]any{gridProject(oneCard(tab("tab-follow", "follow")))}}
+	f := newTabShell(t, stored)
+	f.open(t)
+	call := func(surface string, params any) map[string]any {
+		t.Helper()
+		f.shell.Event("view-call", []any{map[string]any{"surface": surface, "plugin": "follow", "generation": 1, "id": 5, "command": "tab.params", "params": params}})
+		f.settle()
+		mu.Lock()
+		defer mu.Unlock()
+		if len(replies) == 0 {
+			t.Fatal("the view call tab.params has no reply")
+		}
+		return replies[len(replies)-1]
+	}
+	refused := func(surface string, params any, text string) {
+		t.Helper()
+		reply := call(surface, params)
+		if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != text {
+			t.Fatalf("tab.params %v of %s answered %v, want the refusal %q", params, surface, reply, text)
+		}
+	}
+	if reply := call("tab-follow", map[string]any{"params": map[string]any{"tab": "tab-bbbbb1"}}); reply["error"] != nil {
+		t.Fatalf("tab.params failed: %v", reply["error"])
+	}
+	if grid := f.status("core.grid"); !strings.Contains(grid, `"params":{"tab":"tab-bbbbb1"}`) {
+		t.Fatalf("core.grid holds %s, want the replaced params", grid)
+	}
+	if layout := f.storedLayout(); !strings.Contains(mustJSON(t, layout), `"params":{"tab":"tab-bbbbb1"}`) {
+		t.Fatalf("the stored layout holds %s, want the replaced params", mustJSON(t, layout))
+	}
+	if _, err := f.plan("core.layout.open", `{"card":"main","plugin":"follow","params":{"tab":"tab-bbbbb1"}}`); err != nil {
+		t.Fatal(err)
+	}
+	if grid := f.status("core.grid"); strings.Count(grid, `"plugin":"follow"`) != 1 {
+		t.Fatalf("the open of the replaced params added a tab: %s", grid)
+	}
+	refused("tab-follow", map[string]any{"params": map[string]any{"tab": 5}}, "params do not match follow surface.params")
+	refused("tab-follow", map[string]any{"params": map[string]any{"other": "x"}}, "params do not match follow surface.params: unknown parameter other")
+	refused("tab-follow", map[string]any{"tab": "x"}, "view call tab.params takes only params")
+	if reply := call("tab-follow", map[string]any{"params": nil}); reply["error"] != nil {
+		t.Fatalf("tab.params null failed: %v", reply["error"])
+	}
+	if grid := f.status("core.grid"); strings.Contains(grid, "tab-bbbbb1") {
+		t.Fatalf("core.grid holds %s, want the params removed", grid)
+	}
 }

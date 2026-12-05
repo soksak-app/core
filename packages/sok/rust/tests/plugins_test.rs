@@ -411,8 +411,8 @@ fn plugin_install_refuses_a_release_entry_outside_package() {
 }
 
 // contract: cli.plugin.install-requires-loaded-modules
-// The surface module, the view page and the dialog pages that plugin.json loads are files of the release, so a release
-// without one is refused before anything is installed (F355-2, F1129-1).
+// The surface module, the view page, the dialog pages, the service page and the tab overlay pages that plugin.json loads are files of the release,
+// so a release without one is refused before anything is installed (F355-2, F1129-1, F1831-1, F1844-1).
 #[test]
 fn plugin_install_refuses_a_release_without_the_view_page() {
     let registry = plugin_versions_for("0.0.2", &["0.2.0"]);
@@ -463,6 +463,54 @@ fn plugin_install_refuses_a_release_without_the_view_page() {
                 ("package/ui/page.html", "<!doctype html>"),
                 ("package/ui/edit.html", "<!doctype html>"),
             ],
+        ),
+    );
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    // The service page is a page of the plugin like a dialog page (docs/spec/plugins.md#services).
+    let service_manifest = r#"{"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "service": {"page": "ui/service.html"}}"#;
+    let (_, code, stderr) = install_release(
+        &plugin_versions_for("0.0.2", &["0.2.0"]),
+        probe_items(
+            service_manifest,
+            &[("package/ui/page.html", "<!doctype html>")],
+        ),
+    );
+    assert_eq!(
+        (code, stderr.as_str()),
+        (
+            1,
+            "sok: plugin probe 0.2.0 package: plugin.json: service page ui/service.html is not in the release\n"
+        )
+    );
+    let (_, code, stderr) = install_release(
+        &plugin_versions_for("0.0.2", &["0.2.0"]),
+        probe_items(
+            service_manifest,
+            &[("package/ui/service.html", "<!doctype html>")],
+        ),
+    );
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    // The page of a tab overlay is a page of the plugin like a dialog page (docs/spec/plugins.md#tab-overlays).
+    let overlay_manifest = r#"{"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "tabOverlays": [{"id": "gui", "label": "GUI", "on": {"category": "terminal"}, "composition": {"kind": "view", "page": "ui/gui.html"}}]}"#;
+    let (_, code, stderr) = install_release(
+        &plugin_versions_for("0.0.2", &["0.2.0"]),
+        probe_items(
+            overlay_manifest,
+            &[("package/ui/page.html", "<!doctype html>")],
+        ),
+    );
+    assert_eq!(
+        (code, stderr.as_str()),
+        (
+            1,
+            "sok: plugin probe 0.2.0 package: plugin.json: tab overlay page ui/gui.html is not in the release\n"
+        )
+    );
+    let (_, code, stderr) = install_release(
+        &plugin_versions_for("0.0.2", &["0.2.0"]),
+        probe_items(
+            overlay_manifest,
+            &[("package/ui/gui.html", "<!doctype html>")],
         ),
     );
     assert_eq!((code, stderr.as_str()), (0, ""));

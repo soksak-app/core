@@ -643,7 +643,7 @@ test("a request of the page runs the registered command and replies with its res
   commands.register("probe.run", (params) => { calls.push(params); return { n: params.a + 1 }; });
   host({ sok: 1, id: 1, result: null });
   await new Promise((resolve) => setImmediate(resolve));
-  host({ sok: 1, id: 9, command: "probe.run", params: { a: 1 } });
+  host({ sok: 1, id: 9, command: "probe.run", params: { a: 1 }, caller: { kind: "core" } });
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(calls, [{ a: 1 }]);
   assert.deepEqual(posted.at(-1), { sok: 1, reply: 9, result: { n: 2 } });
@@ -652,7 +652,7 @@ test("a request of the page runs the registered command and replies with its res
 test("a request for a command the view did not register replies with the unregistered error", async (t) => {
   const { posted, host } = setup(t);
   createViewBridge({ handler: viewHandler((message) => posted.push(message)), report: () => {} });
-  host({ sok: 1, id: 10, command: "probe.other", params: null });
+  host({ sok: 1, id: 10, command: "probe.other", params: null, caller: { kind: "core" } });
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(posted.at(-1), { sok: 1, reply: 10, error: { code: 1002, message: "view command probe.other is not registered" } });
 });
@@ -676,7 +676,7 @@ test("a handler that throws replies with its message as the error of the reply",
   const { commands } = createViewBridge({ handler: viewHandler((message) => posted.push(message)), report: () => {} });
   commands.register("probe.fail", () => { throw new Error("boom"); });
   host({ sok: 1, id: 1, result: null });
-  host({ sok: 1, id: 11, command: "probe.fail", params: null });
+  host({ sok: 1, id: 11, command: "probe.fail", params: null, caller: { kind: "core" } });
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(posted.at(-1), { sok: 1, reply: 11, error: { code: -32000, message: "boom" } });
 });
@@ -687,7 +687,7 @@ test("a registration that the page refuses leaves no handler, so a request for i
   const refused = commands.register("other.run", () => null);
   host({ sok: 1, id: 1, error: { code: 1002, message: "owner probe has not registered command other.run" } });
   await assert.rejects(refused, { message: "owner probe has not registered command other.run" });
-  host({ sok: 1, id: 12, command: "other.run", params: null });
+  host({ sok: 1, id: 12, command: "other.run", params: null, caller: { kind: "core" } });
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(posted.at(-1), { sok: 1, reply: 12, error: { code: 1002, message: "view command other.run is not registered" } });
 });

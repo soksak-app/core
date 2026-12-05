@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
-const settingsSource = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
+// The theme token values are computed by tokensOf (theme-tokens.js), which settings.js sends.
+const settingsSource = readFileSync(new URL("../theme-tokens.js", import.meta.url), "utf8");
 
 // The design's hsl(h s% l%) as a 6-digit hex value, with the channel rounded to the nearest byte.
 function hsl(h, s, l) {
@@ -46,6 +47,6 @@ for (const theme of chrome.themes) {
 
 test("the settings theme variables carry the four tokens", () => {
   for (const name of ["--bg1", "--fg2", "--fg3", "--acc-soft"]) {
-    assert.ok(settingsSource.includes(`"${name}":`), `settings.js does not map ${name}`);
+    assert.ok(settingsSource.includes(`"${name}":`), `tokensOf of theme-tokens.js does not map ${name}`);
   }
 });

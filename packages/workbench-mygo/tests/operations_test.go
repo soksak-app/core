@@ -124,7 +124,7 @@ func TestRetiredSettingsCompletionDoesNotApplyPolicy(t *testing.T) {
 	before := len(stored.policies)
 	release := newGate()
 	stored.holdWorkspace = release
-	app.Emit(window, "exposure-request", map[string]any{"id": 77, "method": "command.run", "params": json.RawMessage(`{"name":"core.settings.set","params":{"patch":{"diagnostics.log":{}},"scope":"common"}}`)})
+	app.Emit(window, "exposure-request", map[string]any{"id": 77, "method": "command.run", "params": json.RawMessage(`{"caller":{"kind":"outside"},"name":"core.settings.set","params":{"patch":{"diagnostics.log":{}},"scope":"common"}}`)})
 	queue.drain(t)
 	app.Close(window)
 	release.open()
@@ -146,7 +146,7 @@ func TestASettingsCommandAnswersAfterTheWrite(t *testing.T) {
 	release := newGate()
 	stored.holdWorkspace = release
 	app.Emit(window, "exposure-request", map[string]any{"id": 78, "method": "command.run",
-		"params": json.RawMessage(`{"name":"core.settings.set","params":{"patch":{"mode":"dark"},"scope":"common"}}`)})
+		"params": json.RawMessage(`{"caller":{"kind":"outside"},"name":"core.settings.set","params":{"patch":{"mode":"dark"},"scope":"common"}}`)})
 	window.settle(t, queue, tester)
 	answered := func() int {
 		return slices.IndexFunc(*replies, func(reply map[string]any) bool { return reply["id"] == float64(78) })

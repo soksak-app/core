@@ -161,6 +161,7 @@ func (s *Shell) connectTabs(ports TabPorts) {
 	})
 	RegisterFileCommands(s.registry, shellFiles{s}, s.calls)
 	s.registerLayout()
+	s.registerTabOverlays()
 	s.registerOwnedSessions()
 	RegisterMemorySaver(s.registry, tabs.saver, ports.Enabled, ports.Delay)
 }
@@ -508,7 +509,11 @@ func (s *Shell) observeMemory() bool {
 // droppedTabs removes the stored state and session of tabs and ends their sidecar sessions after the layout write that drops them is
 // confirmed, so a refused write removes none. The window keeps the closed identifiers.
 func (s *Shell) droppedTabs(tabs []string) func() {
-	s.forgetSurfaces(tabs)
+	// A tab overlay lives as long as its tab (docs/spec/plugins.md#tab-overlays).
+	s.forgetSurfaces(append(slices.Clone(tabs), s.overlaysOf(tabs)...))
+	for _, tab := range tabs {
+		delete(s.overlaysOpen, tab)
+	}
 	for _, tab := range tabs {
 		s.closedTabs[tab] = true
 		s.errors.WithdrawTab(tab)

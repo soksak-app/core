@@ -10,6 +10,8 @@ use serde_json::Value;
 mod agents;
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "support/signal_end.rs"]
+mod signal_end;
 
 use agents::{Machine, add_call, calls, entry, path_of, run_sok, skill_text};
 

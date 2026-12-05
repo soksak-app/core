@@ -81,11 +81,11 @@ test("the agent page reads the parts when it shows, shows the PATH preference, a
   assert.equal(document.querySelectorAll('[data-expose="core.settings-tab.setup-install"]').length, 0, "no row offers 설치 while every skill and mcp part is ok");
   assert.equal(control("core.settings-tab.setup-install-all").disabled, true, "모두 설치 is enabled while every skill and mcp part is ok");
 
-  const refused = await ctx.registry.handle({ method: "command.run", params: { name: "core.setup.install", params: { parts: ["path"] } } });
+  const refused = await ctx.registry.handle({ method: "command.run", params: { name: "core.setup.install", params: { parts: ["path"] }, caller: { kind: "outside" } } });
   assert.equal(refused.error?.code, EXPOSURE_ERRORS.invalidParams, "an install of the path entry is not refused as invalid params");
 
   for (const params of [{ part: "skill", enabled: false }, { part: "path" }, { part: "path", enabled: "off" }]) {
-    const invalid = await ctx.registry.handle({ method: "command.run", params: { name: "core.setup.change", params } });
+    const invalid = await ctx.registry.handle({ method: "command.run", params: { name: "core.setup.change", params, caller: { kind: "outside" } } });
     assert.equal(invalid.error?.code, EXPOSURE_ERRORS.invalidParams, JSON.stringify(params));
   }
   const disabled = await ctx.run("core.setup.change", { part: "path", enabled: false });

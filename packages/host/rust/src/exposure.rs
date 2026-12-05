@@ -3059,6 +3059,8 @@ fn reload(
         let mut flush = Map::new();
         flush.insert("name".into(), Value::from("core.projects.flush"));
         flush.insert("params".into(), Value::Object(Map::new()));
+        // The flush is a step of the host itself (docs/spec/exposure.md#the-caller-of-a-command).
+        flush.insert("caller".into(), json!({"kind": "core"}));
         host.page(window, "command.run", flush, reply)?;
     }
     restart_page(window, &data, mark, ready, "host.window.reload")

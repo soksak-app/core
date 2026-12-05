@@ -69,7 +69,11 @@
           "params": {
             "name": "probe.run",
             "params": null,
-            "surface": "probe-surface"
+            "surface": "probe-surface",
+            "caller": {
+              "kind": "surface",
+              "surface": "probe-surface"
+            }
           }
         }
       }

@@ -30,7 +30,7 @@ step은 네 객체 중 하나다.
 - `{"call": {"command": ..., "params": ..., "cids": [...]}}`: view가 `command`를 호출한다. `params`는 호출의 인자 하나이며, view가 인자를 보내지 않으면 없다(인자 없는 view bridge 호출은 `null`을 보내며, case에는 `null`로 기록된다). `cids`는 호출이 싣는 상관 식별자 목록이며, 싣지 않으면 없다. 호출에는 host 변수가 없다.
 - `{"reply": {"result": ...}}`, `{"reply": {"error": "..."}}` 또는 `"held": true`가 붙은 같은 것: 바로 앞 호출에 대한 host의 응답이며, page-wire와 같다. error는 응답 `{sok: 1, id, error: {code, message}}`의 message다. code는 -32000이며, workbench와 host의 log handler가 모든 실패에 쓴다.
 - `{"notice": {"event": ..., "data": ...}}`: host가 이벤트 `event`를 `data`와 함께 view에 post한다(`{sok: 1, event, data}`). 이벤트에 `data`가 없으면 없다. host의 exposure request는 이벤트 `exposure-request`의 notice이며 `data`는 `{id, method, params}`다.
-- `{"request": {"id": ..., "command": ..., "params": ...}}`: host가 view의 command `command`에 대한 request를 식별자 `id`로 post한다(`{sok: 1, id, command, params}`). view의 응답은 step이 아니다. view가 보내는 message이며 테스트가 판정한다.
+- `{"request": {"id": ..., "command": ..., "params": ..., "caller": ...}}`: host가 view의 command `command`에 대한 request를 식별자 `id`와 요청의 [caller](../../exposure.ko.md#명령의-caller)로 post한다(`{sok: 1, id, command, params, caller}`). view의 응답은 step이 아니다. view가 보내는 message이며 테스트가 판정한다.
 
 case에는 `listen` step이 없다. view는 listener를 page에서 등록하며, host가 답하는 호출로 등록하지 않는다.
 

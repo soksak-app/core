@@ -89,6 +89,7 @@ type viewWireRequest struct {
 	ID      int64           `json:"id"`
 	Command string          `json:"command"`
 	Params  json.RawMessage `json:"params"`
+	Caller  json.RawMessage `json:"caller"`
 }
 
 // contract: view.wire.replays-recorded-cases

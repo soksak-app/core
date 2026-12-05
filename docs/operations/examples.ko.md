@@ -88,6 +88,18 @@ Node·Go·Rust·native test와 window check를 실행하는 test runner `scripts
 
 빌드와 검증 명령은 lead만 실행하고 일정도 정한다. 빌드 묶음 전과 정리 후 디스크 여유를 확인한다. 임시 파일과 선언된 build 출력은 process와 파일 소유를 확인한 뒤에만 정리하며, source, Git metadata, 활성 build root, 필수 증거는 보존한다. 정리 poller를 두지 않고 빌드 중에는 공유 cache를 비우지 않는다.
 
+## Signal 종료
+
+Test runner는 signal로 끝난 모든 test process를 기록한다. 그래서 간헐적인 kill은 그 일이 일어난 run에서 원인을 남긴다(F1774-108-1, `scripts/signal-observation.mjs`). Runner는 process group을 kill하기 전에, 곧 test의 limit, test file의 event limit이나 exit limit, test가 실행 중으로 남긴 process마다 `KILL <test> group <pgid> with SIGKILL: <reason>; limit <s>s, elapsed <s>s; it ends <processes>`를 쓴다. Signal로 끝난 test process, test event가 signal로 끝났다고 알린 node --test의 file process, test가 출력의 `SOKSAK-SIGNAL-END <json>` 줄로 알린 각 program에 대해 runner는 `SIGNAL <test>: pid <pid> ended by <signal> <s>s after its start (<command>)`와 그 아래에 다음을 쓴다.
+
+- `sender:` runner가 그 process나 group을 kill했으면 runner와 그 test, kill의 이유. 아니면 `not the runner, which recorded no kill of pid <pid> or the group <pgid>; the system or another process sent it`. 이미 끝난 process에 signal을 보낸 쪽을 알려 주는 system interface는 없으므로, runner 밖의 sender는 아래 kernel 줄이 알린다.
+- `usage:` test process는 test가 실행되는 동안 1초마다 process table을 한 번 읽어 얻은 lifetime footprint와 resident size의 최댓값, group의 resident size 최댓값, CPU time(첫 sample 전에 끝난 process는 `not sampled`). Test가 알린 program은 부모의 wait4가 읽은 최대 resident size와 user, system CPU time.
+- `memory:` macOS에서는 kernel의 free memory 비율(`memory_pressure`가 출력하는 `kern.memorystatus_level`), pressure level, swap 사용량, vm_stat의 page 수. Linux에서는 `/proc/meminfo`의 field와 `/proc/pressure/memory`.
+- `processes:` 살아 있는 process 수, runner의 process tree, resident size가 가장 큰 다른 process 10개. runner tree의 process는 실행 파일의 경로 없이 실행 파일 이름과 harness가 넘긴 인자로 쓴다. 그 tree 밖의 process는 pid, resident size, 실행 파일 이름만 쓰므로 기록에는 다른 프로그램의 명령줄이 없다.
+- `system log:` process 시작 5초 전부터 그 pid, memory kill(memorystatus, jetsam), code signing kill, kill이나 process `sok`(`[sok]`나 `sok[<pid>]`)를 말하는 kernel 줄. `/sok`로 끝나는 경로만 담은 줄은 빼는데, kernel이 새 ad-hoc 서명 실행 파일을 처음 시작할 때마다, 끝까지 도는 것에도 쓰는 `has no CMS blob?`와 `Unrecoverable CT signature issue, bailing out.` 같은 줄이 그렇다. 최대 40줄이며 pid를 말하는 줄이 먼저, 그다음 최근의 다른 줄이다. 그 구간의 전체 kernel log를 보는 명령(macOS는 `log show`, Linux는 `journalctl -k`)도 쓴다. Runner의 kill은 system log를 읽지 않는다.
+
+System에서 읽은 글은 home folder와 계정 이름을 빼고 쓴다. 기록이 쓰는 인자는 비밀이 담길 수 있는 곳을 가린다. 이름이 대문자인 환경 할당 `KEY=value`의 값, token, key, header, password, secret, authorization, credential을 이름에 가진 option의 값(`--token value`, `--token=value`), `Authorization`과 `Bearer` 뒤의 값, 주소의 자격 증명(`scheme://user:password@`)은 `<redacted>`로 쓴다. CI는 실패한 job의 artifact로 이 기록을 보관하므로, 기록에는 사람의 비밀이 없다. 이 줄들은 run의 출력과 `SOKSAK_SIGNAL_LOG`가 가리키는 file에, 그 변수가 없으면 run folder가 있는 run의 `signal-ends.log`에 간다. Signal로 끝난 process가 없고 runner가 아무것도 kill하지 않은 run은 둘 다 쓰지 않는다. `sok`의 Rust test는 각 `sok`를 `packages/sok/rust/tests/support/signal_end.rs`로 실행하고 wait4로 기다린다. Signal로 끝난 `sok`는 signal, 시작부터의 시간, 표준 출력 byte 수, 최대 resident size와 CPU time, 표준 오류, 그리고 실패의 마지막 줄인 `SOKSAK-SIGNAL-END` 줄과 함께 test를 실패시킨다. CI의 host test job은 `SOKSAK_SIGNAL_LOG`를 정하고, job이 실패하면 그 file을 artifact `signal-ends-<job>`으로 남긴다([지속적 통합](#지속적-통합)).
+
 ## View drag benchmark
 
 `make benchmark-plain-view`는 view drag의 floor를 측정한다. 모든 검사 설정이 설치해 둔 `e2e/fixtures/plain-view/probe`의 fixture, 곧 document region이 자기 plugin document의 text 한 줄을 보이고 page가 크기 관찰 외의 코드를 실행하지 않는 view를 열고, 같은 너비 drag와 녹화를 실행해 gesture 중 source 간격을 보고한다. floor는 목표의 입력이므로 목표를 판정하지 않는다. trace를 끈 드래그도 실행해 지연, convergence, load와 transaction 단계를 보고한다.

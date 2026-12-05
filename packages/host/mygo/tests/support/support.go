@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -395,6 +396,23 @@ func installSetupSok(folder, home string) error {
 	return nil
 }
 
+// copyExecutable writes the bytes of the executable source to a new file path, executable by its owner.
+func copyExecutable(source, path string) (err error) {
+	from, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, from.Close()) }()
+	to, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(to, from); err != nil {
+		return errors.Join(err, to.Close())
+	}
+	return to.Close()
+}
+
 // Bundled returns the executable of a bundle that holds this test binary, because the notification center of a run requires a bundle,
 // and the HOME entry of the environment of the child application. The bundle holds the sok of the setup, which answers with that
 // HOME, a folder of the test without an agent folder.
@@ -420,7 +438,9 @@ func Bundled(t *testing.T) (executable, home string) {
 		t.Fatal(err)
 	}
 	inside := filepath.Join(contents, "MacOS", "soksak-test")
-	if err := os.Link(executable, inside); err != nil {
+	// A copy, a file of its own, not a hard link of the test binary: Gatekeeper looks an executable up by a path of its inode at each
+	// start, and a hard link whose other path another test removed is ended by SIGKILL before its first instruction (F1774-108).
+	if err := copyExecutable(executable, inside); err != nil {
 		t.Fatal(err)
 	}
 	if err := installSetupSok(filepath.Dir(inside), folder); err != nil {

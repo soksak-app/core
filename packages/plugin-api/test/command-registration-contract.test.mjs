@@ -29,6 +29,8 @@ async function runCase(testCase) {
   const replies = [];
   let request = null;
   const port = {
+
+    caller: { kind: "surface", surface: "probe-surface" },
     onRequest(listener) {
       request = listener;
       return () => {};

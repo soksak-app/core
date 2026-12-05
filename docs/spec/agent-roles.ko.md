@@ -69,7 +69,7 @@ terminal tab이 agent CLI를 실행할 때 `core.layout.open`의 `params`에 다
 - `program`: agent CLI의 이름 또는 경로. 없으면 tab은 이전과 같이 shell을 시작한다.
 - `args`: 텍스트의 배열이며 program의 인자다. 없으면 빈 배열이다.
 - `directory`: 절대 경로이며, session이 시작하는 folder다.
-- `role`: `null` 또는 agent role 식별자. role이 있는 tab은 launch 전에 role 파일을 쓰며([role 파일](#role-file)), 첫 message가 identity를 싣는다.
+- `role`: `null` 또는 agent role 식별자. `core.layout.open`은 page와 mygo에서 자신이 더하는 tab에 이 role을 준다. `null`도 텍스트도 아닌 값은 `role <value> is not an agent role identifier`로 거부하며 `<value>`는 그 값의 compact JSON 텍스트다. `roles.json`이 정의하지 않은 role은 `unknown agent role <id>`로 거부한다. 두 거부 모두 layout이 바뀌기 전에 일어난다. 그 뒤 open은 role 작업이 `projects.json`에서 tab을 찾도록 더한 tab의 layout을 먼저 저장하고, 그 tab에 [tab의 역할 상태](#tab-role-state)의 1~4단계를 실행한 뒤 답한다. 그래서 open이 답할 때 tab의 상태 `core.tab.role`은 role 파일 경로를 가진 `pending`이다. 그 파일을 적은 첫 message는 상태가 파일을 적은 뒤에만 보내므로([첫 message](#first-message)), agent는 아직 없는 role 파일을 읽지 않는다. 기존 tab을 선택하는 open은 role을 바꾸지 않는다. 이 parameter는 시작 parameter이기 때문이다. 실패한 role 작업은 open의 답이며, 더한 tab은 남아서 실패를 자신의 오류로 보인다([role 실패](#failures-of-a-role)).
 
 core는 `args`를 `program`에 그대로 넘기며 인자를 더하지 않는다. `program` 없이 `role`이 오면 `role requires program`으로, `program` 없이 `args`가 오면 `args require program`으로 거부하며, 두 경우 모두 어떤 program도 시작하지 않는다.
 
@@ -90,7 +90,7 @@ terminal session의 `open` 요청은 `env`도 가질 수 있다. `env`는 텍스
 
 ## Role file
 
-- 경로: `<config-dir>/agents/<surface>/role.md`. `<config-dir>`은 application의 configuration directory([installation layout](installation.md#installation-layout))이고 `<surface>`는 tab의 surface다. 경로 구분자, `..` 구간 또는 제어 문자를 담은 surface 식별자는 `surface "<value>" holds a path part or a control character`로 거부하며, `<value>`는 surface 식별자다. 그 문장으로 거부할 때는 아무것도 쓰지 않는다.
+- 경로: `<config-dir>/agents/<surface>/role.md`. `<config-dir>`은 application의 configuration directory([installation layout](installation.md#installation-layout))이고 `<surface>`는 tab의 surface의 folder 이름이다. 이 이름은 surface 식별자의 RFC 3986 percent-encoding이며 unreserved 문자(글자, 숫자, `-`, `.`, `_`, `~`)는 그대로 둔다. tab session 파일 이름과 같은 규칙이다([sections](plugins.md#sections)). tab 식별자는 그 자체가 folder 이름이고, 부분을 `/`로 나누는 section surface나 service surface의 식별자는 `spc-2wcnnb%2Fright%2Ffiles.tree`처럼 folder 하나를 가리킨다. 경로를 읽고 쓰는 모든 곳, 즉 host와 `sok role identity`가 이 이름을 쓰므로, 어느 surface의 process든 자기 surface의 folder를 읽는다. 비어 있거나, `.` 또는 `..`이거나, 제어 문자를 담은 surface 식별자는 `surface "<value>" holds a path part or a control character`로 거부하며, `<value>`는 surface 식별자다. 그 문장으로 거부할 때는 아무것도 쓰지 않는다. 이유: section과 service surface의 식별자는 `/`를 담으므로 surface 식별자는 파일 이름이 아니다. 그래서 경로는 그 surface를 거부하지 않고 encoding한 식별자를 쓴다. section이 연 owned session의 program처럼 그런 surface의 process도 hook에서 `sok role identity`를 실행하기 때문이다.
 - 한국어 파일: `<config-dir>/agents/<surface>/`의 `role.md` 옆 `role.ko.md`. 첫 줄의 한국어 번역([fingerprint reference cases](#fingerprint-reference-cases)의 `texts_ko`), 정의의 한국어 텍스트(`roles.json`의 `ko`), 파일 목록 블록(`texts_ko`의 한국어 제목 `files_heading`, 그다음 `files`의 경로)과 마지막 줄의 같은 fingerprint 줄을 담는다. Fingerprint은 `role.md`에만 계산한다. Agent에게 이름을 주는 파일은 `role.md`뿐이므로 agent는 `role.md`만 읽는다.
 - 구조, 순서대로:
   1. 첫 줄: ``Read this whole file. Follow the role it defines. Then confirm with the fingerprint on the last line: run `sok role confirm <fingerprint>`, or write `soksak role <fingerprint>` in your answer.``;
@@ -103,7 +103,7 @@ terminal session의 `open` 요청은 `env`도 가질 수 있다. `env`는 텍스
 - 파일은 configuration directory에 속하며 person의 repository에는 속하지 않는다.
 - 모드: 디렉터리 `<config-dir>/agents/<surface>/`는 모드 0700으로 만든다. `role.md`는 모드 0600으로 쓴다. 임시 파일의 모드는 이름을 바꾸기 전에 확인한다. 모드가 다르면 최종 이름으로는 보이지 않으며, 쓰기는 `role file <path>: mode <mode> is not 0600`으로 실패하고 임시 파일을 지운다. 각 쓰기 단계의 실패는 `role file <path>: write failed: <os error>`로 실패하며, `<path>`는 그 단계가 쓴 경로다. `role.ko.md`도 모드 0600으로 쓴다.
 - 원자적 쓰기: host는 같은 폴더에 `.role-<random>.tmp` 이름의 임시 파일에 새 내용을 쓰고 `role.md` 위로 이름을 바꾼다. 읽는 쪽은 이전 파일 전체 또는 새 파일 전체만 본다. launch는 첫 쓰기 전에 surface 폴더에서 `.role-*.tmp`와 맞는 파일을 지운다. 이전 충돌이 남긴 파일이다. 두 파일은 같은 순서를 따른다. host는 각 임시 파일을 쓰고 모드를 확인한 뒤 `role.md`를 먼저, `role.ko.md`를 다음에 이름 바꾼다. `role.ko.md`의 이름 바꾸기 실패는 `role file <path>: rename failed: <os error>`로 보고하며, `<path>`는 그 파일의 경로다.
-- 쓰는 주체: host가 파일을 쓴다. terminal page는 파일을 만들지 않는다. 실패한 쓰기는 `role file <path>: write failed: <os error>`라는 문장으로 경로와 이유를 적는다. launch의 role 파일 쓰기가 실패하면 `role file <path>: write failed: <os error>` 문장으로 launch를 거부하며 어떤 program도 시작하지 않는다.
+- 쓰는 주체: host가 파일을 쓴다. terminal page는 파일을 만들지 않는다. 실패한 쓰기는 `role file <path>: write failed: <os error>`라는 문장으로 경로와 이유를 적는다. `core.layout.open`이나 `core.tab.role`의 role 파일 쓰기가 실패하면 그 실패는 명령의 답이자 tab의 오류다([role 실패](#failures-of-a-role)).
 - 수명: host는 launch 전에 디렉터리를 만든다. tab이 layout에서 제거되면 host는 tab의 프로그램을 멈추고, 진행 중인 쓰기가 끝나기를 기다리고, 그 tab의 이후 role 변경을 `tab <tab> was removed; its role cannot change`로 거부하며, 디렉터리를 지운다. 제거 뒤의 이름 바꾸기가 실패하면 임시 파일을 지우고 `role file <path>: rename failed: <os error>` 문장으로 기록한다. 제거된 tab의 보류 message는 버린다. 각 message마다 state `skipped`와 reason `tab removed`의 delivery record를 쓴다. 제거된 tab은 resume할 수 없다.
 
 ## Fingerprint reference cases
@@ -174,9 +174,11 @@ agent CLI의 각 tab은 agent role을 하나 가지거나 없다. `projects.json
 
 부분 기록은 없다. member `role`이 없거나, 값이 `null`도 아니고 위 네 member의 형태를 갖춘 기록도 아닌 tab은 명시적 오류로 거부하며, 오류는 file, tab, member를 밝힌다. 오류 문장은 `projects.json: project <root> space <space>: tab <tab> member role is missing` 또는 `... member role is invalid`다. role 없이 만든 tab은 `role: null`을 저장한다.
 
+role 작업만 이 member를 쓴다. window는 각 tab의 member를 자신이 가진 대로 담아 layout의 space를 쓰며, 자신이 만든 tab에서는 그 값이 `null`이다. 그래서 layout 쓰기는 `projects.json`이 이미 가진 tab마다 파일이 가진 member를 유지하고, 파일이 아직 갖지 않은 tab에만 window가 준 member를 저장한다. 나중의 layout 쓰기는 상태, 첫 message, 재시작이 읽는 role 기록을 절대 바꾸지 않는다.
+
 이 member가 `projects.json`에 처음 들어가는 형식이 4이므로, [저장 데이터 형식](installation.md#stored-data-formats)에 따라 형식 번호를 3에서 4로 올린다. migration은 쓰지 않는다. reader는 형식 3 file 전체를 `<file>: projects: format must be 4, found 3`으로 거부하며, `<value>`는 file이 담은 member `format`의 compact JSON 텍스트이며, member가 없거나 문서가 객체가 아니면 `null`이다. `3`은 이 예의 file 값이다. 거부된 file의 모든 쓰기는 그 오류로 실패한다.
 
-role 변경은 registry를 거치는 명령 `core.tab.role {tab, role}`이다. tab이 이미 가진 role과 같은 정의를 설정하면 파일을 쓰지 않고, generation을 바꾸지 않고, message를 보내지 않으며, 답은 현재 `{role, generation, state, fingerprint}`다.
+role 변경은 registry를 거치는 명령 `core.tab.role {tab, role}`이다. 거부된 변경은 명령의 답이자 tab의 오류다([role 실패](#failures-of-a-role)). tab이 이미 가진 role과 같은 정의를 설정하면 파일을 쓰지 않고, generation을 바꾸지 않고, message를 보내지 않으며, 답은 현재 `{role, generation, state, fingerprint}`다.
 
 `role`을 `null`로 하는 `core.tab.role`은 role과 role 파일을 지운다. role 없이 launch한 tab은 role 파일이 없다.
 
@@ -190,7 +192,11 @@ role 변경은 registry를 거치는 명령 `core.tab.role {tab, role}`이다. t
 
 실패 규칙: 1단계 실패는 `role file <path>: write failed: <os error>` 문장으로 임시 파일을 지우고 아무것도 저장하지 않는다. 2단계 실패는 임시 파일을 지우고, 저장된 role은 그대로 두며, `role file <path>: write failed: <os error>` 오류로 보고한다. 3단계 실패는 임시 파일을 지운 뒤 `projects.json`의 이전 기록을 복원한다. 복원도 실패하면 쓰기 오류와 `projects.json <path>: restore failed: <os error>`를 함께 보고한다. 단계 사이에 host가 끝나면, 다음 launch가 CLI를 시작하기 전에 `projects.json`의 기록과 `roles.json`의 정의 텍스트로 role 파일을 다시 쓴다. fingerprint이 기록과 다르면 `role file <path>: fingerprint differs from the record`로 쓰기를 거부한다.
 
-상태 `core.tab.role`의 값은 `{role, generation, state, seq, fingerprint, path}`다. `state`는 `pending`, `ready`이며 role이 없으면 `null`이다. `fingerprint`는 현재 role 파일의 fingerprint이고 role이 없으면 `null`이다. `path`는 tab의 role 파일의 절대 경로 `<config-dir>/agents/<surface>/role.md`이고 role이 없으면 `null`이다. `seq`는 변경마다 오른다. role 명령의 답도 `fingerprint`와 `path`를 담는다. page는 상태의 `path`와 `fingerprint`로 변경 message와 reread request을 만들며, 오류 문장은 fingerprint을 담지 않는다. page는 view call `runtime.status.watch`를 `{name: "core.tab.role", surface}`로 보내 상태를 받는다. `surface`는 terminal 자신의 surface이며, polling하지 않는다([view surfaces](native-surfaces.md#view-surfaces)). surface 없는 상태의 `status.get`이나 `status.watch`, 그리고 surface 없는 view watch는 page와 mygo에서 어떤 read나 subscription보다 먼저 `status.get for core.tab.role requires a surface` 또는 `status.watch for core.tab.role requires a surface`로 거부되며, 거부된 watch는 watcher를 남기지 않는다.
+상태 `core.tab.role`의 값은 `{role, generation, state, seq, fingerprint, path}`다. `state`는 `pending`, `ready`이며 role이 없으면 `null`이다. `fingerprint`는 현재 role 파일의 fingerprint이고 role이 없으면 `null`이다. `path`는 tab의 role 파일의 절대 경로 `<config-dir>/agents/<surface>/role.md`이고 role이 없으면 `null`이다. `seq`는 변경마다 오른다. role 명령의 답도 `fingerprint`와 `path`를 담는다. page는 상태의 `path`와 `fingerprint`로 변경 message와 reread request을 만들며, 오류 문장은 fingerprint을 담지 않는다. page는 view call `runtime.status.watch`를 `{name: "core.tab.role", surface}`로 보내 상태를 받는다. `surface`는 terminal 자신의 surface이며, polling하지 않는다([view surfaces](native-surfaces.md#view-surfaces)). core는 그 surface에 대한 이 watch를 tab에 대해 자신이 가진 상태로 watch 시점과 변경마다 제공하며, surface는 이 watch를 제공하지 않는다. window는 tab의 상태를 처음 읽을 때 저장된 기록을 읽으므로, 재시작 전에 role이 저장된 tab은 변경 없이 그 role을 보인다. surface 없는 상태의 `status.get`이나 `status.watch`, 그리고 surface 없는 view watch는 page와 mygo에서 어떤 read나 subscription보다 먼저 `status.get for core.tab.role requires a surface` 또는 `status.watch for core.tab.role requires a surface`로 거부되며, 거부된 watch는 watcher를 남기지 않는다.
+
+## Failures of a role
+
+core가 할당하지 못한 role은 결코 조용히 지나가지 않는다. `core.layout.open`이나 `core.tab.role`의 role 작업이 예를 들어 `role file <path>: write failed: <os error>`로 실패하면, 명령은 그 오류로 답하고 tab은 실패를 자신의 오류로 보인다. 문장은 `역할을 지정하지 못했습니다 · <role>: <error>`이며, `<role>`은 role 식별자 또는 `null`이고, 거부된 저장처럼 tab 오류의 한도로 자른다([tab reports](plugins.md#tab-reports)). card가 보이고, `core.grid`가 tab의 `error`로 보고하며, error display가 나타날 때 application log에 쓴다. tab에 대한 다음 role 할당이 그 오류를 지운다. surface가 스스로 보고한 오류는 남는다. layout을 떠난 tab은 window의 error display에 실패를 보인다.
 
 ## Confirmation
 
@@ -309,7 +315,7 @@ session의 첫 message는 등록의 모든 agent message보다 앞선다. page�
 Session 시작 hook은 CLI session의 시작, 재개, `clear`, compaction마다 tab의 stable identity를 CLI에 준다. 그래서 context가 초기화된 직후에 identity가 context 안에 있다. Hook은 [stable identity](#stable-identity)의 identity 텍스트를 주며, role 정의는 절대 주지 않는다. 정의는 agent가 읽는 role 파일에 남는다.
 
 - 명령: `sok role identity`이며 인자가 없다. 명령의 process는 `sok role confirm`처럼 자기 surface를 `agent.surface`에 묻는다([surface의 process](sidecars.md#processes-of-a-surface)). Hook process는 CLI process의 자식이므로 그 조상 사슬이 tab의 surface에 이어진다.
-- Role이 있을 때: 표준 출력에 JSON 한 줄 `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"<identity 텍스트>"}}`을 쓰고 종료 상태는 0이다. identity 텍스트는 [stable identity](#stable-identity)의 텍스트이며 `<role file>`은 `<configuration directory>/agents/<surface>/role.md`다. Claude Code와 Codex는 SessionStart hook에서 이 형식을 읽으며, 둘 다 주입된 텍스트가 model context에 들어간다는 것을 측정했다([측정 사실](#measured-facts), 24행과 25행).
+- Role이 있을 때: 표준 출력에 JSON 한 줄 `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"<identity 텍스트>"}}`을 쓰고 종료 상태는 0이다. identity 텍스트는 [stable identity](#stable-identity)의 텍스트이며 `<role file>`은 `<configuration directory>/agents/<surface>/role.md`이며 folder 이름은 [role file](#role-file)의 규칙을 따른다. Claude Code와 Codex는 SessionStart hook에서 이 형식을 읽으며, 둘 다 주입된 텍스트가 model context에 들어간다는 것을 측정했다([측정 사실](#measured-facts), 24행과 25행).
 - Hook 명령: soksak terminal 안에서만 `sok`을 실행하는 shell 줄이다. `[ -n "$SOKSAK_CONFIG_DIR" ] || exit 0`에 이어 `exec <sok> role identity --soksak-hook`를 쓰며, `<sok>`은 위와 같이 인용한 실행 중인 `sok`이다. Host는 surface를 위해 sidecar가 시작하는 모든 process에 `SOKSAK_CONFIG_DIR`을 설정하므로([sidecar](sidecars.ko.md#surface의-프로세스)), 이 변수는 soksak tab의 session에만 있다. Tab 밖에서는 줄이 `sok`을 실행하지 않고 바로 0으로 끝나므로, soksak을 쓰지 않는 project는 `sok`이 설치되지 않았거나 `PATH`에 없어도 `sok` 시작이나 hook 오류를 보지 않는다. Login shell에서 `SOKSAK_CONFIG_DIR`을 export한 사람에게는 줄이 `sok`을 실행하며, 그러면 `sok`이 자기 오류를 보고하거나 tab 밖에서는 아무것도 출력하지 않는다.
 - Role이 없거나 어느 surface에도 속하지 않을 때: 표준 출력은 비고 종료 상태는 0이다. Hook은 tab 밖을 포함해 agent의 모든 session에서 실행된다. tab 밖에는 tab 환경이 없으므로 명령은 surface를 찾지 못하고, 애플리케이션에 연결되지 않은 채 아무것도 출력하지 않고 바로 종료 상태 0으로 끝난다.
 - 오류일 때(예: 거부된 surface 식별자, 응답하지 않는 애플리케이션): 표준 출력은 비고, 표준 오류에 `sok: <message>`를 쓰며 종료 상태는 1이다. Codex는 이 실행의 종료 상태만 기록하고 표준 오류의 텍스트는 기록하지 않는다([위](#세션-재시작-hook)). Claude Code는 이 상태로 session을 막지 않으므로, session은 identity 없이 시작한다. Claude Code 참조 문서에 따르면 `SessionStart` hook의 종료 상태 2는 stderr를 사람에게만 보이고 session을 막지 않으며, 그 밖의 0이 아닌 종료 상태는 막지 않는 오류다([Claude Code hooks](https://code.claude.com/docs/en/hooks)). Codex 0.171.0은 command hook을 shell로 실행한다. Unix에서는 `$SHELL -lc '<명령>'`을 시작하며, `SHELL`이 없으면 `/bin/sh`를 쓴다(`codex-rs/hooks/src/engine/command_runner.rs`의 448행부터 474행과 508행, tag `rust-v0.171.0`). `SessionStart` hook에서 종료 상태 0과 JSON 표준 출력은 그 `additionalContext`를 더하고, 종료 상태 0과 JSON이 아닌 표준 출력은 그 출력을 context로 더하며, 그 밖의 종료 상태는 실행을 실패로 기록하고 항목 `hook exited with code <n>`을 남긴다. 실행은 계속된다. 이 handler는 hook의 stderr를 쓰지 않는다(`codex-rs/hooks/src/events/session_start.rs`의 245행부터 321행). 임시 폴더에서 `codex --no-daemon --dangerously-bypass-hook-trust exec --trust`로 한 probe는 두 가지를 확인했다. 변수가 없으면 0으로 끝나는 guard 줄로 shell 형식을 확인했고, 종료 상태 3으로 끝난 hook은 실패로 기록되었으며 그 stderr 텍스트는 보이지 않았다. Bypass flag는 project hook 파일을 그 형식으로 읽게 하며, 사람이 시작한 session에는 필요하지 않다.
@@ -363,8 +369,10 @@ person이 tab의 shell에서 직접 시작한 두 번째 agent CLI는 soksak의 
 - phrase test: [Phrase test](#phrase-test)를 본다.
 - 구조와 fingerprint: 구조는 첫 줄, 정의, 마지막 줄을 가진다. 마지막 line feed가 없는 정의는 구조에서 line feed를 얻고 fingerprint은 저장된 텍스트로 계산한다. Go host와 Rust host가 `docs/spec/cases/agent-roles/fingerprint.json`의 각 사례 fingerprint을 계산하고 값이 같다. 사례에는 non-ASCII 텍스트와 줄바꿈이 있다.
 - 길이: 긴 정의(5,000자)는 전체가 쓰이고 fingerprint은 전체를 덮는다.
-- 경로: 따옴표나 제어 문자가 있는 configuration directory 경로는 `configuration directory <path> holds a quote or a control character`로 거부한다. 경로 구분자, `..` 구간 또는 제어 문자가 있는 surface 식별자도 `surface "<value>" holds a path part or a control character`로 거부하며 아무것도 쓰지 않는다.
-- launch 실패: launch의 role 파일 쓰기가 실패하면 `role file <path>: write failed: <os error>`로 거부하며 어떤 program도 시작하지 않는다.
+- 경로: 따옴표나 제어 문자가 있는 configuration directory 경로는 `configuration directory <path> holds a quote or a control character`로 거부한다. 비어 있거나, `.` 또는 `..`이거나, 제어 문자가 있는 surface 식별자도 `surface "<value>" holds a path part or a control character`로 거부하며 아무것도 쓰지 않는다.
+- role을 담은 open: 시작 parameter `role`을 담은 `core.layout.open`은 정의되지 않은 role을 layout이 바뀌기 전에 `unknown agent role <id>`로 거부하고, role 작업 전에 더한 tab의 layout을 저장하며, 상태 `pending`으로 답하고, 선택한 tab에는 role을 주지 않는다.
+- 실패: open이나 role 변경에서 host가 거부한 role 쓰기는 명령의 답이자 tab의 오류이며, `core.grid`가 보고하고, 다음 할당이 지운다.
+- layout 쓰기: window의 space 쓰기는 `projects.json`이 가진 각 tab의 저장된 기록을 유지한다.
 - 남은 파일: launch는 쓰기 전에 surface 폴더의 `.role-*.tmp` 파일을 지운다.
 - 제거: 제거된 tab은 program을 멈추고, 이후 변경을 `tab <tab> was removed; its role cannot change`로 거부하며, 보류 message를 각각 `skipped` 기록으로 버린다.
 - resume: 프로그램은 자기 명령으로 시작하고, 첫 message를 다시 보내며, 바쁘지 않음 보고마다 reread request이 확인할 때까지 뒤따른다.
@@ -424,7 +432,7 @@ target은 role 상태만 판정한다. CLI마다 다음을 한다.
 - program의 도구 출력도 줄 형식에 인정되며, 명세가 이를 밝힌다.
 - 16자리 소문자 16진수가 아닌 confirmation 값은 `fingerprint <value> is not 16 lowercase hexadecimal characters` 문장의 invalid input이며 오래된 confirmation 규칙과 비교하지 않는다.
 - 저장된 정의의 마지막 line feed가 없으면 파일에 하나를 붙이며, fingerprint은 저장된 텍스트를 쓴다.
-- 경로 구분자, `..` 구간 또는 제어 문자를 담은 surface 식별자는 `surface "<value>" holds a path part or a control character`로 거부하며 아무것도 쓰지 않는다.
+- 비어 있거나, `.` 또는 `..`이거나, 제어 문자를 담은 surface 식별자는 `surface "<value>" holds a path part or a control character`로 거부하며 아무것도 쓰지 않는다.
 - surface는 tab 하나이므로, role 파일은 그 tab에만 속한다.
 - launch의 identity 또는 role 파일 쓰기가 실패하면 `role file <path>: write failed: <os error>`로 거부하며 어떤 program도 시작하지 않는다.
 - 제거된 tab의 보류 message는 `skipped` 기록과 함께 버린다.

@@ -550,9 +550,11 @@ func (record *projectRecord) take(members map[string]any) error {
 type Shell struct {
 	// toastStackHovered states whether the pointer or the focus was on a toast of the last draw, which spreads the deck form.
 	toastStackHovered bool
-	// roles holds the last role status of each tab, and rolesMu guards it (roles_status.go).
-	rolesMu sync.Mutex
-	roles   map[string]map[string]any
+	// roles holds the last role status of each tab as the JSON value of the answer of the host, rolesReading the tabs whose first read
+	// waits for the host, and rolesMu guards both (roles_status.go).
+	rolesMu      sync.Mutex
+	roles        map[string]any
+	rolesReading map[string]bool
 	// rolesStatus is the last status core.roles that the host answered, nil before the first answer (roles_status.go).
 	rolesStatus any
 	// transcript records the host calls of the workbench while diagnostics.transcript is on, and replyHold holds the exposure
@@ -563,6 +565,9 @@ type Shell struct {
 	// answers as closed, and asked each tab whose close question is open (docs/spec/cli.md#acting-on-a-layout).
 	closedTabs map[string]bool
 	asked      map[string]bool
+	// overlaysOpen holds the tab overlays that a show opened on each tab, by tab id, in the order of their first show
+	// (docs/spec/plugins.md#tab-overlays).
+	overlaysOpen map[string][]string
 	// cardReads holds the decoded data of the cards, and railRead the last rail outline.
 	cardReads map[string]cardRead
 	railRead  railRead
@@ -673,6 +678,9 @@ type Shell struct {
 	windowSidebars map[string]layout.WindowSidebar
 
 	units map[string]*installedUnit
+	// serving tells that the start decided the first screen of the window, from which the window holds the service of each loaded
+	// plugin that declares one (docs/spec/plugins.md#services).
+	serving bool
 	// activity follows the statuses that declare activity on the surface of each tab of the window (docs/spec/activity.md).
 	activity *ActivityFollow
 	// projectRecord is the record of the project activities of the application that the host sent last, revision -1 before the first
@@ -784,7 +792,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	if err := json.Unmarshal(options.Environment, &environment); err != nil {
 		return nil, fmt.Errorf("environment declaration: %w", err)
 	}
-	s := &Shell{closedTabs: map[string]bool{}, dissolved: map[string]bool{}, groupRequests: map[string]map[string]map[string]string{}, asked: map[string]bool{}, windowProjects: map[string]bool{}, savedGeometry: map[string]json.RawMessage{}, cardReads: map[string]cardRead{}, options: options, metrics: read, palette: palette, registry: NewRegistry(options.Declared), calls: options.Calls,
+	s := &Shell{closedTabs: map[string]bool{}, overlaysOpen: map[string][]string{}, dissolved: map[string]bool{}, groupRequests: map[string]map[string]map[string]string{}, asked: map[string]bool{}, windowProjects: map[string]bool{}, savedGeometry: map[string]json.RawMessage{}, cardReads: map[string]cardRead{}, options: options, metrics: read, palette: palette, registry: NewRegistry(options.Declared), calls: options.Calls,
 		grid: environment.Workspace.Grid, focus: environment.Workspace.Focus, browsing: true, home: newHomeState(), strips: map[string]*stripPlace{}, icons: map[string]*ui.SVG{}, heads: map[string]layout.HeadFit{}}
 	// Every frame that the shell asks for passes this count: a command answers after the frame that its run asked for.
 	invalidate := options.Invalidate
@@ -863,7 +871,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.activity = NewActivityFollow(func(name, surface string, fn func(value any)) (func(), func()) {
 		return s.registry.ObserveSurface(name, surface, fn)
 	},
-		s.activityStatuses, s.programStatus, s.activityProjects, s.options.Invalidate, s.activityError, s.programError, s.fail,
+		s.activityStatuses, s.programStatus, s.activityProjects, s.activityChanged, s.activityError, s.programError, s.fail,
 		s.publishActivity)
 	s.projectRecord = ActivityRecord{Revision: -1, Projects: map[string]ActivityProjectState{}}
 	s.contributions = NewContributions()
@@ -1018,6 +1026,7 @@ func (s *Shell) Start() {
 			}
 			s.openTabs(func() {
 				s.showRequested(func() {
+					s.serving = true
 					s.options.FirstScreen()
 					// The start reads keep one order in every run: the theme (surfaces) answers, then the notice entries are read, which the first draw
 					// does not wait for, and the ready report follows their answers (docs/spec/notifications.md#notice-center).
@@ -1375,6 +1384,7 @@ func (s *Shell) View(c *ui.Context) {
 	s.forgetUnseated()
 	s.observeSections()
 	s.holdHiddenTabs()
+	s.holdServices()
 	s.followKeyboard(true)
 	s.placeSurfaces()
 	s.followKeyboard(false)

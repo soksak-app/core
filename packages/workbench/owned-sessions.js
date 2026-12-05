@@ -9,6 +9,9 @@ import { emitEvent } from "./page-log.js";
 import { onTabsClosed } from "./closed-tabs.js";
 import { hideError, showError } from "./shown-errors.js";
 import { all as allProjects, waitForInitialProjectContext } from "./projects.js";
+import { isServiceSurface } from "./exposure.js";
+import { serviceSurfaceId, serviceSurfacePlugin } from "./services.js";
+import { nameOfWindow } from "./window-name.js";
 
 /**
  * Sends body to the sidecar for the owner surface: through the view that the host mounted on the surface, with its source generation,
@@ -455,13 +458,17 @@ export function startOwnedSessions() {
 
 /**
  * The restart of the page: each owned session that the sidecar still holds is adopted as a session of the plugin that its entry names
- * when that plugin declares the sessions of the sidecar and its owner surface is in the restored layout; an entry of any other plugin is
- * ended with reason plugin-absent, and every other one with reason owner-absent (docs/spec/persistent-services.md#owned-sessions). A sidecar that is not
- * reachable is reported, and the other sidecars are still read.
+ * when that plugin declares the sessions of the sidecar and its owner surface is in the restored layout or is the service of a loaded
+ * plugin in this window; an entry of any other plugin is ended with reason plugin-absent, and every other one with reason owner-absent,
+ * except a session whose owner is the service of another window, which the page leaves to the retain of the host
+ * (docs/spec/persistent-services.md#owned-sessions). A sidecar that is not reachable is reported, and the other sidecars are still read.
  */
 export async function reconcileOwnedSessions() {
   await waitForInitialProjectContext();
   const tabs = restoredTabs();
+  // The service of a loaded plugin in this window restarts with the page and owns its sessions as a restored tab does.
+  const window = nameOfWindow();
+  const owners = (surface) => tabs.has(surface) || (serviceSurfacePlugin(surface) !== null && surface === serviceSurfaceId(window, serviceSurfacePlugin(surface)));
   const names = [...new Set(plugins().filter((p) => p.sessions).map((p) => p.sessions))];
   const read = new Set();
   const listening = [];
@@ -473,13 +480,15 @@ export async function reconcileOwnedSessions() {
       for (const item of listed.sessions) {
         // The session belongs to the plugin that opened it, which the entry names; the owner surface may be of a plugin without sessions.
         const declared = hasPlugin(item.plugin) && plugin(item.plugin).sessions === name;
-        if (declared && tabs.has(item.surface)) {
+        if (declared && owners(item.surface)) {
           // A program reports its state only when it changes, so the adopted session takes the state that the sidecar kept.
           const program = item.program === null ? null : { state: item.program };
           sessions.set(item.session, { session: item.session, plugin: item.plugin, owner: item.surface, shownBy: null, program, params: item.params, sidecar: name, size: sizeBody(item.size), pending: null, deferred: item.deferred, started: item.started });
           listening.push(listenOwner(item.surface, windowSidecar(name)));
           continue;
         }
+        // The service of another window owns its sessions while that window is open, and the retain of the host ends them once it closed.
+        if (isServiceSurface(item.surface) && !item.surface.startsWith(`service/${window}/`)) continue;
         const reason = declared ? "owner-absent" : "plugin-absent";
         const reply = await ownerSend(name, item.surface, { operation: "end", session: item.session });
         sessionReply(`core.session.end (${reason})`, reply, item.session);
