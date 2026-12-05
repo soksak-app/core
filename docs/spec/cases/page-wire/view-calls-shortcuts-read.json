@@ -6,7 +6,7 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "26ee2efc-7dad-417b-947f-83c16d8d2e42",
+      "example": "ccd0c6c6-4b97-4b0c-99ef-95d5fa28b3e9",
       "source": "page"
     }
   },
@@ -129,6 +129,16 @@
               "key": "Tab",
               "owner": "workbench",
               "command": "core.picker.close"
+            },
+            {
+              "key": "ArrowUp",
+              "owner": "workbench",
+              "command": "core.picker.focus"
+            },
+            {
+              "key": "ArrowDown",
+              "owner": "workbench",
+              "command": "core.picker.focus"
             },
             {
               "key": " ",
