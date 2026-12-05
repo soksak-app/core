@@ -6,6 +6,7 @@ import "testing"
 
 // The function that SetProcessLockHook declares is the one that the acquisition of the process lock loads and calls with the
 // configuration directory of the lock, and nil removes it, so the acquisition calls no function (docs/spec/endpoint.md#discovery).
+// contract: endpoint.lock.declared-hook-receives-the-directory
 func TestTheDeclaredProcessLockHookIsTheFunctionThatTheAcquisitionCalls(t *testing.T) {
 	t.Cleanup(func() { SetProcessLockHook(nil) })
 	var directories []string

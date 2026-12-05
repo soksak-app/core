@@ -32,6 +32,7 @@ fn events_before(
     }
 }
 
+// contract: log.policy.watch-takes-no-access-as-a-change
 #[test]
 fn a_read_of_the_watched_file_is_no_change() {
     let folder = crate::test_folder::Folder::new();
@@ -51,6 +52,7 @@ fn a_read_of_the_watched_file_is_no_change() {
     );
 }
 
+// contract: log.policy.watch-takes-no-access-as-a-change
 #[test]
 fn a_listing_of_the_watched_folder_is_no_change() {
     let folder = crate::test_folder::Folder::new();

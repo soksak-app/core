@@ -10,6 +10,7 @@ use crate::windows::{WindowData, Windows, register_records};
 
 // The theme query answers the theme that the window record holds, with its tokens as an object, and the scheme dark is the dark
 // appearance of the window (docs/spec/native-surfaces.md#view-surfaces).
+// contract: view.theme.query-answers-the-held-theme
 #[test]
 fn the_theme_query_answers_the_theme_that_the_window_holds() {
     let app = crate::test_framework::application();

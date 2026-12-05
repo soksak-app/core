@@ -25,6 +25,7 @@ func withoutTime(totals []WorkTotals) []WorkTotals {
 
 // While the counting is on, each wake of a routine adds to its totals, and a take returns the totals of every routine in the
 // order of the names and starts them from zero (docs/spec/performance-trace.md).
+// contract: performance.routine-work.counted-and-taken-in-the-order-of-the-names
 func TestTheWorkOfEachRoutineIsCountedAndTakenInTheOrderOfTheNames(t *testing.T) {
 	CountWork(true)
 	t.Cleanup(func() { CountWork(false) })
@@ -42,6 +43,7 @@ func TestTheWorkOfEachRoutineIsCountedAndTakenInTheOrderOfTheNames(t *testing.T)
 }
 
 // While the counting is off a wake counts nothing, and turning the counting on starts the totals from zero.
+// contract: performance.routine-work.counted-only-while-the-counting-is-on
 func TestTheWorkIsCountedOnlyWhileTheCountingIsOn(t *testing.T) {
 	CountWork(true)
 	t.Cleanup(func() { CountWork(false) })

@@ -7,6 +7,7 @@ import (
 
 // An object body gives its member error and the members of its member image, with one decode of the body and one of the image
 // (docs/spec/sidecars.md#messages).
+// contract: sidecars.message-body.object-gives-its-error-and-image-members
 func TestAnObjectBodyGivesItsErrorAndTheMembersOfItsImage(t *testing.T) {
 	before := MessageDecodes()
 	body := ReadMessageBody(json.RawMessage(`{"error":"refused","image":{"name":"frame","width":640}}`))
@@ -28,6 +29,7 @@ func TestAnObjectBodyGivesItsErrorAndTheMembersOfItsImage(t *testing.T) {
 }
 
 // A body that is not an object holds neither an error nor an image and keeps its text as written.
+// contract: sidecars.message-body.non-object-keeps-its-text
 func TestABodyThatIsNotAnObjectHoldsNeitherAnErrorNorAnImage(t *testing.T) {
 	for _, raw := range []string{`"text"`, `[1,2]`, `7`, `null`} {
 		before := MessageDecodes()
@@ -42,6 +44,7 @@ func TestABodyThatIsNotAnObjectHoldsNeitherAnErrorNorAnImage(t *testing.T) {
 }
 
 // An image member that is not an object is malformed: the body keeps it as written and holds no image members.
+// contract: sidecars.message-body.non-object-image-is-malformed
 func TestAnImageThatIsNotAnObjectIsMalformed(t *testing.T) {
 	body := ReadMessageBody(json.RawMessage(`{"image":"frame"}`))
 	if !body.imageMalformed || body.image != nil {
@@ -53,6 +56,7 @@ func TestAnImageThatIsNotAnObjectIsMalformed(t *testing.T) {
 }
 
 // A message line is a JSON object, counted as one decode; a line of another type is an error.
+// contract: sidecars.message-line.is-an-object
 func TestAMessageLineIsAnObject(t *testing.T) {
 	before := MessageDecodes()
 	line, err := decodeSidecarLine([]byte(`{"surface":"tab","body":{"a":1},"cids":["c1"]}`))

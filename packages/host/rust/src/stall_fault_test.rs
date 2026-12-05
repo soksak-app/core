@@ -37,6 +37,7 @@ fn answer_of(child: Child) -> String {
 }
 
 // The sample does not end while the writer of the FIFO that the fault point names holds it, and ends when the writer closes it.
+// contract: diagnostics.stall-fault.sample-holds-until-the-writer-closes
 #[test]
 fn a_sample_holds_until_the_writer_of_the_fault_point_closes_it() {
     if std::env::var_os(CHILD).is_some() {
@@ -63,6 +64,7 @@ fn a_sample_holds_until_the_writer_of_the_fault_point_closes_it() {
 }
 
 // A fault point that names no file fails the sample with the name of the point, and a process without the point samples at once.
+// contract: diagnostics.stall-fault.point-without-a-file-fails-the-sample
 #[test]
 fn a_fault_point_that_names_no_file_fails_the_sample_with_its_name() {
     if std::env::var_os(CHILD).is_some() {

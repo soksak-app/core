@@ -22,6 +22,7 @@ func (w *themeWindow) Emit(name string, data ...any) {
 
 // The theme that the page sets is the answer of the next theme query and is emitted to the pages once
 // (docs/spec/native-surfaces.md#view-surfaces).
+// contract: view.theme.query-answers-the-held-theme
 func TestASetThemeIsAnsweredAndEmittedWithItsTokens(t *testing.T) {
 	previous := framework
 	framework = pagelessFramework{}
@@ -52,6 +53,7 @@ func TestASetThemeIsAnsweredAndEmittedWithItsTokens(t *testing.T) {
 
 // A theme without tokens is refused and leaves the held theme and the pages as they were, so no theme query answers a theme
 // whose tokens the page did not send (docs/spec/native-surfaces.md#view-surfaces).
+// contract: view.theme.set-argument
 func TestASetThemeWithoutTokensIsRefused(t *testing.T) {
 	previous := framework
 	framework = pagelessFramework{}

@@ -6,6 +6,7 @@ import "testing"
 
 // The read of the on-screen state of a window fails while the fault point names fail, and passes otherwise
 // (docs/operations/examples.md#test-kinds).
+// contract: diagnostics.fault.window-on-screen-fails-where-the-point-names-it
 func TestTheOnScreenReadFailsWhileTheFaultPointNamesFail(t *testing.T) {
 	t.Setenv(faultWindowOnScreen, "")
 	if err := windowOnScreenFault(); err != nil {

@@ -35,6 +35,7 @@ fn totals(name: &str, wakes: i64, bytes: i64) -> WorkTotals {
 
 // While the counting is on, each wake of a routine adds to its totals, and a take returns the totals of every routine in the
 // order of the names and starts them from zero (docs/spec/performance-trace.md).
+// contract: performance.routine-work.counted-and-taken-in-the-order-of-the-names
 #[test]
 fn the_work_of_each_routine_is_counted_and_taken_in_the_order_of_the_names() {
     let _counting = COUNTING_TESTS
@@ -53,6 +54,7 @@ fn the_work_of_each_routine_is_counted_and_taken_in_the_order_of_the_names() {
 }
 
 // While the counting is off a wake counts nothing, and turning the counting on starts the totals from zero.
+// contract: performance.routine-work.counted-only-while-the-counting-is-on
 #[test]
 fn the_work_is_counted_only_while_the_counting_is_on() {
     let _counting = COUNTING_TESTS

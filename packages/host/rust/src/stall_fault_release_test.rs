@@ -9,6 +9,7 @@ const CHILD: &str = "SOKSAK_STALL_FAULT_CHILD";
 const NAME: &str = "stall_watch::fault::stall_fault_release_test::a_sample_of_a_release_build_ignores_the_fault_point";
 
 // A sample of a build without diagnostics ends at once whatever the environment names, even a file that does not exist.
+// contract: diagnostics.stall-fault.release-build-ignores-the-point
 #[test]
 fn a_sample_of_a_release_build_ignores_the_fault_point() {
     if std::env::var_os(CHILD).is_some() {

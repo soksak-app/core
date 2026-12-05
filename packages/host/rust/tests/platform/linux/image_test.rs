@@ -277,6 +277,7 @@ fn inode(descriptor: std::os::fd::RawFd) -> Result<u64, String> {
 
 /// A persistent connection gives each line with the transfer image that came with it and no other line an image, also when one
 /// receive returns a line without an image before the line of an image (docs/spec/native-surfaces.md#image-frames-on-linux).
+// contract: images.linux.frame-line-brings-its-transfer-image
 pub fn a_frame_line_brings_its_transfer_image() -> Result<(), String> {
     use soksak_host::sidecars::{MessageLine, ReceivedLines};
     use std::io::Write;
@@ -369,6 +370,7 @@ pub fn a_failed_receive_of_the_service_is_an_error_that_names_the_receive() -> R
 /// A memfd token presents the transfer image of its line, whose descriptor the decision holds, and a memfd token without a
 /// transfer image is answered `notFound`; an IOSurface token is answered `unsupported` on Linux
 /// (docs/spec/native-surfaces.md#image-frames-on-linux).
+// contract: images.linux.memfd-frame-presents-its-transfer-image
 pub fn a_memfd_frame_presents_the_transfer_image_of_its_line() -> Result<(), String> {
     use soksak_host::images::{Decision, Images, Key, decide};
     use soksak_host::message_body::MessageBody;

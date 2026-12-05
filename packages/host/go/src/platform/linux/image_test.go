@@ -98,6 +98,7 @@ func TestARegionGivesItsEventsAndTheReasonOfARefusedFrame(t *testing.T) {
 // A receive of a persistent connection returns the transfer image with the receive that ends in the line of the image, also when
 // that receive returns a line without an image before it, and no image with the other lines
 // (docs/spec/native-surfaces.md#image-frames-on-linux).
+// contract: images.linux.frame-line-brings-its-transfer-image
 func TestAFrameLineBringsItsTransferImage(t *testing.T) {
 	address := serviceAddress(t)
 	listener, err := net.Listen("unix", address)

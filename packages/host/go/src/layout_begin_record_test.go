@@ -6,6 +6,7 @@ import "testing"
 
 // The begin of a layout records whether the layout trace had noted the viewport of its ticket at that begin, and a ticket whose
 // begin was not recorded is reported as such.
+// contract: diagnostics.layout-begin.records-whether-the-viewport-was-noted
 func TestTheBeginOfALayoutRecordsWhetherItsViewportWasNoted(t *testing.T) {
 	const noted, missed, unseen = 9_000_001, 9_000_002, 9_000_003
 	layoutViewports.mu.Lock()

@@ -9,6 +9,7 @@ import (
 // The lock file that another process holds is read to name its owner. A read that fails names the file and the reason text of the
 // system error, without the operation, as the Rust host words it: the open of a path under a regular file fails with "not a
 // directory", and the read of a directory fails with "is a directory". A file that is gone reports no contents and no failure.
+// contract: endpoint.lock.failed-read-of-a-held-lock-names-the-file
 func TestAFailedReadOfAHeldLockNamesTheFileAndTheReason(t *testing.T) {
 	folder := t.TempDir()
 	file := filepath.Join(folder, "file")
@@ -35,6 +36,7 @@ func TestAFailedReadOfAHeldLockNamesTheFileAndTheReason(t *testing.T) {
 
 // A lock file that cannot be opened names the file and the reason text of the system error, without the operation, as the
 // Rust host words it: the open of a directory at the path of the lock for writing fails with "is a directory".
+// contract: endpoint.lock.failed-open-names-the-file
 func TestAFailedOpenOfTheLockNamesTheFileAndTheReason(t *testing.T) {
 	folder := t.TempDir()
 	path := filepath.Join(folder, "process.lock")
@@ -50,6 +52,7 @@ func TestAFailedOpenOfTheLockNamesTheFileAndTheReason(t *testing.T) {
 // A free lock file that was present is read through the locked file to name the earlier run. A read that fails names the file
 // and the reason text of the system error, without the operation, as the Rust host words it: the read of a file that is open only
 // for writing fails with "bad file descriptor".
+// contract: endpoint.lock.failed-read-of-a-stale-lock-names-the-file
 func TestAFailedReadOfAStaleLockNamesTheFileAndTheReason(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "process.lock")
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o600)

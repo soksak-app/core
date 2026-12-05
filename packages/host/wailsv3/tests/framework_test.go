@@ -67,6 +67,7 @@ func TestEachWindowEventOfTheFrontendIsAnEventOfWails(t *testing.T) {
 
 // Wails has an event for the end of the page process only on macOS, so the adapter takes that end from the layer of the system,
 // which the adapter registers on each system that it runs on (docs/spec/hosts.md#process-lifecycle).
+// contract: wailsv3.framework.page-process-end-comes-from-the-system-layer
 func TestTheLayerOfTheSystemWatchesTheEndOfThePageProcess(t *testing.T) {
 	if event := adapter.WailsWindowEvent(host.WindowWorkbenchEnded); event != 0 {
 		t.Fatalf("the end of the page process is the Wails event %d, want the watch of the layer", event)

@@ -44,6 +44,7 @@ func closeWatcher(t *testing.T, watcher *fsnotify.Watcher) {
 	})
 }
 
+// contract: log.policy.watch-takes-no-access-as-a-change
 func TestAReadOfTheWatchedFileIsNoChange(t *testing.T) {
 	folder := t.TempDir()
 	file := filepath.Join(folder, "log-policy.json")
@@ -74,6 +75,7 @@ func TestAReadOfTheWatchedFileIsNoChange(t *testing.T) {
 	}
 }
 
+// contract: log.policy.watch-takes-no-access-as-a-change
 func TestAListingOfTheWatchedFolderIsNoChange(t *testing.T) {
 	folder := t.TempDir()
 	plugins := filepath.Join(folder, "plugins")

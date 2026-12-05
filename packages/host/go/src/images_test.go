@@ -1637,6 +1637,7 @@ func transferImageFile(t *testing.T) *os.File {
 // A line of a persistent connection comes with the transfer image of the receive that ended in it, also when that receive returned
 // a line before it, and a line that came with two transfer images violates the transport
 // (docs/spec/native-surfaces.md#image-frames-on-linux).
+// contract: images.linux.frame-line-brings-its-transfer-image
 func TestAFrameLineBringsItsTransferImage(t *testing.T) {
 	image := transferImageFile(t)
 	defer image.Close()
@@ -1682,6 +1683,7 @@ func TestAFrameLineBringsItsTransferImage(t *testing.T) {
 
 // A memfd token presents the transfer image of its line, a memfd token without one is answered notFound, and a token of another
 // kind than the kind of the platform is answered unsupported (docs/spec/native-surfaces.md#image-frames-on-linux).
+// contract: images.linux.memfd-frame-presents-its-transfer-image
 func TestAMemfdFramePresentsTheTransferImageOfItsLine(t *testing.T) {
 	saved := imageTokenKind
 	imageTokenKind = func() (string, error) { return "memfd", nil }
@@ -1730,6 +1732,7 @@ func TestAMemfdFramePresentsTheTransferImageOfItsLine(t *testing.T) {
 
 // A host that cannot read the token kind of its platform refuses every frame as unsupported instead of accepting a token of any
 // kind (docs/spec/sidecars.md#image-envelope).
+// contract: images.envelope.unknown-platform-token-kind-is-unsupported
 func TestAFrameIsRefusedWhenTheTokenKindOfThePlatformIsUnknown(t *testing.T) {
 	saved := imageTokenKind
 	imageTokenKind = func() (string, error) { return "", errors.New("no platform implementation is registered") }

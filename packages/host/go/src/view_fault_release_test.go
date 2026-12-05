@@ -5,6 +5,7 @@ package host
 import "testing"
 
 // A build without diagnostics has no view fault points: no step, load or post fails whatever the environment names.
+// contract: diagnostics.fault.view-steps-release-build-has-no-point
 func TestTheViewStepsOfAReleaseBuildNeverFail(t *testing.T) {
 	t.Setenv("SOKSAK_FAULT_VIEW_STEP", "load")
 	t.Setenv("SOKSAK_FAULT_VIEW_POST", "post")

@@ -19,6 +19,7 @@ func (w *motionWindow) Emit(name string, data ...any) {
 
 // The reduced motion override of a window is the platform value until it is set; each set records the override and emits the
 // motion event with {reduce}, and nil restores the platform value with reduce null (docs/spec/endpoint.md#diagnostic-builds).
+// contract: diagnostics.motion.override-is-the-platform-value-until-set
 func TestTheMotionOverrideIsRecordedAndEmittedWithEachSet(t *testing.T) {
 	window := &motionWindow{frontendNumbered: frontendNumbered{id: 4}}
 	s := &Surfaces{window: window}
@@ -42,6 +43,7 @@ func TestTheMotionOverrideIsRecordedAndEmittedWithEachSet(t *testing.T) {
 }
 
 // A window that the host does not hold has no override.
+// contract: diagnostics.motion.window-not-held-has-no-override
 func TestAWindowThatTheHostDoesNotHoldHasNoMotionOverride(t *testing.T) {
 	h := &Host{windows: map[uint]*Surfaces{}}
 	if got := ReduceMotionOf(h, &motionWindow{frontendNumbered: frontendNumbered{id: 9}}); got != nil {

@@ -2,6 +2,7 @@ use super::*;
 
 // An object body gives its member error and the members of its member image, with one decode of the body and one of the image
 // (docs/spec/sidecars.md#messages).
+// contract: sidecars.message-body.object-gives-its-error-and-image-members
 #[test]
 fn an_object_body_gives_its_error_and_the_members_of_its_image() {
     let before = message_decodes();
@@ -24,6 +25,7 @@ fn an_object_body_gives_its_error_and_the_members_of_its_image() {
 }
 
 // A body that is not an object holds neither an error nor an image and keeps its text as written.
+// contract: sidecars.message-body.non-object-keeps-its-text
 #[test]
 fn a_body_that_is_not_an_object_holds_neither_an_error_nor_an_image() {
     for raw in [r#""text""#, "[1,2]", "7", "null"] {
@@ -35,6 +37,7 @@ fn a_body_that_is_not_an_object_holds_neither_an_error_nor_an_image() {
 }
 
 // An image member that is not an object is malformed: the body keeps it as written and holds no image members.
+// contract: sidecars.message-body.non-object-image-is-malformed
 #[test]
 fn an_image_that_is_not_an_object_is_malformed() {
     let body = MessageBody::read(r#"{"image":"frame"}"#);
@@ -48,6 +51,7 @@ fn an_image_that_is_not_an_object_is_malformed() {
 }
 
 // A message line is a JSON object, counted as one decode; a line of another type is an error.
+// contract: sidecars.message-line.is-an-object
 #[test]
 fn a_message_line_is_an_object() {
     let before = message_decodes();
