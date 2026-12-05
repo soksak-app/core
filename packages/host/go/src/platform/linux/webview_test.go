@@ -193,10 +193,10 @@ func TestACollectionRequestThatTheLibraryRefusesIsAnError(t *testing.T) {
 	}
 }
 
-// The end of the web process of a web view reaches the receiver of its observation with the reason, the end of the observation
-// deletes the receiver, and a view that the library refuses is an error that keeps no receiver.
-// contract: platform.linux.web-process-end-reaches-its-receiver
-func TestTheEndOfTheWebProcessOfAWebViewReachesItsReceiver(t *testing.T) {
+// The end of the web process of a web view is delivered to the receiver of its observation with the reason, the end of the
+// observation deletes the receiver, and a view that the library refuses is an error that keeps no receiver.
+// contract: platform.linux.web-process-end-is-delivered-to-its-receiver
+func TestTheEndOfTheWebProcessOfAWebViewIsDeliveredToItsReceiver(t *testing.T) {
 	saved := mainSpWebviewObserveProcessEnd
 	t.Cleanup(func() { mainSpWebviewObserveProcessEnd = saved })
 	view := unsafe.Pointer(new(byte))

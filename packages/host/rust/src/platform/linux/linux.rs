@@ -424,8 +424,7 @@ impl Platform for Linux {
         Ok(())
     }
     fn set_window_overlays(&self, main: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
-        webview::set_window_overlays(main, overlays);
-        Ok(())
+        webview::set_window_overlays(main, overlays)
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
         webview::file_drop(main, receive)

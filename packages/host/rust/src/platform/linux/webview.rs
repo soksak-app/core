@@ -311,12 +311,18 @@ pub fn set_surface_alpha_handle(surface: Handle, alpha: f64) {
     unsafe { main_webviewSetSurfaceAlpha(surface as *mut c_void, alpha) }
 }
 
-pub fn set_window_overlays(main: Handle, overlays: &[WindowOverlay]) {
+/// Gives the visible window overlays to the window composition of the registered main web view main; the handle 0 names no main
+/// web view and is refused before the library.
+pub fn set_window_overlays(main: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
+    if main == 0 {
+        return Err("cannot set window overlays without the registered main web view".into());
+    }
     let values = visible_window_overlay_rects(overlays);
     // SAFETY: main is the registered main web view, which the library checks; values holds five values per overlay.
     unsafe {
         main_sp_surface_set_window_overlays(main as *mut c_void, values.as_ptr(), values.len() / 5)
     }
+    Ok(())
 }
 
 /// The values of the native overlay call: five per overlay, the left, top, right and bottom insets and then 1 when visible or 0 when not.

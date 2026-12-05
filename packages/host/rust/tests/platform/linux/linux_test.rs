@@ -17,6 +17,9 @@ mod display_test;
 #[cfg(target_os = "linux")]
 #[path = "dock_test.rs"]
 mod dock_test;
+#[cfg(all(target_os = "linux", feature = "diagnostics"))]
+#[path = "document_test.rs"]
+mod document_test;
 #[cfg(target_os = "linux")]
 #[path = "gtk_window.rs"]
 mod gtk_window;
@@ -182,6 +185,17 @@ fn diagnostic_tests() -> Vec<MainTest> {
         ("a_role_is_selected_and_read_back_through_ibus", || {
             on_display(input_source_test::a_role_is_selected_and_read_back_through_ibus)
         }),
+        (
+            "a_covered_drawing_is_applied_to_a_window_and_refused_without_one",
+            || {
+                on_display(
+                    document_test::a_covered_drawing_is_applied_to_a_window_and_refused_without_one,
+                )
+            },
+        ),
+        ("the_viewport_marker_answers_the_library", || {
+            on_display(document_test::the_viewport_marker_answers_the_library)
+        }),
     ]
 }
 
@@ -272,6 +286,17 @@ fn webview_tests() -> Vec<MainTest> {
         ("the_host_renders_a_web_view_while_occluded", || {
             on_display(webview_test::the_host_renders_a_web_view_while_occluded)
         }),
+        ("the_host_gives_the_window_overlays_to_the_library", || {
+            on_display(webview_test::the_host_gives_the_window_overlays_to_the_library)
+        }),
+        (
+            "the_host_sends_the_collection_request_of_a_web_view",
+            || on_display(webview_test::the_host_sends_the_collection_request_of_a_web_view),
+        ),
+        (
+            "the_end_of_the_web_process_is_delivered_to_its_receiver",
+            || on_display(webview_test::the_end_of_the_web_process_is_delivered_to_its_receiver),
+        ),
         ("the_host_presents_an_image_region", || {
             on_display(image_test::the_host_presents_an_image_region)
         }),
