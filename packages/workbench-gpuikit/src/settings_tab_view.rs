@@ -1,6 +1,6 @@
 //! The settings tab of a window ([pages](../../../docs/spec/settings.md#pages)): the menu of the declared pages with its find field,
 //! and beside it the page head, the pane with the sections of the shown page and the foot. The pages, the sections and the items
-//! come from `settingsPages` and `settingsMenu` of `workbench.json`, and each item shows the value of its default.
+//! come from `settingsPages` and `settingsMenu` of `workbench.json`, and each item shows the stored value of its setting.
 
 use std::rc::Rc;
 
@@ -104,9 +104,9 @@ fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
     .selected(draw.model.settings.page == id)
 }
 
-/// page_section draws a section of the shown page with a row for each item that a plain control of the component set shows, a
-/// Toggle, a Segmented or a Select, at the value of its default, and the row of the theme swatches; the items of the other special
-/// components of the tab have no row yet.
+/// page_section draws a section of the shown page with a row for each item of a setting that a plain control of the component set
+/// shows, a Toggle, a Segmented or a Select, at the value that the tab shows for its setting, and the row of the theme swatches; an
+/// item without a setting, such as the diagnostic switch, and the items of the other special components of the tab have no row yet.
 fn page_section(
     draw: &Draw,
     look: &SettingsPane,
@@ -120,7 +120,10 @@ fn page_section(
         if text(&item["component"]) == "Theme" {
             return theme_row(draw, look, name, description).map(IntoElement::into_any_element);
         }
-        let value = default_value(draw, item)?;
+        if key.is_empty() {
+            return None;
+        }
+        let value = draw.model.shown_setting(&key);
         let change =
             |value: Value| draw.press("core.settings.change", json!({"key": key, "value": value}));
         let choices: Vec<(String, String)> = item["values"]
@@ -218,15 +221,8 @@ fn theme_row(
     description: &str,
 ) -> Option<impl IntoElement> {
     let model = draw.model;
-    let common = |key: &str| {
-        model
-            .common
-            .get(key)
-            .unwrap_or_else(|| model.default(key))
-            .clone()
-    };
-    let shown = common("theme");
-    let scheme = match common("mode").as_str() {
+    let shown = model.shown_setting("theme");
+    let scheme = match model.shown_setting("mode").as_str() {
         Some("system") => model.appearance.clone()?,
         Some(mode) => mode.to_string(),
         None => panic!("the common setting mode is no text"),
@@ -255,14 +251,6 @@ fn theme_row(
         description,
         theme_swatches(draw.binder, &draw.look, swatches),
     ))
-}
-
-/// default_value returns the default of the setting of item, which declares one: the default of the window, where the default of a
-/// shape setting is the shape of the default theme, whatever theme is applied ([scope of a
-/// control](../../../docs/spec/settings.md#scope-of-a-control)).
-fn default_value(draw: &Draw, item: &Value) -> Option<Value> {
-    item.get("default")?;
-    Some(draw.model.default(text(&item["key"])).clone())
 }
 
 /// value_text returns the text of a declared value: a text as it is, any other value as JSON.

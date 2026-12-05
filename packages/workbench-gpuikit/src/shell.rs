@@ -538,6 +538,16 @@ impl Model {
         }
     }
 
+    /// shown_setting returns the value of the setting key that the settings tab shows: the stored common value, or the default of the
+    /// window for a key that the common settings do not store ([scope of a
+    /// control](../../../docs/spec/settings.md#scope-of-a-control)).
+    pub fn shown_setting(&self, key: &str) -> Value {
+        self.common
+            .get(key)
+            .unwrap_or_else(|| self.default(key))
+            .clone()
+    }
+
     /// default returns the default of the setting key: the default that the window declares, or the default of `workbench.json`.
     pub fn default(&self, key: &str) -> &Value {
         self.defaults
