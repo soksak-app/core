@@ -24,6 +24,7 @@ use crate::{
     declarations::declarations,
     home_page,
     host_calls::Calls,
+    projects::{Opened, Opening, open_through},
     screens, settings_tab_view, settings_values,
 };
 
@@ -289,6 +290,57 @@ impl Model {
         Ok(())
     }
 
+    /// opening returns the open of the project that the parameters of command name: `core.project.activate {id}` and
+    /// `core.home.open {project}`, which without a project opens the selected row of the project home, its first row
+    /// ([project home](../../../docs/spec/projects.md#project-home)). The open asks for a separate window in the opening mode
+    /// `windows` ([settings](../../../docs/spec/projects.md#settings)).
+    pub fn opening(&self, params: &Value, command: &str) -> Result<Opening, String> {
+        let key = if command == "core.home.open" {
+            "project"
+        } else {
+            "id"
+        };
+        let id = match params.get(key) {
+            Some(id) => id
+                .as_str()
+                .ok_or_else(|| format!("{command}: the parameter {key} is no text"))?
+                .to_string(),
+            None if command == "core.home.open" => self
+                .matching()
+                .first()
+                .map(|project| project.id.clone())
+                .ok_or_else(|| format!("{command}: no project row is selected"))?,
+            None => return Err(format!("{command}: the parameter {key} is missing")),
+        };
+        let project = self
+            .project(&id)
+            .ok_or_else(|| format!("{command}: no project {id}"))?;
+        Opening::of(project, self.applied("projectOpening").0 == "windows")
+    }
+
+    /// take_opened puts the open opened of the project id into the model: a project that this window owns becomes its shown project
+    /// in front of the project home and the settings tab, and the stored open time becomes its last-opened time. A failed write of
+    /// that time fails after the project is shown.
+    pub fn take_opened(&mut self, id: &str, opened: Opened) -> Result<(), String> {
+        let project = self
+            .projects
+            .iter_mut()
+            .find(|project| project.id == id)
+            .ok_or_else(|| format!("no project {id}"))?;
+        if opened.stamped.is_ok() {
+            project.record["lastOpened"] = json!(opened.at);
+        }
+        if opened.local {
+            if !self.open.iter().any(|open| open == id) {
+                self.open.push(id.to_string());
+            }
+            self.shown = Some(id.to_string());
+            self.browsing = false;
+            self.settings.front = false;
+        }
+        opened.stamped
+    }
+
     /// fail adds the error text of place to the errors that the window shows.
     pub fn fail(&mut self, place: &str, text: String) {
         self.next_failure += 1;
@@ -318,18 +370,6 @@ impl Model {
                 if self.opened().is_none() {
                     return Err(format!("{command}: the window shows no project"));
                 }
-                self.browsing = false;
-                self.settings.front = false;
-            }
-            "core.project.activate" | "core.home.open" => {
-                let id = text("id")?;
-                if self.project(&id).is_none() {
-                    return Err(format!("{command}: no project {id}"));
-                }
-                if !self.open.contains(&id) {
-                    self.open.push(id.clone());
-                }
-                self.shown = Some(id);
                 self.browsing = false;
                 self.settings.front = false;
             }
@@ -546,14 +586,30 @@ impl Shell {
     pub fn perform(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) {
         let ran = match command {
             "core.settings.change" => self.model.setting_change(params).map(|change| {
+                let request = change.request();
                 self.call_in_order(
                     "settings",
                     command,
-                    ("workspace", change.request()),
-                    move |model, _| model.apply_setting(change),
+                    move |calls| calls("workspace", request),
+                    move |model, answer| answer.and_then(|_| model.apply_setting(change)),
                     cx,
                 )
             }),
+            "core.project.activate" | "core.home.open" => {
+                self.model.opening(params, command).map(|opening| {
+                    self.call_in_order(
+                        "projects",
+                        command,
+                        move |calls| {
+                            open_through(calls, &opening).map(|opened| (opening.id, opened))
+                        },
+                        |model, answer| {
+                            answer.and_then(|(id, opened)| model.take_opened(&id, opened))
+                        },
+                        cx,
+                    )
+                })
+            }
             _ => self.model.run(command, params),
         };
         if let Err(error) = ran {
@@ -561,16 +617,16 @@ impl Shell {
         }
     }
 
-    /// call_in_order runs the host call (name, argument) of command on the background executor after the previous call of order has
-    /// answered, and then runs answered with its answer on the model and draws the window again; an error of the call or of answered
-    /// shows as a toast of command. A shell that ended before the answer runs no answer, as a workbench that ended runs no answer of
-    /// a call that it made ([workbench](../../../docs/spec/hosts.md#workbench)).
-    fn call_in_order(
+    /// call_in_order runs work, the host calls of command, with the calls of the window on the background executor after the work of
+    /// order before it has answered, and then runs answered with the answer of work on the model and draws the window again; an
+    /// error of answered shows as a toast of command. A shell that ended before the answer runs no answer, as a workbench that ended
+    /// runs no answer of a call that it made ([workbench](../../../docs/spec/hosts.md#workbench)).
+    fn call_in_order<T: Send + 'static>(
         &mut self,
         order: &'static str,
         command: &str,
-        (name, argument): (&'static str, Value),
-        answered: impl FnOnce(&mut Model, Value) -> Result<(), String> + 'static,
+        work: impl FnOnce(&Calls) -> T + Send + 'static,
+        answered: impl FnOnce(&mut Model, T) -> Result<(), String> + 'static,
         cx: &mut Context<Self>,
     ) {
         let previous = self.orders.remove(order);
@@ -582,12 +638,11 @@ impl Shell {
             }
             let answer = cx
                 .background_executor()
-                .spawn(async move { calls(name, argument) })
+                .spawn(async move { work(&calls) })
                 .await;
             shell
                 .update(cx, |shell, cx| {
-                    if let Err(error) = answer.and_then(|answer| answered(&mut shell.model, answer))
-                    {
+                    if let Err(error) = answered(&mut shell.model, answer) {
                         shell.model.fail(&command, error);
                     }
                     cx.notify();

@@ -30,6 +30,7 @@ pub mod host_calls;
 pub mod layout;
 #[path = "platform/platform.rs"]
 pub mod platform;
+pub mod projects;
 pub mod registry;
 pub mod screens;
 pub mod settings_tab_view;

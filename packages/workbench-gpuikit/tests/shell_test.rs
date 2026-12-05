@@ -53,12 +53,25 @@ fn project(id: &str, pinned: bool) -> Project {
 }
 
 /// Host stands in for the host of a window: it records each host call of the shell with its argument, and answers a call that the
-/// table HOST_CALLS names with null, or with the error that `refused` holds for its name, and another name with the refusal of the
-/// table.
-#[derive(Clone, Default)]
+/// table HOST_CALLS names with the answer that `answers` holds for its name or null, or with the error that `refused` holds for its
+/// name, and another name with the refusal of the table. `projectOpen` answers that this window owns the project and staged it.
+#[derive(Clone)]
 struct Host {
     calls: Arc<Mutex<Vec<(String, Value)>>>,
     refused: Arc<Mutex<HashMap<String, String>>>,
+    answers: Arc<Mutex<HashMap<String, Value>>>,
+}
+
+impl Default for Host {
+    fn default() -> Self {
+        let host = Self {
+            calls: Arc::default(),
+            refused: Arc::default(),
+            answers: Arc::default(),
+        };
+        host.answer("projectOpen", json!({"local": true, "staged": true}));
+        host
+    }
 }
 
 impl Host {
@@ -73,11 +86,30 @@ impl Host {
             if !HOST_CALLS.iter().any(|(entry, _)| *entry == name) {
                 return Err(format!("unknown host call: {name}"));
             }
-            match host.refused.lock().expect("the refusals").get(name) {
-                Some(error) => Err(error.clone()),
-                None => Ok(Value::Null),
+            if let Some(error) = host.refused.lock().expect("the refusals").get(name) {
+                return Err(error.clone());
             }
+            let answers = host.answers.lock().expect("the answers");
+            Ok(answers.get(name).cloned().unwrap_or(Value::Null))
         })
+    }
+
+    /// answer makes the host answer each later call name with value.
+    fn answer(&self, name: &str, value: Value) {
+        self.answers
+            .lock()
+            .expect("the answers")
+            .insert(name.to_string(), value);
+    }
+
+    /// settings returns the host calls that wrote the settings, in their order.
+    fn settings(&self) -> Vec<(String, Value)> {
+        self.made()
+            .into_iter()
+            .filter(|(name, argument)| {
+                name == "workspace" && argument["request"]["kind"] == "settings"
+            })
+            .collect()
     }
 
     /// made returns the host calls that the shell made, in their order.
@@ -304,10 +336,10 @@ fn a_command_without_a_handler_shows_its_error_as_a_toast_that_closes() {
         0,
         "no toast without an error"
     );
-    press(&binder, cx, "core.home.add", 0);
+    press(&binder, cx, "core.home.pin", 0);
     let failures = cx.update(|_, cx| shell.read(cx).model().failures.clone());
     assert_eq!(failures.len(), 1);
-    assert_eq!(failures[0].place, "core.home.add");
+    assert_eq!(failures[0].place, "core.home.pin");
     assert_eq!(
         count(&binder, "core.notices.close"),
         1,
@@ -436,6 +468,125 @@ fn each_sidebar_switch_is_on_exactly_when_its_applied_setting_shows_the_sidebar(
     );
 }
 
+/// screen returns the screen in front and the project that the window shows.
+fn screen(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> (Screen, Option<String>) {
+    cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        (model.screen(), model.shown.clone())
+    })
+}
+
+/// `core.home.open` opens the project through the host ([project opening](../../../docs/spec/projects.md#project-opening)):
+/// `projectOpen` records the ownership of the project, `projectShown` commits it as the shown project of this window, and the
+/// open stores its time as the last-opened time of the project.
+#[test]
+fn opening_a_project_runs_project_open_and_project_shown_and_stores_its_open_time() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let mut model = workspace();
+    model.common.insert("projectOpening".into(), json!("tabs"));
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(screen(&shell, cx), (Screen::Work, Some("p".to_string())));
+    let made = host.made();
+    assert_eq!(
+        made[..2],
+        [
+            (
+                "projectOpen".to_string(),
+                json!({"request": {"id": "p", "root": "/projects/p", "separate": false, "geometry": null}})
+            ),
+            (
+                "projectShown".to_string(),
+                json!({"request": {"project": {"id": "p", "root": "/projects/p", "title": "project p"}}})
+            ),
+        ]
+    );
+    assert_eq!(made.len(), 3, "{made:?}");
+    let (name, stamp) = &made[2];
+    assert_eq!(name, "workspace");
+    assert_eq!(stamp["request"]["kind"], "patch");
+    assert_eq!(stamp["request"]["id"], "p");
+    let at = stamp["request"]["patch"]["lastOpened"].clone();
+    assert!(at.is_number(), "{stamp}");
+    let stored = cx.update(|_, cx| shell.read(cx).model().projects[0].record["lastOpened"].clone());
+    assert_eq!(stored, at, "the model holds the stored open time");
+}
+
+/// An open in the opening mode `windows`, the declared default, asks for a separate window, and an open that another window takes
+/// leaves this window on the project home ([settings](../../../docs/spec/projects.md#settings)).
+#[test]
+fn an_open_that_another_window_takes_keeps_the_project_home() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer("projectOpen", json!({"local": false, "staged": false}));
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(screen(&shell, cx), (Screen::Home, None));
+    let made = host.made();
+    assert_eq!(made[0].1["request"]["separate"], json!(true));
+    assert_eq!(
+        made.iter()
+            .map(|(name, _)| name.as_str())
+            .collect::<Vec<_>>(),
+        ["projectOpen", "workspace"],
+        "no projectShown for a project of another window"
+    );
+}
+
+/// A refused open, a refused commit and a project whose settings file the host refused show their error and leave the window on
+/// the project home; a refused commit releases the owner that the open staged.
+#[test]
+fn a_refused_open_shows_its_error_and_keeps_the_project_home() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let mut model = workspace();
+    model.projects[1].record["settingsError"] =
+        json!("/projects/q/.soksak/settings.json: projectOpening is global");
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    host.refuse(
+        "projectOpen",
+        "project directory does not exist: /projects/p",
+    );
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.home.open".to_string(),
+            "project directory does not exist: /projects/p".to_string()
+        )]
+    );
+    press(&binder, cx, "core.notices.close", 0);
+    press(&binder, cx, "core.home.open", 1);
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.home.open".to_string(),
+            "/projects/q/.soksak/settings.json: projectOpening is global".to_string()
+        )]
+    );
+    press(&binder, cx, "core.notices.close", 0);
+    assert_eq!(host.made().len(), 1, "the refused settings call no host");
+    host.refused.lock().expect("the refusals").clear();
+    host.refuse("projectShown", "the window has closed");
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.home.open".to_string(),
+            "the window has closed".to_string()
+        )]
+    );
+    assert_eq!(screen(&shell, cx), (Screen::Home, None));
+    let made = host.made();
+    assert_eq!(
+        made.last(),
+        Some(&("projectRelease".to_string(), json!({"id": "p"})))
+    );
+}
+
 /// perform runs the declared command command with params on the shell, as a request runs it, and draws the next frame after the host
 /// calls of the command have answered.
 fn perform(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, params: Value) {
@@ -478,7 +629,7 @@ fn a_sidebar_switch_writes_the_negated_value_to_the_scope_of_its_applied_value()
     press(&binder, cx, "core.chrome.right", 0);
     assert_eq!(failures(&shell, cx), []);
     assert_eq!(
-        host.made(),
+        host.settings(),
         [
             (
                 "workspace".to_string(),
@@ -570,7 +721,7 @@ fn a_setting_change_converts_the_text_of_a_control_and_refuses_another_form() {
         );
         press(&binder, cx, "core.notices.close", 0);
     }
-    assert_eq!(host.made(), [], "no refused change calls the host");
+    assert_eq!(host.settings(), [], "no refused change calls the host");
     perform(
         &shell,
         cx,
@@ -585,7 +736,7 @@ fn a_setting_change_converts_the_text_of_a_control_and_refuses_another_form() {
     );
     assert_eq!(failures(&shell, cx), []);
     assert_eq!(
-        host.made(),
+        host.settings(),
         [
             (
                 "workspace".to_string(),

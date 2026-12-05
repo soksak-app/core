@@ -133,7 +133,7 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, separated: bool) -> impl
         day: "".into(),
     };
     let press = HomeRowPress {
-        open: draw.press("core.home.open", id.clone()),
+        open: draw.press("core.home.open", json!({"project": project.id})),
         pin: draw.press("core.home.pin", id.clone()),
         remove: draw.press(
             "core.home.confirm",
