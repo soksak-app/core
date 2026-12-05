@@ -60,7 +60,8 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
   registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
   const plane = await import("../plane.js");
   const compositor = await import("../compositor.js");
-  const { authorizeSurface, surfacePlacementsForHost, viewStartProjectOf, viewStartValues } = await import("../surface-modules.js");
+  const { authorizeSurface, surfacePlacementsForHost, viewStartProjectOf, viewStartValues, waitSurfaceCompositionDeclared } =
+    await import("../surface-modules.js");
   const { recordOrigin } = await import("../tab-reports.js");
   const { surfaces: hostSurfaces } = await import("../host.js");
   // The records of the frame gate are queued and relayed in batches; flushEvents ends when every queued record was relayed.
@@ -118,6 +119,9 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
     wire.declareReply("presentSurfaces", [presentReply(mainId), presentReply(mainId), presentReply(mainId)]);
     authorizeSurface(initial.surfaces[0].id);
     await hostSurfaces.theme({ scheme: "light", tokens: {} });
+    // A placement keeps a view whose composition is not declared out of its request, and the page places the view again at its
+    // declaration (docs/spec/native-surfaces.md#view-surfaces), so the view carries its start values in the placement after it.
+    await waitSurfaceCompositionDeclared(mainId);
     const previousLogPolicy = logGate.classes();
     logGate.set({ ...previousLogPolicy, frame: "trace" });
     try {
@@ -190,6 +194,8 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
     const surfaces = surfacePlacementsForHost(record.surfaces, null, () => "the drawn record");
     authorizeSurface(opened.tab);
     await hostSurfaces.theme({ scheme: "light", tokens: {} });
+    // The opened view carries the file path in the first placement after its declaration.
+    await waitSurfaceCompositionDeclared(opened.tab);
     // The opened view has its own generated id, which the host answers with its placement.
     wire.declareReply("syncSurfaces", syncReply(4, opened.tab));
     wire.declareReply("presentSurfaces", presentReply(opened.tab));
