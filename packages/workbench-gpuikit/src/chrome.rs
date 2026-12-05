@@ -12,8 +12,13 @@ use crate::{
     shell::{Draw, Screen},
 };
 
-/// The window sidebars in the order of their switches.
-const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
+/// The window sidebars in the order of their switches, with the names that the labels of the switches give them.
+const SIDES: [(&str, &str); 4] = [
+    ("left", "왼쪽"),
+    ("right", "오른쪽"),
+    ("top", "위"),
+    ("bottom", "아래"),
+];
 
 /// chrome_bar draws the bar of the window, width wide: the brand, the tabs of the projects of the window with the button that adds
 /// one while the work is in front, the chip of the open settings tab, and the tools of the screen in front with the bell last.
@@ -81,7 +86,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
         );
     }
     if screen == Screen::Work {
-        for side in SIDES {
+        for (side, title) in SIDES {
             let on = declarations().default(side).as_bool().unwrap_or_else(|| {
                 panic!("workbench.json: settings.defaults.{side} is no boolean")
             });
@@ -92,6 +97,8 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                     format!("panel-{side}"),
                     look,
                 )
+                .title(format!("{title} 사이드바 보이기"))
+                .on(on)
                 .on_press(draw.press("core.settings.change", json!({"key": side, "value": !on}))),
             );
         }
@@ -100,6 +107,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
     if screen != Screen::Settings {
         bar = bar.tool(
             Act::new(draw.binder, "core.chrome.settings", "settings", look)
+                .title("설정")
                 .on_press(draw.press("core.settings.open", json!({}))),
         );
     }
@@ -111,6 +119,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
             (unread, unread > 0),
             look,
         )
+        .open(model.notices)
         .on_press(draw.press("core.notices.toggle", json!({}))),
     )
 }

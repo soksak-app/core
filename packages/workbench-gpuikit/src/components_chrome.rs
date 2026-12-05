@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use gpui_kit::{
     AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
-    Rgba, SharedString, StatefulInteractiveElement, Styled, Window, WindowControlArea, div,
-    prelude::FluentBuilder, px,
+    Rgba, SharedString, StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea,
+    base::Button, div, prelude::FluentBuilder, px,
 };
 
 use crate::{
@@ -64,6 +64,8 @@ fn bound(
 
 /// Act is an icon switch of the title bar: the declared icon on the box 24 with the stroke act-stroke in a button of act-w by act-h,
 /// which fg mixed at inset-mix fills while the pointer stands on it. A badge, such as the count of the bell, stands over its corner.
+/// Its title is its label, and a switch reports its on state as toggled, as the `.act` of the page workbench carries its title and
+/// its `data-on`; the on state keeps the color of [`act_color`].
 #[derive(IntoElement)]
 pub struct Act {
     binder: Rc<Binder>,
@@ -72,6 +74,8 @@ pub struct Act {
     look: FrameLook,
     press: Option<Press>,
     badge: Option<AnyElement>,
+    title: SharedString,
+    on: Option<bool>,
 }
 
 impl Act {
@@ -89,11 +93,25 @@ impl Act {
             look,
             press: None,
             badge: None,
+            title: SharedString::default(),
+            on: None,
         }
     }
 
     pub fn on_press(mut self, press: Press) -> Self {
         self.press = Some(press);
+        self
+    }
+
+    /// title sets the label of the act, the title of the `.act` of the page workbench.
+    pub fn title(mut self, title: impl Into<SharedString>) -> Self {
+        self.title = title.into();
+        self
+    }
+
+    /// on makes the act a switch in the state on.
+    pub fn on(mut self, on: bool) -> Self {
+        self.on = Some(on);
         self
     }
 
@@ -111,12 +129,14 @@ impl RenderOnce for Act {
             window,
             cx,
         );
-        let act = div()
-            .id(ElementId::Name(self.name.clone()))
+        let act = Button::new(ElementId::Name(self.name.clone()))
+            .when(!self.title.is_empty(), |act| {
+                act.accessibility_label(self.title.clone())
+            })
+            .when_some(self.on, |act, on| {
+                act.aria_toggled(if on { Toggled::True } else { Toggled::False })
+            })
             .relative()
-            .flex()
-            .items_center()
-            .justify_center()
             .flex_none()
             .w(look.length("act-w"))
             .h(look.length("act-h"))
@@ -205,7 +225,8 @@ impl RenderOnce for TextAct {
 }
 
 /// Bell is the bell of the title bar: an act with the icon bell and, while notices are unread, their count in the error color while
-/// an unread warning or error exists, else in the focus color ([bell](../../../docs/spec/notifications.md#bell)).
+/// an unread warning or error exists, else in the focus color ([bell](../../../docs/spec/notifications.md#bell)). Its label names the
+/// notice center and the count of the unread notices, and it is on while the notice center is open.
 #[derive(IntoElement)]
 pub struct Bell {
     binder: Rc<Binder>,
@@ -214,6 +235,7 @@ pub struct Bell {
     problems: bool,
     look: FrameLook,
     press: Option<Press>,
+    open: bool,
 }
 
 impl Bell {
@@ -232,7 +254,14 @@ impl Bell {
             problems,
             look,
             press: None,
+            open: false,
         }
+    }
+
+    /// open sets whether the notice center is open, the on state of the bell.
+    pub fn open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
     }
 
     pub fn on_press(mut self, press: Press) -> Self {
@@ -245,7 +274,13 @@ impl RenderOnce for Bell {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let look = self.look;
         let p = look.palette;
-        let act = Act::new(&self.binder, self.name, "bell", look);
+        let title = match self.unread {
+            0 => "알림 센터".to_string(),
+            unread => format!("알림 센터, 읽지 않음 {unread}개"),
+        };
+        let act = Act::new(&self.binder, self.name, "bell", look)
+            .title(title)
+            .on(self.open);
         let act = match self.press {
             Some(press) => act.on_press(press),
             None => act,

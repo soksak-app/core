@@ -8,7 +8,7 @@ mod window;
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{IntoElement, TestAppContext, px};
+use gpui_kit::{IntoElement, Role, TestAppContext, base::test_support, px};
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::logo_shape,
@@ -148,4 +148,48 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
         *seen.borrow(),
         ["browse", "open", "close", "left", "notices", "add"]
     );
+}
+
+/// An act carries its label for the accessibility tree, and a switch its on state, as the page workbench gives the `.act` its title
+/// and its `data-on`: a window sidebar switch is on while its sidebar shows, and the bell while the notice center is open
+/// ([window tools](../../../docs/spec/external-sidebars.md#window-tools), [bell](../../../docs/spec/notifications.md#bell)).
+#[gpui_kit::test]
+fn an_act_reports_its_label_and_the_on_state_of_a_switch(app: &mut TestAppContext) {
+    let look = frame_look(1.);
+    let (_, _, cx) = draw(app, (0, 900.), move |binder, _| {
+        vec![
+            ChromeBar::new(binder, "core.chrome.bar", (px(900.), px(70.)), look)
+                .tool(
+                    Act::new(binder, "core.chrome.left", "panel-left", look)
+                        .title("왼쪽 사이드바 보이기")
+                        .on(true),
+                )
+                .tool(
+                    Act::new(binder, "core.chrome.right", "panel-right", look)
+                        .title("오른쪽 사이드바 보이기")
+                        .on(false),
+                )
+                .tool(Act::new(binder, "core.chrome.settings", "settings", look).title("설정"))
+                .tool(Bell::new(binder, "core.chrome.notices", (2, false), look).open(true))
+                .into_any_element(),
+        ]
+    });
+    let buttons = cx.update(|window, _| {
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(Role::Button))
+            .map(|snapshot| (snapshot.label().map(str::to_string), snapshot.checked()))
+            .collect::<Vec<_>>()
+    });
+    for (label, on) in [
+        ("왼쪽 사이드바 보이기", Some(true)),
+        ("오른쪽 사이드바 보이기", Some(false)),
+        ("설정", None),
+        ("알림 센터, 읽지 않음 2개", Some(true)),
+    ] {
+        assert!(
+            buttons.contains(&(Some(label.to_string()), on)),
+            "no button {label:?} with the on state {on:?} in {buttons:?}"
+        );
+    }
 }
