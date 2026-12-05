@@ -68,6 +68,29 @@ test("closing the only tab of the only card leaves the card empty", { timeout: 5
     assert.equal(slot.dataset.nativeSurfaceId, undefined, "the empty card seats a surface");
     assert.equal(slot.dataset.surfaceStatus, "empty");
     assert.equal(slot.querySelector(".surface-placeholder"), null, "the empty card shows a placeholder");
+
+    // The body shows the empty state: the line and the add button, which opens the add menu of the card under it
+    // (docs/spec/example-model.md#empty-card, F1872).
+    const empty = slot.querySelector(":scope > [data-empty-card]");
+    assert.ok(empty, "the body of the empty card is blank");
+    assert.equal(empty.querySelector("p")?.textContent, "열린 탭이 없습니다.");
+    const button = empty.querySelector('button[data-expose="core.card.empty-add"]');
+    assert.ok(button, "the empty state has no button");
+    assert.deepEqual([button.textContent, button.title, button.disabled, button.type], ["탭 추가", "", false, "button"]);
+    assert.equal(button.style.whiteSpace, "nowrap", "the label of the button wraps");
+    button.click();
+    const status = async (name) => (await registry.handle({ id: 1, method: "status.get", params: { name } })).result;
+    const picker = await status("core.picker");
+    assert.deepEqual([picker.open, picker.title, picker.items.map((item) => item.name)], [true, "새 탭에 무엇을 띄울까", ["Fixture"]]);
+    // A second run on the same button closes the menu, as a second press of the add tool does.
+    await registry.run("core.card.empty-add", { card: "main" });
+    assert.equal((await status("core.picker")).open, false, "a second run left the menu open");
+    await registry.run("core.card.empty-add", { card: "main" });
+    await registry.run("core.picker.pick", { index: 0 });
+    held?.();
+    assert.deepEqual(plane.currentGrid().card("main").data.tabs.map((tab) => tab.plugin), [pluginId], "the pick added no tab");
+    assert.equal(slot.querySelector(":scope > [data-empty-card]"), null, "the card with a tab keeps the empty state");
+    await assert.rejects(registry.run("core.card.empty-add", { card: "main" }), /card main is not empty/);
   } finally {
     delete globalThis.devicePixelRatio;
     dom.window.close();

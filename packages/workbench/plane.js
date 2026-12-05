@@ -17,7 +17,7 @@ import { sectionSurfaceShown } from "./section-surfaces.js";
 import { clearSet, drawSet, restoreSidebarChoices, setSidebarsHidden, sidebarChoices } from "./sidebar-sections.js";
 import { bindSidebarGrip } from "./sidebar-grip.js";
 import { targetCardInsets } from "./card-insets.js";
-import { CARD_TOOL_MENUS, createCardTools, updateCardTools } from "./card-tools.js";
+import { CARD_TOOL_MENUS, createCardTools, emptyCardBody, updateCardTools } from "./card-tools.js";
 import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resolveSidebarSet, setSidebar, sideName, sizeSidebar, spaceFoldText, toggleSidebar } from "./card-sidebars.js";
 import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
@@ -438,15 +438,18 @@ function updateCard(el, card, rect) {
   const slot = el.querySelector(".slot");
   const shown = activeTab(card);
   if (!shown) {
-    // An empty card shows no surface and no placeholder: its body stays empty below the head with the add-tab control.
+    // An empty card shows no surface and no placeholder: its body shows the empty state with the button that opens the add menu
+    // (docs/spec/example-model.md#empty-card).
     clearSlotSurface(slot);
     for (const key of ["nativeSurface", "nativeSurfaceId", "nativeLayer", "nativePlugin", "nativeTitle", "nativeDim"]) delete slot.dataset[key];
     emptySlot(slot);
+    drawEmptyState(slot, el, el.dataset.fullscreen === "true");
     slot.dataset.surfaceStatus = "empty";
     cardFolds.set(card.id, folded);
     paintFoot(statusText, card, cardStatusText(card, tabs, folded));
     return;
   }
+  slot.querySelector(":scope > [data-empty-card]")?.remove();
   const paramsProblem = hasPlugin(shown.plugin) ? storedParamsProblem(shown.plugin,
     pluginUnits().find((unit) => unit.id === shown.plugin).version, plugin(shown.plugin).params, shown.params) : null;
   // A tab whose image detach is pending is not placed, so the host creates no view for it, and it shows its starting state;
@@ -572,6 +575,25 @@ function placeholderReason(id) {
   if (row.state === "refused") return "refused";
   if (row.state === "requires") return "requires";
   return row.installed.enabled ? "reload" : "disabled";
+}
+
+/**
+ * Draws the empty state in the slot of the card element el (docs/spec/example-model.md#empty-card). The frame stays across draws, so an
+ * add menu that its button opened keeps its anchor, and the button takes the state of the add tool of the head.
+ */
+function drawEmptyState(slot, el, fullscreen) {
+  const state = emptyCardBody({ tabs: 0, fullscreen });
+  let frame = slot.querySelector(":scope > [data-empty-card]");
+  if (!frame) {
+    frame = parts.emptyCardFrame(state.line, state.action);
+    bind(frame.querySelector("button"), "core.card.empty-add", () => ({ card: el.dataset.cardId }));
+    slot.append(frame);
+  }
+  const button = frame.querySelector("button");
+  if (button.disabled !== !state.enabled) button.disabled = !state.enabled;
+  // default: an enabled button has no tooltip (title null), because its label names the action.
+  const title = state.title ?? "";
+  if (button.title !== title) button.title = title;
 }
 
 /**
@@ -2398,6 +2420,23 @@ export function openCardMenu(id, menu) {
   focusOn(group ? tree.focusable(id) : id);
   settle();
   openPicker(anchor, what, id);
+}
+
+/**
+ * Opens the add menu of the empty card id under the button of its body, and closes it when it is open there
+ * (docs/spec/example-model.md#empty-card). The menu is the one of the add tool of the head, which a narrow head folds into its ⋯ menu.
+ */
+export function openEmptyCardMenu(id) {
+  if (tree?.isGroup(id)) throw new Error(`no card ${id}`);
+  const card = paneCard(id);
+  if (tabsOf(card).length > 0) throw new Error(`card ${id} is not empty`);
+  layoutChangeable(id);
+  const anchor = cardElement(id)?.querySelector(':scope > .slot > [data-empty-card] [data-expose="core.card.empty-add"]');
+  if (!anchor) throw new Error(`card ${id} has no empty state`);
+  if (picker?.anchor === anchor) { closePicker("toggle"); return; }
+  focusOn(id);
+  settle();
+  openPicker(anchor, "add", id);
 }
 
 /**

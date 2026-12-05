@@ -58,7 +58,7 @@ A content card without tabs is an empty card: a new space starts with one, and t
 
 - The button keeps its label on one line at its own width, and the line wraps inside the width of the body. When the body is too low for the line, the gap and the button, the button stands alone, so a card at the minimum size ([minimum size](groups.md#minimum-size)), whose body holds the button and not the line, still shows the action.
 - The button runs `core.card.empty-add {card}`, which opens the add menu of the card under the button and closes it when it is open there. The add menu is the menu that the add tool of the head opens, with the same items; a pick adds a tab of the picked plugin to the card, which then shows the tab instead of the empty state. The head tool stays the same: a narrow head folds it into the ⋯ menu, while the body keeps its button.
-- While a card is fullscreen the button is disabled and its tooltip states the reason of the layout tools, 전체 화면에서는 배치를 바꿀 수 없다, as the add tool of the head does; otherwise its tooltip is its label.
+- While a card is fullscreen the button is disabled and its tooltip states the reason of the layout tools, 전체 화면에서는 배치를 바꿀 수 없다, as the add tool of the head does; an enabled button has no tooltip, because its label names the action.
 - `core.card.empty-add` refuses a card that holds a tab with `card <id> is not empty`, a group card or a card that is not in the plane with `no card <id>`, and a fullscreen layout with the refusal of `core.card.menu`.
 - The keyboard stays with the workbench on an empty card ([keyboard focus](exposure.md#the-keyboard-follows-the-focus-ring)); the `Tab` key stops at the button, and `Return` or `Space` presses it.
 

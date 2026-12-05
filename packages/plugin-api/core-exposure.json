@@ -127,6 +127,7 @@
     "core.card.focus",
     "core.card.fullscreen",
     "core.card.menu",
+    "core.card.empty-add",
     "core.card.sidebar.set",
     "core.card.sidebar.toggle",
     "core.card.sidebar.size",

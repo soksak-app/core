@@ -21179,6 +21179,28 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1872",
+    implementation: [
+      { file: "packages/workbench/card-tools.js", symbol: "export function emptyCardBody({ tabs, fullscreen }) {" },
+      { file: "packages/workbench/components-card.js", symbol: "export function emptyCardFrame(line, label) {" },
+      { file: "packages/workbench/plane.js", symbol: "export function openEmptyCardMenu(id) {" },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "func EmptyCardBody(names map[string]string, tabs int, fullscreen bool) *EmptyCardState {" },
+      { file: "packages/workbench-mygo/src/components_work.go", symbol: "func (s *Shell) drawEmptyState(c *ui.Context, id string) {" },
+      { file: "packages/workbench-mygo/src/picker.go", symbol: "func (s *Shell) openEmptyCardMenu(card string) error {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/empty-card-cases.test.mjs", id: "empty card: ${kase.name}" },
+      { file: "packages/workbench/test/plane-empty-card.test.mjs", id: "closing the only tab of the only card leaves the card empty" },
+      { file: "packages/workbench-mygo/tests/empty_card_test.go", id: "TestEmptyCardCases" },
+      { file: "packages/workbench-mygo/tests/empty_card_test.go", id: "TestAnEmptyCardShowsItsEmptyStateWhoseButtonOpensTheAddMenu" },
+      { file: "packages/workbench-mygo/tests/empty_card_test.go", id: "TestTheTabKeyReachesTheButtonOfAnEmptyCard" },
+      { file: "packages/workbench-mygo/tests/empty_card_test.go", id: "TestTheButtonOfAFullscreenEmptyCardIsDisabled" },
+      { file: "packages/workbench-mygo/tests/empty_card_test.go", id: "TestASmallEmptyCardKeepsItsButtonInsideItsBody" },
+    ],
+    expected: "The body of an empty card shows the line 열린 탭이 없습니다. and the button 탭 추가, which opens the add menu of the card under it, is a Tab stop, is disabled while the card is fullscreen and stays inside a body of the minimum size, in the page workbench and in the mygo workbench.",
+    levels: ["unit"],
+  },
+  {
     id: "F1867",
     implementation: [
       { file: "packages/workbench/theme-tokens.js", symbol: "export function tokensOf({ theme, mode, radius, gap, font, size }) {" },

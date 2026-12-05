@@ -9,7 +9,7 @@ test("the tooltip of a card tool is its name and a refusal states its reason", a
   const declaration = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
   const names = declaration.cardTools;
   assert.deepEqual(names, {
-    add: "탭 추가", "split-x": "좌우로 분할", "split-y": "상하로 분할", fullscreen: "카드 전체 화면", restore: "카드 배치 복원",
+    add: "탭 추가", empty: "열린 탭이 없습니다.", "split-x": "좌우로 분할", "split-y": "상하로 분할", fullscreen: "카드 전체 화면", restore: "카드 배치 복원",
     close: "카드 닫기", "close-refused": "이 자리를 빈틈없이 메울 이웃이 없어 닫을 수 없다", "layout-held": "전체 화면에서는 배치를 바꿀 수 없다",
     "group-x": "그룹으로 좌우 분할", "group-y": "그룹으로 상하 분할", leader: "리더로 정하기", "group-close": "그룹 닫기", "group-dissolve": "그룹 풀기", "group-menu": "그룹 메뉴",
   });

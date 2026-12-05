@@ -27,7 +27,7 @@ import {
   nameOfWindow,
   activeTab, addTabTo, assignSidebar, openFile, capture, cardActs, cardTextSizes, changeTextSize, closeCard, closePicker, closeTabById,
   currentGrid, currentTextScope, dragState, focusCard, foldSidebar,
-  drawnCardRects, focused, fresh, fullscreenCard, moveTab, presentedCardRect, toggleCardFullscreen, onPicker, onSurfaceState, openCardMenu, openCardTabs, openCardTools, openSpaceApps, openSurfaceMenu, openTabMenu, onSurfaceContextMenu, pickItem, pickerState, plane, railState, selectTab,
+  drawnCardRects, focused, fresh, fullscreenCard, moveTab, presentedCardRect, toggleCardFullscreen, onPicker, onSurfaceState, openCardMenu, openCardTabs, openEmptyCardMenu, openCardTools, openSpaceApps, openSurfaceMenu, openTabMenu, onSurfaceContextMenu, pickItem, pickerState, plane, railState, selectTab,
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
   openInLayout, openUrlInLayout, placeModalInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
@@ -1021,6 +1021,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.text.reset", async () => { await changeTextSize(0, "core.text.reset"); });
   registry.command("core.card.fullscreen", ({ card }) => { toggleCardFullscreen(card); });
   registry.command("core.card.menu", ({ card, menu }) => { openCardMenu(card, menu); });
+  registry.command("core.card.empty-add", ({ card }) => { openEmptyCardMenu(card); });
   registry.command("core.card.tab-list", ({ card }) => { openCardTabs(card); });
   registry.command("core.card.tools", ({ card }) => { openCardTools(card); });
   registry.command("core.space.apps", ({ card }) => { openSpaceApps(card); });

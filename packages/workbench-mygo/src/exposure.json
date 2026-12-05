@@ -4074,6 +4074,22 @@
         }
       },
       {
+        "name": "core.card.empty-add",
+        "description": "Opens or closes the add menu of an empty card under the button 탭 추가 of its body; refuses a card that holds a tab.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "card": {
+              "type": "string"
+            }
+          },
+          "required": ["card"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "core.card.sidebar.set",
         "description": "Assigns a set, disables the side with off, or restores the plugin default with inherit.",
         "params": {
@@ -6466,6 +6482,11 @@
       {
         "name": "core.card.add",
         "description": "The add-tab buttons of pane cards in workbench order.",
+        "many": true
+      },
+      {
+        "name": "core.card.empty-add",
+        "description": "The add-tab buttons in the bodies of empty cards in workbench order.",
         "many": true
       },
       {

@@ -836,6 +836,7 @@
   },
   "cardTools": {
     "add": "탭 추가",
+    "empty": "열린 탭이 없습니다.",
     "split-x": "좌우로 분할",
     "split-y": "상하로 분할",
     "fullscreen": "카드 전체 화면",

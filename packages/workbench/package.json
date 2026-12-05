@@ -201,6 +201,7 @@
     "docs/spec/cases/component-sheet/plugin.json",
     "docs/spec/cases/activity.json",
     "docs/spec/cases/session-program.json",
+    "docs/spec/cases/empty-card.json",
     "docs/spec/cases/form-components-sheet.json",
     "docs/spec/cases/group-look.json",
     "docs/spec/cases/layout/",

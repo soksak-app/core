@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-06
+- F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
+
 ## 2026-12-05
 - F1854: Core 0.0.76 carries F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867, F1870 and F1774-108-4: the view component kit of view pages, the overlay state of a tab overlay, the overlay that stays on its tab after the agent ended, the fold of its toggles in a narrow head, the registration of its entries in the main page, the kept surface of an ended session in the persistent services specification, and the role of a tab delivered at its open and kept across a layout write, with a failed role shown on the tab.
 - F1870: The signal record of the test runner writes no command line of another program: a process outside the tree of the runner is written with its pid, its resident size and its executable name, and an argument that may be a secret is written `<redacted>`.

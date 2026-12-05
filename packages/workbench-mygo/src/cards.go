@@ -223,6 +223,8 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 				if active := data.ActiveTab(); active != nil {
 					box := layout.Rect{X: float64(x + left), Y: float64(y + top), W: float64(width), H: float64(slot)}
 					s.drawSeat(c, *active, box)
+				} else {
+					s.drawEmptyState(c, id)
 				}
 			})
 			places := map[layout.Side]layout.Rect{
@@ -638,6 +640,30 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 			s.closeMarkText(c, size, color)
 		})
 	})
+}
+
+// EmptyCardState is the empty state of the body of an empty card: its line, the label of its button, whether the button is enabled and
+// the tooltip of the button (docs/spec/example-model.md#empty-card).
+type EmptyCardState struct {
+	Line    string `json:"line"`
+	Action  string `json:"action"`
+	Enabled bool   `json:"enabled"`
+	Title   string `json:"title"`
+}
+
+// EmptyCardBody returns what the body of a card of tabs tabs shows, with the names of the card tools names: nil for a card that holds a
+// tab, and otherwise its empty state (docs/spec/cases/empty-card.json). The button runs the add menu of the head tool, so it takes the name
+// of that tool and, in a fullscreen card, its state and its reason as its tooltip; an enabled button has no tooltip (Title "", null in
+// the cases), because its label names the action, as emptyCardBody of packages/workbench/card-tools.js does.
+func EmptyCardBody(names map[string]string, tabs int, fullscreen bool) *EmptyCardState {
+	if tabs > 0 {
+		return nil
+	}
+	state := &EmptyCardState{Line: names["empty"], Action: names["add"], Enabled: !fullscreen}
+	if fullscreen {
+		state.Title = names["layout-held"]
+	}
+	return state
 }
 
 // headTool is a tool of a card head with its state, as updateCardTools of the page sets it. Do is its key in the tool menu, Status its key

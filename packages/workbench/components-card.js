@@ -256,6 +256,32 @@ export function placeholderLine() {
   return element("p");
 }
 
+/*
+ * The empty state of the body of an empty card (docs/spec/example-model.md#empty-card): the line and the add button in the look of the
+ * placeholder. The frame stacks its children from the bottom and wraps, and the box of the button comes first, so the line stands above the
+ * button while both fit and a body too low for both wraps the line into a second column outside the frame, which clips it, and keeps the
+ * button. The line wraps inside the width of the body; the label of the button stays on one line.
+ */
+
+/** The frame of the empty state, placed over the slot, with its line and its button. */
+export function emptyCardFrame(line, label) {
+  const el = element("div");
+  el.dataset.emptyCard = "";
+  el.style.cssText = "position:absolute;inset:0;display:flex;flex-flow:column-reverse wrap;justify-content:center;align-content:flex-start;"
+    + `overflow:hidden;row-gap:calc(1em + ${CHROME["placeholder-gap"]});color:var(--muted)`;
+  const action = element("div");
+  action.style.cssText = "flex:none;width:100%;display:flex;justify-content:center";
+  const button = element("button", "ui-button", label);
+  button.type = "button";
+  button.dataset.expose = "core.card.empty-add";
+  button.style.cssText = "flex:none;white-space:nowrap";
+  action.append(button);
+  const text = element("p", "", line);
+  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0;padding:0 var(--space-3);text-align:center";
+  el.append(action, text);
+  return el;
+}
+
 /** The action button of a placeholder: install or enable, by its declared command in the plane. */
 export function placeholderAction(label) {
   const button = element("button", "ui-button", label);

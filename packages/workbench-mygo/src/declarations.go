@@ -431,7 +431,7 @@ func ReadDeclarations() (*Declarations, error) {
 	if len(values.ThemeTokens) == 0 {
 		return nil, fmt.Errorf("workbench.json: themeTokens lists no theme token")
 	}
-	for _, key := range []string{"add", "split-x", "split-y", "fullscreen", "restore", "close", "close-refused", "layout-held"} {
+	for _, key := range []string{"add", "empty", "split-x", "split-y", "fullscreen", "restore", "close", "close-refused", "layout-held"} {
 		if values.CardTools[key] == "" {
 			return nil, fmt.Errorf("workbench.json: cardTools declares no %s", key)
 		}
