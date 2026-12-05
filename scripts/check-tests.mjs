@@ -21294,6 +21294,31 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1868",
+    implementation: [
+      { file: "packages/workbench/dialogs.js", symbol: "export function openModal({ plugin, params, place, opener }) {" },
+      { file: "packages/workbench/plane.js", symbol: "export function placeModalInLayout({ tab: modalId, card: cardId, side }) {" },
+      { file: "packages/workbench/plane.js", symbol: "export function openUrlInLayout({ url, target }, caller, webPlugins) {" },
+      { file: "packages/workbench/url-open.js", symbol: "export function parseUrlTarget(target) {" },
+      { file: "packages/plugin-api/modal-frame.js", symbol: "export function installModalFrame(bridge, {" },
+      { file: "packages/plugin-api/ui.js", symbol: "function Link({ text, url, target = null, expose }) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/modal-presentation.test.mjs", id: "core.layout.open with presentation modal opens the surface as a modal over the window and leaves the layout" },
+      { file: "packages/workbench/test/modal-presentation.test.mjs", id: "core.modal.place turns the modal into a tab at its place, and a second place toward the side joins the card it made" },
+      { file: "packages/workbench/test/modal-presentation.test.mjs", id: "core.url.open of a tab opens a modal by default whose place is the right of the card of the caller" },
+      { file: "packages/workbench/test/modal-presentation.test.mjs", id: "the view of a modal registers the elements of its frame, and no view registers the commands of the modals" },
+      { file: "packages/workbench-mygo/tests/modals_test.go", id: "TestAModalOpensAsADialogSurfaceWithTheStartValuesOfATab" },
+      { file: "packages/workbench-mygo/tests/modals_test.go", id: "TestTheControlsOfTheFrameOfAModalAreElementsOfTheWindow" },
+      { file: "packages/workbench-mygo/tests/url_open_test.go", id: "TestEveryTargetAndAddressOfTheSharedCasesReadsAsTheSpecificationStates" },
+      { file: "packages/plugin-api/test/modal-frame.test.mjs", id: "the view of a modal registers the controls of its frame as elements and an element request presses them" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Link of the kit draws the Link of core and runs core.url.open with its address and target" },
+      { file: "packages/sok/go/tests/open_test.go", id: "TestOpenChecksEveryTargetOfTheSharedCasesBeforeConnecting" },
+    ],
+    expected: "A plugin presents its surface as a modal that core opens, queues, places as a tab and closes, whose frame controls are elements of the window; core.url.open opens an address in the web plugin of the window of its caller by the target grammar, which sok open and the kit Link run.",
+    levels: ["unit"],
+  },
+  {
     id: "F1861",
     implementation: [
       { file: "packages/workbench/plane.js", symbol: "function storeOfferedOverlays() {" },
