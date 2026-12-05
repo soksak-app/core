@@ -167,7 +167,50 @@ fn check_tab(tab: &Value, plugins: &[LoadedPlugin]) -> Result<(), String> {
     {
         return Err(format!("stored tab plugin {plugin} has no surface"));
     }
+    check_tab_overlay(tab, id)
+}
+
+/// Checks the members `overlay` and `overlays` of a stored tab ([tab overlays](../../../../docs/spec/plugins.md#tab-overlays)):
+/// `overlay`, the overlay that the tab shows, is absent while the tab shows its own content or is an overlay name, and
+/// `overlays`, the overlays that matched the tab, is absent or a list of one or more different overlay names. A stored
+/// name of an overlay that no loaded plugin declares opens, and the tab shows itself.
+fn check_tab_overlay(tab: &Value, id: &str) -> Result<(), String> {
+    if tab
+        .get("overlay")
+        .is_some_and(|overlay| !is_overlay_name(overlay))
+    {
+        return Err(format!("tab {id} member overlay is invalid"));
+    }
+    if let Some(overlays) = tab.get("overlays") {
+        let valid = overlays.as_array().is_some_and(|names| {
+            !names.is_empty()
+                && names
+                    .iter()
+                    .enumerate()
+                    .all(|(index, name)| is_overlay_name(name) && !names[..index].contains(name))
+        });
+        if !valid {
+            return Err(format!("tab {id} member overlays is invalid"));
+        }
+    }
     Ok(())
+}
+
+/// Whether `value` is an overlay name `<plugin id>.<overlay id>`, each part a lowercase letter followed by lowercase
+/// letters, digits and `-`.
+fn is_overlay_name(value: &Value) -> bool {
+    let part = |text: &str| {
+        let bytes = text.as_bytes();
+        !bytes.is_empty()
+            && bytes[0].is_ascii_lowercase()
+            && bytes
+                .iter()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-')
+    };
+    value
+        .as_str()
+        .and_then(|text| text.split_once('.'))
+        .is_some_and(|(plugin, overlay)| part(plugin) && part(overlay))
 }
 
 /// A role record of [tab role state](../../../../docs/spec/agent-roles.md#tab-role-state): exactly `id`,
