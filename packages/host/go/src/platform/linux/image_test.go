@@ -4,7 +4,6 @@ package linux
 
 import (
 	"errors"
-	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -97,92 +96,12 @@ func TestARegionGivesItsEventsAndTheReasonOfARefusedFrame(t *testing.T) {
 	}
 }
 
-// A receive of a persistent connection returns the transfer image with the receive that ends in the line of the image, also when
-// that receive returns a line without an image before it, and no image with the other lines
-// (docs/spec/native-surfaces.md#image-frames-on-linux).
-// contract: images.linux.frame-line-brings-its-transfer-image
-func TestAFrameLineBringsItsTransferImage(t *testing.T) {
-	address := serviceAddress(t)
-	listener, err := net.Listen("unix", address)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer listener.Close()
-	conn, err := net.Dial("unix", address)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Close()
-	accepted, err := listener.Accept()
-	if err != nil {
-		t.Fatal(err)
-	}
-	supplier := accepted.(*net.UnixConn)
-	image, err := unix.MemfdCreate("soksak-image-test", unix.MFD_ALLOW_SEALING)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer unix.Close(image)
-	// The lines are written before the first receive, so the receive that brings the image also returns the line before it.
-	if _, err := supplier.Write([]byte("{\"line\":1}\n")); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := supplier.WriteMsgUnix([]byte("{\"line\":2}\n"), unix.UnixRights(image), nil); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := supplier.Write([]byte("{\"line\":3}\n")); err != nil {
-		t.Fatal(err)
-	}
-	supplier.Close()
-	var received []byte
-	var brought *os.File
-	broughtEnd := 0
-	for {
-		buffer := make([]byte, 1024)
-		read, file, err := (implementation{}).ReceiveService(conn, buffer)
-		if err != nil && !errors.Is(err, io.EOF) {
-			t.Fatal(err)
-		}
-		if read == 0 {
-			break
-		}
-		received = append(received, buffer[:read]...)
-		if file != nil {
-			if brought != nil {
-				t.Fatal("the connection brought more than one transfer image")
-			}
-			brought, broughtEnd = file, len(received)
-		}
-	}
-	if string(received) != "{\"line\":1}\n{\"line\":2}\n{\"line\":3}\n" {
-		t.Fatalf("the connection brought %q", received)
-	}
-	if brought == nil {
-		t.Fatal("the line of the image came without its transfer image")
-	}
-	defer brought.Close()
-	// The receive of the image ends in the second line, so the image belongs to that line.
-	if second := len("{\"line\":1}\n"); broughtEnd <= second || broughtEnd > second+len("{\"line\":2}\n") {
-		t.Fatalf("the receive of the image ended at byte %d, outside the second line", broughtEnd)
-	}
-	var want, got unix.Stat_t
-	if err := unix.Fstat(image, &want); err != nil {
-		t.Fatal(err)
-	}
-	if err := unix.Fstat(int(brought.Fd()), &got); err != nil {
-		t.Fatal(err)
-	}
-	if got.Ino != want.Ino {
-		t.Fatalf("the transfer image names the inode %d, want %d", got.Ino, want.Ino)
-	}
-}
-
 // A receive that recvmsg fails gives no byte and an error that names the receive of the service. The supplier closes the
 // connection while bytes of the host wait unread in its socket, so the kernel resets the connection and recvmsg fails with
 // ECONNRESET (unix(7)).
 // contract: platform.linux.failed-service-receive-names-the-receive
 func TestAFailedReceiveOfTheServiceIsAnErrorThatNamesTheReceive(t *testing.T) {
-	address := serviceAddress(t)
+	address := ServiceAddress(t)
 	listener, err := net.Listen("unix", address)
 	if err != nil {
 		t.Fatal(err)
@@ -214,10 +133,10 @@ func TestAFailedReceiveOfTheServiceIsAnErrorThatNamesTheReceive(t *testing.T) {
 	}
 }
 
-// serviceAddress is the address of a socket of the service in a new folder directly under the temporary folder. The folder of
+// ServiceAddress is the address of a socket of the service in a new folder directly under the temporary folder. The folder of
 // t.TempDir holds the name of the test, so the address of a test with a long name passes the 108 bytes of sun_path (unix(7)) and
-// bind fails with EINVAL.
-func serviceAddress(t *testing.T) string {
+// bind fails with EINVAL. The external tests of the package (image_frames_test.go) use it too, so it is exported.
+func ServiceAddress(t *testing.T) string {
 	t.Helper()
 	folder, err := os.MkdirTemp("", "service")
 	if err != nil {

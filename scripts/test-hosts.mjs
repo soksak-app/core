@@ -86,7 +86,7 @@ function namesOf(id, list, known, kind) {
   return names;
 }
 
-/** The platform of a source in a folder `platform/<os>/`, or null for a source of every platform. */
+/** The platform of a source in a folder `platform/<os>/`, or null for a source that runs on every platform. */
 function platformOfFile(file) {
   return /(?:^|\/)platform\/([a-z0-9]+)\//.exec(file)?.[1] ?? null;
 }
@@ -245,7 +245,8 @@ function declaresOfTheOtherLanguageHost(name, test, contract) {
 
 /**
  * Compares the declarations of each host with the contract cases, without run results: parse errors, tests without a case,
- * undefined cases, cases outside the host scope, and Rust leaf names that several listed tests of one crate share in one run.
+ * undefined cases, cases outside the host scope, cases outside the platforms of the run of a test (its folder `platform/<os>/`,
+ * or every platform), and Rust leaf names that several listed tests of one crate share in one run.
  * Returns the errors and, per host, the set of cases its tests declare.
  * hosts: [{ name, language, tests, errors, items }] — items are the listed tests of a Rust host.
  */
@@ -267,6 +268,8 @@ export function auditDeclarations(cases, hosts) {
         if (!contract) errors.push(`${where} declares undefined contract case ${id}`);
         else if (platform !== null && !contract.platforms.includes(platform)) {
           errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}`);
+        } else if (platform === null && PLATFORMS.some((item) => !contract.platforms.includes(item))) {
+          errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}, and the file runs on every platform`);
         } else if (contract.hosts.includes(host.name)) declared.get(host.name).add(id);
         else if (!declaresOfTheOtherLanguageHost(host.name, test, contract)) errors.push(`${where} declares ${id}, which the specification limits to ${contract.hosts.join(', ')}`);
       }

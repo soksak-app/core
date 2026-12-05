@@ -88,6 +88,19 @@ func stallCheck(t *testing.T, system platform.Platform, sendInWait bool) (sample
 	})
 }
 
+// The adapter installs both main-thread functions on macOS, so the start of the library passes its check of them without a test
+// function.
+// contract: host.main-thread.start-requires-both-functions
+func TestTheAdapterInstallsBothMainThreadFunctions(t *testing.T) {
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := system.RequireMainThread(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // The main thread runs no code on a stack other than its own while the host runs its main-thread steps
 // (docs/spec/hosts.md, main thread of the Wails host, and D3 of the mygo host): the collector of a JavaScriptCore VM copies the stack of the main thread from
 // its stack pointer to the origin of its stack, and a stack pointer outside that stack ends the process.

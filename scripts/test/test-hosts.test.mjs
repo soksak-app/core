@@ -115,6 +115,18 @@ test('a case of a platform part needs a test only on its platforms, and a platfo
   assert.ok(run('darwin').includes('tauriv2 runs no passing test for contract case a.darwin'), run('darwin').join('\n'));
 });
 
+test('a test outside a platform folder runs on every platform and declares only cases of every platform', { timeout: 1000 }, () => {
+  const cases = parseContractCases(`\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n${[
+    '| `a.darwin` | Two hosts do this on macOS. | wailsv3, mygo only on darwin: a reason |',
+    '| `a.every` | Two hosts do this. | wailsv3, mygo only: a reason |',
+  ].join('\n')}\n`);
+  const shared = parseDeclarations('// contract: a.darwin\nfunc TestStart(t *testing.T) {}\n\n// contract: a.every\nfunc TestOther(t *testing.T) {}\n', 'go', 'packages/host/mygo/tests/framework_test.go');
+  assert.deepEqual(auditDeclarations(cases, [staticHost('mygo', 'go', shared)]).errors,
+    ['mygo: packages/host/mygo/tests/framework_test.go:2 TestStart declares a.darwin, which the specification limits to the platform darwin, and the file runs on every platform']);
+  const darwin = parseDeclarations('// contract: a.darwin\nfunc TestStart(t *testing.T) {}\n', 'go', 'packages/host/mygo/tests/platform/darwin/framework_test.go');
+  assert.deepEqual(auditDeclarations(cases, [staticHost('mygo', 'go', darwin)]).errors, []);
+});
+
 test('an escaped pipe of a contract row is a pipe of its behavior, and the scope is the cell after it', { timeout: 1000 }, () => {
   const section = (rows) => `\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n${rows}\n`;
   const cases = parseContractCases(section('| `a.union` | A union `<range> \\|\\| <range>` contains what one part contains. | wailsv3 only: a reason |'));

@@ -124,18 +124,6 @@ func TestTheTestApplicationReportsNativeStartupFailureBeforeRunningSelectedTests
 	}
 }
 
-// The adapter installs both main-thread functions, so the start of the library passes its check of them without a test function.
-// contract: host.main-thread.start-requires-both-functions
-func TestTheAdapterInstallsBothMainThreadFunctions(t *testing.T) {
-	system, err := platform.Current()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := system.RequireMainThread(); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // The port gives logical lengths as float64 and the framework holds integers, so the adapter takes the nearest integer.
 // contract: application.framework.lengths-are-logical-pixels
 func TestALogicalLengthOfThePortIsTheNearestIntegerOfTheFramework(t *testing.T) {
