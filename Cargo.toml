@@ -63,6 +63,14 @@ strip = false
 # by GTK, reparented into the X window it is given, and destroys the GtkWindow at the drop (test container_window),
 # which replaces the registration of foreign-window-widget. The override is removed when a wry release on crates.io
 # carries the changes.
+# muda 0.22.1 removes a menu from a GtkWindow (`remove_for_gtk_window`, and the drop of a menu) by destroying each menu
+# item before it removes the accelerators of the items in its submenu, and GTK destroys the submenu of a destroyed menu
+# item with its items and their accelerator closures, so the removal of each accelerator of a submenu item logs `no
+# accelerator installed in accel group` (docs/spec/hosts.md#linux-state). The fork release muda-v0.22.1-soksak.1, built on
+# tag muda-v0.22.1, merges one patch: submenu-accelerators removes the submenus with their items and accelerators before
+# it destroys the menu items that hold them (test remove_for_gtk_window_removes_the_accelerators_of_submenu_items). The
+# override is removed when a muda release on crates.io carries the change.
 [patch.crates-io]
+muda = { git = "https://github.com/min-0-max/muda", tag = "muda-v0.22.1-soksak.1" }
 tao = { git = "https://github.com/min-0-max/tao", tag = "tao-v0.38.0-soksak.1" }
 wry = { git = "https://github.com/min-0-max/wry", tag = "wry-v0.58.2-soksak.3" }

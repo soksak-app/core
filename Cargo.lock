@@ -5444,8 +5444,7 @@ dependencies = [
 [[package]]
 name = "muda"
 version = "0.22.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe2b1ef95ccb2983c8459d869337c0d5a9e2a2c52b32a994f185111cb59f9b52"
+source = "git+https://github.com/min-0-max/muda?tag=muda-v0.22.1-soksak.1#8d235cca0894a6618d34795deca425a8321e65ee"
 dependencies = [
  "crossbeam-channel",
  "dpi",
