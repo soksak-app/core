@@ -44,14 +44,25 @@ struct Recorded {
     in_dialog: bool,
 }
 
+/// Report is a value that the component of an element of the name name reported in a frame for the object key that the element
+/// shows, such as the stage of the head of a card, which `core.grid` reports as the `acts` of that card.
+struct Report {
+    name: SharedString,
+    key: SharedString,
+    value: serde_json::Value,
+}
+
 /// Binder holds the element tree of the frame that its window prepaints and the tree of the last frame that the window drew. A
 /// window holds one binder, and every element of the window records into it on the main thread. An open dialog, a dialog element
 /// that the frame lays out, makes every element outside it inert ([exposure](../../../docs/spec/exposure.md)): the binder element of
 /// a dialog opens it before GPUI prepaints its children and closes it after, so the binder knows each element that lies in it.
+/// The binder also holds the reports of the frame and of the last frame, which the statuses read.
 #[derive(Default)]
 pub struct Binder {
     frame: RefCell<Vec<Recorded>>,
     last: RefCell<Vec<Element>>,
+    reports: RefCell<Vec<Report>>,
+    last_reports: RefCell<Vec<Report>>,
     dialogs: Cell<usize>,
 }
 
@@ -60,7 +71,23 @@ impl Binder {
     /// prepainted and did not paint stay out of the next tree.
     pub fn begin(&self) {
         self.frame.borrow_mut().clear();
+        self.reports.borrow_mut().clear();
         self.dialogs.set(0);
+    }
+
+    /// report adds to the frame the value that the component of the element of the name name reports for the object key.
+    pub fn report(&self, name: SharedString, key: SharedString, value: serde_json::Value) {
+        self.reports.borrow_mut().push(Report { name, key, value });
+    }
+
+    /// reported returns the value that the component of the element of the name name reported for the object key in the last
+    /// frame, or None when the last frame drew no such element.
+    pub fn reported(&self, name: &str, key: &str) -> Option<serde_json::Value> {
+        self.last_reports
+            .borrow()
+            .iter()
+            .find(|report| report.name == name && report.key == key)
+            .map(|report| report.value.clone())
     }
 
     /// record adds an element to the tree of the frame, with the next index of its name.
@@ -106,9 +133,10 @@ impl Binder {
         self.dialogs.set(open - 1);
     }
 
-    /// commit makes the tree of the frame the tree of the last frame, with each element outside an open dialog inert. The root
-    /// element calls it when its paint begins.
+    /// commit makes the tree and the reports of the frame those of the last frame, with each element outside an open dialog inert.
+    /// The root element calls it when its paint begins.
     pub fn commit(&self) {
+        *self.last_reports.borrow_mut() = mem::take(&mut *self.reports.borrow_mut());
         let frame = mem::take(&mut *self.frame.borrow_mut());
         let open = frame.iter().any(|recorded| {
             recorded.element.role == Some("dialog") && recorded.element.bounds.is_some()

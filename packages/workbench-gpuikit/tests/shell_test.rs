@@ -46,8 +46,8 @@ fn project(id: &str, pinned: bool) -> Project {
         record: json!({
             "activeSpaceId": "s1",
             "spaces": [
-                {"id": "s1", "title": "space 1", "layout": {"state": state}},
-                {"id": "s2", "title": "space 2", "layout": {"state": {"root": card("c", &["c1"])}}},
+                {"id": "s1", "title": "space 1", "layout": {"state": state, "leader": "a", "lastCard": 1}},
+                {"id": "s2", "title": "space 2", "layout": {"state": {"root": card("c", &["c1"])}, "leader": "c", "lastCard": 1}},
             ],
         }),
     }
@@ -327,6 +327,58 @@ fn opening_a_project_shows_its_tab_its_spaces_and_the_cards_of_its_active_space(
         "the switches of the window sidebars"
     );
     assert_eq!(count(&binder, "core.statusbar.cards"), 1);
+}
+
+#[test]
+fn the_head_of_each_card_reports_its_tools_from_the_layout_of_its_space() {
+    let mut app = TestAppContext::single();
+    let (binder, _, cx) = open(&mut app, workspace());
+    press(&binder, cx, "core.home.open", 0);
+    let names = |card: &str| {
+        let acts = binder
+            .reported("core.card.header", card)
+            .unwrap_or_else(|| panic!("the head of the card {card} reported its acts"));
+        let tools = |member: &str| {
+            (
+                acts[member]["enabled"].clone(),
+                acts[member]["title"].clone(),
+            )
+        };
+        (
+            acts.as_object()
+                .map(|acts| acts.keys().cloned().collect::<Vec<_>>()),
+            tools("close"),
+            tools("leader"),
+        )
+    };
+    let declared = declarations();
+    let members = |leader: bool| {
+        let mut members = vec!["add", "split-x", "split-y", "group-x", "group-y"];
+        members.extend(leader.then_some("leader"));
+        members.extend(["fullscreen", "close", "fit", "tools", "overlays"]);
+        Some(members.into_iter().map(str::to_string).collect::<Vec<_>>())
+    };
+    let (keys, close, leader) = names("a");
+    assert_eq!(keys, members(true), "the root level of a and b leads");
+    assert_eq!(close, (json!(true), json!(declared.card_tool("close"))));
+    assert_eq!(leader, (json!(true), json!(declared.card_tool("leader"))));
+    assert_eq!(
+        count(&binder, "core.card.leader"),
+        2,
+        "the leader tools of a and b"
+    );
+    press(&binder, cx, "core.space-tab", 1);
+    let (keys, close, _) = names("c");
+    assert_eq!(
+        keys,
+        members(false),
+        "a level of one card has no leader tool"
+    );
+    assert_eq!(
+        close,
+        (json!(false), json!(declared.card_tool("close-refused"))),
+        "the one card of the space cannot close"
+    );
 }
 
 #[test]

@@ -1,14 +1,15 @@
 //! The work area of a window ([groups](../../../docs/spec/groups.md), [card tabs](../../../docs/spec/example-model.md#card-tabs)):
 //! the row of the spaces of the shown project and the stage of its active space, whose plane holds the cards at the rectangles that
-//! the layout model gives them. Each card shows its header with its tabs, its body and its status line.
+//! the layout model gives them. Each card shows its head with its tabs and its tools ([card tools](../../../docs/spec/example-model.md#card-tools)),
+//! its body and its status line.
 
 use gpui_kit::{Bounds, IntoElement, Pixels, Point, Size, px};
 use serde_json::{Value, json};
 
 use crate::{
     components_cards::{
-        CardTab, Frame, card_body, card_frame, card_header, card_place, card_status_row, card_tabs,
-        stage, status_note,
+        CardHead, CardTab, Frame, HeadPresses, HeadTool, card_body, card_frame, card_place,
+        card_status_row, stage, status_note,
     },
     components_chrome::BarAdd,
     components_plane::{plane_element, rule},
@@ -16,7 +17,12 @@ use crate::{
     components_tabs::{BarTab, TabClose, TabKind},
     components_work::{ProjectTabs, WorkParts, work_area, work_column},
     declarations::declarations,
-    layout::{card_data, grid::Grid, state::read_state, tree::is_place},
+    layout::{
+        card_data,
+        groups::{GroupOptions, GroupTree},
+        state::read_state,
+        tree::is_place,
+    },
     shell::{Draw, Project},
 };
 
@@ -112,16 +118,17 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
     };
     let mut parts =
         vec![plane_element(draw.binder, px(inset), plane.width, plane.height).into_any_element()];
-    let state = project
-        .active_space()
-        .map(|space| space["layout"]["state"].clone());
-    let grid = state.as_ref().map(|state| {
-        Grid::new(
-            Some(state),
+    let tree = project.active_space().map(|space| {
+        GroupTree::read(
+            &space["layout"],
             &json!({"gap": gap, "width": f32::from(plane.width), "height": f32::from(plane.height)}),
+            GroupOptions {
+                head: f64::from(f32::from(declarations().length("head-h"))),
+                seam,
+            },
         )
     });
-    match grid {
+    match tree {
         None => {}
         Some(Err(error)) => {
             parts.push(
@@ -129,7 +136,8 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     .into_any_element(),
             );
         }
-        Some(Ok(grid)) => {
+        Some(Ok(tree)) => {
+            let grid = tree.grid();
             let at = |x: f64, y: f64, w: f64, h: f64| Bounds {
                 origin: Point {
                     x: px(x as f32 + inset),
@@ -159,16 +167,126 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     .and_then(|cell| cell.data.clone())
                     .unwrap_or(Value::Null);
                 let rect = at(rect.x, rect.y, rect.w, rect.h);
-                parts.push(card(draw, &id, &data, rect, seam).into_any_element());
+                let tools = head_tools(draw, &tree, &id);
+                parts.push(card(draw, &id, &data, rect, seam, tools).into_any_element());
             }
         }
     }
     stage(width, height, parts)
 }
 
+/// head_tools returns the tools of the head of the content card id of tree in their order ([card tools](../../../docs/spec/example-model.md#card-tools)):
+/// add, the two splits and the two group splits, each enabled while its change of the layout would succeed, the leader tool in a
+/// level of two or more cards that can lead, pressed on the leader ([headers](../../../docs/spec/groups.md#headers)), the fullscreen
+/// toggle and the close, which states its refusal while no neighbour can fill its place. The names and the refusal are those of
+/// `cardTools`.
+fn head_tools(draw: &Draw, tree: &GroupTree, id: &str) -> Vec<HeadTool> {
+    let d = declarations();
+    let succeeds = |change: &dyn Fn(&mut GroupTree) -> bool| change(&mut tree.clone());
+    let tool = |name, command, status: &'static str, icon, enabled, params| HeadTool {
+        name,
+        command,
+        status,
+        icon,
+        title: d.card_tool(status).to_string().into(),
+        enabled,
+        pressed: None,
+        press: draw.press(command, params),
+    };
+    let menu = |name, status: &'static str, icon, enabled| {
+        tool(
+            name,
+            "core.card.menu",
+            status,
+            icon,
+            enabled,
+            json!({"card": id, "menu": status}),
+        )
+    };
+    let card = json!({ "card": id });
+    let mut tools = vec![
+        menu("core.card.add", "add", "card-add", true),
+        menu(
+            "core.card.split-x",
+            "split-x",
+            "card-split-x",
+            succeeds(&|tree| tree.split(id, "right").is_ok()),
+        ),
+        menu(
+            "core.card.split-y",
+            "split-y",
+            "card-split-y",
+            succeeds(&|tree| tree.split(id, "bottom").is_ok()),
+        ),
+        menu(
+            "core.card.group-x",
+            "group-x",
+            "card-split-x",
+            succeeds(&|tree| tree.create(id, "right").is_ok()),
+        ),
+        menu(
+            "core.card.group-y",
+            "group-y",
+            "card-split-y",
+            succeeds(&|tree| tree.create(id, "bottom").is_ok()),
+        ),
+    ];
+    let level = tree.parent(id);
+    let leads = tree
+        .members(level.as_deref())
+        .iter()
+        .filter(|member| !is_place(member))
+        .count();
+    if leads >= 2 {
+        tools.push(HeadTool {
+            pressed: Some(tree.leader(level.as_deref()).as_deref() == Some(id)),
+            ..tool(
+                "core.card.leader",
+                "core.group.leader",
+                "leader",
+                "card-leader",
+                true,
+                card.clone(),
+            )
+        });
+    }
+    tools.push(HeadTool {
+        pressed: Some(false),
+        ..tool(
+            "core.card.fullscreen",
+            "core.card.fullscreen",
+            "fullscreen",
+            "card-expand",
+            true,
+            card.clone(),
+        )
+    });
+    let closes = succeeds(&|tree| tree.close(id).is_ok());
+    let mut close = tool(
+        "core.card.close",
+        "core.card.close",
+        "close",
+        "card-close",
+        closes,
+        card,
+    );
+    if !closes {
+        close.title = d.card_tool("close-refused").to_string().into();
+    }
+    tools.push(close);
+    tools
+}
+
 /// card draws the content card id with its data at rect in the stage: the frame with the edge line and the radius of the theme, no
-/// line and no radius at the seam, the header with the tabs of the card, the body and the status line of its active tab.
-fn card(draw: &Draw, id: &str, data: &Value, rect: Bounds<Pixels>, seam: bool) -> impl IntoElement {
+/// line and no radius at the seam, the head with the tabs of the card and its tools, the body and the status line of its active tab.
+fn card(
+    draw: &Draw,
+    id: &str,
+    data: &Value,
+    rect: Bounds<Pixels>,
+    seam: bool,
+    tools: Vec<HeadTool>,
+) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
     let border = if seam { px(0.) } else { p.bw };
@@ -211,14 +329,20 @@ fn card(draw: &Draw, id: &str, data: &Value, rect: Bounds<Pixels>, seam: bool) -
             rect.size.width,
             rect.size.height,
             [
-                card_header(
+                CardHead::new(
                     draw.binder,
-                    &draw.look,
+                    id.to_string(),
+                    draw.look,
                     p.line,
-                    inner,
-                    d.length("head-h"),
-                    card_tabs(tabs),
+                    (inner, d.length("head-h")),
+                    HeadPresses {
+                        tab_list: draw.press("core.card.tab-list", json!({ "card": id })),
+                        space_apps: draw.press("core.space.apps", json!({ "card": id })),
+                        tools: draw.press("core.card.tools", json!({ "card": id })),
+                    },
                 )
+                .tabs(tabs)
+                .tools(tools)
                 .into_any_element(),
                 card_body().into_any_element(),
                 card_status_row(

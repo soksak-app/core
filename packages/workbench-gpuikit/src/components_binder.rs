@@ -103,7 +103,9 @@ impl Element for Root {
 /// tree of the frame the name, the bounds that GPUI gave the element in window points, the role that the component reports and the
 /// press and value handlers that the component gave the element. It takes the layout of the element that it wraps. An element
 /// that its component keeps out of the layout, such as a tab that its head hides, is recorded without bounds and draws nothing, so
-/// neither the pointer nor the keyboard stops at it.
+/// neither the pointer nor the keyboard stops at it, and it records its parts out of the layout after itself, such as the close
+/// control of a hidden tab. A component can report a value for the object that the element shows, which the binder keeps with the
+/// tree of the frame.
 pub struct Bound {
     binder: Rc<Binder>,
     name: SharedString,
@@ -112,6 +114,8 @@ pub struct Bound {
     press: Option<Press>,
     value: Option<Value>,
     child: Option<AnyElement>,
+    parts: Vec<Bound>,
+    report: Option<(SharedString, serde_json::Value)>,
 }
 
 impl Bound {
@@ -126,6 +130,8 @@ impl Bound {
             press: None,
             value: None,
             child: Some(child.into_any_element()),
+            parts: Vec::new(),
+            report: None,
         }
     }
 
@@ -139,6 +145,8 @@ impl Bound {
             press: None,
             value: None,
             child: None,
+            parts: Vec::new(),
+            report: None,
         }
     }
 
@@ -169,6 +177,45 @@ impl Bound {
     pub fn on_value(mut self, value: Value) -> Self {
         self.value = Some(value);
         self
+    }
+
+    /// part adds part, an element out of the layout, to this element out of the layout, which records it after itself. An element
+    /// in the layout holds its parts as children, so a part of an element in the layout, or a part in the layout, stops the build.
+    pub fn part(mut self, part: Bound) -> Self {
+        if self.child.is_some() || part.child.is_some() {
+            panic!(
+                "{}: the part {} is recorded only out of the layout",
+                self.name, part.name
+            );
+        }
+        self.parts.push(part);
+        self
+    }
+
+    /// report gives the value that the component reports for the object key that the element shows, which the binder keeps with
+    /// the tree of the frame ([Binder::reported]).
+    pub fn report(mut self, key: impl Into<SharedString>, value: serde_json::Value) -> Self {
+        self.report = Some((key.into(), value));
+        self
+    }
+
+    /// record adds the element with bounds and then its parts out of the layout to the tree of the frame, and its report to the
+    /// reports of the frame.
+    fn record(&mut self, bounds: Option<Bounds<Pixels>>) {
+        self.binder.record(
+            self.name.clone(),
+            bounds,
+            self.role,
+            self.command.clone(),
+            self.press.clone(),
+            self.value.clone(),
+        );
+        if let Some((key, value)) = self.report.take() {
+            self.binder.report(self.name.clone(), key, value);
+        }
+        for part in &mut self.parts {
+            part.record(None);
+        }
     }
 }
 
@@ -212,14 +259,7 @@ impl Element for Bound {
         window: &mut Window,
         cx: &mut App,
     ) {
-        self.binder.record(
-            self.name.clone(),
-            child.as_ref().map(|_| bounds),
-            self.role,
-            self.command.clone(),
-            self.press.clone(),
-            self.value.clone(),
-        );
+        self.record(child.as_ref().map(|_| bounds));
         if let Some(child) = child {
             let dialog = self.role == Some("dialog");
             if dialog {

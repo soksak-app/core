@@ -54,6 +54,8 @@ pub struct Declarations {
     chrome: Map<String, Value>,
     themes: Vec<Value>,
     icons: Map<String, Value>,
+    /// card_tools holds the names of the card tools and the reasons of their refusals (`cardTools`).
+    card_tools: Map<String, Value>,
     fonts: HashMap<String, String>,
     defaults: Map<String, Value>,
     /// settings holds the tables of the setting forms (`settings` without `defaults`): the choices, the switches, the orders, the
@@ -199,6 +201,7 @@ impl Declarations {
         let chrome = object("workbench.json", &mut workbench, "chrome")?;
         let themes = list("workbench.json", &mut workbench, "themes")?;
         let icons = object("workbench.json", &mut workbench, "icons")?;
+        let card_tools = object("workbench.json", &mut workbench, "cardTools")?;
         let mut settings = object("workbench.json", &mut workbench, "settings")?;
         let defaults = object("workbench.json", &mut settings, "defaults")?;
         let languages = list("workbench.json", &mut workbench, "menuLanguages")?
@@ -230,6 +233,7 @@ impl Declarations {
             chrome,
             themes,
             icons,
+            card_tools,
             fonts,
             defaults,
             settings,
@@ -456,6 +460,16 @@ impl Declarations {
             Some(Value::String(elements)) => elements,
             Some(other) => panic!("workbench.json: icon {name} is {other}, not a text"),
             None => panic!("workbench.json declares no icon {name}"),
+        }
+    }
+
+    /// card_tool returns the text name of `cardTools`: the name of a card tool or the reason of a refusal
+    /// ([card tools](../../../docs/spec/example-model.md#card-tools)).
+    pub fn card_tool(&self, name: &str) -> &str {
+        match self.card_tools.get(name) {
+            Some(Value::String(text)) => text,
+            Some(other) => panic!("workbench.json: cardTools {name} is {other}, not a text"),
+            None => panic!("workbench.json declares no cardTools {name}"),
         }
     }
 
