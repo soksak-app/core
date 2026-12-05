@@ -15,10 +15,15 @@ import { tableCells } from './markdown-table.mjs';
 import { auditStatus, discoverGo, discoverRust, runGoPackageChecks } from './test-discovery.mjs';
 import { runTests } from './test-runner.mjs';
 import { temporaryFolder } from './temporary-folder.mjs';
+import { currentSystem } from './platform/platform.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SPEC = 'docs/spec/host-contract.md';
 const HOSTS = ['wailsv3', 'tauriv2', 'mygo', 'gpuikit'];
+// The platforms of a scope, named as the folders platform/<os>/ of the sources.
+const PLATFORMS = ['darwin', 'linux', 'windows'];
+// The platform of this check, named as a platform of a scope.
+const CURRENT_PLATFORM = { darwin: 'darwin', linux: 'linux', win32: 'windows' }[currentSystem()];
 // Both Go hosts run the Go language host library and the Go sok, so a test of those sources may declare a case of either host.
 const GO_HOSTS = ['wailsv3', 'mygo'];
 const GO_LANGUAGE_OWNER = /^packages\/(host\/go|sok\/go)(\/|$)/;
@@ -29,7 +34,9 @@ const CASE_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/;
 
 /**
  * Reads the case ID, behavior, and scope from the "Contract cases" table of the specification. The scope is `all`, or
- * `<host>[, <host>] only: <reason>`, which names each host of the case and the reason that the other hosts do not have it.
+ * `<host>[, <host>] only: <reason>`, which names each host of the case and the reason that the other hosts do not have it. A
+ * platform part `on <platform>[, <platform>]` after `all` or `only` names the platforms of the case, with the reason that the other
+ * platforms do not have it; a scope without it covers every platform.
  */
 export function parseContractCases(markdown) {
   const start = markdown.indexOf('\n## Contract cases\n');
@@ -46,7 +53,7 @@ export function parseContractCases(markdown) {
     if (cases.has(id)) throw new Error(`contract case ${id} is defined twice`);
     const [behavior, scope] = cells;
     if (!behavior) throw new Error(`contract case ${id} has no behavior`);
-    cases.set(id, { behavior, hosts: scopeHosts(id, scope), e2e: e2eScope(scope) });
+    cases.set(id, { behavior, ...scopeParts(id, scope), e2e: e2eScope(scope) });
   }
   if (cases.size === 0) throw new Error(`${SPEC} defines no contract cases`);
   return cases;
@@ -57,17 +64,31 @@ function e2eScope(scope) {
   return /^e2e only: (\S+?\.mjs)(: .*)?$/.exec(scope ?? '')?.[1] ?? null;
 }
 
-/** Returns the hosts of the scope of case id. */
-function scopeHosts(id, scope) {
-  if (scope === 'all') return HOSTS;
-  if (e2eScope(scope)) return [];
-  const limited = scope?.match(/^([a-z0-9]+(?:,\s*[a-z0-9]+)*) only(:\s*\S.*)?$/);
-  if (!limited) throw new Error(`contract case ${id} has scope "${scope}"; use "all" or "<host>[, <host>] only: <reason>"`);
-  if (!limited[2]) throw new Error(`contract case ${id} limits its scope without a reason`);
-  const hosts = limited[1].split(/,\s*/);
-  for (const host of hosts) if (!HOSTS.includes(host)) throw new Error(`contract case ${id} names unknown host ${host}`);
-  if (new Set(hosts).size !== hosts.length) throw new Error(`contract case ${id} names a host twice`);
-  return hosts;
+/** Returns the hosts and the platforms of the scope of case id. */
+function scopeParts(id, scope) {
+  if (scope === 'all') return { hosts: HOSTS, platforms: PLATFORMS };
+  if (e2eScope(scope)) return { hosts: [], platforms: PLATFORMS };
+  const parts = scope?.match(/^(all|([a-z0-9]+(?:,\s*[a-z0-9]+)*) only)(?: on ([a-z0-9]+(?:,\s*[a-z0-9]+)*))?(:\s*\S.*)?$/);
+  if (!parts || (parts[1] === 'all' && parts[3] === undefined)) {
+    throw new Error(`contract case ${id} has scope "${scope}"; use "all" or "<host>[, <host>] only: <reason>", and "on <platform>[, <platform>]" after "all" or "only" to name its platforms`);
+  }
+  if (!parts[4]) throw new Error(`contract case ${id} limits its scope without a reason`);
+  const hosts = parts[2] === undefined ? HOSTS : namesOf(id, parts[2], HOSTS, 'host');
+  const platforms = parts[3] === undefined ? PLATFORMS : namesOf(id, parts[3], PLATFORMS, 'platform');
+  return { hosts, platforms };
+}
+
+/** The names of a comma-separated list of a scope, each one of `known` and none twice. */
+function namesOf(id, list, known, kind) {
+  const names = list.split(/,\s*/);
+  for (const name of names) if (!known.includes(name)) throw new Error(`contract case ${id} names unknown ${kind} ${name}`);
+  if (new Set(names).size !== names.length) throw new Error(`contract case ${id} names a ${kind} twice`);
+  return names;
+}
+
+/** The platform of a source in a folder `platform/<os>/`, or null for a source of every platform. */
+function platformOfFile(file) {
+  return /(?:^|\/)platform\/([a-z0-9]+)\//.exec(file)?.[1] ?? null;
 }
 
 const TEST_FUNCTION = {
@@ -242,8 +263,11 @@ export function auditDeclarations(cases, hosts) {
       }
       for (const id of test.cases) {
         const contract = cases.get(id);
+        const platform = platformOfFile(test.file);
         if (!contract) errors.push(`${where} declares undefined contract case ${id}`);
-        else if (contract.hosts.includes(host.name)) declared.get(host.name).add(id);
+        else if (platform !== null && !contract.platforms.includes(platform)) {
+          errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}`);
+        } else if (contract.hosts.includes(host.name)) declared.get(host.name).add(id);
         else if (!declaresOfTheOtherLanguageHost(host.name, test, contract)) errors.push(`${where} declares ${id}, which the specification limits to ${contract.hosts.join(', ')}`);
       }
     }
@@ -251,10 +275,14 @@ export function auditDeclarations(cases, hosts) {
   return { errors, declared };
 }
 
-/** The errors of each contract case that a host in its scope has no test declaring. `declared` is the result of auditDeclarations. */
-export function uncoveredCases(cases, declared) {
+/**
+ * The errors of each contract case of `platform` that a host in its scope has no test declaring. `declared` is the result of
+ * auditDeclarations.
+ */
+export function uncoveredCases(cases, declared, platform = CURRENT_PLATFORM) {
   const errors = [];
   for (const [id, contract] of cases) {
+    if (!contract.platforms.includes(platform)) continue;
     for (const name of contract.hosts) {
       if (!declared.get(name)?.has(id)) errors.push(`${name} declares no test for contract case ${id}`);
     }
@@ -281,10 +309,10 @@ export function e2eDeclarationErrors(cases, read) {
 }
 
 /**
- * Compares the contract cases with the declarations and the run results of each host.
- * hosts: [{ name, language, tests, errors, runs }] — runs maps the test name to its result for each configuration.
+ * Compares the contract cases with the declarations and the run results of each host; a case needs a passing test only on a
+ * platform of its scope. hosts: [{ name, language, tests, errors, runs }] — runs maps the test name to its result for each configuration.
  */
-export function auditHostContract(cases, hosts, { selectedHosts = HOSTS } = {}) {
+export function auditHostContract(cases, hosts, { selectedHosts = HOSTS, platform = CURRENT_PLATFORM } = {}) {
   if (!Array.isArray(selectedHosts) || selectedHosts.length === 0 || new Set(selectedHosts).size !== selectedHosts.length) {
     throw new Error('selectedHosts must contain unique known hosts');
   }
@@ -298,10 +326,13 @@ export function auditHostContract(cases, hosts, { selectedHosts = HOSTS } = {}) 
       const where = `${host.name}: ${test.file}:${test.line} ${test.name}`;
       const status = statusOf(test, host.language, host.runs);
       if (status !== 'pass') errors.push(`${where} (${test.cases.join(', ')}) ${status === 'not run' ? 'did not run' : `reported ${status}`}`);
-      if (status === 'pass') for (const id of test.cases) if (declared.get(host.name).has(id)) covered.get(host.name).add(id);
+      if (status === 'pass') {
+        for (const id of test.cases) if (declared.get(host.name).has(id) && cases.get(id).platforms.includes(platform)) covered.get(host.name).add(id);
+      }
     }
   }
   for (const [id, contract] of cases) {
+    if (!contract.platforms.includes(platform)) continue;
     for (const name of contract.hosts.filter((host) => selectedHosts.includes(host))) {
       const host = hosts.find((item) => item.name === name);
       if (!host) errors.push(`contract case ${id} requires host ${name}, which was not checked`);
@@ -654,7 +685,7 @@ function checkDeclarations(cases, hosts, write) {
   errors.push(...uncoveredCases(cases, declared));
   errors.push(...e2eDeclarationErrors(cases, (path) => existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), 'utf8') : null));
   for (const host of hosts) {
-    const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name)).length;
+    const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name) && contract.platforms.includes(CURRENT_PLATFORM)).length;
     write(`${host.name}: ${declared.get(host.name).size} of ${required} contract cases declared; ${host.tests.length} tests\n`);
   }
   if (errors.length > 0) {
@@ -808,7 +839,7 @@ async function runContract(values, cases, buildDir, write, concurrency) {
   const selectedForAudit = values.host === undefined ? HOSTS : selectedHosts;
   const { errors, covered } = auditHostContract(cases, hosts, { selectedHosts: selectedForAudit });
   for (const host of hosts) {
-    const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name)).length;
+    const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name) && contract.platforms.includes(CURRENT_PLATFORM)).length;
     process.stdout.write(`${host.name}: ${covered.get(host.name).size} of ${required} contract cases pass; ${host.tests.length} tests\n`);
   }
   if (errors.length > 0) {

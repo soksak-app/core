@@ -82,6 +82,39 @@ test('the scope all covers every host, and a list of hosts names each host with 
   assert.throws(() => parseContractCases(section('| `a.b` | x | wailsv3, other only: a reason |')), /unknown host other/);
 });
 
+test('a platform part of a scope names the platforms of its case, and a scope without one covers every platform', { timeout: 1000 }, () => {
+  const section = (rows) => `\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n${rows}\n`;
+  const cases = parseContractCases(section([
+    '| `a.every` | Every host does this. | all |',
+    '| `a.darwin` | Every host does this on macOS. | all on darwin: the window server records it |',
+    '| `a.unix` | Two hosts do this on two platforms. | wailsv3, tauriv2 only on darwin, linux: a socket file |',
+  ].join('\n')));
+  assert.deepEqual(cases.get('a.every').platforms, ['darwin', 'linux', 'windows']);
+  assert.deepEqual(cases.get('a.darwin').platforms, ['darwin']);
+  assert.deepEqual([...cases.get('a.darwin').hosts].sort(), ['gpuikit', 'mygo', 'tauriv2', 'wailsv3']);
+  assert.deepEqual(cases.get('a.unix').platforms, ['darwin', 'linux']);
+  assert.deepEqual([...cases.get('a.unix').hosts].sort(), ['tauriv2', 'wailsv3']);
+  assert.throws(() => parseContractCases(section('| `a.b` | x | all on darwin |')), /limits its scope without a reason/);
+  assert.throws(() => parseContractCases(section('| `a.b` | x | all on beos: a reason |')), /unknown platform beos/);
+  assert.throws(() => parseContractCases(section('| `a.b` | x | all on linux, linux: a reason |')), /names a platform twice/);
+});
+
+test('a case of a platform part needs a test only on its platforms, and a platform test declares only cases of its platform', { timeout: 1000 }, () => {
+  const cases = parseContractCases(`\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n| \`a.darwin\` | Every host does this on macOS. | all on darwin: a reason |\n`);
+  const none = new Map(['wailsv3', 'tauriv2', 'mygo', 'gpuikit'].map((name) => [name, new Set()]));
+  assert.deepEqual(uncoveredCases(cases, none, 'linux'), []);
+  assert.deepEqual(uncoveredCases(cases, none, 'darwin'), ['wailsv3 declares no test for contract case a.darwin', 'tauriv2 declares no test for contract case a.darwin',
+    'mygo declares no test for contract case a.darwin', 'gpuikit declares no test for contract case a.darwin']);
+  const linuxTest = parseDeclarations('// contract: a.darwin\n#[test]\nfn shared() {}\n', 'rust', 'packages/host/rust/src/platform/linux/a_test.rs');
+  const linuxErrors = auditDeclarations(cases, [staticHost('tauriv2', 'rust', linuxTest)]).errors;
+  assert.deepEqual(linuxErrors, ['tauriv2: packages/host/rust/src/platform/linux/a_test.rs:3 shared declares a.darwin, which the specification limits to the platform darwin']);
+  const darwinTest = parseDeclarations('// contract: a.darwin\n#[test]\nfn shared() {}\n', 'rust', 'packages/host/rust/src/platform/darwin/a_test.rs');
+  assert.deepEqual(auditDeclarations(cases, [staticHost('tauriv2', 'rust', darwinTest)]).errors, []);
+  const run = (platform) => auditHostContract(cases, [{ name: 'tauriv2', language: 'rust', ...parseDeclarations('#[test]\nfn other() {}\n// contract: a.darwin\n#[test]\nfn shared() {}\n', 'rust', 'a_test.rs'), items: [], runs: [owners('.', [['other', 'pass']])] }], { selectedHosts: ['tauriv2'], platform }).errors;
+  assert.ok(!run('linux').includes('tauriv2 runs no passing test for contract case a.darwin'), run('linux').join('\n'));
+  assert.ok(run('darwin').includes('tauriv2 runs no passing test for contract case a.darwin'), run('darwin').join('\n'));
+});
+
 test('an escaped pipe of a contract row is a pipe of its behavior, and the scope is the cell after it', { timeout: 1000 }, () => {
   const section = (rows) => `\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n${rows}\n`;
   const cases = parseContractCases(section('| `a.union` | A union `<range> \\|\\| <range>` contains what one part contains. | wailsv3 only: a reason |'));
