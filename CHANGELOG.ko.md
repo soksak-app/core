@@ -7,6 +7,8 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-363: page, mygo, gpuikit의 theme swatch가 design token `bg1`, `line`, `bg2`, `line2`, `rail`, `acc-soft`로 그리고 공유 case로 검사한다.
+- F1798-364: `core.settings.theme`이 `system`을 포함해 설정 `mode`의 모든 선택지를 받는다.
 - F1798-367: gpuikit이 group card의 close menu와 `core.group.dissolve`를 실행하며, 공유 case를 page, mygo, gpuikit이 검사한다.
 - F1798-356: gpuikit `core.grid`가 focus된 card를 알린다.
 - F1798-340: Tauri host와 gpuikit adapter가 `sp_x11_display_select`로 X11 backend를 고르고, binding audit가 같은 함수의 gtk-rs 호출을 거부한다.

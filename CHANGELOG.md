@@ -7,6 +7,8 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-363: The theme swatches of the page, mygo and gpuikit draw with the design tokens `bg1`, `line`, `bg2`, `line2`, `rail` and `acc-soft`, checked by a shared case.
+- F1798-364: `core.settings.theme` takes every choice of the setting `mode`, `system` included.
 - F1798-367: gpuikit runs the close menu of a group card and `core.group.dissolve`, checked by a shared case on the page, in mygo and in gpuikit.
 - F1798-356: gpuikit `core.grid` reports the focused card.
 - F1798-340: The Tauri host and the gpuikit adapter select the X11 backend through `sp_x11_display_select`, and the binding audit refuses the gtk-rs call of the same function.
