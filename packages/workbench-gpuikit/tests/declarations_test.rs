@@ -108,7 +108,15 @@ fn a_declaration_without_a_part_is_refused_with_the_file_and_the_part() {
         ),
         "workbench.json declares no cardTools"
     );
-    let parts = r#""fonts": [], "chrome": {}, "themes": [], "icons": {}, "cardTools": {}"#;
+    assert_eq!(
+        refused(
+            exposure,
+            shortcuts,
+            r#"{"fonts": [], "chrome": {}, "themes": [], "icons": {}, "cardTools": {}}"#
+        ),
+        "workbench.json declares no activities"
+    );
+    let parts = r#""fonts": [], "chrome": {}, "themes": [], "icons": {}, "cardTools": {}, "activities": {}"#;
     assert_eq!(
         refused(exposure, shortcuts, &format!("{{{parts}}}")),
         "workbench.json declares no settings"
