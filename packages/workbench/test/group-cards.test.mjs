@@ -516,3 +516,180 @@ test("a group header 266 points wide counts the declared padding of its header i
   assert.equal(head.dataset.fit, "one", "the group header 266 points wide keeps its name where the declared padding leaves no room for it");
   assert.equal(head.dataset.tools, "menu", "the group header 266 points wide keeps its buttons in one row");
 });
+
+// The commands of the card head run as the workbench of the mygo host and the gpuikit workbench run them
+// (docs/spec/example-model.md#card-tools, docs/spec/host-contract.md#workbench-cases). The plane of each of these tests holds a column of
+// card-1, with two tabs, over card-3 beside card-2, so card-1 and card-3 stand under two cuts and card-2 under one.
+function arrangeColumn(share = 0.5) {
+  plane.closePicker("fixture reset");
+  if (plane.currentGrid()) for (const card of plane.currentGrid().cards) for (const t of plane.tabsOf(card)) reports.forgetTab(t.id);
+  plane.adopt({ focusedId: "card-1", named: 0, windowSidebars: {}, sidebars: {}, lastCard: 3, leader: "card-1",
+    state: { root: row([
+      [share, { cut: "y", kids: [
+        { share: 0.5, node: content("card-1", [view("tab-ccccc1", PLAIN), view("tab-ccccc2", PLAIN)]) },
+        { share: 0.5, node: content("card-3", [view("tab-ccccc3", PLAIN)]) },
+      ] }],
+      [1 - share, content("card-2", [view("tab-ccccc4", PLAIN)])],
+    ]) } }, "spc-aaaaaa");
+  plane.settle();
+}
+const refused = (promise, text) => assert.rejects(promise, (error) => error.message === text, `does not fail with ${text}`);
+const held = (id, shown) => `card ${id}: the layout does not change while card ${shown} is fullscreen; restore the arrangement first`;
+const keysOf = () => plane.pickerState().items.map((item) => item.key);
+const pickKey = (key) => {
+  const index = keysOf().indexOf(key);
+  assert.ok(index >= 0, `the open menu lists ${key}`);
+  return run("core.picker.pick", { index });
+};
+const stored = () => JSON.stringify(plane.currentGrid().toJSON());
+// The plane draws a change of the presentation in a later task, after which core.grid reports the heads that it drew.
+const drawn = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+// contract: card.menu.asks-the-plugin-of-the-new-card
+test("the menu of a tool asks the plugin of the new tab, closes on the same command and refuses a disabled tool", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  const before = stored();
+  await run("core.card.menu", { card: "card-2", menu: "add" });
+  assert.deepEqual([plane.pickerState().open, plane.pickerState().title], [true, "새 탭에 무엇을 띄울까"]);
+  assert.deepEqual(keysOf(), [SESSION, EDITOR, PLAIN], "one item for each loaded plugin with a surface");
+  assert.equal(stored(), before, "the menu changes no layout");
+  await run("core.card.menu", { card: "card-2", menu: "add" });
+  assert.equal(plane.pickerState().open, false, "the same command closes the menu");
+  for (const menu of ["split-x", "split-y", "group-x", "group-y"]) {
+    await run("core.card.menu", { card: "card-2", menu });
+    assert.equal(plane.pickerState().title, "새 위치에 무엇을 띄울까", menu);
+    assert.deepEqual(keysOf(), [SESSION, EDITOR, PLAIN], menu);
+  }
+  await run("core.picker.close", {});
+  arrangeColumn(0.92);
+  assert.equal(plane.cardActs("card-2")["split-x"].enabled, false, "the narrow card-2 cannot split across");
+  await refused(run("core.card.menu", { card: "card-2", menu: "split-x" }), "card card-2 cannot split-x");
+  assert.equal(plane.pickerState().open, false);
+  await run("core.card.fullscreen", { card: "card-2" });
+  await refused(run("core.card.menu", { card: "card-2", menu: "add" }), held("card-2", "card-2"));
+  assert.equal(plane.pickerState().open, false);
+  await run("core.card.fullscreen", { card: "card-2" });
+});
+
+// contract: card.tools.lists-the-folded-tools
+test("the tool menu lists the enabled tools that the head folds, closes on the same command and runs its items", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  const chrome = cardElement("card-2").querySelector(".chrome");
+  Object.defineProperty(chrome, "clientWidth", { value: 120, configurable: true });
+  chrome.querySelector(".chrome__acts").getBoundingClientRect = () => ({ x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24 });
+  plane.settle();
+  const acts = plane.cardActs("card-2");
+  assert.equal(chrome.dataset.tools, "menu", "the head of card-2 folds its tools");
+  const folded = [["add", "add"], ["split-x", "x"], ["split-y", "y"], ["group-x", "gx"], ["group-y", "gy"], ["leader", "leader"],
+    ["fullscreen", "fullscreen"], ["close", "close"]].filter(([name]) => acts[name]?.enabled && acts[name]?.hidden);
+  assert.ok(folded.some(([, key]) => key === "add"), "the head folds the add tool");
+  await run("core.card.tools", { card: "card-2" });
+  assert.equal(plane.pickerState().title, "카드 도구");
+  assert.deepEqual(keysOf(), folded.map(([, key]) => key), "the enabled tools that the head does not show, in its order");
+  assert.deepEqual(plane.pickerState().items.map((item) => item.name), folded.map(([name]) => acts[name].title));
+  assert.equal(keysOf().includes("fullscreen"), false, "the head keeps the fullscreen toggle beside ⋯");
+  await run("core.card.tools", { card: "card-2" });
+  assert.equal(plane.pickerState().open, false, "the same command closes the menu");
+  await run("core.card.tools", { card: "card-2" });
+  await pickKey("add");
+  assert.deepEqual([plane.pickerState().open, plane.pickerState().title], [true, "새 탭에 무엇을 띄울까"], "the add item opens the add menu");
+  plane.closePicker("test end");
+});
+
+// contract: card.tab-list.selects-a-tab
+test("the tab list lists the tabs of the card, closes on the same command and its pick selects a tab", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  await run("core.card.tab-list", { card: "card-1" });
+  assert.equal(plane.pickerState().title, "탭 2개");
+  assert.deepEqual(plane.pickerState().items.map(({ key, active }) => [key, active]), [["tab-ccccc1", true], ["tab-ccccc2", false]]);
+  await run("core.card.tab-list", { card: "card-1" });
+  assert.equal(plane.pickerState().open, false, "the same command closes the list");
+  await run("core.card.tab-list", { card: "card-1" });
+  await pickKey("tab-ccccc2");
+  assert.equal(plane.pickerState().open, false, "the pick closes the list");
+  assert.equal(plane.currentGrid().card("card-1").data.activeId, "tab-ccccc2", "the picked tab is the active tab of card-1");
+});
+
+// contract: card.fullscreen.toggles-the-presentation
+test("fullscreen presents the card across the plane, holds the layout tools, and the same command restores it", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  await drawn();
+  const before = stored();
+  await run("core.card.fullscreen", { card: "card-1" });
+  await drawn();
+  const grid = await status("core.grid");
+  assert.equal(grid.fullscreen, "card-1");
+  const card = (id) => grid.cards.find((entry) => entry.id === id);
+  assert.equal(card("card-1").fullscreen, true);
+  assert.deepEqual([card("card-2").fullscreen, card("card-2").acts, card("card-2").pane], [false, null, null],
+    "the hidden card-2 reports no acts and no pane");
+  const names = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).cardTools;
+  const acts = plane.cardActs("card-1");
+  assert.deepEqual([acts.fullscreen.title, acts.close.enabled, acts.close.title],
+    [names.restore, false, names["layout-held"]], "the toggle restores and the close holds the layout");
+  assert.ok(cardElement("card-1").querySelector(".chrome__apps:not([hidden])"), "the head of card-1 shows the space apps button");
+  assert.equal(stored(), before, "fullscreen changes no stored layout");
+  await run("core.card.fullscreen", { card: "card-1" });
+  await drawn();
+  assert.equal((await status("core.grid")).fullscreen, null, "the same command restores the arrangement");
+  assert.equal(stored(), before);
+});
+
+// contract: card.close.closes-or-refuses
+test("close removes the card, clears the focus that it held and refuses the last card and a fullscreen layout", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  await drawn();
+  await run("core.card.fullscreen", { card: "card-1" });
+  await drawn();
+  assert.equal(plane.fullscreenCard(), "card-1");
+  const before = stored();
+  await refused(run("core.card.close", { card: "card-2" }), held("card-2", "card-1"));
+  assert.equal(stored(), before);
+  await run("core.card.fullscreen", { card: "card-1" });
+  await drawn();
+  assert.deepEqual(await run("core.card.close", { card: "card-1" }), { closed: true });
+  assert.equal(plane.currentGrid().card("card-1"), undefined, "card-1 leaves the plane");
+  await drawn();
+  assert.equal((await status("core.grid")).cards.some((card) => card.focused), false, "the closed card-1 held the focus");
+  assert.deepEqual(await run("core.card.close", { card: "card-3" }), { closed: true });
+  const after = stored();
+  await refused(run("core.card.close", { card: "card-2" }), "card card-2 cannot close");
+  assert.equal(stored(), after);
+});
+
+// contract: group.leader.makes-the-card-lead
+test("the leader command makes the card lead its level and answers the same again without a change", { timeout: 5000 }, async () => {
+  arrange();
+  assert.deepEqual(await run("core.group.leader", { card: "card-2" }), { card: "card-2", group: "card-4" });
+  const after = stored();
+  assert.deepEqual(await run("core.group.leader", { card: "card-2" }), { card: "card-2", group: "card-4" });
+  assert.equal(stored(), after, "a second application changes nothing");
+  assert.equal(plane.currentTree().leaderOf(plane.currentTree().parentOf("card-2")), "card-2");
+  assert.deepEqual(await run("core.group.leader", { card: "card-3" }), { card: "card-3", group: null });
+  await refused(run("core.group.leader", { card: "card-99" }), "card card-99 is not in the layout of window main");
+  await refused(run("core.group.leader", { card: "card-8" }), "card card-8 is in space spc-bbbbbb, which is not active");
+});
+
+// contract: space.apps.lists-the-tabs-by-card
+test("the space apps list the tabs of the space by card in the order of the slicing tree and their pick moves fullscreen", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  await refused(run("core.space.apps", { card: "card-1" }), "card card-1 is not fullscreen");
+  await run("core.card.fullscreen", { card: "card-1" });
+  await run("core.space.apps", { card: "card-1" });
+  const state = plane.pickerState();
+  assert.equal(state.title, "스페이스 앱 4개");
+  assert.deepEqual(state.groups, [{ id: "card-1", name: "카드 1", depth: 1 }, { id: "card-3", name: "카드 2", depth: 1 },
+    { id: "card-2", name: "카드 3", depth: 0 }]);
+  assert.deepEqual(state.items.map(({ key, group, active }) => [key, group, active]), [["card-1/tab-ccccc1", "card-1", true],
+    ["card-1/tab-ccccc2", "card-1", false], ["card-3/tab-ccccc3", "card-3", false], ["card-2/tab-ccccc4", "card-2", false]]);
+  await run("core.space.apps", { card: "card-1" });
+  assert.equal(plane.pickerState().open, false, "the same command closes the list");
+  await run("core.space.apps", { card: "card-1" });
+  await pickKey("card-3/tab-ccccc3");
+  assert.equal(plane.fullscreenCard(), "card-3", "the pick moves fullscreen to card-3");
+  await run("core.space.apps", { card: "card-3" });
+  await pickKey("card-1/tab-ccccc2");
+  assert.equal(plane.fullscreenCard(), "card-1");
+  assert.equal(plane.currentGrid().card("card-1").data.activeId, "tab-ccccc2", "the pick shows the picked tab");
+  await run("core.card.fullscreen", { card: "card-1" });
+});
