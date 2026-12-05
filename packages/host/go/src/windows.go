@@ -512,7 +512,7 @@ func (h *Host) newWindow(name, url string) *Surfaces {
 			return
 		}
 		mainThreadStep(func() {
-			// A window that closed still reports a resize or a show, as one that leaves full screen while a quit closes it does. Its
+			// A window that closed still reports a resize, as one that leaves full screen while a quit closes it does. Its
 			// main web view has left the window, and a placement would fail and end the process before the quit finishes.
 			if s.closed {
 				return
@@ -541,10 +541,11 @@ func (h *Host) newWindow(name, url string) *Surfaces {
 		})
 	}
 	win.OnWindowEvent(WindowResize, place)
-	win.OnWindowEvent(WindowShow, place)
-	// WindowShow arrives when the occlusion state of the window changes to visible. It does not arrive for a window that was opened while completely covered by the window of another application,
-	// so when a native window exists, it is prepared right after it is created. The first window created before the application runs is prepared
-	// when the application starts.
+	// The preparation places the main web view before the first show of the window, and each resize places it again. WindowShow
+	// reports only that the occlusion state of the window changed to visible, which changes neither the window nor its main web
+	// view, and it does not arrive for a window that was opened while completely covered by the window of another application, so
+	// when a native window exists, it is prepared right after it is created. The first window created before the application runs
+	// is prepared when the application starts.
 	// The window is put on the screen transparent and made opaque when the first screen is displayed. Call Show outside the UI thread.
 	var revealed sync.Once
 	s.elements.drawn = !framework.MainPage()
