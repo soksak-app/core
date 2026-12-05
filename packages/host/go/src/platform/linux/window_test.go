@@ -341,3 +341,34 @@ func TestTheScaleOfAWindowIsObservedThroughTheCallbacksOfTheLibrary(t *testing.T
 		t.Fatal("a refused observation answered no error")
 	}
 }
+
+// The occlusion observation of a window starts the observation of the library on the window, and the library gives each change of
+// whether the window is on screen and the end of the observation to the receivers through the callbacks of the observation; a
+// refusal of the library is an error and ends nothing.
+func TestTheOcclusionOfAWindowIsObservedThroughTheCallbacksOfTheLibrary(t *testing.T) {
+	saved := mainSpWindowObserveOcclusion
+	t.Cleanup(func() { mainSpWindowObserveOcclusion = saved })
+	var observed, changedCallback, releaseCallback, context uintptr
+	mainSpWindowObserveOcclusion = func(window, changed, release, receiver uintptr) bool {
+		observed, changedCallback, releaseCallback, context = window, changed, release, receiver
+		return true
+	}
+	var states []bool
+	ended := 0
+	if err := ObserveWindowOcclusion(7, func(onScreen bool) { states = append(states, onScreen) }, func() { ended++ }); err != nil {
+		t.Fatal(err)
+	}
+	if observed != 7 {
+		t.Fatalf("the observation is on window %d, want window 7", observed)
+	}
+	purego.SyscallN(changedCallback, context, 1)
+	purego.SyscallN(changedCallback, context, 0)
+	purego.SyscallN(releaseCallback, context)
+	if !reflect.DeepEqual(states, []bool{true, false}) || ended != 1 {
+		t.Fatalf("the receivers got the states %v and %d ends, want on screen, covered and one end", states, ended)
+	}
+	mainSpWindowObserveOcclusion = func(uintptr, uintptr, uintptr, uintptr) bool { return false }
+	if err := ObserveWindowOcclusion(7, func(bool) {}, func() { ended++ }); err == nil || ended != 1 {
+		t.Fatalf("a refused observation answered %v and %d ends, want an error and one end", err, ended)
+	}
+}

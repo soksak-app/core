@@ -23,34 +23,35 @@ type implementation struct{}
 func init() { platform.Register(implementation{}) }
 
 var (
-	nativeWindowPrepare         func(window uintptr)
-	nativeWindowSetMainWebview  func(window uintptr) *byte
-	mainSpWindowMainWebview     func(window uintptr) unsafe.Pointer
-	mainSpWindowShow            func(window uintptr)
-	mainSpWindowPlaceNew        func(window uintptr, failure **byte) bool
-	mainSpWindowRevealAfterLoad func(window uintptr, failure **byte) bool
-	mainWindowResizeInstant     func()
-	mainSpWindowFactsBegin      func(window uintptr, order *int64, failure **byte) unsafe.Pointer
-	spWindowFactsFinish         func(facts unsafe.Pointer, order int64, failure **byte) *byte
-	spFactsFree                 func(text *byte)
-	mainSpWindowOnScreen        func(window uintptr) bool
-	mainWindowTitlebarHeight    func(window uintptr) float64
-	mainWindowSetTitlebarHeight func(window uintptr, height float64, failure **byte) bool
-	mainWindowControls          func(window uintptr, out *float64)
-	nativeWindowConfigureMain   func(window uintptr, dark bool) bool
-	nativeWindowFullscreen      func(window uintptr, on bool, callback uintptr) bool
-	mainSpWindowRefreshRate     func(window uintptr) int64
-	mainSpWindowContentSize     func(window uintptr, out *float64) bool
-	mainSpWindowColorSpace      func(window uintptr) *byte
-	mainSpWindowHit             func(window uintptr, x, y float64) *byte
-	mainSpWindowMove            func(window uintptr, x, y float64) bool
-	mainSpWindowRaise           func(window uintptr) bool
-	mainSpWindowLower           func(window uintptr) bool
-	mainSpScreens               func() *byte
-	nativeWindowHoldDialogs     func(window, callback uintptr) unsafe.Pointer
-	mainSpWindowReleaseDialogs  func(hold unsafe.Pointer)
-	nativeDialogAnswer          func(request uint64, paths **byte, count uint64, cancel bool, callback uintptr)
-	mainSpWindowObserveScale    func(window, changed, release, context uintptr) bool
+	nativeWindowPrepare          func(window uintptr)
+	nativeWindowSetMainWebview   func(window uintptr) *byte
+	mainSpWindowMainWebview      func(window uintptr) unsafe.Pointer
+	mainSpWindowShow             func(window uintptr)
+	mainSpWindowPlaceNew         func(window uintptr, failure **byte) bool
+	mainSpWindowRevealAfterLoad  func(window uintptr, failure **byte) bool
+	mainWindowResizeInstant      func()
+	mainSpWindowFactsBegin       func(window uintptr, order *int64, failure **byte) unsafe.Pointer
+	spWindowFactsFinish          func(facts unsafe.Pointer, order int64, failure **byte) *byte
+	spFactsFree                  func(text *byte)
+	mainSpWindowOnScreen         func(window uintptr) bool
+	mainWindowTitlebarHeight     func(window uintptr) float64
+	mainWindowSetTitlebarHeight  func(window uintptr, height float64, failure **byte) bool
+	mainWindowControls           func(window uintptr, out *float64)
+	nativeWindowConfigureMain    func(window uintptr, dark bool) bool
+	nativeWindowFullscreen       func(window uintptr, on bool, callback uintptr) bool
+	mainSpWindowRefreshRate      func(window uintptr) int64
+	mainSpWindowContentSize      func(window uintptr, out *float64) bool
+	mainSpWindowColorSpace       func(window uintptr) *byte
+	mainSpWindowHit              func(window uintptr, x, y float64) *byte
+	mainSpWindowMove             func(window uintptr, x, y float64) bool
+	mainSpWindowRaise            func(window uintptr) bool
+	mainSpWindowLower            func(window uintptr) bool
+	mainSpScreens                func() *byte
+	nativeWindowHoldDialogs      func(window, callback uintptr) unsafe.Pointer
+	mainSpWindowReleaseDialogs   func(hold unsafe.Pointer)
+	nativeDialogAnswer           func(request uint64, paths **byte, count uint64, cancel bool, callback uintptr)
+	mainSpWindowObserveScale     func(window, changed, release, context uintptr) bool
+	mainSpWindowObserveOcclusion func(window, changed, release, context uintptr) bool
 )
 
 func init() {
@@ -82,6 +83,7 @@ func init() {
 	bind("main_sp_window_release_dialogs", &mainSpWindowReleaseDialogs)
 	bind("nativeDialogAnswer", &nativeDialogAnswer)
 	bind("main_sp_window_observe_scale", &mainSpWindowObserveScale)
+	bind("main_sp_window_observe_occlusion", &mainSpWindowObserveOcclusion)
 }
 
 // scaleCallbacks are the C functions of the scale observations, which purego makes once for the process.
@@ -108,6 +110,45 @@ func ObserveWindowScale(window platform.Window, changed func(scale int)) error {
 	if !mainSpWindowObserveScale(uintptr(window), changedCallback, releaseCallback, uintptr(handle)) {
 		handle.Delete()
 		return errors.New("the scale factor of the window cannot be observed: the window is no GtkWindow")
+	}
+	return nil
+}
+
+// occlusionReceiver is the receiver of an occlusion observation: the change of whether the window is on screen and the end of the
+// observation.
+type occlusionReceiver struct {
+	changed func(onScreen bool)
+	ended   func()
+}
+
+// occlusionCallbacks are the C functions of the occlusion observations, which purego makes once for the process.
+var occlusionCallbacks = sync.OnceValues(func() (uintptr, uintptr) {
+	return purego.NewCallback(occlusionChanged), purego.NewCallback(occlusionReleased)
+})
+
+// occlusionChanged gives whether the window is on screen to the receiver of the context.
+func occlusionChanged(context uintptr, onScreen bool) {
+	handles.Handle(context).Value().(occlusionReceiver).changed(onScreen)
+}
+
+// occlusionReleased ends the receiver of the context and deletes it.
+func occlusionReleased(context uintptr) {
+	handle := handles.Handle(context)
+	handle.Value().(occlusionReceiver).ended()
+	handle.Delete()
+}
+
+// ObserveWindowOcclusion calls changed with whether window is on screen each time that state changes, which the library judges
+// from the stacking of the X server and the state of the window (window_observation_linux.h). changed runs on the main thread,
+// the thread of the default main context. The observation ends when the window is destroyed or a later observation of the window
+// replaces it, and ended then runs once on that thread, after which changed runs no more. A framework adapter observes each window
+// whose framework reports no change of its occlusion on Linux.
+func ObserveWindowOcclusion(window platform.Window, changed func(onScreen bool), ended func()) error {
+	changedCallback, releaseCallback := occlusionCallbacks()
+	handle := handles.NewHandle(occlusionReceiver{changed: changed, ended: ended})
+	if !mainSpWindowObserveOcclusion(uintptr(window), changedCallback, releaseCallback, uintptr(handle)) {
+		handle.Delete()
+		return errors.New("the occlusion of the window cannot be observed: the window is no GtkWindow, or the library cannot read the events of the root window")
 	}
 	return nil
 }
