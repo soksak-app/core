@@ -330,7 +330,7 @@
       },
       {
         "name": "core.grid",
-        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, the program state it reports as program, {state, pid, app} or null (docs/spec/program-state.md#status), and the tab actions on it as actions, [{action, label}] (docs/spec/plugins.md#tab-actions)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent and whether it leads its level as leader; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards.",
+        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, the program state it reports as program, {state, pid, app} or null (docs/spec/program-state.md#status), and the tab overlays on it as overlays, [{overlay, label, shown}] in their order (docs/spec/plugins.md#tab-overlays)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent and whether it leads its level as leader; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards.",
         "schema": {
           "type": [
             "object",
@@ -482,15 +482,16 @@
                           },
                           "required": ["state", "pid", "app"]
                         },
-                        "actions": {
+                        "overlays": {
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
-                              "action": { "type": "string" },
-                              "label": { "type": "string" }
+                              "overlay": { "type": "string" },
+                              "label": { "type": "string" },
+                              "shown": { "type": "boolean" }
                             },
-                            "required": ["action", "label"]
+                            "required": ["overlay", "label", "shown"]
                           }
                         }
                       }
@@ -658,7 +659,7 @@
       },
       {
         "name": "core.surfaces",
-        "description": "The native surfaces of the current plane with their plugin, visibility, dimming, declared and applied frames in window coordinates, registered entries as \"<kind> <name>\", and the page status shown in the card status row: phase loading, ready, or error, and the error message. A tab of a plugin that is not loaded is reported with its plugin, visible true and placeholder set to the reason (missing, disabled, reload, refused, host, unread or params); a mounted surface reports placeholder null. state is the memory saver state of the tab: loaded, unloaded or restoring. kind is tab for the surface of a tab, section for a section surface, dialog for the dialog surface and service for the service of a plugin, which is listed with visible false, sidebar is the sidebar id of a section surface or null, and dialog is {name, opener} of the dialog surface or null.",
+        "description": "The native surfaces of the current plane with their plugin, visibility, dimming, declared and applied frames in window coordinates, registered entries as \"<kind> <name>\", and the page status shown in the card status row: phase loading, ready, or error, and the error message. A tab of a plugin that is not loaded is reported with its plugin, visible true and placeholder set to the reason (missing, disabled, reload, refused, host, unread or params); a mounted surface reports placeholder null. state is the memory saver state of the tab: loaded, unloaded or restoring. kind is tab for the surface of a tab, section for a section surface, dialog for the dialog surface, service for the service of a plugin, which is listed with visible false, and overlay for a tab overlay (docs/spec/plugins.md#tab-overlays), sidebar is the sidebar id of a section surface or null, and dialog is {name, opener} of the dialog surface or null.",
         "schema": {
           "type": "array",
           "items": {
@@ -669,7 +670,8 @@
                   "tab",
                   "section",
                   "dialog",
-                  "service"
+                  "service",
+                  "overlay"
                 ]
               },
               "sidebar": {
@@ -5272,30 +5274,40 @@
         }
       },
       {
-        "name": "core.tab.action",
-        "description": "Runs the tab action action, <plugin>.<id>, on the tab tab of the shown space (tab is a tab identifier or current): it runs core.layout.open with the card of the tab, the declaring plugin and the declared params with each $tab replaced by the tab id, and answers its card and tab. A tab that the action does not match is refused.",
+        "name": "core.tab.overlay",
+        "description": "Shows the tab overlay overlay, <plugin>.<id>, over the tab tab of the shown space when shown is true and hides it when shown is false (tab is a tab identifier or current). The overlay covers the content of the tab, and the tab stays the active tab of its card with its title and its card; one overlay of a tab is shown at a time. It answers the tab id, the overlay, shown and the overlay surface id overlay/<tab id>/<overlay>, the same when it changes nothing. An overlay that is not an overlay of the tab is refused (docs/spec/plugins.md#tab-overlays).",
         "params": {
           "type": "object",
           "properties": {
             "tab": {
               "type": "string"
             },
-            "action": {
+            "overlay": {
               "type": "string"
+            },
+            "shown": {
+              "type": "boolean"
             }
           },
-          "required": ["tab", "action"]
+          "required": ["tab", "overlay", "shown"]
         },
         "result": {
           "type": "object",
           "properties": {
-            "card": {
-              "type": "string"
-            },
             "tab": {
               "type": "string"
+            },
+            "overlay": {
+              "type": "string"
+            },
+            "shown": {
+              "type": "boolean"
+            },
+            "surface": {
+              "type": "string"
             }
-          }
+          },
+          "required": ["tab", "overlay", "shown", "surface"]
         }
       },
       {
@@ -6316,8 +6328,8 @@
         "many": true
       },
       {
-        "name": "core.tab.action",
-        "description": "The buttons of the tab actions on the tabs of the card heads in card order and tab order; each runs core.tab.action with its tab and action.",
+        "name": "core.tab.overlay",
+        "description": "The toggles of the tab overlays of the shown tab of each card head, after the tab strip and before the card tools, in card order and overlay order; each is pressed while its overlay is shown and runs core.tab.overlay with its tab, its overlay and the opposite of its shown state.",
         "many": true
       },
       {

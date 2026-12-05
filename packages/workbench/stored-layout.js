@@ -34,6 +34,16 @@ function checkTabRole(tab) {
 }
 
 /**
+ * Checks the member overlay of a stored tab, the tab overlay that it shows (docs/spec/plugins.md#tab-overlays): absent while the tab shows
+ * its own content, or an overlay name `<plugin>.<id>`. A stored name of an overlay that no loaded plugin declares opens, and the tab shows
+ * itself; any other value is refused with the id of the tab.
+ */
+function checkTabOverlay(tab) {
+  if (!Object.hasOwn(tab, "overlay")) return;
+  if (typeof tab.overlay !== "string" || !/^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/.test(tab.overlay)) throw new Error(`tab ${tab.id} member overlay is invalid`);
+}
+
+/**
  * Restores the origin of each tab of a stored layout, before any tab is created (docs/spec/projects.md#tab-origin). A refused view tab shows
  * its text on the tab. The refusals are returned as {tabId, text} so the caller logs them; a refusal never throws.
  */
@@ -85,6 +95,7 @@ export function checkStoredLayout(kept) {
         const unit = units.find(item => item.id === tab.plugin);
         if (unit && !unit.surface) throw new Error(`stored tab plugin ${tab.plugin} has no surface`);
         checkTabRole(tab);
+        checkTabOverlay(tab);
       }
       // An empty card stores the active id null, and a card with tabs the id of one of them (docs/spec/projects.md#persistence).
       const active = tabs.length === 0 ? card.data.activeId === null : tabs.some(tab => tab.id === card.data.activeId);

@@ -232,6 +232,8 @@ type heldSurface struct {
 	dialog *dialogStart
 	// service tells that the surface is the service of its plugin, which no frame seats (docs/spec/plugins.md#services).
 	service bool
+	// overlay names the tab that a tab overlay covers and the overlay, and is nil for any other surface (docs/spec/plugins.md#tab-overlays).
+	overlay *overlayStart
 	// unload is the declaration of unload of a section surface.
 	unload *surfaceUnload
 	// declared tells that the host took its composition, and hosted that a placement that held it finished, so the host holds its
@@ -424,6 +426,11 @@ func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {
 		s.surfaceStateText(c, "열 수 없음")
 		return
 	}
+	// The shown overlay of the tab takes the seat of the tab (docs/spec/plugins.md#tab-overlays).
+	if name := s.shownOverlay(tab); name != "" {
+		s.standOverlay(c, tab, name, unit, box)
+		return
+	}
 	s.standSurface(c, &heldSurface{tab: tab, composition: unit.Composition, box: box}, box)
 }
 
@@ -539,8 +546,10 @@ func (s *Shell) pressSurface(surface string) {
 			sectionCard = *held.section.Card
 		}
 	}
+	// A tab overlay stands in the card of the tab that it covers.
+	tab := s.tabOfSurface(surface)
 	for _, card := range s.contentCards() {
-		if card.ID != sectionCard && !s.cardHoldsTab(card.ID, surface) {
+		if card.ID != sectionCard && !s.cardHoldsTab(card.ID, tab) {
 			continue
 		}
 		s.pressPlace(CardScope(card.ID))
@@ -699,7 +708,7 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 
 // surfaceDimmed tells whether the setting dims the surface: a card has one surface shown, and the card without focus dims it.
 func (s *Shell) surfaceDimmed(id string) bool {
-	return s.settings.Value("dim") == true && s.cardOfTab(id) != s.focused
+	return s.settings.Value("dim") == true && s.cardOfTab(s.tabOfSurface(id)) != s.focused
 }
 
 // tabMember returns the member name of the tab, or fallback for a tab without it, as a tab without parameters starts with null.

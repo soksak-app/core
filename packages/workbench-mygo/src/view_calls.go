@@ -393,6 +393,12 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 			return err
 		}
 	}
+	// A tab overlay covers a tab and is not one, so the calls that present a tab are refused to it (docs/spec/plugins.md#tab-overlays).
+	if held := s.surfaces.held[call.Surface]; held != nil && held.overlay != nil {
+		if err := overlayRefusal(call.Command); err != nil {
+			return err
+		}
+	}
 	if strings.HasPrefix(call.Command, "document.") || strings.HasPrefix(call.Command, "image.") {
 		return s.runRegion(call, answer)
 	}
@@ -1041,13 +1047,14 @@ func (s *Shell) viewSettings(unit *installedUnit) map[string]any {
 	return values
 }
 
-// surfaceTextSize returns the text scale of the surface: the frame factor multiplied by the factor of its card, and false for a tab of a
-// space off the screen, which has no card.
+// surfaceTextSize returns the text scale of the surface: the frame factor multiplied by the factor of its card, the card of the covered
+// tab for a tab overlay, and false for a tab of a space off the screen, which has no card.
 func (s *Shell) surfaceTextSize(surface string) (float64, bool) {
 	if held := s.surfaces.held[surface]; held != nil && held.section != nil {
 		return s.text.Frame(), true
 	}
-	card := s.cardOfTab(surface)
+	// A tab overlay has the text scale of the tab that it covers (docs/spec/plugins.md#tab-overlays).
+	card := s.cardOfTab(s.tabOfSurface(surface))
 	if card == "" {
 		return 0, false
 	}

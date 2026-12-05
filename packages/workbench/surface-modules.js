@@ -319,11 +319,13 @@ function originOf(surface) {
 // A section surface, a dialog surface and a service were opened by no tab, so their origin records no directory
 // (docs/spec/native-surfaces.md#view-surfaces).
 function surfaceOrigin(surface) {
+  // A tab overlay has the origin of the tab that it covers (docs/spec/plugins.md#tab-overlays).
+  if (surface.overlay) return originOf({ ...surface, surfaceId: surface.overlay.tab });
   return surface.section != null || surface.dialog != null || surface.service === true ? { directory: null } : originOf(surface);
 }
 
 function viewStartOrigin(surface) {
-  if (surface.section || surface.dialog || surface.service === true) return surfaceOrigin(surface);
+  if (surface.section || surface.dialog || surface.service === true || surface.overlay) return surfaceOrigin(surface);
   // The layout read refuses a view tab first and the place leaves it out; a refusal that reaches this point is a defect, so it throws.
   const refusal = viewRefusal(surface.surfaceId);
   if (refusal !== null) throw new TypeError(refusal);
@@ -879,7 +881,8 @@ async function mountSurfaceNow(slot, surface, { onState = () => {}, retainedText
   clearSlotPlaceholders(slot, surface.surfaceId);
   // Without a host there are no native regions, so a view is not mounted and a placeholder is drawn (docs/spec/plugins.md#runtime-module).
   if (!native) {
-    const placeholder = parts.surfacePlaceholder(surface.surfaceId, plugin(surface.pluginId).name);
+    // A tab overlay names its plugin itself, because a plugin whose only views are tab overlays registers no tab plugin.
+    const placeholder = parts.surfacePlaceholder(surface.surfaceId, surface.overlay ? surface.overlay.pluginName : plugin(surface.pluginId).name);
     placeholders.get(surface.surfaceId)?.remove();
     slot.querySelector(":scope > .surface-placeholder")?.remove();
     slot.append(placeholder);

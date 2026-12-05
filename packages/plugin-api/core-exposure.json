@@ -180,7 +180,7 @@
     "core.tab.close",
     "core.tab.move",
     "core.tab.unload",
-    "core.tab.action",
+    "core.tab.overlay",
     "core.service.reload",
     "core.tab.reload",
     "core.tab.keep",

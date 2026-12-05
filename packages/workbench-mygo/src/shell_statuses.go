@@ -91,8 +91,8 @@ type gridTabStatus struct {
 	Error    *string `json:"error"`
 	// Program is the program state of the tab, null when it has none (docs/spec/program-state.md#status).
 	Program *ProgramState `json:"program"`
-	// Actions are the tab actions on the tab, [] when it has none (docs/spec/plugins.md#tab-actions).
-	Actions []tabActionStatus `json:"actions"`
+	// Overlays are the tab overlays of the tab, [] when it has none (docs/spec/plugins.md#tab-overlays).
+	Overlays []tabOverlayStatus `json:"overlays"`
 }
 
 // cardTool is a tool of a card head of core.grid.
@@ -320,7 +320,7 @@ func (s *Shell) gridState() (any, error) {
 // gridTab returns the entry of a tab of the card data with what its view reported.
 func (s *Shell) gridTab(data *layout.CardData, tab layout.Tab) gridTabStatus {
 	entry := gridTabStatus{TabDescription: s.describeTab(data, tab), Program: s.activity.Programs()[tab.ID],
-		Actions: s.tabActions(tab)}
+		Overlays: s.tabOverlays(tab)}
 	if report := s.surfaces.reports[tab.ID]; report != nil {
 		entry.Label, entry.Footer, entry.Error = optionalText(report.Title), optionalText(report.Footer), optionalText(report.Error)
 		entry.Modified = report.Modified
@@ -481,6 +481,11 @@ func (s *Shell) surfacesState() ([]any, error) {
 			entry.Composition = optionalText("view")
 			entry.Kind = "dialog"
 			entry.Dialog = held.dialog
+		}
+		if held.overlay != nil {
+			// A tab overlay covers its tab and is not a tab (docs/spec/plugins.md#tab-overlays).
+			entry.Composition = optionalText("view")
+			entry.Kind = "overlay"
 		}
 		if held.service {
 			// A service is never seated, so it is listed hidden and without dimming (docs/spec/plugins.md#services).

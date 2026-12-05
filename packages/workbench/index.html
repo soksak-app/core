@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, seatedId, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -250,12 +250,28 @@ function dormant(shown, holders = null) {
     holders?.set(id, "an unloaded section");
     out.push({ id, plugin, layer: 0, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface });
   }
-  // Tabs of the current plane. Those that are not the active tab are collected here.
-  for (const card of currentGrid()?.cards ?? []) for (const t of tabsOf(card)) add(t, card, "the current plane");
+  // Tabs of the current plane. Those that are not the active tab, and a shown tab whose overlay holds its seat, are collected here.
+  const held = [];
+  for (const card of currentGrid()?.cards ?? []) for (const t of tabsOf(card)) {
+    held.push({ tab: t, card, holder: "the current plane" });
+    add(t, card, "the current plane");
+  }
   // Tabs of the other spaces. For the active space, the plane above is correct, not the stored layout.
   const here = projects.active();
   const current = (p, space) => !projects.inHome() && p === here && space.id === here.activeSpaceId;
-  for (const { tab, card, holder } of storedSpaceTabs(projects.local(), current)) add(tab, card, holder);
+  for (const { tab, card, holder } of storedSpaceTabs(projects.local(), current)) {
+    held.push({ tab, card, holder });
+    add(tab, card, holder);
+  }
+  // The tab overlays open on these tabs that hold no seat: each stays with its tab (docs/spec/plugins.md#tab-overlays).
+  const cardOf = new Map(held.map(({ tab, card, holder }) => [tab.id, { card, holder }]));
+  for (const { tab, surface } of unseatedOverlays(held.map(({ tab }) => tab), seen)) {
+    const { card, holder } = cardOf.get(tab);
+    seen.add(surface.surfaceId);
+    holders?.set(surface.surfaceId, `the overlays of tab ${tab} of ${holder}`);
+    out.push({ id: surface.surfaceId, plugin: surface.pluginId, layer: 0, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface,
+      retainedTextSize: () => value("textSize") * (card.data?.textSize ?? 1) });
+  }
   return out;
 }
 
@@ -326,8 +342,10 @@ function observeMemory(record, all) {
   if (!memoryObserved) return;
   // A seated tab is shown. A section surface has a seat while it is folded or in an unselected tab, so only its visible seat is
   // shown (docs/spec/plugins.md#sections).
+  // A tab whose shown overlay holds its seat is shown, so the memory saver keeps it as the person sees its overlay
+  // (docs/spec/plugins.md#tab-overlays).
   memorySaver.observe(new Set(record.surfaces.filter((surface) => surfaceKindOf(surface.surface).kind === "tab" || surface.visible)
-    .map((surface) => surface.id)),
+    .map((surface) => surface.surface.overlay?.tab ?? surface.id)),
     all.map((surface) => ({ id: surface.id, plugin: surface.plugin, kind: surfaceKindOf(surface.surface).kind,
       unload: Boolean(surface.surface.unload) })));
 }
@@ -338,8 +356,10 @@ function observeMemory(record, all) {
  * the window shows. A view whose origin the layout read refused starts no view and is marked refused.
  */
 function commitStarts(candidates, holders) {
+  // A tab overlay starts with the origin of its tab, so the refusal of that tab refuses the overlay too (docs/spec/plugins.md#tab-overlays).
+  // default: a surface that is no tab overlay is refused by its own id.
   const refused = new Set(candidates.filter((entry) => entry.surface.composition?.kind === "view"
-    && viewRefusal(entry.surface.surfaceId) !== null).map((entry) => entry.surface.surfaceId));
+    && viewRefusal(entry.surface.overlay?.tab ?? entry.surface.surfaceId) !== null).map((entry) => entry.surface.surfaceId));
   // default: a candidate that dormant did not add is a surface of the drawn record.
   const holderOf = (entry) => holders.get(entry.id) ?? "the drawn record";
   const started = surfacePlacementsForHost(candidates.filter((entry) => !refused.has(entry.surface.surfaceId)), projects.active(), holderOf);
@@ -373,7 +393,8 @@ onCommit((record) => {
     for (const id of refusedViews) ids.add(id);
     record.surfaces = record.surfaces.filter(({ id }) => !refusedViews.has(id));
     const placed = all.filter((entry) => !entry.refused);
-    const activeIds = new Set((currentGrid()?.cards ?? []).map((card) => activeTab(card)?.id).filter(Boolean));
+    // The seat of a shown tab holds its shown overlay (docs/spec/plugins.md#tab-overlays).
+    const activeIds = new Set((currentGrid()?.cards ?? []).map((card) => activeTab(card)).filter(Boolean).map(seatedId));
     // The keyboard can go to every surface that the host holds, a retained view outside the record included.
     let hostHeld = [];
     const answer = await placeSurfaces(() => placeCompositorRecord(record, placed,

@@ -91,6 +91,15 @@ func manifestModules(manifest map[string]any) [][2]string {
 	if service, ok := manifest["service"].(map[string]any); ok {
 		add("service page", service["page"])
 	}
+	if overlays, ok := manifest["tabOverlays"].([]any); ok {
+		for _, raw := range overlays {
+			if overlay, ok := raw.(map[string]any); ok {
+				if composition, ok := overlay["composition"].(map[string]any); ok {
+					add("tab overlay page", composition["page"])
+				}
+			}
+		}
+	}
 	return modules
 }
 

@@ -3941,9 +3941,9 @@ const FEATURE_LINKS = [
   {
     id: "F1152",
     implementation: [
-      { file: "packages/plugin-api/index.js", symbol: "programs requires a surface, sections or a service" },
-      { file: "packages/sok/go/src/manifest.go", symbol: "programs requires a surface, sections or a service" },
-      { file: "packages/sok/rust/src/manifest.rs", symbol: "programs requires a surface, sections or a service" },
+      { file: "packages/plugin-api/index.js", symbol: "programs requires a surface, sections, a service or tab overlays" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "programs requires a surface, sections, a service or tab overlays" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "programs requires a surface, sections, a service or tab overlays" },
       { file: "packages/workbench/environment.js", symbol: "function sectionSurfaceOf(pluginId, section, declarations, diagnostics, sidecars, programs) {" },
       { file: "packages/workbench/environment.js", symbol: "function dialogSurfaceOf(pluginId, name, { page, regions }, declarations, diagnostics, sidecars, programs) {" },
     ],
@@ -3968,7 +3968,7 @@ const FEATURE_LINKS = [
   {
     id: "F1150",
     implementation: [
-      { file: "packages/workbench/memory-saver.js", symbol: "if (kind === \"dialog\" || kind === \"service\") continue;" },
+      { file: "packages/workbench/memory-saver.js", symbol: "if (kind === \"dialog\" || kind === \"service\" || kind === \"overlay\") continue;" },
     ],
     tests: [
       { file: "packages/workbench/test/memory-saver.test.mjs", id: "a dialog surface is left out of the memory saver, and an unknown kind is refused" },
@@ -5338,7 +5338,7 @@ const FEATURE_LINKS = [
     id: "F1359",
     implementation: [
       { file: "packages/workbench/head-fit.js", symbol: "export function headLead(metrics) {" },
-      { file: "packages/workbench/plane.js", symbol: "lead: headLead(metrics)," },
+      { file: "packages/workbench/plane.js", symbol: "lead: headLead(metrics) + (measured.overlaysWidth > 0 ? measured.overlaysWidth + gap : 0)," },
       { file: "packages/workbench-mygo/src/cards.go", symbol: "lead := m.cardHeadDot + m.cardHeadGap + m.cardButton" },
     ],
     tests: [
@@ -20934,18 +20934,88 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F1825",
+    id: "F1844",
     implementation: [
-      { file: "packages/plugin-api/index.js", symbol: "function checkTabActions(where, actions, params) {" },
-      { file: "packages/workbench/tab-actions.js", symbol: "export function actionsOnTab(declared, categories, program) {" },
-      { file: "packages/workbench-mygo/src/tab_actions.go", symbol: "func (s *Shell) registerTabActions() {" },
+      { file: "packages/plugin-api/index.js", symbol: "function checkTabOverlays(where, overlays, sidecars) {" },
+      { file: "packages/workbench/tab-overlays.js", symbol: "export function overlaysOnTab(declared, categories, program, open, shown) {" },
+      { file: "packages/workbench/plane.js", symbol: "export function showTabOverlay(tabId, name, shown) {" },
     ],
     tests: [
       { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
-      { file: "packages/workbench/test/tab-actions-page.test.mjs", id: "core.tab.action applied twice opens one tab of the declaring plugin in the card of the tab, and selects an equal tab that is open" },
-      { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionOpensOneTabOfTheDeclaringPlugin" },
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "core.tab.overlay shows an overlay in the seat of its tab, keeps the active tab, stores the shown overlay and keeps it open after a hide" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayShowsInTheSeatOfItsTab" },
     ],
-    expected: "A plugin declares tabActions, which both workbenches draw on the matching tabs and run from the declaration without a page of the plugin.",
+    expected: "A plugin declares tabOverlays, whose views both workbenches offer in the card head of the shown tab and show over the tab in its seat, as a surface of the kind overlay that lives as long as the tab.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1844-1",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "function checkTabOverlays(where, overlays, sidecars) {" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "func checkTabOverlays(where string, raw any, sidecars []string) error {" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_tab_overlays(where_: &str, raw: &Value, sidecars: &[&str]) -> Result<(), String> {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+      { file: "packages/sok/go/tests/plugins_test.go", id: "TestPluginInstallRefusesAReleaseWithoutTheViewPage" },
+      { file: "packages/sok/rust/tests/plugins_test.rs", id: "plugin_install_refuses_a_release_without_the_view_page" },
+    ],
+    expected: "plugin-api and sok in Go and Rust accept tabOverlays, refuse each invalid form and tabActions with the texts of the cases tab-overlays.* of docs/spec/cases/manifest-validation.json, and the installers refuse a release without the page of an overlay.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1844-2",
+    implementation: [
+      { file: "packages/workbench/tab-overlays.js", symbol: "export function overlaysOnTab(declared, categories, program, open, shown) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.tab.overlay\", ({ tab, overlay, shown }) => {" },
+      { file: "packages/workbench/plane.js", symbol: "function drawOverlayToggles(chrome, card) {" },
+      { file: "packages/workbench/plane.js", symbol: "export function unseatedOverlays(tabs, seated) {" },
+      { file: "packages/workbench/stored-layout.js", symbol: "function checkTabOverlay(tab) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/tab-overlays.test.mjs", id: "an overlay is on a tab whose plugin lists its category and, with apps, whose program state names a listed app" },
+      { file: "packages/workbench/test/tab-overlays.test.mjs", id: "an open overlay stays on its tab after the program changes, and the shown overlay reports shown" },
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "a tab overlay is offered on the tabs of its category whose program state names a listed app, and the head draws the toggles of the shown tab only" },
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "core.tab.overlay shows an overlay in the seat of its tab, keeps the active tab, stores the shown overlay and keeps it open after a hide" },
+      { file: "packages/workbench/test/tab-overlays-page.test.mjs", id: "core.tab.overlay with an overlay that is not an overlay of the tab, or on a tab outside the shown space, fails and changes nothing" },
+      { file: "packages/workbench/test/chrome-fold-edges.test.mjs", id: "the overlay toggles of the shown tab stand in the lead with the head gap after them, so the tabs give way before them" },
+      { file: "packages/workbench/test/tab-overlay-state.test.mjs", id: "the mount of a shown tab overlay reports the state of the overlay surface" },
+      { file: "packages/workbench/test/surface-without-host.test.mjs", id: "a tab overlay without a host shows a placeholder with the name of its plugin, which registers no tab plugin" },
+    ],
+    expected: "The main page offers the tab overlays of its loaded plugins in the head of the card of the shown tab, reports them in core.grid, and core.tab.overlay shows an overlay in the seat of its tab and stores it in the tab.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1844-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) tabOverlayMatches(overlay TabOverlay, owner *LoadedPlugin, id string) bool {" },
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) showTabOverlay(value tabOverlayParam) (map[string]any, error) {" },
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) standOverlay(c *ui.Context, tab layout.Tab, name string, unit *installedUnit, box layout.Rect) {" },
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func (s *Shell) drawOverlayToggles(c *ui.Context, tab layout.Tab, overlays []tabOverlayStatus) {" },
+      { file: "packages/workbench-mygo/src/layout/stored.go", symbol: "func checkTabOverlay(tab map[string]json.RawMessage) error {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayIsOfferedOnTheTabsOfItsCategoryAndApp" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayShowsInTheSeatOfItsTab" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayRefusesATabThatItIsNotAnOverlayOf" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayToggleIsAButtonThatIsPressedWhileItsOverlayIsShown" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestTheFoldOfAHeadKeepsTheRoomOfTheOverlayToggles" },
+    ],
+    expected: "The mygo workbench offers, draws, shows and stores the tab overlays as the main page does: the toggles in the card head of the shown tab, core.tab.overlay, the grid overlays, the surface kind overlay and the refused view calls.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1844-4",
+    implementation: [
+      { file: "packages/plugin-api/testing.js", symbol: "export function overlayStart(plugin, overlay, tab, { origin = { directory: null }, project = null } = {}) {" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "export const isOverlaySurface = (surface) => typeof surface === \"string\" && surface.startsWith(\"overlay/\");" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/testing-host.test.mjs", id: "openView with overlayStart mounts a tab overlay, which serves its commands and is refused the calls that present a tab" },
+    ],
+    expected: "The test host of @soksak/plugin-api mounts a tab overlay with the start values of overlayStart and refuses the view calls that present a tab, as the workbench refuses them.",
     levels: ["unit"],
   },
   {
@@ -21043,7 +21113,7 @@ const FEATURE_LINKS = [
       { file: "packages/plugin-api/index.js", symbol: "export function validateDiagnostics(manifest, diagnostics) {" },
     ],
     tests: [
-      { file: "packages/plugin-api/test/exposure.test.mjs", id: "diagnostic declarations extend a plugin with a surface, sections or a service once and are rejected otherwise" },
+      { file: "packages/plugin-api/test/exposure.test.mjs", id: "diagnostic declarations extend a plugin with a surface, sections, a service or tab overlays once and are rejected otherwise" },
       { file: "packages/plugin-api/test/diagnostics-contract.test.mjs", id: "diagnostics validator publishes acceptance and refusal cases" },
     ],
     expected: "A plugin whose only view is its service keeps a diagnostic declaration, and the validator refuses the declaration of a plugin without a view with the text that names a surface, sections and a service.",
@@ -21059,51 +21129,6 @@ const FEATURE_LINKS = [
       { file: "native/darwin/tests/document_caches_test.m", id: "the medians refuse a window that grew in every reading" },
     ],
     expected: "The cache check of a document region compares the medians of five footprint readings at pages 16 to 20 and 56 to 60, so one reading that the system moves does not decide it, and a growth in every reading fails it.",
-    levels: ["unit"],
-  },
-  {
-    id: "F1825-1",
-    implementation: [
-      { file: "packages/plugin-api/index.js", symbol: "function checkTabActions(where, actions, params) {" },
-      { file: "packages/sok/go/src/manifest.go", symbol: "func checkTabActions(where string, raw any, params any) error {" },
-      { file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_tab_actions(where_: &str, raw: &Value, params: Option<&Value>) -> Result<(), String> {" },
-    ],
-    tests: [
-      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
-      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
-      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
-    ],
-    expected: "plugin-api and sok in Go and Rust accept tabActions and refuse each invalid form with the text of the cases tab-actions.* of docs/spec/cases/manifest-validation.json.",
-    levels: ["unit"],
-  },
-  {
-    id: "F1825-2",
-    implementation: [
-      { file: "packages/workbench/tab-actions.js", symbol: "export function actionsOnTab(declared, categories, program) {" },
-      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.tab.action\", ({ tab, action }) => {" },
-      { file: "packages/workbench/plane.js", symbol: "function drawTabActions(b, plugin) {" },
-    ],
-    tests: [
-      { file: "packages/workbench/test/tab-actions.test.mjs", id: "an action stands on a tab whose plugin lists its category and, with apps, whose program state names a listed app" },
-      { file: "packages/workbench/test/tab-actions-page.test.mjs", id: "a tab action stands on the tabs of its category whose program state names a listed app, and follows the program state" },
-      { file: "packages/workbench/test/tab-actions-page.test.mjs", id: "core.tab.action applied twice opens one tab of the declaring plugin in the card of the tab, and selects an equal tab that is open" },
-      { file: "packages/workbench/test/tab-actions-page.test.mjs", id: "core.tab.action on a tab that the action does not match, or on a tab outside the shown space, fails and changes nothing" },
-    ],
-    expected: "The main page draws the tab actions of its loaded plugins on the tabs that they match, reports them in core.grid and runs core.tab.action as core.layout.open of the declaring plugin in the card of the tab.",
-    levels: ["unit"],
-  },
-  {
-    id: "F1825-3",
-    implementation: [
-      { file: "packages/workbench-mygo/src/tab_actions.go", symbol: "func (s *Shell) tabActionMatches(action TabAction, owner *LoadedPlugin, id string) bool {" },
-      { file: "packages/workbench-mygo/src/tab_actions.go", symbol: "func (s *Shell) registerTabActions() {" },
-    ],
-    tests: [
-      { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionStandsOnTheTabsOfItsCategoryAndApp" },
-      { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionOpensOneTabOfTheDeclaringPlugin" },
-      { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionRefusesATabThatItDoesNotMatch" },
-    ],
-    expected: "The mygo workbench draws the tab actions of its loaded plugins on the tabs that they match, reports them in core.grid and runs core.tab.action as core.layout.open of the declaring plugin in the card of the tab.",
     levels: ["unit"],
   },
   {
@@ -22388,7 +22413,7 @@ const FEATURE_LINKS = [
   {
     id: "F1064",
     implementation: [
-      { file: "packages/plugin-api/index.js", symbol: "extends requires a surface, sections or a service" },
+      { file: "packages/plugin-api/index.js", symbol: "extends requires a surface, sections, a service or tab overlays" },
     ],
     tests: [
       { file: "packages/plugin-api/test/validate.test.mjs", id: "extends is accepted with a surface or with sections and refused without either" },
@@ -22433,8 +22458,8 @@ const FEATURE_LINKS = [
   {
     id: "F1070",
     implementation: [
-      { file: "packages/sok/go/src/manifest.go", symbol: "extends requires a surface, sections or a service" },
-      { file: "packages/sok/rust/src/manifest.rs", symbol: "extends requires a surface, sections or a service" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "extends requires a surface, sections, a service or tab overlays" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "extends requires a surface, sections, a service or tab overlays" },
     ],
     tests: [
       { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },

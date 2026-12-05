@@ -373,14 +373,19 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* At the one level, the active tab uses only the remaining width and truncates the title with an ellipsis.
    Showing it only when the whole title fits would hide the tab unnecessarily. */
 .chrome[data-fit=one] .tab[data-active=true]{flex:0 1 auto;min-width:0}
-/* A tab action takes the size, the padding and the opacity of the close button of its tab and stands between the name and that
-   button (docs/spec/plugins.md#tab-actions). */
-:is(.tab__x,.tab__act){border:0;background:transparent;color:inherit;padding:0 var(--tab-x-pad);line-height:var(--line-height-tight);
+.tab__x{border:0;background:transparent;color:inherit;padding:0 var(--tab-x-pad);line-height:var(--line-height-tight);
   font-size:var(--text-small);border-radius:var(--r-xs);opacity:var(--tab-x-opacity);cursor:pointer}
 .tab__x:hover{opacity:var(--opaque);background:color-mix(in srgb,var(--no) var(--tab-x-hover-mix),transparent)}
-/* The error color of the hover belongs to the close; a tab action shows its hover by its opacity alone. */
-.tab__act{font-family:inherit;flex:0 0 auto}
-.tab__act:hover{opacity:var(--opaque)}
+/* The overlay toggles of the shown tab stand after the tab strip and before the card tools, with the frame and the fill of the workbench
+   button at the height of a card button; the shown overlay fills its toggle with chip-on over bg (docs/spec/plugins.md#tab-overlays). */
+.chrome__overlays{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto}
+.chrome__overlays[hidden]{display:none}
+.chrome__overlays:not([hidden]) + .chrome__acts{margin-left:0}
+/* The toggle takes the frame and fill of .ui-button, which this rule follows in the cascade, and the size of a card button: it overrides
+   the field padding of .ui-button with its own and centres its label. */
+.chrome__overlays > .chrome__overlay{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--card-button);
+  padding:0 var(--space-2);font-size:var(--text-small);line-height:var(--line-height-tight);white-space:nowrap;flex:0 0 auto}
+.chrome__overlays > .chrome__overlay[aria-pressed=true]{background:color-mix(in srgb,var(--rail) var(--chip-on-mix),var(--bg));border-color:var(--rail)}
 .chrome__acts{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-acts-pad);border-radius:var(--r-xs);
   flex:0 0 auto;border:var(--bw) solid var(--edge)}
 /* One rounded frame encloses the two group split buttons, with the padding card-group-frame-pad between the frame and the buttons

@@ -1,5 +1,5 @@
 {
-  "name": "start-4e0afa05",
+  "name": "start-6b1d5d5c",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -89,18 +89,6 @@
                                 "directory": null
                               },
                               "role": null
-                            },
-                            {
-                              "id": "tab-aaaaa5",
-                              "plugin": "guiprobe",
-                              "title": "tab-aaaaa5",
-                              "origin": {
-                                "directory": null
-                              },
-                              "role": null,
-                              "params": {
-                                "tab": "tab-aaaaa4"
-                              }
                             }
                           ],
                           "activeId": "tab-aaaaa1"
@@ -244,7 +232,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-aaaaaa"
+        "payload": "$root-prj-aaaaaa-1"
       }
     },
     {
@@ -260,7 +248,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "$generated-2",
-          "root": "$root-prj-aaaaaa",
+          "root": "$root-prj-aaaaaa-2",
           "separate": true,
           "geometry": null
         },
@@ -349,18 +337,6 @@
                                 "directory": null
                               },
                               "role": null
-                            },
-                            {
-                              "id": "tab-aaaaa5",
-                              "plugin": "guiprobe",
-                              "title": "tab-aaaaa5",
-                              "origin": {
-                                "directory": null
-                              },
-                              "role": null,
-                              "params": {
-                                "tab": "tab-aaaaa4"
-                              }
                             }
                           ],
                           "activeId": "tab-aaaaa1"
@@ -390,7 +366,7 @@
         "payload": {
           "project": {
             "id": "$generated-2",
-            "root": "$root-prj-aaaaaa",
+            "root": "$root-prj-aaaaaa-3",
             "title": "project"
           }
         }
@@ -473,7 +449,7 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "pe06a0fdb-0c16-4f9f-ad7c-124214bafc7b.1",
+      "example": "p30bd89f0-6143-4184-9de5-6f961dc345e5.1",
       "source": "page"
     },
     "appearance": {
@@ -482,6 +458,21 @@
         "mode": "light"
       },
       "source": "host"
+    },
+    "root-prj-aaaaaa-1": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-2": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-3": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
     }
   }
 }

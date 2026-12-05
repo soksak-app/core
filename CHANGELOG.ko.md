@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1844-3: mygo workbench가 메인 페이지처럼 탭 오버레이를 제공한다. 보이는 탭의 카드 머리 토글, `core.tab.overlay`, `core.grid`의 `overlays`, `core.surfaces`의 표면 종류 `overlay`, 오버레이에서 거부되는 view call이 같다.
+- F1844-4: `@soksak/plugin-api/testing`의 `overlayStart(plugin, overlay, tab, {origin, project})`가 탭 오버레이의 start value를 주므로 plugin test에서 `openView`가 그것을 mount하고, test host는 탭을 보이는 view call을 `view call <command> is not served to a tab overlay`로 거부한다.
+- F1844-2: 메인 페이지가 탭 오버레이를 제공한다. 카드 머리는 보이는 탭의 오버레이마다 tab strip 뒤, 카드 도구 앞에 `core.tab.overlay` 토글 하나를 그리고, `core.tab.overlay {tab, overlay, shown}`은 오버레이 표면 `overlay/<tab>/<plugin>.<id>`를 탭의 자리에 보이고 탭의 member `overlay`로 저장하며, 그동안 탭은 active 탭으로 남아 크기를 지킨다. `core.grid`는 각 탭의 `overlays`를, `core.surfaces`는 종류 `overlay`를 알린다. `core.tab.action`과 `core.grid`의 `actions`는 없어졌다.
+- F1844-1: Breaking: plugin.json은 `tabOverlays` `[{id, label, on: {category, apps?}, composition}]`를 선언한다. 이는 core가 맞는 플러그인의 탭 위에 그리는 view다(docs/spec/plugins.md#tab-overlays). `tabActions`는 없어졌다. plugin-api와 Go, Rust의 sok는 그것을 가진 manifest를 `plugin <id>: tabActions is removed; a plugin declares tabOverlays`로 거부하고, 설치기는 오버레이 page가 없는 release를 거부한다.
 - F1841-2: core 0.0.73을 release한다. v0.0.73은 application zip 세 개와 package 다섯 개를 나열한다.
 - F1774-108-3: signal 기록은 운영체제별 코드를 platform/<os>/에 둔다. usage sample의 field, 전체 kernel log 명령(macOS는 `log show`, Linux는 `journalctl -k`), Rust `sok` 테스트의 최대 resident 크기 단위가 그렇다. 그 테스트는 sanitize한 command를 기대하므로 계정이 `runner`인 곳에서도 통과한다.
 - F1774-108-2: signal 기록의 kernel 줄은 process `sok`를 `[sok]`나 `sok[<pid>]`로 고르고, kernel이 새 ad-hoc 서명 `sok`를 처음 시작할 때마다 그 경로와 함께 쓰는 `has no CMS blob?`와 `Unrecoverable CT signature issue, bailing out.`는 뺀다. 그 줄들은 기록을 채웠지만 kill을 말하지 않았다.
@@ -27,7 +31,7 @@
 - F1826-1: 버전 0.0.71을 선언한다.
 - F1825-3: mygo workbench가 메인 페이지처럼 탭 동작을 그리고 알리고 실행하며, 탭 측정에 버튼 너비를 두고, `status-values.json`의 기록된 `core.grid` 값은 `actions`를 담는다.
 - F1825-2: 메인 페이지가 불러온 플러그인의 탭 동작을 category와 프로그램 app이 맞는 탭에 `core.tab.action` 버튼으로 그리고, `core.grid`의 각 탭 `actions`로 알리고, `core.tab.action {tab, action}`을 탭의 카드에서 선언한 플러그인의 `core.layout.open`으로 실행한다. 그래서 동작은 그 플러그인의 page 없이도 있다. page-wire case `tab-actions-page`가 프로그램 상태의 watch를 담는다.
-- F1825-1: plugin-api와 Go, Rust의 sok가 plugin.json의 member `tabActions`를 받아들이고, 잘못된 각 형태를 `docs/spec/plugins.md#tab-actions`의 글로 거부한다. `manifest-validation.json`의 공유 case `tab-actions.*` 20개가 이를 정한다.
+- F1825-1: plugin-api와 Go, Rust의 sok가 plugin.json의 member `tabActions`를 받아들이고, 잘못된 각 형태를 `docs/spec/plugins.md#tab-overlays`의 글로 거부한다. `manifest-validation.json`의 공유 case `tab-actions.*` 20개가 이를 정한다.
 - F1822-1: 버전 0.0.70을 선언한다.
 - F1821: native workbench는 자기가 따르는 status에 창이 닫은 tab을 그 tab의 등록이 남아 있는 동안에도 고르지 않는다. exposure.md가 닫힌 tab에 대한 규칙을 적는다.
 - F1820: 의존 plugin의 view call 규칙이 drawing이나 place가 빼 놓은 section은 command와 status를 제공하지 않는다고 적는다. native workbench의 테스트가 그런 section이 call을 받지 않음을 확인한다.

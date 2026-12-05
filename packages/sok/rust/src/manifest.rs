@@ -52,7 +52,7 @@ const TOP_LEVEL_KEYS: [&str; 27] = [
     "categories",
     "requires",
     "grants",
-    "tabActions",
+    "tabOverlays",
 ];
 
 /// The case file of the plugin categories (docs/spec/cases/plugin-categories.json), the one authored list of core. Rust sok includes it
@@ -737,67 +737,62 @@ fn declared_commands(manifest: &Map<String, Value>) -> Vec<&str> {
         .unwrap_or_default()
 }
 
-/// The most actions that tabActions lists, the most characters of the label of one, and the most characters of a program name of
-/// its apps (docs/spec/plugins.md#tab-actions).
-const TAB_ACTIONS_MAX: usize = 8;
-const TAB_ACTION_LABEL_MAX: usize = 16;
-const TAB_ACTION_APP_MAX: usize = 64;
+/// The most overlays that tabOverlays lists, the most characters of the label of one, and the most characters of a program name of
+/// its apps (docs/spec/plugins.md#tab-overlays).
+const TAB_OVERLAYS_MAX: usize = 8;
+const TAB_OVERLAY_LABEL_MAX: usize = 16;
+const TAB_OVERLAY_APP_MAX: usize = 64;
 
-/// Checks tabActions (checkTabActions of the reader): 1 to 8 actions {id, label, on: {category, apps?}, open: {params}} of a plugin
-/// with surface params, each id of the form of an id and listed once, a label of 1 to 16 characters, a category that a plugin
-/// provides, apps as different program names of 1 to 64 characters, and params that map string properties of surface params to
-/// "$tab" (docs/spec/plugins.md#tab-actions).
-fn check_tab_actions(where_: &str, raw: &Value, params: Option<&Value>) -> Result<(), String> {
-    let Some(params) = params else {
-        return Err(format!("{where_}: tabActions require surface params"));
-    };
-    let actions = raw
+/// Checks tabOverlays (checkTabOverlays of the reader): 1 to 8 overlays {id, label, on: {category, apps?}, composition}, each id of
+/// the form of an id and listed once, a label of 1 to 16 characters, a category that a plugin provides, apps as different program
+/// names of 1 to 64 characters, and a view composition of the form of surface.composition (docs/spec/plugins.md#tab-overlays).
+fn check_tab_overlays(where_: &str, raw: &Value, sidecars: &[&str]) -> Result<(), String> {
+    let overlays = raw
         .as_array()
-        .filter(|actions| (1..=TAB_ACTIONS_MAX).contains(&actions.len()))
+        .filter(|overlays| (1..=TAB_OVERLAYS_MAX).contains(&overlays.len()))
         .ok_or_else(|| {
-            format!("{where_}: tabActions must be a list of 1 to {TAB_ACTIONS_MAX} actions")
+            format!("{where_}: tabOverlays must be a list of 1 to {TAB_OVERLAYS_MAX} overlays")
         })?;
-    let properties = params.get("properties").and_then(Value::as_object);
     let in_range = |text: &str, max: usize| (1..=max).contains(&text.chars().count());
     let mut seen: BTreeSet<&str> = BTreeSet::new();
-    for action in actions {
-        let action = action
+    for overlay in overlays {
+        let overlay = overlay
             .as_object()
-            .ok_or_else(|| format!("{where_}: a tab action must be an object"))?;
+            .ok_or_else(|| format!("{where_}: a tab overlay must be an object"))?;
         only(
-            &format!("{where_} tab action"),
-            action,
-            &["id", "label", "on", "open"],
+            &format!("{where_} tab overlay"),
+            overlay,
+            &["id", "label", "on", "composition"],
         )?;
-        let id = action
+        let id = overlay
             .get("id")
             .and_then(Value::as_str)
             .filter(|id| is_id(id))
             .ok_or_else(|| {
                 format!(
-                    "{where_}: tab action id {} must have the form [a-z][a-z0-9-]*",
-                    js_field_text(action, "id")
+                    "{where_}: tab overlay id {} must have the form [a-z][a-z0-9-]*",
+                    js_field_text(overlay, "id")
                 )
             })?;
-        let at = format!("{where_}: tab action {id}");
+        let at = format!("{where_}: tab overlay {id}");
         if !seen.insert(id) {
             return Err(format!("{at} is repeated"));
         }
-        if !action
+        if !overlay
             .get("label")
             .and_then(Value::as_str)
-            .is_some_and(|label| in_range(label, TAB_ACTION_LABEL_MAX))
+            .is_some_and(|label| in_range(label, TAB_OVERLAY_LABEL_MAX))
         {
             return Err(format!(
-                "{at} label must be 1 to {TAB_ACTION_LABEL_MAX} characters"
+                "{at} label must be 1 to {TAB_OVERLAY_LABEL_MAX} characters"
             ));
         }
-        let on = action
+        let on = overlay
             .get("on")
             .and_then(Value::as_object)
             .ok_or_else(|| format!("{at} on must be an object"))?;
         only(
-            &format!("{where_} tab action {id} on"),
+            &format!("{where_} tab overlay {id} on"),
             on,
             &["category", "apps"],
         )?;
@@ -824,12 +819,12 @@ fn check_tab_actions(where_: &str, raw: &Value, params: Option<&Value>) -> Resul
                     apps.iter()
                         .map(|app| {
                             app.as_str()
-                                .filter(|name| in_range(name, TAB_ACTION_APP_MAX))
+                                .filter(|name| in_range(name, TAB_OVERLAY_APP_MAX))
                         })
                         .collect()
                 });
             let names = names.ok_or_else(|| {
-                format!("{at} apps must be a list of program names of 1 to {TAB_ACTION_APP_MAX} characters")
+                format!("{at} apps must be a list of program names of 1 to {TAB_OVERLAY_APP_MAX} characters")
             })?;
             let mut listed: BTreeSet<&str> = BTreeSet::new();
             for name in names {
@@ -838,30 +833,10 @@ fn check_tab_actions(where_: &str, raw: &Value, params: Option<&Value>) -> Resul
                 }
             }
         }
-        let open = action
-            .get("open")
-            .and_then(Value::as_object)
-            .ok_or_else(|| format!("{at} open must be an object"))?;
-        only(&format!("{where_} tab action {id} open"), open, &["params"])?;
-        let members = open
-            .get("params")
-            .and_then(Value::as_object)
-            .filter(|members| !members.is_empty())
-            .ok_or_else(|| format!("{at} open params must be an object of 1 or more members"))?;
-        for name in sorted_keys(members) {
-            let typed = properties
-                .and_then(|properties| properties.get(name.as_str()))
-                .and_then(|property| property.get("type"))
-                .is_some_and(|kind| kind == "string");
-            if !typed {
-                return Err(format!(
-                    "{at} open param {name} must name a string property of surface params"
-                ));
-            }
-            if members.get(name.as_str()).and_then(Value::as_str) != Some("$tab") {
-                return Err(format!("{at} open param {name} must be \"$tab\""));
-            }
-        }
+        let composition = overlay
+            .get("composition")
+            .ok_or_else(|| format!("{at} requires a composition"))?;
+        check_composition(&format!("{where_} tab overlay {id}"), composition, sidecars)?;
     }
     Ok(())
 }
@@ -2832,20 +2807,20 @@ fn check_setting_component(
     Ok(())
 }
 
-/// Tells whether plugin.json declares a view of the plugin: a surface, sections or a service
+/// Tells whether plugin.json declares a view of the plugin: a surface, sections, a service or tab overlays
 /// (docs/spec/plugins.md#services).
 fn has_manifest_view(manifest: &Map<String, Value>) -> bool {
-    ["surface", "sections", "service"]
+    ["surface", "sections", "service", "tabOverlays"]
         .iter()
         .any(|key| manifest.contains_key(*key))
 }
 
-/// Checks the data declarations (validateManifest of the reader): a surface, sections or a service is required, and each
+/// Checks the data declarations (validateManifest of the reader): a surface, sections, a service or tab overlays is required, and each
 /// key holds a schema and a default that matches it, with a positive integer format.
 fn check_data(where_: &str, manifest: &Map<String, Value>, raw: &Value) -> Result<(), String> {
     if !has_manifest_view(manifest) {
         return Err(format!(
-            "{where_}: data requires a surface, sections or a service"
+            "{where_}: data requires a surface, sections, a service or tab overlays"
         ));
     }
     let data = raw
@@ -3035,6 +3010,13 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
             js_field_text(manifest, "id")
         ));
     }
+    // The tab actions are removed: a plugin draws its view of a tab as a tab overlay over that tab (docs/spec/plugins.md#tab-overlays).
+    if manifest.contains_key("tabActions") {
+        return Err(format!(
+            "plugin {}: tabActions is removed; a plugin declares tabOverlays",
+            js_field_text(manifest, "id")
+        ));
+    }
     only("plugin.json", manifest, &TOP_LEVEL_KEYS)?;
     if let Some(events) = manifest.get("events") {
         let valid = events.as_str().is_some_and(|path| {
@@ -3091,7 +3073,7 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     if let Some(raw) = manifest.get("dependencies") {
         if !has_view && !has("contributes") {
             return Err(format!(
-                "{where_}: dependencies require a surface, sections, a service or contributes"
+                "{where_}: dependencies require a surface, sections, a service, tab overlays or contributes"
             ));
         }
         dependencies = check_dependencies(&where_, raw)?;
@@ -3107,7 +3089,7 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     if let Some(raw) = manifest.get("requires") {
         if !has_view {
             return Err(format!(
-                "{where_}: requires require a surface, sections or a service"
+                "{where_}: requires require a surface, sections, a service or tab overlays"
             ));
         }
         check_plugin_categories("requires", raw, Some(&categories))
@@ -3129,7 +3111,7 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     if let Some(raw) = manifest.get("extends") {
         if !has_view {
             return Err(format!(
-                "{where_}: extends requires a surface, sections or a service"
+                "{where_}: extends requires a surface, sections, a service or tab overlays"
             ));
         }
         check_extends(&where_, raw)?;
@@ -3161,7 +3143,7 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     if let Some(raw) = manifest.get("programs") {
         if !has_view {
             return Err(format!(
-                "{where_}: programs requires a surface, sections or a service"
+                "{where_}: programs requires a surface, sections, a service or tab overlays"
             ));
         }
         check_programs(&where_, raw)?;
@@ -3184,19 +3166,13 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         }
         check_preview(&where_, raw)?;
     }
-    if let Some(raw) = manifest.get("tabActions") {
-        check_tab_actions(
-            &where_,
-            raw,
-            manifest
-                .get("surface")
-                .and_then(|surface| surface.get("params")),
-        )?;
+    if let Some(raw) = manifest.get("tabOverlays") {
+        check_tab_overlays(&where_, raw, &sidecars)?;
     }
     if let Some(raw) = manifest.get("exposes") {
         if !has_view {
             return Err(format!(
-                "{where_}: exposes require a surface, sections or a service"
+                "{where_}: exposes require a surface, sections, a service or tab overlays"
             ));
         }
         // The member dom is removed: an exposed element is declared in exposes.element (docs/spec/exposure.md#declarations).
@@ -3212,7 +3188,7 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     }
     if !has_view && !has("contributes") {
         return Err(format!(
-            "{where_}: a plugin requires a surface, sections, a service or contributes"
+            "{where_}: a plugin requires a surface, sections, a service, tab overlays or contributes"
         ));
     }
     if let Some(raw) = manifest.get("sidebars") {

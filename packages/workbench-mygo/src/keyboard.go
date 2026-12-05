@@ -246,7 +246,8 @@ func (s *Shell) keyboardTarget() *string {
 	if err != nil || data == nil || data.ActiveTab() == nil {
 		return nil
 	}
-	id := data.ActiveTab().ID
+	// The shown overlay of the active tab holds the keyboard of its card (docs/spec/plugins.md#tab-overlays).
+	id := s.seatedID(*data.ActiveTab())
 	if _, seated := s.surfaces.drawn[id]; !seated {
 		return nil
 	}

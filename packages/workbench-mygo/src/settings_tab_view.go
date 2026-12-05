@@ -40,8 +40,8 @@ type LoadedPlugin struct {
 	Params any
 	// Categories are the plugin categories that the plugin serves (docs/spec/plugins.md#plugin-categories).
 	Categories []string
-	// TabActions are the actions that the plugin puts on the tabs of the plugins of a category (docs/spec/plugins.md#tab-actions).
-	TabActions []TabAction
+	// TabOverlays are the views that the plugin draws over the tabs of the plugins of a category (docs/spec/plugins.md#tab-overlays).
+	TabOverlays []TabOverlay
 	// Settings are the settings pages that plugin.json declares, which its page draws (docs/spec/settings.md#declarations).
 	Settings []DeclaredPage
 }

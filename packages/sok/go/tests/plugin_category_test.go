@@ -137,7 +137,7 @@ func TestValidateManifestRefusesTheInvalidPluginCategoryMembers(t *testing.T) {
 		{"requires names a category of categories", surfaceManifest(map[string]any{"categories": []any{"terminal"}, "requires": []any{"terminal"}}),
 			"plugin probe: requires category terminal is in categories"},
 		{"requires needs a surface or sections", contributesManifest(map[string]any{"requires": []any{"terminal"}}),
-			"plugin probe: requires require a surface, sections or a service"},
+			"plugin probe: requires require a surface, sections, a service or tab overlays"},
 	} {
 		if err := sok.ValidateManifest(c.manifest); err == nil || err.Error() != c.want {
 			t.Fatalf("%s: error %v, want %q", c.name, err, c.want)

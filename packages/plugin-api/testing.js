@@ -294,6 +294,19 @@ export function serviceStart(plugin, { window = "main", project = null } = {}) {
   return { surface: `service/${window}/${plugin}`, params: null, origin: { directory: null }, project, section: null, dialog: null };
 }
 
+/**
+ * The start values of the tab overlay <plugin>.<overlay> over the tab tab (docs/spec/plugins.md#tab-overlays): the surface
+ * overlay/<tab>/<plugin>.<overlay>, params {tab}, section and dialog null, the origin of the tab and the project of the window, or null at the
+ * home. openView with these start values and host fixtures mounts the overlay: the fixtures take the surface of the start values, and the
+ * test host refuses the view calls that present a tab as the workbench refuses them.
+ */
+export function overlayStart(plugin, overlay, tab, { origin = { directory: null }, project = null } = {}) {
+  if (typeof plugin !== "string" || plugin === "") throw new TypeError(`overlayStart requires the plugin id, found ${inspect(plugin)}`);
+  if (typeof overlay !== "string" || !/^[a-z][a-z0-9-]*$/.test(overlay)) throw new TypeError(`overlayStart overlay must be an overlay id of the form [a-z][a-z0-9-]*, found ${inspect(overlay)}`);
+  if (typeof tab !== "string" || tab === "" || tab.includes("/")) throw new TypeError(`overlayStart tab must be a tab id, found ${inspect(tab)}`);
+  return { surface: `overlay/${tab}/${plugin}.${overlay}`, params: { tab }, origin, project, section: null, dialog: null };
+}
+
 export async function openView(name, { cases, host: fixtures, start, declarations = {}, layout = {}, html = "<!doctype html><body></body>", root, page = "" }) {
   if (cases !== undefined && fixtures !== undefined) throw new TypeError("openView takes either the case folder `cases` or the host fixtures `host`, not both");
   if (fixtures === undefined && !(cases instanceof URL)) throw new TypeError(`openView requires the case folder \`cases\` as a URL or the host fixtures \`host\`, found ${inspect(cases)}`);

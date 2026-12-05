@@ -1,9 +1,9 @@
 {
-  "name": "tab-actions-page",
-  "description": "The page activates the project of the window and watches the program status on the surface of each terminal and edit tab of its card, so core.grid and the tab heads show the tab actions that the program states match (docs/spec/plugins.md#tab-actions).",
+  "name": "tab-overlays-page",
+  "description": "The page activates the project of the window and watches the program status on the surface of each terminal and edit tab of its card, so core.grid and the card head offer the tab overlays that the program states match, and core.tab.overlay stores the shown overlay of a tab in its layout (docs/spec/plugins.md#tab-overlays).",
   "replay": false,
   "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
-  "start": "start-4e0afa05",
+  "start": "start-6b1d5d5c",
   "steps": [
     {
       "call": {
@@ -55,18 +55,6 @@
                             "plugin": "termprobe",
                             "title": "$generated-7",
                             "role": null,
-                            "origin": {
-                              "directory": null
-                            }
-                          },
-                          {
-                            "id": "$generated-8",
-                            "plugin": "guiprobe",
-                            "title": "$generated-8",
-                            "role": null,
-                            "params": {
-                              "tab": "$generated-7"
-                            },
                             "origin": {
                               "directory": null
                             }
@@ -136,7 +124,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-aaaaaa"
+        "payload": "$root-prj-aaaaaa-1"
       }
     },
     {
@@ -152,7 +140,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "$generated-2",
-          "root": "$root-prj-aaaaaa",
+          "root": "$root-prj-aaaaaa-2",
           "separate": true,
           "geometry": null
         },
@@ -236,18 +224,6 @@
                               "origin": {
                                 "directory": null
                               }
-                            },
-                            {
-                              "id": "tab-aaaaa5",
-                              "plugin": "guiprobe",
-                              "title": "tab-aaaaa5",
-                              "role": null,
-                              "params": {
-                                "tab": "tab-aaaaa4"
-                              },
-                              "origin": {
-                                "directory": null
-                              }
                             }
                           ],
                           "activeId": "tab-aaaaa1"
@@ -289,7 +265,7 @@
         "payload": {
           "project": {
             "id": "$generated-2",
-            "root": "$root-prj-aaaaaa",
+            "root": "$root-prj-aaaaaa-3",
             "title": "project"
           }
         }
@@ -464,7 +440,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "e06a0fdb-0c16-4f9f-ad7c-124214bafc7b",
+      "example": "30bd89f0-6143-4184-9de5-6f961dc345e5",
       "source": "page"
     },
     "root-prj-aaaaaa": {
@@ -497,14 +473,24 @@
       "example": "tab-aaaaa4",
       "source": "page"
     },
-    "generated-8": {
-      "type": "string",
-      "example": "tab-aaaaa5",
-      "source": "page"
-    },
     "generated-9": {
       "type": "string",
-      "example": "pe06a0fdb-0c16-4f9f-ad7c-124214bafc7b.2",
+      "example": "p30bd89f0-6143-4184-9de5-6f961dc345e5.2",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-1": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-2": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-3": {
+      "type": "string",
+      "example": "/work/project",
       "source": "page"
     }
   }

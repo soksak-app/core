@@ -3,9 +3,10 @@
 // The workbench does not know any specific plugin. The plugin list comes from /installed-plugins.json that the host provides
 // (docs/spec/installation.md), and the layout of a new space and the sidebar defaults come from environment.json.
 import { contributionsOf, installContributions } from "./contributions.js";
+import { overlaySurfaceId } from "./tab-overlays.js";
 import { registry as exposure } from "./exposure.js";
 import { declareProjectData } from "./plugin-data.js";
-import { registerDialog, registerPlugin, registerSection, registerService } from "./registry.js";
+import { registerDialog, registerOverlay, registerPlugin, registerSection, registerService } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { nameOfWindow } from "./window-name.js";
 import { setPluginSettings, setSidebarDefaults } from "./settings.js";
@@ -81,6 +82,20 @@ function dialogSurfaceOf(pluginId, name, { page, regions }, declarations, diagno
 function serviceSurfaceOf(pluginId, { page }, declarations, diagnostics, sidecars, programs) {
   return (surfaceId) => ({ composition: { kind: "view", page }, surfaceId, pluginId, declarations, sidecars, diagnostics, programs,
     unload: false, params: null, section: null, dialog: null, service: true,
+    contributions: (point) => contributionsOf(pluginId, point) });
+}
+
+/**
+ * Converts a tab overlay declaration into a function that returns the target of its overlay surface over a tab
+ * (docs/spec/plugins.md#tab-overlays): the id `overlay/<tab id>/<plugin>.<id>`, the composition of the declaration, the params {tab} that name the
+ * tab, and the member overlay {tab, overlay} that the origin of the tab and core.surfaces read. It carries the programs of the plugin, as a
+ * section surface does, and it is never unloaded.
+ */
+function overlaySurfaceOf({ id: pluginId, name }, { id, composition }, declarations, diagnostics, sidecars, programs) {
+  const overlay = `${pluginId}.${id}`;
+  // The overlay member names the tab, the overlay and the plugin name: a plugin whose only views are tab overlays registers no tab plugin.
+  return (tab) => ({ composition, surfaceId: overlaySurfaceId(tab, overlay), pluginId, declarations, sidecars, diagnostics, programs,
+    unload: false, params: { tab }, section: null, dialog: null, overlay: { tab, overlay, pluginName: name },
     contributions: (point) => contributionsOf(pluginId, point) });
 }
 
@@ -219,6 +234,12 @@ export function installEnvironment(environmentDocument, installedDocument) {
         // default: exposes is an optional field of plugin.json; without it there is no declaration.
         surface: serviceSurfaceOf(manifest.id, manifest.service, exposes ?? {}, diagnostics, manifestSidecars(manifest, pluginNames), manifest.programs ?? null) });
     }
+    // default: tabOverlays is an optional field of plugin.json; without it the plugin draws over no tab (docs/spec/plugins.md#tab-overlays).
+    for (const overlay of manifest.tabOverlays ?? []) {
+      registerOverlay({ overlay: `${manifest.id}.${overlay.id}`, plugin: manifest.id, label: overlay.label,
+        // default: exposes is an optional field of plugin.json; without it there is no declaration.
+        surface: overlaySurfaceOf(manifest, overlay, exposes ?? {}, diagnostics, manifestSidecars(manifest, pluginNames), manifest.programs ?? null) });
+    }
     if (exposes) exposure.declare(manifest.id, exposes);
     // default: data is an optional field of plugin.json; without it the plugin declares no project data.
     declareProjectData(manifest.id, manifest.data ?? {});
@@ -236,8 +257,8 @@ export function installEnvironment(environmentDocument, installedDocument) {
     // default: accounts is an optional field of plugin.json; without it the plugin keeps no accounts (docs/spec/plugins.md#accounts).
     // default: categories is optional; without it the plugin serves no category (docs/spec/plugins.md#plugin-categories).
     categories: manifest.categories ?? [],
-    // default: tabActions is optional; without it the plugin puts no action on a tab (docs/spec/plugins.md#tab-actions).
-    tabActions: manifest.tabActions ?? [],
+    // default: tabOverlays is optional; without it the plugin draws over no tab (docs/spec/plugins.md#tab-overlays).
+    tabOverlays: manifest.tabOverlays ?? [],
     // default: a manifest without accounts declares none.
     accounts: manifest.accounts ?? null,
     // default: programs is an optional field of plugin.json; without it the plugin runs no program.

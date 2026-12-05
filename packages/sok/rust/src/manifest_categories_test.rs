@@ -102,7 +102,7 @@ fn categories_and_requires_refuse_each_invalid_value_with_its_reason() {
         ),
         (
             json!({"id": "probe", "maker": "acme", "name": "Probe", "description": "Sample.", "requires": ["terminal"]}),
-            "plugin probe: requires require a surface, sections or a service",
+            "plugin probe: requires require a surface, sections, a service or tab overlays",
         ),
     ];
     for (manifest, want) in cases {

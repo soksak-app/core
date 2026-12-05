@@ -24,8 +24,8 @@ test("the state module is refused with the plugin and the field", () => {
 test("data and sidecars are rejected when their requirements are missing", () => {
   const without = (key) => { const m = base(); delete m[key]; return m; };
   const cases = [
-    [{ ...without("sections"), exposes: undefined }, /data requires a surface, sections or a service/],
-    [{ ...without("sections"), data: undefined, exposes: undefined }, /dependencies require a surface, sections, a service or contributes/],
+    [{ ...without("sections"), exposes: undefined }, /data requires a surface, sections, a service or tab overlays/],
+    [{ ...without("sections"), data: undefined, exposes: undefined }, /dependencies require a surface, sections, a service, tab overlays or contributes/],
     [{ ...base(), data: { marks: { schema: { type: "array" }, default: "x" } } }, /data marks default does not match its schema/],
     [{ ...base(), data: { marks: { schema: { type: "array" } } } }, /data marks requires schema and default/],
   ];

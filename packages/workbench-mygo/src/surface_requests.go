@@ -109,8 +109,11 @@ func ownerOf(name string) string {
 // registeredBySurface tells whether a surface document registers the name: a plugin name or one of the core document entries.
 func registeredBySurface(name string) bool { return ownerOf(name) != "core" || surfaceNames[name] }
 
-// sectionSurface tells whether a surface id names a section, `<space id>/<sidebar id>/<section id>`. A tab id has no "/".
-func sectionSurface(surface string) bool { return strings.Contains(surface, "/") }
+// sectionSurface tells whether a surface id names a section, `<space id>/<sidebar id>/<section id>`. A tab id has no "/", and a tab
+// overlay starts with overlay/, which no space id is.
+func sectionSurface(surface string) bool {
+	return strings.Contains(surface, "/") && !overlaySurface(surface)
+}
 
 // sectionOf returns the section surface of the plugin owner that registered the entry first among owners, the surfaces that hold its
 // registration in registration order, or "" when none did: a view of another plugin reaches it while no tab surface of owner registered

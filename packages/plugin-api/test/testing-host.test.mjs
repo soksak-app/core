@@ -3,7 +3,7 @@
 // The view page is the bridge calls below, which the page module of a plugin makes through the same bridge.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openView, serviceStart, turn } from "../testing.js";
+import { openView, overlayStart, serviceStart, turn } from "../testing.js";
 
 const START = { surface: "probe-surface", params: null, origin: { directory: null }, project: null, section: null };
 const PROJECT = { id: "p1", root: "/projects/p1" };
@@ -472,6 +472,26 @@ test("openView with serviceStart mounts the service of a plugin, which serves it
   await page.ready;
   assert.deepEqual(await view.request("probe.echo", { n: 5 }), { echo: { n: 5 } });
   await assert.rejects(page.bridge.calls.request("tab.title", "Service"), { message: "view call tab.title is not served to a service" });
+  await view.settled();
+  assert.equal(view.observed.tab.title, null, "the refused title reaches no tab");
+  await view.close();
+});
+
+// A tab overlay is a view of its own kind over a tab (docs/spec/plugins.md#tab-overlays): openView with the start values of overlayStart
+// mounts it, it serves its commands, and the view calls that present a tab are refused as the workbench refuses them.
+test("openView with overlayStart mounts a tab overlay, which serves its commands and is refused the calls that present a tab", { timeout: 5000 }, async () => {
+  const origin = { directory: "/projects/p1/src" };
+  const start = overlayStart("probe", "gui", "tab-aaaaa1", { origin, project: PROJECT });
+  assert.deepEqual(start, { surface: "overlay/tab-aaaaa1/probe.gui", params: { tab: "tab-aaaaa1" }, origin, project: PROJECT, section: null, dialog: null });
+  assert.throws(() => overlayStart("probe", "Gui", "tab-aaaaa1"), { message: "overlayStart overlay must be an overlay id of the form [a-z][a-z0-9-]*, found 'Gui'" });
+  assert.throws(() => overlayStart("probe", "gui", "a/b"), { message: "overlayStart tab must be a tab id, found 'a/b'" });
+  const { surface: _surface, ...withoutSurface } = fixtures({ declarations: PROBE });
+  const view = await openView("probe", { start, declarations: PROBE, host: withoutSurface });
+  const page = await view.load(PAGE);
+  await page.ready;
+  assert.deepEqual(await view.request("probe.echo", { n: 6 }), { echo: { n: 6 } });
+  await assert.rejects(page.bridge.calls.request("tab.title", "GUI"), { message: "view call tab.title is not served to a tab overlay" });
+  await assert.rejects(page.bridge.calls.request("tab.params", { params: null }), { message: "view call tab.params is not served to a tab overlay" });
   await view.settled();
   assert.equal(view.observed.tab.title, null, "the refused title reaches no tab");
   await view.close();

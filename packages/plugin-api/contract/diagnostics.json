@@ -1,6 +1,6 @@
 {
   "surface": "packages/plugin-api/index.js#validateDiagnostics",
-  "description": "Ordered validator calls fix a diagnostics exposure extension of a surface, of sections or of a service and refusals for duplicate names, a plugin without a surface, sections or a service, invalid module paths, and unknown members.",
+  "description": "Ordered validator calls fix a diagnostics exposure extension of a surface, of sections or of a service and refusals for duplicate names, a plugin without a surface, sections, a service or tab overlays, invalid module paths, and unknown members.",
   "cases": [
     {
       "id": "diagnostics.accepts-declared-extension",
@@ -252,7 +252,7 @@
           },
           "output": {
             "accepted": false,
-            "error": "plugin probe diagnostics.json: diagnostics require a surface, sections or a service"
+            "error": "plugin probe diagnostics.json: diagnostics require a surface, sections, a service or tab overlays"
           }
         }
       ]

@@ -195,11 +195,16 @@ function regionOf(command, params) {
 /** Whether a surface id names the service of a plugin, `service/<window>/<plugin>` (docs/spec/plugins.md#services). */
 export const isServiceSurface = (surface) => typeof surface === "string" && surface.startsWith("service/");
 
-// The view calls that present, which a service is not served (docs/spec/plugins.md#services).
+/** Whether a surface id names a tab overlay, `overlay/<tab id>/<plugin>.<id>` (docs/spec/plugins.md#tab-overlays). */
+export const isOverlaySurface = (surface) => typeof surface === "string" && surface.startsWith("overlay/");
+
+// The view calls that present, which a service is not served (docs/spec/plugins.md#services); a tab overlay draws over a tab and is not
+// served the calls of a tab, its menu and its dialogs either (docs/spec/plugins.md#tab-overlays).
 const presents = (command) => command.startsWith("tab.") || command === "surface.menu" || command === "runtime.dialog.open";
 
 async function run(command, params, { plugin, surface, tab, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal }) {
   if (isServiceSurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a service`);
+  if (isOverlaySurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a tab overlay`);
 
   switch (command) {
     case "tab.state.read":

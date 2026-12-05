@@ -20,7 +20,7 @@ import { onFocusSourceChange, setResponder } from "./view-focus.js";
 import { trackPointer } from "./pointer-state.js";
 import { losses, onPluginProcessChange, openCalls, views } from "./plugin-processes.js";
 import { tabMenuItems } from "./tab-menu.js";
-import { actionsOnTab, declaredTabActions, tabActionParams } from "./tab-actions.js";
+import { declaredTabOverlays, overlaysOnTab } from "./tab-overlays.js";
 import { checkNotice, checkNoticeDone, checkNoticeProgress, EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import * as projects from "./projects.js";
 import {
@@ -29,7 +29,7 @@ import {
   currentGrid, currentTextScope, dragState, focusCard, foldSidebar,
   drawnCardRects, focused, fresh, fullscreenCard, moveTab, presentedCardRect, toggleCardFullscreen, onPicker, onSurfaceState, openCardMenu, openCardTabs, openCardTools, openSpaceApps, openSurfaceMenu, openTabMenu, onSurfaceContextMenu, pickItem, pickerState, plane, railState, selectTab,
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
-  openInLayout, selectInLayout, moveInLayout, tabInLayout, setTabActionReader, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
+  openInLayout, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames,
 } from "./plane.js";
@@ -172,13 +172,13 @@ export function onProgramError(receiver) {
 const programOf = (tab) => activity.programs()[tab] ?? null;
 
 /**
- * The tab actions on the tab tab of plugin, [{action, label}]: the declared actions of the loaded plugins that match the categories of
- * the plugin and the program state of the tab (docs/spec/plugins.md#tab-actions).
+ * The overlays of the tab tab of plugin, [{overlay, label, shown}]: the declared overlays of the loaded plugins that match the categories of
+ * the plugin and the program state of the tab, and the overlays open on it (docs/spec/plugins.md#tab-overlays).
  */
-function tabActionsOn(tab, plugin) {
-  // default: a tab of a plugin that the window did not load serves no category, so no action stands on it.
+function tabOverlaysOn(tab, plugin) {
+  // default: a tab of a plugin that the window did not load serves no category, so only its open overlays are on it.
   const categories = pluginUnits().find((unit) => unit.id === plugin)?.categories ?? [];
-  return actionsOnTab(declaredTabActions(pluginUnits()), categories, programOf(tab));
+  return overlaysOnTab(declaredTabOverlays(pluginUnits()), categories, programOf(tab), new Set(openOverlaysOf(tab)), storedOverlayOf(tab));
 }
 
 /** Calls listener after the activities of this window changed. */
@@ -314,14 +314,19 @@ function surfacePlugin(surface) {
   return null;
 }
 
-/** Order of the surfaces that receive a request: the tab of the focused card, then the visible surfaces. */
+/**
+ * Order of the surfaces that receive a request: the shown overlay of the tab of the focused card, that tab, then the visible surfaces
+ * (docs/spec/exposure.md#choosing-a-surface).
+ */
 function preferred() {
   const grid = currentGrid();
   const card = grid && focused() ? grid.card(focused()) : null;
-  const first = card ? activeTab(card)?.id : null;
+  // default: a focused card without an active tab prefers no surface.
+  const tab = card ? activeTab(card) ?? null : null;
+  const first = tab ? [seatedId(tab), tab.id] : [];
   // default: a window that has not reported a composition yet has no visible surfaces.
   const visible = (latest()?.surfaces ?? []).filter((s) => s.visible).map((s) => s.id);
-  return [first, ...visible].filter(Boolean);
+  return [...new Set([...first, ...visible])];
 }
 
 function gridState() {
@@ -353,7 +358,7 @@ function gridState() {
       pane: drawn ? pane++ : null,
       // The members of a tab are those of the layout tabs (docs/spec/groups.md#status-and-queries), beside its presentation members.
       tabs: tabs.map(({ id, plugin: kind }) => ({ ...tabDescription(card, id, tabLabel(id)), label: tabLabel(id),
-        footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id), actions: tabActionsOn(id, kind) })),
+        footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id), overlays: tabOverlaysOn(id, kind) })),
       // The newest shown notice of the card, and the text of its content footer, which is null while a notice shows (docs/spec/notifications.md#card-status-line).
       notice: cardNotice(card.id),
       // A fixed window sidebar has no status line, so its status is null (docs/spec/plugins.md#sections).
@@ -1040,16 +1045,16 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     memory.keep(tab, keep);
     return null;
   });
-  // A tab action runs core.layout.open of the declaring plugin in the card of the tab (docs/spec/plugins.md#tab-actions).
-  registry.command("core.tab.action", ({ tab, action }) => {
+  // A tab overlay shows over its tab or hides, and the tab stays the active tab of its card (docs/spec/plugins.md#tab-overlays).
+  registry.command("core.tab.overlay", ({ tab, overlay, shown }) => {
+    if (typeof shown !== "boolean") throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "shown must be a boolean");
     const named = tabInLayout(tab);
-    const declared = declaredTabActions(pluginUnits()).find((entry) => entry.action === action);
-    if (!declared || !tabActionsOn(named.tab, named.plugin).some((entry) => entry.action === action)) {
-      throw new Error(`tab action ${action} does not match tab ${named.tab}`);
+    if (!tabOverlaysOn(named.tab, named.plugin).some((entry) => entry.overlay === overlay)) {
+      throw new Error(`tab overlay ${overlay} does not match tab ${named.tab}`);
     }
-    return registry.run("core.layout.open", { card: named.card, plugin: declared.plugin, params: tabActionParams(declared.open, named.tab) });
+    return showTabOverlay(named.tab, overlay, shown);
   });
-  setTabActionReader(tabActionsOn);
+  setTabOverlayReader(tabOverlaysOn);
   registry.command("core.tab.menu", ({ tab, x, y }) => { openTabMenu(tab, x, y, tabMenuItems(memoryTab(tab), memory.reasons(tab))); });
   // A right click on a tab button opens its context menu when the menu has items; otherwise the page menu opens.
   document.addEventListener("contextmenu", (event) => {

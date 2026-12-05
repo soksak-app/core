@@ -28,6 +28,8 @@ const commandRequest = (name, params, surface, cids, caller) => ({
 });
 
 /** The caller of a run that core makes: a press, a key, a menu item or a step of the workbench. */
+import { isOverlaySurface } from "./tab-overlays.js";
+
 const CORE_CALLER = Object.freeze({ kind: "core" });
 
 /** Elements of a core element entry. They are found in the main document by the data-expose attribute. */
@@ -51,8 +53,14 @@ export function isDialogSurface(surface) {
  * so the form tells a tab from a section and a dialog, a dialog id starts with dialog/.
  */
 export function isSectionSurface(surface) {
-  return surface.includes("/") && !isDialogSurface(surface) && !isServiceSurface(surface);
+  return surface.includes("/") && !isDialogSurface(surface) && !isServiceSurface(surface) && !isOverlaySurface(surface);
 }
+
+/**
+ * Whether a surface id names a tab overlay, `overlay/<tab id>/<plugin>.<id>` (docs/spec/plugins.md#tab-overlays). No space has the id
+ * overlay, so a section id never has this form.
+ */
+export { isOverlaySurface };
 
 /**
  * Whether a surface id names the service of a plugin, `service/<window>/<plugin>` (docs/spec/plugins.md#services). No space has the id

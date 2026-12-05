@@ -563,6 +563,9 @@ type Shell struct {
 	// answers as closed, and asked each tab whose close question is open (docs/spec/cli.md#acting-on-a-layout).
 	closedTabs map[string]bool
 	asked      map[string]bool
+	// overlaysOpen holds the tab overlays that a show opened on each tab, by tab id, in the order of their first show
+	// (docs/spec/plugins.md#tab-overlays).
+	overlaysOpen map[string][]string
 	// cardReads holds the decoded data of the cards, and railRead the last rail outline.
 	cardReads map[string]cardRead
 	railRead  railRead
@@ -784,7 +787,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	if err := json.Unmarshal(options.Environment, &environment); err != nil {
 		return nil, fmt.Errorf("environment declaration: %w", err)
 	}
-	s := &Shell{closedTabs: map[string]bool{}, dissolved: map[string]bool{}, groupRequests: map[string]map[string]map[string]string{}, asked: map[string]bool{}, windowProjects: map[string]bool{}, savedGeometry: map[string]json.RawMessage{}, cardReads: map[string]cardRead{}, options: options, metrics: read, palette: palette, registry: NewRegistry(options.Declared), calls: options.Calls,
+	s := &Shell{closedTabs: map[string]bool{}, overlaysOpen: map[string][]string{}, dissolved: map[string]bool{}, groupRequests: map[string]map[string]map[string]string{}, asked: map[string]bool{}, windowProjects: map[string]bool{}, savedGeometry: map[string]json.RawMessage{}, cardReads: map[string]cardRead{}, options: options, metrics: read, palette: palette, registry: NewRegistry(options.Declared), calls: options.Calls,
 		grid: environment.Workspace.Grid, focus: environment.Workspace.Focus, browsing: true, home: newHomeState(), strips: map[string]*stripPlace{}, icons: map[string]*ui.SVG{}, heads: map[string]layout.HeadFit{}}
 	// Every frame that the shell asks for passes this count: a command answers after the frame that its run asked for.
 	invalidate := options.Invalidate

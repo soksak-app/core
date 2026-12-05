@@ -87,7 +87,7 @@ test("exposes are rejected for each invalid field", () => {
   assert.throws(() => validateManifest({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", sections: [{ id: "probe.list", name: "List", module: "ui/list.js" }], exposes: exposes() }),
     /section probe.list module is removed/);
   assert.throws(() => validateManifest({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", exposes: exposes() }),
-    /exposes require a surface, sections or a service/);
+    /exposes require a surface, sections, a service or tab overlays/);
   assert.throws(() => validateExposureFile({ exposes: exposes() }), /must be core.<name>/);
   assert.throws(() => validateExposureFile({ exposes: {}, extra: 1 }), /unknown field extra/);
 });
@@ -487,7 +487,7 @@ test("a report that fails is given with both errors to reportError, which dispat
   assert.match(String(reported[0]?.message), /exposure reply 31: the host refused the reply; report failed: the report channel is closed/);
 });
 
-test("diagnostic declarations extend a plugin with a surface, sections or a service once and are rejected otherwise", () => {
+test("diagnostic declarations extend a plugin with a surface, sections, a service or tab overlays once and are rejected otherwise", () => {
   const manifest = { ...page, exposes: exposes() };
   const inject = {
     name: "probe.inject", description: "Injects.", params: { type: "object", properties: {} }, result: { type: "null" },
@@ -503,7 +503,7 @@ test("diagnostic declarations extend a plugin with a surface, sections or a serv
   // A service is a view of the plugin, so a plugin whose only view is its service reads its diagnostic declaration from its start values.
   assert.equal(validateDiagnostics({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", service: { page: "ui/service.html" } }, diagnostics), diagnostics);
   assert.throws(() => validateDiagnostics({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", contributes: {} }, diagnostics),
-    { message: "plugin probe diagnostics.json: diagnostics require a surface, sections or a service" });
+    { message: "plugin probe diagnostics.json: diagnostics require a surface, sections, a service or tab overlays" });
   assert.throws(() => validateDiagnostics(manifest, { ...diagnostics, module: "../probe.js" }), /module must be a JavaScript path/);
   assert.throws(() => validateDiagnostics(manifest, { ...diagnostics, extra: true }), /extra/);
   assert.throws(() => validateDiagnostics(manifest, { module: "ui/probe-diagnostics.js", exposes: { commands: [{ ...inject, name: "other.inject" }] } }),

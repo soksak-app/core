@@ -189,7 +189,11 @@ func (s *Shell) preferredSurfaces() []string {
 	var order []string
 	if s.plane != nil {
 		if data, err := s.cardData(s.focused); err == nil {
+			// The shown overlay of the active tab answers before the tab (docs/spec/exposure.md#choosing-a-surface).
 			if tab := data.ActiveTab(); tab != nil {
+				if seated := s.seatedID(*tab); seated != tab.ID {
+					order = append(order, seated)
+				}
 				order = append(order, tab.ID)
 			}
 		}

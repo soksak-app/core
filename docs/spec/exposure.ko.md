@@ -236,7 +236,7 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 
 ### 표면 선택
 
-여러 표면 페이지가 같은 이름을 등록할 수 있다. 이런 이름에 대한 `status.get`, `status.watch`, `status.unwatch`, `command.run`, `element.rect`, `element.act` 요청은 `core.surfaces`의 식별자인 `surface`를 포함할 수 있다. `surface`가 없으면 워크벤치가 포커스된 카드의 활성 탭, 최근 배치의 보이는 표면, 마지막 등록 순서로 고른다. 그 이름을 등록하지 않은 `surface`는 1002를 반환한다. [service](plugins.ko.md#services)는 자기 plugin의 이름에 대한 `surface` 없는 요청에 먼저 답한다. 그 이름을 선언한 plugin의 service가 그 이름을 등록했으면 service를 고르고, 그다음 위의 표면을 고르므로 service가 있는 plugin의 command와 status는 layout에 기대지 않는다. plugin 자신의 view가 실행하는 view call은 여전히 호출한 view가 등록한 이름을 호출한 view에서 실행한다. service를 빼면 `surface` 없이 고르는 경우는 탭 표면만 고른다. section 표면은 그 이름을 적은 요청과 자기 view가 실행하는 명령([view call](native-surfaces.ko.md#view-표면))에만 답한다. 한 plugin의 여러 section이 같은 이름을 등록하고, section은 `core.sidebars`가 알리는 탭을 따르기 때문이다. `surface` 없이 section을 고르는 경우는 하나다. 다른 plugin의 view가 의존 plugin과 같이 다루는 plugin([view call](native-surfaces.ko.md#view-표면))의 선언된 command를 `runtime.command`로 실행하거나 선언된 status를 `runtime.status.watch`로 따를 때, 그 주인의 service도 탭 표면도 그 이름을 등록하지 않은 동안에는 그 이름을 가장 먼저 등록한 주인의 section 표면을 고른다. plugin은 command와 status를 section만으로 제공할 수 있고, section은 숨겨져도 계속 실행되므로([section](plugins.ko.md#섹션)) 숨겨진 section도 고른다. drawing이나 place가 빼 놓은 section은 고르지 않는다. 주인의 탭 표면이 그 이름을 등록하면 watch는 `surface` 없는 다른 watch처럼 그 탭으로 옮겨 간다. 워크벤치가 자기 자신이나 view를 위해 따르는 status는 창이 더 이상 갖지 않는 표면을 고르지 않는다. 닫힌 탭은 drawing이나 place가 빼 놓은 section처럼 host가 그 view를 끝낼 때까지 등록을 유지하므로, 그동안 등록이 바뀌면 창이 갖는 표면 가운데서 다시 고르고, 그런 표면을 적은 watch는 아무 표면도 따르지 않는다.
+여러 표면 페이지가 같은 이름을 등록할 수 있다. 이런 이름에 대한 `status.get`, `status.watch`, `status.unwatch`, `command.run`, `element.rect`, `element.act` 요청은 `core.surfaces`의 식별자인 `surface`를 포함할 수 있다. `surface`가 없으면 워크벤치가 포커스된 카드의 활성 탭의 보이는 [탭 오버레이](plugins.ko.md#탭-오버레이), 그 탭, 최근 배치의 보이는 표면, 마지막 등록 순서로 고른다. 그 이름을 등록하지 않은 `surface`는 1002를 반환한다. [service](plugins.ko.md#services)는 자기 plugin의 이름에 대한 `surface` 없는 요청에 먼저 답한다. 그 이름을 선언한 plugin의 service가 그 이름을 등록했으면 service를 고르고, 그다음 위의 표면을 고르므로 service가 있는 plugin의 command와 status는 layout에 기대지 않는다. plugin 자신의 view가 실행하는 view call은 여전히 호출한 view가 등록한 이름을 호출한 view에서 실행한다. service를 빼면 `surface` 없이 고르는 경우는 탭 표면과 탭 오버레이만 고른다. section 표면은 그 이름을 적은 요청과 자기 view가 실행하는 명령([view call](native-surfaces.ko.md#view-표면))에만 답한다. 한 plugin의 여러 section이 같은 이름을 등록하고, section은 `core.sidebars`가 알리는 탭을 따르기 때문이다. `surface` 없이 section을 고르는 경우는 하나다. 다른 plugin의 view가 의존 plugin과 같이 다루는 plugin([view call](native-surfaces.ko.md#view-표면))의 선언된 command를 `runtime.command`로 실행하거나 선언된 status를 `runtime.status.watch`로 따를 때, 그 주인의 service도 탭 표면도 그 이름을 등록하지 않은 동안에는 그 이름을 가장 먼저 등록한 주인의 section 표면을 고른다. plugin은 command와 status를 section만으로 제공할 수 있고, section은 숨겨져도 계속 실행되므로([section](plugins.ko.md#섹션)) 숨겨진 section도 고른다. drawing이나 place가 빼 놓은 section은 고르지 않는다. 주인의 탭 표면이 그 이름을 등록하면 watch는 `surface` 없는 다른 watch처럼 그 탭으로 옮겨 간다. 워크벤치가 자기 자신이나 view를 위해 따르는 status는 창이 더 이상 갖지 않는 표면을 고르지 않는다. 닫힌 탭은 drawing이나 place가 빼 놓은 section처럼 host가 그 view를 끝낼 때까지 등록을 유지하므로, 그동안 등록이 바뀌면 창이 갖는 표면 가운데서 다시 고르고, 그런 표면을 적은 watch는 아무 표면도 따르지 않는다.
 
 ### 명령의 caller
 
@@ -265,13 +265,13 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 - 명령 `core.tab.menu {tab, x, y}`는 탭 context menu를 창의 `x`, `y`에 선택 layer로 연다. 탭 버튼의 오른쪽 클릭은 menu에 항목이 있을 때 이를 실행한다. 알 수 없는 탭에는 -32602로, 절대 unload될 수 없는 탭에는 `tab <id> has no menu items`로 실패한다.
 - element 이름 `core.tab.menu-keep`인 탭 context menu 항목은 binder로 `core.picker.pick`을 거쳐 골라지고 표시를 뒤집은 값으로 `core.tab.keep`을 실행한다. `core.tab.memory`의 reasons에 `kept`가 있는 동안 `core.picker`에서 `active`이며, 절대 unload될 수 없는 탭에는 없다. exposure 검사는 접두사 `core.`가 있는 이름만 읽으므로, 이 이름은 core가 선언하는 모든 element 이름처럼 그 접두사를 갖는다.
 
-## Tab actions
+## Tab overlays
 
-플러그인이 선언한 [탭 동작](plugins.ko.md#탭-동작)은 메인 페이지와 mygo workbench에 다음 항목을 가진다.
+플러그인이 선언한 [탭 오버레이](plugins.ko.md#탭-오버레이)는 메인 페이지와 mygo workbench에 다음 항목을 가진다.
 
-- Command `core.tab.action {tab, action}`은 탭에서 동작 `<plugin>.<id>`를 실행한다. 탭의 카드, 선언한 플러그인, 각 `"$tab"`을 탭 id로 바꾼 선언된 params로 `core.layout.open {card, plugin, params}`를 실행하고 그 `{card, tab}`을 답한다. 동작이 맞지 않는 탭은 `tab action <action> does not match tab <tab>`으로 거부한다.
-- Element `core.tab.action`: 카드 머리의 탭에 놓인 탭 동작 버튼이며, 카드 순서와 탭 순서를 따르고, 각각 자기가 실행하는 명령의 parameter `{tab, action}`을 가진다.
-- Status `core.grid`는 content card의 각 탭에 대해 `actions` `[{action, label}]`을 알린다.
+- Command `core.tab.overlay {tab, overlay, shown}`은 `shown`이 true면 탭 위에 오버레이 `<plugin>.<id>`를 보이고 false면 숨기며, 카드의 active 탭과 focus 카드를 지키고, 오버레이 표면 id `overlay/<tab id>/<overlay>`로 `{tab, overlay, shown, surface}`를 답한다. 아무것도 바꾸지 않는 적용도 같은 것을 답한다. 탭의 오버레이가 아닌 오버레이는 `tab overlay <overlay> does not match tab <tab>`으로 거부한다.
+- Element `core.tab.overlay`: 각 카드 머리에서 보이는 탭의 오버레이 토글이며, tab strip 뒤, 카드 도구 앞에 카드 순서와 오버레이 순서로 선다. 각각 오버레이가 보이는 동안 눌린 상태(`aria-pressed`)이고, 자기가 실행하는 명령의 parameter `{tab, overlay, shown}`을 가진다. `shown`은 보이는 상태의 반대다.
+- Status `core.grid`는 content card의 각 탭에 대해 `overlays` `[{overlay, label, shown}]`을 알린다.
 
 ## Plugin processes
 
@@ -280,7 +280,7 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 - status `core.plugin.open-calls`: `[{plugin, count, oldestStartedAt}]`, 열린 call이 있는 각 plugin의 값이다. `oldestStartedAt`은 가장 오래된 열린 call의 시작 시각이고, 없으면 `null`이다.
 - status `core.plugin.losses`: `[{plugin, abandoned, lateReplies, peerLost}]`, 각 plugin의 손실 횟수다. 응용 프로그램이 끝날 때까지 유지한다.
 - status `core.plugin.views`: `[{plugin, surface, responsive}]`, 각 plugin view surface의 응답 상태다.
-- status `core.surfaces`: 각 표면 항목은 `kind`를 가진다. `kind`는 탭 표면이면 `tab`, [section 표면](plugins.ko.md#섹션)이면 `section`이며, section 표면 항목은 `sidebar`도 가진다. [dialog surface](plugins.ko.md#dialogs)는 `dialog`, [service](plugins.ko.md#services)는 `service`이며 service는 `visible: false`로 나열된다. 각 표면 항목은 선언된 합성의 종류인 `composition`(`view`)을 가진다. plugin이 그 표면을 선언하지 않으면 `null`이다. compositor record가 가지지 않은 mount된 view는 retained view이며([native surfaces](native-surfaces.ko.md)), `visible: false`, `dim`, `declared`와 `applied`가 `null`인 항목으로 나열되고, `exposes`, 자신의 mount의 `status`(`{phase, error}`), `composition`, `state`를 가진다. retained view는 배치가 아니다. `exposes`는 그 표면이 등록한 항목을 `<kind> <name>`으로 정렬된 순서로 나열하므로, 순서는 등록의 시점을 따르지 않는다. mount가 시작되거나, status가 바뀌거나, dispose될 때와 그 표면의 등록이 바뀔 때 알린다.
+- status `core.surfaces`: 각 표면 항목은 `kind`를 가진다. `kind`는 탭 표면이면 `tab`, [section 표면](plugins.ko.md#섹션)이면 `section`이며, section 표면 항목은 `sidebar`도 가진다. [dialog surface](plugins.ko.md#dialogs)는 `dialog`, [service](plugins.ko.md#services)는 `service`이며 service는 `visible: false`로 나열된다. [탭 오버레이](plugins.ko.md#탭-오버레이)는 `overlay`이며, 자기 탭의 자리를 차지하는 동안 보인다. 각 표면 항목은 선언된 합성의 종류인 `composition`(`view`)을 가진다. plugin이 그 표면을 선언하지 않으면 `null`이다. compositor record가 가지지 않은 mount된 view는 retained view이며([native surfaces](native-surfaces.ko.md)), `visible: false`, `dim`, `declared`와 `applied`가 `null`인 항목으로 나열되고, `exposes`, 자신의 mount의 `status`(`{phase, error}`), `composition`, `state`를 가진다. retained view는 배치가 아니다. `exposes`는 그 표면이 등록한 항목을 `<kind> <name>`으로 정렬된 순서로 나열하므로, 순서는 등록의 시점을 따르지 않는다. mount가 시작되거나, status가 바뀌거나, dispose될 때와 그 표면의 등록이 바뀔 때 알린다.
 
 ## 창
 

@@ -23,7 +23,7 @@
     "group-look.js",
     "accent-foreground.js",
     "activity.js",
-    "tab-actions.js",
+    "tab-overlays.js",
     "card-insets.js",
     "sidebar-grip.js",
     "window-sidebars.js",
