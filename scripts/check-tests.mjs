@@ -21067,6 +21067,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1863",
+    implementation: [
+      { file: "native/darwin/src/webview_geometry.m", symbol: "void webviewSetSurfaceHidden(void *handle, bool hidden) {" },
+    ],
+    tests: [
+      { file: "native/darwin/tests/surface_host_test.m", id: "a transient surface hide keeps the document's keyboard focus" },
+    ],
+    expected: "The keyboard check of a hidden surface judges the keyboard of its own window in the virtual key window, with a press of the person held, whatever the mouse of the machine is.",
+    levels: ["unit"],
+  },
+  {
     id: "F1862",
     implementation: [
       { file: "packages/host/rust/src/program_run_test.rs", symbol: "fn wait_for_child(marker: &Path) -> u32 {" },
