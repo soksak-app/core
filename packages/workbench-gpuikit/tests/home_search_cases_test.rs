@@ -87,7 +87,10 @@ fn projects(file: &CaseFile) -> Result<Vec<Project>, String> {
 // contract: home.search.rows-and-line
 fn rows_and_line(file: &CaseFile, case: &Case) -> Result<(), String> {
     let projects = projects(file)?;
-    let mut model = Model::declared()?;
+    // The home search reads no grid, so the environment declares a new space of one empty card.
+    let mut model = Model::declared(
+        &json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}}),
+    )?;
     model.projects = projects.clone();
     let mut app = TestAppContext::single();
     app.update(gpui_kit::init);

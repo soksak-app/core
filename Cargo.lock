@@ -8535,6 +8535,7 @@ dependencies = [
 name = "soksak-workbench-gpuikit"
 version = "0.0.67"
 dependencies = [
+ "getrandom 0.4.3",
  "gpui-kit",
  "libtest-mimic",
  "pkg-config",

@@ -54,12 +54,15 @@ fn project(id: &str, pinned: bool) -> Project {
 
 /// Host stands in for the host of a window: it records each host call of the shell with its argument, and answers a call that the
 /// table HOST_CALLS names with the answer that `answers` holds for its name or null, or with the error that `refused` holds for its
-/// name, and another name with the refusal of the table. `projectOpen` answers that this window owns the project and staged it.
+/// name, and another name with the refusal of the table. `projectOpen` answers that this window owns the project and staged it. A
+/// `workspace add` stores its project in `stored`, or answers the stored project of the same root, and the snapshot of `workspace`
+/// gives the stored projects.
 #[derive(Clone)]
 struct Host {
     calls: Arc<Mutex<Vec<(String, Value)>>>,
     refused: Arc<Mutex<HashMap<String, String>>>,
     answers: Arc<Mutex<HashMap<String, Value>>>,
+    stored: Arc<Mutex<Vec<Value>>>,
 }
 
 impl Default for Host {
@@ -68,6 +71,7 @@ impl Default for Host {
             calls: Arc::default(),
             refused: Arc::default(),
             answers: Arc::default(),
+            stored: Arc::default(),
         };
         host.answer("projectOpen", json!({"local": true, "staged": true}));
         host
@@ -82,12 +86,28 @@ impl Host {
             host.calls
                 .lock()
                 .expect("the calls of the host")
-                .push((name.to_string(), argument));
+                .push((name.to_string(), argument.clone()));
             if !HOST_CALLS.iter().any(|(entry, _)| *entry == name) {
                 return Err(format!("unknown host call: {name}"));
             }
             if let Some(error) = host.refused.lock().expect("the refusals").get(name) {
                 return Err(error.clone());
+            }
+            let mut stored = host.stored.lock().expect("the stored projects");
+            match (name, argument["request"]["kind"].as_str()) {
+                ("workspace", Some("add")) => {
+                    let project = argument["request"]["project"].clone();
+                    let known = stored.iter().find(|known| known["root"] == project["root"]);
+                    if let Some(known) = known {
+                        return Ok(known.clone());
+                    }
+                    stored.push(project.clone());
+                    return Ok(project);
+                }
+                ("workspace", Some("snapshot")) => {
+                    return Ok(json!({"projects": *stored, "common": {}}));
+                }
+                _ => {}
             }
             let answers = host.answers.lock().expect("the answers");
             Ok(answers.get(name).cloned().unwrap_or(Value::Null))
@@ -186,9 +206,17 @@ fn press(binder: &Binder, cx: &mut VisualTestContext, name: &str, index: usize) 
     redraw(cx);
 }
 
+/// declared returns the declared model of an environment whose new space holds the card main with one tab of notes.
+fn declared() -> Model {
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    Model::declared(&environment).expect("the declared model")
+}
+
 /// workspace returns the declared model with the projects p and q, p pinned, and p shown.
 fn workspace() -> Model {
-    let mut model = Model::declared().expect("the declared model");
+    let mut model = declared();
     model.projects = vec![project("p", true), project("q", false)];
     model
 }
@@ -196,7 +224,7 @@ fn workspace() -> Model {
 #[test]
 fn a_frame_of_the_shell_commits_the_tree_of_that_frame() {
     let mut app = TestAppContext::single();
-    let (binder, _, cx) = open(&mut app, Model::declared().expect("the declared model"));
+    let (binder, _, cx) = open(&mut app, declared());
     binder.begin();
     binder.record("core.card.tab".into(), None, None, None, None, None);
     binder.commit();
@@ -585,6 +613,131 @@ fn a_refused_open_shows_its_error_and_keeps_the_project_home() {
         made.last(),
         Some(&("projectRelease".to_string(), json!({"id": "p"})))
     );
+}
+
+/// `core.home.open-path {path}` checks the folder through the host, stores it with `workspace add` as a project of issued ids whose
+/// title is the last element of its root, with one space SPACE1 and no settings, reads it back from the snapshot of the workspace and
+/// opens it; the same folder again opens the stored project and adds none
+/// ([project folder](../../../docs/spec/projects.md#project-folder)).
+#[test]
+fn opening_a_path_adds_its_folder_as_a_project_and_opens_it() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer(
+        "projectFolder",
+        json!({"root": "/work/zeta", "identity": "7:7"}),
+    );
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    perform(
+        &shell,
+        cx,
+        "core.home.open-path",
+        json!({"path": " ~/zeta "}),
+    );
+    assert_eq!(failures(&shell, cx), []);
+    let made = host.made();
+    assert_eq!(
+        made[0],
+        ("projectFolder".to_string(), json!({"root": "~/zeta"}))
+    );
+    let record = made[1].1["request"]["project"].clone();
+    assert_eq!(made[1].1["request"]["kind"], "add");
+    let id = record["id"].as_str().expect("the project id").to_string();
+    let space = record["activeSpaceId"].as_str().expect("the space id");
+    let issued = |id: &str, prefix: &str| {
+        id.strip_prefix(prefix).is_some_and(|body| {
+            body.len() == 6
+                && body
+                    .bytes()
+                    .all(|byte| byte.is_ascii_lowercase() || (b'2'..=b'7').contains(&byte))
+        })
+    };
+    assert!(issued(&id, "prj-") && issued(space, "spc-"), "{record}");
+    assert_eq!(
+        (
+            &record["root"],
+            &record["identity"],
+            &record["title"],
+            &record["color"],
+            &record["named"],
+            &record["settings"]
+        ),
+        (
+            &json!("/work/zeta"),
+            &json!("7:7"),
+            &json!("zeta"),
+            &json!("#ffb36b"),
+            &json!(1),
+            &json!({})
+        )
+    );
+    assert_eq!(record["spaces"][0]["id"], json!(space));
+    assert_eq!(record["spaces"][0]["title"], "SPACE1");
+    assert_eq!(
+        made[2],
+        (
+            "workspace".to_string(),
+            json!({"request": {"kind": "snapshot"}})
+        )
+    );
+    assert_eq!(made[3].0, "projectOpen");
+    assert_eq!(screen(&shell, cx), (Screen::Work, Some(id.clone())));
+    let titles = cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        model
+            .projects
+            .iter()
+            .map(|project| project.title.clone())
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(titles, ["project p", "project q", "zeta"]);
+    perform(
+        &shell,
+        cx,
+        "core.home.open-path",
+        json!({"path": "/work/zeta"}),
+    );
+    assert_eq!(failures(&shell, cx), []);
+    let count = cx.update(|_, cx| shell.read(cx).model().projects.len());
+    assert_eq!(count, 3, "the same folder adds no project");
+    assert_eq!(host.stored.lock().expect("the stored projects").len(), 1);
+}
+
+/// An empty path and a folder that the host refuses add nothing and show their error.
+#[test]
+fn a_refused_path_shows_its_error_and_adds_nothing() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    perform(&shell, cx, "core.home.open-path", json!({"path": "  "}));
+    host.refuse(
+        "projectFolder",
+        "project directory does not exist: /work/none",
+    );
+    perform(
+        &shell,
+        cx,
+        "core.home.open-path",
+        json!({"path": "/work/none"}),
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        [
+            (
+                "core.home.open-path".to_string(),
+                "core.home.open-path: the parameter path is no path".to_string()
+            ),
+            (
+                "core.home.open-path".to_string(),
+                "project directory does not exist: /work/none".to_string()
+            ),
+        ]
+    );
+    assert_eq!(
+        host.made(),
+        [("projectFolder".to_string(), json!({"root": "/work/none"}))]
+    );
+    assert_eq!(screen(&shell, cx), (Screen::Home, None));
 }
 
 /// perform runs the declared command command with params on the shell, as a request runs it, and draws the next frame after the host

@@ -11,6 +11,11 @@ import { dayLabel } from "./day-label.js";
 
 const TINTS = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
 
+/** The color of a new project: the first tint that no color of used names, and the first tint when every tint is used
+ * (docs/spec/projects.md#project-folder). */
+// default: if every color is already in use, the first color is used again.
+export const projectColor = (used) => TINTS.find((tint) => !used.includes(tint)) ?? TINTS[0];
+
 /** The suggested name of a new project folder in the save panel. */
 const NEW_FOLDER_NAME = 'my-project';
 
@@ -215,8 +220,7 @@ export function createHome(root) {
 
   /** Opens the project at root. The color is the first one that no project of the list uses. */
   function openProjectAt(root) {
-    // default: if every color is already in use, the first color is used again.
-    return projects.open({ root, color: TINTS.find((t) => !projects.all().some((p) => p.color === t)) ?? TINTS[0], layout: fresh() });
+    return projects.open({ root, color: projectColor(projects.all().map((p) => p.color)), layout: fresh() });
   }
 
   function render() {

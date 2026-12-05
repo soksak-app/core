@@ -23,6 +23,8 @@ serde = { version = "1", features = ["derive"] }
 soksak-host = { workspace = true }
 # The font stacks of workbench.json are CSS font-family lists, which svgtypes parses; GPUI reads one family name.
 svgtypes = "0.16"
+# The ids of a new project, its first space and its tabs are drawn from the random source of the system (src/projects.rs).
+getrandom = "0.4"
 
 [dev-dependencies]
 # test-support gives the test platform of GPUI, whose windows draw frames without a display.
@@ -42,6 +44,11 @@ harness = false
 [[test]]
 name = "home_search_cases_test"
 path = "tests/home_search_cases_test.rs"
+harness = false
+
+[[test]]
+name = "project_add_cases_test"
+path = "tests/project_add_cases_test.rs"
 harness = false
 
 [lints]

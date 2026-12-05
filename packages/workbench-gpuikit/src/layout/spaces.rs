@@ -4,7 +4,12 @@
 
 use serde_json::{Value, json};
 
-use super::state::{Node, read_state};
+use super::{
+    grid::Grid,
+    groups::card_number,
+    state::{Node, read_state},
+    tree::is_place,
+};
 
 fn spaces(project: &Value) -> &[Value] {
     project
@@ -105,4 +110,98 @@ pub fn space_tab_ids(project: &Value) -> Result<Vec<String>, String> {
         }
     }
     Ok(ids)
+}
+
+/// The layout of a new space from `grid`, the `workspace.grid` of the environment declaration
+/// ([environment.json](../../../../docs/spec/plugins.md#environmentjson)): its slicing tree as the stored state, each
+/// content card with the tabs that it declares, the leader of the root level, `lastCard` and the space counter `named`
+/// 0. `issue_tab` issues the id of each tab. A tab of a new space has no source tab, so its origin is null, and it has no
+/// agent role, so its role is null ([tab origin](../../../../docs/spec/projects.md#tab-origin)); a content card that
+/// declares no tab is an empty card with the active id null. The leader is the first card of the root level in reading
+/// order that is not a window sidebar, and `lastCard` the largest card number of the cards, at least 1
+/// ([leader](../../../../docs/spec/groups.md#leader)).
+pub fn new_space_layout(
+    grid: &Value,
+    issue_tab: &mut dyn FnMut() -> Result<String, String>,
+) -> Result<Value, String> {
+    let root = grid
+        .get("root")
+        .ok_or("environment.json: workspace.grid has no root")?;
+    let mut last = 1;
+    let state = json!({"root": new_node(root, issue_tab, &mut last)?});
+    let cells = Grid::new(Some(&state), &Value::Null)
+        .map_err(|error| format!("environment.json: workspace.grid: {error}"))?;
+    let mut cards: Vec<_> = cells
+        .cards()
+        .iter()
+        .filter(|card| !is_place(&card.id))
+        .collect();
+    cards.sort_by_key(|card| (card.r0, card.c0));
+    let leader = cards.first().map_or(Value::Null, |card| json!(card.id));
+    Ok(json!({"state": state, "leader": leader, "lastCard": last, "named": 0}))
+}
+
+/// The stored node of the declared node `node` of the grid, which notes the largest card number in `last`.
+fn new_node(
+    node: &Value,
+    issue_tab: &mut dyn FnMut() -> Result<String, String>,
+    last: &mut u64,
+) -> Result<Value, String> {
+    let declared = |what: String| format!("environment.json: workspace.grid declares {what}");
+    let mut made = node
+        .as_object()
+        .cloned()
+        .ok_or_else(|| declared(format!("the node {node}, which is no object")))?;
+    if let Some(kids) = node.get("kids") {
+        let kids = kids
+            .as_array()
+            .ok_or_else(|| declared(format!("the kids {kids}, which are no list")))?;
+        let mut stored = Vec::with_capacity(kids.len());
+        for kid in kids {
+            let (Some(share), Some(inner)) = (kid.get("share"), kid.get("node")) else {
+                return Err(declared(format!(
+                    "the kid {kid} without a share and a node"
+                )));
+            };
+            let inner = new_node(inner, issue_tab, last)?;
+            stored.push(json!({"share": share, "node": inner}));
+        }
+        made.insert("kids".into(), Value::Array(stored));
+        return Ok(Value::Object(made));
+    }
+    let id = node
+        .get("card")
+        .and_then(Value::as_str)
+        .ok_or_else(|| declared(format!("the node {node}, which is no cut and no card")))?;
+    if let Some(number) = card_number(id) {
+        *last = (*last).max(number);
+    }
+    // A window sidebar declares no tabs and has no data.
+    let Some(tabs) = made.remove("tabs") else {
+        return Ok(Value::Object(made));
+    };
+    let tabs = tabs
+        .as_array()
+        .ok_or_else(|| declared(format!("the tabs of {id}, which are no list")))?;
+    let mut opened = Vec::with_capacity(tabs.len());
+    for tab in tabs {
+        let (Some(plugin), Some(title)) = (
+            tab.get("plugin").and_then(Value::as_str),
+            tab.get("title").and_then(Value::as_str),
+        ) else {
+            return Err(declared(format!(
+                "the tab {tab} of {id} without a plugin and a title"
+            )));
+        };
+        opened.push(json!({
+            "id": issue_tab()?,
+            "plugin": plugin,
+            "title": title,
+            "role": null,
+            "origin": {"directory": null},
+        }));
+    }
+    let active = opened.first().map_or(Value::Null, |tab| tab["id"].clone());
+    made.insert("data".into(), json!({"tabs": opened, "activeId": active}));
+    Ok(Value::Object(made))
 }

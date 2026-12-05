@@ -24,7 +24,10 @@ use crate::{
     declarations::declarations,
     home_page,
     host_calls::Calls,
-    projects::{Opened, Opening, open_through},
+    layout::spaces::{new_space_layout, space_tab_ids},
+    projects::{
+        Added, NewProject, Opened, Opening, add_through, issue_id, open_through, project_color,
+    },
     screens, settings_tab_view, settings_values,
 };
 
@@ -116,13 +119,23 @@ pub struct Model {
     pub notices: bool,
     pub debug: bool,
     pub failures: Vec<Failure>,
+    /// grid is the `workspace.grid` of the environment declaration, from which a new space takes its layout
+    /// ([environment.json](../../../docs/spec/plugins.md#environmentjson)).
+    pub grid: Value,
     next_failure: u64,
 }
 
 impl Model {
-    /// declared returns the model of a window without projects at the declared default settings: the default theme, mode and text
-    /// size of `workbench.json`, with the settings tab on its first page.
-    pub fn declared() -> Result<Self, String> {
+    /// declared returns the model of a window without projects of the environment declaration environment at the declared
+    /// default settings: the default theme, mode and text size of `workbench.json`, with the settings tab on its first page. An
+    /// environment without the object `workspace.grid` fails.
+    pub fn declared(environment: &Value) -> Result<Self, String> {
+        let grid = environment["workspace"]["grid"].clone();
+        if !grid.is_object() {
+            return Err(format!(
+                "environment.json: workspace.grid is {grid}, not an object"
+            ));
+        }
         let declared = declarations();
         let text = |key: &str| {
             declared
@@ -159,8 +172,68 @@ impl Model {
             notices: false,
             debug: false,
             failures: Vec::new(),
+            grid,
             next_failure: 0,
         })
+    }
+
+    /// new_project returns the record of a folder that the project home adds as a project, before the folder is known: a project
+    /// id and a space id that no project holds, the first color that no project uses, and the layout of a new space from the grid
+    /// of the environment, whose tab ids no project holds ([project folder](../../../docs/spec/projects.md#project-folder)).
+    pub fn new_project(&self) -> Result<NewProject, String> {
+        let mut tabs = Vec::new();
+        let mut spaces = Vec::new();
+        for project in &self.projects {
+            // silent: a project whose stored layout the window cannot read shows that error on its row, and it holds no tab that
+            // the window opens, so its layout keeps no tab id from a new tab and does not stop the add of another folder.
+            if let Ok(ids) = space_tab_ids(&project.record) {
+                tabs.extend(ids);
+            }
+            spaces.extend(
+                project.record["spaces"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|space| space["id"].as_str().map(str::to_string)),
+            );
+        }
+        let id = issue_id("prj-", &|id| self.project(id).is_some())?;
+        let space = issue_id("spc-", &|id| spaces.iter().any(|known| known == id))?;
+        let layout = new_space_layout(&self.grid, &mut || {
+            let tab = issue_id("tab-", &|id| tabs.iter().any(|known| known == id))?;
+            tabs.push(tab.clone());
+            Ok(tab)
+        })?;
+        let colors = self
+            .projects
+            .iter()
+            .filter_map(|project| project.record["color"].as_str());
+        Ok(NewProject {
+            id,
+            space,
+            color: project_color(colors).to_string(),
+            layout,
+        })
+    }
+
+    /// take_added puts the answer of an add into the model: nothing for an add that the person cancelled, and else the stored
+    /// project, which a project of the window with its id takes the settings of, and its open as take_opened puts it.
+    pub fn take_added(&mut self, added: Result<Option<Added>, String>) -> Result<(), String> {
+        let Some(Added { project, opened }) = added? else {
+            return Ok(());
+        };
+        let id = project.id.clone();
+        match self.projects.iter_mut().find(|known| known.id == id) {
+            Some(known) => known.settings = project.settings,
+            None => self.projects.push(project),
+        }
+        self.take_opened(&id, opened?)
+    }
+
+    /// separate tells whether an open asks the host for a separate window: the opening mode `windows`
+    /// ([settings](../../../docs/spec/projects.md#settings)).
+    pub fn separate(&self) -> bool {
+        self.applied("projectOpening").0 == "windows"
     }
 
     /// project returns the project id.
@@ -315,7 +388,7 @@ impl Model {
         let project = self
             .project(&id)
             .ok_or_else(|| format!("{command}: no project {id}"))?;
-        Opening::of(project, self.applied("projectOpening").0 == "windows")
+        Opening::of(project, self.separate())
     }
 
     /// take_opened puts the open opened of the project id into the model: a project that this window owns becomes its shown project
@@ -610,11 +683,49 @@ impl Shell {
                     )
                 })
             }
+            "core.home.open-path" => {
+                let path = params["path"]
+                    .as_str()
+                    .map(str::trim)
+                    .filter(|path| !path.is_empty())
+                    .ok_or_else(|| format!("{command}: the parameter path is no path"));
+                path.and_then(|path| {
+                    let path = path.to_string();
+                    self.add_folder(command, cx, move |calls| {
+                        calls("projectFolder", json!({"root": path})).map(Some)
+                    })
+                })
+            }
             _ => self.model.run(command, params),
         };
         if let Err(error) = ran {
             self.model.fail(command, error);
         }
+    }
+
+    /// add_folder adds the folder that choose finds through the host calls of command, `{root, identity}` of the host or None for a
+    /// dialog that the person cancelled, as a project of the record that the model issues, and opens it
+    /// ([project folder](../../../docs/spec/projects.md#project-folder)).
+    fn add_folder(
+        &mut self,
+        command: &str,
+        cx: &mut Context<Self>,
+        choose: impl FnOnce(&Calls) -> Result<Option<Value>, String> + Send + 'static,
+    ) -> Result<(), String> {
+        let new = self.model.new_project()?;
+        let separate = self.model.separate();
+        self.call_in_order(
+            "projects",
+            command,
+            move |calls| {
+                choose(calls)?
+                    .map(|folder| add_through(calls, &folder, &new, separate))
+                    .transpose()
+            },
+            Model::take_added,
+            cx,
+        );
+        Ok(())
     }
 
     /// call_in_order runs work, the host calls of command, with the calls of the window on the background executor after the work of

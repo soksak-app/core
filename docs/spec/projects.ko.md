@@ -45,6 +45,8 @@
 
 `core.home.add`는 저장 대화상자가 돌려주는 전체 경로에 폴더를 만들고 프로젝트로 연다. 호스트는 저장 대화상자를 `projectsFolder`(저장된 공통 설정 또는 그 기본값, 앞의 `~/`는 펼친 값)에서 열고, 새 프로젝트가 그 안에 들어가므로 그 폴더가 없으면 먼저 만든다. 호스트가 그 경로를 거부하면 그 거부는 오류 표시로 보인다.
 
+프로젝트 홈이 `core.home.add`, `core.home.open-folder`, `core.home.open-path`, `core.home.clone`으로 프로젝트로 더하는 폴더는 먼저 호스트가 확인하고, 호스트는 그 `{root, identity}`를 답한다([프로젝트 식별](#프로젝트-식별)). workbench는 어느 프로젝트도 갖지 않은 project id와 space id를 발급하고 `workspace add`로 record를 저장한다: title은 root의 마지막 요소, color는 `#ffb36b`, `#7fe3b0`, `#7db4ff`, `#e08bd8`, `#f2d16b` 중 어느 프로젝트도 쓰지 않는 첫 색이고 모든 색을 쓰고 있으면 첫 색이며, `named`는 1, 활성인 스페이스 `SPACE1` 하나, 설정은 없다. 그 스페이스의 레이아웃은 environment 선언의 `workspace.grid` tree다([environment.json](plugins.ko.md#environmentjson)): 각 content card는 자기가 선언한 탭을 담고, 각 탭은 발급한 id, origin `{directory: null}`([탭 origin](#탭-origin)), role `null`을 가지며, 첫 탭이 활성이다. 탭을 선언하지 않은 card는 빈 card다. leader는 window sidebar가 아닌 읽는 순서의 첫 card, `lastCard`는 가장 큰 card 번호이며 적어도 1이고([leader](groups.ko.md#leader)), `named`는 0이다. 저장된 프로젝트가 가진 root나 identity의 폴더는 아무것도 더하지 않는다: `workspace add`가 저장된 프로젝트를 답한다. 그다음 workbench는 workspace의 snapshot을 읽어 폴더의 설정을 가진 저장된 프로젝트를 얻고 그것을 연다([프로젝트 열기](#프로젝트-열기)). `docs/spec/cases/project-add.json`은 레이아웃과 색을 값으로 적고, 세 workbench의 시험이 그것을 돌린다.
+
 Git 가져오기(`core.home.clone {address}`)는 폼을 보이지 않고, 시스템 폴더 대화상자로 대상 폴더를 묻는다. 대상은 `<destination>/<name>`이다. 이름은 주소의 마지막 경로 요소에서 끝의 `/`와 `.git` 접미사를 뺀 것이다. Git 주소는 앞뒤 공백을 뺀 검색어가 `https://`, `http://`, `ssh://` 또는 `git@`로 시작하거나 `.git`으로 끝나는 것이다. 거부된 주소는 아무것도 추가하지 않고 대상 폴더를 남기지 않으며, 검사에 실패하면 다음 메시지 중 하나를 오류 표시로 보여 준다:
 
 - `the address is empty`: 주소가 앞뒤 공백을 뺀 뒤 비어 있을 때;

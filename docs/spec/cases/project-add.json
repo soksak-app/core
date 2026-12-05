@@ -1,0 +1,78 @@
+{
+  "description": "The layout of the first space and the color of a folder that the project home adds as a project (docs/spec/projects.md#project-folder). layout is the layout that the workspace.grid of environment gives a new space: the tree of the grid with each content card holding the tabs that it declares, each tab with an issued id, the origin {directory: null} and the role null, the first tab active and a card that declares no tab empty with the active id null, the leader of the root level, lastCard and named. A test replaces each issued tab id, which has the form tab- and six characters of a to z and 2 to 7, by tab-<n>, n counting the tabs in the order of the tree from 1. colors gives, for the colors that the projects of the workspace use, the color of the new project: the first color of the list #ffb36b, #7fe3b0, #7db4ff, #e08bd8, #f2d16b that no project uses, and the first color when every color is used.",
+  "environment": {
+    "workspace": {
+      "focus": "card-1",
+      "grid": {
+        "root": {
+          "cut": "x",
+          "kids": [
+            { "share": 0.25, "node": { "card": "left", "fixed": true, "width": 190 } },
+            {
+              "share": 0.5,
+              "node": {
+                "cut": "y",
+                "kids": [
+                  { "share": 0.5, "node": { "card": "card-1", "tabs": [{ "plugin": "textprobe", "title": "터미널" }, { "plugin": "boxprobe", "title": "www 문서" }] } },
+                  { "share": 0.5, "node": { "card": "card-3", "tabs": [] } }
+                ]
+              }
+            },
+            { "share": 0.25, "node": { "card": "main", "tabs": [{ "plugin": "textprobe", "title": "메모" }] } }
+          ]
+        }
+      }
+    }
+  },
+  "layout": {
+    "state": {
+      "root": {
+        "cut": "x",
+        "kids": [
+          { "share": 0.25, "node": { "card": "left", "fixed": true, "width": 190 } },
+          {
+            "share": 0.5,
+            "node": {
+              "cut": "y",
+              "kids": [
+                {
+                  "share": 0.5,
+                  "node": {
+                    "card": "card-1",
+                    "data": {
+                      "tabs": [
+                        { "id": "tab-1", "plugin": "textprobe", "title": "터미널", "role": null, "origin": { "directory": null } },
+                        { "id": "tab-2", "plugin": "boxprobe", "title": "www 문서", "role": null, "origin": { "directory": null } }
+                      ],
+                      "activeId": "tab-1"
+                    }
+                  }
+                },
+                { "share": 0.5, "node": { "card": "card-3", "data": { "tabs": [], "activeId": null } } }
+              ]
+            }
+          },
+          {
+            "share": 0.25,
+            "node": {
+              "card": "main",
+              "data": {
+                "tabs": [{ "id": "tab-3", "plugin": "textprobe", "title": "메모", "role": null, "origin": { "directory": null } }],
+                "activeId": "tab-3"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "leader": "card-1",
+    "lastCard": 3,
+    "named": 0
+  },
+  "colors": [
+    { "name": "a workspace without projects gives the first color", "used": [], "color": "#ffb36b" },
+    { "name": "the first color that no project uses", "used": ["#ffb36b", "#7db4ff"], "color": "#7fe3b0" },
+    { "name": "a color outside the list leaves the list free", "used": ["#123456"], "color": "#ffb36b" },
+    { "name": "every color in use gives the first color again", "used": ["#f2d16b", "#e08bd8", "#7db4ff", "#7fe3b0", "#ffb36b"], "color": "#ffb36b" }
+  ]
+}

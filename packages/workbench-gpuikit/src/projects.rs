@@ -1,11 +1,158 @@
-//! The projects of a window through the host: the open of a stored project, which the host calls `projectOpen` and
-//! `projectShown` carry out ([project opening](../../../docs/spec/projects.md#project-opening)).
+//! The projects of a window through the host: a folder that the project home adds as a project, with its issued ids, the layout
+//! of its first space and its color ([project folder](../../../docs/spec/projects.md#project-folder)), and the open of a stored
+//! project, which the host calls `projectOpen` and `projectShown` carry out
+//! ([project opening](../../../docs/spec/projects.md#project-opening)).
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::{host_calls::Calls, shell::Project};
+
+/// TINTS are the colors of new projects in the order in which a new project takes them.
+pub const TINTS: [&str; 5] = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
+
+/// project_color returns the color of a new project: the first tint that no color of used names, and the first tint when every
+/// tint is used.
+pub fn project_color<'a>(used: impl IntoIterator<Item = &'a str> + Clone) -> &'static str {
+    TINTS
+        .into_iter()
+        .find(|tint| !used.clone().into_iter().any(|color| color == *tint))
+        .unwrap_or(TINTS[0])
+}
+
+/// ALPHABET is the alphabet of the body of an issued id: the letters and the digits 2 to 7, without 0 and 1, which read as o and l.
+const ALPHABET: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
+
+/// issue_id returns an id of prefix, `prj-`, `spc-` or `tab-`, and six characters of ALPHABET from the random source of the system,
+/// which taken does not hold: random ids of 30 bits can repeat, and an id that another target holds would address both, so a taken
+/// id is drawn again.
+pub fn issue_id(prefix: &str, taken: &dyn Fn(&str) -> bool) -> Result<String, String> {
+    loop {
+        let mut random = [0u8; 6];
+        getrandom::fill(&mut random)
+            .map_err(|error| format!("the random source of the system: {error}"))?;
+        let id: String = prefix
+            .chars()
+            .chain(
+                random
+                    .iter()
+                    .map(|byte| ALPHABET[usize::from(*byte) % 32] as char),
+            )
+            .collect();
+        if !taken(&id) {
+            return Ok(id);
+        }
+    }
+}
+
+/// NewProject is the record of a folder that the project home adds as a project before the folder is known: its issued project
+/// and space ids, its color and the layout of its first space.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NewProject {
+    pub id: String,
+    pub space: String,
+    pub color: String,
+    pub layout: Value,
+}
+
+impl NewProject {
+    /// record returns the project record of folder, the answer `{root, identity}` of the host: its title is the last element of
+    /// the root, and it has one space SPACE1, which is active, the space counter 1 and no settings.
+    pub fn record(&self, folder: &Value) -> Result<Value, String> {
+        let text = |key: &str| {
+            folder[key]
+                .as_str()
+                .ok_or_else(|| format!("the folder {folder} has no text {key}"))
+        };
+        let (root, identity) = (text("root")?, text("identity")?);
+        let title = root
+            .rsplit(['/', '\\'])
+            .find(|element| !element.is_empty())
+            .ok_or_else(|| format!("the folder {root} has no name"))?;
+        Ok(json!({
+            "id": self.id,
+            "root": root,
+            "identity": identity,
+            "title": title,
+            "color": self.color,
+            "named": 1,
+            "spaces": [{"id": self.space, "title": "SPACE1", "layout": self.layout}],
+            "activeSpaceId": self.space,
+            "settings": {},
+        }))
+    }
+}
+
+/// read_project returns the project of a record of the workspace snapshot: its id, title and root, its pin, which a record
+/// without one reports false ([project home](../../../docs/spec/projects.md#project-home)), and the settings of its folder.
+pub fn read_project(record: &Value) -> Result<Project, String> {
+    let text = |key: &str| {
+        record[key]
+            .as_str()
+            .map(str::to_string)
+            .ok_or_else(|| format!("the project record {record} has no text {key}"))
+    };
+    let pinned = match record.get("pinned") {
+        None => false,
+        Some(pinned) => pinned
+            .as_bool()
+            .ok_or_else(|| format!("the project record {record} has the pin {pinned}"))?,
+    };
+    // A project whose settings file the host refused has settingsError in place of settings (docs/spec/projects.md#persistence).
+    let settings = match (record.get("settings"), record.get("settingsError")) {
+        (Some(Value::Object(settings)), None) => settings.clone(),
+        (None, Some(_)) => Map::new(),
+        _ => {
+            return Err(format!(
+                "the project record {record} has neither settings nor settingsError"
+            ));
+        }
+    };
+    Ok(Project {
+        id: text("id")?,
+        title: text("title")?,
+        root: text("root")?,
+        pinned,
+        record: record.clone(),
+        settings,
+    })
+}
+
+/// Added is the answer of an add: the stored project and its open.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Added {
+    pub project: Project,
+    pub opened: Result<Opened, String>,
+}
+
+/// add_through adds folder, the answer `{root, identity}` of the host, as the project new through calls: `workspace add` stores the
+/// record, or answers the stored project of the same root or identity, which opens again; the snapshot of the workspace gives the
+/// stored project with the settings of its folder; and the project opens as open_through opens it, in a separate window when
+/// separate holds.
+pub fn add_through(
+    calls: &Calls,
+    folder: &Value,
+    new: &NewProject,
+    separate: bool,
+) -> Result<Added, String> {
+    let record = new.record(folder)?;
+    let stored = calls(
+        "workspace",
+        json!({"request": {"kind": "add", "project": record}}),
+    )?;
+    let id = stored["id"]
+        .as_str()
+        .ok_or_else(|| format!("workspace add answered {stored}, which has no id"))?;
+    let snapshot = calls("workspace", json!({"request": {"kind": "snapshot"}}))?;
+    let record = snapshot["projects"]
+        .as_array()
+        .and_then(|projects| projects.iter().find(|project| project["id"] == id))
+        .ok_or_else(|| format!("Unknown project: {id}"))?;
+    let project = read_project(record)?;
+    let opened = Opening::of(&project, separate).and_then(|opening| open_through(calls, &opening));
+    Ok(Added { project, opened })
+}
 
 /// Opening is the open of one stored project: its id and the arguments of the host calls `projectOpen` and `projectShown`.
 #[derive(Clone, Debug, PartialEq)]

@@ -128,6 +128,8 @@ type storedHost struct {
 	policyBatches [][]map[string]any
 	// workspaces holds each workspace call that the host took: its kind, and for a patch the patched members in their order.
 	workspaces []string
+	// added holds the text of the project of each workspace add, as the shell sent it.
+	added []json.RawMessage
 	// holdWorkspace keeps an actual settings handler pending for retirement owners.
 	holdWorkspace *gate
 	traces        []string
@@ -647,6 +649,11 @@ func (h *storedHost) workspace(argument json.RawMessage) (any, error) {
 	case "tabStatePut", "tabSessionPut":
 		return 1, nil
 	case "add":
+		sent, err := json.Marshal(request.Project)
+		if err != nil {
+			return nil, err
+		}
+		h.added = append(h.added, sent)
 		for _, project := range h.projects {
 			if project["root"] == request.Project["root"] {
 				return project, nil
