@@ -8,10 +8,12 @@ use gpui_kit::{IntoElement, SharedString};
 use serde_json::{Value, json};
 
 use crate::{
+    components::Palette,
     components_controls::{Caption, Choice, Search, Segmented, Select, SelectOption, Toggle},
     components_settings::{
-        MenuGroup, MenuItem, PageHead, SettingsPane, foot, main_column, menu, page_column,
-        page_head, pane, section, settings_row, settings_tab as tab,
+        MenuGroup, MenuItem, PageHead, SettingsPane, ThemeSwatch, foot, main_column, menu,
+        page_column, page_head, pane, section, settings_row, settings_tab as tab, theme_swatches,
+        wide_row,
     },
     declarations::declarations,
     shell::Draw,
@@ -103,7 +105,8 @@ fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
 }
 
 /// page_section draws a section of the shown page with a row for each item that a plain control of the component set shows, a
-/// Toggle, a Segmented or a Select, at the value of its default; the items of the special components of the tab have no row yet.
+/// Toggle, a Segmented or a Select, at the value of its default, and the row of the theme swatches; the items of the other special
+/// components of the tab have no row yet.
 fn page_section(
     draw: &Draw,
     look: &SettingsPane,
@@ -112,9 +115,12 @@ fn page_section(
 ) -> impl IntoElement {
     let row = |item: &Value| {
         let key = text(&item["key"]).to_string();
-        let value = default_value(draw, item)?;
         let name = text(&item["label"]);
         let description = text(&item["description"]);
+        if text(&item["component"]) == "Theme" {
+            return theme_row(draw, look, name, description).map(IntoElement::into_any_element);
+        }
+        let value = default_value(draw, item)?;
         let change =
             |value: Value| draw.press("core.settings.change", json!({"key": key, "value": value}));
         let choices: Vec<(String, String)> = item["values"]
@@ -197,6 +203,56 @@ fn page_section(
         None::<Caption>,
         last,
     )
+}
+
+/// theme_row draws the row of the Theme item: the theme swatches of the catalog, each in the colors of its theme in the scheme of the
+/// common mode, with the swatch of the common theme selected, whose press runs `core.settings.theme` with its theme and the common
+/// scope, the scope that the tab shows ([theme](../../../docs/spec/settings.md#theme)). While the common mode is `system` and the host
+/// has not reported the appearance of the system, the scheme is unknown and the row is not drawn; the report draws the tab again.
+fn theme_row(
+    draw: &Draw,
+    look: &SettingsPane,
+    name: &str,
+    description: &str,
+) -> Option<impl IntoElement> {
+    let model = draw.model;
+    let common = |key: &str| {
+        model
+            .common
+            .get(key)
+            .unwrap_or_else(|| model.default(key))
+            .clone()
+    };
+    let shown = common("theme");
+    let scheme = match common("mode").as_str() {
+        Some("system") => model.appearance.clone()?,
+        Some(mode) => mode.to_string(),
+        None => panic!("the common setting mode is no text"),
+    };
+    let swatches = declarations()
+        .setting_choices("theme")
+        .unwrap_or_else(|| panic!("workbench.json declares no choices of the setting theme"))
+        .into_iter()
+        .map(|theme| {
+            let theme = value_text(&theme);
+            ThemeSwatch {
+                palette: Palette::declared(&theme, &scheme)
+                    .unwrap_or_else(|error| panic!("the swatch of {theme}: {error}")),
+                on: shown == theme.as_str(),
+                press: draw.press(
+                    "core.settings.theme",
+                    json!({"name": theme, "scope": "common"}),
+                ),
+                name: theme.into(),
+            }
+        })
+        .collect();
+    Some(wide_row(
+        look,
+        name,
+        description,
+        theme_swatches(draw.binder, &draw.look, swatches),
+    ))
 }
 
 /// default_value returns the default of item: its declared value, or the value of the shape of the applied theme that it names.

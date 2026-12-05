@@ -1836,8 +1836,8 @@ impl SheetDrawn {
 }
 
 /// sheet_drawn draws the components of the sheet that this crate draws without the state of a window: the Buttons of both sizes and
-/// their icon forms, the Toggle, the Segmented, the Select, a Chip, an Order and a Status with its action, one under another at the
-/// window of the sheet condition.
+/// their icon forms, the Toggle, the Segmented, the Select, a Chip, an Order, a Status with its action and the Theme, one under another
+/// at the window of the sheet condition.
 fn sheet_drawn() -> SheetDrawn {
     let look = look();
     let log = Rc::new(RefCell::new(Vec::new()));
@@ -1910,6 +1910,11 @@ fn sheet_drawn() -> SheetDrawn {
                     path: "~/.claude/skills/soksak/SKILL.md".into(),
                     action: Some(("고치기".into(), counter(&log, "fix"))),
                 }],
+            )))
+            .child(div().w(px(600.)).child(theme_swatches(
+                binder,
+                &look,
+                swatches(&log, "midnight"),
             )))
             .into_any_element()
     });
@@ -2004,6 +2009,18 @@ fn sheet_readers() -> Vec<(&'static str, SheetReader)> {
             let (label, action) = (d.text("스킬"), d.nth("core.settings-tab.button", 4));
             (action.origin.x - label.origin.x - label.size.width).into()
         }),
+        ("Theme grid-gap", |d| {
+            let (first, second) = (
+                d.nth("core.settings-tab.theme", 0),
+                d.nth("core.settings-tab.theme", 1),
+            );
+            (second.origin.x - first.origin.x - first.size.width).into()
+        }),
+        ("Theme card-padding", |d| {
+            let (swatch, name) = (d.nth("core.settings-tab.theme", 0), d.text("midnight"));
+            f32::from(swatch.origin.y + swatch.size.height - name.origin.y - name.size.height)
+                - border()
+        }),
         ("Status column-1", |d| {
             let (label, action, badge) = (
                 d.text("스킬"),
@@ -2027,7 +2044,7 @@ const UNREAD_PAINTER: &str =
     "the component draws the part inside its element without an element of its own";
 const UNREAD_INPUT: &str = "the control needs an input state of a window, which this sheet page draws without; components_controls_test draws it";
 const UNREAD_DEMO: &str = "no part of a component: the wrapper width of a demonstration row, or the Gecko range thumb, which no host draws";
-const UNREAD_THEME: &str = "no component of the gpuikit component set draws the theme picker yet";
+const UNREAD_COLUMNS: &str = "the bounds hold the width that the columns share; the least width sets only the count of the columns, which the_theme_swatches_fill_as_many_columns_as_their_width_holds checks";
 const UNREAD_STATE: &str = "a part that the sheet page does not show";
 
 /// sheet_unread are the measures that the bounds of the drawn sheet do not hold, with the reason.
@@ -2082,6 +2099,11 @@ fn sheet_unread() -> Vec<(String, &'static str)> {
         ("Status list-radius", UNREAD_RADIUS),
         ("Status label-font-size", UNREAD_FONT),
         ("Status path-font-size", UNREAD_FONT),
+        ("Theme grid-min-column", UNREAD_COLUMNS),
+        ("Theme card-radius", UNREAD_RADIUS),
+        ("Theme preview-height", UNREAD_PAINTER),
+        ("Theme preview-radius", UNREAD_RADIUS),
+        ("Theme name-font-size", UNREAD_FONT),
     ]
     .into_iter()
     .map(|(name, reason)| (name.to_string(), reason))
@@ -2092,7 +2114,6 @@ fn sheet_unread() -> Vec<(String, &'static str)> {
         let reason = match name {
             "Text" | "Number" | "Search" => UNREAD_INPUT,
             "Slider" => UNREAD_INPUT,
-            "Theme" => UNREAD_THEME,
             _ => continue,
         };
         for measure in component["measures"].as_array().expect("measures") {
@@ -2390,4 +2411,150 @@ fn the_kind_value_of_an_account_shows_the_label_of_the_kind_as_its_tooltip(
         [at + gpui_kit::point(px(1.), px(1.))],
         "the label of the kind stands one point right of and below the pointer"
     );
+}
+
+// The Theme of the component set ([theme](../../../docs/spec/settings.md#theme)).
+
+use soksak_workbench_gpuikit::components_settings::{ThemeSwatch, theme_swatches};
+
+/// catalog is the theme names of the declaration in the order of the catalog.
+fn catalog() -> Vec<String> {
+    declarations()
+        .setting_choices("theme")
+        .expect("the declaration holds the themes")
+        .into_iter()
+        .map(|theme| theme.as_str().expect("a theme name").to_string())
+        .collect()
+}
+
+/// swatches are the swatches of the catalog in the dark scheme with the theme now selected; the press of each adds its theme to log.
+fn swatches(log: &Rc<RefCell<Vec<String>>>, now: &str) -> Vec<ThemeSwatch> {
+    catalog()
+        .into_iter()
+        .map(|name| ThemeSwatch {
+            palette: Palette::declared(&name, "dark").expect("the declaration holds the theme"),
+            on: name == now,
+            press: counter(log, &name),
+            name: name.into(),
+        })
+        .collect()
+}
+
+/// The theme swatches stand in as many columns of at least theme-swatch-min-w as their width holds, theme-grid-gap apart, and share
+/// that width also when fewer swatches fill the last row; the rows stand theme-grid-gap apart. A swatch is the element
+/// core.settings-tab.theme with the role radio that runs core.settings.theme, and a press runs the handler of its swatch.
+#[test]
+fn the_theme_swatches_fill_as_many_columns_as_their_width_holds() {
+    let (min, gap) = (metric("theme-swatch-min-w"), metric("theme-grid-gap"));
+    let themes = catalog();
+    for (width, count) in [
+        (min, 1),
+        (2. * min + gap - 1., 1),
+        (2. * min + gap, 2),
+        (600., 7),
+    ] {
+        let log = Rc::new(RefCell::new(Vec::new()));
+        let drawn_log = log.clone();
+        let (tree, _) = drawn_and_pressed(
+            SHEET_WINDOW.0,
+            SHEET_WINDOW.1,
+            move |binder| {
+                div()
+                    .w(px(width))
+                    .child(theme_swatches(
+                        binder,
+                        &look(),
+                        swatches(&drawn_log, "nord"),
+                    ))
+                    .into_any_element()
+            },
+            &["core.settings-tab.theme"],
+        );
+        let shown: Vec<&Recorded> = tree
+            .iter()
+            .filter(|element| element.name == "core.settings-tab.theme")
+            .collect();
+        assert_eq!(shown.len(), themes.len(), "a swatch for each theme");
+        assert!(
+            shown.iter().all(|element| element.role == Some("radio")
+                && element.command.as_deref() == Some("core.settings.theme")),
+            "each swatch is a radio that runs core.settings.theme"
+        );
+        let cells: Vec<Bounds<Pixels>> = shown
+            .iter()
+            .map(|element| element.bounds.expect("a swatch in the layout"))
+            .collect();
+        let first = cells[0];
+        let column = (width - gap * (count - 1) as f32) / count as f32;
+        for (index, cell) in cells.iter().enumerate() {
+            let (row, at) = (index / count, index % count);
+            let x = f32::from(first.origin.x) + (column + gap) * at as f32;
+            let y = f32::from(first.origin.y) + (f32::from(first.size.height) + gap) * row as f32;
+            // The layout places each bound on the device pixels, half a point apart in the test window.
+            assert!(
+                (f32::from(cell.origin.x) - x).abs() <= 0.5
+                    && (f32::from(cell.origin.y) - y).abs() <= 0.5
+                    && (f32::from(cell.size.width) - column).abs() <= 0.5
+                    && cell.size.height == first.size.height,
+                "at the width {width} the swatch {index} is {cell:?}, not the cell {row}, {at} of {column} wide at {x}, {y}"
+            );
+        }
+        assert_eq!(*log.borrow(), ["midnight"], "the press of the first swatch");
+    }
+}
+
+/// The swatches are the radios of the accessibility tree, each named by its theme, and only the swatch of the shown theme is checked.
+#[gpui_kit::test]
+fn the_swatch_of_the_shown_theme_is_the_one_checked_radio(app: &mut TestAppContext) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|binder| {
+            let log = Rc::new(RefCell::new(Vec::new()));
+            div()
+                .w(px(600.))
+                .child(theme_swatches(binder, &look(), swatches(&log, "paper")))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.run_until_parked();
+    let snapshots: Vec<_> = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::RadioButton))
+            .map(|snapshot| {
+                (
+                    snapshot.bounds(),
+                    snapshot.label().map(str::to_string),
+                    snapshot.checked(),
+                )
+            })
+            .collect()
+    });
+    // The accessibility tree holds no order, so each swatch element names the radio at its bounds, in the order of the elements.
+    let radios: Vec<(Option<String>, Option<bool>)> = binder
+        .tree()
+        .iter()
+        .filter(|element| element.name == "core.settings-tab.theme")
+        .map(|element| {
+            let bounds = element.bounds.expect("a swatch in the layout");
+            snapshots
+                .iter()
+                .find(|(at, _, _)| *at == bounds)
+                .map(|(_, label, checked)| (label.clone(), *checked))
+                .unwrap_or_else(|| panic!("no radio at the swatch {bounds:?}"))
+        })
+        .collect();
+    let want: Vec<(Option<String>, Option<bool>)> = catalog()
+        .into_iter()
+        .map(|name| {
+            let on = name == "paper";
+            (Some(name), Some(on))
+        })
+        .collect();
+    assert_eq!(radios, want);
 }

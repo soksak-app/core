@@ -3350,6 +3350,273 @@ pub fn account_new(
         })
 }
 
+/// ThemeSwatch is a swatch of the Theme of the component set: the name of its theme, the colors of that theme in the color scheme of
+/// the shown mode, whether its theme is the theme of the shown scope, and the handler of its press ([theme](../../../docs/spec/settings.md#theme)).
+pub struct ThemeSwatch {
+    pub name: SharedString,
+    pub palette: Palette,
+    pub on: bool,
+    pub press: Press,
+}
+
+/// theme_swatches draws the Theme of the component set, the design's .c-themes: the radio group 테마 whose swatches stand in as many
+/// columns of at least theme-swatch-min-w as its width holds, theme-grid-gap apart, with theme-grid-margin under it. Each swatch is the
+/// element core.settings-tab.theme with the role radio and the name of its theme, which runs core.settings.theme through its press
+/// ([theme](../../../docs/spec/settings.md#theme)).
+pub fn theme_swatches(
+    binder: &Rc<Binder>,
+    look: &Look,
+    swatches: Vec<ThemeSwatch>,
+) -> impl IntoElement {
+    let d = chrome();
+    let count = swatches.len();
+    let swatches = swatches
+        .into_iter()
+        .enumerate()
+        .map(|(index, swatch)| theme_swatch(binder, look, swatch, index, count).into_any_element())
+        .collect();
+    RadioGroup::new("core.settings-tab.themes")
+        .axis(Axis::Horizontal)
+        .aria_label("테마")
+        .w_full()
+        .mb(d.length("theme-grid-margin"))
+        .child(SwatchGrid {
+            swatches,
+            min: d.length("theme-swatch-min-w"),
+            gap: d.length("theme-grid-gap"),
+        })
+}
+
+/// theme_swatch draws a swatch, the design's .c-theme: a radio padded by theme-swatch-pad with the line width in no color and the
+/// theme-swatch-r corner, bg4 under the pointer, that holds the preview of its theme over its name, theme-swatch-gap apart. The preview
+/// (.c-theme-pv) is theme-box-h high, in the bg1 of the theme with its line edge of theme-box-border and the theme-box-r corner, and
+/// holds the bar of theme-rail-w in its rail at its start and two cards theme-pair-gap apart, theme-pair-inset inside it and
+/// theme-pair-left from its start, each in the bg2 of the theme with its line2 edge and the theme-card-r corner; the first card holds
+/// the dot of theme-dot in the rail, theme-dot-inset from its end and its bottom. The name is the UI mono font at set-text-xs in fg2.
+/// The swatch of the shown theme has the rail edge on acc-soft, and its name is fg at weight 600.
+fn theme_swatch(
+    binder: &Rc<Binder>,
+    look: &Look,
+    swatch: ThemeSwatch,
+    index: usize,
+    count: usize,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let theme = swatch.palette;
+    let line = d.length("theme-box-border");
+    let card = |dot: bool| {
+        div()
+            .relative()
+            .flex_grow(1.)
+            .flex_basis(px(0.))
+            .border(line)
+            .border_color(theme.line2)
+            .rounded(d.length("theme-card-r"))
+            .bg(theme.bg2)
+            .when(dot, |card| {
+                let size = d.length("theme-dot");
+                let inset = d.length("theme-dot-inset");
+                card.child(
+                    div()
+                        .absolute()
+                        .right(inset)
+                        .bottom(inset)
+                        .size(size)
+                        .rounded(size / 2.)
+                        .bg(theme.rail),
+                )
+            })
+    };
+    let press = swatch.press.clone();
+    let radio = Radio::new(ElementId::Name(
+        format!("core.settings-tab.theme/{}", swatch.name).into(),
+    ))
+    .checked(swatch.on)
+    .set_position(index + 1, count)
+    .accessibility_label(swatch.name.clone())
+    .flex()
+    .flex_col()
+    .w_full()
+    .gap(d.length("theme-swatch-gap"))
+    .p(d.length("theme-swatch-pad"))
+    .border(p.bw)
+    .border_color(if swatch.on { p.rail } else { transparent() })
+    .rounded(d.length("theme-swatch-r"))
+    .cursor_pointer()
+    .when(swatch.on, |radio| radio.bg(p.acc_soft))
+    .when(!swatch.on, |radio| {
+        radio.hover(move |style| style.bg(p.bg4))
+    })
+    .child(
+        div()
+            .relative()
+            .flex()
+            .flex_row()
+            .w_full()
+            .h(d.length("theme-box-h"))
+            .gap(d.length("theme-pair-gap"))
+            .pt(d.length("theme-pair-inset"))
+            .pr(d.length("theme-pair-inset"))
+            .pb(d.length("theme-pair-inset"))
+            .pl(d.length("theme-pair-left"))
+            .overflow_hidden()
+            .border(line)
+            .border_color(theme.line)
+            .rounded(d.length("theme-box-r"))
+            .bg(theme.bg1)
+            .child(
+                div()
+                    .absolute()
+                    .left(px(0.))
+                    .top(px(0.))
+                    .bottom(px(0.))
+                    .w(d.length("theme-rail-w"))
+                    .bg(theme.rail),
+            )
+            .child(card(true))
+            .child(card(false)),
+    )
+    .child(
+        div()
+            .w_full()
+            .stack_font(&mono_font())
+            .text_size(d.length("set-text-xs"))
+            .line_height(relative(d.number("line-height")))
+            .text_center()
+            .text_color(if swatch.on { p.fg } else { p.fg2 })
+            .when(swatch.on, |name| name.font_weight(FontWeight::SEMIBOLD))
+            .child(swatch.name.clone())
+            .test_text(swatch.name),
+    )
+    .on_change(move |_, _, window, cx| press(window, cx));
+    Bound::new(binder.clone(), "core.settings-tab.theme", radio)
+        .role("radio")
+        .command("core.settings.theme")
+        .on_press(swatch.press)
+}
+
+/// SwatchGrid lays out the swatches of the Theme as the grid of the design's .c-themes, repeat(auto-fill, minmax(min, 1fr)) with the
+/// gap gap: as many columns of at least min as its width holds, which share the width that the gaps leave, also when fewer swatches
+/// fill them, each row as high as a swatch. GPUI lays out a grid only with a count of columns that the element gives before the layout
+/// (GridTemplate of gpui-pre 0.3.15 holds a count and no auto-fill), so this element takes the count of columns from its own width.
+/// It requests the layout of each swatch while the radio group around it lays out, so each radio registers with the group, takes the
+/// height of a swatch from the first one, and places each swatch at its cell in its prepaint, as the uniform list of GPUI places its
+/// items.
+struct SwatchGrid {
+    swatches: Vec<AnyElement>,
+    min: Pixels,
+    gap: Pixels,
+}
+
+/// columns returns the count of the columns of at least min, gap apart, that the width width holds, at least one.
+fn columns(width: Pixels, min: Pixels, gap: Pixels) -> usize {
+    ((f32::from(width) + f32::from(gap)) / (f32::from(min) + f32::from(gap)))
+        .floor()
+        .max(1.) as usize
+}
+
+impl gpui_kit::Element for SwatchGrid {
+    type RequestLayoutState = Pixels;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (gpui_kit::LayoutId, Pixels) {
+        for swatch in &mut self.swatches {
+            swatch.request_layout(window, cx);
+        }
+        // A swatch is as high as its preview and its name on one line at any width of a column.
+        let high = self.swatches.first_mut().map_or(px(0.), |swatch| {
+            swatch
+                .layout_as_root(
+                    gpui_kit::size(
+                        gpui_kit::AvailableSpace::Definite(self.min),
+                        gpui_kit::AvailableSpace::MinContent,
+                    ),
+                    window,
+                    cx,
+                )
+                .height
+        });
+        let (count, min, gap) = (self.swatches.len(), self.min, self.gap);
+        let mut style = gpui_kit::Style::default();
+        style.size.width = relative(1.).into();
+        let layout = window.request_measured_layout(style, move |known, available, _, _| {
+            let width = known.width.unwrap_or(match available.width {
+                gpui_kit::AvailableSpace::Definite(width) => width,
+                gpui_kit::AvailableSpace::MinContent => min,
+                gpui_kit::AvailableSpace::MaxContent => {
+                    min * count as f32 + gap * count.saturating_sub(1) as f32
+                }
+            });
+            let rows = count.div_ceil(columns(width, min, gap));
+            gpui_kit::size(
+                width,
+                high * rows as f32 + gap * rows.saturating_sub(1) as f32,
+            )
+        });
+        (layout, high)
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        bounds: gpui_kit::Bounds<Pixels>,
+        high: &mut Pixels,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let count = columns(bounds.size.width, self.min, self.gap);
+        let wide = (bounds.size.width - self.gap * (count - 1) as f32) / count as f32;
+        for (index, swatch) in self.swatches.iter_mut().enumerate() {
+            let (row, column) = (index / count, index % count);
+            swatch.layout_as_root(
+                gpui_kit::size(
+                    gpui_kit::AvailableSpace::Definite(wide),
+                    gpui_kit::AvailableSpace::Definite(*high),
+                ),
+                window,
+                cx,
+            );
+            let origin = bounds.origin
+                + Point::new(
+                    (wide + self.gap) * column as f32,
+                    (*high + self.gap) * row as f32,
+                );
+            swatch.prepaint_at(origin, window, cx);
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        _: gpui_kit::Bounds<Pixels>,
+        _: &mut Pixels,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        for swatch in &mut self.swatches {
+            swatch.paint(window, cx);
+        }
+    }
+}
+
 /// page_column draws the sections of a page in the pane, one under the other across its width.
 pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     div().flex().flex_col().w_full().children(sections)
