@@ -862,6 +862,21 @@ test("core.grid reports the focused card, the first content card of a focused gr
   assert.deepEqual(await focusedCards(), [], "no card is focused");
 });
 
+// contract: grid.minimum.holds-the-minimum-card-width
+test("the grid keeps each card at least the minimum card width and refuses a split below it", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  assert.deepEqual((await status("core.grid")).minimum, { width: 127, height: 96 }, "the minimum card width and the height minimum");
+  // Each split toward right adds a card to the row of card-2, so the cards of the row narrow until a split is refused.
+  let refusal = null;
+  for (let step = 0; step < 20 && refusal === null; step++) {
+    await run("core.card.split", { card: "card-2", side: "right", plugin: PLAIN }).catch((error) => { refusal = error.message; });
+  }
+  assert.match(refusal ?? "", /below its minimum 127x96$/, "the refusal names the minimum card width");
+  const before = stored();
+  await assert.rejects(run("core.card.split", { card: "card-2", side: "right", plugin: PLAIN }), "the split is refused again");
+  assert.equal(stored(), before, "a refused split changes no layout");
+});
+
 // contract: card.focus.restores-the-arrangement
 test("a focus of a card that the fullscreen card hides restores the arrangement, and a focus of the fullscreen card keeps it", { timeout: 5000 }, async () => {
   arrangeColumn();

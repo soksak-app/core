@@ -11,6 +11,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -611,5 +612,29 @@ func TestTheGridReportsTheFocusedCard(t *testing.T) {
 		if !slices.Equal(focused(), want) {
 			t.Fatalf("after core.card.focus of %s core.grid reports %v focused, not %v", step.card, focused(), want)
 		}
+	}
+}
+
+// contract: grid.minimum.holds-the-minimum-card-width
+func TestTheGridKeepsEachCardAtLeastTheMinimumCardWidth(t *testing.T) {
+	f := layoutShell(t, columnSpace(0.5))
+	if minimum := f.read("core.grid")["minimum"]; !reflect.DeepEqual(minimum, map[string]any{"width": 127.0, "height": 96.0}) {
+		t.Fatalf("core.grid reports the minimum %v, not 127x96", minimum)
+	}
+	split := `{"card": "card-2", "side": "right", "plugin": "notes"}`
+	// Each split toward right adds a card to the row of card-2, so the cards of the row narrow until a split is refused.
+	var refusal error
+	for step := 0; step < 20 && refusal == nil; step++ {
+		_, refusal = f.apply("core.card.split", split)
+	}
+	if refusal == nil || !strings.HasSuffix(refusal.Error(), "below its minimum 127x96") {
+		t.Fatalf("the split of card-2 is refused with %v, not the minimum card width", refusal)
+	}
+	before := f.storedText()
+	if _, err := f.apply("core.card.split", split); err == nil {
+		t.Fatal("the split is not refused again")
+	}
+	if f.storedText() != before {
+		t.Fatal("a refused split changed the layout")
 	}
 }

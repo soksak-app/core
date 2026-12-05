@@ -266,19 +266,24 @@ fn clear_of_heads(rect: Rect, heads: &[Rect]) -> Vec<Rect> {
         .collect()
 }
 
-/// space_tree returns the group tree of the active space of project on a plane of the size plane, with the gap setting gap, or None
-/// for a project without a space.
+/// space_tree returns the group tree of the active space of project on a plane of the size plane, with the gap setting gap and the
+/// minimum card width of the declaration ([minimum size](../../../docs/spec/groups.md#minimum-size)), or None for a project without
+/// a space.
 pub fn space_tree(
     project: &Project,
     gap: f32,
     plane: Size<Pixels>,
 ) -> Option<Result<GroupTree, String>> {
     project.active_space().map(|space| {
+        let d = declarations();
         GroupTree::read(
             &space["layout"],
-            &json!({"gap": gap, "width": f32::from(plane.width), "height": f32::from(plane.height)}),
+            &json!({
+                "gap": gap, "minWidth": d.card_minimum_width()?,
+                "width": f32::from(plane.width), "height": f32::from(plane.height),
+            }),
             GroupOptions {
-                head: f64::from(f32::from(declarations().length("head-h"))),
+                head: f64::from(f32::from(d.length("head-h"))),
                 seam: gap == 0.,
             },
         )

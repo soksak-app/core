@@ -1774,3 +1774,38 @@ fn core_grid_reports_the_focused_card() {
     );
     assert_eq!(failures(&shell, cx), [], "the window shows no error");
 }
+
+// contract: grid.minimum.holds-the-minimum-card-width
+#[test]
+fn the_grid_keeps_each_card_at_least_the_minimum_card_width() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    assert_eq!(
+        status(&shell, cx, "core.grid")["minimum"],
+        json!({"width": 127.0, "height": 96.0}),
+        "the minimum card width of the declaration and the height minimum"
+    );
+    let split = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
+        answer(
+            shell,
+            cx,
+            "core.card.split",
+            json!({"card": "a", "side": "right", "plugin": "notes"}),
+        )
+    };
+    // Each split toward right adds a card to the row of a, so the cards of the row narrow until a split is refused.
+    let refusal = (0..20)
+        .find_map(|_| split(&shell, cx).err())
+        .expect("a split of a is refused before the row holds 20 more cards");
+    assert!(
+        refusal.ends_with("below its minimum 127x96"),
+        "the refusal names the minimum card width: {refusal}"
+    );
+    let before = layout(&shell, cx);
+    assert!(split(&shell, cx).is_err(), "the split is refused again");
+    assert_eq!(
+        layout(&shell, cx),
+        before,
+        "a refused split changes no layout"
+    );
+}

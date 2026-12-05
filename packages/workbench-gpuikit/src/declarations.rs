@@ -512,6 +512,36 @@ impl Declarations {
         }
     }
 
+    /// card_minimum_width returns the minimum width of a content card in points, the width at which the head keeps the grab width of
+    /// its active tab in the menu stage ([minimum size](../../../docs/spec/groups.md#minimum-size)): two borders of the widest card
+    /// border of the declared themes, two head paddings `card-head-pad`, the lead of the head (the accent dot `card-head-dot`, the head
+    /// gap after it and ≡ of `card-button`), two head gaps `card-head-gap`, ⋯ of `card-button` and `tab-grab-w`, as `minimumCardWidth`
+    /// of the page sums them.
+    pub fn card_minimum_width(&self) -> Result<f64, String> {
+        let border = self
+            .themes
+            .iter()
+            .map(|theme| {
+                let name = theme
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .ok_or("workbench.json: a theme has no name")?;
+                self.theme_shape(name, "bw")
+            })
+            .try_fold(None, |widest: Option<f32>, border| {
+                border.map(|border| Some(widest.map_or(border, |widest| widest.max(border))))
+            })?
+            .ok_or("workbench.json declares no theme, so no card border width")?;
+        let length = |name: &str| f64::from(self.number(name));
+        let lead = length("card-head-dot") + length("card-head-gap") + length("card-button");
+        Ok(2. * f64::from(border)
+            + 2. * length("card-head-pad")
+            + lead
+            + 2. * length("card-head-gap")
+            + length("card-button")
+            + length("tab-grab-w"))
+    }
+
     /// has_icon returns whether name is a declared icon.
     pub fn has_icon(&self, name: &str) -> bool {
         self.icons.contains_key(name)
