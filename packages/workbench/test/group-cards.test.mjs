@@ -693,3 +693,88 @@ test("the space apps list the tabs of the space by card in the order of the slic
   assert.equal(plane.currentGrid().card("card-1").data.activeId, "tab-ccccc2", "the pick shows the picked tab");
   await run("core.card.fullscreen", { card: "card-1" });
 });
+
+// The id, the plugin and the title of each tab of the card id.
+const tabRows = (id) => plane.tabsOf(plane.currentGrid().card(id)).map((t) => [t.id, t.plugin, t.title]);
+// The group card that holds the card id, or null in the root level.
+const parentCard = (id) => plane.currentTree().parentOf(id)?.card ?? null;
+
+// contract: card.add-tab.adds-a-tab
+test("add-tab adds a named tab to the card, or a card with the tab to the group card", { timeout: 5000 }, async () => {
+  arrange();
+  const { tab } = await run("core.card.add-tab", { card: "card-3", plugin: PLAIN });
+  assert.deepEqual(tabRows("card-3"), [["tab-aaaaa3", PLAIN, "tab-aaaaa3"], [tab, PLAIN, "탭 1"]],
+    "the tab is the last tab of card-3, named with the next number");
+  assert.equal(plane.currentGrid().card("card-3").data.activeId, tab, "the tab is the active tab");
+  assert.equal(plane.capture().focusedId, "card-3", "the card of the tab takes the focus");
+  const again = await run("core.card.add-tab", { card: "card-3", plugin: PLAIN });
+  assert.deepEqual(tabRows("card-3")[2], [again.tab, PLAIN, "탭 2"], "a second application adds another tab");
+  const grouped = await run("core.card.add-tab", { card: "card-4", plugin: PLAIN });
+  assert.deepEqual(tabRows("card-5"), [[grouped.tab, PLAIN, "탭 3"]], "the group card takes a new card with the tab");
+  assert.equal(parentCard("card-5"), "card-4", "the new card card-5 stands inside the group card card-4");
+  assert.equal(plane.capture().focusedId, "card-5");
+  const before = stored();
+  await refused(run("core.card.add-tab", { card: "card-3", plugin: "fixture-gone" }), "unknown plugin fixture-gone");
+  await refused(run("core.card.add-tab", { card: "card-3", plugin: PLAIN, params: { path: "a" } }), `plugin ${PLAIN} declares no tab params`);
+  await run("core.card.fullscreen", { card: "card-1" });
+  await refused(run("core.card.add-tab", { card: "card-3", plugin: PLAIN }), held("card-3", "card-1"));
+  await run("core.card.fullscreen", { card: "card-1" });
+  assert.equal(stored(), before, "a refused add changes no layout");
+});
+
+// contract: card.split.puts-a-new-card-beside-the-card
+test("split puts a new card with a tab beside the card, or beside the group card in its level", { timeout: 5000 }, async () => {
+  arrange();
+  const made = await run("core.card.split", { card: "card-3", side: "bottom", plugin: PLAIN });
+  assert.equal(made.card, "card-5", "the new card takes the next card number");
+  assert.deepEqual(tabRows("card-5"), [[made.tab, PLAIN, "탭 1"]]);
+  assert.deepEqual(plane.currentGrid().toJSON().root.kids[1].node.kids.map((kid) => kid.node.card), ["card-3", "card-5"],
+    "card-5 stands below card-3");
+  assert.equal(plane.capture().focusedId, "card-5", "the new card takes the focus");
+  assert.equal((await run("core.card.split", { card: "card-3", side: "bottom", plugin: PLAIN })).card, "card-6",
+    "a second application splits again");
+  const beside = await run("core.card.split", { card: "card-4", side: "bottom", plugin: PLAIN });
+  assert.equal(beside.card, "card-7");
+  assert.equal(parentCard("card-7"), null, "the new card stands below the group card in the level that holds it");
+  const before = stored();
+  await refused(run("core.card.split", { card: "card-3", side: "right", plugin: "fixture-gone" }), "unknown plugin fixture-gone");
+  await run("core.card.fullscreen", { card: "card-1" });
+  await refused(run("core.card.split", { card: "card-3", side: "right", plugin: PLAIN }), held("card-3", "card-1"));
+  await run("core.card.fullscreen", { card: "card-1" });
+  assert.equal(stored(), before, "a refused split changes no layout");
+});
+
+// contract: group.create.groups-the-card-with-a-new-card
+test("group create groups the card once, and again for a new request", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  const params = { card: "card-1", side: "bottom", plugin: PLAIN };
+  const made = await run("core.group.create", params);
+  assert.deepEqual(made, { group: "card-4", card: "card-5", tab: made.tab },
+    "the group card takes the next card number and the new card the one after it");
+  const tree = plane.currentTree();
+  assert.deepEqual([tree.node("card-4").name, tree.leaderOf(tree.parentOf("card-1"))], ["그룹 1", "card-1"],
+    "the group card is named with the smallest free number and card-1 leads it");
+  assert.deepEqual([parentCard("card-1"), parentCard("card-5")], ["card-4", "card-4"]);
+  assert.deepEqual(tabRows("card-5"), [[made.tab, PLAIN, "탭 1"]]);
+  assert.deepEqual([plane.capture().leader, plane.capture().focusedId], ["card-4", "card-5"],
+    "the group card takes the leader mark of card-1, and the new card the focus");
+  const after = stored();
+  assert.deepEqual(await run("core.group.create", params), made, "a second application answers the same");
+  assert.equal(stored(), after, "and changes nothing");
+  const request = { ...params, side: "right", request: "r1" };
+  const first = await run("core.group.create", request);
+  assert.deepEqual([first.group, first.card], ["card-6", "card-7"], "a new request groups the card again");
+  const regrouped = stored();
+  assert.deepEqual(await run("core.group.create", request), first, "a request that the space answered answers its first answer");
+  assert.equal(stored(), regrouped, "and changes nothing");
+  await refused(run("core.group.create", { card: "card-2", side: "bottom", plugin: PLAIN, request: "" }),
+    "core.group.create: request must be a string of 1 to 128 characters");
+  await refused(run("core.group.create", { card: "card-2", side: "bottom", plugin: "fixture-gone" }), "unknown plugin fixture-gone");
+  await refused(run("core.group.create", { card: "card-99", side: "bottom", plugin: PLAIN }), "card card-99 is not in the layout of window main");
+  await refused(run("core.group.create", { card: "card-8", side: "bottom", plugin: PLAIN }),
+    "card card-8 is in space spc-bbbbbb, which is not active");
+  await run("core.card.fullscreen", { card: "card-2" });
+  await refused(run("core.group.create", { card: "card-2", side: "bottom", plugin: PLAIN }), held("card-2", "card-2"));
+  await run("core.card.fullscreen", { card: "card-2" });
+  assert.equal(stored(), regrouped, "a refused group changes no layout");
+});

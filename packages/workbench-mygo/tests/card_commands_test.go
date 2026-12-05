@@ -315,3 +315,172 @@ func TestTheSpaceAppsListTheTabsByCardAndTheirPickMovesFullscreen(t *testing.T) 
 		t.Fatalf("the pick left the full screen on %v with the tab %s", grid["fullscreen"], f.activeOf("card-1"))
 	}
 }
+
+// groupedSpaces are the space spc-aaaaaa, whose plane holds the group card card-4 of card-1 and card-2 beside card-3, and the space
+// spc-bbbbbb with the card card-8.
+func groupedSpaces() []map[string]any {
+	return []map[string]any{
+		treeSpace("spc-aaaaaa", cutNode("x",
+			kidNode(0.75, boxNode("card-4", "그룹 1", "card-1", cutNode("x",
+				kidNode(0.5, cardNode("card-1", tab("t1", "plain"))),
+				kidNode(0.5, cardNode("card-2", tab("t2", "plain")))))),
+			kidNode(0.25, cardNode("card-3", tab("t3", "plain"))))),
+		treeSpace("spc-bbbbbb", cardNode("card-8", tab("t8", "plain"))),
+	}
+}
+
+// tabRows is the tab, the plugin and the title of each tab of the card in core.grid, and its active tab.
+func (f *tabShell) tabRows(card string) ([][3]string, string) {
+	f.t.Helper()
+	entry := f.gridCards()[card]
+	if entry == nil {
+		f.t.Fatalf("core.grid reports no card %s", card)
+	}
+	var rows [][3]string
+	for _, held := range entry["tabs"].([]any) {
+		row := held.(map[string]any)
+		rows = append(rows, [3]string{row["tab"].(string), row["plugin"].(string), row["title"].(string)})
+	}
+	active, _ := entry["active"].(string) // silent: a card without an active tab reports null.
+	return rows, active
+}
+
+// focusedCard is the card that core.grid reports focused, or "".
+func (f *tabShell) focusedCard() string {
+	f.t.Helper()
+	for id, card := range f.gridCards() {
+		if card["focused"] == true {
+			return id
+		}
+	}
+	return ""
+}
+
+// parentOf is the group card that holds the card in core.grid, or "" in the root level.
+func (f *tabShell) parentOf(card string) string {
+	f.t.Helper()
+	parent, _ := f.gridCards()[card]["parent"].(string) // silent: a card of the root level reports the parent null.
+	return parent
+}
+
+// answerOf applies name with params and decodes its answer.
+func (f *tabShell) answerOf(name, params string) map[string]string {
+	f.t.Helper()
+	var answer map[string]string
+	if err := json.Unmarshal([]byte(f.mustApply(name, params)), &answer); err != nil {
+		f.t.Fatal(err)
+	}
+	return answer
+}
+
+// contract: card.add-tab.adds-a-tab
+func TestAddTabAddsANamedTabToTheCardOrACardToTheGroup(t *testing.T) {
+	f := layoutShell(t, groupedSpaces()...)
+	added := f.answerOf("core.card.add-tab", `{"card": "card-3", "plugin": "plain"}`)
+	rows, active := f.tabRows("card-3")
+	if !reflect.DeepEqual(rows, [][3]string{{"t3", "plain", "t3"}, {added["tab"], "plain", "탭 1"}}) || active != added["tab"] {
+		t.Fatalf("card-3 holds %v with the active tab %s after the add of %s", rows, active, added["tab"])
+	}
+	if focused := f.focusedCard(); focused != "card-3" {
+		t.Fatalf("the add focused %q", focused)
+	}
+	again := f.answerOf("core.card.add-tab", `{"card": "card-3", "plugin": "plain"}`)
+	if rows, _ := f.tabRows("card-3"); len(rows) != 3 || rows[2] != [3]string{again["tab"], "plain", "탭 2"} {
+		t.Fatalf("a second application left %v", rows)
+	}
+	grouped := f.answerOf("core.card.add-tab", `{"card": "card-4", "plugin": "plain"}`)
+	if rows, _ := f.tabRows("card-5"); !reflect.DeepEqual(rows, [][3]string{{grouped["tab"], "plain", "탭 3"}}) {
+		t.Fatalf("the new card card-5 holds %v", rows)
+	}
+	if parent, focused := f.parentOf("card-5"), f.focusedCard(); parent != "card-4" || focused != "card-5" {
+		t.Fatalf("the new card card-5 stands in %q and the focus is on %q", parent, focused)
+	}
+	before := f.storedText()
+	f.refusedWith("core.card.add-tab", `{"card": "card-3", "plugin": "gone"}`, "unknown plugin gone")
+	f.refusedWith("core.card.add-tab", `{"card": "card-3", "plugin": "plain", "params": {"path": "a"}}`, "plugin plain declares no tab params")
+	f.mustApply("core.card.fullscreen", `{"card": "card-1"}`)
+	f.refusedWith("core.card.add-tab", `{"card": "card-3", "plugin": "plain"}`, heldText("card-3", "card-1"))
+	f.mustApply("core.card.fullscreen", `{"card": "card-1"}`)
+	if f.storedText() != before {
+		t.Fatal("a refused add changed the layout")
+	}
+}
+
+// contract: card.split.puts-a-new-card-beside-the-card
+func TestSplitPutsANewCardWithATabBesideTheCardOrTheGroup(t *testing.T) {
+	f := layoutShell(t, groupedSpaces()...)
+	made := f.answerOf("core.card.split", `{"card": "card-3", "side": "bottom", "plugin": "plain"}`)
+	if made["card"] != "card-5" {
+		t.Fatalf("the split made %v", made)
+	}
+	if rows, _ := f.tabRows("card-5"); !reflect.DeepEqual(rows, [][3]string{{made["tab"], "plain", "탭 1"}}) {
+		t.Fatalf("the new card card-5 holds %v", rows)
+	}
+	cards := f.gridCards()
+	if below, above := cards["card-5"], cards["card-3"]; below["c0"] != above["c0"] || below["r0"] != above["r1"] {
+		t.Fatalf("card-5 %v does not stand below card-3 %v", below, above)
+	}
+	if focused := f.focusedCard(); focused != "card-5" {
+		t.Fatalf("the split focused %q", focused)
+	}
+	if again := f.answerOf("core.card.split", `{"card": "card-3", "side": "bottom", "plugin": "plain"}`); again["card"] != "card-6" {
+		t.Fatalf("a second application made %v", again)
+	}
+	beside := f.answerOf("core.card.split", `{"card": "card-4", "side": "bottom", "plugin": "plain"}`)
+	if beside["card"] != "card-7" || f.parentOf("card-7") != "" {
+		t.Fatalf("the split of the group card made %v in %q", beside, f.parentOf("card-7"))
+	}
+	before := f.storedText()
+	f.refusedWith("core.card.split", `{"card": "card-3", "side": "bottom", "plugin": "gone"}`, "unknown plugin gone")
+	f.mustApply("core.card.fullscreen", `{"card": "card-1"}`)
+	f.refusedWith("core.card.split", `{"card": "card-3", "side": "bottom", "plugin": "plain"}`, heldText("card-3", "card-1"))
+	f.mustApply("core.card.fullscreen", `{"card": "card-1"}`)
+	if f.storedText() != before {
+		t.Fatal("a refused split changed the layout")
+	}
+}
+
+// contract: group.create.groups-the-card-with-a-new-card
+func TestGroupCreateGroupsTheCardOnceAndAgainForANewRequest(t *testing.T) {
+	f := layoutShell(t, columnSpace(0.5), treeSpace("spc-bbbbbb", cardNode("card-8", tab("t8", "plain"))))
+	params := `{"card": "card-1", "side": "bottom", "plugin": "plain"}`
+	made := f.answerOf("core.group.create", params)
+	if made["group"] != "card-4" || made["card"] != "card-5" {
+		t.Fatalf("core.group.create answered %v", made)
+	}
+	cards := f.gridCards()
+	group := cards["card-4"]["group"].(map[string]any)
+	if group["name"] != "그룹 1" || group["leader"] != "card-1" || f.parentOf("card-1") != "card-4" || f.parentOf("card-5") != "card-4" {
+		t.Fatalf("the group card is %v", cards["card-4"])
+	}
+	if rows, _ := f.tabRows("card-5"); !reflect.DeepEqual(rows, [][3]string{{made["tab"], "plain", "탭 1"}}) {
+		t.Fatalf("the new card card-5 holds %v", rows)
+	}
+	if cards["card-4"]["leader"] != true || f.focusedCard() != "card-5" {
+		t.Fatalf("the group card leads %v and the focus is on %q", cards["card-4"]["leader"], f.focusedCard())
+	}
+	after := f.storedText()
+	if again := f.answerOf("core.group.create", params); !reflect.DeepEqual(again, made) || f.storedText() != after {
+		t.Fatalf("a second application answered %v or changed the layout", again)
+	}
+	request := `{"card": "card-1", "side": "right", "plugin": "plain", "request": "r1"}`
+	first := f.answerOf("core.group.create", request)
+	if first["group"] != "card-6" || first["card"] != "card-7" {
+		t.Fatalf("the new request answered %v", first)
+	}
+	regrouped := f.storedText()
+	if again := f.answerOf("core.group.create", request); !reflect.DeepEqual(again, first) || f.storedText() != regrouped {
+		t.Fatalf("the answered request answered %v or changed the layout", again)
+	}
+	f.refusedWith("core.group.create", `{"card": "card-2", "side": "bottom", "plugin": "plain", "request": ""}`,
+		"core.group.create: request must be a string of 1 to 128 characters")
+	f.refusedWith("core.group.create", `{"card": "card-2", "side": "bottom", "plugin": "gone"}`, "unknown plugin gone")
+	f.refusedWith("core.group.create", `{"card": "card-99", "side": "bottom", "plugin": "plain"}`, "card card-99 is not in the layout of window main")
+	f.refusedWith("core.group.create", `{"card": "card-8", "side": "bottom", "plugin": "plain"}`, "card card-8 is in space spc-bbbbbb, which is not active")
+	f.mustApply("core.card.fullscreen", `{"card": "card-2"}`)
+	f.refusedWith("core.group.create", `{"card": "card-2", "side": "bottom", "plugin": "plain"}`, heldText("card-2", "card-2"))
+	f.mustApply("core.card.fullscreen", `{"card": "card-2"}`)
+	if f.storedText() != regrouped {
+		t.Fatal("a refused group changed the layout")
+	}
+}
