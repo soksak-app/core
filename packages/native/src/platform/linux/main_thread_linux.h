@@ -3,14 +3,13 @@
 #include <stdbool.h>
 
 // The main-thread functions of the framework on Linux (docs/spec/hosts.md#linux-state). They have the roles of the functions of
-// main_thread.h: hostRunOnWorker runs a task that calls the host on the thread that the host chooses, which for the Go host is
-// the calling thread (docs/spec/hosts.md#main-thread-of-the-wails-host), and hostRunOnMain runs a call on the main thread, the
-// thread that runs the default GLib main context, while the caller waits. Each returns when the task returned. A task is a C
-// function with a context pointer instead of a block, because GCC compiles no block and Linux has no block runtime, so a cgo,
-// purego or Rust binding passes and calls a function pointer.
+// main_thread.h: hostRunOnWorker runs a task on the worker of the framework while the main thread waits, and hostRunOnMain runs
+// a call on the main thread, the thread that runs the default GLib main context, while the worker waits. Each returns when the
+// task returned. A task is a C function with a context pointer instead of a block, because GCC compiles no block and Linux has
+// no block runtime, so a cgo, purego or Rust binding passes and calls a function pointer.
 //
-// Both are required: a call of one that is not installed ends the process with its name, because the thread of a task is a
-// decision of the host, and a task that the library ran on a thread of its own choice could run a GTK call off the main thread.
+// Both are required: a call of one that is not installed ends the process with its name, because running the task on the
+// calling thread would run Go code or a GTK call on the wrong thread.
 typedef void (*sp_main_thread_task)(void *context);
 typedef void (*sp_main_thread_function)(sp_main_thread_task task, void *context);
 
