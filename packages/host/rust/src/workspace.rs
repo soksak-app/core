@@ -917,6 +917,10 @@ impl Workspace {
                     {
                         return Err(format!("invalid project field: {key}"));
                     }
+                    let mut value = value;
+                    if key == "spaces" {
+                        crate::role_state::keep_stored_roles(&projects, &mut value);
+                    }
                     projects[at][key] = value;
                 }
             }

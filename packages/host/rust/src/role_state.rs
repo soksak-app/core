@@ -686,3 +686,84 @@ fn tab_entry_mut<'a>(node: &'a mut Value, tab: &str) -> Option<&'a mut Map<Strin
     }
     None
 }
+
+/// Gives each tab of `spaces`, the spaces that a window writes, the member role that projects.json holds for a tab with its
+/// identifier, in any project and space. The role operations are the only writers of the member, so a layout write of a window,
+/// whose layout holds the member as the tab was created, never replaces the record of a role; a tab that projects.json does not
+/// hold yet keeps the member that the window gives it (docs/spec/agent-roles.md#tab-role-state).
+pub fn keep_stored_roles(projects: &[Value], spaces: &mut Value) {
+    let mut stored = HashMap::new();
+    for project in projects {
+        layout_tabs(&project["spaces"], &mut |tab| {
+            if let (Some(id), Some(role)) = (tab.get("id").and_then(Value::as_str), tab.get("role"))
+            {
+                stored.insert(id.to_owned(), role.clone());
+            }
+        });
+    }
+    layout_tabs_mut(spaces, &mut |tab| {
+        let held = tab
+            .get("id")
+            .and_then(Value::as_str)
+            .and_then(|id| stored.get(id))
+            .cloned();
+        if let Some(role) = held {
+            tab.insert("role".to_owned(), role);
+        }
+    });
+}
+
+/// Visits every tab record with a text identifier in the spaces of a project, at any depth of their layouts: a tab is an object of
+/// the tab list of the data of a card. Another form visits nothing, because the reader and walk_tabs judge the form.
+fn layout_tabs(node: &Value, visit: &mut dyn FnMut(&Map<String, Value>)) {
+    match node {
+        Value::Array(items) => items.iter().for_each(|item| layout_tabs(item, visit)),
+        Value::Object(held) => {
+            if let Some(tabs) = held
+                .get("data")
+                .and_then(|data| data.get("tabs"))
+                .and_then(Value::as_array)
+            {
+                for tab in tabs.iter().filter_map(Value::as_object) {
+                    if tab.get("id").is_some_and(Value::is_string) {
+                        visit(tab);
+                    }
+                }
+            }
+            for (key, value) in held {
+                if key != "data" {
+                    layout_tabs(value, visit);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// layout_tabs for a change of each visited tab record.
+fn layout_tabs_mut(node: &mut Value, visit: &mut dyn FnMut(&mut Map<String, Value>)) {
+    match node {
+        Value::Array(items) => items
+            .iter_mut()
+            .for_each(|item| layout_tabs_mut(item, visit)),
+        Value::Object(held) => {
+            if let Some(tabs) = held
+                .get_mut("data")
+                .and_then(|data| data.get_mut("tabs"))
+                .and_then(Value::as_array_mut)
+            {
+                for tab in tabs.iter_mut().filter_map(Value::as_object_mut) {
+                    if tab.get("id").is_some_and(Value::is_string) {
+                        visit(tab);
+                    }
+                }
+            }
+            for (key, value) in held.iter_mut() {
+                if key != "data" {
+                    layout_tabs_mut(value, visit);
+                }
+            }
+        }
+        _ => {}
+    }
+}

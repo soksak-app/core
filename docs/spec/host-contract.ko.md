@@ -1201,6 +1201,7 @@ fn invalid_json_closes_connection() {
 | `roles.role-state-restart` | 재시작 뒤 상태는 저장된 기록만으로 다시 세워진다. 저장된 확인이 없으면 `pending`, 있으면 입력 없이 `ready`이고 새 session의 `seq`는 0에서 시작한다. | all |
 | `roles.role-state-write-failures` | 순서 변경의 1단계 임시 쓰기 실패는 `role file <path>: write failed: <os error>`로 거부되고 아무것도 저장하지 않는다. 2단계 `projects.json` 저장 실패는 임시 파일을 지우고 `projects.json`을 지칭하는 같은 문구로 earlier 기록을 지킨다. 3단계 rename 실패는 `role file <path>: rename failed: <os error>`로 거부되고 earlier 기록을 되돌리며, 되돌리기까지 실패하면 두 오류를 모두 보고한다. | all |
 | `roles.role-state-serialization` | 한 surface의 role operation은 workspace store의 lock 아래 도착 순서로 돈다. 그래서 a에서 b로, a로의 연속 변경은 매번 generation을 올리고, earlier fingerprint의 확인은 순서와 무관하게 stale로 거부되며, 확인은 자기 차례의 상태로 판정된다. | all |
+| `roles.layout-write-keeps-role-record` | project의 space를 바꾸는 `patch`는 `projects.json`이 어느 project와 space에든 가진 tab마다, patch가 주는 member와 관계없이 파일이 가진 member `role`을 유지한다. 파일이 아직 갖지 않은 tab은 patch의 member로 저장하며, 유지된 role의 상태는 바뀌지 않는다([tab의 역할 상태](agent-roles.md#tab-role-state)). | all |
 | `workspace.settings.invalid-common-file-not-overwritten` | 잘못된 공통 설정 파일은 설정 변경을 실패시키고 바이트 단위로 그대로 남는다. | all |
 | `workspace.settings.concurrent-patches-preserved` | 서로 다른 키에 대한 동시 공통 설정 변경이 모두 유지된다. | all |
 | `workspace.settings.records-each-change` | 설정 변경마다 `scope`(`common` 또는 project id), 바꾼 키 `set`, 있었던 키 중 지운 `removed`를 각각 쉼표로 이은 정렬된 목록으로 가진 event `host.workspace.settings`가 있다. | all |

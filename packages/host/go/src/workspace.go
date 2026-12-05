@@ -834,7 +834,10 @@ func (w *Workspace) Apply(req WorkspaceRequest) (any, error) {
 		}
 		for key, value := range req.Patch {
 			switch key {
-			case "title", "color", "spaces", "activeSpaceId", "named", "geometry", "pinned", "lastOpened", "plugins":
+			case "spaces":
+				keepStoredRoles(projects, value)
+				projects[at][key] = value
+			case "title", "color", "activeSpaceId", "named", "geometry", "pinned", "lastOpened", "plugins":
 				projects[at][key] = value
 			default:
 				return nil, fmt.Errorf("invalid project field: %s", key)
