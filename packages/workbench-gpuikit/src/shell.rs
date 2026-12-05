@@ -12,7 +12,7 @@ use gpui_kit::{
 use serde_json::{Map, Value, json};
 
 use crate::{
-    binder::{Binder, Press},
+    binder::{Binder, Press, Text},
     cards,
     chrome::{self, chrome_bar},
     components::{FrameLook, Look, Palette, read_font_families},
@@ -590,11 +590,7 @@ impl Draw<'_> {
 
     /// input returns the handler that runs the declared command command with the text that it gets as the parameter param on the
     /// shell and draws the window again; an error of the command shows as a toast of the window.
-    pub fn input(
-        &self,
-        command: &'static str,
-        param: &'static str,
-    ) -> Rc<dyn Fn(SharedString, &mut Window, &mut App)> {
+    pub fn input(&self, command: &'static str, param: &'static str) -> Text {
         let shell = self.shell.clone();
         Rc::new(move |text: SharedString, _, cx: &mut App| {
             let ran = shell.update(cx, |shell, cx| {

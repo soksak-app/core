@@ -18,7 +18,7 @@ use gpui_kit::{
 };
 
 use crate::{
-    binder::{Binder, Press},
+    binder::{Binder, Press, Text},
     components::{FontStack, Icon, Look, StackFont},
     components_binder::Bound,
     components_controls::{editor_style, field_events, field_frame, set_text},
@@ -263,9 +263,6 @@ pub fn home_start(look: &HomeLook, logo: impl IntoElement) -> impl IntoElement {
         )
 }
 
-/// Query is the handler that a change of the text of the home search runs with the text.
-type Query = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
-
 /// HomeSearch is the search field of the project home, the design `.ln-search`: the one-line field of the settings design
 /// (`.set-input`) at the measures of the home, home-search-h high with the radius home-search-r and its text at home-search-text
 /// between the paddings home-search-pad-start and home-search-pad-end, the search icon at home-search-icon-x and home-search-icon-y,
@@ -278,7 +275,7 @@ pub struct HomeSearch {
     state: Entity<InputState>,
     look: Look,
     key: SharedString,
-    query: Option<Query>,
+    query: Option<Text>,
 }
 
 impl HomeSearch {
@@ -300,7 +297,7 @@ impl HomeSearch {
     }
 
     /// on_query sets the handler that each change of the text runs with the text.
-    pub fn on_query(mut self, query: Query) -> Self {
+    pub fn on_query(mut self, query: Text) -> Self {
         self.query = Some(query);
         self
     }

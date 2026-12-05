@@ -12,18 +12,15 @@ use gpui_kit::{
 };
 
 use crate::{
-    binder::{Binder, Press},
+    binder::{Binder, Press, Text},
     components::{FrameLook, mix},
     components_binder::Bound,
     declarations::declarations,
 };
 
-/// Change is the handler that a typed text runs with the text.
-type Change = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
-
 /// RenameEvents is the subscription of a rename field to its input, with the handlers of the last frame that drew it.
 struct RenameEvents {
-    handlers: Rc<std::cell::RefCell<(Option<Change>, Option<Press>)>>,
+    handlers: Rc<std::cell::RefCell<(Option<Text>, Option<Press>)>>,
     _subscription: Subscription,
 }
 
@@ -38,7 +35,7 @@ pub struct RenameField {
     width: Pixels,
     text: Pixels,
     look: FrameLook,
-    change: Option<Change>,
+    change: Option<Text>,
     commit: Option<Press>,
     cancel: Option<Press>,
 }
@@ -66,7 +63,7 @@ impl RenameField {
     }
 
     /// on_change sets the handler that each typed text runs.
-    pub fn on_change(mut self, change: Change) -> Self {
+    pub fn on_change(mut self, change: Text) -> Self {
         self.change = Some(change);
         self
     }
@@ -95,8 +92,7 @@ impl RenderOnce for RenameField {
             ElementId::Name(format!("{}/rename/events", self.name).into()),
             cx,
             move |window, cx| {
-                let handlers: Rc<std::cell::RefCell<(Option<Change>, Option<Press>)>> =
-                    Rc::default();
+                let handlers: Rc<std::cell::RefCell<(Option<Text>, Option<Press>)>> = Rc::default();
                 // The input also reports a change for a key that leaves the text as it was, such as Enter, so the field runs the
                 // change handler only for a text that differs from the last one.
                 let last = std::cell::RefCell::new(state.read(cx).value());

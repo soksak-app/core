@@ -18,6 +18,9 @@ pub type Press = Rc<dyn Fn(&mut Window, &mut App)>;
 /// Value is the handler that an input of a value into an element runs with that value: the handler that key input runs.
 pub type Value = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
+/// Text is the handler that a change of the text of a field runs with the text: the handler that key input runs.
+pub type Text = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
+
 /// Element is one element of the element tree: its element name, its index among the elements of that name in the order of the
 /// prepaints, its bounds in window points, the role that its component reports, the declared command that it runs, the handlers
 /// that its component gave it, and whether an open dialog of the frame makes it inert. An element that its component keeps out of
