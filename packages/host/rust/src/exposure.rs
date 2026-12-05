@@ -2513,6 +2513,42 @@ fn window_page_process(facts: &Value) -> Result<Value, String> {
     }
 }
 
+/// Gives the element.rect reply of the main page of the window its document origin in window coordinates, with the place of
+/// the main web view that the native window facts read now (docs/spec/exposure.md#methods).
+fn main_page_element_rect(window: &Window, reply: &RawValue) -> Result<Box<RawValue>, Failure> {
+    let rect: Value = serde_json::from_str(reply.get())
+        .map_err(|error| internal(format!("page element.rect: {error}")))?;
+    let platform = platform::current().map_err(internal)?;
+    let (facts, ()) = with_native_owner_facts(window, move |handle| {
+        Ok((platform.window_facts_begin(handle)?, ()))
+    })
+    .map_err(native_failure(window.label(), -32603))?;
+    raw(&element_rect_in_window(rect, &facts).map_err(internal)?)
+}
+
+/// Adds the place of the main web view in the window facts to the document origin of the element.rect reply of the main
+/// page. The page answers in the coordinates of its own page, and it cannot read where its web view lies in the window: on
+/// Linux the main web view lies below the menu bar of the window.
+fn element_rect_in_window(mut rect: Value, facts: &Value) -> Result<Value, String> {
+    let document = rect
+        .get("document")
+        .and_then(|document| Some((document.get("x")?.as_f64()?, document.get("y")?.as_f64()?)))
+        .ok_or("page element.rect has no document origin")?;
+    let main = facts["webviews"]
+        .as_array()
+        .ok_or("window facts missing webviews")?
+        .iter()
+        .find(|view| view["main"] == Value::Bool(true))
+        .ok_or("window facts list no main web view")?;
+    let (Some(x), Some(y)) = (main["x"].as_f64(), main["y"].as_f64()) else {
+        return Err(format!(
+            "the main web view of the window facts has no place: {main}"
+        ));
+    };
+    rect["document"] = json!({"x": document.0 + x, "y": document.1 + y});
+    Ok(rect)
+}
+
 fn window_cursor(facts: &Value) -> Result<Value, String> {
     match facts.get("cursor") {
         None | Some(Value::Null) => Ok(Value::Null),
@@ -3737,7 +3773,11 @@ impl Host {
                 }
                 // A page request has no time limit: it ends by the answer of the page, the end of the page or the end
                 // of the endpoint connection of the request.
-                self.page(window, method, params, reply)
+                let answer = self.page(window, method, params, reply)?;
+                if method != "element.rect" {
+                    return Ok(answer);
+                }
+                main_page_element_rect(window, &answer)
             }
         }
     }

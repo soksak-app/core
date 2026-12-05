@@ -113,3 +113,60 @@ fn window_frame_counters_are_null_because_webkit_draws_the_workbench() {
         "host.window declares the region member presentedFrames"
     );
 }
+
+// The main web view of a Linux window lies below the menu bar of the window, so the host adds its place in the window facts to
+// the document origin that the main page answers, and a press at the rectangle in window coordinates hits the element.
+// contract: exposure.element-rect.main-web-view-origin
+#[test]
+fn element_rect_adds_the_origin_of_the_main_webview() {
+    let facts = json!({"webviews": [
+        {"view": 3, "x": 40, "y": 60, "width": 200, "height": 100, "main": false},
+        {"view": 5, "x": 0, "y": 24, "width": 800, "height": 576, "main": true},
+    ]});
+    for (name, reply, want) in [
+        (
+            "the main document",
+            json!({"x": 10, "y": 20, "width": 30, "height": 40, "zoom": 1, "role": "button", "document": {"x": 0, "y": 0}}),
+            json!({"x": 10, "y": 20, "width": 30, "height": 40, "zoom": 1, "role": "button", "document": {"x": 0.0, "y": 24.0}}),
+        ),
+        (
+            "a native modal",
+            json!({"x": 4, "y": 8, "width": 30, "height": 40, "zoom": 1, "role": null, "document": {"x": 100, "y": 50}}),
+            json!({"x": 4, "y": 8, "width": 30, "height": 40, "zoom": 1, "role": null, "document": {"x": 100.0, "y": 74.0}}),
+        ),
+    ] {
+        assert_eq!(
+            element_rect_in_window(reply, &facts),
+            Ok(want),
+            "element.rect of {name} in the window"
+        );
+    }
+}
+
+// contract: exposure.element-rect.main-web-view-origin
+#[test]
+fn element_rect_without_a_document_origin_or_a_main_webview_is_refused() {
+    let facts = json!({"webviews": [{"view": 5, "x": 0, "y": 24, "width": 800, "height": 576, "main": true}]});
+    for reply in [
+        json!({"x": 10, "y": 20, "width": 30, "height": 40, "zoom": 1, "role": "button"}),
+        json!({"x": 10, "y": 20, "width": 30, "height": 40, "zoom": 1, "role": "button", "document": null}),
+        json!({"x": 10, "y": 20, "width": 30, "height": 40, "zoom": 1, "role": "button", "document": {"x": 0}}),
+    ] {
+        assert_eq!(
+            element_rect_in_window(reply.clone(), &facts),
+            Err("page element.rect has no document origin".to_string()),
+            "element.rect {reply}"
+        );
+    }
+    let reply = json!({"x": 10, "y": 20, "width": 30, "height": 40, "zoom": 1, "role": "button", "document": {"x": 0, "y": 0}});
+    for facts in [
+        json!({"webviews": []}),
+        json!({"webviews": [{"view": 3, "x": 0, "y": 24, "width": 800, "height": 576, "main": false}]}),
+    ] {
+        assert_eq!(
+            element_rect_in_window(reply.clone(), &facts),
+            Err("window facts list no main web view".to_string()),
+            "element.rect with the facts {facts}"
+        );
+    }
+}

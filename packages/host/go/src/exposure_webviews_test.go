@@ -155,3 +155,56 @@ func TestWindowFrameCountersAreNullBecauseWebKitDrawsTheWorkbench(t *testing.T) 
 		t.Fatalf("host.window declares the region member presentedFrames as %v, want an integer", declared)
 	}
 }
+
+// The main web view of a Linux window lies below the menu bar of the window, so the host adds its place in the window facts to
+// the document origin that the main page answers, and a press at the rectangle in window coordinates hits the element.
+// contract: exposure.element-rect.main-web-view-origin
+func TestElementRectAddsTheOriginOfTheMainWebview(t *testing.T) {
+	facts := `{"webviews":[{"view":3,"x":40,"y":60,"width":200,"height":100,"main":false},` +
+		`{"view":5,"x":0,"y":24,"width":800,"height":576,"main":true}]}`
+	for _, c := range []struct{ name, reply, want string }{
+		{name: "the main document",
+			reply: `{"x":10,"y":20,"width":30,"height":40,"zoom":1,"role":"button","document":{"x":0,"y":0}}`,
+			want:  `{"x":10,"y":20,"width":30,"height":40,"zoom":1,"role":"button","document":{"x":0,"y":24}}`},
+		{name: "a native modal",
+			reply: `{"x":4,"y":8,"width":30,"height":40,"zoom":1,"role":null,"document":{"x":100,"y":50}}`,
+			want:  `{"x":4,"y":8,"width":30,"height":40,"zoom":1,"role":null,"document":{"x":100,"y":74}}`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := elementRectInWindow(json.RawMessage(c.reply), facts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var gotValue, wantValue any
+			if err := json.Unmarshal(got, &gotValue); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal([]byte(c.want), &wantValue); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(gotValue, wantValue) {
+				t.Fatalf("element.rect in the window is %s, want %s", got, c.want)
+			}
+		})
+	}
+}
+
+// contract: exposure.element-rect.main-web-view-origin
+func TestElementRectWithoutADocumentOriginOrAMainWebviewIsRefused(t *testing.T) {
+	facts := `{"webviews":[{"view":5,"x":0,"y":24,"width":800,"height":576,"main":true}]}`
+	for _, reply := range []string{
+		`{"x":10,"y":20,"width":30,"height":40,"zoom":1,"role":"button"}`,
+		`{"x":10,"y":20,"width":30,"height":40,"zoom":1,"role":"button","document":null}`,
+		`{"x":10,"y":20,"width":30,"height":40,"zoom":1,"role":"button","document":{"x":0}}`,
+	} {
+		if got, err := elementRectInWindow(json.RawMessage(reply), facts); err == nil || err.Error() != "page element.rect has no document origin" {
+			t.Fatalf("element.rect %s gives %s (%v), want page element.rect has no document origin", reply, got, err)
+		}
+	}
+	reply := `{"x":10,"y":20,"width":30,"height":40,"zoom":1,"role":"button","document":{"x":0,"y":0}}`
+	for _, facts := range []string{`{"webviews":[]}`, `{"webviews":[{"view":3,"x":0,"y":24,"width":800,"height":576,"main":false}]}`} {
+		if got, err := elementRectInWindow(json.RawMessage(reply), facts); err == nil || err.Error() != "window facts list no main web view" {
+			t.Fatalf("element.rect with the facts %s gives %s (%v), want window facts list no main web view", facts, got, err)
+		}
+	}
+}

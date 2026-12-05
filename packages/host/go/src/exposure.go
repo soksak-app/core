@@ -926,7 +926,67 @@ func (b hostBackend) PageRequest(ctx context.Context, window, method string, par
 	if err != nil {
 		return nil, err
 	}
-	return b.h.ask(ctx, s, method, params)
+	reply, err := b.h.ask(ctx, s, method, params)
+	if err != nil || method != "element.rect" || !framework.MainPage() {
+		return reply, err
+	}
+	return s.elementRectInWindow(reply)
+}
+
+// elementRectInWindow gives the element.rect reply of the main page of the window its document origin in window coordinates,
+// with the place of the main web view that the native window facts read now (docs/spec/exposure.md#methods).
+func (s *Surfaces) elementRectInWindow(reply json.RawMessage) (json.RawMessage, error) {
+	var begun platform.WindowFactsRead
+	if err := s.useWindow(func(window platform.Window) error {
+		var err error
+		begun, err = system.WindowFactsBegin(window)
+		return err
+	}); err != nil {
+		return nil, nativeError(codeInternal, err)
+	}
+	facts, err := system.WindowFactsFinish(begun)
+	if err != nil {
+		return nil, rpcError(codeInternal, "%v", err)
+	}
+	placed, err := elementRectInWindow(reply, facts)
+	if err != nil {
+		return nil, rpcError(codeInternal, "%v", err)
+	}
+	return placed, nil
+}
+
+// elementRectInWindow adds the place of the main web view in the window facts text facts to the document origin of the
+// element.rect reply of the main page. The page answers in the coordinates of its own page, and it cannot read where its web
+// view lies in the window: on Linux the main web view lies below the menu bar of the window.
+func elementRectInWindow(reply json.RawMessage, facts string) (json.RawMessage, error) {
+	var rect map[string]json.RawMessage
+	if err := json.Unmarshal(reply, &rect); err != nil {
+		return nil, fmt.Errorf("page element.rect is %s, not an object", reply)
+	}
+	var document struct{ X, Y *float64 }
+	if raw, ok := rect["document"]; !ok || json.Unmarshal(raw, &document) != nil || document.X == nil || document.Y == nil {
+		return nil, errors.New("page element.rect has no document origin")
+	}
+	var read struct {
+		Webviews []windowWebviewFacts `json:"webviews"`
+	}
+	if err := json.Unmarshal([]byte(facts), &read); err != nil {
+		return nil, fmt.Errorf("window facts: %w", err)
+	}
+	if read.Webviews == nil {
+		return nil, errors.New("window facts missing webviews")
+	}
+	index := slices.IndexFunc(read.Webviews, func(view windowWebviewFacts) bool { return view.Main })
+	if index < 0 {
+		return nil, errors.New("window facts list no main web view")
+	}
+	main := read.Webviews[index]
+	origin, err := json.Marshal(point{X: *document.X + main.X, Y: *document.Y + main.Y})
+	if err != nil {
+		return nil, err
+	}
+	rect["document"] = origin
+	return json.Marshal(rect)
 }
 
 // PageCommand runs the declared command name with params on the main page of window of h and returns the reply of the page. It sends
