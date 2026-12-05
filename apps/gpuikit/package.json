@@ -1,6 +1,6 @@
 {
   "name": "@soksak/gpuikit",
-  "version": "0.0.74",
+  "version": "0.0.75",
   "private": true,
   "type": "module",
   "description": "GPUI application hosting the workbench with native webview surfaces.",

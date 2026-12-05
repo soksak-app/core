@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1849-1: 버전 0.0.75를 선언한다.
+- F1845-2: core 0.0.74를 release한다. v0.0.74는 application zip 세 개와 package 다섯 개를 나열한다.
 - F1848: runner의 SIGKILL record test는 process의 pid를 찾은 sample을 세고 그 수를 기대한다.
 - F1847: extension watcher는 handler가 실행된 뒤에 전달을 세고, activity observers test는 설치의 두 전달을 기다린다.
 - F1846: stall watch test는 sampled work 동안 읽은 sample만 판단하고, heartbeat turn을 worker가 run loop의 wait 동안 signal하는 run loop source로 실행한다.

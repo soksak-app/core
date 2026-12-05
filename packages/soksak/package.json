@@ -1,6 +1,6 @@
 {
   "name": "soksak",
-  "version": "0.0.74",
+  "version": "0.0.75",
   "private": true,
   "engines": {
     "node": ">=20"
