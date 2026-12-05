@@ -1741,6 +1741,7 @@ fn invalid_json_closes_connection() {
 | `surface.sync.closed-window-creates-nothing` | 창이 닫힐 때 진행 중인 배치나 modal 요청은 표면이나 modal view를 만들지 않고 `project window is closed`로 실패한다. 창을 닫을 때 모든 표면을 이미 닫았으므로 그 뒤에 만든 표면은 닫는 곳이 없기 때문이다. | all |
 | `surface.view.reload-keeps-bindings` | 메인 페이지를 다시 불러온 뒤 새 페이지가 표면에 만드는 view는 그 표면으로 해석된다. 네이티브 view는 표면의 이름을 유지하고, view의 요청은 그 표면으로 권한이 확인된다. | all |
 | `exposure.reply.error-member-names-code-and-message` | document reply의 `error` member에 `code`나 `message`가 없으면 `error has no code` 또는 `error has no message`로 거부하며, 기다리는 요청에 code 0이나 빈 message를 전달하지 않는다. | all |
+| `exposure.element-rect.main-web-view-origin` | main page의 `element.rect` 답은 `document` 원점을 창 좌표로 준다. 호스트는 page가 답한 원점에 native window facts의 main web view 자리를 한 번 더한다. 유한한 `document` 원점이 없는 답이나 main web view가 없는 facts는 `page element.rect has no document origin`이나 `window facts list no main web view`로 요청을 실패시킨다. | wailsv3, tauriv2, gpuikit only: mygo host에는 메인 페이지가 없다 |
 | `sok.endpoint.error-member-names-code-and-message` | endpoint 응답의 error member에 `code`나 `message`가 없으면 `invalid frame from endpoint: error has no code` 또는 `... error has no message`로 거부하며, code 0이나 빈 message로 대신하지 않는다. | all |
 | `conversation.does-not-follow-symbolic-links` | 세션 folder의 symbolic link는 따라가지도 후보로 세지도 않으므로, 위쪽 tree로 돌아가는 link가 folder를 반복하지 못한다. | all |
 | `conversation.refuses-a-text-that-is-not-a-string` | `claude-code` text 블록의 `text`, 또는 `codex` 입력이나 출력 text 항목의 `text`가 문자열이 아니면 줄 번호와 함께 거부한다. | all |
