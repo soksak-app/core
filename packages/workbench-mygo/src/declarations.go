@@ -476,8 +476,11 @@ func ReadDeclarations() (*Declarations, error) {
 	}, nil
 }
 
-// HeldByView tells whether a declared name is registered by the document of each view and not by the workbench.
-func (d *Declarations) HeldByView(name string) bool { return surfaceNames[name] }
+// HeldByView tells whether a declared name of kind ("status", "command" or "element") is registered by the document of a view and not by
+// the workbench: the core entries of a surface document, and the elements of the frame of a modal.
+func (d *Declarations) HeldByView(kind, name string) bool {
+	return registeredBySurface(kind, name) && ownerOf(name) == "core"
+}
 
 // readExposures reads the declarations under the keys of the declaration file.
 func readExposures() (map[string][]map[string]any, error) {
