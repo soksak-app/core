@@ -5,7 +5,7 @@
 // A change of a status is announced by calling coreChanged(). The document calls it after the render of the
 // plane, after changes of projects and settings, and after the drawing of modals and the project home; the
 // registry sends only the watched values that changed to the host.
-import { createActivity, programValue } from "./activity.js";
+import { backgroundActivity, createActivity, programValue } from "./activity.js";
 import { contributionsState, onContributionsChange } from "./contributions.js";
 import { checkOpenPath } from "./file-open.js";
 import { registry, connectExposure, revisitRegistrations, whenRepliesSent } from "./exposure.js";
@@ -129,6 +129,7 @@ const activity = createActivity({
   statuses: (id) => (hasPlugin(id) ? plugin(id).activity ?? [] : []),
   // default: a tab of a plugin that is not loaded, and a plugin without surface.program, has no program status.
   programStatus: (id) => (hasPlugin(id) ? plugin(id).program ?? null : null),
+  background: () => backgroundActivities,
   projects: activityProjects,
   failed: (tab, text) => activityFailed(tab, text),
   programFailed: (tab, text) => programFailed(tab, text),
@@ -172,6 +173,11 @@ export function onProgramError(receiver) {
 const backgroundPrograms = new Map();
 /* The tabs whose background program error is shown, with its text. */
 const backgroundProgramErrors = new Map();
+/* The activity of each tab that holds a background session, by tab id, from the event activity of its sidecar
+   (docs/spec/activity.md#activity-of-a-tab); a tab without an event or with an invalid value has none. */
+const backgroundActivities = new Map();
+/* The tabs whose background activity error is shown, with its text. */
+const backgroundActivityErrors = new Map();
 
 /**
  * Keeps the value of the event program.state that the sidecar of the background session of tab sent, and shows or withdraws the error of
@@ -193,10 +199,35 @@ export function setBackgroundProgram(tab, sidecar, value) {
   if (JSON.stringify(program) !== before) activityChanged();
 }
 
-/** Ends the program state of the background session of tab, which ended because its surface mounted or the tab left the window. */
+/**
+ * Keeps the value of the event activity that the sidecar of the background session of tab sent, shows or withdraws the error of an
+ * invalid value, and derives the activities of the window again (docs/spec/activity.md#activity-of-a-tab).
+ */
+export function setBackgroundActivity(tab, sidecar, value) {
+  const { activity: level, error } = backgroundActivity(sidecar, tab, value);
+  // default: a tab without a kept activity has none.
+  const before = backgroundActivities.get(tab) ?? null;
+  if (level === null) backgroundActivities.delete(tab);
+  else backgroundActivities.set(tab, level);
+  // default: a tab without a shown error has the error null.
+  if (error !== (backgroundActivityErrors.get(tab) ?? null)) {
+    if (error === null) backgroundActivityErrors.delete(tab);
+    else backgroundActivityErrors.set(tab, error);
+    activityFailed(tab, error);
+  }
+  if (level !== before) activity.refresh();
+}
+
+/**
+ * Ends the program state and the activity of the background session of tab, which ended because its surface mounted or the tab left
+ * the window; the mounted surface reports them again.
+ */
 export function endBackgroundProgram(tab) {
   const held = backgroundPrograms.delete(tab);
   if (backgroundProgramErrors.delete(tab)) programFailed(tab, null);
+  const leveled = backgroundActivities.delete(tab);
+  if (backgroundActivityErrors.delete(tab)) activityFailed(tab, null);
+  if (leveled) activity.refresh();
   if (held) activityChanged();
 }
 
@@ -204,7 +235,7 @@ export function endBackgroundProgram(tab) {
 // default: a tab without a reported program state has program null in core.grid (docs/spec/program-state.md#status). A tab with a background
 // session has no mounted surface, so its program comes from its sidecar (docs/spec/program-state.md#background-sessions).
 const programOf = (tab) => activity.programs()[tab] ?? backgroundPrograms.get(tab) ?? null;
-setBackgroundProgramReceiver({ set: setBackgroundProgram, end: endBackgroundProgram });
+setBackgroundProgramReceiver({ set: setBackgroundProgram, activity: setBackgroundActivity, end: endBackgroundProgram });
 
 /**
  * The overlays of the tab tab of plugin, [{overlay, label, shown}]: the declared overlays of the loaded plugins that match the categories of

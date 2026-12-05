@@ -1384,9 +1384,11 @@ let backgroundContextWait = null;
 // The last decision recorded for each tab with a background declaration, so a settle that changes nothing records nothing.
 const backgroundDecisions = new Map();
 
-/* The receiver of the program state of the background sessions, which core.grid reports (docs/spec/program-state.md#background-sessions):
-   set(tab, sidecar, value) for each event program.state of the sidecar of a session, end(tab) when the session of the tab ends. */
-let backgroundPrograms = { set: () => {}, end: () => {} };
+/* The receiver of the program state and the activity of the background sessions, which core.grid and core.activity report
+   (docs/spec/program-state.md#background-sessions, docs/spec/activity.md#activity-of-a-tab): set(tab, sidecar, value) for each event
+   program.state of the sidecar of a session, activity(tab, sidecar, value) for each event activity, end(tab) when the session of the tab
+   ends. */
+let backgroundPrograms = { set: () => {}, activity: () => {}, end: () => {} };
 /** Sets the receiver of the program state of the background sessions. */
 export function setBackgroundProgramReceiver(receiver) {
   backgroundPrograms = receiver;
@@ -1500,6 +1502,12 @@ function syncBackgroundSessions() {
       // (docs/spec/persistent-services.md#background-session-messages).
       if (body?.event === "program.state") {
         backgroundPrograms.set(tab.id, descriptor.sidecar, body.program);
+        return;
+      }
+      // The sidecar reports the activity of the session, which no page derives for a tab without a mounted surface
+      // (docs/spec/persistent-services.md#background-session-messages).
+      if (body?.event === "activity") {
+        backgroundPrograms.activity(tab.id, descriptor.sidecar, body.activity);
         return;
       }
       // A read of core.tab.read answers its own request, which waits for it by its correlation identifier.

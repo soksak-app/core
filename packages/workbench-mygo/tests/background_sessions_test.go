@@ -168,7 +168,10 @@ func newBackground() *backgroundHarness {
 		Program: func(tab, sidecar string, value json.RawMessage) {
 			h.programs = append(h.programs, "set "+tab+" "+sidecar+" "+string(value))
 		},
-		ProgramEnd:  func(tab string) { h.programs = append(h.programs, "end "+tab) },
+		ProgramEnd: func(tab string) { h.programs = append(h.programs, "end "+tab) },
+		Activity: func(tab, sidecar string, value json.RawMessage) {
+			h.programs = append(h.programs, "activity "+tab+" "+sidecar+" "+string(value))
+		},
 		Correlation: func() string { return "bg-1" },
 	})
 	return h

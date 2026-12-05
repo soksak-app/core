@@ -21144,6 +21144,23 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1877",
+    implementation: [
+      { file: "packages/workbench/activity.js", symbol: "export function backgroundActivity(sidecar, tab, value) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "export function setBackgroundActivity(tab, sidecar, value) {" },
+      { file: "packages/workbench-mygo/src/activity.go", symbol: "func BackgroundActivity(sidecar, tab string, value any) (string, error) {" },
+      { file: "packages/workbench-mygo/src/background_programs_shell.go", symbol: "func (s *Shell) backgroundActivity(tab, sidecar string, raw json.RawMessage) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/background-activity.test.mjs", id: "the activity of a background session is the activity of its hidden tab, its card, its space and its project" },
+      { file: "packages/workbench/test/background-program.test.mjs", id: "a background session gives the program and the screen of a hidden tab, and its surface refuses the requests of its plugin" },
+      { file: "packages/workbench-mygo/tests/activity_test.go", id: "TestBackgroundActivityCases" },
+      { file: "packages/workbench-mygo/tests/activity_test.go", id: "TestTheActivityOfABackgroundSessionIsTheActivityOfItsHiddenTab" },
+    ],
+    expected: "A hidden tab with a background session takes the activity that its sidecar reports, which its card, its space and its project take, until its surface mounts.",
+    levels: ["unit"],
+  },
+  {
     id: "F1869",
     implementation: [
       { file: "packages/workbench/plane.js", symbol: "export async function readBackgroundTab(tab) {" },

@@ -120,7 +120,8 @@ test("a background session gives the program and the screen of a hidden tab, and
   connect(plane);
   // The receiver of the program state of the background sessions, which core-exposure.js connects to core.grid.
   const programs = [];
-  plane.setBackgroundProgramReceiver({ set: (...args) => programs.push(["set", ...args]), end: (tab) => programs.push(["end", tab]) });
+  plane.setBackgroundProgramReceiver({ set: (...args) => programs.push(["set", ...args]), activity: (...args) => programs.push(["activity", ...args]),
+    end: (tab) => programs.push(["end", tab]) });
   /** The background decisions of a tab that the page wrote in its log batches, as `<action>:<surface>`. */
   const decisions = async (tab) => {
     await flushEvents();
@@ -169,6 +170,9 @@ test("a background session gives the program and the screen of a hidden tab, and
     // The sidecar reports the program of the session: the receiver of core.grid keeps it for the tab.
     wire.deliverNotice({ event: "sidecar-message", payload: { sidecar, surface: hidden, body: { event: "program.state", program: BLOCKED } } });
     assert.deepEqual(programs, [["set", hidden, sidecar, BLOCKED]], "the program state of the background session did not reach core.grid");
+    // The sidecar reports the activity of the session: the receiver of core.activity keeps it for the tab.
+    wire.deliverNotice({ event: "sidecar-message", payload: { sidecar, surface: hidden, body: { event: "activity", activity: "attention" } } });
+    assert.deepEqual(programs.at(-1), ["activity", hidden, sidecar, "attention"], "the activity of the background session did not reach core.activity");
 
     // core.tab.read reads the screen of the session through screen.read and answers its rows as text.
     const read = await plane.readBackgroundTab(hidden);

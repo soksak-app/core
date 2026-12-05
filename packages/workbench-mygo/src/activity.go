@@ -63,6 +63,23 @@ func TabActivity(plugin, tab string, statuses []ActivityStatus) (string, error) 
 	return highest, failure
 }
 
+// BackgroundActivity is the activity of the tab tab that holds a background session from the value of the event activity that its
+// sidecar sent: an activity gives it, and nil gives none. The error names the sidecar and any other value, which gives no activity
+// (docs/spec/activity.md#activity-of-a-tab).
+func BackgroundActivity(sidecar, tab string, value any) (string, error) {
+	if value == nil {
+		return "", nil
+	}
+	if level, ok := value.(string); ok && slices.Contains(Activities, level) {
+		return level, nil
+	}
+	text, err := json.Marshal(value)
+	if err != nil {
+		return "", fmt.Errorf("%s reports activity on tab %s: activity value: %w", sidecar, tab, err)
+	}
+	return "", fmt.Errorf("%s reports activity on tab %s: activity value %s is not one of %s", sidecar, tab, text, strings.Join(Activities, ", "))
+}
+
 // ActivityProject is a project of a window for its activities: its id and the stored layout of each of its spaces.
 type ActivityProject struct {
 	ID     string          `json:"id"`
@@ -329,7 +346,18 @@ type ActivityFollow struct {
 	// published are the published activities of the spaces of each project of the window, as JSON text, by project id.
 	published map[string]string
 	syncing   bool
+	// background gives the activity of each tab that holds a background session, by tab id, which a tab takes while no status of
+	// its surface gives one (docs/spec/activity.md#activity-of-a-tab); nil while the window has none.
+	background func() map[string]string
 }
+
+// UseBackground sets the source of the activities of the tabs that hold a background session.
+func (a *ActivityFollow) UseBackground(background func() map[string]string) {
+	a.background = background
+}
+
+// Refresh derives the activities again after an activity of a background session changed.
+func (a *ActivityFollow) Refresh() { a.derive() }
 
 // NewActivityFollow makes the follow of the activities of a window, which reports nothing until its first Sync.
 func NewActivityFollow(observe func(name, surface string, fn func(value any)) (func(), func()), statuses func(plugin string) []string,
@@ -394,6 +422,14 @@ func (a *ActivityFollow) derive() {
 				a.programErrors[tab] = programText
 			}
 			a.programShown(tab, programText)
+		}
+	}
+	// A tab of a background session has no mounted surface, so no status gives it an activity; its sidecar reports it.
+	if a.background != nil {
+		for tab, level := range a.background() {
+			if _, ok := tabs[tab]; !ok && level != "" {
+				tabs[tab] = level
+			}
 		}
 	}
 	for tab := range a.errors {

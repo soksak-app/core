@@ -70,6 +70,9 @@ func TestABackgroundSessionGivesTheProgramAndTheScreenOfAHiddenTab(t *testing.T)
 	blocked := `{"state":"blocked","pid":4242,"app":"claude-code"}`
 	h.deliver(t, "hidden", `{"event":"program.state","program":`+blocked+`}`)
 	equal(t, h.programs, []string{"set hidden " + backgroundSidecar + " " + blocked})
+	// The sidecar reports the activity of the session: the window keeps it for core.activity.
+	h.deliver(t, "hidden", `{"event":"activity","activity":"attention"}`)
+	equal(t, h.programs[len(h.programs)-1], "activity hidden "+backgroundSidecar+` "attention"`)
 
 	// core.tab.read reads the screen of the session through screen.read and answers its rows as text.
 	value, err := read(t, h, "hidden")

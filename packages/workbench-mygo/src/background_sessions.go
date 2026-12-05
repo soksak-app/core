@@ -67,6 +67,9 @@ type BackgroundPorts struct {
 	// session, after which the mounted surface of the tab reports its program (docs/spec/program-state.md#background-sessions).
 	Program    func(tab, sidecar string, value json.RawMessage)
 	ProgramEnd func(tab string)
+	// Activity receives the value of each event activity of the sidecar of the session of tab, which core.activity reports until the
+	// surface of the tab mounts; ProgramEnd ends it with the program state (docs/spec/activity.md#activity-of-a-tab).
+	Activity func(tab, sidecar string, value json.RawMessage)
 	// Correlation returns a new correlation identifier for a request that waits for its reply.
 	Correlation func() string
 }
@@ -186,6 +189,7 @@ func (s *BackgroundSessions) listen(session *backgroundSession, tab BackgroundTa
 		Connected json.RawMessage `json:"connected"`
 		Body      backgroundReply `json:"body"`
 		Program   json.RawMessage `json:"program"`
+		Activity  json.RawMessage `json:"activity"`
 	}
 	if err := json.Unmarshal(body, &message); err != nil {
 		s.ports.Report(fmt.Sprintf("background session %s: %s", tab.ID, err))
@@ -214,6 +218,16 @@ func (s *BackgroundSessions) listen(session *backgroundSession, tab BackgroundTa
 			value = json.RawMessage("null")
 		}
 		s.ports.Program(tab.ID, declaration.Sidecar, value)
+		return
+	}
+	// The sidecar reports the activity of the session, which no page derives for a tab without a mounted surface
+	// (docs/spec/persistent-services.md#background-session-messages). An event without the member gives the value null.
+	if message.Event == "activity" {
+		value := message.Activity
+		if len(value) == 0 {
+			value = json.RawMessage("null")
+		}
+		s.ports.Activity(tab.ID, declaration.Sidecar, value)
 		return
 	}
 	// A read of core.tab.read answers its own request, which waits for it by its correlation identifier.

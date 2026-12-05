@@ -36,6 +36,16 @@ export function tabActivity(plugin, tab, statuses) {
   return { activity: highestActivity(activities), error };
 }
 
+/**
+ * The activity of the tab tab that holds a background session from the value of the event activity that its sidecar sent
+ * (docs/spec/activity.md#activity-of-a-tab): an activity gives it, and null gives none. Returns {activity, error}: error is the text of
+ * any other value, which gives no activity, or null.
+ */
+export function backgroundActivity(sidecar, tab, value) {
+  if (value === null || ACTIVITIES.includes(value)) return { activity: value, error: null };
+  return { activity: null, error: `${sidecar} reports activity on tab ${tab}: activity value ${JSON.stringify(value)} is not one of ${ACTIVITIES.join(", ")}` };
+}
+
 /** The card nodes of the stored tree under node, in tree order (docs/spec/groups.md#storage). */
 const cardNodes = (node) => (node.box !== undefined ? cardNodes(node.inner) : node.cut !== undefined ? node.kids.flatMap((kid) => cardNodes(kid.node)) : [node]);
 
@@ -150,10 +160,15 @@ export function createProjectActivities() {
  *   failed(tab, text)           shows the error text of the activity values of the tab, or withdraws it with null
  *   publish(id, spaces)         publishes the activities of the spaces of the project id, {} when none has an activity
  *
- * sync() starts and ends the watches after a layout, a project or the plugins changed; state() is {spaces, tabs} of windowActivity.
+ *   background()                the activity of each tab that holds a background session, by tab id, which a tab takes while no
+ *                               status of its surface gives one (docs/spec/activity.md#activity-of-a-tab)
+ *
+ * sync() starts and ends the watches after a layout, a project or the plugins changed; refresh() derives the activities again after an
+ * activity of a background session changed; state() is {spaces, tabs} of windowActivity.
  * A project that leaves the window is not published again: the host removes its entry with its release.
  */
-export function createActivity({ observe, statuses, programStatus = () => null, projects, changed, failed, programFailed, publish }) {
+export function createActivity({ observe, statuses, programStatus = () => null, background = () => new Map(), projects, changed, failed, programFailed,
+  publish }) {
   // The followed tabs by id: the plugin, each followed status by name with its value and the functions that end its watch, and the
   // program status with its watch (null when the plugin declares none).
   const followed = new Map();
@@ -191,6 +206,8 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
         programFailed(tab, programError);
       }
     }
+    // A tab of a background session has no mounted surface, so no status gives it an activity; its sidecar reports it.
+    for (const [tab, value] of background()) if (!Object.hasOwn(tabs, tab) && value !== null) tabs[tab] = value;
     for (const tab of [...errors.keys()]) {
       if (followed.has(tab)) continue;
       errors.delete(tab);
@@ -280,7 +297,7 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
     derive();
   }
 
-  return { sync, state: () => state, programs: () => programs };
+  return { sync, refresh: derive, state: () => state, programs: () => programs };
 }
 
 /** The program states of a tab, from the first to the last (docs/spec/program-state.md#value). */

@@ -22,6 +22,19 @@
       }
     },
     {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "$generated-3",
+          "body": {
+            "event": "activity",
+            "activity": "attention"
+          }
+        }
+      }
+    },
+    {
       "call": {
         "name": "sidecarSend",
         "payload": {

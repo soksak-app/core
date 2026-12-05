@@ -160,6 +160,7 @@ func (s *Shell) connectTabs(ports TabPorts) {
 		Emit:       ports.Emit,
 		Program:    s.backgroundProgram,
 		ProgramEnd: s.backgroundProgramEnd,
+		Activity:   s.backgroundActivity,
 		Correlation: func() string {
 			return issueID(s.options.Random, "bg-", func(string) bool { return false })
 		},
