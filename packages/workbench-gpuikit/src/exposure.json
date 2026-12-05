@@ -330,7 +330,7 @@
       },
       {
         "name": "core.grid",
-        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, and the program state it reports as program, {state, pid} or null (docs/spec/program-state.md#status)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent and whether it leads its level as leader; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards.",
+        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, the program state it reports as program, {state, pid, app} or null (docs/spec/program-state.md#status), and the tab overlays on it as overlays, [{overlay, label, shown}] in their order (docs/spec/plugins.md#tab-overlays)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent and whether it leads its level as leader; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards.",
         "schema": {
           "type": [
             "object",
@@ -481,6 +481,18 @@
                             "app": { "type": ["string", "null"] }
                           },
                           "required": ["state", "pid", "app"]
+                        },
+                        "overlays": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "overlay": { "type": "string" },
+                              "label": { "type": "string" },
+                              "shown": { "type": "boolean" }
+                            },
+                            "required": ["overlay", "label", "shown"]
+                          }
                         }
                       }
                     }
@@ -591,6 +603,12 @@
                           "menu",
                           "all"
                         ]
+                      },
+                      "overlays": {
+                        "enum": [
+                          "bar",
+                          "menu"
+                        ]
                       }
                     }
                   }
@@ -647,7 +665,7 @@
       },
       {
         "name": "core.surfaces",
-        "description": "The native surfaces of the current plane with their plugin, visibility, dimming, declared and applied frames in window coordinates, registered entries as \"<kind> <name>\", and the page status shown in the card status row: phase loading, ready, or error, and the error message. A tab of a plugin that is not loaded is reported with its plugin, visible true and placeholder set to the reason (missing, disabled, reload, refused, host, unread or params); a mounted surface reports placeholder null. state is the memory saver state of the tab: loaded, unloaded or restoring. kind is tab for the surface of a tab, section for a section surface and dialog for the dialog surface, sidebar is the sidebar id of a section surface or null, and dialog is {name, opener} of the dialog surface or null.",
+        "description": "The native surfaces of the current plane with their plugin, visibility, dimming, declared and applied frames in window coordinates, registered entries as \"<kind> <name>\", and the page status shown in the card status row: phase loading, ready, or error, and the error message. A tab of a plugin that is not loaded is reported with its plugin, visible true and placeholder set to the reason (missing, disabled, reload, refused, host, unread or params); a mounted surface reports placeholder null. state is the memory saver state of the tab: loaded, unloaded or restoring. kind is tab for the surface of a tab, section for a section surface, dialog for the dialog surface, service for the service of a plugin, which is listed with visible false, and overlay for a tab overlay (docs/spec/plugins.md#tab-overlays), sidebar is the sidebar id of a section surface or null, and dialog is {name, opener} of the dialog surface or null.",
         "schema": {
           "type": "array",
           "items": {
@@ -657,7 +675,9 @@
                 "enum": [
                   "tab",
                   "section",
-                  "dialog"
+                  "dialog",
+                  "service",
+                  "overlay"
                 ]
               },
               "sidebar": {
@@ -1377,6 +1397,20 @@
                   }
                 }
               }
+            },
+            "web": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
             }
           }
         }
@@ -1834,6 +1868,73 @@
                 }
               }
             }
+          }
+        }
+      },
+      {
+        "name": "core.modals",
+        "description": "The modals of the window, the shown one first and then the waiting ones in the order of their opens: tab is the surface id of the modal, title the title that its view reported or null, place the place where 탭으로 열기 puts it, opener the surface that opened it or core, shown whether it is shown.",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "plugin": {
+                "type": "string"
+              },
+              "params": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "place": {
+                "type": "object",
+                "properties": {
+                  "card": {
+                    "type": "string"
+                  },
+                  "side": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "neighbour": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "card",
+                  "side",
+                  "neighbour"
+                ]
+              },
+              "opener": {
+                "type": "string"
+              },
+              "shown": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "tab",
+              "plugin",
+              "params",
+              "title",
+              "place",
+              "opener",
+              "shown"
+            ]
           }
         }
       },
@@ -3973,6 +4074,22 @@
         }
       },
       {
+        "name": "core.card.empty-add",
+        "description": "Opens or closes the add menu of an empty card under the button 탭 추가 of its body; refuses a card that holds a tab.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "card": {
+              "type": "string"
+            }
+          },
+          "required": ["card"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "core.card.sidebar.set",
         "description": "Assigns a set, disables the side with off, or restores the plugin default with inherit.",
         "params": {
@@ -4619,8 +4736,34 @@
         }
       },
       {
+        "name": "core.tab.read",
+        "description": "Reads the screen of the background session of a tab whose surface is not mounted: {rows, cursor}, where rows are the visible rows as text, top row first, and cursor is the zero-based {row, column} of the cursor in rows. Any surface may call it; a tab that is not open, or that holds no background session, is refused (docs/spec/plugins.md#background-sessions).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": { "type": "string" }
+          },
+          "required": ["tab"]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "rows": { "type": "array", "items": { "type": "string" } },
+            "cursor": {
+              "type": "object",
+              "properties": {
+                "row": { "type": "integer" },
+                "column": { "type": "integer" }
+              },
+              "required": ["row", "column"]
+            }
+          },
+          "required": ["rows", "cursor"]
+        }
+      },
+      {
         "name": "core.layout.open",
-        "description": "Opens a tab of plugin with params, or of the plugin that opens the extension of path with params {path} in the normal form of the path, in card, or with side in the neighbour of card toward side: selects the first tab of the plugin whose params equal the given ones as JSON values, else adds the tab to card or splits card toward side into a new card with the tab. card is a card identifier or current, the focused card. The result names the card and the tab, selected and its card focused; the same operation applied again answers the same.",
+        "description": "Opens a tab of plugin with params, or of the plugin that opens the extension of path with params {path} in the normal form of the path, in card, or with side in the neighbour of card toward side: selects the first tab of the plugin whose params equal the given ones as JSON values, else adds the tab to card or splits card toward side into a new card with the tab. card is a card identifier or current, the focused card. The result names the card and the tab, selected and its card focused; the same operation applied again answers the same. With neighbour true and side, a new tab joins the neighbour of card toward side when there is one, and card splits only when there is none. presentation modal opens the surface of plugin as a modal over the window instead, which plugin must declare in surface.presentations, and answers {card: null, tab} with the surface id of the modal; card, side and neighbour then name the place where the modal becomes a tab.",
         "params": {
           "type": "object",
           "properties": {
@@ -4643,6 +4786,15 @@
                 "top",
                 "bottom"
               ]
+            },
+            "neighbour": {
+              "type": "boolean"
+            },
+            "presentation": {
+              "enum": [
+                "tab",
+                "modal"
+              ]
             }
           },
           "required": ["card"]
@@ -4651,7 +4803,10 @@
           "type": "object",
           "properties": {
             "card": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "tab": {
               "type": "string"
@@ -5257,6 +5412,170 @@
         },
         "result": {
           "type": "null"
+        }
+      },
+      {
+        "name": "core.url.open",
+        "description": "Opens the http or https address url in a web plugin of the window of the caller, where target chooses (docs/spec/cli.md#opening-an-address): modal, the default, as a modal whose 탭으로 열기 place is tab=<place> or split:right; tab in the card of the caller; card:<id>; split:<side> in the neighbour of the caller's card toward side, which a split makes when there is none; plugin=<id> names the web plugin when the window has several. The card of the caller is the card of its tab, or the focused card for a caller without one. The result names the target, the plugin and the card and tab of core.layout.open.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "url"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "enum": [
+                "modal",
+                "tab"
+              ]
+            },
+            "plugin": {
+              "type": "string"
+            },
+            "card": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tab": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "name": "core.modal.place",
+        "description": "Turns the modal tab into a tab of its plugin with its params and the last tab state of its view: at the place of the modal without card, else in card, or with side in the neighbour of card toward side, which a split of card makes when there is none. The modal ends; the result names the card and the new tab, selected and its card focused.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "card": {
+              "type": "string"
+            },
+            "side": {
+              "enum": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ]
+            }
+          },
+          "required": [
+            "tab"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "card": {
+              "type": "string"
+            },
+            "tab": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "name": "core.modal.close",
+        "description": "Ends the modal tab of the window, shown or waiting. A modal that already ended answers closed true as well.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tab"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "closed": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      {
+        "name": "core.tab.overlay",
+        "description": "Shows the tab overlay overlay, <plugin>.<id>, over the tab tab of the shown space when shown is true and hides it when shown is false (tab is a tab identifier or current). The overlay covers the content of the tab, and the tab stays the active tab of its card with its title and its card; one overlay of a tab is shown at a time. It answers the tab id, the overlay, shown and the overlay surface id overlay/<tab id>/<overlay>, the same when it changes nothing. An overlay that is not an overlay of the tab is refused (docs/spec/plugins.md#tab-overlays).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "overlay": {
+              "type": "string"
+            },
+            "shown": {
+              "type": "boolean"
+            }
+          },
+          "required": ["tab", "overlay", "shown"]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "overlay": {
+              "type": "string"
+            },
+            "shown": {
+              "type": "boolean"
+            },
+            "surface": {
+              "type": "string"
+            }
+          },
+          "required": ["tab", "overlay", "shown", "surface"]
+        }
+      },
+      {
+        "name": "core.service.reload",
+        "description": "Restarts the service of a plugin in this window (docs/spec/plugins.md#services): the host ends its view and creates it again, clears its restart stop, and counts no failure. It answers the service surface; a plugin without a service in the window fails with plugin <plugin> has no service in this window.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "plugin"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "surface": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "surface"
+          ]
         }
       },
       {
@@ -6174,6 +6493,11 @@
         "many": true
       },
       {
+        "name": "core.card.empty-add",
+        "description": "The add-tab buttons in the bodies of empty cards in workbench order.",
+        "many": true
+      },
+      {
         "name": "core.card.split-x",
         "description": "The vertical split buttons of pane cards in workbench order.",
         "many": true
@@ -6256,6 +6580,24 @@
       {
         "name": "core.picker.item",
         "description": "The items of the open add or tab menu in order.",
+        "many": true
+      },
+      {
+        "name": "core.modal.place",
+        "description": "The button 탭으로 열기 of the head of a shown modal, which its view draws and registers; it runs core.modal.place with the tab of the modal."
+      },
+      {
+        "name": "core.modal.places",
+        "description": "The buttons of the row of the other places of a shown modal in order: 같은 카드, the four sides of the card of its place and each other card; each runs core.modal.place with the tab of the modal and its card and side.",
+        "many": true
+      },
+      {
+        "name": "core.modal.close",
+        "description": "The button 닫기 of the head of a shown modal, which its view draws and registers; it runs core.modal.close with the tab of the modal."
+      },
+      {
+        "name": "core.tab.overlay",
+        "description": "The toggles of the tab overlays of the shown tab of each card head, after the tab strip and before the card tools, in card order and overlay order; each is pressed while its overlay is shown and runs core.tab.overlay with its tab, its overlay and the opposite of its shown state.",
         "many": true
       },
       {
