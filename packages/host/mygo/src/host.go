@@ -12,6 +12,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
+	adapterplatform "github.com/soksak-app/core/packages/host/mygo/src/platform"
 	_ "github.com/soksak-app/core/packages/host/mygo/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/host/mygo/src/platform/linux"
 )
@@ -21,6 +22,10 @@ var ErrNoWorkbench = errors.New("no workbench is installed")
 
 // Run runs the application that draws workbench, with the staged view root under frontend/ of assets.
 func Run(assets fs.FS, options host.Options, workbench Workbench) error {
+	// The layer of a system on which the mygo framework does not run declares the reason, which the run returns before the host starts.
+	if err := adapterplatform.StartRefusal(); err != nil {
+		return err
+	}
 	if workbench == nil {
 		return ErrNoWorkbench
 	}

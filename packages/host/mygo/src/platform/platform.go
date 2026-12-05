@@ -1,6 +1,7 @@
 // Package platform holds what the layer of an operating system of the mygo framework adapter declares to the adapter: the layer of
-// a system on which the mygo framework does not run declares the reason, and the test application of the adapter refuses to run
-// with it before it runs a test or a helper (docs/spec/hosts.md#mygo-on-linux).
+// a system on which the mygo framework does not run declares the reason, the run of the adapter returns it before the host starts,
+// and the test application of the adapter refuses to run with it before it runs a test or a helper
+// (docs/spec/hosts.md#mygo-on-linux).
 package platform
 
 import (
