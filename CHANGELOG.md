@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1798-1-20, F1798-281, F1798-282: The gpuikit home, notice and act components take the declared look, `soksak-host` passes clippy with `host-test`, and the Linux capture start ends its waits by token.
 - F1798-32: The starter pack installs on Linux x64 from the published index.
 - F1798-271: The Linux web view facts name the web process, and both hosts refuse facts without it.
 - F1798-273: The gpuikit host opens a window on the main thread without waiting for itself.
