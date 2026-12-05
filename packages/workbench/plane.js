@@ -39,7 +39,7 @@ import { bind, delegate, mark, run, runOn } from "./commands.js";
 import { fillPicker, pickerAnswer, pickerColumns, pickerGroups, pickerItems } from "./picker-layer.js";
 import { isOverlaySurface, overlaySurfaceId } from "./tab-overlays.js";
 import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceholder, surfaceForTab } from "./surface-modules.js";
-import { closeModal, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
+import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
 import { emitEvent } from "./page-log.js";
@@ -3684,7 +3684,8 @@ function surfaceTextSize(surfaceId) {
   const tabId = isOverlaySurface(surfaceId) ? surfaceId.split("/")[1] : surfaceId;
   const card = grid?.cards.find((item) => tabsOf(item).some((t) => t.id === tabId));
   if (card) return value("textSize") * cardTextSize(card);
-  return sectionSurfaceShown(surfaceId) ? value("textSize") : null;
+  // A section and the open dialog surface, a shown modal included, are in no card and read the frame factor (docs/spec/text-size.md).
+  return sectionSurfaceShown(surfaceId) || dialogSurface() === surfaceId ? value("textSize") : null;
 }
 
 setSurfaceTextSize(surfaceTextSize);

@@ -15,8 +15,9 @@ const fixtures = (ran, extra = {}) => ({
       { tab: "dialog/main/probe/@modal-2", plugin: "probe", params: { url: "https://example.com/2" }, title: null, place: { card: "card-1", side: "right", neighbour: true }, opener: "tab-a", shown: false },
     ],
     "core.grid": { cards: [
-      { card: "card-1", tabs: [{ tab: "tab-a", title: "zsh", active: true }] },
-      { card: "card-2", tabs: [{ tab: "tab-b", title: "editor", label: "README.md", active: true }] },
+      { id: "left", fixed: true, tabs: [] },
+      { id: "card-1", fixed: false, tabs: [{ tab: "tab-a", title: "zsh", active: true }] },
+      { id: "card-2", fixed: false, tabs: [{ tab: "tab-b", title: "editor", label: "README.md", active: true }] },
     ] },
   },
   commands: {
@@ -52,6 +53,7 @@ test("a modal view draws the head of the modal from core.modals and core.grid ab
     assert.ok(options.some((option) => option.includes(text)), `the places lack ${text}: ${options.join(" | ")}`);
   }
   assert.ok(!options.some((option) => option.includes("카드: zsh")), "the places offer the card of the place as another card");
+  assert.equal(options.filter((option) => option.startsWith("카드:")).length, 1, `the places offer a sidebar or an unnamed card: ${options.join(" | ")}`);
   assert.equal(view.window.document.documentElement.style.backgroundColor, "rgba(0, 0, 0, 0.5)");
   await view.close();
 });

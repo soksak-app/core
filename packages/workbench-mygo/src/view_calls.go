@@ -1059,7 +1059,8 @@ func (s *Shell) viewSettings(unit *installedUnit) map[string]any {
 // surfaceTextSize returns the text scale of the surface: the frame factor multiplied by the factor of its card, the card of the covered
 // tab for a tab overlay, and false for a tab of a space off the screen, which has no card.
 func (s *Shell) surfaceTextSize(surface string) (float64, bool) {
-	if held := s.surfaces.held[surface]; held != nil && held.section != nil {
+	// A section and the open dialog surface, a shown modal included, are in no card and read the frame factor (docs/spec/text-size.md).
+	if held := s.surfaces.held[surface]; held != nil && (held.section != nil || held.dialog != nil) {
 		return s.text.Frame(), true
 	}
 	// A tab overlay has the text scale of the tab that it covers (docs/spec/plugins.md#tab-overlays).

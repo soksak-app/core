@@ -323,3 +323,12 @@ func TestAnOpenWithNeighbourJoinsTheNeighbourInsteadOfSplittingAgain(t *testing.
 		t.Fatalf("the second open went to %s, not the neighbour %s", second, first)
 	}
 }
+
+// A modal is in no card, so its view reads the frame factor of the text size, as a section does (docs/spec/text-size.md).
+func TestTheViewOfAModalReadsTheFrameTextSize(t *testing.T) {
+	f := modalApp(t)
+	id := f.openModal(outside, "https://sign.test/a", nil)
+	if reply := f.viewCall(id, 5, "runtime.textSize.read", nil); reply == nil || reply["error"] != nil || reply["result"] != float64(1) {
+		t.Fatalf("runtime.textSize.read of the modal replied %v", reply)
+	}
+}

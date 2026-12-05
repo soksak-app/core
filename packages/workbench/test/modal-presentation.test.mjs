@@ -277,3 +277,12 @@ test("core.url.open needs one web plugin of the window or the one that plugin= n
   assert.throws(() => plane.openUrlInLayout({ url: "https://sign.test/" }, { kind: "core" }, [{ id: "a" }, { id: "b" }]),
     { message: "the window has the web plugins a, b; name one with plugin=<id>" });
 });
+
+test("the view of a shown modal reads the frame text size, because it is in no card", { timeout: 5000 }, async () => {
+  await noModals();
+  single([view("tab-aaaaa1", PLAIN)]);
+  const { tab } = await openModal("https://sign.test/size");
+  opened += 1;
+  const { surfaceTextSize } = await import("../text-size.js");
+  assert.equal(typeof surfaceTextSize(tab), "number", "the modal has no text size");
+});

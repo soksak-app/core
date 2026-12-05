@@ -63,7 +63,7 @@ function placeOf(value, home) {
 function cardText(card) {
   // default: a card without an active tab, or a tab without a title, is named by the card id.
   const active = card.tabs?.find((tab) => tab.active) ?? null;
-  return `카드: ${active?.label ?? active?.title ?? card.card}`;
+  return `카드: ${active?.label ?? active?.title ?? card.id}`;
 }
 
 /**
@@ -138,7 +138,8 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
     caption.className = "caption";
     caption.textContent = "다른 곳에 열기";
     row.append(caption);
-    const others = cards.filter((card) => card.card !== modal.place.card).map((card) => [`card:${card.card}`, cardText(card)]);
+    // A card of a fixed width is the place of a window sidebar and holds no tab of a plugin.
+    const others = cards.filter((card) => card.fixed !== true && card.id !== modal.place.card).map((card) => [`card:${card.id}`, cardText(card)]);
     for (const [value, text] of [["same", "같은 카드"], ...SIDES.map(([side, label]) => [`side:${side}`, label]), ...others]) {
       row.append(ui.Button({ label: text, variant: "ghost", size: "sm", command: "core.modal.place", params: { tab: id, place: value },
         expose: "core.modal.places" }));
