@@ -30,6 +30,8 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                 directory(path), notify(fields) which returns the notice id, progress(id, progress), done(id, kind, title), modified(value), error(text), keep(reason, on), focus(value), and state with
  *                 {read, write} only when the plugin declares surface.unload. focus(value) receives the value of the view call
  *                 tab.focus, {name, index} or null, and records it for the surface; the caller validates it and its errors reject the call.
+ *               overlay: the handlers of a tab overlay, {state: {read, write}} only when the overlay declares state
+ *                 (docs/spec/plugins.md#overlay-state), and absent or {} otherwise
  *               runtime: the handlers of the runtime entries of the DOM surface context
  *                 native.call(name, payload): the host call of the surface, as runtime.native.call
  *                 sidecar.send(id, body, cids, name): the send to the declared sidecar name, as runtime.sidecar(name).send
@@ -202,7 +204,7 @@ export const isOverlaySurface = (surface) => typeof surface === "string" && surf
 // served the calls of a tab, its menu and its dialogs either (docs/spec/plugins.md#tab-overlays).
 const presents = (command) => command.startsWith("tab.") || command === "surface.menu" || command === "runtime.dialog.open";
 
-async function run(command, params, { plugin, surface, tab, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal }) {
+async function run(command, params, { plugin, surface, tab, overlay, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal }) {
   if (isServiceSurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a service`);
   if (isOverlaySurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a tab overlay`);
 
@@ -213,6 +215,14 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
     case "tab.state.write":
       if (!tab?.state) throw new Error(`view call ${command}: the tab state is not declared`);
       tab.state.write(params);
+      return null;
+    // The overlay state of a tab overlay, which keeps its own entry beside the tab state of its tab (docs/spec/plugins.md#overlay-state).
+    case "overlay.state.read":
+    case "overlay.state.write":
+      if (!isOverlaySurface(surface)) throw new Error(`view call ${command} is served to a tab overlay only`);
+      if (!overlay?.state) throw new Error(`view call ${command}: the overlay state is not declared`);
+      if (command === "overlay.state.read") return overlay.state.read();
+      overlay.state.write(params);
       return null;
     case "runtime.native.call": {
       const fields = objectOf(command, params);

@@ -403,23 +403,34 @@ export function surfacePlacementsForHost(surfaces, project, holderOf) {
  * context.tab.state of a surface whose plugin declares surface.unload as {format, maxBytes} (docs/spec/plugins.md#memory-saver).
  * isDisposed tells whether the surface of this context was disposed; a write after it is refused and reported once.
  */
-function tabState(surface, isDisposed) {
-  const { surfaceId: tab } = surface;
-  const { format, maxBytes } = surface.unload;
+const tabState = (surface, isDisposed) => storedState(surface.surfaceId, `tab ${surface.surfaceId}`, surface.unload, isDisposed);
+
+/**
+ * The overlay state of a tab overlay that declares state as {format, maxBytes}, which the view calls overlay.state.read and
+ * overlay.state.write use (docs/spec/plugins.md#overlay-state); its entry of the tab state store is keyed by the overlay surface id.
+ */
+const overlayState = (surface, isDisposed) =>
+  storedState(surface.surfaceId, `tab overlay ${surface.surfaceId}`, surface.overlay.state, isDisposed);
+
+/**
+ * The read and write of the entry id of the tab state store under the declaration {format, maxBytes}; owner names the surface in the
+ * errors. A write after the surface was disposed is refused and reported once.
+ */
+function storedState(id, owner, { format, maxBytes }, isDisposed) {
   let refused = false;
   return {
     read() {
-      // default: a tab without an entry or without a state reads null (docs/spec/plugins.md#memory-saver).
-      const stored = tabStates().entry(tab)?.state ?? null;
+      // default: a surface without an entry or without a state reads null (docs/spec/plugins.md#memory-saver).
+      const stored = tabStates().entry(id)?.state ?? null;
       if (stored === null) return null;
-      if (stored.format !== format) throw new Error(`tab ${tab} state format ${JSON.stringify(stored.format)} is not ${format}`);
+      if (stored.format !== format) throw new Error(`${owner} state format ${JSON.stringify(stored.format)} is not ${format}`);
       return stored.value;
     },
     write(value) {
       if (isDisposed()) {
         if (!refused) {
           refused = true;
-          dispatchEvent(new ErrorEvent("error", { message: `tab ${tab} state write refused: disposed` }));
+          dispatchEvent(new ErrorEvent("error", { message: `${owner} state write refused: disposed` }));
         }
         return;
       }
@@ -427,15 +438,18 @@ function tabState(surface, isDisposed) {
       try {
         text = JSON.stringify(value);
       } catch (error) {
-        throw new TypeError(`tab ${tab} state is not JSON: ${error.message}`);
+        throw new TypeError(`${owner} state is not JSON: ${error.message}`);
       }
-      if (text === undefined) throw new TypeError(`tab ${tab} state is not JSON: ${typeof value}`);
+      if (text === undefined) throw new TypeError(`${owner} state is not JSON: ${typeof value}`);
       const bytes = new TextEncoder().encode(text).length;
-      if (bytes > maxBytes) throw new RangeError(`tab ${tab} state of ${bytes} bytes exceeds ${maxBytes}`);
-      tabStates().write(tab, { format, value: JSON.parse(text) });
+      if (bytes > maxBytes) throw new RangeError(`${owner} state of ${bytes} bytes exceeds ${maxBytes}`);
+      tabStates().write(id, { format, value: JSON.parse(text) });
     },
   };
 }
+
+/** Whether a surface reads a state of the tab state store: its tab state or its overlay state, which waits for the store to open. */
+const readsStoredState = (surface) => Boolean(surface.unload || surface.overlay?.state);
 
 /**
  * Answers the call requests and the cancels of the view of surface with the handlers of its context, and sends each reply to the view
@@ -585,6 +599,8 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
     // The focus of the view is recorded for its surface (view-focus.js), which validates the value of the call tab.focus.
     tab: { ...tab, focus: (value) => setViewFocus(surface.surfaceId, value),
       replaceParams: (params) => tabParamsReplacer(surface.surfaceId, params) },
+    // The overlay state of a tab overlay that declares state (docs/spec/plugins.md#overlay-state).
+    overlay: surface.overlay?.state ? { state: overlayState(surface, () => closing.aborted) } : {},
     // Page notices belong to no card, so their source is the plugin (docs/spec/notifications.md#plugin-notices).
     page: { notify: (fields) => reportPageNotice(fields, surface.pluginId), progress: reportProgress, done: reportDone },
     contributions: context.contributions,
@@ -727,7 +743,8 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
       plugin: surface.pluginId, surface: surface.surfaceId, generation: event.generation,
       id: event.id, command: String(event.command),
     });
-    // A surface that declares surface.unload reads its tab state from the store, which the page opens during its start (projects.js).
+    // A surface that declares surface.unload or a tab overlay that declares state reads its state from the store, which the page opens
+    // during its start (projects.js).
     // Its call waits until the store has been tried, as the mount does, so a call during the start is not answered before the store.
     const receivedGeneration = documentGeneration;
     const receivedSourceGeneration = event.generation;
@@ -749,7 +766,7 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
       }
       return answerViewCall(event, receivedOptions);
     };
-    const answered = (surface.unload ? tabStatesReady().then(runCall) : runCall()).then(
+    const answered = (readsStoredState(surface) ? tabStatesReady().then(runCall) : runCall()).then(
       // default: a handler that returns no value replies with null, which is the result of a call without a value.
       (result) => ({ id: event.id, result: result ?? null }),
       // default: a rejection that is not an Error replies with its text.
@@ -1101,7 +1118,7 @@ async function mountSurfaceNow(slot, surface, { onState = () => {}, retainedText
           // The native view registers its own core document entries after its page starts.
           diagnostics = await pluginDiagnostics(surface.pluginId);
           // The tab state of a declaring surface is read after it opens, which the page does after the first plane.
-          if (surface.unload) await tabStatesReady();
+          if (readsStoredState(surface)) await tabStatesReady();
           if (entry.disposed) return null;
           // The host creates the native view when it receives the composition. Wait until the page has installed the listeners
           // that answer the first view-call and receive its reply; otherwise the new view can call an event with no subscriber.

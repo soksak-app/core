@@ -5,6 +5,10 @@
 
 ## 2026-12-05
 - F1849-2: core 0.0.75를 release한다. v0.0.75는 application zip 세 개와 package 다섯 개를 나열한다.
+- F1851-4: `@soksak/plugin-api/testing`의 test host는 탭 오버레이의 `overlay.state.read`와 `overlay.state.write`에 host fixture `state`로 답하고, 다른 종류의 표면에는 `view call <command> is served to a tab overlay only`로 거부한다.
+- F1851-3: mygo workbench는 main page처럼 탭 오버레이의 오버레이 상태를 처리하고, 닫힌 탭의 오버레이 항목을 레이아웃 쓰기 뒤에 지우며, 시작 때의 맞춤에서 탭이 레이아웃에 있는 동안 그것을 지킨다.
+- F1851-2: `state`를 선언한 탭 오버레이는 page 다시 읽기, view 재시작, 앱 재시작을 넘어 오버레이 상태를 지킨다. 그 view는 view call `overlay.state.write`로 쓰고 `overlay.state.read`로 읽으며, main page는 그것을 `tab-state.json`의 항목 `overlay/<tab>/<overlay>`로 저장하고, `maxBytes`를 넘는 값, 다른 format의 저장된 상태, `state` 없는 오버레이, 다른 종류의 표면을 거부하며, 오버레이에 `tab.state.*`를 계속 거부하고, 탭과 함께 항목을 지운다(docs/spec/plugins.md#overlay-state).
+- F1851-1: plugin.json은 `tabOverlays`에서 탭 오버레이의 `state` `{format, maxBytes}`를 받아들인다. plugin-api와 Go, Rust sok은 다른 형식을 `<plugin>: tab overlay <overlay> state must be {format, maxBytes} with positive integers`로, 모르는 member를 `<plugin> tab overlay <overlay> state: unknown field <member>`로 거부한다.
 - F1849-1: 버전 0.0.75를 선언한다.
 - F1845-2: core 0.0.74를 release한다. v0.0.74는 application zip 세 개와 package 다섯 개를 나열한다.
 - F1848: runner의 SIGKILL record test는 process의 pid를 찾은 sample을 세고 그 수를 기대한다.

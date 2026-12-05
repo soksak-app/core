@@ -4,7 +4,7 @@
 // The module is not a page module: the page imports no part of it (PAGE_IMPORTS of index.js).
 import { checkProjectData, checkTabParams, declarationKey, declarationMap, EXPOSE_KINDS, modulePath, resolveContributions, sameJson } from "./index.js";
 import { coreExposure } from "./exposure-check.js";
-import { checkViewFocus, pluginNativeGate } from "./view-answer.js";
+import { checkViewFocus, isOverlaySurface, pluginNativeGate } from "./view-answer.js";
 import { createViewSubscriptions } from "./view-events.js";
 
 const subscribeTo = (listeners, listener) => {
@@ -77,7 +77,8 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *                       without a value delivers nothing until change.status gives it one
  *     run               true when a run continues at the start of the view (false when none)
  *     shortcuts         the rows of the shortcut table of the window
- *     state             {read(), write(value)}, present only when the plugin declares surface.unload
+ *     state             {read(), write(value)}, present only when the plugin declares surface.unload, or for a tab overlay only when
+ *                       the overlay declares state: the tab state of a tab and the overlay state of a tab overlay
  *     tabParams         the surface.params declaration of the plugin, which the view call tab.params is checked against, or absent for a
  *                       plugin without one
  *     menu              {declared, frame}: whether the plugin declares the surface menu, and the applied frame {x, y} at the start, or null
@@ -387,11 +388,15 @@ export function createTestHost(fixtures) {
     // The parameters of the tab are checked against the surface.params that the fixture tabParams declares, as the workbench checks them.
     replaceParams: (params) => { observed.tab.params = checkTabParams(plugin, fixtures.tabParams, params); },
   };
+  // The fixture state serves the tab state of a tab and the overlay state of a tab overlay (docs/spec/plugins.md#overlay-state).
+  const overlay = {};
   if (fixtures.state !== undefined) {
-    tab.state = {
+    const state = {
       read: () => routeSync("state.read", at("state", "read"), []),
       write: (value) => { routeSync("state.write", at("state", "write"), [value]); },
     };
+    if (isOverlaySurface(surface)) overlay.state = state;
+    else tab.state = state;
   }
 
   // A host event reaches the view through the subscription that holds it, as the host posts it to the page.
@@ -412,6 +417,7 @@ export function createTestHost(fixtures) {
     surface,
     pending: new Map(),
     tab,
+    overlay,
     page,
     contributions: connected,
     // default: a fixture without shortcuts declares no shortcut.

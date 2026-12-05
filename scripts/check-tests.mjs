@@ -21043,6 +21043,76 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1851",
+    implementation: [
+      { file: "packages/plugin-api/view-answer.js", symbol: "    case \"overlay.state.read\":" },
+      { file: "packages/workbench/surface-modules.js", symbol: "function storedState(id, owner, { format, maxBytes }, isDisposed) {" },
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) runOverlayState(call viewCallEvent, done func(), answer viewAnswer) error {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state.write stores the params as the entry of the overlay surface and overlay.state.read returns them" },
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayKeepsItsStateInTheEntryOfItsSurface" },
+    ],
+    expected: "A tab overlay that declares state keeps its overlay state in the entry of its surface id of tab-state.json, which both workbenches serve through overlay.state.read and overlay.state.write and keep as long as the tab.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1851-1",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "function checkStateDeclaration(where, label, member, declaration) {" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "func checkStateDeclaration(where, label, member string, raw any) error {" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_state_declaration(" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+    ],
+    expected: "plugin-api and sok in Go and Rust accept the state of a tab overlay and refuse each invalid form with the texts of the cases tab-overlays.state-* of docs/spec/cases/manifest-validation.json.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1851-2",
+    implementation: [
+      { file: "packages/workbench/surface-modules.js", symbol: "function storedState(id, owner, { format, maxBytes }, isDisposed) {" },
+      { file: "packages/workbench/tab-state.js", symbol: "    async removeAfter(layoutWrite, tabs) {" },
+      { file: "packages/workbench/section-surfaces.js", symbol: "export function storedSurfaceKept(tabIds, spaceCards) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state.write stores the params as the entry of the overlay surface and overlay.state.read returns them" },
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state calls are refused for a tab overlay without state and for a tab" },
+      { file: "packages/workbench/test/tab-state.test.mjs", id: "the removal of a tab removes the entries of its tab overlays after the layout write is confirmed" },
+      { file: "packages/workbench/test/section-surfaces.test.mjs", id: "a load keeps the entry of a tab overlay while its tab is a layout tab (docs/spec/plugins.md#overlay-state)" },
+    ],
+    expected: "The main page serves the overlay state of a tab overlay from the tab state store, refuses it for an overlay without state and for another surface kind, and removes the entries of the overlays of a tab with the tab.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1851-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) runOverlayState(call viewCallEvent, done func(), answer viewAnswer) error {" },
+      { file: "packages/workbench-mygo/src/tab_store.go", symbol: "func (s *TabStates) Remove(tabs []string, answer func()) {" },
+      { file: "packages/workbench-mygo/src/sidecar_sessions.go", symbol: "func (s *Shell) storedSurfaceKept() (func(id string) bool, error) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/tab_overlays_test.go", id: "TestATabOverlayKeepsItsStateInTheEntryOfItsSurface" },
+      { file: "packages/workbench-mygo/tests/sidecar_sessions_test.go", id: "TestTheStoredStatesOfTheOverlaysOfATabLiveAsLongAsItsTab" },
+    ],
+    expected: "The mygo workbench serves the overlay state of a tab overlay as the main page does and keeps its entry as long as the tab.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1851-4",
+    implementation: [
+      { file: "packages/plugin-api/view-host.js", symbol: "    if (isOverlaySurface(surface)) overlay.state = state;" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/testing-host.test.mjs", id: "overlay.state.read and overlay.state.write of a tab overlay use the fixture state and are refused outside a tab overlay" },
+    ],
+    expected: "The test host of @soksak/plugin-api answers the overlay state calls of a tab overlay with the fixture state and refuses them for another surface kind, as the workbench does.",
+    levels: ["unit"],
+  },
+  {
     id: "F1842",
     implementation: [
       { file: "packages/host/go/src/endpoint.go", symbol: "func (e *Endpoint) connectionCaller(ctx context.Context, conn *endpointConn) (json.RawMessage, error) {" },

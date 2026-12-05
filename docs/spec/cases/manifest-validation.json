@@ -19051,6 +19051,189 @@
       ]
     },
     {
+      "id": "tab-overlays.state-accepted",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": {
+              "format": 1,
+              "maxBytes": 65536
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/gui.html"
+      ]
+    },
+    {
+      "id": "tab-overlays.state-not-object",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": 1,
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui state must be {format, maxBytes} with positive integers",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.state-format-zero",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": {
+              "format": 0,
+              "maxBytes": 65536
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui state must be {format, maxBytes} with positive integers",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.state-max-bytes-fraction",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": {
+              "format": 1,
+              "maxBytes": 1.5
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui state must be {format, maxBytes} with positive integers",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.state-max-bytes-missing",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": {
+              "format": 1
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui state must be {format, maxBytes} with positive integers",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
+      "id": "tab-overlays.state-unknown-field",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal"
+            },
+            "state": {
+              "format": 1,
+              "maxBytes": 65536,
+              "keep": true
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe tab overlay gui state: unknown field keep",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
       "id": "tab-overlays.composition-missing",
       "manifest": {
         "maker": "soksak",

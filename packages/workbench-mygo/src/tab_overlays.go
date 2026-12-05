@@ -43,6 +43,9 @@ type TabOverlay struct {
 		// Apps are the program names whose tabs the overlay matches, and nil for every tab of the category.
 		Apps []string `json:"apps"`
 	} `json:"on"`
+	// State is the declaration {format, maxBytes} of the overlay state, and nil for an overlay that keeps none
+	// (docs/spec/plugins.md#overlay-state).
+	State *surfaceUnload `json:"state"`
 	// Composition is the view composition of the overlay, as plugin.json holds it.
 	Composition json.RawMessage `json:"composition"`
 }

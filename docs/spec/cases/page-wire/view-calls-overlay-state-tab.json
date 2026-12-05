@@ -1,0 +1,129 @@
+{
+  "name": "view-calls-overlay-state-tab",
+  "description": "A tab view is refused overlay.state.read and overlay.state.write, which only a tab overlay is served.",
+  "replay": false,
+  "reason": "The view calls reach the page as the notice view-call of a view that the host runs in a window, which the Go producer does not run (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "start": "start-e2fdd2b9",
+  "steps": [
+    {
+      "call": {
+        "name": "compositionDeclare",
+        "payload": {
+          "plugin": "fixture-unload",
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html",
+            "regions": [],
+            "overlays": []
+          },
+          "surface": "tab-view"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "tab-view",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 1,
+          "command": "overlay.state.read",
+          "params": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 1,
+          "error": {
+            "code": -32000,
+            "message": "view call overlay.state.read is served to a tab overlay only"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "tab-view"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "tab-view",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 2,
+          "command": "overlay.state.write",
+          "params": {}
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 2,
+          "error": {
+            "code": -32000,
+            "message": "view call overlay.state.write is served to a tab overlay only"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "tab-view"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "d1970417-9052-48cd-881f-93ac4ca0769f",
+      "source": "page"
+    }
+  }
+}

@@ -743,9 +743,10 @@ const TAB_OVERLAYS_MAX: usize = 8;
 const TAB_OVERLAY_LABEL_MAX: usize = 16;
 const TAB_OVERLAY_APP_MAX: usize = 64;
 
-/// Checks tabOverlays (checkTabOverlays of the reader): 1 to 8 overlays {id, label, on: {category, apps?}, composition}, each id of
-/// the form of an id and listed once, a label of 1 to 16 characters, a category that a plugin provides, apps as different program
-/// names of 1 to 64 characters, and a view composition of the form of surface.composition (docs/spec/plugins.md#tab-overlays).
+/// Checks tabOverlays (checkTabOverlays of the reader): 1 to 8 overlays {id, label, on: {category, apps?}, state?, composition},
+/// each id of the form of an id and listed once, a label of 1 to 16 characters, a category that a plugin provides, apps as different
+/// program names of 1 to 64 characters, a state {format, maxBytes} of positive integers (docs/spec/plugins.md#overlay-state), and a
+/// view composition of the form of surface.composition (docs/spec/plugins.md#tab-overlays).
 fn check_tab_overlays(where_: &str, raw: &Value, sidecars: &[&str]) -> Result<(), String> {
     let overlays = raw
         .as_array()
@@ -762,7 +763,7 @@ fn check_tab_overlays(where_: &str, raw: &Value, sidecars: &[&str]) -> Result<()
         only(
             &format!("{where_} tab overlay"),
             overlay,
-            &["id", "label", "on", "composition"],
+            &["id", "label", "on", "state", "composition"],
         )?;
         let id = overlay
             .get("id")
@@ -832,6 +833,10 @@ fn check_tab_overlays(where_: &str, raw: &Value, sidecars: &[&str]) -> Result<()
                     return Err(format!("{at} app {name} is repeated"));
                 }
             }
+        }
+        // default: state is optional; an overlay without it keeps no overlay state (docs/spec/plugins.md#overlay-state).
+        if let Some(state) = overlay.get("state") {
+            check_state_declaration(where_, &format!("tab overlay {id}"), "state", state)?;
         }
         let composition = overlay
             .get("composition")
@@ -1701,30 +1706,41 @@ fn check_opens(where_: &str, raw: &Value, params: Option<&Value>) -> Result<(), 
     Ok(())
 }
 
-/// Checks the surface declaration (validateManifest of the reader).
-/// Checks an unload declaration of a surface or a section: {format, maxBytes} with positive integers
-/// (docs/spec/plugins.md#memory-saver). `label` names the owner in the messages.
+/// Checks an unload declaration of a surface or a section (docs/spec/plugins.md#memory-saver).
 fn check_unload(where_: &str, label: &str, raw: &Value) -> Result<(), String> {
-    let unload = raw.as_object();
-    let valid = unload.is_some_and(|u| {
-        integer_value(u.get("format")).is_some_and(|f| f >= 1.0)
-            && integer_value(u.get("maxBytes")).is_some_and(|m| m >= 1.0)
+    check_state_declaration(where_, label, "unload", raw)
+}
+
+/// Checks a stored state declaration {format, maxBytes} with positive integers: the unload of a surface or a section
+/// (docs/spec/plugins.md#memory-saver) and the state of a tab overlay (docs/spec/plugins.md#overlay-state). `label` names the owner
+/// and `member` the declaring member in the messages.
+fn check_state_declaration(
+    where_: &str,
+    label: &str,
+    member: &str,
+    raw: &Value,
+) -> Result<(), String> {
+    let declaration = raw.as_object();
+    let valid = declaration.is_some_and(|d| {
+        integer_value(d.get("format")).is_some_and(|f| f >= 1.0)
+            && integer_value(d.get("maxBytes")).is_some_and(|m| m >= 1.0)
     });
-    let unload = match (valid, unload) {
-        (true, Some(unload)) => unload,
+    let declaration = match (valid, declaration) {
+        (true, Some(declaration)) => declaration,
         _ => {
             return Err(format!(
-                "{where_}: {label} unload must be {{format, maxBytes}} with positive integers"
+                "{where_}: {label} {member} must be {{format, maxBytes}} with positive integers"
             ));
         }
     };
     only(
-        &format!("{where_} {label} unload"),
-        unload,
+        &format!("{where_} {label} {member}"),
+        declaration,
         &["format", "maxBytes"],
     )
 }
 
+/// Checks the surface declaration (validateManifest of the reader).
 fn check_surface(
     where_: &str,
     manifest: &Map<String, Value>,

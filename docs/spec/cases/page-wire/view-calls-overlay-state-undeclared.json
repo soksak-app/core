@@ -1,0 +1,128 @@
+{
+  "name": "view-calls-overlay-state-undeclared",
+  "description": "A tab overlay without state is refused overlay.state.read and overlay.state.write, and no write reaches the host.",
+  "replay": false,
+  "reason": "The view calls reach the page as the notice view-call of a view that the host runs in a window, which the Go producer does not run (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "steps": [
+    {
+      "call": {
+        "name": "compositionDeclare",
+        "payload": {
+          "plugin": "probe",
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html",
+            "regions": [],
+            "overlays": []
+          },
+          "surface": "overlay/tab-a/probe.gui"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "overlay/tab-a/probe.gui",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 1,
+          "command": "overlay.state.read",
+          "params": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 1,
+          "error": {
+            "code": -32000,
+            "message": "view call overlay.state.read: the overlay state is not declared"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "overlay/tab-a/probe.gui"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "overlay/tab-a/probe.gui",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 2,
+          "command": "overlay.state.write",
+          "params": {}
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 2,
+          "error": {
+            "code": -32000,
+            "message": "view call overlay.state.write: the overlay state is not declared"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "overlay/tab-a/probe.gui"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "2ca6b32d-5486-4d73-a0d2-7b3141e8bd4e",
+      "source": "page"
+    }
+  }
+}

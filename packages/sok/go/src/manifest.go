@@ -1051,9 +1051,10 @@ const (
 	tabOverlayAppMax   = 64
 )
 
-// checkTabOverlays checks tabOverlays (checkTabOverlays of the reader): 1 to 8 overlays {id, label, on: {category, apps?}, composition},
-// each id of the form of an id and listed once, a label of 1 to 16 characters, a category that a plugin provides, apps as different
-// program names of 1 to 64 characters, and a view composition of the form of surface.composition (docs/spec/plugins.md#tab-overlays).
+// checkTabOverlays checks tabOverlays (checkTabOverlays of the reader): 1 to 8 overlays {id, label, on: {category, apps?}, state?,
+// composition}, each id of the form of an id and listed once, a label of 1 to 16 characters, a category that a plugin provides, apps as
+// different program names of 1 to 64 characters, a state {format, maxBytes} of positive integers (docs/spec/plugins.md#overlay-state),
+// and a view composition of the form of surface.composition (docs/spec/plugins.md#tab-overlays).
 func checkTabOverlays(where string, raw any, sidecars []string) error {
 	overlays, ok := raw.([]any)
 	if !ok || len(overlays) == 0 || len(overlays) > tabOverlaysMax {
@@ -1065,7 +1066,7 @@ func checkTabOverlays(where string, raw any, sidecars []string) error {
 		if !ok {
 			return fmt.Errorf("%s: a tab overlay must be an object", where)
 		}
-		if err := only(where+" tab overlay", overlay, "id", "label", "on", "composition"); err != nil {
+		if err := only(where+" tab overlay", overlay, "id", "label", "on", "state", "composition"); err != nil {
 			return err
 		}
 		id, isText := overlay["id"].(string)
@@ -1110,6 +1111,12 @@ func checkTabOverlays(where string, raw any, sidecars []string) error {
 					return fmt.Errorf("%s app %s is repeated", at, name)
 				}
 				listed[name] = true
+			}
+		}
+		// default: state is optional; an overlay without it keeps no overlay state (docs/spec/plugins.md#overlay-state).
+		if state, has := overlay["state"]; has {
+			if err := checkStateDeclaration(where, "tab overlay "+id, "state", state); err != nil {
+				return err
 			}
 		}
 		composition, has := overlay["composition"]
@@ -1756,16 +1763,22 @@ func checkSurface(where string, manifest map[string]any, raw any, sidecars []str
 	return nil
 }
 
-// checkUnload checks an unload declaration of a surface or a section: {format, maxBytes} with positive integers
-// (docs/spec/plugins.md#memory-saver). label names the owner in the messages.
+// checkUnload checks an unload declaration of a surface or a section (docs/spec/plugins.md#memory-saver).
 func checkUnload(where, label string, raw any) error {
-	unload, ok := raw.(map[string]any)
-	format, isFormat := integerValue(unload["format"])
-	maxBytes, isMax := integerValue(unload["maxBytes"])
+	return checkStateDeclaration(where, label, "unload", raw)
+}
+
+// checkStateDeclaration checks a stored state declaration {format, maxBytes} with positive integers: the unload of a surface or a
+// section (docs/spec/plugins.md#memory-saver) and the state of a tab overlay (docs/spec/plugins.md#overlay-state). label names the
+// owner and member the declaring member in the messages.
+func checkStateDeclaration(where, label, member string, raw any) error {
+	declaration, ok := raw.(map[string]any)
+	format, isFormat := integerValue(declaration["format"])
+	maxBytes, isMax := integerValue(declaration["maxBytes"])
 	if !ok || !isFormat || format < 1 || !isMax || maxBytes < 1 {
-		return fmt.Errorf("%s: %s unload must be {format, maxBytes} with positive integers", where, label)
+		return fmt.Errorf("%s: %s %s must be {format, maxBytes} with positive integers", where, label, member)
 	}
-	return only(where+" "+label+" unload", unload, "format", "maxBytes")
+	return only(where+" "+label+" "+member, declaration, "format", "maxBytes")
 }
 
 // checkMenu checks the context menu of a surface (validateManifest of the reader).

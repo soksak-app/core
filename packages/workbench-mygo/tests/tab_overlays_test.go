@@ -22,9 +22,10 @@ import (
 const programSchema = `{"type": ["object", "null"], "required": ["state"], "properties": {"state": {"type": "string", "enum": ["idle", "working", "blocked"]}, "pid": {"type": ["integer", "null"]}, "app": {"type": ["string", "null"]}}}`
 
 // guiprobeEntry is the installed entry of the plugin that draws only over the tabs of other plugins: the overlay gui over the tabs of the
-// category terminal whose program is claude-code or codex, and the overlay log over every tab of the category terminal.
+// category terminal whose program is claude-code or codex, which keeps an overlay state, and the overlay log over every tab of the category
+// terminal, which keeps none.
 const guiprobeEntry = `{"id": "guiprobe", "package": "@scope/plugin-guiprobe", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "guiprobe", "name": "GUI", "description": "guiprobe", "mark": "g", "icon": "<path d=\"M1 1h14\"/>",
-		"tabOverlays": [{"id": "gui", "label": "GUI", "on": {"category": "terminal", "apps": ["claude-code", "codex"]}, "composition": {"kind": "view", "page": "ui/gui.html"}},
+		"tabOverlays": [{"id": "gui", "label": "GUI", "on": {"category": "terminal", "apps": ["claude-code", "codex"]}, "state": {"format": 3, "maxBytes": 32}, "composition": {"kind": "view", "page": "ui/gui.html"}},
 			{"id": "log", "label": "LOG", "on": {"category": "terminal"}, "composition": {"kind": "view", "page": "ui/log.html"}}]}}`
 
 // tabOverlayDocument is the installed document of the tab overlay cases: textprobe serves the category terminal and boxprobe the
@@ -369,6 +370,68 @@ func TestATabOverlayShowsInTheSeatOfItsTab(t *testing.T) {
 	}
 	if rows = w.surfaces(); rows[surface] != nil || rows["overlay/"+w.terminal+"/guiprobe.log"] != nil {
 		t.Fatalf("after the close of the tab core.surfaces lists %v", rows)
+	}
+}
+
+// viewCallReply makes a view call of the surface of plugin and returns its reply.
+func (w *tabOverlayWindow) viewCallReply(surface, plugin, command string, params any) map[string]any {
+	w.t.Helper()
+	w.f.shell.Event("view-call", []any{map[string]any{"surface": surface, "plugin": plugin, "generation": 1, "id": 5, "command": command, "params": params}})
+	w.f.settle()
+	return viewReply(w.t, w.stored, surface, command)
+}
+
+// replyError is the message of the error of a view call reply, and "" for a reply without one.
+func replyError(reply map[string]any) string {
+	if failure, ok := reply["error"].(map[string]any); ok {
+		message, _ := failure["message"].(string)
+		return message
+	}
+	return ""
+}
+
+// A tab overlay that declares state keeps its overlay state in the entry of its surface id (docs/spec/plugins.md#overlay-state): the view
+// writes and reads it with overlay.state.write and overlay.state.read, a value over maxBytes and a stored state of another format are
+// refused, tab.state stays refused to the overlay, an overlay without state is refused both calls, and a tab is refused them.
+func TestATabOverlayKeepsItsStateInTheEntryOfItsSurface(t *testing.T) {
+	w := newTabOverlayWindow(t)
+	w.program(w.terminal, "textprobe", "textprobe.program", map[string]any{"state": "idle", "pid": 7, "app": "codex"}, 1)
+	f := &tabShell{shellFixture: w.f}
+	gui := "overlay/" + w.terminal + "/guiprobe.gui"
+	if _, err := f.apply("core.tab.overlay", `{"tab":"`+w.terminal+`","overlay":"guiprobe.gui","shown":true}`); err != nil {
+		t.Fatal(err)
+	}
+	if reply := w.viewCallReply(gui, "guiprobe", "overlay.state.read", nil); replyError(reply) != "" || reply["result"] != nil {
+		t.Fatalf("an overlay without an entry reads %v", reply)
+	}
+	if reply := w.viewCallReply(gui, "guiprobe", "overlay.state.write", map[string]any{"draft": "hi", "queue": []any{"a"}}); replyError(reply) != "" {
+		t.Fatalf("the write answered %v", reply)
+	}
+	if reply := w.viewCallReply(gui, "guiprobe", "overlay.state.read", nil); replyError(reply) != "" ||
+		!reflect.DeepEqual(reply["result"], map[string]any{"draft": "hi", "queue": []any{"a"}}) {
+		t.Fatalf("the read answered %v", reply)
+	}
+	if got, want := replyError(w.viewCallReply(gui, "guiprobe", "overlay.state.write", map[string]any{"draft": strings.Repeat("x", 40)})),
+		"tab overlay "+gui+" state of 52 bytes exceeds 32"; got != want {
+		t.Fatalf("a write over maxBytes answered %q, want %q", got, want)
+	}
+	if reply := w.viewCallReply(gui, "guiprobe", "overlay.state.read", nil); !reflect.DeepEqual(reply["result"], map[string]any{"draft": "hi", "queue": []any{"a"}}) {
+		t.Fatalf("after the refused write the read answered %v", reply)
+	}
+	if got, want := replyError(w.viewCallReply(gui, "guiprobe", "tab.state.read", nil)), "view call tab.state.read is not served to a tab overlay"; got != want {
+		t.Fatalf("tab.state.read of the overlay answered %q, want %q", got, want)
+	}
+	log := "overlay/" + w.terminal + "/guiprobe.log"
+	if _, err := f.apply("core.tab.overlay", `{"tab":"`+w.terminal+`","overlay":"guiprobe.log","shown":true}`); err != nil {
+		t.Fatal(err)
+	}
+	for _, command := range []string{"overlay.state.read", "overlay.state.write"} {
+		if got, want := replyError(w.viewCallReply(log, "guiprobe", command, map[string]any{})), "view call "+command+": the overlay state is not declared"; got != want {
+			t.Fatalf("%s of an overlay without state answered %q, want %q", command, got, want)
+		}
+		if got, want := replyError(w.viewCallReply(w.terminal, "textprobe", command, map[string]any{})), "view call "+command+" is served to a tab overlay only"; got != want {
+			t.Fatalf("%s of a tab answered %q, want %q", command, got, want)
+		}
 	}
 }
 

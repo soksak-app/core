@@ -97,7 +97,7 @@ func (s *Shell) spaceSections(project *projectRecord, space string, cards []layo
 }
 
 // storedSurfaceKept returns whether a stored entry belongs to a surface that a layout holds: a tab of a layout, a section of a fixed
-// sidebar of a space, or a section of a card of a space, whose sidebar is `<card>:<side>`.
+// sidebar of a space, a section of a card of a space, whose sidebar is `<card>:<side>`, or a tab overlay of a tab of a layout.
 func (s *Shell) storedSurfaceKept() (func(id string) bool, error) {
 	surfaces, err := s.layoutSurfaces()
 	if err != nil {
@@ -130,6 +130,11 @@ func (s *Shell) storedSurfaceKept() (func(id string) bool, error) {
 			return true
 		}
 		parts := strings.Split(id, "/")
+		// No space has the id overlay, so an id with this prefix is the id of a tab overlay, whose entry lives as long as its tab
+		// (docs/spec/plugins.md#overlay-state).
+		if overlaySurface(id) {
+			return len(parts) == 3 && parts[2] != "" && tabs[parts[1]]
+		}
 		cards, known := spaces[parts[0]]
 		if !known || len(parts) < 2 {
 			return false

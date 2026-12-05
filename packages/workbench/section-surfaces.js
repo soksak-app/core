@@ -56,13 +56,19 @@ export function spaceSectionSurfaces(space, cards, sets, links) {
 /**
  * The rule that keeps a stored tab state or tab session at a load (docs/spec/projects.md): the entry of a tab of a layout, and
  * the entry of a section surface `<space>/<sidebar>/<section>` whose space is a space of a layout and whose sidebar is a window
- * sidebar (`left`, `right`, `top`, `bottom`) or a sidebar `<card>:<side>` of a card of the layout of that space. spaceCards maps each space id to
+ * sidebar (`left`, `right`, `top`, `bottom`) or a sidebar `<card>:<side>` of a card of the layout of that space, and the entry of a tab
+ * overlay `overlay/<tab>/<overlay>` whose tab is a tab of a layout (docs/spec/plugins.md#overlay-state). spaceCards maps each space id to
  * the card ids of its layout. The sets of the sidebars depend on settings that a load does not resolve, so the rule reads only the
  * space and the sidebar of the id.
  */
 export function storedSurfaceKept(tabIds, spaceCards) {
   return (id) => {
     if (tabIds.has(id)) return true;
+    // No space has the id overlay, so an id with this prefix is the id of a tab overlay and never of a section surface.
+    if (id.startsWith("overlay/")) {
+      const parts = id.split("/");
+      return parts.length === 3 && parts[2] !== "" && tabIds.has(parts[1]);
+    }
     const [space, sidebar] = id.split("/");
     const cards = spaceCards.get(space);
     if (!cards || sidebar === undefined) return false;

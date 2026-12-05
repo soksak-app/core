@@ -497,6 +497,44 @@ test("openView with overlayStart mounts a tab overlay, which serves its commands
   await view.close();
 });
 
+// A tab overlay keeps its overlay state through overlay.state.read and overlay.state.write (docs/spec/plugins.md#overlay-state): the test
+// host answers them with the fixture state, refuses them without it as the workbench refuses an overlay without state, refuses them for
+// a tab, and keeps tab.state refused to the overlay.
+test("overlay.state.read and overlay.state.write of a tab overlay use the fixture state and are refused outside a tab overlay", { timeout: 5000 }, async () => {
+  const start = overlayStart("probe", "gui", "tab-aaaaa1", { project: PROJECT });
+  let stored = { draft: "hello" };
+  const written = [];
+  const state = { read: () => stored, write: (value) => { written.push(value); stored = value; } };
+  const { surface: _surface, ...withoutSurface } = fixtures({ declarations: PROBE, state });
+  const view = await openView("probe", { start, declarations: PROBE, host: withoutSurface });
+  try {
+    assert.deepEqual(await view.bridge.calls.request("overlay.state.read", null), { draft: "hello" });
+    assert.equal(await view.bridge.calls.request("overlay.state.write", { draft: "hello world", queue: ["next"] }), null);
+    assert.deepEqual(written, [{ draft: "hello world", queue: ["next"] }]);
+    assert.deepEqual(await view.bridge.calls.request("overlay.state.read", null), { draft: "hello world", queue: ["next"] });
+    await assert.rejects(view.bridge.calls.request("tab.state.read", null), { message: "view call tab.state.read is not served to a tab overlay" });
+    await view.settled();
+  } finally {
+    await view.close();
+  }
+  const { surface: _other, ...undeclared } = fixtures({ declarations: PROBE });
+  const without = await openView("probe", { start, declarations: PROBE, host: undeclared });
+  try {
+    await assert.rejects(without.bridge.calls.request("overlay.state.read", null), { message: "view call overlay.state.read: the overlay state is not declared" });
+    await assert.rejects(without.bridge.calls.request("overlay.state.write", {}), { message: "view call overlay.state.write: the overlay state is not declared" });
+  } finally {
+    await without.close();
+  }
+  const tab = await openView("probe", { start: START, host: fixtures({ state }) });
+  try {
+    await assert.rejects(tab.bridge.calls.request("overlay.state.read", null), { message: "view call overlay.state.read is served to a tab overlay only" });
+    await assert.rejects(tab.bridge.calls.request("overlay.state.write", {}), { message: "view call overlay.state.write is served to a tab overlay only" });
+    assert.deepEqual(written, [{ draft: "hello world", queue: ["next"] }], "a refused write stores nothing");
+  } finally {
+    await tab.close();
+  }
+});
+
 // A view of a tab replaces the parameters of its own tab with tab.params {params}, which the test host checks against the surface.params
 // that its fixture tabParams declares, as the workbench checks them; a section and a dialog are refused (docs/spec/plugins.md#pluginjson).
 test("tab.params replaces the params of the tab of the view after the checks of the workbench and is refused outside a tab", { timeout: 5000 }, async () => {

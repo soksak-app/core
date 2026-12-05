@@ -1,0 +1,84 @@
+{
+  "name": "start-a7f8c300",
+  "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
+  "replay": true,
+  "window": true,
+  "steps": [
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            }
+          },
+          "projects": [],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabState"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "notices"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "windowReady"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

@@ -959,16 +959,20 @@ function checkDialogs(where, dialogs, sidecars) {
 }
 
 /**
- * Checks an unload declaration of a surface or a section: {format, maxBytes} with positive integers
- * (docs/spec/plugins.md#memory-saver). label names the owner in the messages.
+ * Checks a stored state declaration {format, maxBytes} with positive integers: the unload of a surface or a section
+ * (docs/spec/plugins.md#memory-saver) and the state of a tab overlay (docs/spec/plugins.md#overlay-state). label names the owner and
+ * member the declaring member in the messages.
  */
-function checkUnload(where, label, unload) {
-  if (!isObject(unload) || !Number.isInteger(unload.format) || unload.format < 1 ||
-      !Number.isInteger(unload.maxBytes) || unload.maxBytes < 1) {
-    throw new Error(`${where}: ${label} unload must be {format, maxBytes} with positive integers`);
+function checkStateDeclaration(where, label, member, declaration) {
+  if (!isObject(declaration) || !Number.isInteger(declaration.format) || declaration.format < 1 ||
+      !Number.isInteger(declaration.maxBytes) || declaration.maxBytes < 1) {
+    throw new Error(`${where}: ${label} ${member} must be {format, maxBytes} with positive integers`);
   }
-  only(`${where} ${label} unload`, unload, ["format", "maxBytes"]);
+  only(`${where} ${label} ${member}`, declaration, ["format", "maxBytes"]);
 }
+
+/** Checks an unload declaration of a surface or a section (docs/spec/plugins.md#memory-saver). */
+const checkUnload = (where, label, unload) => checkStateDeclaration(where, label, "unload", unload);
 
 /** Validates the surface composition declaration. This declaration is the host's list of region permissions. */
 function checkComposition(where, composition, sidecars) {
@@ -1271,9 +1275,10 @@ const TAB_OVERLAY_LABEL_MAX = 16;
 const TAB_OVERLAY_APP_MAX = 64;
 
 /**
- * Checks tabOverlays: 1 to 8 overlays {id, label, on: {category, apps?}, composition}, each id of the form of an id and listed once, a
- * label of 1 to 16 characters, a category that a plugin provides, apps as different program names of 1 to 64 characters, and a view
- * composition of the form of surface.composition (docs/spec/plugins.md#tab-overlays).
+ * Checks tabOverlays: 1 to 8 overlays {id, label, on: {category, apps?}, state?, composition}, each id of the form of an id and listed
+ * once, a label of 1 to 16 characters, a category that a plugin provides, apps as different program names of 1 to 64 characters, a
+ * state {format, maxBytes} of positive integers (docs/spec/plugins.md#overlay-state), and a view composition of the form of
+ * surface.composition (docs/spec/plugins.md#tab-overlays).
  */
 function checkTabOverlays(where, overlays, sidecars) {
   if (!Array.isArray(overlays) || overlays.length === 0 || overlays.length > TAB_OVERLAYS_MAX) {
@@ -1282,7 +1287,7 @@ function checkTabOverlays(where, overlays, sidecars) {
   const seen = new Set();
   for (const overlay of overlays) {
     if (!isObject(overlay)) throw new Error(`${where}: a tab overlay must be an object`);
-    only(`${where} tab overlay`, overlay, ["id", "label", "on", "composition"]);
+    only(`${where} tab overlay`, overlay, ["id", "label", "on", "state", "composition"]);
     if (typeof overlay.id !== "string" || !ID.test(overlay.id)) throw new Error(`${where}: tab overlay id ${overlay.id} must have the form [a-z][a-z0-9-]*`);
     const at = `${where}: tab overlay ${overlay.id}`;
     if (seen.has(overlay.id)) throw new Error(`${at} is repeated`);
@@ -1308,6 +1313,8 @@ function checkTabOverlays(where, overlays, sidecars) {
         listed.add(app);
       }
     }
+    // default: state is optional; an overlay without it keeps no overlay state (docs/spec/plugins.md#overlay-state).
+    if (overlay.state !== undefined) checkStateDeclaration(where, `tab overlay ${overlay.id}`, "state", overlay.state);
     if (overlay.composition === undefined) throw new Error(`${at} requires a composition`);
     checkComposition(`${where} tab overlay ${overlay.id}`, overlay.composition, sidecars);
   }

@@ -305,13 +305,27 @@ func (s *TabStates) CacheLabel(tab, plugin string, label *string) {
 	}
 }
 
-// Remove removes the entries of tabs. The caller runs it after the layout write that drops them is confirmed, so a refused write
-// removes none.
+// Remove removes the entries of tabs and of their tab overlays overlay/<tab>/<overlay> (docs/spec/plugins.md#overlay-state). The caller
+// runs it after the layout write that drops them is confirmed, so a refused write removes none.
 func (s *TabStates) Remove(tabs []string, answer func()) {
 	for _, tab := range tabs {
-		_, found := s.entries[tab]
-		if found || s.pending[tab] != nil {
-			s.remove(tab)
+		ids := []string{tab}
+		prefix := "overlay/" + tab + "/"
+		for _, id := range slices.Sorted(maps.Keys(s.entries)) {
+			if strings.HasPrefix(id, prefix) {
+				ids = append(ids, id)
+			}
+		}
+		for _, id := range s.pending.sorted() {
+			if strings.HasPrefix(id, prefix) && !slices.Contains(ids, id) {
+				ids = append(ids, id)
+			}
+		}
+		for _, id := range ids {
+			_, found := s.entries[id]
+			if found || s.pending[id] != nil {
+				s.remove(id)
+			}
 		}
 	}
 	s.writes.idle(answer)

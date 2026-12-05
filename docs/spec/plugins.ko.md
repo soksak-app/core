@@ -83,7 +83,7 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 | `dialogs` | 아니오 | `{ "<name>": { "page": "<path>", "regions"?: [ ... ] } }`: plugin의 view가 [dialog](#dialogs)로 여는 page. `name`은 `[a-z0-9][a-z0-9-]{0,63}` 형식이고, `page`는 view composition의 `page`와 같은 page 경로이며, `regions`는 view composition의 `regions`와 같은 dialog page의 region이다. `surface`나 `sections`가 필요하다 |
 | `service` | 아니오 | `{ "page": "<path>" }`: 플러그인의 [service](#services) page. plugin을 불러오는 각 창이 실행하는, 표시가 없는 view이므로 그 command와 status는 layout에 기대지 않는다 |
 | `sidebars` | 아니오 | 로컬 기본 세트와 선택적인 네 변 `card` 연결([기본 사이드바 세트](#기본-사이드바-세트)) |
-| `tabOverlays` | 아니오 | `[ { "id", "label", "on": { "category", "apps"? }, "composition": { "kind": "view", "page", "regions"?, "overlays"? } } ]`: 플러그인이 한 category의 플러그인 탭 위에 그리는 [탭 오버레이](#탭-오버레이)이며, core가 맞는 각 탭의 카드에서 제공하고 그 내용 위에 보인다. 탭 오버레이는 플러그인의 view다 |
+| `tabOverlays` | 아니오 | `[ { "id", "label", "on": { "category", "apps"? }, "state"?: { "format", "maxBytes" }, "composition": { "kind": "view", "page", "regions"?, "overlays"? } } ]`: 플러그인이 한 category의 플러그인 탭 위에 그리는 [탭 오버레이](#탭-오버레이)이며, core가 맞는 각 탭의 카드에서 제공하고 그 내용 위에 보인다. 탭 오버레이는 플러그인의 view다 |
 | `preview` | 아니오 | `{ "ink": "--<토큰>" }`: 프로젝트 홈 미리보기에서 플러그인 카드의 색을 정하는 테마 토큰 이름. `surface`가 필요하다 |
 | `dependencies` | 아니오 | `{ "<package>": "<version range>" }`: plugin이 필요로 하는 sidecar와 plugin, 그리고 plugin이 함께 동작하는 그 version의 범위([version과 범위](installation.ko.md#version과-범위)). 의존은 plugin의 view나 상태 모듈이 쓰는 [사이드카](sidecars.ko.md)를 가리키며 그때 `surface`, `sections`나 `state`가 필요하거나, plugin이 기여하는 [확장 지점](#확장-지점)을 가진 plugin이나, 그 plugin의 선언된 status, command나 프로젝트 데이터를 plugin의 view가 따라가거나 실행하거나 읽는 plugin을 가리키며 plugin을 설치하면 그것도 설치된다. plugin 의존은 `exposes.status`에 선언한 status와 `exposes.commands`에 선언한 command만 plugin의 view에 준다([view calls](native-surfaces.ko.md#view-표면)). element나 다른 항목은 주지 않는다. 프로젝트 데이터를 위해 가리킨 plugin은 `data`에 선언한 key만 plugin의 view에 준다([프로젝트 데이터](#프로젝트-데이터)). registry index나 `installed.json`의 plugin이 그 package 이름을 가지면 의존은 plugin을 가리키고, 아니면 sidecar를 가리킨다. Plugin 의존의 key는 그 plugin의 package(예: `@soksak/plugin-agents`)이며 plugin id가 아니다. 각 host는 key를 그 package의 load된 plugin id로 풀고, 의존을 읽거나 따라가는 view call은 그 plugin id(예: `agents`)를 명명한다. plugin이 다른 sidecar와 plugin에 요구하는 것의 유일한 선언이다 |
 | `events` | 아니오 | plugin의 event catalog 파일의 패키지 안 경로([logging](logging.ko.md#catalog)). 릴리스는 그 파일을 담는다 |
@@ -136,12 +136,13 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 
 `tabOverlays`는 플러그인이 다른 플러그인의 탭 위에 그리는 view를 선언한다. *탭 오버레이*는 선언한 플러그인의 view로 탭 하나의 내용을 덮고, 탭은 그 아래에서 계속 자기 카드의 탭이다. core는 각 오버레이를 그것이 맞는 모든 탭에서 제공하고 선언만으로 보인다. 선언한 플러그인의 page가 실행 중일 필요가 없고, `environment.json` member, sidebar set, section 선택 어느 것도 오버레이를 더하거나 숨기거나 없애지 않는다. 플러그인이 탭의 view를 자기 탭으로 보이면 그 탭이 카드에서 탭의 자리를 차지하고, 사람은 프로그램 하나에 탭 둘을 갖는다. 오버레이는 탭 하나와 그 제목, 카드, strip의 자리를 지킨다.
 
-`tabOverlays`는 오버레이 `{ "id", "label", "on": { "category", "apps"? }, "composition" }` 1개에서 8개의 목록이다.
+`tabOverlays`는 오버레이 `{ "id", "label", "on": { "category", "apps"? }, "state"?, "composition" }` 1개에서 8개의 목록이다.
 
 - `id`는 `[a-z][a-z0-9-]*` 형식이고 목록에서 한 번 나온다. 오버레이의 이름은 `<plugin id>.<id>`다.
 - `label`은 1자에서 16자의 글이며, 오버레이 토글의 글이다.
 - `on.category`는 `requires`의 항목처럼 어떤 플러그인이 제공하는 core의 [plugin category](#plugin-categories)다. 오버레이는 그 category를 `categories`에 나열한 플러그인의 탭에 맞는다.
 - `on.apps`가 있으면 서로 다른 프로그램 이름 1개 이상의 목록이며, 각 이름은 1자에서 64자의 글이다. 그러면 오버레이는 [프로그램 상태](program-state.ko.md#보고)의 `app`이 목록에 있는 탭에만 맞는다. 프로그램 상태가 없거나 `app`이 `null`인 탭은 맞지 않는다. `apps`가 없으면 오버레이는 그 category의 모든 탭에 맞는다.
+- `state`가 있으면 `surface.unload` 형식의 `{ "format": <양의 정수>, "maxBytes": <양의 정수> }`다. 오버레이는 그 format과 최대 그 크기의 [오버레이 상태](#오버레이-상태)를 지킨다. `state`가 없으면 오버레이는 상태를 지키지 않는다.
 - `composition`은 `surface.composition` 형식의 view composition `{kind: "view", page, regions?, overlays?}`([view 표면](#view-표면))이며, 그 page가 오버레이를 그린다. 설치기는 page가 없는 release를 `plugin.json: tab overlay page <path> is not in the release`로 거부한다.
 
 탭 오버레이는 플러그인의 view이므로 `data`, `dependencies`, `requires`, `extends`, `programs`, `exposes`, `diagnostics.json`은 surface, section, service처럼 그것을 받아들인다([service](#services)). `tabActions` member는 없어졌다. reader는 그것을 가진 manifest를 `plugin <id>: tabActions is removed; a plugin declares tabOverlays`로 거부한다. manifest 검사는 선언을 다음 글로 거부한다. `<plugin>`은 `plugin <id>`, `<overlay>`는 오버레이의 `id`, `<value>`는 JavaScript template literal이 적는 값이다. `docs/spec/cases/manifest-validation.json`의 공유 case가 `@soksak/plugin-api`와 Go, Rust의 sok에 대해 이 글을 정한다.
@@ -150,7 +151,7 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 | --- | --- |
 | 항목 1개에서 8개의 목록이 아닌 값 | `<plugin>: tabOverlays must be a list of 1 to 8 overlays` |
 | object가 아닌 항목 | `<plugin>: a tab overlay must be an object` |
-| `id`, `label`, `on`, `composition` 밖의 member | `<plugin> tab overlay: unknown field <member>` |
+| `id`, `label`, `on`, `state`, `composition` 밖의 member | `<plugin> tab overlay: unknown field <member>` |
 | 형식 밖의 `id` | `<plugin>: tab overlay id <value> must have the form [a-z][a-z0-9-]*` |
 | 앞 항목이 가진 `id` | `<plugin>: tab overlay <overlay> is repeated` |
 | 1자에서 16자의 글이 아닌 `label` | `<plugin>: tab overlay <overlay> label must be 1 to 16 characters` |
@@ -159,20 +160,33 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 | 어떤 플러그인이 제공하는 core의 plugin category가 아닌 `category` | `<plugin>: tab overlay <overlay> category <value> must be a plugin category that a plugin provides` |
 | 1자에서 64자의 글 1개 이상의 목록이 아닌 `apps` | `<plugin>: tab overlay <overlay> apps must be a list of program names of 1 to 64 characters` |
 | `apps`가 두 번 나열한 프로그램 이름 | `<plugin>: tab overlay <overlay> app <app> is repeated` |
+| 양의 정수 `format`과 `maxBytes`의 object가 아닌 `state` | `<plugin>: tab overlay <overlay> state must be {format, maxBytes} with positive integers` |
+| `format`과 `maxBytes` 밖의 `state` member | `<plugin> tab overlay <overlay> state: unknown field <member>` |
 | `composition` 없음 | `<plugin>: tab overlay <overlay> requires a composition` |
 | view composition이 아닌 `composition` | `<plugin> surface` 자리에 `<plugin> tab overlay <overlay>`를 쓴 `surface.composition`의 거부. 예: `<plugin> tab overlay <overlay> composition: page must be a path inside the plugin release that ends in .html` |
 
 각 창은 불러온 플러그인의 오버레이를 제공한다. 불러오지 않았거나 켜지 않은 플러그인은 아무것도 제공하지 않는다. 탭의 오버레이는 맞는 오버레이와 탭에 열린 각 오버레이이며, plugin id 순서로, 한 플러그인 안에서는 그 목록 순서로 늘어놓는다. 열린 오버레이는 탭의 프로그램 상태가 바뀌어도 그 탭의 오버레이로 남으므로, 같은 탭에서 끝나고 다시 시작한 agent도 오버레이를 지킨다.
 
 - **토글.** 각 content card의 머리는 카드의 보이는 탭의 오버레이마다 토글 하나를 그리고, 다른 탭에는 그리지 않는다. 토글은 머리 줄에서 tab strip 뒤, 카드 도구 앞에 오버레이 순서로 서며, 머리의 모든 접힘 단계에 남는다. 접힘은 그것을 머리의 lead와 함께 재므로 탭이 먼저 물러난다([카드 탭](example-model.ko.md#카드-탭)). 토글은 오버레이의 label을 글과 접근성 이름으로 가진 버튼이며, 오버레이가 보이는 동안 눌린 상태(`aria-pressed`)가 true이고, tooltip은 숨겨진 동안 `<label> 보기`, 보이는 동안 `<label> 닫고 탭 보기`다. 카드 버튼 높이에서 workbench 버튼(`.ui-button`)의 틀과 채움을 가진다. 테두리는 theme의 `edge`, 채움은 `bg`, 글은 작은 글 크기의 `fg`, 모서리는 `r-xs`다. hover는 테두리를 `rail`로 그리고, 누름과 보이는 상태는 `bg` 위에 `chip-on`으로 채우고 테두리를 `rail`로 그리며, keyboard focus는 버튼의 focus 윤곽을 그린다. element 이름은 `core.tab.overlay`이고, 토글은 누름이 실행하는 명령 `core.tab.overlay`의 parameter `{tab, overlay, shown}`을 가진다. `shown`은 보이는 상태의 반대다. Tab key는 카드 도구처럼 여기에 멈춘다.
-- **표면.** 오버레이는 탭, section, dialog, service와 나란한 자기 종류 `overlay`의 표면이다. id가 `overlay/<tab id>/<overlay>`인 view 표면이며, 예를 들어 `overlay/tab-a1b2c3/guiprobe.gui`다. 탭에서 오버레이를 처음 보일 때 만들어지고, 탭이 닫히거나 플러그인이 꺼지거나 제거되거나 창의 page가 다시 읽힐 때까지 남으므로, 숨김은 그 view, process, 상태를 지킨다. start value는 `params` `{tab: <tab id>}`, 탭의 `origin`, 창의 `project`, `null`인 `section`과 `dialog`를 가진다([start values](native-surfaces.ko.md#view-표면)). 오버레이는 탭이 아니다. `core.surfaces`는 그것을 `kind` `overlay`, `null`인 `sidebar`와 `dialog`로 나열한다. 탭처럼 status, command, element를 등록하고, 탭을 보이는 view call인 `tab.*`, `surface.menu`, `runtime.dialog.open`은 `view call <command> is not served to a tab overlay`로 거부되며, [메모리 절약](#메모리-절약)은 그것을 내리지 않는다. 그 view는 모든 view처럼 process가 끝나면 다시 시작하고, [view 표면](#view-표면)의 재시작 한도에 이른 view는 탭의 reason `the view failed 4 times within 300 seconds and is created again when its tab is reopened`로 멈춘다. 오버레이는 탭만큼 살기 때문이다.
+- **표면.** 오버레이는 탭, section, dialog, service와 나란한 자기 종류 `overlay`의 표면이다. id가 `overlay/<tab id>/<overlay>`인 view 표면이며, 예를 들어 `overlay/tab-a1b2c3/guiprobe.gui`다. 탭에서 오버레이를 처음 보일 때 만들어지고, 탭이 닫히거나 플러그인이 꺼지거나 제거되거나 창의 page가 다시 읽힐 때까지 남으므로, 숨김은 그 view, process, 상태를 지킨다. start value는 `params` `{tab: <tab id>}`, 탭의 `origin`, 창의 `project`, `null`인 `section`과 `dialog`를 가진다([start values](native-surfaces.ko.md#view-표면)). 오버레이는 탭이 아니다. `core.surfaces`는 그것을 `kind` `overlay`, `null`인 `sidebar`와 `dialog`로 나열한다. 탭처럼 status, command, element를 등록하고, 탭을 보이는 view call인 `tab.*`, `surface.menu`, `runtime.dialog.open`은 `view call <command> is not served to a tab overlay`로 거부되고, 자기 [오버레이 상태](#오버레이-상태)는 `overlay.state.read`와 `overlay.state.write`로 읽고 쓰며, [메모리 절약](#메모리-절약)은 그것을 내리지 않는다. 그 view는 모든 view처럼 process가 끝나면 다시 시작하고, [view 표면](#view-표면)의 재시작 한도에 이른 view는 탭의 reason `the view failed 4 times within 300 seconds and is created again when its tab is reopened`로 멈춘다. 오버레이는 탭만큼 살기 때문이다.
 - **자리.** 오버레이가 보이고 그 탭이 그려진 카드의 보이는 탭인 동안, 오버레이가 그 탭의 자리를 차지한다. 카드의 내용은 오버레이를 보이고, 탭 표면은 `visible` false로 남아 view, process, 마지막 배치의 frame을 지키며, 메모리 절약은 탭을 보이는 탭으로 다룬다. 그 밖에는 오버레이가 보이지 않는 탭처럼 보이지 않는 자리를 가진다. 탭은 제목, 보고, 프로그램 상태, activity, strip의 자리를 지키며, 오버레이를 보이거나 숨기는 일은 카드의 active 탭이나 focus 카드를 결코 바꾸지 않는다. focus 카드의 keyboard는 그 active 탭의 보이는 오버레이로 가고, `surface` 없는 요청은 그 오버레이가 이름을 등록했으면 탭보다 먼저 그것을 고른다([표면 선택](exposure.ko.md#표면-선택)).
 - **상태.** 탭은 보이는 오버레이를 오버레이 이름인 member `overlay`로 저장하고, 자기 내용을 보이는 동안에는 `overlay` member가 없으므로, 다시 읽기와 재시작이 오버레이를 다시 보인다. 탭의 오버레이는 한 번에 하나만 보이며, 다른 것을 보이면 첫 것이 숨는다. 불러온 플러그인의 오버레이를 가리키지 않는 저장된 `overlay`는 탭 자신을 보이고, member를 지키며, `overlays`의 어느 항목에도 `shown`으로 알리지 않는다.
-- **테스트.** `@soksak/plugin-api/testing`의 `overlayStart(plugin, overlay, tab, {origin, project})`는 탭 `tab` 위의 오버레이 `<plugin>.<overlay>`의 start value를 주고, 그것과 host fixture로 `openView`하면 오버레이가 mount된다. `surface` 없는 fixture는 start value의 surface를 가지며, test host는 탭을 보이는 view call을 workbench처럼 거부한다.
+- **테스트.** `@soksak/plugin-api/testing`의 `overlayStart(plugin, overlay, tab, {origin, project})`는 탭 `tab` 위의 오버레이 `<plugin>.<overlay>`의 start value를 주고, 그것과 host fixture로 `openView`하면 오버레이가 mount된다. `surface` 없는 fixture는 start value의 surface를 가지며, test host는 탭을 보이는 view call을 workbench처럼 거부하고, `overlay.state.read`와 `overlay.state.write`에 host fixture `state`로 답한다.
 
 `core.tab.overlay {tab, overlay, shown}`은 `shown`이 true면 탭 `tab` 위에 오버레이 `overlay`를 보이고 false면 숨긴다. `tab`은 `core.layout.select`의 `tab`처럼 보이는 space의 탭을 가리킨다([레이아웃에 동작하기](cli.ko.md#레이아웃에-동작하기)). 명령은 해석한 탭 id와 오버레이 표면 id로 `{tab, overlay, shown, surface}`를 답하고, 아무것도 바꾸지 않는 적용도 같은 것을 답한다. 탭의 오버레이가 아닌 오버레이는, 불러온 어느 플러그인도 선언하지 않은 오버레이를 포함해, `tab overlay <overlay> does not match tab <tab>`으로 거부한다.
 
 `core.grid`는 content card의 각 탭에 대해 `cards[].tabs[]`에 `overlays`를 알린다. 탭의 오버레이를 순서대로 `{overlay, label, shown}`으로 담고, 없으면 `[]`다.
+
+### 오버레이 상태
+
+오버레이는 창의 page마다, 그리고 view process가 끝난 뒤 다시 시작하므로, 그 view는 다시 읽기, view 재시작, 앱 재시작을 넘어 자기 상태를 지키지 못한다. `state`를 선언한 오버레이는 필요한 상태를 JSON으로 탭처럼 [탭 상태](#메모리-절약)의 저장소에 지킨다.
+
+- **쓰기.** view는 상태가 바뀔 때마다 params가 그 값인 view call `overlay.state.write`로 상태를 쓴다. 쓰기는 main page의 메모리에 동기로 들어가고 `null`로 답한다. core는 1초 안에 값을 선언한 `format`과 함께 `{format, value}`로 `tab-state.json`의 오버레이 표면 id `overlay/<tab id>/<overlay>` 항목에 저장하며([프로젝트](projects.ko.md#저장)), 저장소 쓰기마다 이벤트 `workbench.tab.state.stored`가 발생하고, page는 page 다시 읽기 전과 종료할 때 밀린 항목을 모두 쓴다.
+- **읽기.** view는 view call `overlay.state.read`로 상태를 읽고, 이 call은 저장된 값을, 오버레이에 상태가 없으면 `null`을 답한다. `state`를 선언한 오버레이의 view call은 page가 저장소를 연 뒤에 답하므로, view 시작 때의 읽기도 저장된 값을 답한다.
+- **거부.** JSON이 아닌 값은 `tab overlay <surface> state is not JSON: <reason>`로, JSON 글이 `maxBytes` byte보다 큰 값은 `tab overlay <surface> state of <bytes> bytes exceeds <maxBytes>`로, 읽을 때 다른 format의 저장된 상태는 `tab overlay <surface> state format <찾은 format> is not <format>`로, `state` 없는 오버레이의 두 call은 `view call <command>: the overlay state is not declared`로, 다른 종류 표면의 두 call은 `view call <command> is served to a tab overlay only`로 거부된다.
+- **수명.** 항목은 탭만큼 산다. 오버레이 숨김, 다시 읽기, 재시작, 탭 프로그램의 변경, 오버레이 플러그인을 끄거나 제거하는 일은 항목을 지킨다. core는 탭을 제거하는 레이아웃 쓰기가 확인된 뒤 그 탭의 오버레이 항목을 지우고, 불러올 때 저장소를 맞추는 일은 탭이 `projects.json`의 탭인 동안 오버레이 항목을 지키고 아니면 이벤트 `workbench.tab.state.orphan`과 함께 지운다.
+
+오버레이 상태는 아래 탭의 탭 상태가 아니다. `tab.*`는 오버레이에 계속 거부되고, 오버레이와 탭은 각자 자기 항목을 가지므로 어느 쪽도 다른 쪽의 상태를 바꾸지 않는다. 상태는 레이아웃에 저장하지 않으며, 레이아웃은 탭이 어느 오버레이를 보이는지만 지킨다. 탭 상태의 쓰기처럼 상태의 잦은 쓰기를 레이아웃 파일 밖에 둔다.
 
 ### 결정: 오버레이가 탭을 덮는다
 

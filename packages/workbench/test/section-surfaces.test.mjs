@@ -31,6 +31,14 @@ test("a load keeps the entries of layout tabs and of the sections of a space of 
   assert.equal(kept("left/probe.tree"), false, "an id without a space is dropped");
 });
 
+test("a load keeps the entry of a tab overlay while its tab is a layout tab (docs/spec/plugins.md#overlay-state)", () => {
+  const kept = storedSurfaceKept(new Set(["tab-a"]), new Map([["spc-aaaaaa", new Set(["card-1"])]]));
+  assert.equal(kept("overlay/tab-a/probe.gui"), true);
+  assert.equal(kept("overlay/tab-gone/probe.gui"), false, "the overlay of a tab that no layout holds is dropped");
+  assert.equal(kept("overlay/tab-a"), false, "an overlay id without an overlay name is dropped");
+  assert.equal(kept("overlay/tab-a/probe.gui/x"), false, "an overlay id of more parts is dropped");
+});
+
 test("a space holds the sections of the top and bottom window sidebars (docs/spec/external-sidebars.md)", () => {
   const sets = [{ id: "wide", sections: ["alpha.tree"] }, { id: "plugin", sections: ["beta.list"] }];
   const links = [{ place: "top", plugin: null, set: "wide" }, { place: "window-bottom", plugin: "beta", set: "plugin" }];

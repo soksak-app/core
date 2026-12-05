@@ -88,14 +88,15 @@ function serviceSurfaceOf(pluginId, { page }, declarations, diagnostics, sidecar
 /**
  * Converts a tab overlay declaration into a function that returns the target of its overlay surface over a tab
  * (docs/spec/plugins.md#tab-overlays): the id `overlay/<tab id>/<plugin>.<id>`, the composition of the declaration, the params {tab} that name the
- * tab, and the member overlay {tab, overlay} that the origin of the tab and core.surfaces read. It carries the programs of the plugin, as a
- * section surface does, and it is never unloaded.
+ * tab, and the member overlay {tab, overlay, pluginName, state} that the origin of the tab and core.surfaces read, whose state is the
+ * declared {format, maxBytes} of the overlay state or null (docs/spec/plugins.md#overlay-state). It carries the programs of the plugin, as
+ * a section surface does, and it is never unloaded.
  */
-function overlaySurfaceOf({ id: pluginId, name }, { id, composition }, declarations, diagnostics, sidecars, programs) {
+function overlaySurfaceOf({ id: pluginId, name }, { id, composition, state = null }, declarations, diagnostics, sidecars, programs) {
   const overlay = `${pluginId}.${id}`;
   // The overlay member names the tab, the overlay and the plugin name: a plugin whose only views are tab overlays registers no tab plugin.
   return (tab) => ({ composition, surfaceId: overlaySurfaceId(tab, overlay), pluginId, declarations, sidecars, diagnostics, programs,
-    unload: false, params: { tab }, section: null, dialog: null, overlay: { tab, overlay, pluginName: name },
+    unload: false, params: { tab }, section: null, dialog: null, overlay: { tab, overlay, pluginName: name, state },
     contributions: (point) => contributionsOf(pluginId, point) });
 }
 

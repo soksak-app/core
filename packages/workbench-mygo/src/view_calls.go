@@ -570,6 +570,9 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		}
 		s.tabs.states.Write(call.Surface, state)
 		done()
+	// The overlay state of a tab overlay, which keeps its own entry beside the tab state of its tab (docs/spec/plugins.md#overlay-state).
+	case "overlay.state.read", "overlay.state.write":
+		return s.runOverlayState(call, done, answer)
 	case "tab.focus":
 		if err := s.exposedFocus.SetViewFocus(call.Surface, call.Params); err != nil {
 			return err
@@ -1117,7 +1120,13 @@ func (s *Shell) unloadOf(surface string, unit *installedUnit) *surfaceUnload {
 
 // readTabState returns the value of the state of the tab: null without one, and a state of another format is refused.
 func readTabState(tab string, unload *surfaceUnload, states *TabStates) (any, error) {
-	entry, _ := states.Entry(tab) // silent: a tab without an entry reads null, as a tab without a state.
+	return readStoredState(tab, "tab "+tab, unload, states)
+}
+
+// readStoredState returns the value of the state of the entry id of the tab state store: null without one, and a state of another format
+// is refused. owner names the surface in the errors.
+func readStoredState(id, owner string, declaration *surfaceUnload, states *TabStates) (any, error) {
+	entry, _ := states.Entry(id) // silent: a surface without an entry reads null, as a surface without a state.
 	if len(entry.State) == 0 {
 		return nil, nil
 	}
@@ -1126,12 +1135,44 @@ func readTabState(tab string, unload *surfaceUnload, states *TabStates) (any, er
 		Value  json.RawMessage `json:"value"`
 	}
 	if err := json.Unmarshal(entry.State, &stored); err != nil {
-		return nil, fmt.Errorf("tab %s state: %w", tab, err)
+		return nil, fmt.Errorf("%s state: %w", owner, err)
 	}
-	if string(stored.Format) != string(unload.Format) {
-		return nil, fmt.Errorf("tab %s state format %s is not %s", tab, stored.Format, unload.Format)
+	if string(stored.Format) != string(declaration.Format) {
+		return nil, fmt.Errorf("%s state format %s is not %s", owner, stored.Format, declaration.Format)
 	}
 	return stored.Value, nil
+}
+
+// runOverlayState answers overlay.state.read and overlay.state.write of a tab overlay that declares state from the entry of its surface
+// id in the tab state store (docs/spec/plugins.md#overlay-state). Another surface kind and an overlay without state are refused.
+func (s *Shell) runOverlayState(call viewCallEvent, done func(), answer viewAnswer) error {
+	held := s.surfaces.held[call.Surface]
+	if held == nil || held.overlay == nil {
+		return fmt.Errorf("view call %s is served to a tab overlay only", call.Command)
+	}
+	_, overlay := s.declaredOverlay(held.overlay.Overlay)
+	if overlay == nil || overlay.State == nil || s.tabs == nil || s.tabs.states == nil {
+		return fmt.Errorf("view call %s: the overlay state is not declared", call.Command)
+	}
+	owner := "tab overlay " + call.Surface
+	if call.Command == "overlay.state.read" {
+		value, err := readStoredState(call.Surface, owner, overlay.State, s.tabs.states)
+		if err != nil {
+			return err
+		}
+		answer(value, nil)
+		return nil
+	}
+	if len(call.Params) > overlay.State.MaxBytes {
+		return fmt.Errorf("%s state of %d bytes exceeds %d", owner, len(call.Params), overlay.State.MaxBytes)
+	}
+	state, err := json.Marshal(map[string]json.RawMessage{"format": overlay.State.Format, "value": call.Params})
+	if err != nil {
+		return err
+	}
+	s.tabs.states.Write(call.Surface, state)
+	done()
+	return nil
 }
 
 // readClipboard answers the call runtime.clipboard.read. A PNG travels through the binary store of the view.
