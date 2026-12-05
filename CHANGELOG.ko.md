@@ -4,7 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
-- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863을 담는다. 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864를 담는다. 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1864: view의 role watch를 보는 mygo test는 창의 아무 표면이 아니라 그 view call을 보내는 textprobe 탭을 고른다.
 - F1863: `surface_host_test`의 숨긴 표면 keyboard 검사는 사람의 press를 스스로 누른 상태로 두고 virtual key window에서 돌므로, 기계에서 사람이 누른 press가 더는 그것을 실패시키지 않는다.
 - F1862: Rust host의 program과 account run test는 program의 시작을 marker로, child의 끝을 그 process로 판정하며, 10초 timer 대신 test의 한도가 대기를 묶는다.
 - F1861: 탭에 맞았던 오버레이는 탭이 있는 동안, agent가 끝난 뒤와 다시 읽기, 재시작 뒤에도 그 탭의 오버레이로 남는다. 탭은 제공받는 오버레이의 이름을 member `overlays`에 저장하며, 두 workbench가 같다.

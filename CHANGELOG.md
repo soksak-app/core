@@ -4,7 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
-- F1854: Core 0.0.76 carries F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862 and F1863: the overlay state of a tab overlay, the overlay that stays on its tab after the agent ended, the fold of its toggles in a narrow head, the registration of its entries in the main page, the kept surface of an ended session in the persistent services specification, and the role of a tab delivered at its open and kept across a layout write, with a failed role shown on the tab.
+- F1854: Core 0.0.76 carries F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863 and F1864: the overlay state of a tab overlay, the overlay that stays on its tab after the agent ended, the fold of its toggles in a narrow head, the registration of its entries in the main page, the kept surface of an ended session in the persistent services specification, and the role of a tab delivered at its open and kept across a layout write, with a failed role shown on the tab.
+- F1864: The mygo test of the role watch of a view takes the tab of textprobe, whose view call it sends, instead of any surface of the window.
 - F1863: The keyboard check of a hidden surface of `surface_host_test` holds a press of the person itself and runs in the virtual key window, so a press of the person on the machine no longer fails it.
 - F1862: The program and account run tests of the Rust host judge the start of a program by its marker and the end of its child by its process, bounded by the limit of the test instead of a timer of 10 s.
 - F1861: An overlay that matched a tab stays an overlay of it while the tab exists, also after its agent ended, a reload and a restart: the tab stores the names of the overlays that it is offered in its member `overlays`, in both workbenches.

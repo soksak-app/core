@@ -815,7 +815,7 @@ func TestAViewWatchOfASurfaceStatusWithoutASurfaceIsRefused(t *testing.T) {
 // (docs/spec/agent-roles.md#tab-role-state).
 func TestAViewWatchOfTheRoleOfItsTabReceivesTheRoleThatCoreAssigns(t *testing.T) {
 	f, stored := surfaceShell(t)
-	surface := anySurface(t, stored)
+	surface := pluginSurface(t, stored, "textprobe")
 	if reply := viewCall(t, f, stored, surface, "runtime.status.watch", map[string]any{"name": "core.tab.role", "surface": surface}); reply["error"] != nil {
 		t.Fatalf("the reply is %v", reply)
 	}

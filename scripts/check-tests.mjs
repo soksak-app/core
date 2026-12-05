@@ -21067,6 +21067,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1864",
+    implementation: [
+      { file: "packages/workbench-mygo/src/roles_status.go", symbol: "func (s *Shell) roleStatus(tab string) any {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAViewWatchOfTheRoleOfItsTabReceivesTheRoleThatCoreAssigns" },
+    ],
+    expected: "The mygo test of the role watch of a view takes the tab of the plugin whose view call it sends.",
+    levels: ["unit"],
+  },
+  {
     id: "F1863",
     implementation: [
       { file: "native/darwin/src/webview_geometry.m", symbol: "void webviewSetSurfaceHidden(void *handle, bool hidden) {" },
