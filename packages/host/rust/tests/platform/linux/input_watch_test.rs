@@ -87,6 +87,7 @@ enum Report {
 
 // A press over a widget of a surface host reports the host and the steps of its drag in the coordinates of the page of the main
 // web view; the end of the watch frees it, a second end is refused, and a widget that is no window takes no watch.
+// contract: platform.linux.surface-input-watch-takes-the-press-and-the-drag
 pub fn a_press_over_a_surface_host_reaches_the_watch() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.

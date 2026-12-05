@@ -48,6 +48,7 @@ extern "C" fn load_changed(_view: *mut c_void, event: c_int, finished: *mut c_vo
 
 // The count of a loaded page holds its elements and its documents, and the count of a widget that is no web view fails with the
 // reason of the library.
+// contract: platform.linux.page-object-count-goes-through-the-library
 pub fn the_objects_of_a_page_are_counted_through_the_library() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     // SAFETY: GTK runs on this thread; the test holds the context until the window destroyed the web view.

@@ -13,6 +13,7 @@ unsafe extern "C" {
 // The shown window is the main window of the application, and its menu is empty without a menu bar; a selection in a window
 // without a menu bar and a selection without a window answer the reason of the library, and an application without a shown window
 // has no main window.
+// contract: platform.linux.menu-and-main-window-go-through-the-library
 pub fn the_main_window_and_its_menu_are_read_through_the_library() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TestWindow::shown(40, 40);
@@ -64,6 +65,7 @@ const NEW_WINDOW: &str = "\u{c0c8} \u{cc3d}";
 // The deep link callback of the library passes each address to the deep link function of the installation, in the order of the
 // callbacks (docs/spec/hosts.md#linux-deep-links); packages/native/tests/platform/linux/launcher_test.c checks that the Open calls
 // of the session bus deliver that callback.
+// contract: platform.linux.launcher-actions-and-deep-links-go-through-the-library
 pub fn the_launcher_actions_hold_the_new_window_item_and_run_it() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let opened = std::rc::Rc::new(std::cell::Cell::new(0));

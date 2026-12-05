@@ -8,6 +8,7 @@ package linux
 import "testing"
 
 // The default display that GTK opened on the X server is an X11 display, so the check passes.
+// contract: platform.linux.display-check-passes-on-x11
 func TestTheDisplayOfTheXServerPassesTheCheck(t *testing.T) {
 	system := current(t)
 	var err error

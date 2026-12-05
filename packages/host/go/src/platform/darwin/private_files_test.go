@@ -9,6 +9,7 @@ import (
 )
 
 // A lock of process.lock that fails reports the path and the reason of the system (docs/spec/endpoint.md#discovery).
+// contract: endpoint.lock.failed-lock-call-omits-the-error-number
 func TestTheFailedLockOfAFileNamesThePathAndTheReason(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "process.lock")
 	file, err := os.Create(path)

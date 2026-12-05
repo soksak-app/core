@@ -12,6 +12,7 @@ import (
 
 // A shape is a child of the composition of a window, so a window without a registered main web view refuses it with the reason
 // that names the missing view.
+// contract: platform.linux.shape-needs-a-main-web-view
 func TestAWindowWithoutAMainWebViewRefusesAShape(t *testing.T) {
 	system := current(t)
 	window := shownTestWindow(t, 40, 40)

@@ -10,6 +10,7 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
+// contract: platform.linux.process-footprint-goes-through-the-library
 func TestTheFootprintIsTheValuesOfTheLibraryAndAFailedReadNamesItsFile(t *testing.T) {
 	saved := hostProcessFootprint
 	t.Cleanup(func() { hostProcessFootprint = saved })

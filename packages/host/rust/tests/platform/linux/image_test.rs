@@ -130,6 +130,7 @@ fn presents_a_region_in_the_lease_mode(
     Ok(())
 }
 
+// contract: platform.linux.lease-region-gives-its-released-frames, platform.linux.refused-frame-answers-the-reason-of-the-library
 pub fn the_host_presents_an_image_region() -> Result<(), String> {
     use std::os::fd::AsRawFd;
     let platform = soksak_host::platform::current()?;
@@ -334,6 +335,7 @@ pub fn a_frame_line_brings_its_transfer_image() -> Result<(), String> {
 /// A receive that recvmsg fails gives no byte and an error that names the receive of the service. The supplier closes the
 /// connection while bytes of the host wait unread in its socket, so the kernel resets the connection and recvmsg fails with
 /// ECONNRESET (unix(7)).
+// contract: platform.linux.failed-service-receive-names-the-receive
 pub fn a_failed_receive_of_the_service_is_an_error_that_names_the_receive() -> Result<(), String> {
     use std::io::Write;
     let platform = soksak_host::platform::current()?;

@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use super::gtk_window::wait_until;
 
 // The work that another thread enqueues runs once on the main thread, in the order of the enqueues.
+// contract: platform.linux.ui-queue-runs-on-the-main-thread-in-order
 pub fn enqueued_work_runs_on_the_main_thread_in_its_order() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let main = std::thread::current().id();

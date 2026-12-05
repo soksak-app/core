@@ -40,6 +40,7 @@ func withFactsFree(t *testing.T) *int {
 	return &freed
 }
 
+// contract: platform.linux.full-screen-request-is-answered-through-its-callback
 func TestAFullScreenRequestIsAnsweredThroughTheFullScreenCallback(t *testing.T) {
 	saved := nativeWindowFullscreen
 	t.Cleanup(func() { nativeWindowFullscreen = saved })
@@ -79,6 +80,7 @@ func TestAFullScreenRequestIsAnsweredThroughTheFullScreenCallback(t *testing.T) 
 	}
 }
 
+// contract: platform.linux.full-screen-request-is-answered-through-its-callback
 func TestAFullScreenRequestThatTheLibraryDoesNotAcceptReturnsAnError(t *testing.T) {
 	saved := nativeWindowFullscreen
 	t.Cleanup(func() { nativeWindowFullscreen = saved })
@@ -93,6 +95,7 @@ func TestAFullScreenRequestThatTheLibraryDoesNotAcceptReturnsAnError(t *testing.
 // A hold gives each request of the library to its function through native_dialog_requested, an answer gives the paths to the
 // library and its end to its function through native_dialog_answered, and the release ends the hold in the library; a hold that
 // the library refuses returns an error.
+// contract: platform.linux.window-dialogs-are-held-through-the-library
 func TestTheDialogsOfAWindowAreHeldAndAnsweredThroughTheCallbacksOfTheirHandles(t *testing.T) {
 	savedHold, savedRelease, savedAnswer := nativeWindowHoldDialogs, mainSpWindowReleaseDialogs, nativeDialogAnswer
 	savedCopy, savedFree := strdup, free
@@ -174,6 +177,7 @@ func TestTheDialogsOfAWindowAreHeldAndAnsweredThroughTheCallbacksOfTheirHandles(
 	}
 }
 
+// contract: platform.linux.refresh-rate-is-the-rate-of-the-library
 func TestTheRefreshRateIsTheRateOfTheLibraryAndNilWithoutOne(t *testing.T) {
 	saved := mainSpWindowRefreshRate
 	t.Cleanup(func() { mainSpWindowRefreshRate = saved })
@@ -200,6 +204,7 @@ func TestTheRefreshRateIsTheRateOfTheLibraryAndNilWithoutOne(t *testing.T) {
 	}
 }
 
+// contract: platform.linux.content-size-is-the-size-of-the-library
 func TestTheContentSizeIsTheSizeThatTheLibraryWrites(t *testing.T) {
 	saved := mainSpWindowContentSize
 	t.Cleanup(func() { mainSpWindowContentSize = saved })
@@ -218,6 +223,7 @@ func TestTheContentSizeIsTheSizeThatTheLibraryWrites(t *testing.T) {
 	}
 }
 
+// contract: platform.linux.window-facts-are-the-answers-of-the-library
 func TestTheFactsOfTheWindowAreTheTextsOfTheLibrary(t *testing.T) {
 	savedHit, savedScreens, savedColor := mainSpWindowHit, mainSpScreens, mainSpWindowColorSpace
 	t.Cleanup(func() { mainSpWindowHit, mainSpScreens, mainSpWindowColorSpace = savedHit, savedScreens, savedColor })
@@ -256,6 +262,7 @@ func TestTheFactsOfTheWindowAreTheTextsOfTheLibrary(t *testing.T) {
 	}
 }
 
+// contract: platform.linux.window-move-and-order-go-through-the-library
 func TestTheMoveAndTheOrderOfAWindowReturnTheFailureOfTheLibrary(t *testing.T) {
 	savedMove, savedRaise, savedLower := mainSpWindowMove, mainSpWindowRaise, mainSpWindowLower
 	t.Cleanup(func() { mainSpWindowMove, mainSpWindowRaise, mainSpWindowLower = savedMove, savedRaise, savedLower })

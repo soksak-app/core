@@ -19,6 +19,7 @@ type ranWork struct {
 }
 
 // The work that a test goroutine enqueues runs once on the main thread, in the order of the enqueues.
+// contract: platform.linux.ui-queue-runs-on-the-main-thread-in-order
 func TestEnqueuedWorkRunsOnTheMainThreadInItsOrder(t *testing.T) {
 	system := current(t)
 	ran := make(chan ranWork, 3)

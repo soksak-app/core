@@ -16,6 +16,7 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
+// contract: platform.linux.menu-and-main-window-go-through-the-library
 func TestTheApplicationMenuAndTheMainWindowAreTheAnswersOfTheLibrary(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)
@@ -80,6 +81,7 @@ const newWindowTitle = "새 창"
 // checks the library itself): the installation passes the application identifier and returns the failure text of the library, the
 // new window callback of the library runs the function of the installation, the items are the JSON of the library, and a selection
 // that the library refuses names the title.
+// contract: platform.linux.launcher-actions-and-deep-links-go-through-the-library
 func TestTheLauncherActionsAreTheAnswersOfTheLibrary(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)
@@ -148,6 +150,7 @@ func TestTheLauncherActionsAreTheAnswersOfTheLibrary(t *testing.T) {
 // callback of the library passes each address to the function of the installation in the order of arrival, and a refused
 // installation keeps no function. The library lends each address for the call, so the module copies it before the call returns.
 // One processor runs the goroutines of the test, so a handoff that starts one goroutine per link runs the last link first.
+// contract: platform.linux.launcher-actions-and-deep-links-go-through-the-library
 func TestTheDeepLinksOfTheLauncherReachTheFunctionOfTheInstallation(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)

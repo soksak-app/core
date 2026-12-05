@@ -17,6 +17,7 @@ import (
 
 // A region in the lease mode gives the library the receiver of its released frames, which receives each frame that the library
 // releases until the region closes, and a region that the library refuses is an error of the host and not a nil handle.
+// contract: platform.linux.lease-region-gives-its-released-frames
 func TestARegionInTheLeaseModeReceivesItsReleasedFramesAndARefusedRegionIsAnError(t *testing.T) {
 	savedCreate, savedClose := imageCreate, mainSpRegionClose
 	t.Cleanup(func() { imageCreate, mainSpRegionClose = savedCreate, savedClose })
@@ -52,6 +53,7 @@ func TestARegionInTheLeaseModeReceivesItsReleasedFramesAndARefusedRegionIsAnErro
 
 // The events of a region reach its receiver until the region closes, and a presentation that the library refuses carries the
 // reason of the library without a nonce, because a memfd token has none.
+// contract: platform.linux.refused-frame-answers-the-reason-of-the-library
 func TestARegionGivesItsEventsAndTheReasonOfARefusedFrame(t *testing.T) {
 	savedCreate, savedPresent, savedError, savedClose := imageCreate, mainSpRegionPresent, mainSpRegionLastError, mainSpRegionClose
 	savedCopy, savedFree := strdup, free
@@ -178,6 +180,7 @@ func TestAFrameLineBringsItsTransferImage(t *testing.T) {
 // A receive that recvmsg fails gives no byte and an error that names the receive of the service. The supplier closes the
 // connection while bytes of the host wait unread in its socket, so the kernel resets the connection and recvmsg fails with
 // ECONNRESET (unix(7)).
+// contract: platform.linux.failed-service-receive-names-the-receive
 func TestAFailedReceiveOfTheServiceIsAnErrorThatNamesTheReceive(t *testing.T) {
 	address := serviceAddress(t)
 	listener, err := net.Listen("unix", address)

@@ -9,6 +9,7 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
+// contract: platform.linux.window-object-wait-answers-the-counts-or-its-own-end
 func TestAWindowObjectWaitAnswersThroughTheCallbackOfItsHandleAndItsEnd(t *testing.T) {
 	savedWait, savedEnd := countWhen, endCountWait
 	t.Cleanup(func() { countWhen, endCountWait = savedWait, savedEnd })

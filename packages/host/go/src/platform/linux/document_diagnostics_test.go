@@ -12,6 +12,7 @@ import (
 
 // The viewport marker answers the color and the width that the library writes, and the error text of the library is the error of
 // the host, which the host frees.
+// contract: platform.linux.viewport-marker-answers-the-library
 func TestTheViewportMarkerAnswersTheLibraryOutputsAndItsError(t *testing.T) {
 	saved, savedFree := mainSpDocumentViewportMarker, free
 	t.Cleanup(func() { mainSpDocumentViewportMarker, free = saved, savedFree })
@@ -45,6 +46,7 @@ func TestTheViewportMarkerAnswersTheLibraryOutputsAndItsError(t *testing.T) {
 }
 
 // A covered drawing that the library refuses is an error of the host, and one that it applies is no error.
+// contract: platform.linux.refused-covered-drawing-is-an-error
 func TestACoveredDrawingThatTheLibraryRefusesIsAnError(t *testing.T) {
 	saved := mainSpDocumentDrawCovered
 	t.Cleanup(func() { mainSpDocumentDrawCovered = saved })

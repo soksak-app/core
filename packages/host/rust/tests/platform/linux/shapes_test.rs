@@ -4,6 +4,7 @@ use super::gtk_window::TestWindow;
 
 // A shape is a child of the composition of a window, so a window without a registered main web view refuses it with the reason
 // that names the missing view.
+// contract: platform.linux.shape-needs-a-main-web-view, platform.linux.refused-surface-host-or-shape-is-an-error
 pub fn a_window_without_a_main_web_view_refuses_a_shape() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TestWindow::shown(40, 40);

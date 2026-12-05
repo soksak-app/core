@@ -15,6 +15,7 @@ import (
 
 // A surface host and a shape that the library refuses are errors of the host and not nil handles: the library writes its reason
 // to the application log and returns NULL.
+// contract: platform.linux.refused-surface-host-or-shape-is-an-error
 func TestASurfaceHostAndAShapeThatTheLibraryRefusesAreErrors(t *testing.T) {
 	savedSurface, savedShape := mainSpSurfaceCreate, shapeCreate
 	t.Cleanup(func() { mainSpSurfaceCreate, shapeCreate = savedSurface, savedShape })
@@ -29,6 +30,7 @@ func TestASurfaceHostAndAShapeThatTheLibraryRefusesAreErrors(t *testing.T) {
 }
 
 // The frame of a surface host is the four values that the library writes: x, y, width and height.
+// contract: platform.linux.surface-host-frame-is-the-frame-of-the-library
 func TestTheFrameOfASurfaceHostIsTheFrameThatTheLibraryWrites(t *testing.T) {
 	saved := mainWebviewGetFrame
 	t.Cleanup(func() { mainWebviewGetFrame = saved })
@@ -43,6 +45,7 @@ func TestTheFrameOfASurfaceHostIsTheFrameThatTheLibraryWrites(t *testing.T) {
 
 // The window overlays reach the library as five values per visible overlay, and a window without a registered main web view is
 // refused before the library.
+// contract: platform.linux.window-overlays-are-given-to-the-library
 func TestTheWindowOverlaysReachTheLibraryAsTheirVisibleRectangles(t *testing.T) {
 	saved := mainSpSurfaceSetWindowOverlays
 	t.Cleanup(func() { mainSpSurfaceSetWindowOverlays = saved })
@@ -66,6 +69,7 @@ func TestTheWindowOverlaysReachTheLibraryAsTheirVisibleRectangles(t *testing.T) 
 }
 
 // The fit of a region to the device pixels is the rectangle and the scale factor that the library writes, in that order.
+// contract: platform.linux.region-fit-is-the-answer-of-the-library
 func TestTheFitOfARegionIsTheRectangleAndTheScaleThatTheLibraryWrites(t *testing.T) {
 	saved := modalAligned
 	t.Cleanup(func() { modalAligned = saved })
@@ -88,6 +92,7 @@ func TestTheFitOfARegionIsTheRectangleAndTheScaleThatTheLibraryWrites(t *testing
 
 // A native web view that the library refuses is an error of the host and not a nil handle: the library writes its reason to the
 // application log and returns NULL.
+// contract: platform.linux.refused-native-web-view-is-an-error
 func TestANativeWebViewThatTheLibraryRefusesIsAnError(t *testing.T) {
 	saved := nativeWebviewCreate
 	t.Cleanup(func() { nativeWebviewCreate = saved })
@@ -100,6 +105,7 @@ func TestANativeWebViewThatTheLibraryRefusesIsAnError(t *testing.T) {
 }
 
 // The creation gives the library the window and each value of the options in the order of nativeWebviewCreate.
+// contract: platform.linux.native-web-view-creation-gives-its-values
 func TestTheCreationOfANativeWebViewGivesTheLibraryItsValues(t *testing.T) {
 	saved := nativeWebviewCreate
 	t.Cleanup(func() { nativeWebviewCreate = saved })
@@ -122,6 +128,7 @@ func TestTheCreationOfANativeWebViewGivesTheLibraryItsValues(t *testing.T) {
 }
 
 // The commits, the messages and the end of the web process of a native web view reach the receivers of the last creation.
+// contract: platform.linux.native-web-view-callbacks-reach-the-last-creation
 func TestTheCallbacksOfANativeWebViewReachTheReceiversOfTheLastCreation(t *testing.T) {
 	saved := nativeWebviewCreate
 	t.Cleanup(func() { nativeWebviewCreate = saved })
@@ -152,6 +159,7 @@ func TestTheCallbacksOfANativeWebViewReachTheReceiversOfTheLastCreation(t *testi
 }
 
 // The keyboard move of a modal gives the library 1 to take the keyboard and 0 to return it.
+// contract: platform.linux.modal-keyboard-move-gives-one-or-zero
 func TestTheKeyboardMoveOfAModalGivesTheLibraryOneOrZero(t *testing.T) {
 	saved := modalViewFocus
 	t.Cleanup(func() { modalViewFocus = saved })
@@ -166,6 +174,7 @@ func TestTheKeyboardMoveOfAModalGivesTheLibraryOneOrZero(t *testing.T) {
 }
 
 // A collection request that the library refuses is an error of the host, and one that the library sends is no error.
+// contract: platform.linux.refused-collection-request-is-an-error
 func TestACollectionRequestThatTheLibraryRefusesIsAnError(t *testing.T) {
 	saved := mainSpWebviewCollectGarbage
 	t.Cleanup(func() { mainSpWebviewCollectGarbage = saved })
@@ -186,6 +195,7 @@ func TestACollectionRequestThatTheLibraryRefusesIsAnError(t *testing.T) {
 
 // The end of the web process of a web view reaches the receiver of its observation with the reason, the end of the observation
 // deletes the receiver, and a view that the library refuses is an error that keeps no receiver.
+// contract: platform.linux.web-process-end-reaches-its-receiver
 func TestTheEndOfTheWebProcessOfAWebViewReachesItsReceiver(t *testing.T) {
 	saved := mainSpWebviewObserveProcessEnd
 	t.Cleanup(func() { mainSpWebviewObserveProcessEnd = saved })
@@ -223,6 +233,7 @@ func TestTheEndOfTheWebProcessOfAWebViewReachesItsReceiver(t *testing.T) {
 // The end of the page process of a window is observed on the main web view of the window: the observation registers the main web
 // view, of which the framework adapters of the Go host give no handle, observes that web view and gives each reason to its
 // receiver; a window without a main web view is an error that starts no observation.
+// contract: platform.linux.page-process-end-is-observed-on-the-main-web-view
 func TestTheEndOfThePageProcessOfAWindowIsObservedOnItsMainWebView(t *testing.T) {
 	savedRegister, savedMain, savedObserve := nativeWindowSetMainWebview, mainSpWindowMainWebview, mainSpWebviewObserveProcessEnd
 	t.Cleanup(func() {

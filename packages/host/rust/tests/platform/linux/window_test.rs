@@ -17,6 +17,7 @@ fn framework_window(window: &TestWindow) -> soksak_host::framework::Window {
 
 // The facts of a window are read in two parts: the GTK facts on the main thread and the stacking order from the X server after
 // the main-thread step. A window that GTK has not realized has no facts, and a read that is dropped unfinished releases its facts.
+// contract: platform.linux.window-facts-are-the-answers-of-the-library
 pub fn the_facts_of_a_window_are_read_in_two_parts() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TestWindow::shown(40, 40);
@@ -81,6 +82,7 @@ pub fn the_window_numbers_name_the_window_and_its_transient_windows() -> Result<
 }
 
 // The display list is the monitors of GDK; the screen of Xvfb is one monitor of 1280 x 800 at the origin.
+// contract: platform.linux.window-facts-are-the-answers-of-the-library
 pub fn the_display_list_holds_the_monitors_of_the_x_server() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let screens = platform.screens()?;
@@ -107,6 +109,7 @@ pub fn the_display_list_holds_the_monitors_of_the_x_server() -> Result<(), Strin
 }
 
 // A window moves to the position of the request, and the raise and the lower order a shown window and refuse a hidden one.
+// contract: platform.linux.window-move-and-order-go-through-the-library
 pub fn a_window_moves_and_is_ordered_through_the_library() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TestWindow::shown(40, 40);
@@ -137,6 +140,7 @@ pub fn a_window_moves_and_is_ordered_through_the_library() -> Result<(), String>
 
 // The hit test answers the deepest widget at the point with its frame in window coordinates; a window without a web view has
 // none in the chain, and the window 0 has no hit.
+// contract: platform.linux.window-facts-are-the-answers-of-the-library
 pub fn the_hit_test_answers_the_widget_at_the_point() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TestWindow::shown(40, 40);
@@ -159,6 +163,7 @@ pub fn the_hit_test_answers_the_widget_at_the_point() -> Result<(), String> {
 }
 
 // The mode of Xvfb reports no refresh rate, so a window on its screen has none; the window 0 is an error.
+// contract: platform.linux.refresh-rate-is-the-rate-of-the-library
 pub fn a_window_on_a_monitor_without_a_rate_has_no_refresh_rate() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TestWindow::shown(40, 40);
@@ -175,6 +180,7 @@ pub fn a_window_on_a_monitor_without_a_rate_has_no_refresh_rate() -> Result<(), 
 
 // Xvfb runs no window manager, so a full screen request of a shown window is answered as refused in its turn through the
 // callback, and a handle that is no window is an error.
+// contract: platform.linux.full-screen-request-is-answered-through-its-callback
 pub fn a_full_screen_request_is_answered_through_its_callback() -> Result<(), String> {
     use soksak_host::platform::FullscreenResult;
     use std::cell::RefCell;
@@ -236,6 +242,7 @@ unsafe extern "C" {
 // The dialogs of a window whose main web view is registered are held through the library: a download of the web view is a request
 // with its name and its address, its answer ends when the file was written at the answered path, an answer of a request that waits
 // no more fails with the reason of the library, and a second hold of the window is refused until the first ends.
+// contract: platform.linux.window-dialogs-are-held-through-the-library
 pub fn the_dialogs_of_a_window_are_held_and_answered_through_the_library() -> Result<(), String> {
     use super::gtk_window::wait_until;
     use std::sync::mpsc;
@@ -327,6 +334,7 @@ pub fn the_dialogs_of_a_window_are_held_and_answered_through_the_library() -> Re
 }
 
 // A monitor for which no colour manager declares a profile gives a window no colour space.
+// contract: platform.linux.window-facts-are-the-answers-of-the-library
 #[cfg(feature = "diagnostics")]
 pub fn a_window_on_a_monitor_without_a_profile_has_no_colour_space() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;

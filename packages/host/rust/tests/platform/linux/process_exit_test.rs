@@ -15,6 +15,7 @@ fn sleep(seconds: &str) -> Result<Child, String> {
 
 // A process that ends answers its wait that it exited, and the end of the wait of a process that runs answers that it did not
 // exit; an end after the answer answers nothing.
+// contract: platform.linux.process-exit-wait-answers-the-end-or-its-own-end
 pub fn a_wait_answers_the_end_of_the_process_or_its_own_end() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let (sender, answers) = mpsc::channel();

@@ -215,6 +215,7 @@ pub fn the_host_gives_the_keyboard_to_a_web_view() -> Result<(), String> {
 // The host places a surface host in the window composition of the registered main web view: the frame of the host is the declared
 // frame on the logical pixels of GTK, a surface that awaits its region holds the keyboard, and a shape is created, placed, styled and
 // destroyed over it; a window without a main web view creates no surface host.
+// contract: platform.linux.refused-surface-host-or-shape-is-an-error, platform.linux.surface-host-frame-is-the-frame-of-the-library
 pub fn the_host_places_surface_hosts_and_shapes() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.

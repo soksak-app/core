@@ -5,6 +5,7 @@ use std::process::Command;
 
 // The footprint of the test process holds its resident anonymous memory, and the footprint of a process that no longer exists
 // fails with the read of its status.
+// contract: platform.linux.process-footprint-goes-through-the-library
 pub fn the_footprint_of_a_process_is_read_from_its_counters() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let footprint = platform.process_footprint(std::process::id())?;

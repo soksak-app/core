@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// contract: platform.linux.process-exit-wait-answers-the-end-or-its-own-end
 func TestAProcessExitWaitAnswersThroughTheCallbackOfItsHandleAndItsEnd(t *testing.T) {
 	savedWait, savedEnd := whenExited, endExitWait
 	t.Cleanup(func() { whenExited, endExitWait = savedWait, savedEnd })
