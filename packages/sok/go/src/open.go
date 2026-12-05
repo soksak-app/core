@@ -87,6 +87,7 @@ func parseOpenTarget(value string) (openTarget, error) {
 	}
 	pluginGiven := false
 	for _, part := range parts[1:] {
+		// default: a part without = names an option without a value, which the cases below refuse by its text.
 		name, rest, _ := strings.Cut(part, "=")
 		switch {
 		case strings.HasPrefix(part, "tab="):

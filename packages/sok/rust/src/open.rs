@@ -109,6 +109,7 @@ fn check_url(text: &str) -> bool {
     if text.chars().any(|c| c <= ' ' || c == '\u{7f}') {
         return false;
     }
+    // default: split always yields a first item; an empty one is an address without a host, refused by the check below.
     let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
     !host.is_empty()
 }

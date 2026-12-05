@@ -1,6 +1,6 @@
 // The frame of a modal (docs/spec/plugins.md#presentations): a view whose start value dialog has the name @modal gets, from the view bridge,
-// the backdrop, its body as a card below the head, and the head with the title of core.modals, the count of the waiting modals, 탭으로 열기,
-// 닫기 and the row of the other places, each running its core command with the tab of the modal; a view of a tab gets no frame.
+// the backdrop, its body as a card below the head, and the head with the title of core.modals, the count of the waiting modals, the open-as-tab control,
+// the close control and the row of the other places, each running its core command with the tab of the modal; a view of a tab gets no frame.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { modalStart, openView, turn } from "../testing.js";

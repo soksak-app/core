@@ -88,6 +88,7 @@ export function closeDialog(caller, result) {
   if (open === null || open.surface.surfaceId !== caller) throw new Error("view call runtime.dialog.close is served only to a dialog");
   const entry = open;
   // The open of a modal has no caller that waits, so the result of its close is ignored (docs/spec/plugins.md#presentations).
+  // default: a modal entry has no resolve, because nothing waits for its result.
   end(entry, () => entry.resolve?.(result));
 }
 
@@ -100,6 +101,7 @@ export const openDialogEntry = () => open;
  */
 export function failDialog(entry, text) {
   if (open !== entry) return;
+  // default: a modal entry has no reject, because nothing waits for its open; the error display shows the text.
   end(entry, () => entry.reject?.(new Error(text)));
   showError(document, errorPlace(entry.plugin, entry.name), text);
 }
@@ -124,6 +126,7 @@ function end(entry, settle) {
 export const modalEntries = () => modals;
 
 /** The modal entry of the surface id, or null. */
+// default: a surface id that is no modal of the window has no entry.
 export const modalOf = (id) => modals.find((entry) => entry.id === id) ?? null;
 
 /** The ids of the modals that this page opened and that ended, which a close answers again. */
@@ -195,6 +198,7 @@ export function closeModal(id) {
 }
 
 /** The last tab state that the view of the modal id wrote, {format, value}, or null. */
+// default: a modal whose view wrote no tab state starts its tab with none.
 export const modalTabState = (id) => tabStateStore()?.entry(id)?.state ?? null;
 
 // A native modal that closes lets the first waiting modal show.

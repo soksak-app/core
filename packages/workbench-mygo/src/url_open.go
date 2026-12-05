@@ -90,6 +90,7 @@ func ParseURLTarget(text string) (URLTarget, error) {
 	}
 	given := map[string]bool{}
 	for _, part := range parts[1:] {
+		// default: a part without = names an option without a value, which the check below refuses by its text.
 		name, value, _ := strings.Cut(part, "=")
 		badOption := "option " + part + " is not tab=<place> or plugin=<id>"
 		if !strings.Contains(part, "=") || name != "tab" && name != "plugin" {

@@ -2,7 +2,7 @@
 // surface, so the page of the plugin draws no frame of its own: the view bridge draws it in the document of the view, on every host, when
 // the start value dialog has the name @modal. The frame is the backdrop of a dialog on the root, the body of the page as a card inset from
 // the edges of the window, and above the card the head of the modal: the title that the view reports, the count of the modals that wait
-// after it, 탭으로 열기 and 닫기, and below it the row of the other places, each bound to its core command and registered as an element of the window. The module imports only modules of this
+// after it, the open-as-tab control and the close control, and below it the row of the other places, each bound to its core command and registered as an element of the window. The module imports only modules of this
 // package, so the core root serves it to a view.
 import { createBinder } from "./binder.js";
 import { createUi } from "./ui.js";
@@ -63,6 +63,7 @@ function placeOf(value, home) {
 function cardText(card) {
   // default: a card without an active tab, or a tab without a title, is named by the card id.
   const active = card.tabs?.find((tab) => tab.active) ?? null;
+  // default: an active tab without a label or title is named by the card id, so every card of the select has a text.
   return `카드: ${active?.label ?? active?.title ?? card.id}`;
 }
 
@@ -79,6 +80,7 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
   const id = start.surface;
   const style = doc.createElement("style");
   style.textContent = FRAME_STYLE;
+  // default: a document without a head takes the style at the start of its root element.
   (doc.head ?? doc.documentElement).prepend(style);
   const frame = doc.createElement("sok-modal-frame");
   doc.documentElement.append(frame);
@@ -96,6 +98,7 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
   // A press runs its command in a later task and after the page took every reply of an element request: the command ends the modal and
   // its view, so an element request that pressed the button is answered first; a press of the person waits the same task.
   const binder = createBinder((name, params) => {
+    // default: a binding of a button without params runs its command with the tab of the modal only.
     const { place, ...rest } = params ?? {};
     const sent = place === undefined ? rest : { ...rest, ...placeOf(place, modal.place.card) };
     return new Promise((resolve) => win.setTimeout(resolve, 0)).then(repliesTaken).then(() => bridge.runtime.command(name, sent));
@@ -162,6 +165,7 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
   stops.push(bridge.runtime.status.watch("core.modals", (value) => {
     // default: a window without modals reports none, and this view then shows its last state until the page removes it.
     const list = Array.isArray(value) ? value : [];
+    // default: a modal that core.modals no longer lists has no entry, and the frame keeps its last state.
     const entry = list.find((item) => item.tab === id) ?? null;
     modal = entry === null ? null : { ...entry, waiting: list.filter((item) => !item.shown).length };
     render();

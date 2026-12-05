@@ -31,7 +31,7 @@ function placeOf(text, refuse) {
 }
 
 /**
- * The target of core.url.open as {where, place, plugin}: where is modal or tab, place is {card, side} (the place of 탭으로 열기 for a
+ * The target of core.url.open as {where, place, plugin}: where is modal or tab, place is {card, side} (the place of the open-as-tab control for a
  * modal, split:right without tab=), and plugin is the plugin that plugin= names, or null. An absent or empty target is modal. A target
  * outside the grammar throws `target <value>: <reason>`.
  */
@@ -67,6 +67,7 @@ export function parseUrlTarget(target) {
     }
   }
   if (tab !== null && where !== "modal") throw refuse("tab= applies to modal only");
+  // default: a modal without tab= becomes a tab right of the card of its caller.
   if (where === "modal") return { where, place: tab ?? { card: "caller", side: "right" }, plugin };
   return { where: "tab", place, plugin };
 }

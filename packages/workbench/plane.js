@@ -2917,6 +2917,7 @@ export function openInLayout({ card: cardId, plugin: kind, params, path, side, n
     // becomes a tab, and the card and the side are valid now (docs/spec/plugins.md#presentations).
     // default: a caller that is no surface, a press or a step of core, opens the modal for core.
     const opener = caller?.kind === "surface" ? caller.surface : "core";
+    // default: an open without a side places the modal in the card itself when it becomes a tab.
     const tab = openModal({ plugin: kind, params: wanted, place: { card: id, side: side ?? null, neighbour }, opener });
     return { card: null, tab };
   }
@@ -3012,6 +3013,7 @@ export function openUrlInLayout({ url, target }, caller, webPlugins) {
     callerCard = grid?.cards.find((card) => !isPlace(card.id) && tabsOf(card).some((t) => t.id === tab))?.id ?? "current";
   }
   const card = place.card === "caller" ? callerCard : place.card;
+  // default: a place without a side opens the tab in the card itself.
   const side = place.side ?? undefined;
   const opened = openInLayout({ card, plugin, params: { url }, side, neighbour: side !== undefined,
     ...(where === "modal" ? { presentation: "modal" } : {}) }, caller);

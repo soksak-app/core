@@ -202,6 +202,7 @@
     "docs/spec/cases/activity.json",
     "docs/spec/cases/session-program.json",
     "docs/spec/cases/empty-card.json",
+    "docs/spec/cases/url-open.json",
     "docs/spec/cases/form-components-sheet.json",
     "docs/spec/cases/group-look.json",
     "docs/spec/cases/layout/",

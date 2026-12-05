@@ -1723,10 +1723,11 @@ func checkPresentations(where string, raw any) error {
 
 // hasStringURL reports whether the surface declares surface.params with a string property url.
 func hasStringURL(raw any) bool {
+	// default: a member of another type is absent, and a lookup in a nil map gives nil, so the answer is false.
 	surface, _ := raw.(map[string]any)
-	params, _ := surface["params"].(map[string]any)
-	properties, _ := params["properties"].(map[string]any)
-	url, _ := properties["url"].(map[string]any)
+	params, _ := surface["params"].(map[string]any)        // default: as above, a member of another type is absent.
+	properties, _ := params["properties"].(map[string]any) // default: as above, a member of another type is absent.
+	url, _ := properties["url"].(map[string]any)           // default: as above, a member of another type is absent.
 	return url["type"] == "string"
 }
 

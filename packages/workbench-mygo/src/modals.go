@@ -31,7 +31,7 @@ type modalEntry struct {
 	title *string
 }
 
-// modalPlace is where the control 탭으로 열기 puts a modal as a tab.
+// modalPlace is where the open-as-tab control puts a modal as a tab.
 type modalPlace struct {
 	Card      string  `json:"card"`
 	Side      *string `json:"side"`
