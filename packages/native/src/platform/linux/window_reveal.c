@@ -220,7 +220,9 @@ static guint32 showTime(GdkDisplay *display, Window top) {
 // *failure (freed with free) when the X server refuses the request.
 static bool setTopFocus(GdkDisplay *display, Window top, guint32 time, unsigned long *serial, char **failure) {
     gdk_x11_display_error_trap_push(display);
-    if (serial) *serial = NextRequest(GDK_DISPLAY_XDISPLAY(display));
+    // XNextRequest, not the macro NextRequest: with XCB the macro returns the counter that Xlib keeps, which lags the requests
+    // sent through XCB on the same connection, such as the reads of sp_window_foreign_top, until a call of XNextRequest updates it.
+    if (serial) *serial = XNextRequest(GDK_DISPLAY_XDISPLAY(display));
     XSetInputFocus(GDK_DISPLAY_XDISPLAY(display), top, RevertToParent, time);
     int code = gdk_x11_display_error_trap_pop(display);
     if (code != 0) {
