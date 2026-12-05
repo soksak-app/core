@@ -156,6 +156,7 @@ fn the_presented_window_fails_with_its_last_placement() {
 
 /// A press or a release answers after the workbench handled it: the answer waits for the input notice of the Frontend, which a
 /// workbench in native UI gives after the next frame that it builds (docs/spec/exposure.md#methods).
+// contract: exposure.input.pointer-waits-for-the-input-notice
 #[test]
 fn a_pointer_input_answers_after_the_workbench_handled_it() {
     let frontend = std::sync::Arc::new(FixtureFrontend::with_page());
@@ -170,6 +171,7 @@ fn a_pointer_input_answers_after_the_workbench_handled_it() {
 }
 
 /// A workbench that cannot handle the input ends the answer with the timeout code and the failure of the Frontend.
+// contract: exposure.input.pointer-waits-for-the-input-notice
 #[test]
 fn a_pointer_input_that_the_workbench_did_not_handle_fails() {
     let frontend = std::sync::Arc::new(FixtureFrontend::with_page());
