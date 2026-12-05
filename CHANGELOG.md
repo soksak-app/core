@@ -7,6 +7,10 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-337: A gpuikit card tab shows its whole name and its close action as tooltips.
+- F1798-353: The gpuikit grid keeps each card at least as wide as the minimum card width, checked by a shared row on the page, in mygo and in gpuikit.
+- F1798-357: gpuikit gives the keyboard focus back to the element that held it when a menu layer closes.
+- F1798-370: gpuikit marks the group frames that hold the focused card and draws the activity icon of a group header.
 - F1798-374: The Go Linux test support selects the X11 backend through the host, and the binding audit reads the Linux test support of the hosts.
 - F1798-375: The library makes the parent window of a gpuikit file panel, and the binding audit refuses raw toolkit calls in host layers.
 - F1798-363: The theme swatches of the page, mygo and gpuikit draw with the design tokens `bg1`, `line`, `bg2`, `line2`, `rail` and `acc-soft`, checked by a shared case.
