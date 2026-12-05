@@ -6,7 +6,7 @@
  * the toolchain declarations and the shared layout cases. A part missing here
  * fails every run of the copy before any defect is written.
  */
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -39,17 +39,27 @@ function processRuns(pid) {
   }
 }
 
+/** The pid in the owner file of copy, or null when the folder holds no owner file: it is no copy, or another sweep removed it. */
+function ownerOf(copy) {
+  try {
+    return Number(readFileSync(join(copy, OWNER_FILE), "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
 /**
  * Removes the copies of the prefix whose process has ended. A run that is killed cannot remove its copy, so the next copy of the
- * prefix removes it; a copy whose process still runs is kept, and a folder without an owner file is not a copy.
+ * prefix removes it; a copy whose process still runs is kept, and a folder without an owner file is not a copy. Runs of several
+ * worktrees share the temporary folder, so another sweep may remove a copy between the listing and the read of its owner.
  */
-function removeEndedCopies(prefix) {
+export function removeEndedCopies(prefix) {
   for (const name of readdirSync(tmpdir())) {
     if (!name.startsWith(prefix)) continue;
     const copy = join(tmpdir(), name);
-    const owner = join(copy, OWNER_FILE);
-    if (!existsSync(owner)) continue;
-    if (processRuns(Number(readFileSync(owner, "utf8")))) continue;
+    const owner = ownerOf(copy);
+    if (owner === null || processRuns(owner)) continue;
     rmSync(copy, { recursive: true, force: true });
   }
 }

@@ -18486,6 +18486,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1880",
+    implementation: [
+      { file: "packages/soksak/scripts/workspace-copy.mjs", symbol: "function ownerOf(copy) {" },
+      { file: "packages/soksak/scripts/workspace-copy.mjs", symbol: "export function removeEndedCopies(prefix) {" },
+    ],
+    tests: [
+      { file: "packages/soksak/test/workspace-copy-sweep.test.mjs", id: "sweeps of the ended copies that run at once each remove what they find and fail on none that another removed" },
+    ],
+    expected: "A sweep of the ended copies passes over a copy that another sweep removed at the same time and removes every ended copy.",
+    levels: ["unit"],
+  },
+  {
     id: "F1875",
     implementation: [
       { file: "scripts/test/soksak-scripts.test.mjs", symbol: "const TREE_AUDIT_LIMIT_MS = 30000;" },
