@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1798-245: Linux의 Wails host가 page process의 끝을 보고하고 page를 다시 load한다.
 - F1798-239, F1798-240: 두 host가 tokens 없는 theme을 거부하고, 새 check가 모든 module 쌍에 요구하는 대로 Go lock hook은 diagnostics에서만 build된다.
 - F1798-263, F1798-294: `core.surfaces` frame이 window point이고, groups specification이 이전 sidebar width의 거부를 적는다.
 - F1798-290: gpuikit이 setting 변경을 host로 저장하고, 세 workbench가 공유 home search case를 돌린다.

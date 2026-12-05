@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1798-245: The Wails host on Linux reports the end of its page process and reloads the page.
 - F1798-239, F1798-240: Both hosts refuse a theme without tokens, and the Go lock hook builds only for diagnostics, as a new check requires for every module pair.
 - F1798-263, F1798-294: The frames of `core.surfaces` are in window points, and the groups specification states the refusal of the earlier sidebar widths.
 - F1798-290: gpuikit stores a setting change through the host, and the three workbenches run the shared home search cases.
