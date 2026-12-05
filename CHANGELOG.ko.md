@@ -7,6 +7,9 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-347, F1798-365: gpuikit 설정 tab의 row가 보이는 scope의 저장된 값을 보이고, look row가 기본 theme의 shape를 기본값으로 보인다.
+- F1798-366: gpuikit 설정 tab이 scope를 보이고 바꾸며, mygo가 scope caption에 덮어쓴 theme를 센다.
+- F1798-348: gpuikit look page가 look preview를 그리고, page, mygo, gpuikit의 공유 case로 검사한다.
 - F1798-384: gpuikit이 tab, card, group card, space의 activity를 도출해 알리고, object activity 값의 거부 text가 page, mygo, gpuikit에서 member를 code point 순서로 쓴다.
 - F1798-387: gpuikit activity icon이 activity의 이름을 label과 tooltip으로 가진다.
 - F1798-326: 새 query의 검색이 page, mygo, gpuikit에서 home의 첫 row를 고르고, 공유 home select case로 검사한다.
