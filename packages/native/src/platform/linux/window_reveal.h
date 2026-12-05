@@ -72,10 +72,12 @@ void sp_window_show(GtkWindow *window);
 // Moves the input focus of the X server to the top-level window (sp_window_foreign_top of window_facts_linux.h) of window, a
 // container window such as a composition window, with SetInputFocus, RevertToParent and time, an X time that the caller reads,
 // inside a trap of X errors. It raises no window and asks no window manager: the caller calls it while a window of the application
-// holds the focus, and ICCCM 4.1.7 lets a client of the Locally Active model move the focus among its own windows then. Returns
-// false and sets *failure (freed with free) when window has no such top-level window or the X server refuses the request. Call it
-// on the thread that runs the default GLib main context.
-bool sp_window_focus_foreign_top(GtkWindow *window, guint32 time, char **failure);
+// holds the focus, and ICCCM 4.1.7 lets a client of the Locally Active model move the focus among its own windows then. Sets
+// *serial to the serial of SetInputFocus on the connection of GDK: the X server gives each event the serial of the last request of
+// the connection that it handled before the event, so an event with an earlier serial precedes the request. Returns false and
+// sets *failure (freed with free) when window has no such top-level window or the X server refuses the request. Call it on the
+// thread that runs the default GLib main context.
+bool sp_window_focus_foreign_top(GtkWindow *window, guint32 time, unsigned long *serial, char **failure);
 
 // Raises the top-level X window top of another client and asks for its input focus with time, as sp_window_focus_foreign_top does
 // for the top-level window that it reads: through _NET_ACTIVE_WINDOW when a window manager supports it, and otherwise with

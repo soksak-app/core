@@ -808,6 +808,27 @@ int main(int argc, char **argv) {
     check(activated == SP_ACTIVATE_LOST && focusOf() == plainWindow && !gtk_window_is_active(window),
           "the activation of a composition window whose focus a window manager returns before GDK reads it ends as lost");
 
+    // The focus leaves the GPUI window for another window of the application, and the activation runs before GDK reads that change
+    // out, which the X server makes in the same millisecond as the request of the activation: the change precedes the request and
+    // ends no activation, which makes the window the key window. The X time has a resolution of a millisecond, so repeated runs give
+    // the change and the request the same time.
+    int unreadRuns = 0, unreadDone = 0;
+    for (int run = 0; run < 20; run++) {
+        activate(top);
+        settle();
+        if (!sp_composition_window_key(window) || !gtk_window_is_active(window)) continue;
+        XSetInputFocus(manager, plainWindow, RevertToParent, CurrentTime);
+        XSync(manager, False);
+        activated = -1;
+        sp_input_activate(window, activationDone, NULL);
+        settle();
+        if (activated == -1) eventWait("the activation right after an unread focus change ends", activationEnded, NULL);
+        unreadRuns++;
+        if (activated == SP_ACTIVATE_DONE && focusOf() == proxy && sp_composition_window_key(window)) unreadDone++;
+    }
+    check(unreadRuns == 20 && unreadDone == unreadRuns,
+          "the activation of a composition window right after an unread focus change out of its GPUI window makes it the key window");
+
     // A keyboard grab of another client starts before GDK reads it, the activation moves the focus into the GPUI window during the
     // grab, and the focus leaves to another client during the grab: the activation ends as lost.
     activate(plainWindow);

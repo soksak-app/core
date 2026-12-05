@@ -216,9 +216,11 @@ static guint32 showTime(GdkDisplay *display, Window top) {
 
 // Gives the foreign top-level window top the input focus from the X server with time and leaves its place in the stacking order.
 // The request runs inside a trap of X errors, so the error of a window that its client destroyed after the library read it ends no
-// process. Returns false and sets *failure (freed with free) when the X server refuses the request.
-static bool setTopFocus(GdkDisplay *display, Window top, guint32 time, char **failure) {
+// process. Sets *serial, when serial is not NULL, to the serial of the request on the connection of GDK. Returns false and sets
+// *failure (freed with free) when the X server refuses the request.
+static bool setTopFocus(GdkDisplay *display, Window top, guint32 time, unsigned long *serial, char **failure) {
     gdk_x11_display_error_trap_push(display);
+    if (serial) *serial = NextRequest(GDK_DISPLAY_XDISPLAY(display));
     XSetInputFocus(GDK_DISPLAY_XDISPLAY(display), top, RevertToParent, time);
     int code = gdk_x11_display_error_trap_pop(display);
     if (code != 0) {
@@ -243,7 +245,7 @@ static bool raiseTop(GdkDisplay *display, Window top, char **failure) {
 
 bool sp_window_focus_top(GdkDisplay *display, unsigned long top, guint32 time, char **failure) {
     *failure = NULL;
-    if (!activationManaged(display)) return raiseTop(display, top, failure) && setTopFocus(display, top, time, failure);
+    if (!activationManaged(display)) return raiseTop(display, top, failure) && setTopFocus(display, top, time, NULL, failure);
     GdkWindow *surface = gdk_x11_window_foreign_new_for_display(display, top);
     if (!surface) {
         *failure = failureText("GDK made no window for the top-level window 0x%lx", top);
@@ -277,14 +279,14 @@ static void focusUnset(GdkDisplay *display, Window top, bool *unfocused) {
     *unfocused = !here || child == None || child == top;
 }
 
-bool sp_window_focus_foreign_top(GtkWindow *window, guint32 time, char **failure) {
+bool sp_window_focus_foreign_top(GtkWindow *window, guint32 time, unsigned long *serial, char **failure) {
     uint32_t top = 0;
     if (!sp_window_foreign_top(window, &top, failure)) return false;
     if (top == 0) {
         *failure = failureText("the window has no foreign top-level window");
         return false;
     }
-    return setTopFocus(gtk_widget_get_display(GTK_WIDGET(window)), top, time, failure);
+    return setTopFocus(gtk_widget_get_display(GTK_WIDGET(window)), top, time, serial, failure);
 }
 
 // Sets *mapped to whether the X window window is mapped. Returns false and sets *failure (freed with free) when the X server gives
@@ -405,7 +407,7 @@ void sp_window_show(GtkWindow *window) {
     bool unfocused = false;
     gdk_x11_display_grab(display);
     focusUnset(display, top, &unfocused);
-    bool focused = !unfocused || setTopFocus(display, top, GDK_CURRENT_TIME, &failure);
+    bool focused = !unfocused || setTopFocus(display, top, GDK_CURRENT_TIME, NULL, &failure);
     gdk_x11_display_ungrab(display);
     if (!focused) reportFailure("window show", failure);
 }
