@@ -7,6 +7,7 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-302-2: gpuikit workbench가 page처럼 card head의 overlay toggle을 ⋯ menu로 접고, 잘못 저장된 tab overlay member를 거부한다.
 - F1798-304: GPUI adapter의 Linux 창 test가 application이 끝나기 전에 adapter로 각 창을 끝내, 어떤 실행도 `BadWindow`로 끝나지 않는다.
 - F1798-296, F1798-259-3: gpuikit workbench가 look setting을 적용하고 sidebar와 plugin setting을 공유 case로 검사하며, Linux의 contract audit가 test 없는 case를 117개 대신 13개 나열한다.
 - F1798-230: gpuikit host가 X11 top-level 창을 native library로 읽고 바꾸며, 자체 X connection을 두지 않는다.
