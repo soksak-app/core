@@ -30,7 +30,9 @@ use crate::{
         Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, add_through, issue_id, open_through,
         project_color, repository_name,
     },
-    screens, settings_sets, settings_tab_view, settings_values,
+    screens, settings_plugins,
+    settings_plugins::PluginSetting,
+    settings_sets, settings_tab_view, settings_values,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -136,8 +138,13 @@ pub struct Model {
     pub grid: Value,
     /// plugins are the plugins that the window loaded.
     pub plugins: Vec<LoadedPlugin>,
+    /// plugin_settings are the settings that the loaded plugins declare
+    /// ([settings declarations](../../../docs/spec/plugins.md#settings-declarations)).
+    pub plugin_settings: Vec<PluginSetting>,
     /// defaults holds the defaults of the settings that the window declares beside `workbench.json`: `sets` and `links` from the
-    /// sidebars of the environment declaration or of the loaded plugins.
+    /// sidebars of the environment declaration or of the loaded plugins, each plugin setting, and the orders of the sidebars of each
+    /// loaded plugin, `<plugin id>.win.order` and, for a plugin with a surface, `<plugin id>.card.order`, which start as the declared
+    /// `sidebarOrder` ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     pub defaults: Map<String, Value>,
     next_failure: u64,
 }
@@ -145,8 +152,9 @@ pub struct Model {
 impl Model {
     /// declared returns the model of a window without projects of the environment declaration environment that loaded the plugins
     /// of the plugin.json manifests, at the default settings, with the settings tab on its first page. The defaults are those of
-    /// `workbench.json`, and the sets and links of the sidebars of the environment or of the plugins. An environment without the
-    /// object `workspace.grid` and sidebars that their check refuses fail.
+    /// `workbench.json`, the sets and links of the sidebars of the environment or of the plugins, and the settings that the plugins
+    /// declare with the values of the environment. An environment without the object `workspace.grid`, sidebars that their check
+    /// refuses, plugin settings that their reading refuses and a plugin setting whose key a setting already has fail.
     pub fn declared(environment: &Value, manifests: &[Value]) -> Result<Self, String> {
         let grid = environment["workspace"]["grid"].clone();
         if !grid.is_object() {
@@ -159,7 +167,27 @@ impl Model {
             .map(LoadedPlugin::read)
             .collect::<Result<Vec<_>, _>>()?;
         let (sets, links) = settings_sets::defaults(environment, manifests, &plugins)?;
-        let defaults = Map::from_iter([("sets".to_string(), sets), ("links".to_string(), links)]);
+        let plugin_settings = settings_plugins::declared(environment, manifests, &plugins)?;
+        let mut defaults =
+            Map::from_iter([("sets".to_string(), sets), ("links".to_string(), links)]);
+        let order = Value::from(settings_plugins::sides().to_vec());
+        for plugin in &plugins {
+            let mut keys = vec![(format!("{}.win.order", plugin.id), order.clone())];
+            if plugin.surface {
+                keys.push((format!("{}.card.order", plugin.id), order.clone()));
+            }
+            for (key, default) in keys.into_iter().chain(
+                plugin_settings
+                    .iter()
+                    .filter(|setting| setting.key.starts_with(&format!("{}.", plugin.id)))
+                    .map(|setting| (setting.key.clone(), setting.default.clone())),
+            ) {
+                if declarations().is_setting(&key) || defaults.contains_key(&key) {
+                    return Err(format!("duplicate setting: {key}"));
+                }
+                defaults.insert(key, default);
+            }
+        }
         let page = declarations()
             .settings_menu()
             .first()
@@ -184,6 +212,7 @@ impl Model {
             failures: Vec::new(),
             grid,
             plugins,
+            plugin_settings,
             defaults,
             next_failure: 0,
         })
@@ -419,14 +448,34 @@ impl Model {
                 ));
             }
         };
-        if !declarations().is_setting(key) {
+        if !declarations().is_setting(key) && !self.defaults.contains_key(key) {
             return Err(format!("Unknown setting: {key}"));
         }
         if project.is_some() && declarations().is_global(key) {
             return Err(format!("{key} is global"));
         }
-        let value = settings_values::control_value(key, value);
-        settings_values::check(key, &value)?;
+        let plugin_setting = self
+            .plugin_settings
+            .iter()
+            .find(|setting| setting.key == key);
+        let value = match plugin_setting {
+            Some(setting) => {
+                let value = setting.control_value(value);
+                setting.check(&value)?;
+                setting.check_choice(&value, &self.plugins)?;
+                value
+            }
+            // The orders of the sidebars of a plugin are orders of the window sides, as sidebarOrder.
+            None if key.ends_with(".win.order") || key.ends_with(".card.order") => {
+                settings_values::check_order(key, value, settings_plugins::sides())?;
+                value.clone()
+            }
+            None => {
+                let value = settings_values::control_value(key, value);
+                settings_values::check(key, &value)?;
+                value
+            }
+        };
         let change = SettingChange {
             project,
             key: key.to_string(),

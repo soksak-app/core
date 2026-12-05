@@ -34,6 +34,7 @@ pub mod plugins;
 pub mod projects;
 pub mod registry;
 pub mod screens;
+pub mod settings_plugins;
 pub mod settings_sets;
 pub mod settings_tab_view;
 pub mod settings_values;

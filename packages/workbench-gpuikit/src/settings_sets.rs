@@ -8,7 +8,7 @@ use std::collections::HashSet;
 
 use serde_json::{Map, Value, json};
 
-use crate::plugins::LoadedPlugin;
+use crate::plugins::{LoadedPlugin, is_plugin_id};
 
 /// WINDOW_SIDES are the sides of a window, each of which holds at most one fixed window sidebar.
 const WINDOW_SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
@@ -52,13 +52,6 @@ fn only(place: &str, value: &Map<String, Value>, keys: &[&str]) -> Result<(), St
         Some(key) => Err(format!("{place}: unknown field {key}")),
         None => Ok(()),
     }
-}
-
-/// is_local_id returns whether id is an id of the form of a plugin id: a lower-case letter, then lower-case letters, digits and `-`.
-fn is_local_id(id: &str) -> bool {
-    let mut chars = id.chars();
-    chars.next().is_some_and(|first| first.is_ascii_lowercase())
-        && chars.all(|char| char.is_ascii_lowercase() || char.is_ascii_digit() || char == '-')
 }
 
 /// validate_sidebars checks the sets and the links in their stored form, the error starting with place. When loaded holds the ids of
@@ -246,7 +239,7 @@ fn plugin_defaults(
         .clone()
         .filter_map(|set| set["id"].as_str())
         .collect();
-    if let Some(local) = ids.iter().find(|local| !is_local_id(local)) {
+    if let Some(local) = ids.iter().find(|local| !is_plugin_id(local)) {
         return Err(format!("{place}: invalid local set id {local}"));
     }
     for (kind, sides) in [

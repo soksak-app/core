@@ -9,20 +9,31 @@ use crate::declarations::declarations;
 /// control_value returns input, the value of a change of the setting key: a text of a control becomes the boolean or the number that
 /// the setting declares when it reads as one, and every other value stays as it is, so that the form check refuses it.
 pub fn control_value(key: &str, input: &Value) -> Value {
-    let Value::String(text) = input else {
-        return input.clone();
-    };
     let d = declarations();
     if d.is_switch(key) {
-        return match text.as_str() {
-            "true" => Value::Bool(true),
-            "false" => Value::Bool(false),
-            _ => input.clone(),
-        };
+        return boolean_text(input);
     }
     if d.setting_range(key).is_none() && key != "textSize" {
         return input.clone();
     }
+    number_text(input)
+}
+
+/// boolean_text returns the boolean of input when it is the text `true` or `false`, and input itself otherwise.
+pub fn boolean_text(input: &Value) -> Value {
+    match input.as_str() {
+        Some("true") => Value::Bool(true),
+        Some("false") => Value::Bool(false),
+        _ => input.clone(),
+    }
+}
+
+/// number_text returns the number of input when it is a text that reads as a number without its surrounding spaces, and input itself
+/// otherwise.
+pub fn number_text(input: &Value) -> Value {
+    let Value::String(text) = input else {
+        return input.clone();
+    };
     let trimmed = text.trim();
     if let Ok(whole) = trimmed.parse::<i64>() {
         return Value::from(whole);
@@ -57,6 +68,25 @@ fn whole(value: &Value, (low, high): (f64, f64)) -> bool {
         .is_some_and(|number| number.fract() == 0. && number >= low && number <= high)
 }
 
+/// is_order returns whether value is a list that holds each of values once.
+pub fn is_order(value: &Value, values: &[Value]) -> bool {
+    value.as_array().is_some_and(|items| {
+        items.len() == values.len() && values.iter().all(|item| items.contains(item))
+    })
+}
+
+/// check_order returns the error of value as the value of the setting key, which is an order of values, or none for a list that holds
+/// each of values once.
+pub fn check_order(key: &str, value: &Value, values: &[Value]) -> Result<(), String> {
+    match is_order(value, values) {
+        true => Ok(()),
+        false => Err(format!(
+            "Invalid setting {key}: {value} is not an order of {}",
+            texts(values)
+        )),
+    }
+}
+
 /// check returns the error of value as the value of the setting key, a key that the workbench declares, or none for a value of its
 /// form. The texts follow the form `Invalid setting <key>: <value>` and the reason.
 pub fn check(key: &str, value: &Value) -> Result<(), String> {
@@ -71,13 +101,7 @@ pub fn check(key: &str, value: &Value) -> Result<(), String> {
         return refused(" is not a boolean");
     }
     if let Some(order) = d.setting_order(key) {
-        let sides = value.as_array();
-        let is_order = sides.is_some_and(|sides| {
-            sides.len() == order.len() && order.iter().all(|side| sides.contains(side))
-        });
-        if !is_order {
-            return refused(&format!(" is not an order of {}", texts(order)));
-        }
+        check_order(key, value, order)?;
     }
     if let Some(range) = d.setting_range(key)
         && !whole(value, range)
