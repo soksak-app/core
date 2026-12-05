@@ -247,3 +247,30 @@ func TestTheSkillAndTheInstructionsNameTheArrangementCommands(t *testing.T) {
 		t.Error("the instructions of the MCP server do not state the comparison of the frames with the request")
 	}
 }
+
+// Each sok that a test places is a file of its own, not a hard link of its source (F1774-108). Gatekeeper looks an executable up
+// by a path of its inode at each start, and a hard link whose other path another test removed is ended by SIGKILL before its first
+// instruction.
+// contract: test-support.placed-executable.is-a-file-of-its-own
+func TestAPlacedSokIsAFileOfItsOwn(t *testing.T) {
+	source := testExecutable(t)
+	built, err := os.Stat(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sok := range []string{
+		bundleSok(t, source, "Test"),
+		copyExecutable(t, source, filepath.Join(t.TempDir(), "build", "sok")),
+	} {
+		placed, err := os.Stat(sok)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if os.SameFile(placed, built) {
+			t.Fatalf("%s is a hard link of %s", sok, source)
+		}
+		if placed.Size() != built.Size() || placed.Mode().Perm()&0o111 == 0 {
+			t.Fatalf("%s holds %d bytes with mode %v, not the %d bytes of %s as an executable", sok, placed.Size(), placed.Mode(), built.Size(), source)
+		}
+	}
+}

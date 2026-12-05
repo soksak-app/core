@@ -28,8 +28,8 @@ pub fn fixture_program() -> PathBuf {
         })
 }
 
-/// A disposable machine: a home folder and application bundle folders that hold the built sok as a hard link, so each is a sok of
-/// an application bundle at its own path.
+/// A disposable machine: a home folder and application bundle folders that hold a copy of the built sok, so each is a sok of an
+/// application bundle at its own path.
 pub struct Machine {
     pub root: Folder,
     pub home: PathBuf,

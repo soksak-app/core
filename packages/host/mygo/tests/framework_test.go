@@ -691,6 +691,7 @@ func TestAScaleOfAClosedWindowCallsNoNativeCode(t *testing.T) {
 // The executable of the bundle that Bundled makes is a file of its own, not a hard link of the test binary (F1774-108): Gatekeeper
 // looks an executable up by a path of its inode at each start, and a hard link whose other path another test removed is ended by
 // SIGKILL before its first instruction.
+// contract: test-support.placed-executable.is-a-file-of-its-own
 func TestABundledExecutableIsAFileOfItsOwn(t *testing.T) {
 	executable, _ := support.Bundled(t)
 	running, err := os.Executable()

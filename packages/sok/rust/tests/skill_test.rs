@@ -352,6 +352,7 @@ fn a_run_that_a_signal_ends_names_its_time_and_output() {
 // carries provenance at each start and looks its file up by a path of its inode: when every check runs a hard link of one inode and
 // another check has removed its folder, that path is gone, the scan fails and syspolicyd ends the new process by SIGKILL before its
 // first instruction ("Terminating process due to Gatekeeper rejection").
+// contract: test-support.placed-executable.is-a-file-of-its-own
 #[test]
 fn a_placed_sok_is_a_file_of_its_own() {
     use std::os::unix::fs::MetadataExt;
