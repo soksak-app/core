@@ -65,6 +65,7 @@ fn manifests(file: &CaseFile) -> Result<Vec<Value>, String> {
                 manifest["surface"] =
                     json!({"composition": {"kind": "view", "page": "ui/index.html"}});
                 manifest["mark"] = json!("T");
+                manifest["icon"] = json!("<path d=\"M2 2h12\"/>");
             }
             if let Some(overlays) = manifest
                 .get_mut("tabOverlays")

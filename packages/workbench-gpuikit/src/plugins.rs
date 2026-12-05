@@ -1,6 +1,6 @@
 //! The plugins that a window loaded, as the settings and the add menu of a card read them from the plugin.json of each plugin: the
-//! id, the display name, whether the plugin has a surface, its mark and the `surface.params` schema of its tabs, the ids of its
-//! sections, the plugin categories that it serves and its tab overlays ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+//! id, the display name, whether the plugin has a surface, its mark and icon and the `surface.params` schema of its tabs, the ids of
+//! its sections, the plugin categories that it serves and its tab overlays ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
 
 use serde_json::{Map, Value};
 
@@ -15,16 +15,17 @@ pub struct TabOverlay {
     pub apps: Option<Vec<String>>,
 }
 
-/// LoadedPlugin is a plugin that the window loaded: its id, its display name, whether it has a surface, the mark of a plugin with a
-/// surface, which the add menu shows, the status that carries the program state of its tabs, the `surface.params` schema of
-/// its tabs, None when it declares none, the ids of the sections that it declares, the plugin categories that it serves and the
-/// tab overlays that it declares.
+/// LoadedPlugin is a plugin that the window loaded: its id, its display name, whether it has a surface, the mark and the icon, SVG
+/// elements for a 16×16 view box, of a plugin with a surface, which the add menu shows, the status that carries the program state of
+/// its tabs, the `surface.params` schema of its tabs, None when it declares none, the ids of the sections that it declares, the plugin
+/// categories that it serves and the tab overlays that it declares.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LoadedPlugin {
     pub id: String,
     pub name: String,
     pub surface: bool,
     pub mark: Option<String>,
+    pub icon: Option<String>,
     /// program is the status that `surface.program` names, which carries the program state of the tabs of the plugin, or None
     /// when the plugin declares none ([declaration](../../../docs/spec/program-state.md#declaration)).
     pub program: Option<String>,
@@ -37,8 +38,8 @@ pub struct LoadedPlugin {
 
 impl LoadedPlugin {
     /// read returns the loaded plugin of the plugin.json manifest, and fails for a manifest without an id, without a name, with a
-    /// surface without a mark, with `surface.params` that is no object, with a section without an id, with categories that are no
-    /// list of texts or with tab overlays that are no list of overlays, naming the plugin.
+    /// surface without a mark or an icon, with `surface.params` that is no object, with a section without an id, with categories that
+    /// are no list of texts or with tab overlays that are no list of overlays, naming the plugin.
     pub fn read(manifest: &Value) -> Result<Self, String> {
         let id = manifest["id"].as_str().ok_or_else(|| {
             format!(
@@ -50,13 +51,15 @@ impl LoadedPlugin {
             .as_str()
             .ok_or_else(|| format!("plugin {id}: the name is {}, not a text", manifest["name"]))?;
         let surface = manifest.get("surface").is_some();
-        // plugin.json requires the mark of a plugin with a surface only, and the window reads no mark of another plugin.
-        let mark = match surface {
-            false => None,
-            true => Some(manifest["mark"].as_str().ok_or_else(|| {
-                format!("plugin {id}: the mark is {}, not a text", manifest["mark"])
-            })?),
+        // plugin.json requires the mark and the icon of a plugin with a surface only, and the window reads neither of another plugin.
+        let surface_text = |name: &str| match surface {
+            false => Ok(None),
+            true => manifest[name].as_str().map(Some).ok_or_else(|| {
+                format!("plugin {id}: the {name} is {}, not a text", manifest[name])
+            }),
         };
+        let mark = surface_text("mark")?;
+        let icon = surface_text("icon")?;
         let program = match manifest["surface"].get("program") {
             // default: surface.program is an optional member of plugin.json; a plugin without it reports no program state.
             None => None,
@@ -127,6 +130,7 @@ impl LoadedPlugin {
             name: name.to_string(),
             surface,
             mark: mark.map(str::to_string),
+            icon: icon.map(str::to_string),
             program,
             params,
             sections,

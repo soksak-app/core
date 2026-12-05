@@ -23,6 +23,7 @@ type pickerStatus struct {
 		Name   string  `json:"name"`
 		Active bool    `json:"active"`
 		Group  *string `json:"group"`
+		Icon   bool    `json:"icon"`
 	} `json:"items"`
 	Groups []struct {
 		ID    string `json:"id"`

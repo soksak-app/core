@@ -11,10 +11,11 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use gpui_kit::{AssetSource, Entity, TestAppContext, VisualTestContext, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
+    components::DeclaredIcons,
     declarations::declarations,
     host_calls::Calls,
     registry::Changed,
@@ -28,11 +29,17 @@ fn held(card: &str) -> String {
     )
 }
 
+/// The icon of the plugin notes.
+const NOTES_ICON: &str = r#"<path d="M2 2h12"/>"#;
+
+/// The icon of the plugin acme.
+const ACME_ICON: &str = r#"<circle cx="8" cy="8" r="5"/>"#;
+
 /// manifests are the plugins of the window: notes and acme with a surface, and tool without one.
 fn manifests() -> Vec<Value> {
     vec![
-        json!({"id": "notes", "name": "Notes", "mark": "N", "surface": {}}),
-        json!({"id": "acme", "name": "Acme", "mark": "A", "surface": {}}),
+        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": NOTES_ICON, "surface": {}}),
+        json!({"id": "acme", "name": "Acme", "mark": "A", "icon": ACME_ICON, "surface": {}}),
         json!({"id": "tool", "name": "Tool", "sections": []}),
     ]
 }
@@ -755,6 +762,21 @@ fn kid_ids(node: &Value) -> Vec<Value> {
         .collect()
 }
 
+/// icons returns the key of each item of the open picker with whether its icon slot draws an icon.
+fn icons(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<(String, Value)> {
+    status(shell, cx, "core.picker")["items"]
+        .as_array()
+        .expect("the items of the picker")
+        .iter()
+        .map(|item| {
+            (
+                item["key"].as_str().unwrap_or_default().to_string(),
+                item["icon"].clone(),
+            )
+        })
+        .collect()
+}
+
 /// grouped is the layout of the group card card-3 of a over c beside the card b, a leading the group and card-3 the root level.
 fn grouped() -> Value {
     json!({
@@ -1148,5 +1170,162 @@ fn the_picks_of_the_tool_menus_change_the_layout_and_write_it_through_the_host()
     assert_eq!(
         stored["lastCard"], 7,
         "the splits made card-2 and card-3, and each group item grouped a again with a new request: {stored}"
+    );
+}
+
+/// drawn_icons returns the SVG document of the icon of each item of the open picker, which the asset source of the window serves for
+/// the path that the item draws.
+fn drawn_icons(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+    let paths: Vec<String> = cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .picker
+            .as_ref()
+            .map_or(Vec::new(), |picker| {
+                picker
+                    .items
+                    .iter()
+                    .map(|item| item.icon.clone().expect("the item draws an icon"))
+                    .collect()
+            })
+    });
+    paths
+        .iter()
+        .map(|path| {
+            let bytes = DeclaredIcons
+                .load(path)
+                .unwrap_or_else(|error| panic!("{path}: {error}"))
+                .unwrap_or_else(|| panic!("{path} is no asset"));
+            String::from_utf8(bytes.into_owned()).expect("an SVG document is text")
+        })
+        .collect()
+}
+
+// contract: picker.items.draw-their-icons
+#[test]
+fn each_item_of_the_menus_of_the_card_head_draws_the_icon_of_its_plugin_its_tab_or_its_tool() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    perform(
+        &shell,
+        cx,
+        "core.card.menu",
+        json!({"card": "b", "menu": "add"}),
+    );
+    assert_eq!(
+        icons(&shell, cx),
+        [("notes".into(), json!(true)), ("acme".into(), json!(true))],
+        "the add menu draws the icon of each plugin"
+    );
+    let plugins = drawn_icons(&shell, cx);
+    assert!(
+        plugins[0].contains(NOTES_ICON) && plugins[1].contains(ACME_ICON),
+        "the items draw the icons of their plugins: {plugins:?}"
+    );
+    perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+    assert_eq!(
+        icons(&shell, cx),
+        [("a1".into(), json!(true)), ("a2".into(), json!(true))],
+        "the tab list draws the icon of the plugin of each tab"
+    );
+    assert_eq!(
+        drawn_icons(&shell, cx),
+        [plugins[0].clone(), plugins[0].clone()],
+        "a tab of notes draws the icon of notes"
+    );
+    // The head of a narrow card folds its tools into ⋯.
+    cx.simulate_resize(size(px(560.), px(800.)));
+    redraw(cx);
+    perform(&shell, cx, "core.card.tools", json!({"card": "a"}));
+    let tools = icons(&shell, cx);
+    assert!(
+        !tools.is_empty() && tools.iter().all(|(_, icon)| *icon == json!(true)),
+        "the tool menu draws the icon of each tool: {tools:?}"
+    );
+    let add = &drawn_icons(&shell, cx)[0];
+    assert!(
+        add.contains(declarations().icon("card-add")),
+        "the add item draws the icon of the add tool: {add}"
+    );
+    perform(&shell, cx, "core.picker.close", json!({}));
+    perform(&shell, cx, "core.card.fullscreen", json!({"card": "a"}));
+    perform(&shell, cx, "core.space.apps", json!({"card": "a"}));
+    let apps = icons(&shell, cx);
+    assert!(
+        apps.len() == 3 && apps.iter().all(|(_, icon)| *icon == json!(true)),
+        "the space apps draw the icon of the plugin of each tab: {apps:?}"
+    );
+}
+
+// contract: picker.escape-closes-the-layer
+#[test]
+fn escape_closes_the_open_menu_of_the_card_head_and_changes_no_layout() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    let before = layout(&shell, cx);
+    perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+    assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+    cx.simulate_keystrokes("escape");
+    redraw(cx);
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "Escape closes the menu"
+    );
+    assert_eq!(layout(&shell, cx), before, "Escape changes no layout");
+}
+
+/// Tab closes an open menu as Escape does: the shortcut table binds both to `core.picker.close` while a layer is open
+/// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)).
+#[test]
+fn tab_closes_the_open_menu_of_the_card_head() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+    assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+    cx.simulate_keystrokes("tab");
+    redraw(cx);
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "Tab closes the menu"
+    );
+}
+
+// contract: card.focus.restores-the-arrangement
+#[test]
+fn a_focus_of_a_card_that_the_fullscreen_card_hides_restores_the_arrangement() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    let state = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
+        (
+            status(shell, cx, "core.grid")["fullscreen"].clone(),
+            layout(shell, cx)["focusedId"].clone(),
+        )
+    };
+    perform(&shell, cx, "core.card.fullscreen", json!({"card": "a"}));
+    perform(&shell, cx, "core.card.focus", json!({"card": "a"}));
+    assert_eq!(
+        state(&shell, cx),
+        (json!("a"), json!("a")),
+        "a focus of the fullscreen card keeps it"
+    );
+    perform(&shell, cx, "core.card.focus", json!({"card": null}));
+    assert_eq!(
+        state(&shell, cx),
+        (json!("a"), Value::Null),
+        "a focus of no card keeps the fullscreen card"
+    );
+    perform(&shell, cx, "core.card.focus", json!({"card": "b"}));
+    assert_eq!(
+        state(&shell, cx),
+        (Value::Null, json!("b")),
+        "a focus of the hidden card b restores the arrangement"
+    );
+    assert_eq!(failures(&shell, cx), [], "each focus ran");
+    assert_eq!(
+        refused(&shell, cx, "core.card.focus", json!({"card": "z"})),
+        Some("no card z".to_string())
     );
 }

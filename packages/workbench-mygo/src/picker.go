@@ -553,6 +553,8 @@ type pickerStatusItem struct {
 	Name   string  `json:"name"`
 	Active bool    `json:"active"`
 	Group  *string `json:"group"`
+	// Icon tells whether the icon slot of the item draws an icon.
+	Icon bool `json:"icon"`
 }
 
 // pickerColumn is the x of the icon and of the name of a row, relative to the left edge of the layer.
@@ -598,7 +600,7 @@ func (s *Shell) pickerStatus() pickerStatus {
 		status.Columns.Groups = append(status.Columns.Groups, column(group.Depth))
 	}
 	for _, item := range s.picker.items {
-		shown := pickerStatusItem{Key: item.Key, Name: item.Name, Active: item.Active}
+		shown := pickerStatusItem{Key: item.Key, Name: item.Name, Active: item.Active, Icon: item.Icon != ""}
 		if item.Group != "" {
 			group := item.Group
 			shown.Group = &group

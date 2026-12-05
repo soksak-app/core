@@ -22,6 +22,30 @@ const ICON_PATH: &str = "icons/";
 /// The prefix of the asset path of a map of the cards of a plane, which [DeclaredIcons] serves.
 const MAP_PATH: &str = "map/";
 
+/// The prefix of the asset path of the icon of a plugin, which [DeclaredIcons] serves.
+const PLUGIN_PATH: &str = "plugin/";
+
+/// plugin_icon returns the asset path of the icon of a plugin whose manifest declares the SVG elements elements for a 16×16 view
+/// box ([plugin.json](../../../docs/spec/plugins.md#pluginjson)). The elements come from the manifest and not from `workbench.json`,
+/// so the path carries them in hexadecimal and the asset source needs no record of the loaded plugins.
+pub fn plugin_icon(elements: &str) -> String {
+    format!("{PLUGIN_PATH}{}.svg", hex::encode(elements))
+}
+
+/// plugin_icon_svg returns the SVG document of the icon of a plugin whose elements the part of a [plugin_icon] path after its prefix
+/// and before `.svg` encodes, as an item of the picker draws an icon (`.picker__item svg` of the page workbench): on the box 16,
+/// without a fill, stroked in the current color at `icon-stroke` with round caps and joins.
+fn plugin_icon_svg(encoded: &str) -> Result<String, String> {
+    let elements = hex::decode(encoded)
+        .ok()
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .ok_or_else(|| format!("{PLUGIN_PATH}{encoded}.svg is no plugin icon path plugin/<hexadecimal UTF-8 elements>.svg"))?;
+    Ok(format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="{}" stroke-linecap="round" stroke-linejoin="round">{elements}</svg>"#,
+        declarations().token("icon-stroke")
+    ))
+}
+
 /// The view box of a map of the cards of a plane, 16 by 10 (fillPicker of packages/workbench/picker-layer.js).
 const MAP_BOX: (f64, f64) = (16., 10.);
 
@@ -552,7 +576,8 @@ pub fn logo_shape() -> f32 {
 /// DeclaredIcons is the asset source of the declared icons: the path `icons/<name>.svg` gives the SVG document of the icon name at
 /// the stroke width of the design icons, `icons/<side>/<stroke>/<name>.svg` the icon on the box side with the stroke width stroke,
 /// `icons/head/<stroke>/<name>.svg` and `icons/head/fill/<name>.svg` the icon of a card head button ([head_icon_svg]),
-/// `logo/<mode>.svg` the brand logo of the mode, and a [plane_map] path the map of the cards of a plane. The application installs it,
+/// `logo/<mode>.svg` the brand logo of the mode, a [plane_map] path the map of the cards of a plane, and a [plugin_icon] path the
+/// icon of a plugin. The application installs it,
 /// so an [Icon], a [Logo] and the heading of a group of the picker find their documents.
 pub struct DeclaredIcons;
 
@@ -586,6 +611,13 @@ impl AssetSource for DeclaredIcons {
             .and_then(|file| file.strip_suffix(".svg"))
         {
             let svg = map_svg(map).map_err(std::io::Error::other)?;
+            return Ok(Some(Cow::Owned(svg.into_bytes())));
+        }
+        if let Some(icon) = path
+            .strip_prefix(PLUGIN_PATH)
+            .and_then(|file| file.strip_suffix(".svg"))
+        {
+            let svg = plugin_icon_svg(icon).map_err(std::io::Error::other)?;
             return Ok(Some(Cow::Owned(svg.into_bytes())));
         }
         let Some(file) = path
@@ -650,6 +682,13 @@ impl AssetSource for DeclaredIcons {
     }
 }
 
+/// drawn_icon returns the asset path of the declared icon name on the square box of the side side with the stroke width of the chrome
+/// number stroke, which [DeclaredIcons] serves.
+pub fn drawn_icon(name: &str, side: &str, stroke: &str) -> String {
+    let stroke = declarations().token(stroke);
+    format!("{ICON_PATH}{side}/{stroke}/{name}.svg")
+}
+
 /// Icon is a declared icon in a square of the side size, drawn in the color color.
 #[derive(IntoElement, Clone, Debug, PartialEq)]
 pub struct Icon {
@@ -675,8 +714,7 @@ impl Icon {
     /// drawn draws the icon on the square box of the side side with the stroke width of the chrome number stroke, in place of the box
     /// and the stroke of the design icons.
     pub fn drawn(mut self, side: &'static str, stroke: &str) -> Self {
-        let stroke = declarations().token(stroke);
-        self.path = format!("{ICON_PATH}{side}/{stroke}/{}.svg", self.name).into();
+        self.path = drawn_icon(&self.name, side, stroke).into();
         self
     }
 

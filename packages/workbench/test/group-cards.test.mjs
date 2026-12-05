@@ -778,3 +778,51 @@ test("group create groups the card once, and again for a new request", { timeout
   await run("core.card.fullscreen", { card: "card-2" });
   assert.equal(stored(), regrouped, "a refused group changes no layout");
 });
+
+// contract: picker.items.draw-their-icons
+test("each item of the menus of the card head draws the icon of its plugin, of the plugin of its tab or of its tool", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  const icons = () => plane.pickerState().items.map(({ key, icon }) => [key, icon]);
+  await run("core.card.menu", { card: "card-2", menu: "add" });
+  assert.deepEqual(icons(), [[SESSION, true], [EDITOR, true], [PLAIN, true]], "the add menu draws the icon of each plugin");
+  await run("core.card.tab-list", { card: "card-1" });
+  assert.deepEqual(icons(), [["tab-ccccc1", true], ["tab-ccccc2", true]], "the tab list draws the icon of the plugin of each tab");
+  const chrome = cardElement("card-2").querySelector(".chrome");
+  Object.defineProperty(chrome, "clientWidth", { value: 120, configurable: true });
+  chrome.querySelector(".chrome__acts").getBoundingClientRect = () => ({ x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24 });
+  plane.settle();
+  await run("core.card.tools", { card: "card-2" });
+  assert.ok(icons().length > 0 && icons().every(([, icon]) => icon), `the tool menu draws the icon of each tool: ${JSON.stringify(icons())}`);
+  plane.closePicker("test step");
+  await run("core.card.fullscreen", { card: "card-1" });
+  await run("core.space.apps", { card: "card-1" });
+  assert.ok(icons().length === 4 && icons().every(([, icon]) => icon), "the space apps draw the icon of the plugin of each tab");
+  plane.closePicker("test end");
+  await run("core.card.fullscreen", { card: "card-1" });
+});
+
+// contract: picker.escape-closes-the-layer
+test("Escape closes the open menu of the card head and changes no layout", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  const before = stored();
+  await run("core.card.tab-list", { card: "card-1" });
+  assert.equal(plane.pickerState().open, true);
+  document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  await drawn();
+  assert.equal(plane.pickerState().open, false, "Escape closes the menu");
+  assert.equal(stored(), before, "Escape changes no layout");
+});
+
+// contract: card.focus.restores-the-arrangement
+test("a focus of a card that the fullscreen card hides restores the arrangement, and a focus of the fullscreen card keeps it", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  await run("core.card.fullscreen", { card: "card-1" });
+  await run("core.card.focus", { card: "card-1" });
+  assert.deepEqual([plane.fullscreenCard(), plane.focused()], ["card-1", "card-1"], "a focus of the fullscreen card keeps it");
+  await run("core.card.focus", { card: null });
+  assert.deepEqual([plane.fullscreenCard(), plane.focused()], ["card-1", null], "a focus of no card keeps the fullscreen card");
+  await run("core.card.focus", { card: "card-2" });
+  await drawn();
+  assert.equal((await status("core.grid")).fullscreen, null, "a focus of the hidden card-2 restores the arrangement");
+  assert.equal(plane.focused(), "card-2");
+});

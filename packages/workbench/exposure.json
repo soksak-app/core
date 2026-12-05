@@ -1660,7 +1660,7 @@
       },
       {
         "name": "core.picker",
-        "description": "Whether the add, tab, tool or space apps menu is open, its title, its items in order and its group headings in order; group is the card of an item in a grouped menu and null otherwise, and a heading reports the card id, its name and its indentation depth.",
+        "description": "Whether the add, tab, tool or space apps menu is open, its title, its items in order and its group headings in order; group is the card of an item in a grouped menu and null otherwise, icon tells whether the icon slot of an item draws an icon, and a heading reports the card id, its name and its indentation depth.",
         "schema": {
           "type": "object",
           "properties": {
@@ -1686,6 +1686,9 @@
                   },
                   "group": {
                     "type": ["string", "null"]
+                  },
+                  "icon": {
+                    "type": "boolean"
                   }
                 }
               }

@@ -8,9 +8,12 @@ package workbench_test
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
@@ -482,5 +485,78 @@ func TestGroupCreateGroupsTheCardOnceAndAgainForANewRequest(t *testing.T) {
 	f.mustApply("core.card.fullscreen", `{"card": "card-2"}`)
 	if f.storedText() != regrouped {
 		t.Fatal("a refused group changed the layout")
+	}
+}
+
+// contract: picker.items.draw-their-icons
+func TestEachItemOfTheMenusOfTheCardHeadDrawsItsIcon(t *testing.T) {
+	f := layoutShell(t, columnSpace(0.7))
+	icons := func() map[string]bool {
+		drawn := map[string]bool{}
+		for _, item := range f.menu().Items {
+			drawn[item.Key] = item.Icon
+		}
+		return drawn
+	}
+	f.mustApply("core.card.menu", `{"card": "card-1", "menu": "add"}`)
+	if drawn := icons(); !reflect.DeepEqual(drawn, map[string]bool{"notes": true, "plain": true}) {
+		t.Fatalf("the add menu draws the icons %v", drawn)
+	}
+	f.mustApply("core.card.tab-list", `{"card": "card-1"}`)
+	if drawn := icons(); !reflect.DeepEqual(drawn, map[string]bool{"t1": true, "t2": true}) {
+		t.Fatalf("the tab list draws the icons %v", drawn)
+	}
+	f.mustApply("core.card.tools", `{"card": "card-2"}`)
+	if drawn := icons(); len(drawn) == 0 || slices.Contains(slices.Collect(maps.Values(drawn)), false) {
+		t.Fatalf("the tool menu draws the icons %v", drawn)
+	}
+	f.mustApply("core.picker.close", `{}`)
+	f.mustApply("core.card.fullscreen", `{"card": "card-1"}`)
+	f.mustApply("core.space.apps", `{"card": "card-1"}`)
+	if drawn := icons(); len(drawn) != 4 || slices.Contains(slices.Collect(maps.Values(drawn)), false) {
+		t.Fatalf("the space apps draw the icons %v", drawn)
+	}
+}
+
+// contract: picker.escape-closes-the-layer
+func TestEscapeClosesTheMenuOfTheCardHead(t *testing.T) {
+	f := layoutShell(t, columnSpace(0.5))
+	before := f.storedText()
+	f.mustApply("core.card.tab-list", `{"card": "card-1"}`)
+	if !f.menu().Open {
+		t.Fatal("the tab list did not open")
+	}
+	f.tester.Key(0, ui.KeyEscape)
+	f.settle()
+	if f.menu().Open || f.storedText() != before {
+		t.Fatalf("Escape left the menu open %v or changed the layout", f.menu().Open)
+	}
+}
+
+// contract: card.focus.restores-the-arrangement
+func TestAFocusOfAHiddenCardRestoresTheArrangement(t *testing.T) {
+	f := layoutShell(t, columnSpace(0.5))
+	focused := func() []string {
+		ids := []string{}
+		for id, card := range f.gridCards() {
+			if card["focused"] == true {
+				ids = append(ids, id)
+			}
+		}
+		return ids
+	}
+	fullscreen := func() any { return f.read("core.grid")["fullscreen"] }
+	f.mustApply("core.card.fullscreen", `{"card": "card-1"}`)
+	f.mustApply("core.card.focus", `{"card": "card-1"}`)
+	if fullscreen() != "card-1" || !slices.Equal(focused(), []string{"card-1"}) {
+		t.Fatalf("a focus of the fullscreen card left %v focused %v", fullscreen(), focused())
+	}
+	f.mustApply("core.card.focus", `{"card": null}`)
+	if fullscreen() != "card-1" || len(focused()) != 0 {
+		t.Fatalf("a focus of no card left %v focused %v", fullscreen(), focused())
+	}
+	f.mustApply("core.card.focus", `{"card": "card-2"}`)
+	if fullscreen() != nil || !slices.Equal(focused(), []string{"card-2"}) {
+		t.Fatalf("a focus of the hidden card-2 left %v focused %v", fullscreen(), focused())
 	}
 }

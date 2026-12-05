@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use crate::{
     binder::Binder,
     cards::{drawn_plane, shown_cards, space_tree, tool_states},
-    components::plane_map,
+    components::{drawn_icon, plane_map, plugin_icon},
     components_cards::{CARD_TOOLS, overlay_tip},
     components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
     declarations::declarations,
@@ -29,7 +29,8 @@ use crate::{
 };
 
 /// CARD_COMMANDS are the commands that [Model::card_command] runs.
-pub const CARD_COMMANDS: [&str; 13] = [
+pub const CARD_COMMANDS: [&str; 14] = [
+    "core.card.focus",
     "core.card.menu",
     "core.card.tools",
     "core.card.tab-list",
@@ -71,12 +72,13 @@ const MENUS: [(&str, &str, &str, Option<&str>); 5] = [
     ("group-y", "gy", "core.card.group-y", Some("bottom")),
 ];
 
-/// LayerItem is an item of the selection layer: its key, its name, the mark at its end, whether it is active and the id of the
-/// heading that it stands under in a layer of groups.
+/// LayerItem is an item of the selection layer: its key, its name, the asset path of the icon that its icon slot draws or None for an
+/// empty slot, the mark at its end, whether it is active and the id of the heading that it stands under in a layer of groups.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayerItem {
     pub key: String,
     pub name: String,
+    pub icon: Option<String>,
     pub mark: String,
     pub active: bool,
     pub group: Option<String>,
@@ -161,12 +163,14 @@ impl Model {
                 return self.split_card(&text("card")?, &text("side")?, &text("plugin")?, plane);
             }
             "core.group.create" => return self.create_group(params, plane),
+            "core.card.focus" if params["card"].is_null() => return self.focus_card(None),
             _ => {}
         }
         let card = text("card")?;
         let tree = self.plane_tree(plane)?;
         pane_card(&tree, &card)?;
         match command {
+            "core.card.focus" => self.focus_card(Some((&tree, &card))),
             "core.card.menu" => self.card_menu(&tree, &card, &text("menu")?, binder),
             "core.card.tools" => self.card_tools(&tree, &card, binder),
             "core.card.tab-list" => self.tab_list(&tree, &card, binder),
@@ -314,6 +318,7 @@ impl Model {
             .map(|plugin| LayerItem {
                 key: plugin.id.clone(),
                 name: plugin.name.clone(),
+                icon: plugin.icon.as_deref().map(plugin_icon),
                 mark: plugin.mark.clone().unwrap_or_default(),
                 active: false,
                 group: None,
@@ -363,6 +368,8 @@ impl Model {
                         let item = LayerItem {
                             key: format!("overlay-{index}"),
                             name: overlay_tip(&overlay.label, overlay.shown),
+                            // The toggle shows its label and no icon, so its item draws none.
+                            icon: None,
                             mark: String::new(),
                             active: overlay.shown,
                             group: None,
@@ -381,6 +388,7 @@ impl Model {
                 .map(|tool| LayerItem {
                     key: tool.key.to_string(),
                     name: tool.title,
+                    icon: Some(item_icon(tool.icon)),
                     mark: String::new(),
                     active: tool.pressed == Some(true),
                     group: None,
@@ -416,6 +424,7 @@ impl Model {
             .map(|tab| LayerItem {
                 key: tab["id"].as_str().unwrap_or_default().to_string(),
                 name: card_data::tab_name(tab, None, false),
+                icon: self.tab_icon(tab),
                 mark: String::new(),
                 active: active.as_ref() == Some(&tab["id"]),
                 group: None,
@@ -478,6 +487,7 @@ impl Model {
                 items.push(LayerItem {
                     key: format!("{card}/{tab_id}"),
                     name: card_data::tab_name(&tab, None, false),
+                    icon: self.tab_icon(&tab),
                     mark: String::new(),
                     active: card == id && active.as_ref() == Some(&tab["id"]),
                     group: Some(card.clone()),
@@ -494,6 +504,31 @@ impl Model {
             opened_at: at,
             pick: Pick::SpaceTab,
         });
+        Ok(Value::Null)
+    }
+
+    /// focus_card runs `core.card.focus {card}` with the plane tree and the card id of card, or with None for `{card: null}`, as the
+    /// page focuses a card: null clears the focus and keeps the fullscreen card, a group card focuses its first content card, and a
+    /// focus of a card that the fullscreen card hides restores the arrangement first
+    /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+    fn focus_card(&mut self, card: Option<(&GroupTree, &str)>) -> Result<Value, String> {
+        let focused = match card {
+            None => None,
+            Some((tree, id)) => {
+                // A content card is the first content card inside itself.
+                let id = tree
+                    .content_inside(id)
+                    .into_iter()
+                    .next()
+                    .ok_or_else(|| format!("card {id} holds no content card"))?;
+                if self.shown_fullscreen(tree).is_some_and(|shown| shown != id) {
+                    self.picker = None;
+                    self.fullscreen = None;
+                }
+                Some(id)
+            }
+        };
+        self.shown_layout_mut()?["focusedId"] = focused.map_or(Value::Null, Value::from);
         Ok(Value::Null)
     }
 
@@ -1006,6 +1041,17 @@ impl Model {
         })
     }
 
+    /// tab_icon returns the asset path of the icon of the plugin of the stored tab tab, which an item of a tab draws, or None for a
+    /// plugin that is not loaded, whose item keeps an empty icon slot
+    /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+    fn tab_icon(&self, tab: &Value) -> Option<String> {
+        self.plugins
+            .iter()
+            .find(|plugin| tab["plugin"] == plugin.id.as_str())
+            .and_then(|plugin| plugin.icon.as_deref())
+            .map(plugin_icon)
+    }
+
     /// picker_status returns the value of the status `core.picker`: whether a layer is open, its question, its items with their
     /// key, name, active state and heading, its headings with their id, name and depth, and the x of the icon and of the name of
     /// each heading and item from the left edge of the layer ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
@@ -1037,6 +1083,7 @@ impl Model {
             "title": picker.title,
             "items": picker.items.iter().map(|item| json!({
                 "key": item.key, "name": item.name, "active": item.active, "group": item.group,
+                "icon": item.icon.is_some(),
             })).collect::<Vec<_>>(),
             "groups": picker.groups.iter().map(|group| json!({
                 "id": group.id, "name": group.name, "depth": group.depth,
@@ -1065,7 +1112,7 @@ pub fn layer(
                 expose: "core.picker.item".into(),
                 key: item.key.clone().into(),
                 name: item.name.clone().into(),
-                icon: None,
+                icon: item.icon.clone().map(Into::into),
                 mark: item.mark.clone().into(),
                 depth: item_depth(picker, item),
                 grouped,
@@ -1108,6 +1155,12 @@ pub fn layer(
         picker.title.clone(),
         rows,
     ))
+}
+
+/// item_icon returns the asset path of the declared icon name as an item of the picker draws it (`.picker__item svg` of the page
+/// workbench): on the box 16, stroked at `icon-stroke`.
+fn item_icon(name: &str) -> String {
+    drawn_icon(name, "16", "icon-stroke")
 }
 
 /// item_depth returns the depth of item in picker: the depth of its heading in a layer of groups, and 0 otherwise.
