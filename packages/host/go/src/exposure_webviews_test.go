@@ -417,3 +417,72 @@ func TestLayoutPlanWithoutACardFrameOriginIsRefused(t *testing.T) {
 		}
 	}
 }
+
+// The main page states the declared and applied frames of core.surfaces in the coordinates of its own page, so the host adds the
+// place of the main web view in the window facts to the x and y of each of them in a read, a change and a window snapshot of the
+// status, and the frames are in window points as the rects of the elements are. A placeholder has no frames and a retained view
+// has them null, so both pass unchanged.
+// contract: exposure.surfaces.main-web-view-origin
+func TestSurfacesFramesAddTheOriginOfTheMainWebview(t *testing.T) {
+	facts := `{"webviews":[{"view":3,"x":40,"y":60,"width":200,"height":100,"main":false},` +
+		`{"view":5,"x":0,"y":24,"width":800,"height":576,"main":true}]}`
+	surfaces := func(top float64) string {
+		return fmt.Sprintf(`[{"surface":"tab-aaaaaa","plugin":"probe","visible":true,"dim":false,`+
+			`"declared":{"x":4,"y":%g,"w":394,"h":500},"applied":{"x":4.5,"y":%g,"w":394,"h":500.5},"kind":"tab"},`+
+			`{"surface":"tab-bbbbbb","plugin":"gone","visible":true,"placeholder":"missing","kind":"tab"},`+
+			`{"surface":"tab-cccccc","plugin":"probe","visible":false,"dim":null,"declared":null,"applied":null,"kind":"tab"}]`, top, top+0.5)
+	}
+	got, err := surfacesInWindow(json.RawMessage(surfaces(40)), facts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	equalJSON(t, "core.surfaces in the window", got, surfaces(64))
+	snapshot := func(value string) string {
+		return `{"layout":null,"plugins":[],"unregistered":[],"groups":[` +
+			`{"owner":"core","status":[{"name":"core.a","value":1},{"name":"core.surfaces","value":` + value + `}],"commands":[],"element":[]},` +
+			`{"owner":"surface","surface":"tab-aaaaaa","status":[{"name":"probe.a","value":` + value + `}],"commands":[],"element":[]}]}`
+	}
+	got, err = snapshotInWindow(json.RawMessage(snapshot(surfaces(40))), facts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Only the status core.surfaces of the main document moves; a status of a surface page is its own.
+	want := `{"layout":null,"plugins":[],"unregistered":[],"groups":[` +
+		`{"owner":"core","status":[{"name":"core.a","value":1},{"name":"core.surfaces","value":` + surfaces(64) + `}],"commands":[],"element":[]},` +
+		`{"owner":"surface","surface":"tab-aaaaaa","status":[{"name":"probe.a","value":` + surfaces(40) + `}],"commands":[],"element":[]}]}`
+	equalJSON(t, "exposure.snapshot in the window", got, want)
+	// A read of the status that failed in the snapshot carries an error and no value, and passes unchanged.
+	failed := `{"layout":null,"plugins":[],"unregistered":[],"groups":[` +
+		`{"owner":"core","status":[{"name":"core.surfaces","error":"failed"}],"commands":[],"element":[]}]}`
+	got, err = snapshotInWindow(json.RawMessage(failed), facts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	equalJSON(t, "exposure.snapshot in the window", got, failed)
+}
+
+// contract: exposure.surfaces.main-web-view-origin
+func TestSurfacesWithoutAFrameOriginIsRefused(t *testing.T) {
+	facts := `{"webviews":[{"view":5,"x":0,"y":24,"width":800,"height":576,"main":true}]}`
+	for _, c := range []struct{ value, want string }{
+		{`{}`, "page status core.surfaces is {}, not an array"},
+		{`[1]`, "page status core.surfaces has the entry 1, not an object"},
+		{`[{"surface":"tab-aaaaaa","declared":{"x":4,"w":1,"h":1},"applied":null}]`,
+			"page status core.surfaces entry tab-aaaaaa has no declared origin"},
+		{`[{"surface":"tab-aaaaaa","declared":null,"applied":[]}]`, "page status core.surfaces entry tab-aaaaaa has no applied origin"},
+	} {
+		if got, err := surfacesInWindow(json.RawMessage(c.value), facts); err == nil || err.Error() != c.want {
+			t.Fatalf("core.surfaces %s gives %s (%v), want %s", c.value, got, err, c.want)
+		}
+		snapshot := `{"layout":null,"plugins":[],"unregistered":[],"groups":[` +
+			`{"owner":"core","status":[{"name":"core.surfaces","value":` + c.value + `}],"commands":[],"element":[]}]}`
+		if got, err := snapshotInWindow(json.RawMessage(snapshot), facts); err == nil || err.Error() != c.want {
+			t.Fatalf("exposure.snapshot with core.surfaces %s gives %s (%v), want %s", c.value, got, err, c.want)
+		}
+	}
+	for _, facts := range []string{`{"webviews":[]}`, `{"webviews":[{"view":3,"x":0,"y":24,"width":800,"height":576,"main":false}]}`} {
+		if got, err := surfacesInWindow(json.RawMessage(`[]`), facts); err == nil || err.Error() != "window facts list no main web view" {
+			t.Fatalf("core.surfaces with the facts %s gives %s (%v), want window facts list no main web view", facts, got, err)
+		}
+	}
+}

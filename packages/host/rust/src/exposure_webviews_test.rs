@@ -502,3 +502,97 @@ fn layout_plan_without_a_card_frame_origin_is_refused() {
         );
     }
 }
+
+// The main page states the declared and applied frames of core.surfaces in the coordinates of its own page, so the host adds the
+// place of the main web view in the window facts to the x and y of each of them in a read, a change and a window snapshot of the
+// status, and the frames are in window points as the rects of the elements are. A placeholder has no frames and a retained view
+// has them null, so both pass unchanged.
+// contract: exposure.surfaces.main-web-view-origin
+#[test]
+fn surfaces_frames_add_the_origin_of_the_main_webview() {
+    let facts = json!({"webviews": [
+        {"view": 3, "x": 40, "y": 60, "width": 200, "height": 100, "main": false},
+        {"view": 5, "x": 0, "y": 24, "width": 800, "height": 576, "main": true},
+    ]});
+    let surfaces = |x: Value, top: Value, lower: Value| {
+        json!([
+            {"surface": "tab-aaaaaa", "plugin": "probe", "visible": true, "dim": false,
+                "declared": {"x": x, "y": top, "w": 394, "h": 500}, "applied": {"x": 4.5, "y": lower, "w": 394, "h": 500.5}, "kind": "tab"},
+            {"surface": "tab-bbbbbb", "plugin": "gone", "visible": true, "placeholder": "missing", "kind": "tab"},
+            {"surface": "tab-cccccc", "plugin": "probe", "visible": false, "dim": null, "declared": null, "applied": null, "kind": "tab"},
+        ])
+    };
+    let page = surfaces(json!(4), json!(40), json!(40.5));
+    let window = surfaces(json!(4.0), json!(64.0), json!(64.5));
+    assert_eq!(
+        surfaces_in_window(page.clone(), &facts),
+        Ok(window.clone()),
+        "core.surfaces in the window"
+    );
+    let snapshot = |core: Value, other: Value| {
+        json!({"layout": null, "plugins": [], "unregistered": [], "groups": [
+            {"owner": "core", "status": [{"name": "core.a", "value": 1}, {"name": "core.surfaces", "value": core}], "commands": [], "element": []},
+            {"owner": "surface", "surface": "tab-aaaaaa", "status": [{"name": "probe.a", "value": other}], "commands": [], "element": []},
+        ]})
+    };
+    // Only the status core.surfaces of the main document moves; a status of a surface page is its own.
+    assert_eq!(
+        snapshot_in_window(snapshot(page.clone(), page.clone()), &facts),
+        Ok(snapshot(window, page)),
+        "exposure.snapshot in the window"
+    );
+    // A read of the status that failed in the snapshot carries an error and no value, and passes unchanged.
+    let failed = json!({"layout": null, "plugins": [], "unregistered": [], "groups": [
+        {"owner": "core", "status": [{"name": "core.surfaces", "error": "failed"}], "commands": [], "element": []},
+    ]});
+    assert_eq!(
+        snapshot_in_window(failed.clone(), &facts),
+        Ok(failed),
+        "exposure.snapshot in the window"
+    );
+}
+
+// contract: exposure.surfaces.main-web-view-origin
+#[test]
+fn surfaces_without_a_frame_origin_is_refused() {
+    let facts = json!({"webviews": [{"view": 5, "x": 0, "y": 24, "width": 800, "height": 576, "main": true}]});
+    for (value, want) in [
+        (json!({}), "page status core.surfaces is {}, not an array"),
+        (
+            json!([1]),
+            "page status core.surfaces has the entry 1, not an object",
+        ),
+        (
+            json!([{"surface": "tab-aaaaaa", "declared": {"x": 4, "w": 1, "h": 1}, "applied": null}]),
+            "page status core.surfaces entry tab-aaaaaa has no declared origin",
+        ),
+        (
+            json!([{"surface": "tab-aaaaaa", "declared": null, "applied": []}]),
+            "page status core.surfaces entry tab-aaaaaa has no applied origin",
+        ),
+    ] {
+        assert_eq!(
+            surfaces_in_window(value.clone(), &facts),
+            Err(want.to_string()),
+            "core.surfaces {value}"
+        );
+        let snapshot = json!({"layout": null, "plugins": [], "unregistered": [], "groups": [
+            {"owner": "core", "status": [{"name": "core.surfaces", "value": value}], "commands": [], "element": []},
+        ]});
+        assert_eq!(
+            snapshot_in_window(snapshot, &facts),
+            Err(want.to_string()),
+            "exposure.snapshot with core.surfaces {value}"
+        );
+    }
+    for facts in [
+        json!({"webviews": []}),
+        json!({"webviews": [{"view": 3, "x": 0, "y": 24, "width": 800, "height": 576, "main": false}]}),
+    ] {
+        assert_eq!(
+            surfaces_in_window(json!([]), &facts),
+            Err("window facts list no main web view".to_string()),
+            "core.surfaces with the facts {facts}"
+        );
+    }
+}

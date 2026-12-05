@@ -551,6 +551,13 @@ func (h *Host) ExposureChanged(ctx context.Context, changeJSON json.RawMessage) 
 	if len(value) == 0 {
 		value = json.RawMessage("null")
 	}
+	// A main page states the frames of its surfaces in the coordinates of its own page, as a read of the status answers them; a
+	// workbench without a main page states them in window points.
+	if framework.MainPage() && change.Name == "core.surfaces" && change.Surface == "" {
+		if value, err = s.inWindow(value, surfacesInWindow); err != nil {
+			return err
+		}
+	}
 	h.endpoint.StatusChanged(s.name, change.Name, change.Surface, value)
 	return nil
 }
@@ -935,6 +942,18 @@ func (b hostBackend) PageRequest(ctx context.Context, window, method string, par
 		return s.inWindow(reply, elementRectInWindow)
 	case "exposure.snapshot":
 		return s.inWindow(reply, snapshotInWindow)
+	case "status.get":
+		// The page answered the request, so its params are the object {name, surface?} of a status.
+		var read struct {
+			Name    string  `json:"name"`
+			Surface *string `json:"surface"`
+		}
+		if err := json.Unmarshal(params, &read); err != nil {
+			return nil, rpcError(codeInternal, "status.get params: %v", err)
+		}
+		if read.Name == "core.surfaces" && read.Surface == nil {
+			return s.inWindow(reply, surfacesInWindow)
+		}
 	case "command.run":
 		// The page answered the request, so its params are the object {name, params} of a command.
 		var run struct {
@@ -1034,6 +1053,27 @@ func snapshotInWindow(reply json.RawMessage, facts string) (json.RawMessage, err
 		return nil, fmt.Errorf("page exposure.snapshot groups is %s, not an array of objects", snapshot["groups"])
 	}
 	for _, group := range groups {
+		var owner string
+		// default: a group without a string owner is no group of the main document, and its statuses stay as the page answered.
+		if json.Unmarshal(group["owner"], &owner) == nil && owner == "core" {
+			var statuses []map[string]json.RawMessage
+			if err := json.Unmarshal(group["status"], &statuses); err != nil || statuses == nil {
+				return nil, fmt.Errorf("page exposure.snapshot group status is %s, not an array of objects", group["status"])
+			}
+			for _, status := range statuses {
+				var name string
+				// default: a status entry whose read failed has an error and no value, which the host passes on.
+				if json.Unmarshal(status["name"], &name) != nil || name != "core.surfaces" || status["value"] == nil {
+					continue
+				}
+				value, err := surfaceFramesInWindow(status["value"], main)
+				if err != nil {
+					return nil, err
+				}
+				status["value"] = value
+			}
+			group["status"] = mustJSON(statuses)
+		}
 		var entries []map[string]json.RawMessage
 		if err := json.Unmarshal(group["element"], &entries); err != nil || entries == nil {
 			return nil, fmt.Errorf("page exposure.snapshot group element is %s, not an array of objects", group["element"])
@@ -1207,6 +1247,52 @@ func frameInWindow(value any, main point) bool {
 	}
 	frame["x"], frame["y"] = left+main.X, top+main.Y
 	return true
+}
+
+// surfacesInWindow adds the place of the main web view in the window facts text facts to the declared and applied frames of the value
+// of the status core.surfaces of the main page (docs/spec/exposure.md#plugin-processes).
+func surfacesInWindow(value json.RawMessage, facts string) (json.RawMessage, error) {
+	main, err := mainWebviewOrigin(facts)
+	if err != nil {
+		return nil, err
+	}
+	return surfaceFramesInWindow(value, main)
+}
+
+// surfaceFramesInWindow adds main to the x and y of the declared and applied frame of each entry of the value of the status
+// core.surfaces of the main page. A placeholder has no frames and a retained view has them null, so its entry stays as it is.
+func surfaceFramesInWindow(value json.RawMessage, main point) (json.RawMessage, error) {
+	// The numbers stay json.Number, so the members that the host does not move keep their text.
+	var entries []any
+	if err := decodeNumbers(value, &entries); err != nil || entries == nil {
+		return nil, fmt.Errorf("page status core.surfaces is %s, not an array", value)
+	}
+	for _, entry := range entries {
+		object, ok := entry.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("page status core.surfaces has the entry %s, not an object", mustJSON(entry))
+		}
+		for _, member := range []string{"declared", "applied"} {
+			// default: a placeholder has no frame and a retained view has the frame null.
+			if object[member] == nil {
+				continue
+			}
+			frame, _ := object[member].(map[string]any)
+			x, xRead := frame["x"].(json.Number)
+			y, yRead := frame["y"].(json.Number)
+			left, xErr := x.Float64()
+			top, yErr := y.Float64()
+			if !xRead || !yRead || xErr != nil || yErr != nil {
+				surface, named := object["surface"].(string)
+				if !named {
+					surface = string(mustJSON(object["surface"]))
+				}
+				return nil, fmt.Errorf("page status core.surfaces entry %s has no %s origin", surface, member)
+			}
+			frame["x"], frame["y"] = left+main.X, top+main.Y
+		}
+	}
+	return json.Marshal(entries)
 }
 
 // PageCommand runs the declared command name with params on the main page of window of h and returns the reply of the page. It sends

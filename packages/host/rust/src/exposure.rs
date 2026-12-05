@@ -1226,8 +1226,13 @@ pub fn changed(webview: &Webview, request: Changed) -> Result<(), String> {
         Some(text) => text,
         None => "null".to_string(),
     };
-    let value = RawValue::from_string(text)
+    let mut value = RawValue::from_string(text)
         .map_err(|error| format!("status {} value is not JSON: {error}", request.name))?;
+    // The main page states the frames of its surfaces in the coordinates of its own page, as a read of the status answers them.
+    if request.name == "core.surfaces" && request.surface.is_none() {
+        value = main_page_in_window(&window, "status core.surfaces", &value, surfaces_in_window)
+            .map_err(|failure| failure.message)?;
+    }
     if let Some(endpoint) = window.state::<Exposure>().endpoint.get() {
         endpoint.notifier().changed(
             window.label(),
@@ -2574,6 +2579,27 @@ fn snapshot_in_window(mut snapshot: Value, facts: &Value) -> Result<Value, Strin
         }
     };
     for group in groups {
+        // default: a group without the owner core is no group of the main document, and its statuses stay as the page answered.
+        if group.get("owner").and_then(Value::as_str) == Some("core") {
+            let statuses = match group.get_mut("status") {
+                Some(Value::Array(statuses)) => statuses,
+                statuses => {
+                    return Err(format!(
+                        "page exposure.snapshot group status is {}, not an array of objects",
+                        statuses.map_or(Value::Null, |statuses| statuses.clone())
+                    ));
+                }
+            };
+            for status in statuses {
+                if status.get("name").and_then(Value::as_str) != Some("core.surfaces") {
+                    continue;
+                }
+                // default: a status entry whose read failed has an error and no value, which the host passes on.
+                if let Some(value) = status.get_mut("value") {
+                    surface_frames_in_window(value, (x, y))?;
+                }
+            }
+        }
         let entries = match group.get_mut("element") {
             Some(Value::Array(entries)) => entries,
             entries => {
@@ -2734,6 +2760,54 @@ fn frame_in_window(value: &mut Value, (x, y): (f64, f64)) -> bool {
     frame.insert("x".into(), json!(left + x));
     frame.insert("y".into(), json!(top + y));
     true
+}
+
+/// Adds the place of the main web view in the window facts to the declared and applied frames of the value of the status
+/// core.surfaces of the main page (docs/spec/exposure.md#plugin-processes).
+fn surfaces_in_window(mut value: Value, facts: &Value) -> Result<Value, String> {
+    let origin = main_webview_origin(facts)?;
+    surface_frames_in_window(&mut value, origin)?;
+    Ok(value)
+}
+
+/// Adds origin to the x and y of the declared and applied frame of each entry of the value of the status core.surfaces of the
+/// main page. A placeholder has no frames and a retained view has them null, so its entry stays as it is.
+fn surface_frames_in_window(value: &mut Value, (x, y): (f64, f64)) -> Result<(), String> {
+    let Value::Array(entries) = value else {
+        return Err(format!(
+            "page status core.surfaces is {value}, not an array"
+        ));
+    };
+    for entry in entries {
+        let Value::Object(object) = entry else {
+            return Err(format!(
+                "page status core.surfaces has the entry {entry}, not an object"
+            ));
+        };
+        let surface = match object.get("surface") {
+            Some(Value::String(surface)) => surface.clone(),
+            surface => surface.unwrap_or(&Value::Null).to_string(),
+        };
+        for member in ["declared", "applied"] {
+            // default: a placeholder has no frame and a retained view has the frame null.
+            let Some(frame) = object.get_mut(member).filter(|frame| !frame.is_null()) else {
+                continue;
+            };
+            let origin = frame.as_object_mut().and_then(|frame| {
+                let left = frame.get("x").and_then(Value::as_f64)?;
+                let top = frame.get("y").and_then(Value::as_f64)?;
+                Some((frame, left, top))
+            });
+            let Some((frame, left, top)) = origin else {
+                return Err(format!(
+                    "page status core.surfaces entry {surface} has no {member} origin"
+                ));
+            };
+            frame.insert("x".into(), json!(left + x));
+            frame.insert("y".into(), json!(top + y));
+        }
+    }
+    Ok(())
 }
 
 fn window_cursor(facts: &Value) -> Result<Value, String> {
@@ -3958,10 +4032,16 @@ impl Host {
                 if name == "host" || name.starts_with("host.") {
                     return raw(&self.host_entry(window, method, &name, &params, reply)?);
                 }
+                let surface = params
+                    .get("surface")
+                    .is_some_and(|surface| !surface.is_null());
                 // A page request has no time limit: it ends by the answer of the page, the end of the page or the end
                 // of the endpoint connection of the request.
                 let answer = self.page(window, method, params, reply)?;
                 match method {
+                    "status.get" if name == "core.surfaces" && !surface => {
+                        main_page_in_window(window, method, &answer, surfaces_in_window)
+                    }
                     "element.rect" => {
                         main_page_in_window(window, method, &answer, element_rect_in_window)
                     }
