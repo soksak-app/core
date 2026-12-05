@@ -122,6 +122,12 @@ static bool frameSize(const char *path, uint32_t size[2]) {
     return read;
 }
 
+// A map-event handler that stops the emission, so a handler connected later, such as the one of the start, never sees the map.
+static gboolean hideMap(GtkWidget *window, GdkEvent *event, gpointer unused) {
+    (void)window, (void)event, (void)unused;
+    return TRUE;
+}
+
 static void removeFolder(const char *folder) {
     GDir *dir = g_dir_open(folder, 0, NULL);
     if (dir == NULL) return;
@@ -273,6 +279,32 @@ int main(int argc, char **argv) {
     free(error);
     error = NULL;
     sp_capture_release_new_window();
+
+    // The end of the token of the start ends its wait for the map of the held window, also an end that came before the start
+    // waited: the start fails with that end and leaves the window on screen.
+    check(sp_capture_hold_new_window(&error), "a hold is set for a window whose map the start does not see", error);
+    free(error);
+    error = NULL;
+    GtkWindow *unseen = makeWindow();
+    sp_window_show(unseen);
+    captureCall unseenWait = offMain((captureCall){ .kind = CALL_WAIT, .token = token++ }, "the report of the unseen window");
+    captureCall unseenOpen = offMain((captureCall){ .kind = CALL_OPEN, .number = unseenWait.result }, "the open of the unseen window");
+    free(unseenOpen.error);
+    gulong hidden = g_signal_connect(unseen, "map-event", G_CALLBACK(hideMap), NULL);
+    uint64_t unseenToken = token++;
+    sp_capture_end_wait(unseenToken, "the end of the test request");
+    folder = g_dir_make_tmp("window-show-hold-test-XXXXXX", NULL);
+    captureCall unseenStart = offMain((captureCall){ .kind = CALL_START, .directory = folder, .token = unseenToken },
+        "the start whose wait for the map ended");
+    check(unseenOpen.result && !unseenStart.result && unseenStart.error != NULL &&
+            strcmp(unseenStart.error, "the first still was not written before the end of the test request") == 0,
+        "the end of its token ends the wait of a start for the map of the held window", unseenStart.error);
+    free(unseenStart.error);
+    check(viewable(unseen), "the ended start leaves the held window on screen", NULL);
+    g_signal_handler_disconnect(unseen, hidden);
+    gtk_widget_destroy(GTK_WIDGET(unseen));
+    removeFolder(folder);
+    g_free(folder);
 
     // The host API: the hold on the main thread, the wait that answers capture_answered with the number of the held window, and
     // the release.

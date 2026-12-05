@@ -254,6 +254,12 @@ static void notePaint(GdkFrameClock *clock, gpointer data) {
     g_array_append_val((GArray *)data, time);
 }
 
+// An after-paint handler that stops the emission, so a handler connected later, such as the one of a still, never sees the frame.
+static void hidePaint(GdkFrameClock *clock, gpointer unused) {
+    (void)unused;
+    g_signal_stop_emission_by_name(clock, "after-paint");
+}
+
 static bool hasPrefix(const char *text, const char *prefix) { return text != NULL && strncmp(text, prefix, strlen(prefix)) == 0; }
 
 int main(int argc, char **argv) {
@@ -476,6 +482,26 @@ int main(int argc, char **argv) {
         "the end of the wait of a stop fails the stop with its reason", stopped.error);
     free(stopped.error);
 
+    // The end of the token of the start ends its wait for the frame that draws a window that it redirects for the first time, also
+    // an end that came before the start waited: the start fails with that end and leaves no recording.
+    GtkWindow *unpainted = drawnWindow(0, 300, 120, 90, G_CALLBACK(drawPatternArea));
+    eventWait("the unpainted window shows its drawing", windowShowsPattern, unpainted);
+    GdkFrameClock *unpaintedClock = gdk_window_get_frame_clock(gtk_widget_get_window(GTK_WIDGET(unpainted)));
+    gulong hidden = g_signal_connect(unpaintedClock, "after-paint", G_CALLBACK(hidePaint), NULL);
+    char *unpaintedFolder = newFolder(root, "unpainted");
+    opened = openWindow(numberOf(unpainted), false);
+    sp_capture_end_wait(17, "the end of the check");
+    started = startRecording(unpaintedFolder, 20, 0, 3, 17);
+    check(opened.ok && !started.ok && started.error != NULL
+            && strcmp(started.error, "the first still was not written before the end of the check") == 0,
+        "the end of its token ends the wait of a start for the frame of a window that it redirected", started.error);
+    free(started.error);
+    g_signal_handler_disconnect(unpaintedClock, hidden);
+    captureCall afterEnded = openWindow(number, false);
+    check(afterEnded.ok, "an open after the ended start succeeds", afterEnded.error);
+    free(afterEnded.error);
+    gtk_widget_destroy(GTK_WIDGET(unpainted));
+
     // The close of the recorded window ends the recording.
     char *closedFolder = newFolder(root, "closed");
     opened = openWindow(number, false);
@@ -525,6 +551,7 @@ int main(int argc, char **argv) {
     removeFolder(joinedFolder);
     removeFolder(shortFolder);
     removeFolder(endedFolder);
+    removeFolder(unpaintedFolder);
     removeFolder(closedFolder);
     removeFolder(displayFolder);
     g_rmdir(root);
@@ -533,6 +560,7 @@ int main(int argc, char **argv) {
     g_free(joinedFolder);
     g_free(shortFolder);
     g_free(endedFolder);
+    g_free(unpaintedFolder);
     g_free(closedFolder);
     g_free(displayFolder);
     g_free(root);
