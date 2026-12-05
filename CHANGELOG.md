@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1854-1: Declare version 0.0.76.
 - F1855: The view of a tab overlay in the main page registers the commands, statuses and elements of its plugin: the plugin of an overlay surface is the plugin that declares the overlay, so the exposure registry no longer keeps its registrations pending.
 - F1853: The workbench case `tab-overlay.keeps-its-state` of the host contract states the overlay state, and the overlay state tests of both workbenches declare it.
 - F1852: A card head folds the overlay toggles of its shown tab into the ⋯ menu when the grab width of the active tab and ⋯ no longer fit beside them, before the tab drops, so no toggle stands outside the head down to the minimum width of a card; the ⋯ menu lists the folded toggles first and runs their command, `core.grid` reports `acts.overlays`, and the layout cases of `head.json` take `overlaysWidth` and return `overlays`, in both workbenches.

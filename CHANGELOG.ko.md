@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1854-1: 버전 0.0.76을 선언한다.
 - F1855: main page에서 탭 오버레이의 view가 그 플러그인의 command, status, element를 등록한다. 오버레이 표면의 플러그인은 오버레이를 선언한 플러그인이므로, exposure registry가 그 등록을 더는 대기 상태로 두지 않는다.
 - F1853: host contract의 workbench case `tab-overlay.keeps-its-state`가 오버레이 상태를 기술하고, 두 workbench의 오버레이 상태 test가 그것을 선언한다.
 - F1852: 카드 머리는 활성 탭의 잡는 너비와 ⋯가 보이는 탭의 오버레이 토글 옆에 더는 맞지 않으면 탭이 빠지기 전에 토글을 ⋯ menu로 접는다. 그래서 카드의 최소 너비까지 어떤 토글도 머리 밖에 서지 않는다. ⋯ menu는 접힌 토글을 맨 앞에 나열하고 그 명령을 실행하며, `core.grid`는 `acts.overlays`를 알리고, `head.json`의 layout case는 `overlaysWidth`를 받고 `overlays`를 돌려준다. 두 workbench가 같다.
