@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1798-278: layout join의 Linux presentation wait가 load가 commit한 document를 따른다.
 - F1798-270, F1798-277, F1798-284: `element.rect`가 main web view origin을 더하고, Linux의 mygo가 fork patch와 함께 기술되며, `sok`가 필수 member 없는 registry index를 거부한다.
 - F1798-1-20, F1798-281, F1798-282: gpuikit home, notice, act component가 선언된 모습을 따르고, `soksak-host`가 `host-test`로 clippy를 통과하며, Linux capture start가 token으로 wait를 끝낸다.
 - F1798-32: starter pack이 publish된 index에서 Linux x64에 설치된다.
