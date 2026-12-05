@@ -4,7 +4,7 @@
 
 Each release publishes three macOS arm64 applications, `soksak-<version>-darwin-arm64-wailsv3.zip`, `soksak-<version>-darwin-arm64-tauriv2.zip` and `soksak-<version>-darwin-arm64-mygo.zip`, the names that the core releases of the [registry](../spec/installation.md#application-update) use. Each holds `soksak.app`; they keep their data in separate configuration folders, `app.soksak.wails`, `app.soksak.tauri` and `app.soksak.mygo` ([projects](../spec/projects.md#persistence)). To install more than one, rename the others, for example `soksak (Tauri).app`.
 
-Each release also publishes three Linux arm64 applications, `soksak-<version>-linux-arm64-wailsv3.tar.gz`, `soksak-<version>-linux-arm64-tauriv2.tar.gz` and `soksak-<version>-linux-arm64-mygo.tar.gz`. Each holds the application folder `soksak/`, which can be kept in any folder; extract it and start `soksak/sok-<host>` ([application forms](../spec/installation.md#application-forms)). The Linux applications need GTK 3 and WebKitGTK 4.1 of the system.
+Each release also publishes two Linux arm64 applications, `soksak-<version>-linux-arm64-wailsv3.tar.gz` and `soksak-<version>-linux-arm64-tauriv2.tar.gz`; a release has no Linux application of mygo, whose host refuses to start on Linux ([application forms](../spec/installation.md#application-forms)). Each holds the application folder `soksak/`, which can be kept in any folder; extract it and start `soksak/sok-<host>` ([application forms](../spec/installation.md#application-forms)). The Linux applications need GTK 3 and WebKitGTK 4.1 of the system.
 
 The applications are not signed with a Developer ID or notarized, so macOS refuses the first start of a downloaded copy. To install one:
 

@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { candidateApplications } from '../candidate-acceptance.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const WORKFLOWS = join(ROOT, '.github', 'workflows');
@@ -13,6 +14,14 @@ const WORKFLOWS = join(ROOT, '.github', 'workflows');
 const HOSTED = ['macos-15', 'macos-26', 'ubuntu-26.04-arm'];
 
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');
+
+const LABELS = { wailsv3: 'Wails', tauriv2: 'Tauri', mygo: 'mygo' };
+/** The release job of each published application: `release-<host>` on macOS and `release-<platform>-<host>` elsewhere. */
+const RELEASE_JOBS = candidateApplications().map(({ host, target }) => ({ host, platform: target.platform,
+  job: target.platform === 'darwin' ? `release-${host}` : `release-${target.platform}-${host}` }));
+
+/** The jobs that `needs:` of the publish job of release.yml names. */
+const publishNeeds = (release) => /^ {2}publish:\n {4}needs: \[([^\]]*)\]/m.exec(release)[1].split(',').map((job) => job.trim());
 
 /** The labels that a workflow names after `runs-on:`, as a flow list `[a, b]` or one word. */
 function runnerLabels(text) {
@@ -57,9 +66,10 @@ test('release builds audited candidate packages and publication consumes their i
     const next = text.slice(start + 1).search(/\n(?=  [a-z][a-z0-9-]+:\s*$)/m);
     return next < 0 ? text.slice(start) : text.slice(start, start + 1 + next);
   };
-  for (const [host, label] of [['wailsv3', 'Wails'], ['tauriv2', 'Tauri'], ['mygo', 'mygo']]) {
+  for (const { host, job: name } of RELEASE_JOBS.filter(({ platform }) => platform === 'darwin')) {
+    const label = LABELS[host];
     const target = `check-release-${host}`;
-    const hostJob = job(`release-${host}`);
+    const hostJob = job(name);
     assert.match(hostJob, new RegExp(`run: make ${target}`));
     const list = steps(hostJob);
     const packaging = list.findIndex((step) => step.name === `Package ${label} release bundle`);
@@ -69,19 +79,22 @@ test('release builds audited candidate packages and publication consumes their i
     assert.ok(build >= 0, `${host}: no offline build step`);
     assert.match(list[build].text, /npm_config_offline: 'true'/);
   }
-  // The Linux jobs build the application folder of each host and publish its gzip tar (docs/spec/installation.md#application-forms).
-  for (const [host, label] of [['wailsv3', 'Wails'], ['tauriv2', 'Tauri'], ['mygo', 'mygo']]) {
-    const list = steps(job(`release-linux-${host}`));
+  // The Linux jobs build the application folder of each host whose application the release does not withhold and publish its gzip
+  // tar (docs/spec/installation.md#application-forms).
+  for (const { host, job: name } of RELEASE_JOBS.filter(({ platform }) => platform === 'linux')) {
+    const label = LABELS[host];
+    const list = steps(job(name));
     const libraries = list.findIndex((step) => step.name === 'Install the system libraries of the Linux build');
     const build = list.findIndex((step) => step.name === `Build the ${label} release folder offline`);
     const packaging = list.findIndex((step) => step.name === `Package the ${label} release folder`);
-    assert.ok(libraries >= 0 && build > libraries && packaging > build, `release-linux-${host}: the steps are ${list.map((step) => step.name)}`);
+    assert.ok(libraries >= 0 && build > libraries && packaging > build, `${name}: the steps are ${list.map((step) => step.name)}`);
     assert.match(list[build].text, new RegExp(`run: make build-${host}-release$`, 'm'));
     assert.match(list[build].text, /npm_config_offline: 'true'/);
     assert.match(list[packaging].text, new RegExp(`tar -C target/release/${host} -czf "dist/soksak-\\$version-linux-arm64-${host}\\.tar\\.gz" soksak`));
   }
   const publish = job('publish');
-  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo\]/, 'publication waits for every check and build of its run');
+  assert.deepEqual(publishNeeds(text).sort(), ['checks', 'gate', ...RELEASE_JOBS.map(({ job: name }) => name)].sort(),
+    'publication waits for every check and build of its run');
   assert.match(publish, /if: needs\.gate\.outputs\.release == 'true'/);
   assert.match(publish, /pattern: release-\*\n\s+merge-multiple: true/, 'publication downloads the release files of its own run');
   assert.match(publish, /run: node scripts\/candidate-acceptance\.mjs files "\$RUNNER_TEMP\/release-files"/);
@@ -376,11 +389,14 @@ test('release bundles build beside checks and publication waits for every check 
   const release = read('.github/workflows/release.yml');
   // The gate and the bundle builds do not wait for the checks; publication waits for the checks and every build.
   assert.match(release, /^ {2}gate:\n {4}runs-on: /m, 'gate waits for no job');
-  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo', 'release-linux-wailsv3', 'release-linux-tauriv2', 'release-linux-mygo']) {
+  // The release jobs are exactly the jobs of the published applications, so a withheld application has no job.
+  assert.deepEqual([...release.matchAll(/^ {2}(release-[a-z0-9-]+):$/gm)].map((match) => match[1]).sort(),
+    RELEASE_JOBS.map(({ job }) => job).sort(), 'release.yml has a release job for each published application and no other');
+  for (const { job } of RELEASE_JOBS) {
     assert.match(release, new RegExp(`^ {2}${job}:\\n {4}needs: gate\\n`, 'm'), `${job} waits for a job other than gate`);
   }
   const publish = release.slice(release.indexOf('  publish:'));
-  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo\]/);
+  assert.deepEqual(publishNeeds(release).sort(), ['checks', 'gate', ...RELEASE_JOBS.map(({ job }) => job)].sort());
   assert.doesNotMatch(publish, /make .*build|check-release-(wailsv3|tauriv2|mygo)/, 'publication must reuse the built files');
 });
 
@@ -391,7 +407,9 @@ test('a push builds the release files and its run publishes exactly those files'
   assert.doesNotMatch(release, /tags: \['v\*'\]/, 'release.yml does not start on a tag push');
   assert.match(release, /^concurrency:\n {2}group: release\n {2}cancel-in-progress: false$/m);
   assert.match(release, /run: pnpm exec sok-check release packages\/plugin-api\/package\.json docs\/features\.md/);
-  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo', 'release-linux-wailsv3', 'release-linux-tauriv2', 'release-linux-mygo']) {
+  // The gate requires the withheld applications to equal the start refusals before any build (docs/spec/installation.md#application-forms).
+  assert.match(release, /run: pnpm exec sok-check release packages\/plugin-api\/package\.json docs\/features\.md\n(?: {6}#.*\n)* {6}- name: .+\n {8}run: node scripts\/candidate-acceptance\.mjs targets\n/);
+  for (const { job } of RELEASE_JOBS) {
     assert.match(release, new RegExp(`  ${job}:\\n {4}needs: gate\\n {4}if: needs\\.gate\\.outputs\\.release == 'true'\\n`), `${job} runs only on a release`);
   }
   assert.match(release, /git ls-remote origin refs\/heads\/main/, 'publication requires the commit to be the head of main');
