@@ -5,7 +5,7 @@ edition = "2024"
 description = "Prints the syntax facts of the Rust sources that the component check reads"
 
 [[bin]]
-name = "rust-syntax"
+name = "sok-rust-syntax"
 path = "src/main.rs"
 
 [dependencies]
