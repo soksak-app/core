@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1849-2: Release core 0.0.75: v0.0.75 lists the three application zips and the five packages.
 - F1849-1: Declare version 0.0.75.
 - F1845-2: Release core 0.0.74: v0.0.74 lists the three application zips and the five packages.
 - F1848: The SIGKILL record test of the runner counts the samples that found the pid of the process and expects that count.

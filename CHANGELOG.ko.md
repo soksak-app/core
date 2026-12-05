@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1849-2: core 0.0.75를 release한다. v0.0.75는 application zip 세 개와 package 다섯 개를 나열한다.
 - F1849-1: 버전 0.0.75를 선언한다.
 - F1845-2: core 0.0.74를 release한다. v0.0.74는 application zip 세 개와 package 다섯 개를 나열한다.
 - F1848: runner의 SIGKILL record test는 process의 pid를 찾은 sample을 세고 그 수를 기대한다.
