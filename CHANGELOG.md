@@ -7,6 +7,8 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-302-6: The ⋯ menu of gpuikit lists the folded tab overlay toggles first and runs a picked one.
+- F1798-335: The menu layer of gpuikit draws the icons of its items, closes on Escape and Tab, and `core.card.focus` restores the arrangement, checked by shared cases on the page, in mygo and in gpuikit.
 - F1798-339: One reader reads `host_api.json` and `host_test_api.json` for every check and the native Makefile, and refuses another set of lists, a list of anything but names and a duplicate name.
 - F1798-1-9: The `gpui-pre` fork gives each X11 window of GPUI a focus proxy and moves the keyboard focus to the window that `_GPUI_FOCUS_TARGET` names; the release tag `gpui-pre-v0.3.15-soksak.2` is pending.
 - F1798-311: gpuikit draws with the gap, radius, font and size settings, checked by the shared case `look-settings.json` on the page, in mygo and in gpuikit.
