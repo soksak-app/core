@@ -1020,10 +1020,13 @@ check-lockfiles:
 
 # Checks every package and test of the Rust workspace in the diagnostic build and the default build without clippy warnings.
 # generate_context! of sok-tauriv2 reads the staged frontend (frontendDist), so the check stages it first, as test-native does.
-check-rust-clippy: check-cargo build-native copy-frontend-tauriv2
-	@$(CARGO_ENV) $(CARGO) clippy --locked --workspace --tests --features soksak-host-tauriv2/diagnostics -- -D warnings
-	@$(CARGO_ENV) $(CARGO) clippy --locked --workspace --tests -- -D warnings
-	@echo "Rust clippy check passed: 1 workspace, diagnostics and default builds"
+# Both builds name the feature host-test of soksak-host, so the targets and the code that the feature selects are checked by this
+# target itself and not only through the dev-dependency of another member that enables it. On macOS the build script of the feature
+# links the host test library, so the check builds it first.
+check-rust-clippy: check-cargo build-native build-native-tests copy-frontend-tauriv2
+	@$(CARGO_ENV) $(CARGO) clippy --locked --workspace --tests --features soksak-host-tauriv2/diagnostics,soksak-host/host-test -- -D warnings
+	@$(CARGO_ENV) $(CARGO) clippy --locked --workspace --tests --features soksak-host/host-test -- -D warnings
+	@echo "Rust clippy check passed: 1 workspace, diagnostics and default builds, each with the host-test feature of soksak-host"
 
 # Checks that every package of the Rust workspace and every Rust fixture sidecar, each its own workspace, is in rustfmt form.
 FIXTURE_RUST_MANIFESTS = $(wildcard e2e/fixtures/sidecars/*/Cargo.toml)
