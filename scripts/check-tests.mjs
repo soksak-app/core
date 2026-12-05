@@ -21276,6 +21276,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1885",
+    implementation: [
+      { file: "scripts/test-runner.mjs", symbol: "const GIT_REPOSITORY_VARIABLES = [" },
+    ],
+    tests: [
+      { file: "scripts/test/test-runner.test.mjs", id: "a test process inherits no variable of git that names a repository, so a git command of the test acts in its own folder" },
+      { file: "scripts/test/push-range.test.mjs", id: "the pre-push hook clears the variables of git that name its repository before it runs the preflight" },
+    ],
+    expected: "The pre-push hook clears the variables of git that name its repository before the preflight, and the test runner starts no test process with them.",
+    levels: ["unit"],
+  },
+  {
     id: "F1883",
     implementation: [
       { file: "scripts/push-range.mjs", symbol: "export function pushesMain(input) {" },

@@ -94,3 +94,9 @@ test("the pre-push hook runs the preflight before a push that updates main", () 
   assert.match(hook, /push-range\.mjs" --main/);
   assert.match(hook, /check-preflight/);
 });
+
+test("the pre-push hook clears the variables of git that name its repository before it runs the preflight", () => {
+  const hook = readFileSync(fileURLToPath(new URL("../../.githooks/pre-push", import.meta.url)), "utf8");
+  const clear = hook.indexOf("unset $(git rev-parse --local-env-vars)");
+  assert.ok(clear >= 0 && clear < hook.indexOf("check-preflight\n"), "the hook clears the variables before the preflight");
+});

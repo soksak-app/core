@@ -21,5 +21,8 @@ ranges=$(printf '%s\n' "$refs" | node "$root/scripts/push-range.mjs" "$1") || ex
 main=$(printf '%s\n' "$refs" | node "$root/scripts/push-range.mjs" --main) || exit 1
 make -C "$root" check-push RANGE="$ranges" || exit 1
 if [ "$main" = yes ]; then
+  # git runs the hook with GIT_DIR and the other variables of this repository; the checks run git in their own folders, so they get
+  # none of them (#F1885).
+  unset $(git rev-parse --local-env-vars)
   exec make -C "$root" check-preflight
 fi

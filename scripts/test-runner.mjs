@@ -45,6 +45,17 @@ const HOME_ENTRY = 'home';
  * Foundation, where WebKit keeps the cache of a process without a bundle identifier, so the process gets a home in its folder and the
  * person's cache folder is not written.
  */
+/**
+ * The variables of git that name a repository, its index or its work tree (`git rev-parse --local-env-vars`). A git hook runs its
+ * commands with them set to the repository that it acts in, so a test started from a hook would run git init, commit or checkout of its
+ * temporary folder in that repository (#F1885). A test process gets none of them, and a git command of the test acts in its own folder.
+ */
+const GIT_REPOSITORY_VARIABLES = ['GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_CONFIG', 'GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT', 'GIT_OBJECT_DIRECTORY',
+  'GIT_DIR', 'GIT_WORK_TREE', 'GIT_IMPLICIT_WORK_TREE', 'GIT_GRAFT_FILE', 'GIT_INDEX_FILE', 'GIT_NO_REPLACE_OBJECTS', 'GIT_REPLACE_REF_BASE',
+  'GIT_PREFIX', 'GIT_SHALLOW_FILE', 'GIT_COMMON_DIR'];
+const withoutRepository = (env) => Object.fromEntries(Object.entries(env).filter(([name]) => !GIT_REPOSITORY_VARIABLES.includes(name)
+  && !/^GIT_CONFIG_(KEY|VALUE)_\d+$/.test(name)));
+
 function temporaryEnv(folder) {
   const home = join(folder, HOME_ENTRY);
   mkdirSync(home, { mode: 0o700 });
@@ -245,7 +256,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
     const chunks = [];
     const child = spawn(item.command, item.args, {
       // The record of the signal ends belongs to this run, so a runner that a test starts does not write into it.
-      cwd: item.cwd, env: { ...process.env, [SIGNAL_LOG_VARIABLE]: undefined, ...temporaryEnv(temporary), ...env, ...item.env, TMPDIR: `${temporary}/` },
+      cwd: item.cwd, env: withoutRepository({ ...process.env, [SIGNAL_LOG_VARIABLE]: undefined, ...temporaryEnv(temporary), ...env, ...item.env, TMPDIR: `${temporary}/` }),
       detached: true, stdio: ['ignore', 'pipe', 'pipe'],
     });
     // The samples of the use of memory and CPU of the process, which the record of its end by a signal names.
