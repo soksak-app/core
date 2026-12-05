@@ -29,8 +29,13 @@ mod main_context;
 pub mod menu;
 #[path = "panels.rs"]
 mod panels;
-#[path = "x11.rs"]
-mod x11;
+// The main-thread window test reads and changes the GPUI window through these operations; only the test-seam feature exposes them.
+#[path = "foreign_top.rs"]
+#[cfg(feature = "test-seam")]
+pub mod foreign_top;
+#[path = "foreign_top.rs"]
+#[cfg(not(feature = "test-seam"))]
+mod foreign_top;
 
 /// The Linux implementation of the platform interface.
 pub(crate) struct Linux;
@@ -80,7 +85,7 @@ pub fn parent_window(window: &gpui::Window) -> Result<ParentWindow, String> {
         return Err("the GPUI window is not an X11 window".to_string());
     };
     let id = handle.window.get();
-    x11::set_scale(id, f64::from(window.scale_factor()));
+    foreign_top::set_scale(id, f64::from(window.scale_factor()));
     Ok(ParentWindow(id))
 }
 
@@ -280,7 +285,7 @@ fn window_changed(window: u32, event: &WindowEvent) {
     if *event != WindowEvent::Resized {
         return;
     }
-    let size = match x11::display().and_then(|display| display.size(window)) {
+    let size = match foreign_top::size(window) {
         Ok(size) => size,
         Err(error) => {
             soksak_host::application_log::log_error("web view resize", error);
@@ -346,7 +351,7 @@ pub fn end_window(
         // A second close request of a window that ends keeps it for the removal that the first request queued.
         return false;
     }
-    x11::report_destroyed(window);
+    foreign_top::report_destroyed(window);
     let views: Vec<usize> = views().into_iter().map(|view| view as usize).collect();
     let end = move || {
         for view in views {
@@ -403,23 +408,23 @@ impl Platform for Linux {
     }
 
     fn title(&self, window: *mut c_void) -> Result<String, String> {
-        x11::display()?.title(xid(window))
+        foreign_top::title(xid(window))
     }
 
     fn set_title(&self, window: *mut c_void, title: &str) -> Result<(), String> {
-        x11::display()?.set_title(xid(window), title)
+        foreign_top::set_title(xid(window), title)
     }
 
     fn focus_window(&self, window: *mut c_void) -> Result<(), String> {
-        x11::display()?.focus(xid(window))
+        foreign_top::focus(xid(window))
     }
 
     fn is_focused(&self, window: *mut c_void) -> Result<bool, String> {
-        x11::display()?.is_focused(xid(window))
+        foreign_top::is_focused(xid(window))
     }
 
     fn close_window(&self, window: *mut c_void) -> Result<(), String> {
-        x11::display()?.close(xid(window))
+        foreign_top::close(xid(window))
     }
 
     fn end_window(
@@ -432,47 +437,47 @@ impl Platform for Linux {
     }
 
     fn scale_factor(&self, window: *mut c_void) -> Result<f64, String> {
-        x11::scale(xid(window))
+        foreign_top::scale(xid(window))
     }
 
     fn size(&self, window: *mut c_void) -> Result<LogicalSize, String> {
-        x11::display()?.size(xid(window))
+        foreign_top::size(xid(window))
     }
 
     fn position(&self, window: *mut c_void) -> Result<LogicalPosition, String> {
-        x11::display()?.position(xid(window))
+        foreign_top::position(xid(window))
     }
 
     fn set_size(&self, window: *mut c_void, size: LogicalSize) -> Result<(), String> {
-        x11::display()?.set_size(xid(window), size)
+        foreign_top::set_size(xid(window), size)
     }
 
     fn set_position(&self, window: *mut c_void, position: LogicalPosition) -> Result<(), String> {
-        x11::display()?.set_position(xid(window), position)
+        foreign_top::set_position(xid(window), position)
     }
 
     fn maximize(&self, window: *mut c_void) -> Result<(), String> {
-        x11::display()?.set_maximized(xid(window), true)
+        foreign_top::set_maximized(xid(window), true)
     }
 
     fn unmaximize(&self, window: *mut c_void) -> Result<(), String> {
-        x11::display()?.set_maximized(xid(window), false)
+        foreign_top::set_maximized(xid(window), false)
     }
 
     fn is_maximized(&self, window: *mut c_void) -> Result<bool, String> {
-        x11::display()?.is_maximized(xid(window))
+        foreign_top::is_maximized(xid(window))
     }
 
     fn is_fullscreen(&self, window: *mut c_void) -> Result<bool, String> {
-        x11::display()?.is_fullscreen(xid(window))
+        foreign_top::is_fullscreen(xid(window))
     }
 
     fn is_minimized(&self, window: *mut c_void) -> Result<bool, String> {
-        x11::display()?.is_minimized(xid(window))
+        foreign_top::is_minimized(xid(window))
     }
 
     fn observe_window(&self, window: *mut c_void, listener: WindowListener) -> Result<(), String> {
-        x11::observe(xid(window), Some(listener), window_changed)
+        foreign_top::observe(xid(window), Some(listener))
     }
 
     fn main_webview(
@@ -484,7 +489,7 @@ impl Platform for Linux {
         background: Option<Color>,
     ) -> Result<*mut WebView, String> {
         let window = parent_window(window)?.0;
-        let size = x11::display()?.size(window)?;
+        let size = foreign_top::size(window)?;
         let view = build_webview(
             window,
             app,
@@ -555,7 +560,7 @@ impl Platform for Linux {
             placement.window
         };
         if auto_resize {
-            x11::observe(window, None, window_changed)?;
+            foreign_top::observe(window, None)?;
         }
         Ok(())
     }

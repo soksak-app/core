@@ -562,6 +562,170 @@ pub fn a_task_of_gpui_runs_while_a_panel_shows() -> Result<(), String> {
     })
 }
 
+/// Waits for the next window event of the receiver that equals expected, skipping the other events.
+async fn next_event(
+    events: &mut futures::channel::mpsc::UnboundedReceiver<soksak_host::framework::WindowEvent>,
+    expected: soksak_host::framework::WindowEvent,
+) -> Result<(), String> {
+    loop {
+        match futures::StreamExt::next(events).await {
+            Some(event) if event == expected => return Ok(()),
+            Some(_) => {}
+            None => return Err(format!("the window events ended before {expected:?}")),
+        }
+    }
+}
+
+// The window operations of the adapter read and change the X window of GPUI through the foreign top-level window functions of
+// the shared native library, on the connection of GDK, and the test checks each of them against a client of its own, as
+// another application or a window manager sees the window. Xvfb runs no window manager, so the size, the position and the focus
+// are the ones that the adapter requests, and the test sets _NET_WM_STATE as a window manager sets it.
+// contract: gpuikit.platform.linux-window-operations-go-through-the-native-library
+pub fn the_window_operations_act_on_the_gpui_window_through_the_native_library()
+-> Result<(), String> {
+    use soksak_host::framework::{LogicalPosition, LogicalSize, WindowEvent};
+    use soksak_host_gpuikit::platform::linux::foreign_top;
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::xproto::{self, ConnectionExt as _};
+    use x11rb::wrapper::ConnectionExt as _;
+
+    let _watch =
+        end_after_limit("the_window_operations_act_on_the_gpui_window_through_the_native_library");
+    with_window_task(|parent| async move {
+        let id = parent.id();
+        let (connection, _) = x11rb::connect(None)
+            .map_err(|error| format!("the X display does not answer: {error}"))?;
+        let atom = |name: &str| -> Result<xproto::Atom, String> {
+            Ok(connection
+                .intern_atom(false, name.as_bytes())
+                .map_err(|error| error.to_string())?
+                .reply()
+                .map_err(|error| error.to_string())?
+                .atom)
+        };
+        let (sender, mut events) = futures::channel::mpsc::unbounded();
+        foreign_top::observe(
+            id,
+            Some(Box::new(move |event: &WindowEvent| {
+                // default: the task of the test reads the events until it ends.
+                let _ = sender.unbounded_send(*event);
+            })),
+        )?;
+
+        let title = "Fen\u{ea}tre 1";
+        foreign_top::set_title(id, title)?;
+        let name = connection
+            .get_property(
+                false,
+                id,
+                atom("_NET_WM_NAME")?,
+                atom("UTF8_STRING")?,
+                0,
+                1024,
+            )
+            .map_err(|error| error.to_string())?
+            .reply()
+            .map_err(|error| error.to_string())?;
+        if name.value != title.as_bytes() {
+            return Err(format!(
+                "_NET_WM_NAME is {:?}, expected {title:?}",
+                String::from_utf8_lossy(&name.value)
+            ));
+        }
+        if foreign_top::title(id)? != title {
+            return Err("the title does not read _NET_WM_NAME".to_string());
+        }
+
+        foreign_top::set_size(id, LogicalSize::new(400.0, 300.0))?;
+        next_event(&mut events, WindowEvent::Resized).await?;
+        let geometry = connection
+            .get_geometry(id)
+            .map_err(|error| error.to_string())?
+            .reply()
+            .map_err(|error| error.to_string())?;
+        let scale = foreign_top::scale(id)?;
+        let size = foreign_top::size(id)?;
+        if (f64::from(geometry.width), f64::from(geometry.height)) != (400.0 * scale, 300.0 * scale)
+            || (size.width, size.height) != (400.0, 300.0)
+        {
+            return Err(format!(
+                "the window is {}x{} and reads {size:?} after the resize to 400x300 at the scale {scale}",
+                geometry.width, geometry.height
+            ));
+        }
+        foreign_top::set_position(id, LogicalPosition::new(30.0, 40.0))?;
+        next_event(&mut events, WindowEvent::Moved).await?;
+        let position = foreign_top::position(id)?;
+        if (position.x, position.y) != (30.0, 40.0) {
+            return Err(format!(
+                "the window reads {position:?} after the move to (30, 40)"
+            ));
+        }
+
+        if foreign_top::is_maximized(id)?
+            || foreign_top::is_fullscreen(id)?
+            || foreign_top::is_minimized(id)?
+        {
+            return Err("a window without _NET_WM_STATE reads a state".to_string());
+        }
+        let states = [
+            atom("_NET_WM_STATE_MAXIMIZED_VERT")?,
+            atom("_NET_WM_STATE_MAXIMIZED_HORZ")?,
+            atom("_NET_WM_STATE_FULLSCREEN")?,
+            atom("_NET_WM_STATE_HIDDEN")?,
+        ];
+        connection
+            .change_property32(
+                xproto::PropMode::REPLACE,
+                id,
+                atom("_NET_WM_STATE")?,
+                xproto::AtomEnum::ATOM,
+                &states,
+            )
+            .map_err(|error| error.to_string())?
+            .check()
+            .map_err(|error| error.to_string())?;
+        if !(foreign_top::is_maximized(id)?
+            && foreign_top::is_fullscreen(id)?
+            && foreign_top::is_minimized(id)?)
+        {
+            return Err("the window does not read the states of its _NET_WM_STATE".to_string());
+        }
+        connection
+            .delete_property(id, atom("_NET_WM_STATE")?)
+            .map_err(|error| error.to_string())?
+            .check()
+            .map_err(|error| error.to_string())?;
+
+        foreign_top::focus(id)?;
+        next_event(&mut events, WindowEvent::Focused(true)).await?;
+        let focus = connection
+            .get_input_focus()
+            .map_err(|error| error.to_string())?
+            .reply()
+            .map_err(|error| error.to_string())?
+            .focus;
+        if focus != id || !foreign_top::is_focused(id)? {
+            return Err(format!(
+                "the input focus is {focus} after the focus of the window {id}"
+            ));
+        }
+        connection
+            .set_input_focus(
+                xproto::InputFocus::POINTER_ROOT,
+                x11rb::NONE,
+                x11rb::CURRENT_TIME,
+            )
+            .map_err(|error| error.to_string())?;
+        connection.flush().map_err(|error| error.to_string())?;
+        next_event(&mut events, WindowEvent::Focused(false)).await?;
+        if foreign_top::is_focused(id)? {
+            return Err("the window reads the focus after the focus left it".to_string());
+        }
+        Ok(())
+    })
+}
+
 // The shared native library finds the main web view in the widget tree of the window that it receives, so the window that the
 // adapter gives the host library is the GtkWindow that wry made for the container of the web view, not the X window of GPUI.
 // contract: gpuikit.platform.linux-main-web-view-registers-its-gtk-window

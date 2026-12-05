@@ -26,6 +26,10 @@ fn main() {
             window_test::a_child_web_view_of_the_gpui_window_loads_its_page_and_answers,
         ),
         (
+            "the_window_operations_act_on_the_gpui_window_through_the_native_library",
+            window_test::the_window_operations_act_on_the_gpui_window_through_the_native_library,
+        ),
+        (
             "the_main_web_view_registers_the_gtk_window_that_holds_it",
             window_test::the_main_web_view_registers_the_gtk_window_that_holds_it,
         ),
