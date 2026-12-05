@@ -17,6 +17,7 @@ use gpui_kit::{
     Size, Task, WeakEntity, Window, px,
 };
 use serde_json::{Map, Value, json};
+use soksak_host::log_policy::LogPolicy;
 
 use crate::{
     activity::Activities,
@@ -819,6 +820,43 @@ impl Model {
         Ok(SettingChange { project, patch })
     }
 
+    /// debug_on returns whether the diagnostic switch is on: the common value of `diagnostics.performance` is true and the common
+    /// value of `diagnostics.log` holds every class of the log policy at `trace`
+    /// ([diagnostic switch](../../../docs/spec/settings.md#diagnostic-switch)).
+    pub fn debug_on(&self) -> bool {
+        let common = |key: &str| self.common.get(key).unwrap_or_else(|| self.default(key));
+        common("diagnostics.performance") == &Value::Bool(true)
+            && LogPolicy::default()
+                .classes()
+                .keys()
+                .all(|class| common("diagnostics.log")[class.as_str()] == "trace")
+    }
+
+    /// debug_change checks the parameters of `core.settings.debug {on}` and returns the change that they ask for, which changes
+    /// nothing yet: on sets `diagnostics.performance` to true and every class of `diagnostics.log` to `trace`, and off sets
+    /// `diagnostics.performance` to false and `diagnostics.log` to `{}`, both in the common settings, as both settings are global
+    /// ([diagnostic switch](../../../docs/spec/settings.md#diagnostic-switch)).
+    pub fn debug_change(&self, params: &Value) -> Result<SettingChange, String> {
+        let on = params["on"]
+            .as_bool()
+            .ok_or("core.settings.debug: the parameter on is no boolean")?;
+        let log: Map<String, Value> = match on {
+            true => LogPolicy::default()
+                .classes()
+                .into_iter()
+                .map(|(class, _)| (class, json!("trace")))
+                .collect(),
+            false => Map::new(),
+        };
+        Ok(SettingChange {
+            project: None,
+            patch: Map::from_iter([
+                ("diagnostics.performance".to_string(), json!(on)),
+                ("diagnostics.log".to_string(), Value::Object(log)),
+            ]),
+        })
+    }
+
     /// apply_setting puts change, which the host stored, into the common settings or into the overrides of its project.
     pub fn apply_setting(&mut self, change: SettingChange) -> Result<(), String> {
         let settings = match &change.project {
@@ -1566,9 +1604,12 @@ impl Shell {
             return;
         }
         let ran = match command {
-            // A theme stores the theme, the mode and the shape of the theme in one write, as the page and mygo store them.
-            "core.settings.change" | "core.settings.theme" => match command {
+            // A theme stores the theme, the mode and the shape of the theme in one write, as the page and mygo store them, and the
+            // diagnostic switch stores its two settings in one write.
+            "core.settings.change" | "core.settings.theme" | "core.settings.debug" => match command
+            {
                 "core.settings.theme" => self.model.theme_change(params),
+                "core.settings.debug" => self.model.debug_change(params),
                 _ => self.model.setting_change(params),
             }
             .map(|change| {

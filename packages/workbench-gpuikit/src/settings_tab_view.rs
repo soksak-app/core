@@ -216,9 +216,9 @@ fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
 
 /// page_section draws a section of the shown page with a row for each item of a setting that a plain control of the component set
 /// shows, a Toggle, a Segmented or a Select, at the value that the tab shows for its setting in the shown scope, whose change runs
-/// `core.settings.change` with that scope, and the row of the theme swatches; in the project scope the control of a global setting is
-/// disabled ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)). An item without a setting, such as the
-/// diagnostic switch, and the items of the other special components of the tab have no row yet.
+/// `core.settings.change` with that scope, the row of the theme swatches and the row of the diagnostic switch; in the project scope
+/// the control of a global setting is disabled ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)). The items
+/// of the other special components of the tab have no row yet.
 fn page_section(
     draw: &Draw,
     look: &SettingsPane,
@@ -231,6 +231,23 @@ fn page_section(
         let description = text(&item["description"]);
         if text(&item["component"]) == "Theme" {
             return theme_row(draw, look, name, description).map(IntoElement::into_any_element);
+        }
+        // A Toggle with a command and no key is the diagnostic switch: it shows whether the trace is on and runs its declared
+        // command with the state that it does not show, and writes no setting of its own, as the page draws it with the key debug
+        // ([diagnostic switch](../../../docs/spec/settings.md#diagnostic-switch)).
+        if text(&item["component"]) == "Toggle" && item["command"] == "core.settings.debug" {
+            let on = draw.model.debug_on();
+            let press = draw.press("core.settings.debug", json!({"on": !on}));
+            let switch = Toggle::new(
+                draw.binder,
+                "core.settings-tab.debug",
+                name.to_string(),
+                on,
+                draw.look,
+            )
+            .key("debug")
+            .on_change(Rc::new(move |_, window, cx| press(window, cx)));
+            return Some(settings_row(look, name, description, switch).into_any_element());
         }
         if key.is_empty() {
             return None;

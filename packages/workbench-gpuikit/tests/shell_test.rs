@@ -454,6 +454,71 @@ fn the_settings_tab_shows_its_menu_and_the_page_that_its_menu_chooses() {
     );
 }
 
+/// The diagnostic switch of the diagnostics page, an item without a setting key, is the switch `core.settings-tab.debug`: it shows
+/// whether the trace is on and every class of the log policy is at trace, and its press runs `core.settings.debug {on}`, which writes
+/// `diagnostics.performance` and `diagnostics.log` to the common settings and no setting of its own
+/// ([diagnostic switch](../../../docs/spec/settings.md#diagnostic-switch)).
+#[test]
+fn the_diagnostic_switch_runs_its_command_and_writes_the_two_diagnostic_settings() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open", 0);
+    press(&binder, cx, "core.chrome.settings", 0);
+    let diag = declarations()
+        .settings_menu()
+        .iter()
+        .flat_map(|group| group["pages"].as_array().cloned().unwrap_or_default())
+        .position(|page| page == "diag")
+        .expect("the menu holds the diagnostics page");
+    press(&binder, cx, "core.settings-tab.nav", diag);
+    let switch = |cx: &mut VisualTestContext| {
+        let shown: Vec<Option<bool>> = cx.update(|window, _| {
+            test_support::snapshots(window)
+                .into_iter()
+                .filter(|snapshot| {
+                    snapshot.role() == Some(Role::Switch) && snapshot.label() == Some("디버그 기록")
+                })
+                .map(|snapshot| snapshot.checked())
+                .collect()
+        });
+        shown
+    };
+    assert_eq!(count(&binder, "core.settings-tab.debug"), 1);
+    assert_eq!(
+        switch(cx),
+        [Some(false)],
+        "the switch while the trace is off"
+    );
+    press(&binder, cx, "core.settings-tab.debug", 0);
+    let trace: Map<String, Value> = soksak_host::log_policy::LogPolicy::default()
+        .classes()
+        .into_iter()
+        .map(|(class, _)| (class, json!("trace")))
+        .collect();
+    assert_eq!(switch(cx), [Some(true)], "the switch after its press");
+    press(&binder, cx, "core.settings-tab.debug", 0);
+    assert_eq!(
+        switch(cx),
+        [Some(false)],
+        "the switch after its second press"
+    );
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(
+        host.settings(),
+        [
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "patch": {"diagnostics.performance": true, "diagnostics.log": trace}})
+            ),
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "patch": {"diagnostics.performance": false, "diagnostics.log": {}}})
+            ),
+        ]
+    );
+}
+
 #[test]
 fn a_command_without_a_handler_shows_its_error_as_a_toast_that_closes() {
     let mut app = TestAppContext::single();
