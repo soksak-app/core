@@ -21,8 +21,8 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        OverlayToggle, card_body, card_frame, card_place, card_status_row, group_frame, stage,
-        status_note,
+        OverlayToggle, card_body, card_frame, card_place, card_status_row, group_focus_color,
+        group_frame, stage, status_note,
     },
     declarations::declarations,
     layout::head::{HeadWidths, fold},
@@ -165,6 +165,28 @@ fn the_status_line_of_a_content_card_records_the_role_status_at_the_bottom_of_th
             STATUS
         )
     );
+}
+
+/// The mark of the focus on the frame of a group card mixes the focus color into edge by `group-focus-fade`, 0.6, to the power of the
+/// levels up to the focused card, so two levels up the frame still takes 36 percent of the focus color
+/// ([focus](../../../docs/spec/groups.md#focus)).
+#[test]
+fn the_focus_mark_of_a_group_frame_fades_by_the_level_of_the_group_card() {
+    let p = look().palette;
+    assert_eq!(declarations().number("group-focus-fade"), 0.6);
+    for (depth, share) in [(1, 0.6f32), (2, 0.36), (3, 0.216)] {
+        let color = group_focus_color(&p, depth);
+        for (got, focus, edge) in [
+            (color.r, p.focus.r, p.edge.r),
+            (color.g, p.focus.g, p.edge.g),
+            (color.b, p.focus.b, p.edge.b),
+        ] {
+            assert!(
+                (got - (focus * share + edge * (1. - share))).abs() < 1e-4,
+                "level {depth}: {color:?} mixes {share} of the focus color into edge"
+            );
+        }
+    }
 }
 
 #[test]

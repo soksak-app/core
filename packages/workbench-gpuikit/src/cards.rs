@@ -10,8 +10,8 @@ use crate::{
     binder::Binder,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        OverlayToggle, card_body, card_frame, card_place, card_status_row, group_card, stage,
-        status_note,
+        OverlayToggle, card_body, card_frame, card_place, card_status_row, group_card,
+        group_focus_color, stage, status_note,
     },
     components_chrome::BarAdd,
     components_plane::{plane_element, rule},
@@ -713,10 +713,19 @@ fn head_tools(draw: &Draw, tree: &GroupTree, id: &str, fullscreen: Option<&str>)
         .collect()
 }
 
+/// group_focus returns the number of levels from the focused card focused of tree up to the group card id, 1 for the group card
+/// that holds it directly, or None when id holds no focused card ([focus](../../../docs/spec/groups.md#focus)).
+pub fn group_focus(tree: &GroupTree, focused: Option<&str>, id: &str) -> Option<usize> {
+    let path = tree.groups(focused?)?;
+    let index = path.iter().position(|group| group == id)?;
+    Some(path.len() - index)
+}
+
 /// group draws the group card id of tree at rect in the stage with its head buttons tools ([drawing](../../../docs/spec/groups.md#drawing)):
 /// its body in the colors of the level of its members, its header of `head-h` at its top with its name and its buttons, and its frame
-/// with the edge line and the radius of the theme, no frame at the seam. A press of the group card or of its name clears the focus,
-/// since a group card takes no focus ([focus](../../../docs/spec/groups.md#focus)).
+/// with the edge line and the radius of the theme, no frame at the seam. A group card that holds the focused card of the shown space
+/// marks its frame line with the focus color faded for each level up to it while `focusInd` is `border`, also at the seam. A press of
+/// the group card or of its name clears the focus, since a group card takes no focus ([focus](../../../docs/spec/groups.md#focus)).
 fn group(
     draw: &Draw,
     tree: &GroupTree,
@@ -728,10 +737,20 @@ fn group(
     let d = declarations();
     let p = draw.palette();
     let border = if seam { px(0.) } else { p.bw };
+    let focused = draw
+        .model
+        .opened()
+        .and_then(Project::active_space)
+        .and_then(|space| space["layout"]["focusedId"].as_str());
+    let focus = group_focus(tree, focused, id);
+    let marked = draw.model.applied("focusInd").0 == "border";
     let frame = Frame {
         border,
         radius: if seam { px(0.) } else { p.r },
-        color: p.edge,
+        color: match focus {
+            Some(depth) if marked => group_focus_color(&p, depth),
+            _ => p.edge,
+        },
     };
     // default: a group card of the tree has a level.
     let level = tree.level(id).unwrap_or_default() as i32 + 1;
@@ -752,7 +771,15 @@ fn group(
         },
     )
     .tools(tools);
-    group_card(draw.binder, &draw.look, rect, blur(), (colors, frame), head)
+    group_card(
+        draw.binder,
+        &draw.look,
+        (id.to_string().into(), rect),
+        blur(),
+        (colors, frame),
+        focus,
+        head,
+    )
 }
 
 /// card draws the content card id with its data at rect in the stage: the frame with the edge line and the radius of the theme, no

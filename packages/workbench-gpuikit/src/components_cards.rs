@@ -15,7 +15,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, Tipped, hovered, mix, transparent},
+    components::{Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -816,20 +816,33 @@ impl GroupColors {
     }
 }
 
-/// group_card draws a group card at its rectangle rect in the stage, the element `core.group` with the role `group`, which runs press
-/// when the binder presses it: its body in the body color of colors, clipped to the radius of frame, with its header at its top, and
-/// its frame over the body, so the line runs around the whole card and over the ends of the header; at the seam it draws no frame.
-/// The body has no pointer handler, so a press on a card inside the group card runs the handler of that card
-/// ([drawing](../../../docs/spec/groups.md#drawing)).
+/// group_focus_color returns the color of the frame line of a group card that holds the focused card depth levels below it, 1 for
+/// the group card that holds the card directly: the focus color mixed into edge by the chrome value `group-focus-fade` to the power
+/// of depth ([focus](../../../docs/spec/groups.md#focus)).
+pub fn group_focus_color(palette: &Palette, depth: usize) -> Rgba {
+    let fade = declarations().number("group-focus-fade");
+    let depth = i32::try_from(depth).unwrap_or(i32::MAX);
+    mix(palette.focus, fade.powi(depth), palette.edge)
+}
+
+/// group_card draws the group card key at its rectangle rect in the stage, the element `core.group` with the role `group`, which runs
+/// press when the binder presses it: its body in the body color of colors, clipped to the radius of frame, with its header at its
+/// top, and its frame over the body, so the line runs around the whole card and over the ends of the header. At the seam it draws no
+/// frame of its own, except the mark of the focus, which colors the line of the plane around it. The element reports for key `focus`,
+/// the number of levels from the focused card up to the group card, or null for a group card that holds no focused card, as the
+/// page marks the frame with `data-focus`. The body has no pointer handler, so a press on a card inside the group card runs the
+/// handler of that card ([drawing](../../../docs/spec/groups.md#drawing), [focus](../../../docs/spec/groups.md#focus)).
 pub fn group_card(
     binder: &Rc<Binder>,
     look: &Look,
-    rect: Bounds<Pixels>,
+    (key, rect): (SharedString, Bounds<Pixels>),
     press: Press,
     (colors, frame): (GroupColors, Frame),
+    focus: Option<usize>,
     header: impl IntoElement,
 ) -> impl IntoElement {
     let (width, height) = (rect.size.width, rect.size.height);
+    let framed = frame.border > Pixels::ZERO || frame.color != look.palette.edge;
     div()
         .absolute()
         .left(rect.origin.x)
@@ -851,13 +864,13 @@ pub fn group_card(
                             .bg(colors.body)
                             .child(header),
                     )
-                    // At the seam a group card draws no border of its own: the line around it is the line of the plane.
-                    .when(frame.border > Pixels::ZERO, |card| {
+                    .when(framed, |card| {
                         card.child(group_frame(look, frame, px(0.), px(0.), width, height))
                     }),
             )
             .role("group")
-            .on_press(press),
+            .on_press(press)
+            .report(key, json!({ "focus": focus })),
         )
 }
 

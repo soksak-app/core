@@ -796,6 +796,52 @@ fn grouped() -> Value {
     })
 }
 
+/// nested is the layout of the group card card-5, which holds the group card card-4 of a over c beside the card d, beside the card
+/// b, with a focused.
+fn nested() -> Value {
+    json!({
+        "state": {"root": {"cut": "x", "kids": [
+            {"share": 0.6, "node": {"box": "card-5", "data": {"name": "그룹 2", "leader": "card-4"}, "inner": {"cut": "x", "kids": [
+                {"share": 0.5, "node": {"box": "card-4", "data": {"name": "그룹 1", "leader": "a"}, "inner": {"cut": "y", "kids": [
+                    {"share": 0.5, "node": card("a", &["a1"])},
+                    {"share": 0.5, "node": card("c", &["c1"])},
+                ]}}},
+                {"share": 0.5, "node": card("d", &["d1"])},
+            ]}}},
+            {"share": 0.4, "node": card("b", &["b1"])},
+        ]}},
+        "leader": "card-5", "lastCard": 5, "focusedId": "a",
+    })
+}
+
+/// Each group card that holds the focused card marks its frame with the number of levels from the focused card up to it, 1 for the
+/// group card that holds the card directly, and a group card that holds no focused card has no mark; the marks follow
+/// `core.card.focus` ([focus](../../../docs/spec/groups.md#focus)).
+#[test]
+fn each_group_card_that_holds_the_focused_card_marks_its_frame() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(nested()), 1400.);
+    let marks = |binder: &Binder| {
+        ["card-4", "card-5"].map(|id| {
+            binder
+                .reported("core.group", id)
+                .unwrap_or_else(|| panic!("the frame of {id} reported its mark"))["focus"]
+                .clone()
+        })
+    };
+    assert_eq!(marks(&binder), [json!(1), json!(2)], "a is focused");
+    perform(&shell, cx, "core.card.focus", json!({"card": "d"}));
+    assert_eq!(marks(&binder), [Value::Null, json!(1)], "d is focused");
+    perform(&shell, cx, "core.card.focus", json!({"card": "b"}));
+    assert_eq!(marks(&binder), [Value::Null, Value::Null], "b is focused");
+    perform(&shell, cx, "core.card.focus", json!({"card": null}));
+    assert_eq!(
+        marks(&binder),
+        [Value::Null, Value::Null],
+        "no card is focused"
+    );
+}
+
 // contract: card.add-tab.adds-a-tab
 #[test]
 fn add_tab_adds_a_named_tab_to_the_card_or_a_card_to_the_group() {
