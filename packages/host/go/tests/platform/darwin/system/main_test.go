@@ -1,7 +1,8 @@
 //go:build darwin
 
-// Package system_test holds the tests of the Go language host library that hold only on macOS: they use process locks, named
-// pipes, sessions, signals, the folders of the system and the main-thread functions of the darwin layer.
+// Package system_test holds the tests of the Go language host library that hold only on macOS: they read the folders and volumes
+// of the system, the answer of Darwin to a signal of a process group, and the main-thread functions, the main run loop, the native
+// event ring and the stall watch of the darwin layer.
 package system_test
 
 import (
