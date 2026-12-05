@@ -1,6 +1,6 @@
 // The observations of a window: the first responder at each focus change of GTK, no sheet, the cursor that WebKitGTK sets while
-// the window is the virtual key window, and the occlusion at each change of the stacking of the X server
-// (docs/spec/hosts.md#linux-state).
+// the window is the virtual key window, the occlusion at each change of the stacking of the X server and the scale factor at each
+// change of the scale of the window (docs/spec/hosts.md#linux-state).
 #include "host_api_window.h"
 #include "host_callbacks.h"
 #include "input_inject.h"
@@ -311,6 +311,51 @@ static void occlusionCases(void) {
     close(answers);
 }
 
+// The changes and the release of a scale observation of the check.
+typedef struct {
+    int changes;
+    int scale;
+    int releases;
+} scaleRecord;
+
+static void scaleChanged(void *context, int scale) {
+    scaleRecord *record = context;
+    record->changes++;
+    record->scale = scale;
+    eventWake();
+}
+static void scaleReleased(void *context) {
+    ((scaleRecord *)context)->releases++;
+    eventWake();
+}
+static bool scaleChangeCame(void *context) { return ((scaleRecord *)context)->changes > 0; }
+
+// GDK of X11 takes the scale of its windows from GDK_SCALE or the XSETTINGS of the display, and gdk_x11_display_set_window_scale
+// sets it for the display at most once, so the case changes the scale of every window of the check and runs last.
+static void scaleCases(void) {
+    mainWindow shown = mainWindowCreate(0, 0, 200, 150, "<body></body>");
+    gtk_widget_show(GTK_WIDGET(shown.window));
+    mainWindowWaitLoaded(shown);
+    int before = gtk_widget_get_scale_factor(GTK_WIDGET(shown.window));
+    scaleRecord record = {0};
+    check(main_sp_window_observe_scale((uintptr_t)shown.window, scaleChanged, scaleReleased, &record),
+        "the scale factor of a window is observed", NULL);
+    check(record.changes == 0, "the start of the observation calls no change", NULL);
+    gdk_x11_display_set_window_scale(gtk_widget_get_display(GTK_WIDGET(shown.window)), before + 1);
+    eventWait("the change of the scale factor of the window", scaleChangeCame, &record);
+    char detail[96];
+    snprintf(detail, sizeof detail, "%d change(s) to %d, from %d", record.changes, record.scale, before);
+    check(record.changes == 1 && record.scale == before + 1 &&
+              record.scale == gtk_widget_get_scale_factor(GTK_WIDGET(shown.window)),
+        "a change of the scale of the window calls the change once with the new scale factor", detail);
+    check(record.releases == 0, "the observation keeps its context while the window lives", NULL);
+    gtk_widget_destroy(GTK_WIDGET(shown.window));
+    check(record.releases == 1, "the destruction of the window ends the observation and releases its context once", NULL);
+    scaleRecord refused = {0};
+    check(!main_sp_window_observe_scale(0, scaleChanged, scaleReleased, &refused) && refused.releases == 0,
+        "no window is refused, and the context stays with the caller", NULL);
+}
+
 int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "--other-client") == 0) otherClient(STDIN_FILENO, STDOUT_FILENO);
     check(testRecordsStoreEverything(), "the policy that stores every level of every class is accepted", NULL);
@@ -331,6 +376,7 @@ int main(int argc, char **argv) {
     cursorCases();
     foreignCursorCases();
     occlusionCases();
+    scaleCases();
     mainWindowEnd();
     return failures ? 1 : 0;
 }

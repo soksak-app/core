@@ -1,5 +1,5 @@
-// The observations of a window on Linux (window_observation_linux.h): the first responder, the sheets, the cursor and the
-// occlusion (docs/spec/hosts.md#linux-state).
+// The observations of a window on Linux (window_observation_linux.h): the first responder, the sheets, the cursor, the occlusion
+// and the scale factor (docs/spec/hosts.md#linux-state).
 #include "window_observation_linux.h"
 #include "window_facts.h"
 
@@ -339,5 +339,54 @@ bool sp_window_observe_occlusion(GtkWindow *window, sp_window_on_screen_changed 
     }
     g_object_set_data(G_OBJECT(window), occlusionKey, observation);
     g_ptr_array_add(occlusions, observation);
+    return true;
+}
+
+// A scale observation of one window, which the window ends at its destruction.
+typedef struct {
+    GtkWindow *window;
+    gulong destroyed;
+    gulong scaleChanged;
+    sp_window_scale_changed changed;
+    sp_window_context_release release;
+    void *context;
+} scaleObservation;
+
+static void scaleNotified(GObject *object, GParamSpec *property, gpointer data) {
+    (void)object;
+    (void)property;
+    scaleObservation *observation = data;
+    observation->changed(observation->context, gtk_widget_get_scale_factor(GTK_WIDGET(observation->window)));
+}
+
+static void scaleWindowDestroyed(GtkWidget *widget, gpointer data) {
+    (void)widget;
+    scaleObservation *observation = data;
+    g_signal_handler_disconnect(observation->window, observation->destroyed);
+    g_signal_handler_disconnect(observation->window, observation->scaleChanged);
+    observation->release(observation->context);
+    g_free(observation);
+}
+
+bool sp_window_observe_scale(GtkWindow *window, sp_window_scale_changed changed, sp_window_context_release release, void *context) {
+    if (!GTK_IS_WINDOW(window) || !changed || !release) {
+        sp_log_error("window scale", "the window, the change or the release of the scale observation is missing");
+        return false;
+    }
+    scaleObservation *observation = g_new0(scaleObservation, 1);
+    observation->window = window;
+    observation->changed = changed;
+    observation->release = release;
+    observation->context = context;
+    // The destruction ends the observation, so the observation never outlives the window and needs no weak pointer.
+    observation->destroyed = sp_observe_signal("window_observation.scale_destroy", SP_OBSERVE_RECORD, window, "destroy",
+        G_CALLBACK(scaleWindowDestroyed), observation, 0);
+    observation->scaleChanged = observation->destroyed ? sp_observe_signal("window_observation.scale", SP_OBSERVE_RECORD, window,
+        "notify::scale-factor", G_CALLBACK(scaleNotified), observation, 0) : 0;
+    if (!observation->scaleChanged) {
+        if (observation->destroyed) g_signal_handler_disconnect(window, observation->destroyed);
+        g_free(observation);
+        return false;
+    }
     return true;
 }

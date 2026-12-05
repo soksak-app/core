@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 // The observations of a window on Linux (docs/spec/hosts.md#linux-state): the first responder, the sheets, the cursor and the
-// occlusion, which window_facts.h declares with blocks for macOS. A change is a C function with a context pointer instead of a
+// occlusion, which window_facts.h declares with blocks for macOS, and the scale factor. A change is a C function with a context pointer instead of a
 // block, because GCC compiles no block and Linux has no block runtime, as the main-thread functions of main_thread_linux.h take
 // one. Each function runs on the thread of the default GLib main context, which also runs each change.
 typedef void (*sp_window_changed)(void *context);
@@ -49,4 +49,19 @@ bool sp_window_observe_occlusion(GtkWindow *window, sp_window_on_screen_changed 
 // sp_window_observe_occlusion for the language host libraries: window is the address of the GtkWindow, and the observation starts
 // on the thread of the default main context (main_thread_linux.h). Its changes and its release run on that thread.
 bool main_sp_window_observe_occlusion(uintptr_t window, sp_window_on_screen_changed changed, sp_window_context_release release,
+    void *context);
+
+typedef void (*sp_window_scale_changed)(void *context, int scale);
+
+// Calls changed with context and the new scale factor of window each time the property `scale-factor` of the GtkWindow changes,
+// after the change. GTK changes it when the window moves to a monitor of another scale or the scale of its monitor changes, and
+// the scale factor is the backing scale of the window that the library reads with gtk_widget_get_scale_factor. The observation
+// ends when window is destroyed and then calls release with context once, which no change follows. Each call adds an
+// observation. Returns false, and calls nothing, when there is no window or no change or release.
+bool sp_window_observe_scale(GtkWindow *window, sp_window_scale_changed changed, sp_window_context_release release, void *context);
+
+// sp_window_observe_scale for the language host libraries: window is the address of the GtkWindow, and the observation starts on
+// the thread of the default main context (main_thread_linux.h). Its changes and its release run on the worker while the main
+// thread waits, as the end of the web process of webview_process_end.h does.
+bool main_sp_window_observe_scale(uintptr_t window, sp_window_scale_changed changed, sp_window_context_release release,
     void *context);
