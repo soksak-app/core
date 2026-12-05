@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1798-304: The Linux window tests of the GPUI adapter end each window through the adapter before the application quits, so no run ends with `BadWindow`.
+- F1798-296, F1798-259-3: The gpuikit workbench applies the look settings and checks the sidebar and plugin settings by shared cases, and the contract audit on Linux lists 13 cases without a test instead of 117.
 - F1798-230: The gpuikit host reads and changes its X11 top-level window through the native library and keeps no X connection of its own.
 - F1798-306 to F1798-309: The Go request tests set their framework, the view page comment names no native path, the page tests declare their shared case files, and the Rust syntax reader is named `sok-rust-syntax`.
 - F1798-234: The hosts pass the title of the new window item of the dock from their menu table, and no platform source holds Hangul.

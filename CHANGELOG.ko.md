@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1798-304: GPUI adapter의 Linux 창 test가 application이 끝나기 전에 adapter로 각 창을 끝내, 어떤 실행도 `BadWindow`로 끝나지 않는다.
+- F1798-296, F1798-259-3: gpuikit workbench가 look setting을 적용하고 sidebar와 plugin setting을 공유 case로 검사하며, Linux의 contract audit가 test 없는 case를 117개 대신 13개 나열한다.
 - F1798-230: gpuikit host가 X11 top-level 창을 native library로 읽고 바꾸며, 자체 X connection을 두지 않는다.
 - F1798-306~F1798-309: Go 요청 test가 framework를 설정하고, view page comment가 native 경로를 이름하지 않으며, page test가 공유 case file을 선언하고, Rust syntax reader의 이름이 `sok-rust-syntax`다.
 - F1798-234: host가 dock 새 창 항목의 제목을 menu 표에서 넘기고, platform source에는 Hangul이 없다.
