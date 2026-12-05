@@ -48,7 +48,7 @@ test("the input has the field height, the 6 px corner, the 1 px edge border, the
 
 test("the focused input has the rail border and the 3 px ring of the design focus", () => {
   assert.equal(valueOf(".set-input:focus", "border-color"), "var(--rail)");
-  assert.equal(valueOf(".set-input:focus", "box-shadow"), "0 0 0 var(--set-focus-ring) var(--chip-on)");
+  assert.equal(valueOf(".set-input:focus", "box-shadow"), "0 0 0 var(--set-focus-ring) var(--acc-soft)");
 });
 
 test("the shortcut hint is the 18 px mono key box 6 px from the end, with 4 px side padding and a 4 px corner", () => {

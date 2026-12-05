@@ -1,5 +1,9 @@
 /* The settings tab (settings-ui.js). Lengths are chrome metrics or theme tokens; a rule holds no literal length or color of its own
-   (docs/spec/settings.md#performance). The page links this file after app.css. */
+   (docs/spec/settings.md#performance). The page links this file after app.css.
+   Every rule takes a color of the settings design (docs/design/settings-projects-plugins.html) through one mapping. A design color
+   that a key of the theme takes is that key: bg3 bg, bg2 card, line rule, line2 edge, fg3 muted, acc rail, err no
+   (docs/spec/settings.md#theme). The design colors bg0, bg1, bg4, fg2 and acc-soft, which no key takes, are the theme tokens of their
+   own names. */
 
 /* The container of the tab (index.html #settingsTab) holds the menu and the content beside it (docs/spec/settings.md#menu). */
 .settings-tab {
@@ -68,18 +72,18 @@
   border: none;
   border-radius: var(--set-r);
   background: none;
-  color: var(--muted);
+  color: var(--fg2);
   text-align: left;
   font-size: var(--set-text);
 }
 
 .set-button--nav:hover {
-  background: color-mix(in srgb, var(--fg) var(--inset-mix), transparent);
+  background: var(--bg4);
   color: var(--fg);
 }
 
 .set-button--nav[data-on="true"] {
-  background: var(--chip-on);
+  background: var(--acc-soft);
   color: var(--fg);
   font-weight: 600;
 }
@@ -164,7 +168,7 @@
 /* The help caption of a set card: the .c-desc of the design. It keeps the weight of its line, so the usage line stays at weight 600 of .set-n. */
 .set-caption--help {
   font-size: var(--set-text-help);
-  color: var(--fg3);
+  color: var(--muted);
 }
 /* The empty and confirm captions of a set card: the help caption at weight 400 (docs/design/settings-projects-plugins.html line 267). */
 .set-caption--regular {
@@ -552,11 +556,6 @@
   color: var(--muted);
 }
 
-.set-button[aria-pressed="true"],
-.set-button[aria-checked="true"] {
-  background: var(--chip-on);
-}
-
 .ui-button:focus-visible {
   outline: var(--bw) solid var(--focus);
 }
@@ -598,7 +597,7 @@
   gap: var(--set-browse-card-gap);
   margin-top: var(--set-browse-card-mt);
   padding: var(--set-browse-card-pad-y) var(--set-browse-card-pad-x);
-  border: var(--bw) dashed var(--line2);
+  border: var(--bw) dashed var(--edge);
   border-radius: var(--set-browse-card-r);
 }
 
@@ -691,7 +690,7 @@
   margin-top: var(--set-plugin-meta-gap);
   margin-bottom: 0;
   overflow: hidden;
-  color: var(--fg3);
+  color: var(--muted);
   font-family: var(--ui-mono-font);
   font-size: var(--set-text-xs);
   text-overflow: ellipsis;
@@ -729,7 +728,7 @@
   padding: calc(var(--half-gap) + var(--half-gap));
   height: var(--set-preview-height);
   background: var(--bg0);
-  border: var(--bw) solid var(--line);
+  border: var(--bw) solid var(--rule);
   border-radius: var(--set-preview-radius);
 }
 
@@ -739,7 +738,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: var(--bw) solid var(--line2);
+  border: var(--bw) solid var(--edge);
   border-radius: var(--r);
   background: var(--bg1);
 }
@@ -755,7 +754,7 @@
   gap: var(--card-head-gap);
   height: var(--head-h);
   padding: 0 var(--card-head-pad);
-  border-bottom: var(--bw) solid var(--line);
+  border-bottom: var(--bw) solid var(--rule);
   font-family: var(--set-preview-font);
   font-size: calc(var(--size) * var(--card-tab-at-base) / var(--text-base));
   color: var(--fg2);
@@ -955,8 +954,8 @@
 }
 
 /* The component set (settings-components.js). Each rule is the rule of the settings design (settings-36, its form component section) on the
-   tokens of workbench.json: .c-btn, .c-toggle, .c-seg, .c-badge and .c-chip (docs/spec/settings.md#controls). The design colors map to
-   the theme: bg2 card, bg3 bg, bg4 inset, line rule, line2 edge, fg2 and fg3 muted, acc rail, acc-soft chip-on, err no. */
+   tokens of workbench.json: .c-btn, .c-toggle, .c-seg, .c-badge and .c-chip (docs/spec/settings.md#controls), with the colors of the
+   mapping at the head of this file. */
 .set-btn {
   display: inline-flex;
   flex: none;
@@ -1115,7 +1114,7 @@
   border: 0;
   border-radius: var(--set-r-in);
   background: transparent;
-  color: var(--muted);
+  color: var(--fg2);
   font-family: var(--ui-font);
   font-size: var(--set-text-sm);
   white-space: nowrap;
@@ -1132,7 +1131,7 @@
 }
 
 .set-segmented__b[data-on="true"] {
-  background: var(--chip-on);
+  background: var(--acc-soft);
   box-shadow: inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);
   color: var(--fg);
   font-weight: 600;
@@ -1176,7 +1175,7 @@
 }
 
 .set-badge[data-tone="neutral"] {
-  --tone: var(--muted);
+  --tone: var(--fg2);
 }
 
 .set-chip {
@@ -1273,7 +1272,7 @@
 .set-stepper:focus-within {
   outline: none;
   border-color: var(--rail);
-  box-shadow: 0 0 0 var(--set-focus-ring) var(--chip-on);
+  box-shadow: 0 0 0 var(--set-focus-ring) var(--acc-soft);
 }
 
 .set-input--invalid,
@@ -1420,7 +1419,7 @@
 }
 
 .set-opt--hi {
-  background: var(--chip-on);
+  background: var(--acc-soft);
 }
 
 .set-opt__check {
@@ -1531,7 +1530,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--fg2);
   font-family: var(--ui-font);
   font-size: var(--set-step-text);
   cursor: pointer;
@@ -1655,9 +1654,9 @@
   width: var(--fill);
   margin: 0;
   padding: 0;
-  border: var(--bw) solid var(--rule);
+  border: var(--bw) solid var(--edge);
   border-radius: var(--set-r);
-  background: var(--card);
+  background: var(--bg);
 }
 
 .set-order__list {
@@ -1680,7 +1679,7 @@
   row-gap: var(--set-keys-gap-y);
   column-gap: var(--set-keys-gap-x);
   margin-top: var(--space-2);
-  color: var(--fg3);
+  color: var(--muted);
   font-size: var(--set-text-help);
 }
 
@@ -1746,7 +1745,7 @@
   box-sizing: border-box;
   min-height: var(--set-side-row-min-h);
   padding: var(--set-side-pad-y) var(--set-side-pad-end) var(--set-side-pad-y) var(--set-side-pad-start);
-  border-top: var(--bw) solid var(--line);
+  border-top: var(--bw) solid var(--rule);
 }
 
 .set-side-row:first-child {
@@ -1754,7 +1753,7 @@
 }
 
 .set-side__n {
-  color: var(--fg3);
+  color: var(--muted);
   font-family: var(--ui-mono-font);
   font-size: var(--set-text-xs);
   font-weight: 600;
@@ -1950,7 +1949,7 @@
   gap: var(--set-cat-gap);
   padding: 0 var(--set-cat-pad-x);
   border-radius: var(--set-cat-r);
-  border: var(--bw) solid var(--line2);
+  border: var(--bw) solid var(--edge);
   background: var(--bg);
   color: var(--fg2);
   font-family: var(--ui-font);
@@ -1978,7 +1977,7 @@
   font-family: var(--ui-mono-font);
   font-size: var(--set-cat-count-size);
   font-variant-numeric: tabular-nums;
-  color: var(--fg3);
+  color: var(--muted);
 }
 
 .set-cat[data-on="true"] .set-cat__n {
