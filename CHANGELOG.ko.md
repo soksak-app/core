@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1798-291: snapshot layout frame과 arrangement plan frame이 window point다.
 - F1798-270, F1798-278: Linux gpuikit app에서 element rectangle의 press가 element를 맞히고, gpuikit이 view-source event를 JSON text로 전달한다.
 - F1798-289: `exposure.snapshot`이 item rectangle을 window 좌표로 준다.
 - F1798-287, F1798-288: page workbench stylesheet가 선언된 act title만 이름하고, mygo가 notice icon을 `icon-stroke`로 그린다.

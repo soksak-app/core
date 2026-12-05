@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1798-291: The snapshot layout frames and the arrangement plan frames are in window points.
 - F1798-270, F1798-278: A press at an element rectangle hits the element in the Linux gpuikit app, and gpuikit delivers view-source events as JSON text.
 - F1798-289: `exposure.snapshot` gives its item rectangles in window coordinates.
 - F1798-287, F1798-288: The page workbench stylesheets name only declared act titles, and mygo strokes the notice icons with `icon-stroke`.
