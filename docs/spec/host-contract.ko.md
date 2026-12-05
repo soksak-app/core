@@ -1875,12 +1875,12 @@ fn invalid_json_closes_connection() {
 
 ## Workbench cases
 
-Wails와 Tauri 호스트의 메인 페이지와 mygo 호스트의 workbench는 각자 project data의 view call, 레이아웃 operation([레이아웃에 동작하기](cli.ko.md#레이아웃에-동작하기)), [창 snapshot](exposure.ko.md#창-snapshot)의 자기 부분에 답한다. 그래서 한 동작의 page 시험과 mygo 시험은 시험 바로 위의 줄 `// contract: <id>`로 한 사례를 선언한다. 시험 목록 검사(`scripts/check-tests.mjs`)는 한쪽에 시험이 없는 사례, `packages/workbench-mygo/tests/`의 시험이 선언한 표에 없는 사례, `packages/workbench/test/`의 시험이 선언한 이 표에도 계약 사례 표에도 없는 사례, 시험에 붙지 않은 선언에서 실패한다. page 에만 있는 동작은 사례가 아니며 그 시험은 사례를 선언하지 않는다.
+Wails와 Tauri 호스트의 메인 페이지와 mygo 호스트의 workbench는 각자 project data의 view call, 레이아웃 operation([레이아웃에 동작하기](cli.ko.md#레이아웃에-동작하기)), [창 snapshot](exposure.ko.md#창-snapshot)의 자기 부분에 답하고, 각자 검색에 따라 [프로젝트 홈](projects.ko.md#프로젝트-홈)의 줄을 그린다. 그래서 한 동작의 page 시험과 mygo 시험은 시험 바로 위의 줄 `// contract: <id>`로 한 사례를 선언한다. 시험 목록 검사(`scripts/check-tests.mjs`)는 한쪽에 시험이 없는 사례, `packages/workbench-mygo/tests/`의 시험이 선언한 표에 없는 사례, `packages/workbench/test/`의 시험이 선언한 이 표에도 계약 사례 표에도 없는 사례, 시험에 붙지 않은 선언에서 실패한다. page 에만 있는 동작은 사례가 아니며 그 시험은 사례를 선언하지 않는다.
 
 | 층 | 이 사례의 코드 | 시험 |
 | --- | --- | --- |
-| 메인 페이지(Wails, Tauri) | `packages/workbench/plugin-data.js`, `packages/workbench/projects.js`, `packages/workbench/core-exposure.js`와 `packages/workbench/plane.js`의 레이아웃 operation과 `surface.window`에 대한 page의 답, `packages/workbench/exposure.js`의 창 snapshot에서 메인 페이지의 부분 | `packages/workbench/test/` |
-| mygo 호스트의 workbench | `packages/workbench-mygo/src/project_data.go`, `packages/workbench-mygo/src/cards.go`의 레이아웃 operation, `packages/workbench-mygo/src/shell_exposure.go`의 `surface.window`에 대한 답, `packages/workbench-mygo/src/window_snapshot.go`의 창 snapshot에서 workbench의 부분 | `packages/workbench-mygo/tests/` |
+| 메인 페이지(Wails, Tauri) | `packages/workbench/plugin-data.js`, `packages/workbench/projects.js`, `packages/workbench/core-exposure.js`와 `packages/workbench/plane.js`의 레이아웃 operation과 `surface.window`에 대한 page의 답, `packages/workbench/exposure.js`의 창 snapshot에서 메인 페이지의 부분, `packages/workbench/home.js`의 프로젝트 홈의 줄 | `packages/workbench/test/` |
+| mygo 호스트의 workbench | `packages/workbench-mygo/src/project_data.go`, `packages/workbench-mygo/src/cards.go`의 레이아웃 operation, `packages/workbench-mygo/src/shell_exposure.go`의 `surface.window`에 대한 답, `packages/workbench-mygo/src/window_snapshot.go`의 창 snapshot에서 workbench의 부분, `packages/workbench-mygo/src/home.go`의 프로젝트 홈의 줄 | `packages/workbench-mygo/tests/` |
 | Go 호스트, Rust 호스트 | 없음: patch는 자기가 실은 `plugins` object를 저장하고, 어느 호스트도 그 안의 key를 읽지 않는다. `workspace.projects.plugin-data-patched`가 이것을 다룬다. 호스트는 창 snapshot에서 메인 페이지의 부분에 창과 자기 group을 더하고 페이지의 group의 member를 읽지 않는다. `endpoint.exposure-snapshot.host-adds-the-window-and-its-group`가 이것을 다룬다 | 없음 |
 | SDK | `packages/plugin-api/view.js`: 모든 호스트에 하나인 `runtime.data.change` | `packages/plugin-api/test/view.test.mjs` |
 
@@ -1898,6 +1898,7 @@ Wails와 Tauri 호스트의 메인 페이지와 mygo 호스트의 workbench는 �
 | `project-data.replace.refusal-answers-the-view` | store가 거부한 replace는 view call을 실패시키고 key의 값을 그대로 둔다. |
 | `project-data.dependency.reads-and-follows` | Plugin이 적은 의존 plugin에 대한 `runtime.data.get {key, plugin}`은 시작 프로젝트에서 그 의존 plugin의 저장 값, 또는 default를 답하고, 그 값이 바뀌면 view에 event `data:<plugin>` `{key}`가 가며 view는 값을 다시 읽는다. |
 | `project-data.dependency.refusals` | 시작 plugin의 의존이 아닌 plugin, 또는 plugin 자신을 명명한 `runtime.data.get`이나 `runtime.data.on`은 `view call <command> <plugin> is not a dependency of <plugin of the view>`로 실패하고, `plugin`을 명명한 set, replace, change는 `view call <command> <plugin> is read-only for <plugin of the view>: a view changes only the project data of its own plugin`로 실패하며 아무것도 저장하지 않는다. |
+| `home.search.rows-and-line` | `docs/spec/cases/home-search.json`의 모든 사례가 자기 줄과 자기 행을 준다: `core.home.search {query}`는 이름이나 경로가 앞뒤 공백을 뺀 query를 대소문자 구분 없이 담는 프로젝트를, 고정한 것을 먼저, 각 묶음은 최근에 연 것부터 보이고, 어느 프로젝트와도 맞지 않는 query는 `/`나 `~`로 시작하면 경로 행을, git 주소면 clone 행을, 그 밖에는 no-results 줄을 보인다. |
 | `exposure.keyboard.closing-the-focused-card-clears-the-ring` | `core.card.close`나 마지막 탭의 닫기로 focus된 카드를 닫으면 focus된 카드가 없고, 그 뒤 `current`는 어느 카드도 가리키지 않는다. 다른 카드, 다른 카드의 마지막 탭, 카드가 남는 focus된 카드의 탭을 닫으면 ring은 focus된 카드에 남는다. |
 | `layout.open.adds-a-tab-once` | 그런 탭이 없는 카드에 두 번 적용한 `core.layout.open {card, plugin, params}`는 params를 가진 plugin의 탭 하나를 더하고, 그 탭은 focus된 카드에서 선택된다. 두 적용은 같은 `{card, tab}`으로 답하고, 각 적용 뒤 설명의 `layout`은 같다. |
 | `layout.open.selects-the-first-equal-tab` | `params`가 주어진 것과 JSON 값으로서 같은 plugin의 탭을 담은 카드에서, member의 순서와 수의 형태는 차이가 없으며, `core.layout.open`은 그중 탭 순서의 첫 탭을 고르고 탭을 더하지 않는다. 값 하나가 다른 `params`는 탭을 더한다. 생략한 `params`는 `null`과 같다. |

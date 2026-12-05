@@ -371,6 +371,23 @@ test("a query is a git address for the forms the spec names and for no other for
   assert.deepEqual(mismatches, [], mismatches.join("; "));
 });
 
+// The shared cases of the home search (docs/spec/cases/home-search.json) give the rows in the order shown and the line that stands in
+// their place for each query.
+// contract: home.search.rows-and-line
+test("each shared home search case shows its rows and its line", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/home-search.json", import.meta.url), "utf8"));
+  const { root, home } = mount(cases.projects.map(({ id, title, root: path, pinned, lastOpened }) => project(id, title, { root: path, pinned, lastOpened })));
+  await settled();
+  home.render();
+  const lines = { path: "core.home.path", clone: "core.home.clone", "no-results": "core.home.no-results" };
+  for (const item of cases.cases) {
+    home.actions.search(item.query);
+    assert.deepEqual(home.state().rows, item.rows, item.name);
+    const drawn = Object.keys(lines).filter((line) => root.querySelector(`[data-expose='${lines[line]}']`) !== null);
+    assert.deepEqual(drawn, item.line === null ? [] : [item.line], item.name);
+  }
+});
+
 // The page log of the tests is flushed before the case finishes, so its batches of the log clock are played.
 test("the project home case finishes after its page log is flushed", async () => {
   await wire.finish();

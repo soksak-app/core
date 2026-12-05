@@ -167,19 +167,29 @@ impl Model {
         self.projects.iter().find(|project| project.id == id)
     }
 
-    /// matching returns the projects of the workspace in its order that the query of the project home matches: each project whose
-    /// name or path holds the query without its surrounding spaces, in any letter case
-    /// ([project home](../../../docs/spec/projects.md#project-home)).
+    /// matching returns the projects of the workspace that the query of the project home matches, each project whose name or path
+    /// holds the query without its surrounding spaces, in any letter case, in the order of the rows: the pinned projects first, then
+    /// the others, each group by its last-opened time, newest first ([project home](../../../docs/spec/projects.md#project-home)).
     pub fn matching(&self) -> Vec<&Project> {
         let query = self.query.trim().to_lowercase();
-        self.projects
+        let mut matching: Vec<&Project> = self
+            .projects
             .iter()
             .filter(|project| {
                 format!("{} {}", project.title, project.root)
                     .to_lowercase()
                     .contains(&query)
             })
-            .collect()
+            .collect();
+        // default: a project that was never opened has no lastOpened in its record, and sorts as the oldest.
+        let opened = |project: &Project| project.record["lastOpened"].as_f64().unwrap_or(0.);
+        matching.sort_by(|one, other| {
+            other
+                .pinned
+                .cmp(&one.pinned)
+                .then(opened(other).total_cmp(&opened(one)))
+        });
+        matching
     }
 
     /// applied returns the applied value of the setting key and the scope that it comes from: the value of the shown project while
