@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-const settingsSource = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
+// The theme token values are computed by tokensOf (theme-tokens.js), which settings.js sends.
+const settingsSource = readFileSync(new URL("../theme-tokens.js", import.meta.url), "utf8");
 const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 
 // The design's hsl(h s% l%) as a 6-digit hex value, with the channel rounded to the nearest byte.
@@ -31,7 +32,7 @@ test("the status bar fills with bg2, draws its top border in line and its text i
 });
 
 test("the page maps the token line of each theme to its CSS variable", () => {
-  assert.ok(settingsSource.includes('"--line": c.line'), "themeTokens does not map the token line to --line");
+  assert.ok(settingsSource.includes('"--line": c.line'), "tokensOf does not map the token line to --line");
 });
 
 test("every theme declares bg2 and line in both modes with the design formulas", () => {

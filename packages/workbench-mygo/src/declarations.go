@@ -56,6 +56,9 @@ type Declarations struct {
 	chrome  map[string]string
 	plain   map[string]string
 	themes  []CatalogTheme
+	// ThemeTokens are the names of the theme tokens that core sends to every page and view, themeTokens of workbench.json
+	// (docs/spec/settings.md#theme-tokens).
+	ThemeTokens []string
 }
 
 // CardMinimumWidth is the smallest width of a content card, derived from the declared chrome metrics and the widest declared theme border
@@ -414,15 +417,19 @@ func ReadDeclarations() (*Declarations, error) {
 		return nil, fmt.Errorf("shortcuts.json: %w", err)
 	}
 	var values struct {
-		Icons      map[string]string `json:"icons"`
-		CardTools  map[string]string `json:"cardTools"`
-		Activities map[string]string `json:"activities"`
-		Chrome     map[string]string `json:"chrome"`
-		Plain      map[string]string `json:"plainControls"`
-		Themes     []CatalogTheme    `json:"themes"`
+		Icons       map[string]string `json:"icons"`
+		CardTools   map[string]string `json:"cardTools"`
+		Activities  map[string]string `json:"activities"`
+		Chrome      map[string]string `json:"chrome"`
+		Plain       map[string]string `json:"plainControls"`
+		Themes      []CatalogTheme    `json:"themes"`
+		ThemeTokens []string          `json:"themeTokens"`
 	}
 	if err := json.Unmarshal(workbenchFile, &values); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
+	}
+	if len(values.ThemeTokens) == 0 {
+		return nil, fmt.Errorf("workbench.json: themeTokens lists no theme token")
 	}
 	for _, key := range []string{"add", "split-x", "split-y", "fullscreen", "restore", "close", "close-refused", "layout-held"} {
 		if values.CardTools[key] == "" {
@@ -464,7 +471,7 @@ func ReadDeclarations() (*Declarations, error) {
 	}
 	return &Declarations{
 		Statuses: names(exposes["status"]), Commands: names(exposes["commands"]), Elements: names(exposes["element"]),
-		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes,
+		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens,
 	}, nil
 }
 

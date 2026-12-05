@@ -132,16 +132,17 @@ test("every chrome metric is a CSS value that a stylesheet or a module of the wo
     assert.ok(!declaredHere.has(`--${name}`), `a stylesheet declares the chrome metric ${name} again`);
   }
   // Every custom property that a stylesheet reads comes from one of three declared sources: a stylesheet declares it, a chrome metric
-  // of workbench.json, or a module sets it. The theme tokens are the names that themeTokens (settings.js) returns; each color or shape
-  // value of them names a key that the themes of workbench.json declare, and the modules set the rest with setProperty.
+  // of workbench.json, or a module sets it. The theme tokens are the names that themeTokens of workbench.json lists and tokensOf
+  // (theme-tokens.js) computes; each color or shape value of them names a key that the themes of workbench.json declare, and the modules
+  // set the rest with setProperty.
   const themes = declaration.themes;
-  const settingsSource = read("settings.js");
-  const tokenBody = settingsSource.slice(settingsSource.indexOf("function themeTokens()"));
-  const tokenBlock = tokenBody.slice(0, tokenBody.indexOf("\n}\n"));
-  const themeTokenNames = new Set();
+  const tokenSource = read("theme-tokens.js");
+  const tokenBody = tokenSource.slice(tokenSource.indexOf("  const values = {"));
+  const tokenBlock = tokenBody.slice(0, tokenBody.indexOf("\n  };\n"));
+  const themeTokenNames = new Set(declaration.themeTokens);
   const undeclared = [];
   for (const [, name, value] of tokenBlock.matchAll(/"(--[\w-]+)":\s*(c\["[\w-]+"\]|c\.[\w-]+|theme\.shape\.[\w-]+|[^,\n]+)/g)) {
-    themeTokenNames.add(name);
+    if (!themeTokenNames.has(name)) undeclared.push(`${name} is computed by tokensOf, but themeTokens of workbench.json does not list it`);
     const color = value.match(/^c\.([\w-]+)$|^c\["([\w-]+)"\]$/);
     const shape = value.match(/^theme\.shape\.([\w-]+)$/);
     // Every theme in each mode must declare the value: a theme that lacks it sets the token to undefined.

@@ -2497,3 +2497,50 @@ func TestTheCloseOfAToastOverAViewTakesThePointer(t *testing.T) {
 		t.Fatalf("the click on the close control left the toast open")
 	}
 }
+
+// The theme of the views holds every theme token that themeTokens of workbench.json lists, the one list that the page workbench sends too
+// (docs/spec/settings.md#theme-tokens), and no other name; each color token is the color of the default theme in its mode.
+func TestTheThemeOfTheViewsHoldsEveryDeclaredThemeToken(t *testing.T) {
+	_, stored := surfaceShell(t)
+	var theme struct {
+		Scheme string            `json:"scheme"`
+		Tokens map[string]string `json:"tokens"`
+	}
+	if err := json.Unmarshal([]byte(stored.theme), &theme); err != nil {
+		t.Fatalf("setTheme took %q: %v", stored.theme, err)
+	}
+	raw, err := os.ReadFile("../src/workbench.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var declared struct {
+		ThemeTokens []string `json:"themeTokens"`
+		Themes      []struct {
+			Name string            `json:"name"`
+			Dark map[string]string `json:"dark"`
+		} `json:"themes"`
+	}
+	if err := json.Unmarshal(raw, &declared); err != nil {
+		t.Fatal(err)
+	}
+	if len(declared.ThemeTokens) == 0 {
+		t.Fatal("workbench.json lists no themeTokens")
+	}
+	var missing []string
+	for _, name := range declared.ThemeTokens {
+		if theme.Tokens[name] == "" {
+			missing = append(missing, name)
+		}
+	}
+	if len(missing) > 0 {
+		t.Fatalf("the theme of the views lacks the theme tokens %v: %v", missing, theme.Tokens)
+	}
+	if len(theme.Tokens) != len(declared.ThemeTokens) {
+		t.Fatalf("the theme of the views holds %d tokens and workbench.json lists %d: %v", len(theme.Tokens), len(declared.ThemeTokens), theme.Tokens)
+	}
+	for key, want := range declared.Themes[0].Dark {
+		if got := theme.Tokens["--"+key]; got != want {
+			t.Fatalf("the token --%s of the views is %q, not the %s dark color %q", key, got, declared.Themes[0].Name, want)
+		}
+	}
+}

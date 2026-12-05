@@ -761,6 +761,12 @@ The command refuses the whole list, and writes nothing, with an error that names
 
 A key that the project does not override is removed without a change. The command validates the effective values that remain after the removal and refuses the reset when one is invalid.
 
+## Theme tokens
+
+The theme tokens are the custom properties that core sets on the root of its page and sends to every other document of the window: a view, a surface page and a modal page, with `setTheme` and the start theme `window.sokTheme` of a view ([native surfaces](native-surfaces.md#view-surfaces)). `themeTokens` of `workbench.json` is the one list of their names: the colors of the theme in its mode (`--bg`, `--card`, `--fg`, `--muted`, `--edge`, `--rule`, `--rail`, `--focus`, `--no`, `--fail`, `--ok`, `--warn`, `--bg4`, `--line2`, `--bg0`, `--bg1`, `--bg2`, `--line`, `--fg2`, `--fg3`, `--acc-soft`), the text on the accent `--acc-fg`, the shape `--r`, `--half-gap` and `--bw`, the fonts `--font`, `--font-mono`, `--set-preview-font` and the font stacks of the chrome texts, and the text size `--size`. `tokensOf` of `theme-tokens.js` computes the value of each of them from the theme, the mode and the shape and text settings; the page workbench sends that value, the mygo workbench sends the same names with the same values, and a name without a value is refused by name. The testing host of `@soksak/plugin-api` starts a view with every theme token at its value in the default settings (`view-theme.js`, generated from these sources).
+
+The fonts of the view component kit, `--ui-font` and `--ui-mono-font`, are no theme tokens: the stylesheet of the kit declares them on its own elements ([plugins](plugins.md#view-component-kit)), so a view root holds the theme tokens only.
+
 ## Earlier formats
 
 The settings files carry their form in the member `format` (format 1 is the current form; a file of another form, or without the member, is refused, [stored data formats](installation.md#stored-data-formats)). The member is the carrier of the stored form, not a setting: the workspace hides it from the snapshot and preserves it when it writes, and a settings key named `format` is refused like any other unknown key. The rest of this section holds for the settings of the file after the carrier.

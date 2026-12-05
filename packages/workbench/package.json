@@ -154,6 +154,7 @@
     "text-size.js",
     "frame-text.js",
     "chrome-metrics.js",
+    "theme-tokens.js",
     "workbench.json",
     "verify.js",
     "verify-checks.js",

@@ -1484,17 +1484,19 @@ func (s *SettingsStore) pageTheme() (map[string]any, error) {
 	if s.SchemeOf(values["mode"]) == "light" {
 		colors = theme.Light
 	}
-	tokens := map[string]string{}
-	for _, key := range []string{"bg", "card", "fg", "muted", "edge", "rule", "rail", "focus", "no", "fail", "ok", "warn"} {
-		tokens["--"+key] = colors[key]
+	// The values of every theme token, as tokensOf of packages/workbench/theme-tokens.js computes them; the names that the page and the
+	// views receive are themeTokens of workbench.json, and a name without a value is refused.
+	computed := map[string]string{}
+	for key, color := range colors {
+		computed["--"+key] = color
 	}
-	// --acc-fg is the text on the accent, accentForeground of the rail token (themeTokens of packages/workbench/settings.js).
+	// --acc-fg is the text on the accent, accentForeground of the rail token.
 	declared, err := Declared()
 	if err != nil {
 		return nil, err
 	}
 	rail := declared.AccentForeground(ui.Hex(colors["rail"]))
-	tokens["--acc-fg"] = fmt.Sprintf("#%02x%02x%02x", rail.R, rail.G, rail.B)
+	computed["--acc-fg"] = fmt.Sprintf("#%02x%02x%02x", rail.R, rail.G, rail.B)
 	// --half-gap is half the gap setting, and half the border width at the seam (halfGap of packages/workbench/settings.js).
 	gap, _ := values["gap"].(float64) // silent: the settings store checks the type of the value.
 	gap /= 2
@@ -1505,17 +1507,42 @@ func (s *SettingsStore) pageTheme() (map[string]any, error) {
 		}
 		gap = width / 2
 	}
-	font := ""
-	for _, item := range s.Catalog.Fonts {
-		if item.ID == values["font"] {
-			font = item.Stack
+	stack := func(id string) (string, error) {
+		found, ok := s.Catalog.FontStack(id)
+		if !ok {
+			return "", fmt.Errorf("unknown font: %s", id)
 		}
+		return found, nil
 	}
-	tokens["--r"] = valueText(values["radius"]) + "px"
-	tokens["--half-gap"] = valueText(gap) + "px"
-	tokens["--bw"] = theme.Shape["bw"]
-	tokens["--font"] = font
-	tokens["--size"] = valueText(values["size"]) + "px"
+	font, _ := values["font"].(string) // silent: the settings store checks the type of the value.
+	preview := "mono-system"
+	if strings.HasPrefix(font, "mono-") {
+		preview = font
+	}
+	for name, id := range map[string]string{
+		"--font": font, "--font-mono": "mono-system", "--set-preview-font": preview,
+		"--order-badge-font-stack": declared.ChromeValue("order-badge-font"), "--sidebar-head-font-stack": declared.ChromeValue("sidebar-head-font"),
+		"--sidebar-section-font-stack": declared.ChromeValue("sidebar-section-font"), "--bar-tab-font-stack": declared.ChromeValue("bar-tab-font"),
+		"--card-tab-font-stack": declared.ChromeValue("card-tab-font"),
+	} {
+		value, err := stack(id)
+		if err != nil {
+			return nil, fmt.Errorf("theme token %s: %w", name, err)
+		}
+		computed[name] = value
+	}
+	computed["--r"] = valueText(values["radius"]) + "px"
+	computed["--half-gap"] = valueText(gap) + "px"
+	computed["--bw"] = theme.Shape["bw"]
+	computed["--size"] = valueText(values["size"]) + "px"
+	tokens := make(map[string]string, len(declared.ThemeTokens))
+	for _, name := range declared.ThemeTokens {
+		value := computed[name]
+		if value == "" {
+			return nil, fmt.Errorf("theme %s: the theme token %s has no value", theme.Name, name)
+		}
+		tokens[name] = value
+	}
 	return map[string]any{"scheme": values["mode"], "tokens": tokens}, nil
 }
 

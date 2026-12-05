@@ -4,7 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
-- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865를 담는다. view 페이지의 view component kit, 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867을 담는다. view 페이지의 view component kit, 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1867: mygo workbench와 plugin-api testing host의 view가 core의 모든 theme token을 받는다. `workbench.json`의 `themeTokens`가 이름의 유일한 목록이고, `theme-tokens.js`의 `tokensOf`가 값을 계산한다.
 - F1865: view 페이지는 view import map의 여섯째 항목인 view component kit `@soksak/plugin-api/ui`로 core의 component를 그린다. `createUi({root, binder, report})`는 view의 theme token 위에서 view의 문서나 shadow root에 Surface, 접기를 가진 Section, Row, Caption, Button, IconButton, Toggle, Segmented, Select, 한 줄이나 여러 줄 Text, Badge, Chip, Toast, KeyLine, Path, Icon, DesignIcon을 주고, `viewBinder(bridge)`는 각 누름의 command를 view bridge로 실행한다.
 - F1865-6: view component kit의 각 component는 다른 종류의 prop을 `<Component> requires <prop> as <kind>`로 거부한다. Section은 node 하나를 content로 받고, 어떤 component도 목록을 그 글로 그리지 않는다.
 - F1865-7: view component kit의 Row는 Section 상자나 Surface의 폭으로 배치된다. 480pt 미만의 상자에서는 값이 폭 0으로 잘리지 않는 라벨 뒤에 오고, 320pt 미만에서는 라벨이 값 위에 선다.

@@ -14,6 +14,7 @@ import { runInContext, runInNewContext } from "node:vm";
 import { JSDOM } from "jsdom";
 import { commandCaller, createExpose, isCommandCaller } from "./index.js";
 import { answerViewCall } from "./view-answer.js";
+import { DEFAULT_THEME } from "./view-theme.js";
 import { createViewBridge } from "./view.js";
 import { createTestHost } from "./view-host.js";
 import { createWire, readCase } from "./wire-case.js";
@@ -330,7 +331,8 @@ export async function openView(name, { cases, host: fixtures, start, declaration
   // The sok-view handler of the window is the host side of the page: in host mode each message of the page, the ready message of the
   // start script included, is answered by the test host. In case mode the case answers the calls of the bridge, and the handler is idle.
   window.webkit = { messageHandlers: { "sok-view": { postMessage: (message) => { if (testHost !== null) deliverFromView(message); } } } };
-  window.sokTheme = { scheme: "dark", tokens: {} };
+  // The start theme of a view is the theme of the default settings of core with every theme token, as core sends it.
+  window.sokTheme = { scheme: DEFAULT_THEME.scheme, tokens: { ...DEFAULT_THEME.tokens } };
   // The start values of a view hold the core declarations before the declarations of its plugin.
   // default: a view that declares nothing of a kind has only the core declarations of that kind.
   const merged = Object.fromEntries(["status", "commands", "element"].map((kind) => [kind, [...CORE_DECLARATIONS[kind], ...(declarations[kind] ?? [])]]));

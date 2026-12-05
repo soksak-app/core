@@ -113,7 +113,7 @@ test("the head name and layout word draw the design text sizes, weight and color
 test("the section caption draws the design caption size, weight, font and color", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
-  const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
+  const settings = readFileSync(new URL("../theme-tokens.js", import.meta.url), "utf8");
   const caption = css.match(/\.set__head\{([^}]*)\}/)?.[1] ?? "";
   assert.match(caption, /font-family:var\(--sidebar-section-font-stack\)/, "the caption reads the mono font of the design");
   assert.match(caption, /font-size:var\(--sidebar-section-font-size\)/, "the caption is 10.5 px at the base size");

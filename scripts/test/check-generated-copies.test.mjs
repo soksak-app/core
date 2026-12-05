@@ -45,7 +45,8 @@ test("a missing copy is reported with its source", () => {
 // The view component kit (scripts/generate-view-ui.mjs): the tracked files of plugin-api follow the form components of the workbench, and a
 // change of a source without a new generation is a finding that names the file.
 const KIT_SOURCES = ["packages/workbench/components-form.js", "packages/workbench/settings.css", "packages/workbench/app.css",
-  "packages/workbench/workbench.json", "packages/workbench/settings.js", "packages/workbench/icons.js", "packages/workbench/chrome-metrics.js"];
+  "packages/workbench/workbench.json", "packages/workbench/settings.js", "packages/workbench/icons.js", "packages/workbench/chrome-metrics.js",
+  "packages/workbench/theme-tokens.js", "packages/workbench/accent-foreground.js"];
 
 /** A tree with the sources of the kit and the generated files as the repository holds them. */
 function kitTree() {

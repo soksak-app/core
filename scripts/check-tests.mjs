@@ -21105,6 +21105,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1867",
+    implementation: [
+      { file: "packages/workbench/theme-tokens.js", symbol: "export function tokensOf({ theme, mode, radius, gap, font, size }) {" },
+      { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "tokens := make(map[string]string, len(declared.ThemeTokens))" },
+      { file: "packages/plugin-api/testing.js", symbol: "window.sokTheme = { scheme: DEFAULT_THEME.scheme, tokens: { ...DEFAULT_THEME.tokens } };" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestTheThemeOfTheViewsHoldsEveryDeclaredThemeToken" },
+      { file: "packages/plugin-api/test/testing.test.mjs", id: "the testing host sets every theme token of core on the root of the view" },
+      { file: "packages/workbench/test/theme-tokens.test.mjs", id: "every theme in each mode gives a value to every theme token that workbench.json lists, and to no other name" },
+      { file: "packages/workbench/test/theme-tokens.test.mjs", id: "the theme that the page sends to the views is computed by tokensOf" },
+    ],
+    expected: "Every view receives every theme token that themeTokens of workbench.json lists, from the page workbench, the mygo workbench and the testing host.",
+    levels: ["unit"],
+  },
+  {
     id: "F1865-9",
     implementation: [
       { file: "packages/workbench/components-form.js", symbol: "export function formChoice(doc, { text, current, label, description = null }) {" },
