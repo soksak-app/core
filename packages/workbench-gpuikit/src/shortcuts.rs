@@ -3,6 +3,7 @@
 //! ([controls](../../../docs/spec/settings.md#controls)).
 
 use crate::declarations::{Shortcut, declarations};
+use crate::platform::MAC_KEYS;
 
 /// KeyTextTable is the key text of one platform: the modifiers in their display order with their text, the text after each
 /// modifier, and the text of the named keys of `shortcuts.json`. A key outside the table has no key text.
@@ -60,7 +61,7 @@ pub fn shortcut_text(table: &[Shortcut], name: &str) -> Result<String, String> {
     }
     match keys[..] {
         [] => Err(format!("the shortcut {name} has no key in shortcuts.json")),
-        [key] => key_text(name, key, cfg!(target_os = "macos")),
+        [key] => key_text(name, key, MAC_KEYS),
         _ => Err(format!(
             "the shortcut {name} has {} keys in shortcuts.json: {}",
             keys.len(),

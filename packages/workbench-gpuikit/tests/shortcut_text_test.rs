@@ -3,16 +3,13 @@
 
 use soksak_workbench_gpuikit::{
     declarations::{Shortcut, declarations},
+    platform::MAC_KEYS,
     shortcuts::{key_text, shortcut_text},
 };
 
 /// platform_key returns mac on macOS and other on Linux and Windows.
 fn platform_key<'a>(mac: &'a str, other: &'a str) -> &'a str {
-    if cfg!(target_os = "macos") {
-        mac
-    } else {
-        other
-    }
+    if MAC_KEYS { mac } else { other }
 }
 
 fn entry(key: &str, command: &str) -> Shortcut {
@@ -47,7 +44,7 @@ fn the_shortcut_text_is_the_key_text_of_the_entry_with_the_name() {
         ("named.up", "↑"),
         ("comma", ","),
     ];
-    if cfg!(target_os = "macos") {
+    if MAC_KEYS {
         cases.push(("all.modifiers", "⌃⌥⇧⌘X"));
     }
     for (name, want) in cases {

@@ -28,6 +28,8 @@ pub mod declarations;
 pub mod home_page;
 pub mod host_calls;
 pub mod layout;
+#[path = "platform/platform.rs"]
+pub mod platform;
 pub mod registry;
 pub mod screens;
 pub mod settings_tab_view;
