@@ -37,8 +37,8 @@ use crate::{
     plugins::LoadedPlugin,
     program_state::ProgramState,
     projects::{
-        Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, add_through, issue_id, open_through,
-        project_color, remove_through, repository_name,
+        Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, Random, add_through, issue_id,
+        open_through, project_color, remove_through, repository_name, system_random,
     },
     registry::{self, Changed, Refusal, Statuses},
     requests, screens, settings_plugins,
@@ -245,6 +245,11 @@ pub struct Model {
     /// dissolved holds the ids of the group cards that `core.group.dissolve` dissolved while the window is open, which answer again
     /// ([idempotency](../../../docs/spec/groups.md#idempotency)).
     pub(crate) dissolved: HashSet<String>,
+    /// closed_tabs holds the ids of the tabs that the window closed while it is open, which no new tab takes
+    /// ([acting on a layout](../../../docs/spec/cli.md#acting-on-a-layout)).
+    pub(crate) closed_tabs: HashSet<String>,
+    /// random is the source of the random bytes of new ids: the random source of the system, or the source that a test gives.
+    pub random: Random,
     next_failure: u64,
 }
 
@@ -336,6 +341,8 @@ impl Model {
             picker: None,
             group_requests: Default::default(),
             dissolved: HashSet::new(),
+            closed_tabs: HashSet::new(),
+            random: Random(system_random),
             next_failure: 0,
         };
         model.show_missing();
@@ -344,7 +351,8 @@ impl Model {
 
     /// new_project returns the record of a folder that the project home adds as a project, before the folder is known: a project
     /// id and a space id that no project holds, the first color that no project uses, and the layout of a new space from the grid
-    /// of the environment, whose tab ids no project holds ([project folder](../../../docs/spec/projects.md#project-folder)).
+    /// of the environment, whose tab ids no project holds and no tab that the window closed held
+    /// ([project folder](../../../docs/spec/projects.md#project-folder)).
     pub fn new_project(&self) -> Result<NewProject, String> {
         let mut tabs = Vec::new();
         let mut spaces = Vec::new();
@@ -362,10 +370,18 @@ impl Model {
                     .filter_map(|space| space["id"].as_str().map(str::to_string)),
             );
         }
-        let id = issue_id("prj-", &|id| self.project(id).is_some())?;
-        let space = issue_id("spc-", &|id| spaces.iter().any(|known| known == id))?;
+        let id = issue_id("prj-", &|id| self.project(id).is_some(), self.random)?;
+        let space = issue_id(
+            "spc-",
+            &|id| spaces.iter().any(|known| known == id),
+            self.random,
+        )?;
         let layout = new_space_layout(&self.grid, &mut || {
-            let tab = issue_id("tab-", &|id| tabs.iter().any(|known| known == id))?;
+            let tab = issue_id(
+                "tab-",
+                &|id| tabs.iter().any(|known| known == id) || self.closed_tabs.contains(id),
+                self.random,
+            )?;
             tabs.push(tab.clone());
             Ok(tab)
         })?;

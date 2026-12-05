@@ -49,18 +49,44 @@ pub fn project_color<'a>(used: impl IntoIterator<Item = &'a str> + Clone) -> &'s
 /// ALPHABET is the alphabet of the body of an issued id: the letters and the digits 2 to 7, without 0 and 1, which read as o and l.
 const ALPHABET: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
 
-/// issue_id returns an id of prefix, `prj-`, `spc-` or `tab-`, and six characters of ALPHABET from the random source of the system,
+/// Random is the source of the random bytes of new ids, a function that fills its buffer or fails with its error. A source is no
+/// part of what a window shows, so every two sources are equal and the comparison of two models compares what they show; the
+/// derived comparison of function addresses would not be meaningful, because one function can have several addresses.
+#[derive(Clone, Copy)]
+pub struct Random(pub fn(&mut [u8]) -> Result<(), String>);
+
+impl PartialEq for Random {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl std::fmt::Debug for Random {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Random")
+    }
+}
+
+/// system_random fills bytes from the random source of the system.
+pub fn system_random(bytes: &mut [u8]) -> Result<(), String> {
+    getrandom::fill(bytes).map_err(|error| format!("the random source of the system: {error}"))
+}
+
+/// issue_id returns an id of prefix, `prj-`, `spc-`, `tab-` or `req-`, and six characters of ALPHABET from the random source random,
 /// which taken does not hold: random ids of 30 bits can repeat, and an id that another target holds would address both, so a taken
 /// id is drawn again.
-pub fn issue_id(prefix: &str, taken: &dyn Fn(&str) -> bool) -> Result<String, String> {
+pub fn issue_id(
+    prefix: &str,
+    taken: &dyn Fn(&str) -> bool,
+    random: Random,
+) -> Result<String, String> {
     loop {
-        let mut random = [0u8; 6];
-        getrandom::fill(&mut random)
-            .map_err(|error| format!("the random source of the system: {error}"))?;
+        let mut bytes = [0u8; 6];
+        (random.0)(&mut bytes)?;
         let id: String = prefix
             .chars()
             .chain(
-                random
+                bytes
                     .iter()
                     .map(|byte| ALPHABET[usize::from(*byte) % 32] as char),
             )

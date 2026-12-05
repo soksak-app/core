@@ -10,7 +10,10 @@
 
 use std::{
     rc::Rc,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU8, Ordering},
+    },
 };
 
 use gpui_kit::{
@@ -23,6 +26,7 @@ use soksak_workbench_gpuikit::{
     components::DeclaredIcons,
     declarations::declarations,
     host_calls::Calls,
+    projects::Random,
     registry::Changed,
     shell::{Model, Project, Shell},
 };
@@ -1251,6 +1255,62 @@ fn drawn_icons(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String>
             String::from_utf8(bytes.into_owned()).expect("an SVG document is text")
         })
         .collect()
+}
+
+/// DRAWS is the byte of the next draw of [counted], which fills each draw with one byte, one more than the byte of the draw before.
+static DRAWS: AtomicU8 = AtomicU8::new(2);
+
+/// counted is a random source of new ids that gives the bytes of tab-cccccc, then of tab-dddddd, then of tab-eeeeee.
+fn counted(bytes: &mut [u8]) -> Result<(), String> {
+    bytes.fill(DRAWS.fetch_add(1, Ordering::SeqCst));
+    Ok(())
+}
+
+// contract: tab.close.new-tabs-take-other-ids
+#[test]
+fn a_new_tab_takes_no_id_of_a_tab_that_the_window_closed() {
+    let mut app = TestAppContext::single();
+    let mut model = model(json!({
+        "state": {"root": {"cut": "x", "kids": [
+            {"share": 0.5, "node": card("a", &["tab-ffffff", "tab-cccccc"])},
+            {"share": 0.5, "node": card("b", &["tab-dddddd"])},
+        ]}},
+        "leader": "a", "lastCard": 1, "focusedId": "a",
+    }));
+    model.random = Random(counted);
+    let (_, shell, cx) = open(&mut app, model, 1200.);
+    for (command, params) in [
+        ("core.tab.close", json!({"tab": "tab-cccccc"})),
+        ("core.card.close", json!({"card": "b"})),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, command, params),
+            Ok(json!({"closed": true})),
+            "{command}"
+        );
+    }
+    let added = answer(
+        &shell,
+        cx,
+        "core.card.add-tab",
+        json!({"card": "a", "plugin": "notes"}),
+    );
+    assert_eq!(
+        (added, DRAWS.load(Ordering::SeqCst)),
+        (Ok(json!({"tab": "tab-eeeeee"})), 5),
+        "the new tab takes the id of the third draw"
+    );
+    // The tab of a new space takes no closed id and no id of a tab that the window holds: the project and the space take the first
+    // two draws, and the tab draws tab-cccccc, tab-dddddd, tab-eeeeee and tab-ffffff before tab-gggggg.
+    DRAWS.store(0, Ordering::SeqCst);
+    let new = cx
+        .update(|_, cx| shell.read(cx).model().new_project())
+        .expect("the new project");
+    assert_eq!(
+        new.layout["state"]["root"]["data"]["tabs"][0]["id"], "tab-gggggg",
+        "the tab of the new space: {}",
+        new.layout
+    );
 }
 
 // contract: picker.items.draw-their-icons

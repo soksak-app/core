@@ -815,6 +815,23 @@ test("group create groups the card once, and again for a new request", { timeout
   assert.equal(stored(), regrouped, "a refused group changes no layout");
 });
 
+// contract: tab.close.new-tabs-take-other-ids
+test("a new tab takes no identifier of a tab that the window closed", { timeout: 5000 }, async () => {
+  plane.closePicker("fixture reset");
+  if (plane.currentGrid()) for (const card of plane.currentGrid().cards) for (const held of plane.tabsOf(card)) reports.forgetTab(held.id);
+  plane.adopt({ focusedId: "card-1", named: 0, windowSidebars: {}, sidebars: {}, lastCard: 2, leader: "card-1",
+    state: { root: row([[0.5, content("card-1", [view("tab-ffffff", PLAIN), view("tab-cccccc", PLAIN)])],
+      [0.5, content("card-2", [view("tab-dddddd", PLAIN)])]]) } }, "spc-aaaaaa");
+  plane.settle();
+  assert.deepEqual(await run("core.tab.close", { tab: "tab-cccccc" }), { closed: true });
+  assert.deepEqual(await run("core.card.close", { card: "card-2" }), { closed: true });
+  // The source draws the bytes of tab-cccccc, then of tab-dddddd, then of tab-eeeeee for the tab of a new space.
+  let draws = 2;
+  const made = plane.fresh((bytes) => bytes.fill(draws++));
+  assert.deepEqual(made.state.root.data.tabs.map(({ id }) => id), ["tab-eeeeee"], "the new tab took the identifier of a closed tab");
+  assert.equal(draws, 5, "the source was not drawn once for each closed tab and once for the new tab");
+});
+
 // contract: picker.items.draw-their-icons
 test("each item of the menus of the card head draws the icon of its plugin, of the plugin of its tab or of its tool", { timeout: 5000 }, async () => {
   arrangeColumn();

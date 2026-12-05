@@ -617,6 +617,7 @@ impl Model {
         self.store_layout(&tree, &closed)?;
         for tab in tabs {
             self.overlays_open.remove(&tab);
+            self.closed_tabs.insert(tab);
         }
         Ok(json!({"closed": true}))
     }
@@ -643,6 +644,7 @@ impl Model {
         card_data::settle_active_tab(&mut node["data"]);
         let empty = card_data::tabs_of(&node["data"]).is_empty();
         self.overlays_open.remove(tab);
+        self.closed_tabs.insert(tab.to_string());
         if empty && self.shown_fullscreen(&tree).is_none() {
             let mut tree = self.plane_tree(plane)?;
             if let Ok(closed) = tree.close(&card) {
@@ -1119,9 +1121,9 @@ impl Model {
     }
 
     /// new_tab returns a new tab of the loaded plugin with a surface named plugin with params, checked against its `surface.params`:
-    /// an id that no space of the workspace holds, the title `탭 <n>` with the number after the tab counter `named` of the shown
-    /// layout, the origin without a directory, since the window holds no report of a source tab, and no agent role
-    /// ([tab origin](../../../docs/spec/projects.md#tab-origin)). The counter changes when the layout takes the tab.
+    /// an id that no space of the workspace holds and no tab that the window closed held, the title `탭 <n>` with the number after the
+    /// tab counter `named` of the shown layout, the origin without a directory, since the window holds no report of a source tab, and no
+    /// agent role ([tab origin](../../../docs/spec/projects.md#tab-origin)). The counter changes when the layout takes the tab.
     fn new_tab(&self, plugin: &str, params: Option<&Value>) -> Result<Value, String> {
         let checked = self.surface_plugin(plugin)?.tab_params(params)?;
         let mut held = Vec::new();
@@ -1132,7 +1134,11 @@ impl Model {
                 held.extend(ids);
             }
         }
-        let id = issue_id("tab-", &|id| held.iter().any(|known| known == id))?;
+        let id = issue_id(
+            "tab-",
+            &|id| held.iter().any(|known| known == id) || self.closed_tabs.contains(id),
+            self.random,
+        )?;
         let mut tab = json!({
             "id": id,
             "plugin": plugin,
@@ -1195,9 +1201,11 @@ impl Model {
     /// a group menu.
     fn new_group_request(&self) -> Result<String, String> {
         let answered = self.group_requests.get(&self.shown_space_id()?);
-        issue_id("req-", &|id| {
-            answered.is_some_and(|answers| answers.contains_key(id))
-        })
+        issue_id(
+            "req-",
+            &|id| answered.is_some_and(|answers| answers.contains_key(id)),
+            self.random,
+        )
     }
 
     /// tab_icon returns the asset path of the icon of the plugin of the stored tab tab, which an item of a tab draws, or None for a

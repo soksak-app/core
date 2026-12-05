@@ -489,6 +489,25 @@ func TestGroupCreateGroupsTheCardOnceAndAgainForANewRequest(t *testing.T) {
 	}
 }
 
+// contract: tab.close.new-tabs-take-other-ids
+func TestANewTabTakesNoIdentifierOfAClosedTab(t *testing.T) {
+	f := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x",
+		kidNode(0.5, cardNode("card-1", tab("tab-ffffff", "plain"), tab("tab-cccccc", "plain"))),
+		kidNode(0.5, cardNode("card-2", tab("tab-dddddd", "plain"))))))
+	if answer := f.mustApply("core.tab.close", `{"tab": "tab-cccccc"}`); answer != `{"closed":true}` {
+		t.Fatalf("the tab close answered %s", answer)
+	}
+	if answer := f.mustApply("core.card.close", `{"card": "card-2"}`); answer != `{"closed":true}` {
+		t.Fatalf("the card close answered %s", answer)
+	}
+	// The source gives the bytes of tab-cccccc, then of tab-dddddd, then of tab-eeeeee.
+	f.ids.queued = []byte{2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4}
+	added := f.answerOf("core.card.add-tab", `{"card": "card-1", "plugin": "plain"}`)
+	if added["tab"] != "tab-eeeeee" || len(f.ids.queued) != 0 {
+		t.Fatalf("the new tab is %s, and %d queued bytes were not drawn", added["tab"], len(f.ids.queued))
+	}
+}
+
 // contract: picker.items.draw-their-icons
 func TestEachItemOfTheMenusOfTheCardHeadDrawsItsIcon(t *testing.T) {
 	f := layoutShell(t, columnSpace(0.7))
