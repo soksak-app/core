@@ -1,7 +1,8 @@
 // The shared cases of the settings that plugins declare (docs/spec/cases/settings-plugin-values.json,
-// docs/spec/plugins.md#settings-declarations) run against the settings of the page: settings that loaded the plugins of the file with the
-// values of its environment declaration and store nothing apply the default of each case of defaults, and each change of cases is refused
-// with the error of the case and stores nothing, or is stored.
+// docs/spec/plugins.md#settings-declarations) run against the settings of the page: the plugins of the file with the values of the
+// environment declaration of each case of loads are refused with the error of the case, settings that loaded the plugins of the file with
+// the values of its environment declaration and store nothing apply the default of each case of defaults, and each change of cases is
+// refused with the error of the case and stores nothing, or is stored.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -20,6 +21,15 @@ function categoryPlugins(manifests) {
   }
   return categories;
 }
+
+// contract: settings.plugin-values.declared-by-the-loaded-plugins
+test("every case of loads of settings-plugin-values.json is refused at load", async () => {
+  for (const [index, { name, environment, error }] of file.loads.entries()) {
+    // Each load registers the plugin settings in a settings module of its own, which no earlier load has filled.
+    const settings = await import(`../settings.js?test=settings-plugin-values-load-${index}`);
+    assert.throws(() => settings.setPluginSettings(file.plugins, environment, categoryPlugins(file.plugins)), { message: error }, name);
+  }
+});
 
 // contract: settings.plugin-values.declared-by-the-loaded-plugins
 test("every case of settings-plugin-values.json applies its default, refuses its change or stores it", async (t) => {

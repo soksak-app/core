@@ -874,6 +874,24 @@ func startedShell(t testing.TB, stored *storedHost) *shellFixture {
 // startedShellOf is startedShell with the declarations declared.
 func startedShellOf(t testing.TB, stored *storedHost, declared *workbench.Declarations) *shellFixture {
 	t.Helper()
+	f, err := madeShell(t, stored, declared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.tester = ui.NewTester(func(c *ui.Context) {
+		f.inView = true
+		defer func() { f.inView = false }()
+		f.shell.View(c)
+	}, int(stored.windowWidth()), 800)
+	f.tester.SetSystemSymbols(squareSymbols)
+	f.shell.Start()
+	return f
+}
+
+// madeShell returns the fixture of a shell of the stored host with the declarations declared that is not drawn or started, or the
+// error that refuses the shell, for a refusal that the test expects.
+func madeShell(t testing.TB, stored *storedHost, declared *workbench.Declarations) (*shellFixture, error) {
+	t.Helper()
 	f := &shellFixture{t: t, host: stored, pending: make(steps, 256)}
 	table := stored.table()
 	for name, call := range stored.extra {
@@ -906,17 +924,10 @@ func startedShellOf(t testing.TB, stored *storedHost, declared *workbench.Declar
 		Random:      &f.ids,
 	})
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	f.shell = shell
-	f.tester = ui.NewTester(func(c *ui.Context) {
-		f.inView = true
-		defer func() { f.inView = false }()
-		shell.View(c)
-	}, int(stored.windowWidth()), 800)
-	f.tester.SetSystemSymbols(squareSymbols)
-	shell.Start()
-	return f
+	return f, nil
 }
 
 // squareSymbols stands in for the library of symbols of the system: each symbol paints the square of the box of an icon, which

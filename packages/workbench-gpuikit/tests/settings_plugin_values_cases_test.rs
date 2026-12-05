@@ -1,8 +1,9 @@
 //! The shared cases of the settings that plugins declare (`docs/spec/cases/settings-plugin-values.json`,
 //! [settings declarations](../../../docs/spec/plugins.md#settings-declarations)) run against the model of the gpuikit workbench: each
 //! case is one named test in a window that loaded the plugins of the file with the settings of its environment declaration; a case of
-//! defaults compares the applied value of its key, and a case of cases runs `core.settings.change {key, value}` in the common scope
-//! and compares the refusal, or the stored value, with the case.
+//! loads compares the refusal of a window that loads the plugins with the settings of the case, a case of defaults compares the
+//! applied value of its key, and a case of cases runs `core.settings.change {key, value}` in the common scope and compares the
+//! refusal, or the stored value, with the case.
 
 mod support;
 
@@ -17,6 +18,10 @@ fn main() {
     let arguments = Arguments::from_args();
     let path = "settings-plugin-values.json";
     let lists = [
+        List {
+            name: "loads",
+            fields: &["environment", "error"],
+        },
         List {
             name: "defaults",
             fields: &["key", "value"],
@@ -39,6 +44,7 @@ fn main() {
                     Trial::test(name, move || {
                         let case = &file.cases[index];
                         match case.list.as_str() {
+                            "loads" => refused_at_load(&file, case),
                             "defaults" => applies_its_default(&file, case),
                             _ => refused_or_stored(&file, case),
                         }
@@ -56,14 +62,35 @@ fn main() {
 
 /// window returns the model of a window that loaded the plugins of file, whose environment declaration gives the settings of file.
 fn window(file: &CaseFile) -> Result<Model, String> {
+    window_with(file, &file.shared["environment"])
+}
+
+/// window_with returns the model of a window that loaded the plugins of file, whose environment declaration gives settings.
+fn window_with(file: &CaseFile, settings: &Value) -> Result<Model, String> {
     let plugins = file.shared["plugins"]
         .as_array()
         .ok_or("settings-plugin-values.json: plugins is not a list")?;
     let environment = json!({
         "workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}},
-        "settings": file.shared["environment"],
+        "settings": settings,
     });
     Model::declared(&environment, plugins)
+}
+
+/// refused_at_load compares the refusal of a window that loads the plugins of file with the settings of the environment of case with
+/// its error.
+// contract: settings.plugin-values.declared-by-the-loaded-plugins
+fn refused_at_load(file: &CaseFile, case: &Case) -> Result<(), String> {
+    match (
+        &case.fields["error"],
+        window_with(file, &case.fields["environment"]),
+    ) {
+        (Value::String(error), Err(refusal)) if *error == refusal => Ok(()),
+        (expected, Ok(_)) => Err(format!("the window loaded, not refused with {expected}")),
+        (expected, Err(refusal)) => Err(format!(
+            "the window was refused with {refusal}, not {expected}"
+        )),
+    }
 }
 
 /// applies_its_default compares the applied value of the key of case, before any change, with its value.

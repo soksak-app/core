@@ -199,7 +199,8 @@ fn form(plugin: &str, key: &str, item: &Map<String, Value>) -> Result<Option<For
 /// declared returns the settings that the plugin.json manifests of plugins declare, in the order of the plugins and of the items of
 /// their settings pages, each with the value that the settings of the environment declaration give it, the declared default, or for
 /// the form Plugin the one loaded plugin of its category. Settings that are no list of pages, a key that two items declare, a value of
-/// the environment for a key that the plugin does not declare and a default of another form fail, naming the plugin and the key.
+/// the environment for a key that the plugin does not declare, a default of another form and an environment value of a secret fail,
+/// naming the plugin and the key.
 pub fn declared(
     environment: &Value,
     manifests: &[Value],
@@ -300,8 +301,9 @@ pub fn declared(
     }
     for setting in &settings {
         match (&setting.form, &setting.default) {
-            // A setting of the form Plugin without a value asks the person to choose a plugin, and a secret has no default.
-            (Form::Plugin(_), Value::Null) | (Form::Secret, _) => {}
+            // A setting of the form Plugin without a value asks the person to choose a plugin, and a secret has no default; check
+            // refuses an environment value of a secret, because the settings files hold no secret (docs/spec/settings.md#secret-settings).
+            (Form::Plugin(_), Value::Null) | (Form::Secret, Value::Null) => {}
             (_, default) => setting.check(default)?,
         }
     }

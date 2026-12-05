@@ -6,17 +6,24 @@ import (
 	"os"
 	"reflect"
 	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // settingsPluginValuesCases is the file of the shared cases of the settings that plugins declare
 // (docs/spec/cases/settings-plugin-values.json, docs/spec/plugins.md#settings-declarations): the plugin.json of each loaded plugin, the
-// settings of the environment declaration, the applied value of a setting before a change, and for each change of a key the error that
-// refuses it, or null for a stored change.
+// settings of the environment declaration, the settings of an environment declaration that the load refuses with an error, the applied
+// value of a setting before a change, and for each change of a key the error that refuses it, or null for a stored change.
 type settingsPluginValuesCases struct {
 	Description string            `json:"description"`
 	Plugins     []json.RawMessage `json:"plugins"`
 	Environment map[string]any    `json:"environment"`
-	Defaults    []struct {
+	Loads       []struct {
+		Name        string         `json:"name"`
+		Environment map[string]any `json:"environment"`
+		Error       string         `json:"error"`
+	} `json:"loads"`
+	Defaults []struct {
 		Name  string `json:"name"`
 		Key   string `json:"key"`
 		Value any    `json:"value"`
@@ -29,8 +36,9 @@ type settingsPluginValuesCases struct {
 	} `json:"cases"`
 }
 
-// contract: settings.plugin-values.declared-by-the-loaded-plugins
-func TestEachSharedSettingsPluginValuesCaseAppliesItsDefaultRefusesItsChangeOrStoresIt(t *testing.T) {
+// readSettingsPluginValuesCases reads the shared cases of the settings that plugins declare.
+func readSettingsPluginValuesCases(t *testing.T) settingsPluginValuesCases {
+	t.Helper()
 	text, err := os.ReadFile("../../../docs/spec/cases/settings-plugin-values.json")
 	if err != nil {
 		t.Fatal(err)
@@ -41,8 +49,13 @@ func TestEachSharedSettingsPluginValuesCaseAppliesItsDefaultRefusesItsChangeOrSt
 	if err := decoder.Decode(&file); err != nil {
 		t.Fatalf("settings-plugin-values.json: %v", err)
 	}
-	// The window loads the plugins of the file from the installed document, each enabled, with the settings of the file in the test
-	// environment.
+	return file
+}
+
+// settingsPluginValuesHost returns the stored host of a window that loads the plugins of file from the installed document, each
+// enabled, with settings as the settings of the environment declaration in the test environment.
+func settingsPluginValuesHost(t *testing.T, file settingsPluginValuesCases, settings map[string]any) *storedHost {
+	t.Helper()
 	var entries []map[string]any
 	var ids []string
 	for _, manifest := range file.Plugins {
@@ -64,14 +77,35 @@ func TestEachSharedSettingsPluginValuesCaseAppliesItsDefaultRefusesItsChangeOrSt
 	if err := json.Unmarshal(environment(t), &declaration); err != nil {
 		t.Fatal(err)
 	}
-	declaration["settings"] = file.Environment
+	declaration["settings"] = settings
 	environmentText, err := json.Marshal(declaration)
 	if err != nil {
 		t.Fatal(err)
 	}
 	plugins := enabledPlugins(ids...)
 	plugins.core = "1.0.0"
-	stored := &storedHost{installed: string(installed), plugins: plugins, environment: environmentText}
+	return &storedHost{installed: string(installed), plugins: plugins, environment: environmentText}
+}
+
+// contract: settings.plugin-values.declared-by-the-loaded-plugins
+func TestEachSharedSettingsPluginValuesLoadIsRefused(t *testing.T) {
+	file := readSettingsPluginValuesCases(t)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range file.Loads {
+		_, err := madeShell(t, settingsPluginValuesHost(t, file, c.Environment), declared)
+		if err == nil || err.Error() != c.Error {
+			t.Errorf("%s: the window starts with %v, not %s", c.Name, err, c.Error)
+		}
+	}
+}
+
+// contract: settings.plugin-values.declared-by-the-loaded-plugins
+func TestEachSharedSettingsPluginValuesCaseAppliesItsDefaultRefusesItsChangeOrStoresIt(t *testing.T) {
+	file := readSettingsPluginValuesCases(t)
+	stored := settingsPluginValuesHost(t, file, file.Environment)
 	f := startCategoryShell(t, stored)
 	// A plugin that the window refuses to load shows its error, and the cases of its settings would fail for that reason alone.
 	for _, event := range f.host.written("workbench.record.error") {
