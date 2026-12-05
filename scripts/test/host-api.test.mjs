@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 test("native host API bindings follow the declared C functions and reject unsupported signatures",{timeout:30000},async()=>{
  const {createHostApi}=await import("../check-host-api.mjs");
@@ -66,3 +68,26 @@ test("native test APIs use their own ABI namespace and pkg-config declaration wi
   assert.match(defaults.mygo, /packages\/host\/go\/src\/platform\/darwin\/abi/);
  } finally {rmSync(folder,{recursive:true});}
 });
+
+test("the binding generator reads the host API declaration through its one reader and refuses another form", { timeout: 30000 }, () => {
+ const folder=mkdtempSync(join(tmpdir(),"host-api-declaration-"));
+ try {
+  const manifest=join(folder,"host_api.json");
+  const declaration={core:["sp_a"],diagnostics:[],records:[],constants:[],linux:["sp_b"]};
+  const lists="where it holds exactly core, diagnostics, records, constants, linux";
+  const cases=[
+   [{core:["sp_a"],diagnostics:[],records:[],constants:[]},`${manifest}: the host API declaration holds the lists core, diagnostics, records, constants, ${lists}`],
+   [{...declaration,darwin:[]},`${manifest}: the host API declaration holds the lists core, diagnostics, records, constants, linux, darwin, ${lists}`],
+   [{...declaration,records:[{name:"sp_record"}]},`${manifest}: the list records is no list of names`],
+   [{...declaration,core:["sp_a","sp_a"]},`${manifest}: sp_a is twice in the list core`],
+   [{...declaration,linux:["sp_a"]},`${manifest}: sp_a is in the list core and in the list linux`],
+  ];
+  for (const [value,message] of cases) {
+   writeFileSync(manifest,JSON.stringify(value));
+   const result=spawnSync(process.execPath,[fileURLToPath(new URL("../check-host-api.mjs",import.meta.url)),"--manifest",manifest],{encoding:"utf8"});
+   assert.equal(result.status,1,`${JSON.stringify(value)}: ${result.stdout}${result.stderr}`);
+   assert.equal(result.stderr,`${message}\n`);
+  }
+ } finally {rmSync(folder,{recursive:true});}
+});
+

@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { currentSystem, nativeSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
+import { HOST_API, hostApiFunctions } from "./host-api-declaration.mjs";
 import { readRust } from "./check-components.mjs";
 import { tableCells } from "./markdown-table.mjs";
 import { urlPath } from "./url-path.mjs";
@@ -543,39 +544,6 @@ const LINUX_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/linux\/[^/]+\.c
 // The units that define the host API functions, whose calls the audit follows from each host API function.
 const LINUX_HOST_API_UNITS = /^packages\/native\/src\/platform\/linux\/(?:host_api_[^/]+|webview)\.c$/;
 const LINUX_HEADERS = /^packages\/native\/(include|src\/platform\/linux)\/.+\.h$/;
-const HOST_API = "packages/native/host_api.json";
-// The lists of the host API declaration: the functions that every host binds (core) and those of diagnostic builds (diagnostics),
-// which the darwin binding generators bind from include/host_api.h (scripts/check-host-api.mjs); the records and the constants of
-// those functions; and the functions that only the Linux hosts bind (linux), which headers of include/ or of the Linux layer
-// declare and no darwin generator binds.
-const HOST_API_LISTS = ["core", "diagnostics", "records", "constants", "linux"];
-
-/**
- * Returns the functions of the host API declaration, the text of path: core, diagnostics and linux. The declaration is an object
- * with exactly the lists of HOST_API_LISTS, each a list of names, and a name is in it once; any other form is an error that names
- * the file and what it holds.
- */
-export function hostApiFunctions(text, path = HOST_API) {
-  const declaration = JSON.parse(text);
-  if (declaration === null || typeof declaration !== "object" || Array.isArray(declaration)) throw new Error(`${path}: the host API declaration is no object`);
-  const keys = Object.keys(declaration);
-  const missing = HOST_API_LISTS.filter((key) => !keys.includes(key));
-  const unknown = keys.filter((key) => !HOST_API_LISTS.includes(key));
-  if (missing.length || unknown.length) {
-    throw new Error(`${path}: the host API declaration holds the lists ${keys.join(", ") || "none"}, where it holds exactly ${HOST_API_LISTS.join(", ")}`);
-  }
-  const seen = new Map();
-  for (const key of HOST_API_LISTS) {
-    const list = declaration[key];
-    if (!Array.isArray(list) || list.some((name) => typeof name !== "string" || name === "")) throw new Error(`${path}: the list ${key} is no list of names`);
-    for (const name of list) {
-      if (seen.get(name) === key) throw new Error(`${path}: ${name} is twice in the list ${key}`);
-      if (seen.has(name)) throw new Error(`${path}: ${name} is in the list ${seen.get(name)} and in the list ${key}`);
-      seen.set(name, key);
-    }
-  }
-  return [...declaration.core, ...declaration.diagnostics, ...declaration.linux];
-}
 // The unit that the Linux audit writes into its folder to read the declarations of include/host_api.h, which declares every function
 // of the host API declaration.
 const HOST_API_UNIT = "packages/native/host_api_declarations.c";

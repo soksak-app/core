@@ -683,8 +683,10 @@ LINUX_OBJECTS   := $(LINUX_SOURCES:src/platform/linux/%.c=$(LINUX_BUILD)/%.o)
 LINUX_LIBRARY   := $(BUILD)/libsoksak-linux.so
 LINUX_PKGCONFIG := $(BUILD)/soksak-linux.pc
 LINUX_CFLAGS    := -std=gnu11 -fPIC -Wall -Werror -O2 -I$(CURDIR)/include -I$(CURDIR)/src/platform/linux $(LINUX_FLAGS)
-# The file of the names of the host API declaration, one per line, that the export check reads.
+# The file of the names of the host API declaration, one per line, that the export check reads. The reader of the declaration
+# (scripts/host-api-declaration.mjs) refuses a declaration of another form, so the file is written only from a valid one.
 LINUX_HOST_API_NAMES := $(LINUX_BUILD)/host_api_names.txt
+HOST_API_READER := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../scripts/host-api-declaration.mjs)
 
 build: $(LINUX_LIBRARY) $(LINUX_PKGCONFIG)
 
@@ -719,9 +721,9 @@ $(LINUX_PKGCONFIG): pkgconfig-current | $(BUILD)
 	  'Libs: -L$(BUILD) -lsoksak-linux' > $@.next
 	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
 
-$(LINUX_HOST_API_NAMES): host_api.json Makefile
+$(LINUX_HOST_API_NAMES): host_api.json Makefile $(HOST_API_READER)
 	@mkdir -p $(@D)
-	@node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const n of [...m.core,...m.diagnostics,...m.linux])console.log(n)' host_api.json > $@
+	@node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";const {hostApiFunctions}=await import(process.argv[1]);const [,,path,out]=process.argv;writeFileSync(out,hostApiFunctions(readFileSync(path,"utf8"),path).map((n)=>n+"\n").join(""))' $(HOST_API_READER) $(CURDIR)/host_api.json $@
 
 # The Linux tests in the order they run, as NATIVE_TESTS lists the macOS tests.
 NATIVE_LINUX_TESTS = main_thread_test \

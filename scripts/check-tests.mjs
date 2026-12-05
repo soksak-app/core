@@ -54,7 +54,7 @@ const MATRIX = [
   // frame_clock_presentation_test measures the after-paint signal of GTK 3 and WebKitGTK 4.1 and tests no source of this
   // repository: the Makefile of the package builds it and runs it with the Linux tests under Xvfb, and its result decides how the
   // presentation wait of the Linux host ends.
-  lane("native library build and pkg-config", "build", ["packages/native/Makefile"], ["scripts/test/native-pkgconfig.test.mjs", "scripts/test/native-architecture.test.mjs", "packages/native/tests/platform/linux/frame_clock_presentation_test.c"], { testLanguage: "js-ts", testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
+  lane("native library build and pkg-config", "build", ["packages/native/Makefile"], ["scripts/test/native-pkgconfig.test.mjs", "scripts/test/native-architecture.test.mjs", "scripts/test/platform/linux/system/native-host-api-names.test.mjs", "packages/native/tests/platform/linux/frame_clock_presentation_test.c"], { testLanguage: "js-ts", testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
   lane("workspace audit scripts", "js-ts", [
     "scripts/check-app-tests.mjs",
     "scripts/check-e2e-host-parity.mjs",
@@ -266,6 +266,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Darwin host callbacks", "objective-c", ["packages/native/src/platform/darwin/host_callbacks.m"], ["packages/native/tests/platform/darwin/host_callbacks_test.m"], { sharedTests: true }),
   lane("Host callback binding generation", "js-ts", ["scripts/check-host-callbacks.mjs"], ["scripts/test/host-callbacks.test.mjs", "scripts/test/fixtures/host-callbacks/**/*"], { testExtensions: new Set([".mjs", ".h"]) }),
   lane("Host native API binding generation", "js-ts", ["scripts/check-host-api.mjs"], ["scripts/test/host-api.test.mjs"]),
+  lane("host API declaration reader", "js-ts", ["scripts/host-api-declaration.mjs"], ["scripts/test/host-api-declaration.test.mjs"]),
   lane("Darwin signal masks", "objective-c", ["packages/native/src/platform/darwin/signals.m"], ["packages/native/tests/platform/darwin/signals_test.m"], { sharedTests: true }),
   lane("Darwin main-thread dispatch", "objective-c", ["packages/native/src/platform/darwin/main_thread.m"], ["packages/native/tests/platform/darwin/main_thread_test.m"], { sharedTests: true }),
   lane("Darwin UI queue", "objective-c", ["packages/native/src/platform/darwin/ui_queue.m"], ["packages/native/tests/platform/darwin/ui_queue_test.m"], { sharedTests: true }),
