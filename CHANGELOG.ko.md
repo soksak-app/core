@@ -7,6 +7,7 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-328-1: Linux native library가 창의 occlusion 변경과 해제를 worker에서 실행하고, 검사가 worker task 밖의 Linux layer 간접 호출을 찾는다.
 - F1798-302-5, F1798-302-6: gpuikit이 tab의 program 상태로 overlay를 맞추고, `core.grid`에 알리며, card head에 각각의 toggle을 그린다.
 - F1798-327: gpuikit이 project의 각 layout 변경을 host로 쓰고, 세 workbench에서 공유 case `layout-writes`로 검사한다.
 - F1798-302-7, F1798-324: gpuikit의 `core.tab.overlay` 거부가 창을 이름하고, gpuikit이 `core.home.confirm`으로 project row를 제거하며, 세 workbench에서 공유 case `home-confirm`으로 검사한다.
