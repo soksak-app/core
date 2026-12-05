@@ -11,6 +11,7 @@ use crate::framework::{
     LogicalSize, PlatformWebview, PresentationDone, Result, WebviewBuilder, Window, WindowEvent,
     WindowOptions,
 };
+use crate::window_frames::WindowFrames;
 
 /// The display name of the test framework, the end of a window title.
 pub const DISPLAY_NAME: &str = "Fixture";
@@ -215,6 +216,8 @@ pub struct FixtureFrontend {
     name: String,
     /// The native main webview of the window, which `with_webview` hands to the work of its label.
     main: Option<usize>,
+    /// The frames of a window whose workbench the host draws, or None for a window whose main page draws it.
+    frames: Option<Arc<WindowFrames>>,
 }
 
 /// The error of a call that the window of the tests does not hold.
@@ -236,6 +239,7 @@ impl FixtureFrontend {
             name: "fixture".to_string(),
             main: None,
             listeners: Mutex::new(Vec::new()),
+            frames: None,
         }
     }
 
@@ -290,6 +294,14 @@ impl FixtureFrontend {
     pub fn with_page() -> Self {
         Self {
             page: true,
+            ..Self::without_native_window("the test window has no native window")
+        }
+    }
+
+    /// A window whose workbench the host draws and counts in frames, and that has no native window.
+    pub fn with_frames(frames: Arc<WindowFrames>) -> Self {
+        Self {
+            frames: Some(frames),
             ..Self::without_native_window("the test window has no native window")
         }
     }
@@ -464,6 +476,10 @@ impl Frontend for FixtureFrontend {
 
     fn call_workbench(&self, _script: &str) -> Result<()> {
         Err(absent())
+    }
+
+    fn frames(&self) -> Option<Arc<WindowFrames>> {
+        self.frames.clone()
     }
 
     fn add_child(

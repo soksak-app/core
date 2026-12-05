@@ -2498,14 +2498,19 @@ pub(crate) fn window_region(
     Ok(region)
 }
 
-/// The frame counters of host.window. WebKit draws the workbench of this host, and the host counts neither the frames of
-/// the workbench nor the command buffers that WebKit commits for it, so frames, commandBuffers and settled are null; the
-/// mygo host counts them through the frame reports of its workbench (U7).
-fn window_frame_counters() -> serde_json::Map<String, Value> {
-    ["frames", "commandBuffers", "settled"]
-        .into_iter()
-        .map(|name| (name.to_string(), Value::Null))
-        .collect()
+/// The frame counters of host.window. A host that draws the workbench of the window counts them through the frame reports of
+/// that workbench (U7). When WebKit draws the workbench in a main page, the host counts neither its frames nor the command
+/// buffers that WebKit commits for it, so frames, commandBuffers and settled are null.
+fn window_frame_counters(window: &Window) -> serde_json::Map<String, Value> {
+    let counters = window.frames().map(|frames| frames.counters());
+    serde_json::Map::from_iter([
+        ("frames".to_string(), json!(counters.map(|c| c.frames))),
+        (
+            "commandBuffers".to_string(),
+            json!(counters.map(|c| c.command_buffers)),
+        ),
+        ("settled".to_string(), json!(counters.map(|c| c.settled))),
+    ])
 }
 
 // Native evidence is mandatory; retain the object and decimal string exactly.
@@ -3059,7 +3064,7 @@ fn window_status(window: &Window) -> Result<Value, Failure> {
         "regions": regions,
         "modal": modal,
     });
-    for (name, value) in window_frame_counters() {
+    for (name, value) in window_frame_counters(window) {
         status[name] = value;
     }
     Ok(status)

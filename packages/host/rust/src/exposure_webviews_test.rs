@@ -90,7 +90,9 @@ fn window_frame_counters_are_null_because_webkit_draws_the_workbench() {
         .find(|status| status["name"] == "host.window")
         .expect("the host.window declaration");
     let properties = &window["schema"]["properties"];
-    let counters = window_frame_counters();
+    let window_of_page = crate::test_framework::application()
+        .window_of(Arc::new(crate::test_framework::FixtureFrontend::with_page()));
+    let counters = window_frame_counters(&window_of_page);
     for (name, schema) in [
         ("frames", json!(["integer", "null"])),
         ("commandBuffers", json!(["integer", "null"])),
@@ -111,6 +113,25 @@ fn window_frame_counters_are_null_because_webkit_draws_the_workbench() {
         properties["regions"]["items"]["properties"]["presentedFrames"]["type"],
         json!("integer"),
         "host.window declares the region member presentedFrames"
+    );
+}
+
+/// A window whose workbench the host draws reports the counters of its frames in host.window.
+// contract: window.frames.counts-frames-and-reports-settled
+#[test]
+fn window_frame_counters_are_the_counts_of_a_window_whose_workbench_the_host_draws() {
+    let frames = Arc::new(crate::window_frames::WindowFrames::new("counted-probe"));
+    frames.frame(&crate::window_frames::FrameRecord {
+        outcome: "immediate",
+        command_buffer: true,
+        ..Default::default()
+    });
+    let window = crate::test_framework::application().window_of(Arc::new(
+        crate::test_framework::FixtureFrontend::with_frames(Arc::clone(&frames)),
+    ));
+    assert_eq!(
+        Value::Object(window_frame_counters(&window)),
+        json!({"frames": 1, "commandBuffers": 1, "settled": true})
     );
 }
 

@@ -147,6 +147,8 @@ pub trait Frontend: Send + Sync {
     fn start_workbench(&self) -> Result<()>;
     /// The workbench call channel: runs script in the workbench.
     fn call_workbench(&self, script: &str) -> Result<()>;
+    /// The frame count: the frames of the workbench of the window, or None on a host that does not draw them.
+    fn frames(&self) -> Option<Arc<crate::window_frames::WindowFrames>>;
     /// Adds a child web view at position with size and returns its label.
     fn add_child(
         &self,
@@ -723,6 +725,11 @@ impl Window {
     /// The workbench call channel (see [`Frontend::call_workbench`]).
     pub fn call_workbench(&self, script: impl AsRef<str>) -> Result<()> {
         self.frontend.call_workbench(script.as_ref())
+    }
+
+    /// The frame count (see [`Frontend::frames`]).
+    pub fn frames(&self) -> Option<Arc<crate::window_frames::WindowFrames>> {
+        self.frontend.frames()
     }
 
     pub fn add_child(

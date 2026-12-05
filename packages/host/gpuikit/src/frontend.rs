@@ -519,6 +519,11 @@ impl port::Frontend for Frontend {
         self.eval(&self.record.label, script)
     }
 
+    /// The main page draws the workbench, and WebKit draws its frames, so the host counts none.
+    fn frames(&self) -> Option<Arc<soksak_host::window_frames::WindowFrames>> {
+        None
+    }
+
     fn add_child(
         &self,
         builder: WebviewBuilder,

@@ -1192,6 +1192,18 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
         // panic hook records the panic.
         .unwrap_or_else(PoisonError::into_inner)
         .insert(window.label().into(), context.clone());
+    if let Some(frames) = window.frames() {
+        // The status of the window changes with a frame, as whether it is occluded does with the screen, and window_changed reads
+        // it only for a window that a connection watches. The frames belong to the window, so the notice holds the window
+        // weakly, and a frame of a window that ended notifies nobody.
+        let app = window.app_handle().clone();
+        let frontend = Arc::downgrade(window.frontend());
+        frames.on_settled(move || {
+            if let Some(frontend) = frontend.upgrade() {
+                crate::exposure::window_changed(&app.window_of(frontend));
+            }
+        });
+    }
     let reading = window.clone();
     crate::performance::window_add(
         window.label(),
