@@ -24,13 +24,20 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	adapter "github.com/soksak-app/core/packages/host/mygo/src"
+	adapterplatform "github.com/soksak-app/core/packages/host/mygo/src/platform"
 )
 
-// Main runs the application of the framework on the main thread and the tests in it, as TestMain of a test package. The native
-// provider of the platform is checked first, so no test and no helper runs over a broken native installation. A process whose
+// Main runs the application of the framework on the main thread and the tests in it, as TestMain of a test package. On a system
+// whose layer of the adapter refuses the start, Main writes the refusal and ends the process with status 1 before it runs a test or
+// a helper, because a test of a window there would run on a framework that does not run on that system. The native provider of the
+// platform is checked next, so no test and no helper runs over a broken native installation. A process whose
 // environment names a variable of helpers runs that helper instead. The tests start when the application finished launching,
 // cleanup runs after them, and the process ends with their status.
 func Main(m *testing.M, helpers map[string]func(), cleanup func()) {
+	if refusal := adapterplatform.StartRefusal(); refusal != nil {
+		fmt.Fprintln(os.Stderr, refusal)
+		os.Exit(1)
+	}
 	system, err := platform.Current()
 	if err == nil {
 		err = system.RequireMainThread()

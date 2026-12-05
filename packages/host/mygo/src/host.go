@@ -13,6 +13,7 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
 	_ "github.com/soksak-app/core/packages/host/mygo/src/platform/darwin"
+	_ "github.com/soksak-app/core/packages/host/mygo/src/platform/linux"
 )
 
 // ErrNoWorkbench is the error of a start without a Workbench.
