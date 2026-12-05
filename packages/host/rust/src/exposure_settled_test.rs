@@ -153,3 +153,36 @@ fn the_presented_window_fails_with_its_last_placement() {
         failure.message
     );
 }
+
+/// A press or a release answers after the workbench handled it: the answer waits for the input notice of the Frontend, which a
+/// workbench in native UI gives after the next frame that it builds (docs/spec/exposure.md#methods).
+#[test]
+fn a_pointer_input_answers_after_the_workbench_handled_it() {
+    let frontend = std::sync::Arc::new(FixtureFrontend::with_page());
+    let window = crate::test_framework::application().window_of(frontend.clone());
+    let waiting = std::thread::spawn(move || super::handled_input(&window));
+    let done = frontend.notice();
+    done(Ok(()));
+    assert_eq!(
+        waiting.join().unwrap().map_err(|failure| failure.message),
+        Ok(())
+    );
+}
+
+/// A workbench that cannot handle the input ends the answer with the timeout code and the failure of the Frontend.
+#[test]
+fn a_pointer_input_that_the_workbench_did_not_handle_fails() {
+    let frontend = std::sync::Arc::new(FixtureFrontend::with_page());
+    let window = crate::test_framework::application().window_of(frontend.clone());
+    let waiting = std::thread::spawn(move || super::handled_input(&window));
+    let done = frontend.notice();
+    done(Err("the window closed".to_string()));
+    let failure = waiting.join().unwrap().unwrap_err();
+    assert_eq!(
+        (failure.code, failure.message.as_str()),
+        (
+            super::TIMED_OUT,
+            "the workbench did not handle the input: the window closed"
+        )
+    );
+}

@@ -482,6 +482,12 @@ impl port::Frontend for Frontend {
         answered.map_err(port::Error::from)
     }
 
+    /// The input notice of the main page, which handled a pointer input when the receipt of the platform answered.
+    fn after_input(&self, done: PresentationDone) -> port::Result<()> {
+        done(Ok(()));
+        Ok(())
+    }
+
     /// The drawing notice of the main page: the rendering update of the page that shows the drawing of ticket presented.
     fn after_drawn(&self, ticket: u64, done: PresentationDone) -> port::Result<()> {
         let window = self.record.host_window() as usize;

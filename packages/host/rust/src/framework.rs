@@ -140,6 +140,10 @@ pub trait Frontend: Send + Sync {
     /// ticket, or with the failure of the wait (docs/spec/native-surfaces.md#drawing-presentation). Call it on the main
     /// thread.
     fn after_drawn(&self, ticket: u64, done: PresentationDone) -> Result<()>;
+    /// The input notice: done runs after the workbench handled the pointer input that the platform delivered before the call,
+    /// or with the failure when it cannot handle it (docs/spec/exposure.md#methods). A main page handled it when the receipt of
+    /// the platform answered; a workbench in native UI handles it in the next frame that it builds. Call it on the main thread.
+    fn after_input(&self, done: PresentationDone) -> Result<()>;
     /// The settled presentation: makes the block that brings the content of the window to the screen in its current state,
     /// which the caller passes to the settled wait of the platform. Call it on the main thread.
     fn settled_presentation(&self) -> Result<*mut c_void>;
@@ -715,6 +719,14 @@ impl Window {
         done: impl Fn(std::result::Result<(), String>) + Send + Sync + 'static,
     ) -> Result<()> {
         self.frontend.after_drawn(ticket, Box::new(done))
+    }
+
+    /// The input notice (see [`Frontend::after_input`]).
+    pub fn after_input(
+        &self,
+        done: impl Fn(std::result::Result<(), String>) + Send + Sync + 'static,
+    ) -> Result<()> {
+        self.frontend.after_input(Box::new(done))
     }
 
     /// The workbench start (see [`Frontend::start_workbench`]).

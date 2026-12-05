@@ -3565,6 +3565,38 @@ fn hit(window: &Window, x: f64, y: f64) -> Result<Value, Failure> {
     Ok(json!({"kind": "native", "identifier": found.identifier, "view": hit_view}))
 }
 
+/// Waits until the workbench of window handled the pointer input that the platform delivered (docs/spec/exposure.md#methods): a
+/// main page handled it when the receipt answered, and a workbench in native UI handles it in the next frame that it builds. A
+/// workbench that cannot handle it ends the wait with 1005 and the failure of the Frontend.
+pub(crate) fn handled_input(window: &Window) -> Result<(), Failure> {
+    let failed = |error: String| {
+        Failure::new(
+            TIMED_OUT,
+            format!("the workbench did not handle the input: {error}"),
+        )
+    };
+    let (tx, rx) = mpsc::channel();
+    let target = window.clone();
+    on_main(window, move || {
+        target
+            .after_input(move |handled| {
+                if tx.send(handled).is_err() {
+                    crate::application_log::log_info(
+                        "exposure",
+                        "input notice arrived after its request ended",
+                    );
+                }
+            })
+            .map_err(|error| error.to_string())
+    })
+    .map_err(failed)?;
+    // A Frontend that drops the notice without calling it ends the sender, so the wait always ends.
+    rx.recv()
+        .map_err(|_| "the input notice ended without an answer".to_string())
+        .and_then(|handled| handled)
+        .map_err(failed)
+}
+
 /// Runs endpoint requests in the windows of this application.
 pub(crate) struct Host(pub AppHandle);
 
@@ -3894,6 +3926,10 @@ impl Host {
                             ))
                         },
                     )?;
+                }
+                // A press or release answers after the workbench handled it (docs/spec/exposure.md#methods).
+                if phase == 1 || phase == 3 {
+                    handled_input(window)?;
                 }
                 Ok(Value::Null)
             }

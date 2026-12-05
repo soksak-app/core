@@ -463,6 +463,13 @@ impl Frontend for FixtureFrontend {
             .map_err(|error| Error::from(error.to_string()))
     }
 
+    /// The test takes the input notice as it takes a presentation notice, and calls it back when the workbench handled the input.
+    fn after_input(&self, done: PresentationDone) -> Result<()> {
+        self.notices
+            .send(done)
+            .map_err(|error| Error::from(error.to_string()))
+    }
+
     fn settled_presentation(&self) -> Result<*mut c_void> {
         self.presentation
             .clone()
