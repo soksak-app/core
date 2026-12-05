@@ -248,8 +248,7 @@ impl Declarations {
     }
 
     /// shape_defaults adds the defaults of the shape settings `gap`, `radius`, `font` and `size`: the shape of the default theme
-    /// ([values](../../../docs/spec/settings.md#values)). A length of the shape is a whole number of px, as the integer ranges of these
-    /// settings take it.
+    /// ([values](../../../docs/spec/settings.md#values)).
     fn shape_defaults(&mut self) -> Result<(), String> {
         let theme = self
             .defaults
@@ -257,8 +256,18 @@ impl Declarations {
             .and_then(Value::as_str)
             .ok_or("workbench.json: settings.defaults.theme is no text")?
             .to_string();
+        let shape = self.theme_shape_settings(&theme)?;
+        self.defaults.extend(shape);
+        Ok(())
+    }
+
+    /// theme_shape_settings returns the values of the shape settings `gap`, `radius`, `font` and `size` that the shape of the theme
+    /// theme declares, the values that `core.settings.theme` writes ([values](../../../docs/spec/settings.md#values)). A length of the
+    /// shape is a whole number of px, as the integer ranges of these settings take it.
+    pub fn theme_shape_settings(&self, theme: &str) -> Result<Map<String, Value>, String> {
+        let mut settings = Map::new();
         for (key, shape) in [("gap", "gap"), ("radius", "r"), ("size", "size")] {
-            let text = self.theme_shape_value(&theme, shape)?;
+            let text = self.theme_shape_value(theme, shape)?;
             let length = text
                 .as_str()
                 .and_then(|text| text.strip_suffix("px"))
@@ -268,11 +277,11 @@ impl Declarations {
                         "workbench.json: theme {theme} shape {shape} is {text}, not a whole length in px"
                     )
                 })?;
-            self.defaults.insert(key.to_string(), Value::from(length));
+            settings.insert(key.to_string(), Value::from(length));
         }
-        let font = self.theme_shape_value(&theme, "font")?.clone();
-        self.defaults.insert("font".to_string(), font);
-        Ok(())
+        let font = self.theme_shape_value(theme, "font")?.clone();
+        settings.insert("font".to_string(), font);
+        Ok(settings)
     }
 
     /// is_status, is_command and is_element return whether name is a declared status, command or element name.

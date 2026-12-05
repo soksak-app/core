@@ -1231,6 +1231,76 @@ fn the_look_follows_the_applied_theme_mode_and_text_size() {
     );
 }
 
+/// `core.settings.theme` writes the theme, the mode and the shape of the theme in one host write of its scope, the stored mode of the
+/// scope when the request names none, and the look of the window then takes them; an unknown theme fails with its error and writes
+/// nothing ([values](../../../docs/spec/settings.md#values)).
+#[test]
+fn choosing_a_theme_writes_the_theme_its_mode_and_its_shape_in_one_write() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    press(&binder, cx, "core.home.open", 0);
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "gap", "value": 20, "scope": "project"}),
+    );
+    perform(
+        &shell,
+        cx,
+        "core.settings.theme",
+        json!({"name": "ember", "scope": "project"}),
+    );
+    perform(
+        &shell,
+        cx,
+        "core.settings.theme",
+        json!({"name": "forest", "mode": "light"}),
+    );
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(
+        host.settings()[1..],
+        [
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "id": "p", "patch": {
+                    "theme": "ember", "mode": "dark", "gap": 8, "radius": 4, "font": "mono-jet", "size": 13,
+                }})
+            ),
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "patch": {
+                    "theme": "forest", "mode": "light", "gap": 12, "radius": 14, "font": "sans-system", "size": 13,
+                }})
+            ),
+        ]
+    );
+    assert_eq!(
+        look(&shell, cx),
+        Some(Applied {
+            theme: "ember".to_string(),
+            mode: "dark".to_string(),
+            scheme: "dark".to_string(),
+            text_size: 1.,
+            gap: 8.,
+            radius: 4.,
+            font: "mono-jet".to_string(),
+            size: 13.,
+        }),
+        "the project window applies the theme of its project"
+    );
+    perform(&shell, cx, "core.settings.theme", json!({"name": "dusk"}));
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.settings.theme".to_string(),
+            "unknown theme: dusk".to_string()
+        )]
+    );
+    assert_eq!(host.settings().len(), 3, "a refused theme writes nothing");
+}
+
 /// The mode `system` takes the appearance that the host reported, and each appearance that the host publishes while it is the
 /// applied mode; a published appearance of another form shows as an error and changes nothing
 /// ([theme](../../../docs/spec/settings.md#theme)).

@@ -82,20 +82,19 @@ pub struct Failure {
     pub text: String,
 }
 
-/// SettingChange is a change of a setting that its checks accepted: the project whose overrides it writes, or None for the common
-/// settings, the key and the value in the form of the setting.
+/// SettingChange is a change of settings that its checks accepted: the project whose overrides it writes, or None for the common
+/// settings, and the patch of each changed key with its value in the form of the setting.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SettingChange {
     pub project: Option<String>,
-    pub key: String,
-    pub value: Value,
+    pub patch: Map<String, Value>,
 }
 
 impl SettingChange {
-    /// request returns the argument of the host call `workspace` that stores the change: the operation `settings` with the key and
-    /// the value as its patch, and the project id for a project override.
+    /// request returns the argument of the host call `workspace` that stores the change in one write: the operation `settings` with
+    /// the patch, and the project id for a project override.
     pub fn request(&self) -> Value {
-        let mut request = json!({"kind": "settings", "patch": {self.key.as_str(): self.value}});
+        let mut request = json!({"kind": "settings", "patch": self.patch});
         if let Some(project) = &self.project {
             request["id"] = json!(project);
         }
@@ -532,13 +531,13 @@ impl Model {
     /// effective returns the value of the setting key that the window applies after change: the value of change for its key in its
     /// scope, and else the applied value; a project override of the key outranks a change of the common value.
     fn effective(&self, change: &SettingChange, key: &str) -> Value {
-        match (&change.project, change.key == key) {
-            (Some(_), true) => change.value.clone(),
-            (None, true) => match self.applied(key) {
+        match (&change.project, change.patch.get(key)) {
+            (Some(_), Some(value)) => value.clone(),
+            (None, Some(value)) => match self.applied(key) {
                 (overridden, "project") => overridden,
-                _ => change.value.clone(),
+                _ => value.clone(),
             },
-            (_, false) => self.applied(key).0,
+            (_, None) => self.applied(key).0,
         }
     }
 
@@ -647,21 +646,7 @@ impl Model {
         let value = params
             .get("value")
             .ok_or_else(|| format!("{COMMAND}: the parameter value is missing"))?;
-        let project = match params.get("scope") {
-            None => None,
-            Some(scope) if scope == "common" => None,
-            Some(scope) if scope == "project" => Some(
-                self.opened()
-                    .ok_or_else(|| format!("{COMMAND}: the window shows no project"))?
-                    .id
-                    .clone(),
-            ),
-            Some(scope) => {
-                return Err(format!(
-                    "{COMMAND}: the scope {scope} is not common or project"
-                ));
-            }
-        };
+        let project = self.scope_project(COMMAND, params)?;
         if !declarations().is_setting(key) && !self.defaults.contains_key(key) {
             return Err(format!("Unknown setting: {key}"));
         }
@@ -692,8 +677,7 @@ impl Model {
         };
         let change = SettingChange {
             project,
-            key: key.to_string(),
-            value,
+            patch: Map::from_iter([(key.to_string(), value)]),
         };
         // The sets and the links are checked together, after the change, against the loaded plugins
         // ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
@@ -705,6 +689,69 @@ impl Model {
             )?;
         }
         Ok(change)
+    }
+
+    /// scope_project returns the project whose overrides the parameter `scope` of command names: None for the common scope, which
+    /// params without a scope name, and the project that the window shows for `project`. Another scope, and `project` while the window
+    /// shows no project, fail.
+    fn scope_project(&self, command: &str, params: &Value) -> Result<Option<String>, String> {
+        match params.get("scope") {
+            None => Ok(None),
+            Some(scope) if scope == "common" => Ok(None),
+            Some(scope) if scope == "project" => Ok(Some(
+                self.opened()
+                    .ok_or_else(|| format!("{command}: the window shows no project"))?
+                    .id
+                    .clone(),
+            )),
+            Some(scope) => Err(format!(
+                "{command}: the scope {scope} is not common or project"
+            )),
+        }
+    }
+
+    /// theme_change checks the parameters of `core.settings.theme {name, mode, scope}` and returns the change that they ask for, which
+    /// changes nothing yet: the theme, the mode and the values of `gap`, `radius`, `font` and `size` that the shape of the theme
+    /// declares, in the scope of setting_change. Without a mode the change keeps the stored mode of the scope, the common value or the
+    /// default in the common scope. A theme that the catalog does not declare fails with `unknown theme: <name>`, and a mode that is no
+    /// choice of `mode` with `unknown mode: <mode>`, as the page refuses them ([values](../../../docs/spec/settings.md#values)).
+    pub fn theme_change(&self, params: &Value) -> Result<SettingChange, String> {
+        const COMMAND: &str = "core.settings.theme";
+        let name = params["name"]
+            .as_str()
+            .ok_or_else(|| format!("{COMMAND}: the parameter name is no text"))?;
+        let project = self.scope_project(COMMAND, params)?;
+        let mode = match (params.get("mode"), &project) {
+            (Some(mode), _) => mode.clone(),
+            (None, Some(_)) => self.applied("mode").0,
+            (None, None) => self
+                .common
+                .get("mode")
+                .unwrap_or_else(|| self.default("mode"))
+                .clone(),
+        };
+        let mode = mode
+            .as_str()
+            .filter(|text| {
+                declarations()
+                    .setting_choices("mode")
+                    .is_some_and(|choices| choices.iter().any(|choice| choice == text))
+            })
+            .ok_or_else(|| {
+                format!(
+                    "unknown mode: {}",
+                    mode.as_str().unwrap_or(&mode.to_string())
+                )
+            })?
+            .to_string();
+        let theme = declarations()
+            .setting_choices("theme")
+            .and_then(|themes| themes.into_iter().find(|theme| theme == name))
+            .ok_or_else(|| format!("unknown theme: {name}"))?;
+        let mut patch = declarations().theme_shape_settings(name)?;
+        patch.insert("theme".to_string(), theme);
+        patch.insert("mode".to_string(), Value::from(mode));
+        Ok(SettingChange { project, patch })
     }
 
     /// apply_setting puts change, which the host stored, into the common settings or into the overrides of its project.
@@ -720,7 +767,7 @@ impl Model {
                     .settings
             }
         };
-        settings.insert(change.key, change.value);
+        settings.extend(change.patch);
         self.show_missing();
         Ok(())
     }
@@ -1329,7 +1376,12 @@ impl Shell {
     /// host changes the model when the host answers.
     pub fn perform(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) {
         let ran = match command {
-            "core.settings.change" => self.model.setting_change(params).map(|change| {
+            // A theme stores the theme, the mode and the shape of the theme in one write, as the page and mygo store them.
+            "core.settings.change" | "core.settings.theme" => match command {
+                "core.settings.theme" => self.model.theme_change(params),
+                _ => self.model.setting_change(params),
+            }
+            .map(|change| {
                 let request = change.request();
                 self.call_in_order(
                     "settings",
