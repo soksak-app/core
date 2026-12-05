@@ -180,6 +180,17 @@ func NewShortcuts(table []Shortcut, conditions map[string]func() bool, run func(
 	return shortcuts, nil
 }
 
+// rowsOf returns the workbench rows of command in the order of the table, for a place that takes their keys with its own handler.
+func (s *Shortcuts) rowsOf(command string) []boundShortcut {
+	rows := []boundShortcut{}
+	for _, row := range s.rows {
+		if row.command == command {
+			rows = append(rows, row)
+		}
+	}
+	return rows
+}
+
 // Declare binds the keys of the rows whose condition holds in this frame. The view of the workbench calls it in each frame, and
 // the first row of a key that holds takes the key.
 func (s *Shortcuts) Declare(c *ui.Context) {

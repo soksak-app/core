@@ -556,17 +556,36 @@ func TestEachItemOfTheMenusOfTheCardHeadDrawsItsIcon(t *testing.T) {
 }
 
 // contract: picker.escape-closes-the-layer
-func TestEscapeClosesTheMenuOfTheCardHead(t *testing.T) {
-	f := layoutShell(t, columnSpace(0.5))
-	before := f.storedText()
-	f.mustApply("core.card.tab-list", `{"card": "card-1"}`)
-	if !f.menu().Open {
-		t.Fatal("the tab list did not open")
+func TestEachKeyOfThePickerCloseClosesTheMenuOfTheCardHead(t *testing.T) {
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
 	}
-	f.tester.Key(0, ui.KeyEscape)
-	f.settle()
-	if f.menu().Open || f.storedText() != before {
-		t.Fatalf("Escape left the menu open %v or changed the layout", f.menu().Open)
+	keys := []string{}
+	for _, row := range declared.Shortcuts {
+		if row.Owner == "workbench" && row.Command == "core.picker.close" {
+			keys = append(keys, row.Key)
+		}
+	}
+	if len(keys) == 0 {
+		t.Fatal("the shortcut table binds no key to core.picker.close")
+	}
+	for _, key := range keys {
+		mods, code, err := workbench.ParseShortcut(key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := layoutShell(t, columnSpace(0.5))
+		before := f.storedText()
+		f.mustApply("core.card.tab-list", `{"card": "card-1"}`)
+		if !f.menu().Open {
+			t.Fatal("the tab list did not open")
+		}
+		f.tester.Key(mods, code)
+		f.settle()
+		if f.menu().Open || f.storedText() != before {
+			t.Fatalf("%s left the menu open %v or changed the layout", key, f.menu().Open)
+		}
 	}
 }
 

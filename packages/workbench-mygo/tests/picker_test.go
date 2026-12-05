@@ -1106,7 +1106,7 @@ func TestTheQuestionStandsUnderTheWholeTab(t *testing.T) {
 	}
 }
 
-// A picker takes the keyboard on its first item, and Tab goes through its items (the focus of openLayer of the page).
+// A picker takes the keyboard on its first item, and ArrowDown goes through its items (the focus of openLayer of the page).
 func TestAPickerTakesTheKeyboardOnItsFirstItem(t *testing.T) {
 	type focused struct {
 		Name  string `json:"name"`
@@ -1118,10 +1118,10 @@ func TestAPickerTakesTheKeyboardOnItsFirstItem(t *testing.T) {
 	if got := status[*focused](t, f.shellFixture, "core.focus"); got == nil || got.Name != "core.picker.item" || got.Index != 0 {
 		t.Fatalf("after the question opened the focus is %+v", got)
 	}
-	f.tester.Key(0, ui.KeyTab)
+	f.tester.Key(0, ui.KeyDown)
 	f.settle()
 	if got := status[*focused](t, f.shellFixture, "core.focus"); got == nil || got.Name != "core.picker.item" || got.Index != 1 {
-		t.Fatalf("after Tab the focus is %+v", got)
+		t.Fatalf("after ArrowDown the focus is %+v", got)
 	}
 }
 
@@ -1144,10 +1144,10 @@ func TestAFocusedPickerItemIsDrawnAsAHoveredOne(t *testing.T) {
 	if rest := f.pixelOf(x, y); rest == hovered {
 		t.Fatalf("a hovered item has the background %v of one at rest", hovered)
 	}
-	f.tester.Key(0, ui.KeyTab)
+	f.tester.Key(0, ui.KeyDown)
 	f.settle()
 	if !f.tester.Focused(label) {
-		t.Fatalf("Tab did not reach the item %q", label)
+		t.Fatalf("ArrowDown did not reach the item %q", label)
 	}
 	if got := f.pixelOf(x, y); got != hovered {
 		t.Fatalf("a focused item has the background %v, a hovered one %v", got, hovered)

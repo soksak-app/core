@@ -5,7 +5,8 @@ import (
 )
 
 // drawPickerLayer draws the popover of the open layer of width by height at its anchor, or at its position when the anchor is not drawn,
-// and returns whether the popover stays open.
+// and returns whether the popover stays open: a press outside it and each key of a workbench row of core.picker.close in the shortcut
+// table, Escape and Tab, close it (docs/spec/exposure.md#keyboard-shortcuts).
 func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pickerMetrics) bool {
 	layer := &s.picker
 	anchor, attached := layer.drawn[layer.anchor]
@@ -34,6 +35,12 @@ func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pi
 			}
 			s.drawPickerList(c, metrics)
 		})
+		// The focus stands in the layer, so the panel takes each key of a row of core.picker.close ahead of the move of the focus by Tab.
+		for _, row := range s.keys.rowsOf("core.picker.close") {
+			if panel.Shortcut(row.mods, row.key) {
+				open = false
+			}
+		}
 	})
 	return open
 }
@@ -93,12 +100,14 @@ func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem, metric
 		if s.picker.focusItem != nil && *s.picker.focusItem == index {
 			button.Focus()
 			s.picker.focusItem = nil
+			s.picker.keyedItem = &index
 		}
 		if button.Focused() {
 			s.picker.focusedItem = &index
 		}
+		keyed := s.picker.keyedItem != nil && *s.picker.keyedItem == index && button.Focused()
 		switch {
-		case button.Hovered() || button.FocusVisible():
+		case button.Hovered() || button.FocusVisible() || keyed:
 			row.Background(faded(s.palette.Fg, s.metrics.chipHoverMix))
 		case item.Active:
 			row.Background(faded(s.palette.Fg, s.metrics.chipSelMix))

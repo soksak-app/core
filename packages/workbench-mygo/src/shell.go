@@ -971,9 +971,9 @@ func NewShell(options ShellOptions) (*Shell, error) {
 // shortcutConditions holds the condition of each workbench row of the shortcut table, by the text of its when. A row whose place
 // takes its key with its own handler never holds, as the field and the layer of the page take theirs, and that handler runs the
 // command of the row: the rename field takes Enter with its submit and Escape with its input handler (drawRenameField), and the
-// popover of the picker layer takes Escape and runs core.picker.close (drawPicker). The focused element and an overlay receive a
-// key ahead of the shortcuts of the window, so a binding of those rows would be a second handler of the key. The popover and its
-// items take no arrow key, so the arrow rows of the layer hold while it is open. This shell shows no
+// popover of the picker layer takes each key of the rows of core.picker.close and runs the command (drawPicker). The focused
+// element and an overlay receive a key ahead of the shortcuts of the window, so a binding of those rows would be a second handler
+// of the key. The popover and its items take no arrow key, so the arrow rows of the layer hold while it is open. This shell shows no
 // native modal menu, because it draws the picker itself and keeps the keyboard, and it always runs with the chrome of a host.
 func (s *Shell) shortcutConditions() map[string]func() bool {
 	never := func() bool { return false }

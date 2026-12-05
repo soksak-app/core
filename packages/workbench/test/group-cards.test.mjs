@@ -873,15 +873,21 @@ test("each item of the menus of the card head draws the icon of its plugin, of t
 });
 
 // contract: picker.escape-closes-the-layer
-test("Escape closes the open menu of the card head and changes no layout", { timeout: 5000 }, async () => {
-  arrangeColumn();
-  const before = stored();
-  await run("core.card.tab-list", { card: "card-1" });
-  assert.equal(plane.pickerState().open, true);
-  document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  await drawn();
-  assert.equal(plane.pickerState().open, false, "Escape closes the menu");
-  assert.equal(stored(), before, "Escape changes no layout");
+test("each key that the shortcut table binds to core.picker.close closes the open menu of the card head and changes no layout",
+  { timeout: 5000 }, async () => {
+  const keys = JSON.parse(readFileSync(new URL("../shortcuts.json", import.meta.url), "utf8")).shortcuts
+    .filter((row) => row.owner === "workbench" && row.command === "core.picker.close").map((row) => row.key);
+  assert.notEqual(keys.length, 0, "the shortcut table binds no key to core.picker.close");
+  for (const key of keys) {
+    arrangeColumn();
+    const before = stored();
+    await run("core.card.tab-list", { card: "card-1" });
+    assert.equal(plane.pickerState().open, true);
+    document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key, bubbles: true }));
+    await drawn();
+    assert.equal(plane.pickerState().open, false, `${key} closes the menu`);
+    assert.equal(stored(), before, `${key} changes no layout`);
+  }
 });
 
 // contract: picker.arrows-move-between-the-items

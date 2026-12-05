@@ -44,6 +44,7 @@ import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, open
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
 import { emitEvent } from "./page-log.js";
+import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
 import { trace } from "./performance.js";
 import { onPluginOperations, pluginOperations } from "./installed-plugins.js";
@@ -939,13 +940,21 @@ const onPickerOutside = (e) => {
   if (picker?.anchor?.contains(e.target)) return;
   return run("core.picker.close");
 };
+// The keys of the workbench rows of shortcuts.json whose command is core.picker.close, Escape and Tab, which close an open layer
+// (docs/spec/exposure.md#keyboard-shortcuts). The layer takes them with its own listener, so a row of a modifier would not be one of them.
+const PICKER_CLOSE_KEYS = new Set(shortcutTable.shortcuts
+  .filter((row) => row.owner === "workbench" && row.command === "core.picker.close")
+  .map((row) => {
+    if (row.key.length > 1 && row.key.includes("+")) throw new Error(`shortcut ${row.key} of core.picker.close has a modifier, which the picker layer does not take`);
+    return row.key;
+  }));
 const onPickerKey = (e) => {
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault();
     e.stopPropagation();
     return run("core.picker.focus", { step: e.key === "ArrowDown" ? 1 : -1 });
   }
-  if (e.key !== "Escape") return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !PICKER_CLOSE_KEYS.has(e.key)) return;
   e.stopPropagation();
   return run("core.picker.close");
 };

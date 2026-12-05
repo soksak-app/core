@@ -63,6 +63,10 @@ type picker struct {
 	// focusedItem is the index of the item that held the keyboard focus in the last frame, and focusItem the index of the item that
 	// core.picker.focus gives the focus in the next frame; each is nil for none.
 	focusedItem, focusItem *int
+	// keyedItem is the index of the item that core.picker.focus gave the focus, or nil. Element.Focus of mygo leaves the focus-visible
+	// state as the last input left it, so an item that a key focused through the command draws the look of a focused item by this
+	// index while it holds the focus.
+	keyedItem *int
 }
 
 // pickerMetrics are the chrome metrics of the layer.
@@ -840,8 +844,8 @@ func (s *Shell) pickerCell(metrics pickerMetrics) float32 {
 	return metrics.icon
 }
 
-// drawPicker draws the open layer over a window of width and height. A press outside it and Escape close it through
-// core.picker.close.
+// drawPicker draws the open layer over a window of width and height. A press outside it and each key of a row of core.picker.close,
+// Escape and Tab, close it through core.picker.close.
 func (s *Shell) drawPicker(c *ui.Context, width, height float32) {
 	layer := &s.picker
 	if !layer.open {

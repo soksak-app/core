@@ -1441,20 +1441,32 @@ fn each_item_of_the_menus_of_the_card_head_draws_the_icon_of_its_plugin_its_tab_
 
 // contract: picker.escape-closes-the-layer
 #[test]
-fn escape_closes_the_open_menu_of_the_card_head_and_changes_no_layout() {
-    let mut app = TestAppContext::single();
-    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
-    let before = layout(&shell, cx);
-    perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
-    assert_eq!(status(&shell, cx, "core.picker")["open"], true);
-    cx.simulate_keystrokes("escape");
-    redraw(cx);
-    assert_eq!(
-        status(&shell, cx, "core.picker")["open"],
-        false,
-        "Escape closes the menu"
+fn each_key_of_the_picker_close_closes_the_open_menu_of_the_card_head_and_changes_no_layout() {
+    let keys: Vec<String> = declarations()
+        .shortcuts()
+        .iter()
+        .filter(|row| row.owner == "workbench" && row.command == "core.picker.close")
+        .map(|row| row.key.clone())
+        .collect();
+    assert!(
+        !keys.is_empty(),
+        "the shortcut table binds no key to core.picker.close"
     );
-    assert_eq!(layout(&shell, cx), before, "Escape changes no layout");
+    for key in keys {
+        let mut app = TestAppContext::single();
+        let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+        let before = layout(&shell, cx);
+        perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+        assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+        cx.simulate_keystrokes(&key.to_lowercase());
+        redraw(cx);
+        assert_eq!(
+            status(&shell, cx, "core.picker")["open"],
+            false,
+            "{key} closes the menu"
+        );
+        assert_eq!(layout(&shell, cx), before, "{key} changes no layout");
+    }
 }
 
 // contract: picker.arrows-move-between-the-items
@@ -1511,23 +1523,6 @@ fn the_arrow_keys_move_the_focus_between_the_items_of_the_open_menu() {
         layout(&shell, cx),
         before,
         "the arrow keys change no layout"
-    );
-}
-
-/// Tab closes an open menu as Escape does: the shortcut table binds both to `core.picker.close` while a layer is open
-/// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)).
-#[test]
-fn tab_closes_the_open_menu_of_the_card_head() {
-    let mut app = TestAppContext::single();
-    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
-    perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
-    assert_eq!(status(&shell, cx, "core.picker")["open"], true);
-    cx.simulate_keystrokes("tab");
-    redraw(cx);
-    assert_eq!(
-        status(&shell, cx, "core.picker")["open"],
-        false,
-        "Tab closes the menu"
     );
 }
 
