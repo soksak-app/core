@@ -7,6 +7,7 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-328-2: The Wails fork runs the Linux GTK3 callbacks of Go on a worker thread and forwards each toolkit call to the main thread, and refuses the purego GTK3 build; the release tag `v3.1.0-soksak.3` is pending.
 - F1798-332: `host_api.json` declares the Linux host functions, and the checks run each function that a host passes only in a worker task and refuse a binding that the file does not declare.
 - F1798-325, F1798-329: gpuikit binds ↑, ↓ and Enter of the home, and pins a project row through `core.home.pin`, checked by the shared case `home-pin` in the three workbenches.
 - F1798-302-9, F1798-302-10, F1798-331: gpuikit runs the card head commands in a menu layer, fills the head icons as the page draws them, and shows tooltips with the delay and place of the platform tooltip.

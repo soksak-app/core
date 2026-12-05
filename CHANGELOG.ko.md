@@ -7,6 +7,7 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-328-2: Wails fork가 Go의 Linux GTK3 callback을 worker thread에서 실행하고 각 toolkit 호출을 main thread로 넘기며, purego GTK3 build를 거부한다. release tag `v3.1.0-soksak.3`은 아직 없다.
 - F1798-332: `host_api.json`이 Linux host 함수를 선언하고, 검사가 host가 넘긴 각 함수를 worker task에서만 실행하게 하며 파일이 선언하지 않은 binding을 거부한다.
 - F1798-325, F1798-329: gpuikit이 home의 ↑, ↓, Enter를 묶고, `core.home.pin`으로 project row를 고정하며, 세 workbench에서 공유 case `home-pin`으로 검사한다.
 - F1798-302-9, F1798-302-10, F1798-331: gpuikit이 card head command를 menu layer에서 실행하고, head icon을 page가 그리는 대로 채우며, platform tooltip의 지연과 위치로 tooltip을 보인다.
