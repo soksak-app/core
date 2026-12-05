@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { connect } from 'node:net';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -131,6 +132,62 @@ test('the IBus daemon of a display session starts its portal on the session bus 
     assert.equal(/Activated service 'org\.freedesktop\.portal\.IBus' failed/.test(busLog), false,
       `the session bus failed the activation of the IBus portal: ${busLog.trim()}`);
     assert.deepEqual(waited, { code: 0, reason: '' }, 'the IBus portal owns no name on the session bus');
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+});
+
+/** The X connection setup request of the X11 protocol in little-endian byte order with the MIT-MAGIC-COOKIE-1 cookie `cookie`. */
+function xSetupRequest(cookie) {
+  const name = Buffer.from('MIT-MAGIC-COOKIE-1');
+  const head = Buffer.alloc(12);
+  head.write('l', 0);
+  head.writeUInt16LE(11, 2);
+  head.writeUInt16LE(name.length, 6);
+  head.writeUInt16LE(cookie.length, 8);
+  return Buffer.concat([head, name, Buffer.alloc((4 - (name.length % 4)) % 4), cookie]);
+}
+
+/** The answer of the X server on `socket` to a setup request: `success`, the status byte of another reply, or how the connection ended. */
+function xSetupAnswer(socket) {
+  return new Promise((resolve) => {
+    socket.once('data', (data) => resolve(data[0] === 1 ? 'success' : `setup status ${data[0]}`));
+    socket.once('end', () => resolve('connection ended by the server'));
+    socket.once('error', (error) => resolve(`connection failed with ${error.code}`));
+  });
+}
+
+// An X server without -noreset resets when its last client disconnects and closes every connection whose setup it has not answered,
+// so a test process that opened the display while the last test process of a shared display ended failed in XOpenDisplay. The
+// test holds a connection before its setup while the only client of the display leaves, which is that order without its timing.
+// The client libraries of X open a connection and send its setup in one call, so the test writes the setup request of the protocol
+// itself.
+test('a display session answers the setup of a connection that was open when the last client of the display left', { timeout: 120_000 }, async () => {
+  const folder = mkdtempSync(join(processFolderRoot(), 'soksak-display-reset-'));
+  try {
+    const session = await openDisplaySession(folder);
+    let answer;
+    try {
+      const authority = readFileSync(session.env.XAUTHORITY);
+      const setup = xSetupRequest(authority.subarray(authority.length - 16));
+      const path = `/tmp/.X11-unix/X${session.env.DISPLAY.slice(1)}`;
+      const waiting = connect(path);
+      await once(waiting, 'connect');
+      const last = connect(path);
+      await once(last, 'connect');
+      const lastAnswer = xSetupAnswer(last);
+      last.write(setup);
+      assert.equal(await lastAnswer, 'success', 'the X server refused the setup of the only client of the display');
+      last.end();
+      await once(last, 'close');
+      const waitingAnswer = xSetupAnswer(waiting);
+      waiting.write(setup);
+      answer = await waitingAnswer;
+      waiting.destroy();
+    } finally {
+      await session.end();
+    }
+    assert.equal(answer, 'success', 'the X server ended a connection that waited for its setup when the last client of the display left');
   } finally {
     rmSync(folder, { recursive: true });
   }

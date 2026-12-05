@@ -381,7 +381,11 @@ export async function openDisplaySession(folder) {
   writeFileSync(authority, xauthority(randomBytes(16)), { mode: 0o600 });
   const busFile = join(folder, 'bus.conf');
   writeFileSync(busFile, busConfiguration(processFolderRoot()));
-  const display = startDetached('Xvfb', ['-displayfd', '1', '-auth', authority, '-nolisten', 'tcp', '-screen', '0', SCREEN], process.env, join(folder, 'xvfb.log'));
+  // An X server resets when its last client disconnects and closes each connection whose setup it has not answered (-noreset of
+  // Xserver(1)); the test processes of a run open and close the display while others start, so the display keeps its state for the
+  // whole run.
+  const display = startDetached('Xvfb', ['-displayfd', '1', '-auth', authority, '-nolisten', 'tcp', '-noreset', '-screen', '0', SCREEN], process.env,
+    join(folder, 'xvfb.log'));
   let bus;
   let secrets;
   let ibus;
