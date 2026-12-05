@@ -93,6 +93,7 @@ fn host(destination: Value, clones: Arc<Mutex<Vec<Value>>>) -> Calls {
 // contract: project.clone.target-and-refusals
 fn target_and_refusal(file: &CaseFile, case: &Case) -> Result<(), String> {
     let model = Model::declared(
+        "main",
         &json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}}),
         &[],
     )?;

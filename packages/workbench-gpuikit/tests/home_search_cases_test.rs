@@ -89,6 +89,7 @@ fn rows_and_line(file: &CaseFile, case: &Case) -> Result<(), String> {
     let projects = projects(file)?;
     // The home search reads no grid, so the environment declares a new space of one empty card.
     let mut model = Model::declared(
+        "main",
         &json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}}),
         &[],
     )?;

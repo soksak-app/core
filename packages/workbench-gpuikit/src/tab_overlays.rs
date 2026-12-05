@@ -67,7 +67,7 @@ impl Model {
         let project = self
             .opened()
             .ok_or_else(|| format!("{COMMAND}: the window shows no project"))?;
-        let tab = layout_tab(&project.record, &named)?;
+        let tab = layout_tab(&project.record, &named, &self.window)?;
         let id = tab["id"]
             .as_str()
             .ok_or_else(|| format!("tab {named}: the stored tab has no id"))?
@@ -114,27 +114,30 @@ impl Model {
     }
 }
 
-/// layout_tab returns the stored tab that named names in the active space of the project record: the tab with that id, or for
-/// `current` the active tab of the focused card. A tab of another space fails with that space, and a tab of no space fails as
-/// not in the layout.
-fn layout_tab<'a>(record: &'a Value, named: &str) -> Result<&'a Value, String> {
+/// layout_tab returns the stored tab that named names in the active space of the project record of the window named window: the
+/// tab with that id, or for `current` the active tab of the focused card. A tab of another space fails with that space, a tab of
+/// no space fails as not in the layout of the window, and `current` without a focused card or an active tab fails with the window,
+/// as `core.layout.select` fails ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+fn layout_tab<'a>(record: &'a Value, named: &str, window: &str) -> Result<&'a Value, String> {
     let active = active_space(record)?;
     let cards = cards_of(&active["layout"]["state"]["root"]);
     let tabs = |card: &'a Value| card["data"]["tabs"].as_array().into_iter().flatten();
     if named == "current" {
-        let no_card = "card current names no card: the window has no focused card";
+        let no_card = || format!("card current names no card: window {window} has no focused card");
         let focused = active["layout"]["focusedId"]
             .as_str()
             .filter(|focused| !is_place(focused))
-            .ok_or(no_card)?;
+            .ok_or_else(no_card)?;
         let card = cards
             .iter()
             .find(|card| card["card"] == focused)
-            .ok_or(no_card)?;
+            .ok_or_else(no_card)?;
         return tabs(card)
             .find(|tab| tab["id"] == card["data"]["activeId"])
             .ok_or_else(|| {
-                format!("tab current names no tab: card {focused} of the window has no active tab")
+                format!(
+                    "tab current names no tab: card {focused} of window {window} has no active tab"
+                )
             });
     }
     if let Some(tab) = cards
@@ -161,7 +164,7 @@ fn layout_tab<'a>(record: &'a Value, named: &str) -> Result<&'a Value, String> {
             format!("tab {named} is in space {space}, which is not active")
         }
         Some(space) => format!("tab {named} is in a space whose id is {space}, not a text"),
-        None => format!("tab {named} is not in the layout of the window"),
+        None => format!("tab {named} is not in the layout of window {window}"),
     })
 }
 

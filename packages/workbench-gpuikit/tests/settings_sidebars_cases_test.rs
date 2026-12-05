@@ -53,7 +53,7 @@ fn refused_or_stored(file: &CaseFile, case: &Case) -> Result<(), String> {
         "workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}},
         "sidebars": file.shared["sidebars"],
     });
-    let mut model = Model::declared(&environment, plugins)?;
+    let mut model = Model::declared("main", &environment, plugins)?;
     let key = case.fields["key"]
         .as_str()
         .ok_or("the key of the case is no text")?;

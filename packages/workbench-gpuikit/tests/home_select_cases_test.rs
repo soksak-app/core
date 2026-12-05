@@ -103,6 +103,7 @@ fn host() -> Calls {
 fn steps_and_open(file: &CaseFile, case: &Case) -> Result<(), String> {
     // The selection reads no grid, so the environment declares a new space of one empty card.
     let mut model = Model::declared(
+        "main",
         &json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}}),
         &[],
     )?;

@@ -27,7 +27,8 @@ fn model() -> Model {
     let environment = json!({"workspace": {"focus": "main", "grid": {
         "root": {"card": "main", "tabs": [{"plugin": "termprobe", "title": "Terminal"}]},
     }}});
-    let mut model = Model::declared(&environment, &manifests()).expect("the declared model");
+    let mut model =
+        Model::declared("main", &environment, &manifests()).expect("the declared model");
     let card = |card: &str, tabs: Value| json!({"card": card, "data": {"activeId": tabs[0]["id"], "tabs": tabs}});
     let state = json!({"root": {"cut": "x", "kids": [
         {"share": 0.5, "node": card("a", json!([
@@ -221,6 +222,7 @@ fn the_overlays_of_a_tab_are_the_matching_the_stored_and_the_opened_ones_in_plug
     );
 }
 
+// contract: tab-overlay.refusals
 #[test]
 fn an_overlay_that_is_not_an_overlay_of_the_tab_or_a_tab_outside_the_shown_space_is_refused_and_changes_nothing()
  {
@@ -267,7 +269,7 @@ fn an_overlay_that_is_not_an_overlay_of_the_tab_or_a_tab_outside_the_shown_space
             "t9",
             "guiprobe.gui",
             true,
-            "tab t9 is not in the layout of the window",
+            "tab t9 is not in the layout of window main",
         ),
     ];
     for (tab, name, shown, error) in refusals {
@@ -285,4 +287,21 @@ fn an_overlay_that_is_not_an_overlay_of_the_tab_or_a_tab_outside_the_shown_space
         Err("shown must be a boolean".to_string())
     );
     assert_eq!(model, before, "a refusal changes nothing");
+    model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"]["activeId"] =
+        Value::Null;
+    let no_active = model.clone();
+    assert_eq!(
+        overlay(&mut model, "current", "guiprobe.gui", true),
+        Err("tab current names no tab: card a of window main has no active tab".to_string()),
+        "current in a focused card without an active tab"
+    );
+    assert_eq!(model, no_active, "a refusal changes nothing");
+    model.projects[0].record["spaces"][0]["layout"]["focusedId"] = Value::Null;
+    let no_focus = model.clone();
+    assert_eq!(
+        overlay(&mut model, "current", "guiprobe.gui", true),
+        Err("card current names no card: window main has no focused card".to_string()),
+        "current without a focused card"
+    );
+    assert_eq!(model, no_focus, "a refusal changes nothing");
 }

@@ -248,7 +248,7 @@ fn declared() -> Model {
     let environment = json!({"workspace": {"focus": "main", "grid": {
         "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
     }}});
-    Model::declared(&environment, &[]).expect("the declared model")
+    Model::declared("main", &environment, &[]).expect("the declared model")
 }
 
 /// workspace returns the declared model with the projects p and q, p pinned, and p shown.
@@ -256,6 +256,16 @@ fn workspace() -> Model {
     let mut model = declared();
     model.projects = vec![project("p", true), project("q", false)];
     model
+}
+
+#[test]
+fn the_model_of_a_window_holds_the_name_of_its_window_and_refuses_an_empty_name() {
+    assert_eq!(declared().window, "main");
+    let environment = json!({"workspace": {"grid": {"root": {"card": "main", "tabs": []}}}});
+    assert_eq!(
+        Model::declared("", &environment, &[]).map(drop),
+        Err("the model names no window".to_string())
+    );
 }
 
 #[test]

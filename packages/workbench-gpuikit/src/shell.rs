@@ -118,6 +118,8 @@ pub struct Applied {
 /// the errors that the window shows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Model {
+    /// window is the name of the window, its identifier in `windows.list`, which the errors of the layout operations name.
+    pub window: String,
     /// appearance is the appearance of the system, `dark` or `light`, that the host reported, from which the mode `system` takes its
     /// palette; None until the host answers the read of the shell or publishes a change.
     pub appearance: Option<String>,
@@ -162,14 +164,22 @@ pub struct Model {
 }
 
 impl Model {
-    /// declared returns the model of a window without projects of the environment declaration environment that loaded the plugins
-    /// of the plugin.json manifests, at the default settings, with the settings tab on its first page. The defaults are those of
-    /// `workbench.json`, the sets and links of the sidebars of the environment or of the plugins, and the settings that the plugins
-    /// declare with the values of the environment. An environment without the object `workspace.grid`, sidebars that their check
-    /// refuses, plugin settings that their reading refuses and a plugin setting whose key a setting already has fail. A plugin
-    /// value of the environment that names no loaded plugin of its category does not fail: the window marks its setting missing and
-    /// shows its load error ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)).
-    pub fn declared(environment: &Value, manifests: &[Value]) -> Result<Self, String> {
+    /// declared returns the model of the window named window without projects of the environment declaration environment that
+    /// loaded the plugins of the plugin.json manifests, at the default settings, with the settings tab on its first page. The
+    /// defaults are those of `workbench.json`, the sets and links of the sidebars of the environment or of the plugins, and the
+    /// settings that the plugins declare with the values of the environment. An empty window name, an environment without the
+    /// object `workspace.grid`, sidebars that their check refuses, plugin settings that their reading refuses and a plugin setting
+    /// whose key a setting already has fail. A plugin value of the environment that names no loaded plugin of its category does not
+    /// fail: the window marks its setting missing and shows its load error
+    /// ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)).
+    pub fn declared(
+        window: &str,
+        environment: &Value,
+        manifests: &[Value],
+    ) -> Result<Self, String> {
+        if window.is_empty() {
+            return Err("the model names no window".to_string());
+        }
         let grid = environment["workspace"]["grid"].clone();
         if !grid.is_object() {
             return Err(format!(
@@ -208,6 +218,7 @@ impl Model {
             .and_then(|group| group["pages"][0].as_str())
             .ok_or("workbench.json: the settings menu names no first page")?;
         let mut model = Self {
+            window: window.to_string(),
             appearance: None,
             controls_width: 0.,
             common: Map::new(),

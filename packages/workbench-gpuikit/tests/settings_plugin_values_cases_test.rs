@@ -81,7 +81,7 @@ fn window_with(file: &CaseFile, settings: &Value) -> Result<Model, String> {
         "workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}},
         "settings": settings,
     });
-    Model::declared(&environment, plugins)
+    Model::declared("main", &environment, plugins)
 }
 
 /// refused_at_load compares the refusal of a window that loads the plugins of file with the settings of the environment of case with

@@ -88,6 +88,7 @@ fn host(destination: Value) -> Calls {
 // contract: project.clone.progress-line
 fn progress_line(file: &CaseFile, case: &Case) -> Result<(), String> {
     let model = Model::declared(
+        "main",
         &json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}}),
         &[],
     )?;
