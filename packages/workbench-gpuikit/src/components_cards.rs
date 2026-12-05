@@ -529,6 +529,16 @@ fn overlays_width(overlays: &[OverlayToggle], window: &Window) -> f64 {
         .sum::<f64>()
 }
 
+/// overlay_tip returns the tooltip of the toggle of the overlay with the label label: `<label> 닫고 탭 보기` while shown is true and
+/// `<label> 보기` otherwise. The ⋯ menu of a head that folds the toggles lists each under it
+/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+pub fn overlay_tip(label: &str, shown: bool) -> String {
+    match shown {
+        true => format!("{label} 닫고 탭 보기"),
+        false => format!("{label} 보기"),
+    }
+}
+
 /// OverlayToggle is the toggle of a tab overlay of the shown tab of a card head, the `.chrome__overlay` of the page workbench: the
 /// workbench button, the border of the theme width in edge, rail under the pointer, the fill bg and the radius r-xs, at the height
 /// `card-button`, with its label in fg at the small text size inside the padding `space-2` on each side. While its overlay is shown
@@ -603,11 +613,7 @@ impl RenderOnce for OverlayToggle {
                 (p.bg, p.edge)
             };
             let press = self.press.clone();
-            let tip = if self.shown {
-                format!("{} 닫고 탭 보기", self.label)
-            } else {
-                format!("{} 보기", self.label)
-            };
+            let tip = overlay_tip(&self.label, self.shown);
             let button = ButtonBase::new(ElementId::Name(
                 format!("core.tab.overlay/{}", self.key).into(),
             ))

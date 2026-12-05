@@ -4,10 +4,13 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
+use gpui_kit::{
+    Bounds, Entity, Pixels, Role, TestAppContext, VisualTestContext, base::test_support, px, size,
+};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
+    declarations::declarations,
     program_state::{ProgramState, State},
     registry::{self, Changed},
     shell::{Model, Project, Shell},
@@ -602,5 +605,149 @@ fn the_head_of_a_card_draws_a_toggle_for_each_overlay_of_its_shown_tab() {
     assert_eq!(
         grid_tab(&grid(&shell, cx), "t1")["overlays"][0]["shown"],
         true
+    );
+}
+
+/// perform runs command with params on the shell, as a press of its element does, and draws the next frame; it fails with the error
+/// that the window shows for the command.
+fn perform(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, params: Value) {
+    let before = cx.update(|_, cx| shell.read(cx).model().failures.len());
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.perform(command, &params, cx);
+            cx.notify();
+        })
+    });
+    redraw(cx);
+    let shown: Vec<String> = cx.update(|_, cx| {
+        shell.read(cx).model().failures[before..]
+            .iter()
+            .map(|failure| format!("{}: {}", failure.place, failure.text))
+            .collect()
+    });
+    assert!(shown.is_empty(), "{command} {params}: {shown:?}");
+}
+
+/// head_of returns the bounds of the elements of name in the last frame that the head of the first card draws, the elements whose
+/// centre lies in the bounds of its `core.card.header`, in their order.
+fn head_of(binder: &Binder, name: &str) -> Vec<Bounds<Pixels>> {
+    let elements = binder.tree();
+    let head = elements
+        .iter()
+        .find(|element| element.name == "core.card.header")
+        .and_then(|element| element.bounds)
+        .expect("the head of the first card");
+    elements
+        .iter()
+        .filter(|element| element.name == name)
+        .filter_map(|element| element.bounds)
+        .filter(|bounds| head.contains(&bounds.center()))
+        .collect()
+}
+
+/// A head too narrow for the overlay toggles beside the grab part of its active tab and ⋯ folds them into ⋯ before the tab drops,
+/// so from the widest card down to the minimum width of a card no toggle stands outside the head or over the tab, and the tab keeps
+/// its grab part; `core.grid` reports `acts.overlays` `menu` for the folded head, its ⋯ menu lists the toggles first under their
+/// tooltips, and the pick of one runs `core.tab.overlay` with the params of its toggle
+/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays), [card tabs](../../../docs/spec/example-model.md#card-tabs)).
+// contract: tab-overlay.folds-before-the-tab
+#[test]
+fn a_narrow_head_folds_the_overlay_toggles_into_the_tool_menu_before_its_tab_drops_and_the_menu_runs_them()
+ {
+    let mut model = model();
+    model.take_program("t1", Some(program(Some("claude"))));
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model);
+    let grab = f32::from(declarations().length("tab-grab-w"));
+    let mut folds: Vec<String> = Vec::new();
+    let mut folded = None;
+    let mut width = 1400.;
+    loop {
+        cx.simulate_resize(size(px(width), px(800.)));
+        redraw(cx);
+        let value = grid(&shell, cx);
+        let card = value["cards"]
+            .as_array()
+            .expect("the cards of core.grid")
+            .iter()
+            .find(|card| card["id"] == "a")
+            .cloned()
+            .expect("core.grid reports the card a");
+        let acts = &card["acts"];
+        let fold = format!("{}/{}/{}", acts["fit"], acts["tools"], acts["overlays"]);
+        if !folds.contains(&fold) {
+            folds.push(fold);
+        }
+        let head = head_of(&binder, "core.card.header")[0];
+        // The minimum width of a content card keeps the grab part of its active tab beside the lead and ⋯ inside its borders
+        // (docs/spec/groups.md#minimum-size); the gpuikit grid does not hold its cards at it yet.
+        let border = card["w"].as_f64().unwrap_or_default() as f32 - f32::from(head.size.width);
+        let length = |name: &str| f32::from(declarations().length(name));
+        let minimum = border
+            + 2. * length("card-head-pad")
+            + length("card-head-dot")
+            + 3. * length("card-head-gap")
+            + 2. * length("card-button")
+            + grab;
+        if (card["w"].as_f64().unwrap_or_default() as f32) < minimum {
+            break;
+        }
+        let toggles = head_of(&binder, "core.tab.overlay");
+        let tab = head_of(&binder, "core.card.tab")[0];
+        assert!(
+            f32::from(tab.size.width) >= grab - 0.5 && tab.right() <= head.right(),
+            "at the width {width} the tab {tab:?} does not keep its grab part in the head {head:?}"
+        );
+        if acts["overlays"] == "menu" {
+            folded = Some(width);
+            assert!(
+                toggles.is_empty(),
+                "at the width {width} the folded toggles are drawn: {toggles:?}"
+            );
+        } else {
+            assert_eq!(
+                toggles.len(),
+                2,
+                "at the width {width} the head draws the toggles of GUI and Log"
+            );
+            assert!(
+                f32::from(toggles[0].left()) >= f32::from(tab.right()) - 0.5
+                    && f32::from(toggles[1].right()) <= f32::from(head.right()) + 0.5,
+                "at the width {width} the toggles {toggles:?} leave the head {head:?} or meet the tab {tab:?}"
+            );
+        }
+        width -= 10.;
+    }
+    assert!(
+        folds.iter().any(|fold| fold == r#""one"/"all"/"menu""#) && folds.len() >= 3,
+        "the widths gave only the folds {folds:?}"
+    );
+    let folded = folded.expect("a width that folds the toggles");
+    cx.simulate_resize(size(px(folded), px(800.)));
+    redraw(cx);
+    perform(&shell, cx, "core.card.tools", json!({"card": "a"}));
+    let picker = cx
+        .update(|_, cx| shell.read(cx).model().picker_status())
+        .expect("the status core.picker");
+    let items: Vec<(&str, &Value)> = picker["items"]
+        .as_array()
+        .expect("the items of core.picker")
+        .iter()
+        .map(|item| (item["name"].as_str().unwrap_or_default(), &item["active"]))
+        .collect();
+    assert!(
+        items.len() > 2,
+        "the menu lists the toggles and the tools: {picker}"
+    );
+    assert_eq!(
+        items[..2],
+        [("GUI 보기", &json!(false)), ("Log 보기", &json!(false))],
+        "the menu lists the folded toggles first, under their tooltips: {picker}"
+    );
+    perform(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(
+        cx.update(|_, cx| tab(shell.read(cx).model(), "t1"))["overlay"],
+        "guiprobe.gui",
+        "the item runs the command of its toggle"
     );
 }

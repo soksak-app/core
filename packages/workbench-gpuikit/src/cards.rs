@@ -549,23 +549,18 @@ fn card(
     });
     // The head draws the toggles of the overlays of the shown tab of a loaded plugin
     // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
-    let overlays = active
-        .as_ref()
-        .filter(|tab| {
-            draw.model
-                .plugins
-                .iter()
-                .any(|plugin| tab["plugin"] == plugin.id.as_str())
-        })
-        .map(|tab| {
-            draw.model
-                .tab_overlay_states(tab)
+    let overlays = draw
+        .model
+        .head_overlays(data)
+        .map(|(tab, states)| {
+            states
                 .into_iter()
                 .map(|overlay| {
-                    let params = json!({"tab": active_id, "overlay": overlay.overlay, "shown": !overlay.shown});
+                    let params =
+                        json!({"tab": tab, "overlay": overlay.overlay, "shown": !overlay.shown});
                     OverlayToggle::new(
                         draw.binder,
-                        format!("{active_id}/{}", overlay.overlay),
+                        format!("{tab}/{}", overlay.overlay),
                         overlay.label,
                         overlay.shown,
                         draw.look,

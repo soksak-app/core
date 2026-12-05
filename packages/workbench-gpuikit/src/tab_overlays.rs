@@ -4,7 +4,11 @@
 
 use serde_json::{Value, json};
 
-use crate::{layout::tree::is_place, plugins::LoadedPlugin, shell::Model};
+use crate::{
+    layout::{card_data, tree::is_place},
+    plugins::LoadedPlugin,
+    shell::Model,
+};
 
 /// The command that shows or hides a tab overlay.
 const COMMAND: &str = "core.tab.overlay";
@@ -93,6 +97,18 @@ impl Model {
                 })
             })
             .collect()
+    }
+
+    /// head_overlays returns the overlays whose toggles the head of a card with the card data data draws: the id of its shown tab and
+    /// the overlays of that tab, or None while the card shows no tab of a loaded plugin
+    /// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    pub fn head_overlays(&self, data: &Value) -> Option<(String, Vec<TabOverlayState>)> {
+        let tab = card_data::active_tab(data)?;
+        let id = tab["id"].as_str()?.to_string();
+        self.plugins
+            .iter()
+            .any(|plugin| tab["plugin"] == plugin.id.as_str())
+            .then(|| (id, self.tab_overlay_states(&tab)))
     }
 
     /// tab_overlay runs `core.tab.overlay {tab, overlay, shown}`: it shows the overlay overlay over the tab tab of the shown space when

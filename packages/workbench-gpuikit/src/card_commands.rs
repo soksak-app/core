@@ -17,7 +17,7 @@ use crate::{
     binder::Binder,
     cards::{drawn_plane, shown_cards, space_tree, tool_states},
     components::plane_map,
-    components_cards::CARD_TOOLS,
+    components_cards::{CARD_TOOLS, overlay_tip},
     components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
     declarations::declarations,
     layout::{
@@ -93,11 +93,12 @@ pub struct LayerGroup {
 }
 
 /// Pick is what a pick of an item of the layer runs with its key: the plugin of a new tab for the tool of that key in the menu of a
-/// tool, a tool of the ⋯ menu, a tab of the tab list, or a tab of the space apps, whose key is `<card>/<tab>`.
+/// tool, a tool of the ⋯ menu or, for the key `overlay-<index>`, the folded overlay toggle of that index, whose `core.tab.overlay`
+/// params it holds, a tab of the tab list, or a tab of the space apps, whose key is `<card>/<tab>`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pick {
     Plugin(&'static str),
-    Tool,
+    Tool(Vec<Value>),
     Tab,
     SpaceTab,
 }
@@ -330,8 +331,9 @@ impl Model {
         });
     }
 
-    /// card_tools runs `core.card.tools {card}`: it opens under ⋯ of the card id the menu of the enabled tools that its head does
-    /// not show, in their order under their titles, and closes it when it is open there. A head that shows no ⋯ is refused.
+    /// card_tools runs `core.card.tools {card}`: it opens under ⋯ of the card id the menu of the toggles of the overlays that its
+    /// head folds, under their tooltips, and of the enabled tools that its head does not show, under their titles, each in their
+    /// order, and closes it when it is open there. A head that shows no ⋯ is refused.
     fn card_tools(&mut self, tree: &GroupTree, id: &str, binder: &Binder) -> Result<Value, String> {
         const NAME: &str = "core.card.tools";
         let at = self
@@ -345,18 +347,45 @@ impl Model {
         let acts = binder
             .reported("core.card.header", id)
             .ok_or_else(|| format!("card {id} has no tool menu button"))?;
-        let whole = self.shown_fullscreen(tree).as_deref() == Some(id);
-        let items = tool_states(tree, id, whole)
-            .into_iter()
-            .filter(|tool| tool.enabled && acts[tool.status]["hidden"] == true)
-            .map(|tool| LayerItem {
-                key: tool.key.to_string(),
-                name: tool.title,
-                mark: String::new(),
-                active: tool.pressed == Some(true),
-                group: None,
+        // A head that folded its overlay toggles lists them first, in their order, under their tooltips
+        // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+        let folded = match acts["overlays"] == "menu" {
+            true => self.head_overlays(&card_data_of(tree, id)),
+            false => None,
+        };
+        let (toggles, mut items): (Vec<Value>, Vec<LayerItem>) = folded
+            .map(|(tab, states)| {
+                states
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, overlay)| {
+                        let params = json!({"tab": tab, "overlay": overlay.overlay, "shown": !overlay.shown});
+                        let item = LayerItem {
+                            key: format!("overlay-{index}"),
+                            name: overlay_tip(&overlay.label, overlay.shown),
+                            mark: String::new(),
+                            active: overlay.shown,
+                            group: None,
+                        };
+                        (params, item)
+                    })
+                    .unzip()
             })
-            .collect();
+            // default: a head that shows its toggles, or a card without a shown tab of a loaded plugin, folds no toggle.
+            .unwrap_or_default();
+        let whole = self.shown_fullscreen(tree).as_deref() == Some(id);
+        items.extend(
+            tool_states(tree, id, whole)
+                .into_iter()
+                .filter(|tool| tool.enabled && acts[tool.status]["hidden"] == true)
+                .map(|tool| LayerItem {
+                    key: tool.key.to_string(),
+                    name: tool.title,
+                    mark: String::new(),
+                    active: tool.pressed == Some(true),
+                    group: None,
+                }),
+        );
         self.picker = Some(Picker {
             title: CARD_TOOLS.to_string(),
             items,
@@ -365,7 +394,7 @@ impl Model {
             anchor: NAME,
             start: false,
             opened_at: at,
-            pick: Pick::Tool,
+            pick: Pick::Tool(toggles),
         });
         Ok(Value::Null)
     }
@@ -651,7 +680,16 @@ impl Model {
                 };
                 self.card_command(command, &params, binder, plane)
             }
-            Pick::Tool => match key {
+            Pick::Tool(toggles) => match key {
+                // The item of a folded toggle runs the command of the toggle with its params.
+                toggle if toggle.starts_with("overlay-") => {
+                    let params = toggle["overlay-".len()..]
+                        .parse::<usize>()
+                        .ok()
+                        .and_then(|index| toggles.get(index))
+                        .ok_or_else(|| format!("the tool menu has no toggle {toggle}"))?;
+                    self.run("core.tab.overlay", params)
+                }
                 "leader" => self.lead(card, plane),
                 "fullscreen" => {
                     let tree = self.plane_tree(plane)?;
