@@ -7,6 +7,7 @@
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05
+- F1798-316: The contract audit reports a test outside a platform folder that declares a case of some platforms, and the Go Linux frame tests read real memfds through the line reader.
 - F1798-312: The page and mygo refuse a change of a secret plugin setting, as gpuikit does, so no settings file holds a secret.
 - F1798-302-2: The gpuikit workbench folds the overlay toggles of a card head into the ⋯ menu as the page does, and refuses an invalid stored tab overlay member.
 - F1798-304: The Linux window tests of the GPUI adapter end each window through the adapter before the application quits, so no run ends with `BadWindow`.
