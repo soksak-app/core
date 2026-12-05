@@ -93,9 +93,12 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
   let modal = null;
   let cards = [];
   // The place of a pick of the select is decoded here, so the select sends one value and the command receives {tab, card, side?}.
+  // A press runs its command in a later task: the command ends the modal and its view, so an element request that pressed the button is
+  // answered first, and a press of the person waits the same task.
   const binder = createBinder((name, params) => {
     const { place, ...rest } = params ?? {};
-    return bridge.runtime.command(name, place === undefined ? rest : { ...rest, ...placeOf(place, modal.place.card) });
+    const sent = place === undefined ? rest : { ...rest, ...placeOf(place, modal.place.card) };
+    return new Promise((resolve) => win.setTimeout(resolve, 0)).then(() => bridge.runtime.command(name, sent));
   }, {
     check(name) {
       if (name !== "core.modal.place" && name !== "core.modal.close") throw new Error(`command ${name} is not a command of the modal frame`);

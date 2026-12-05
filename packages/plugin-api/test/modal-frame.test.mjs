@@ -28,9 +28,12 @@ const fixtures = (ran, extra = {}) => ({
 });
 
 const frameOf = (view) => view.window.document.querySelector("sok-modal-frame");
+// A press runs its command in a later task of the window, so the wait takes that task.
+const task = (view) => new Promise((resolve) => view.window.setTimeout(resolve, 0));
 const press = async (view, el) => {
   el.dispatchEvent(new view.window.MouseEvent("click", { bubbles: true }));
   await turn();
+  await task(view);
   await view.settled();
 };
 
@@ -101,8 +104,15 @@ test("the view of a modal registers the controls of its frame as elements and an
     && params.payload.kind === "element").map(({ params }) => params.payload.name);
   for (const name of ["core.modal.place", "core.modal.places", "core.modal.close"]) assert.ok(registered.includes(name), `${name} is not registered: ${registered.join(", ")}`);
   await view.push("exposure-request", { id: 41, surface: SURFACE, method: "element.act", params: { name: "core.modal.places", index: 2, action: "click" } });
+  // The element request is answered before its press runs the command that ends the modal and its view.
+  await turn();
+  await task(view);
+  const replyAt = view.calls.findIndex(({ command, params }) => command === "runtime.native.call" && params.name === "exposureReply" && params.payload.id === 41);
+  const runAt = view.calls.findIndex(({ command }) => command === "core.modal.place");
+  assert.ok(replyAt >= 0 && runAt > replyAt, `the element request was not answered before its command ran: reply ${replyAt}, command ${runAt}`);
   await view.push("exposure-request", { id: 42, surface: SURFACE, method: "element.act", params: { name: "core.modal.close", action: "click" } });
   await turn();
+  await task(view);
   await view.settled();
   assert.deepEqual(ran, [["core.modal.place", { tab: SURFACE, card: "card-1", side: "left" }], ["core.modal.close", { tab: SURFACE }]]);
   const replies = view.calls.filter(({ command, params }) => command === "runtime.native.call" && params.name === "exposureReply").map(({ params }) => params.payload);
