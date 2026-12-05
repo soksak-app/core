@@ -1,6 +1,7 @@
-//go:build darwin
-
-package system_test
+// Replays the held cases of the process.lock table (docs/spec/cases/process-lock.json) through the endpoint of the host. A held
+// case is a live owner of the configuration directory, so the host refuses the start with the text of its case
+// (docs/spec/endpoint.md#discovery).
+package host_test
 
 import (
 	"encoding/json"
@@ -8,9 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -29,8 +28,7 @@ type lockCase struct {
 // heldLockCases reads the held cases of the case table of docs/spec/cases, which no package owns.
 func heldLockCases(t *testing.T) []lockCase {
 	t.Helper()
-	_, here, _, _ := runtime.Caller(0)
-	data, err := os.ReadFile(filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "..", "..", "..", "docs", "spec", "cases", "process-lock.json"))
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "spec", "cases", "process-lock.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,8 +69,8 @@ func TestTheHostRefusesAHeldLockOfEachCaseWithItsText(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer owner.Close()
-			if err := syscall.Flock(int(owner.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-				t.Fatal(err)
+			if locked, err := lockFile(owner); err != nil || !locked {
+				t.Fatalf("lock %s: locked %v, %v", owner.Name(), locked, err)
 			}
 			listener, err := net.Listen("tcp", "127.0.0.1:0")
 			if err != nil {
