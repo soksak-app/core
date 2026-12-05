@@ -997,6 +997,9 @@ func typed(value any, target any) error {
 	return json.Unmarshal(data, target)
 }
 
+// indexMembers lists the required members of the registry index in sorted order; core is optional.
+var indexMembers = []string{"format", "packs", "plugins", "revoked", "sidecars"}
+
 // ValidateRegistryIndex checks the registry index. It checks the format of each entry, that names do not repeat, that
 // packs and revoked entries refer to existing plugins and sidecars, and that every plugin version has a sidecar version
 // that satisfies the sidecar ranges it needs.
@@ -1007,6 +1010,12 @@ func ValidateRegistryIndex(value any) (*Index, error) {
 	}
 	if err := only("registry index", root, "core", "format", "packs", "plugins", "revoked", "sidecars"); err != nil {
 		return nil, err
+	}
+	// Every member but core is required, so a missing member is refused by its name before any member is read.
+	for _, member := range indexMembers {
+		if _, ok := root[member]; !ok {
+			return nil, fmt.Errorf("registry index: %s is required", member)
+		}
 	}
 	if raw, ok := root["core"]; ok {
 		if err := ValidateRegistryCore(raw); err != nil {
