@@ -7,6 +7,9 @@
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
+- F1798-342: 새 gpuikit tab이 window의 닫힌 tab id를 받지 않고, page, mygo, gpuikit의 공유 row로 검사한다.
+- F1798-344: workbench가 surface 없는 plugin의 card command를 `unknown plugin <id>`로 거부하고, example model이 그것을 밝힌다.
+- F1798-345: gpuikit이 command 실행 전에 선언된 schema로 params를 검사하고 page의 text를 쓴다.
 - F1798-378: ArrowDown과 ArrowUp이 page, mygo, gpuikit에서 `core.picker.focus`로 picker layer의 item 사이에 keyboard focus를 옮긴다.
 - F1798-347, F1798-365: gpuikit 설정 tab의 row가 보이는 scope의 저장된 값을 보이고, look row가 기본 theme의 shape를 기본값으로 보인다.
 - F1798-366: gpuikit 설정 tab이 scope를 보이고 바꾸며, mygo가 scope caption에 덮어쓴 theme를 센다.
