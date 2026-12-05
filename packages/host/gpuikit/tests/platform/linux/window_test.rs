@@ -84,10 +84,12 @@ pub fn a_child_web_view_of_the_gpui_window_loads_its_page_and_answers() -> Resul
                 position: wry::dpi::LogicalPosition::new(10.0, 10.0).into(),
                 size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
             };
-            linux::build_child(builder, &parent, bounds).map_err(|error| format!("child web view: {error}"))
+            linux::build_child(builder, &parent, bounds)
+                .map(|view| (parent.id(), view))
+                .map_err(|error| format!("child web view: {error}"))
         });
-        let view = match built {
-            Ok(Ok(view)) => view,
+        let (id, view) = match built {
+            Ok(Ok(built)) => built,
             Ok(Err(error)) => return fail(&report, cx, error),
             Err(error) => return fail(&report, cx, format!("window update: {error}")),
         };
@@ -115,7 +117,9 @@ pub fn a_child_web_view_of_the_gpui_window_loads_its_page_and_answers() -> Resul
                     ));
                 }
             }
-            drop(view);
+            if let Err(error) = end_window(id, vec![view]).await {
+                report.borrow_mut().error.get_or_insert(error);
+            }
             cx.update(|cx| cx.quit());
         })
         .detach();
@@ -216,10 +220,52 @@ pub fn a_step_of_the_main_thread_opens_a_window_at_once() -> Result<(), String> 
         .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
 }
 
+/// Ends the GPUI window whose X window is window, with the web views views that it holds, as the close of a window ends it
+/// (`end_window` of the adapter), and answers when the adapter removes the window; the quit of the application that follows
+/// then destroys the X window. GPUI destroys its X window on a connection of its own, and the X server destroys the containers
+/// of the web views with it, so an end that leaves the requests of GTK for those containers in the buffer of Xlib, such as the
+/// unmap of a dropped web view, makes the next flush of GDK name a destroyed window and end the process with `BadWindow`; the
+/// end of the adapter closes the web views through GTK and ends with a round trip of GDK before the removal.
+fn end_window(
+    window: u32,
+    views: Vec<wry::WebView>,
+) -> impl std::future::Future<Output = Result<(), String>> {
+    let views: Vec<usize> = views
+        .into_iter()
+        .map(|view| Box::into_raw(Box::new(view)) as usize)
+        .collect();
+    let (removed, removal) = futures::channel::oneshot::channel::<()>();
+    let gpui_closes = soksak_host_gpuikit::platform::linux::end_window(
+        window,
+        Box::new(move || {
+            views
+                .into_iter()
+                .map(|view| view as *mut wry::WebView)
+                .collect()
+        }),
+        Box::new(move || {
+            // default: a receiver that ended keeps no removal, because the test already ended.
+            let _ = removed.send(());
+        }),
+    );
+    async move {
+        if gpui_closes {
+            return Ok(());
+        }
+        removal
+            .await
+            .map_err(|_| "the adapter ended without removing the window".to_string())
+    }
+}
+
 /// Runs work with the parent window of a GPUI window on the main thread of a GPUI application whose GLib main context runs, and
-/// returns its answer.
+/// returns its answer. work puts the web views that it leaves open into its list, and the window ends with them
+/// (`end_window`).
 fn with_window(
-    work: impl FnOnce(&soksak_host_gpuikit::platform::linux::ParentWindow) -> Result<(), String>
+    work: impl FnOnce(
+        &soksak_host_gpuikit::platform::linux::ParentWindow,
+        &mut Vec<wry::WebView>,
+    ) -> Result<(), String>
     + 'static,
 ) -> Result<(), String> {
     use soksak_host_gpuikit::platform::linux;
@@ -230,18 +276,42 @@ fn with_window(
     let application = linux::application()?;
     let shared = Rc::clone(&answer);
     application.run(move |cx: &mut gpui::App| {
-        let answered = (|| {
+        let mut views = Vec::new();
+        let opened = (|| {
             linux::start_main_context(cx)?;
             let window = cx
                 .open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
                 .map_err(|error| format!("open window: {error}"))?;
             window
-                .update(cx, |_, window, _| work(&linux::parent_window(window)?))
+                .update(cx, |_, window, _| {
+                    let parent = linux::parent_window(window)?;
+                    Ok((parent.id(), work(&parent, &mut views)))
+                })
                 .map_err(|error| format!("window update: {error}"))?
         })();
-        *shared.borrow_mut() = Some(answered);
-        // The event loop of GPUI starts after this callback, so the quit runs in a task of that loop.
-        cx.spawn(async move |cx| cx.update(|cx| cx.quit())).detach();
+        let ended = match opened {
+            Ok((id, answered)) => {
+                *shared.borrow_mut() = Some(answered);
+                Some(end_window(id, views))
+            }
+            Err(error) => {
+                *shared.borrow_mut() = Some(Err(error));
+                None
+            }
+        };
+        // The event loop of GPUI starts after this callback, so the end of the window and the quit run in a task of that loop.
+        cx.spawn(async move |cx| {
+            if let Some(ended) = ended
+                && let Err(error) = ended.await
+            {
+                let mut answer = shared.borrow_mut();
+                if !matches!(*answer, Some(Err(_))) {
+                    *answer = Some(Err(error));
+                }
+            }
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
     });
     // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
     answer
@@ -251,7 +321,7 @@ fn with_window(
 }
 
 /// Runs the task that work makes for the parent window of a GPUI window in the event loop of a GPUI application whose GLib main
-/// context runs, and returns its answer. The application ends when the task ends.
+/// context runs, and returns its answer. The window ends when the task ends (`end_window`), and the application ends after it.
 fn with_window_task<F>(
     work: impl FnOnce(soksak_host_gpuikit::platform::linux::ParentWindow) -> F + 'static,
 ) -> Result<(), String>
@@ -275,10 +345,16 @@ where
                 .update(cx, |_, window, _| linux::parent_window(window))
                 .map_err(|error| format!("window update: {error}"))?
         })();
-        // The event loop of GPUI starts after this callback, so the task and the quit run in a task of that loop.
+        // The event loop of GPUI starts after this callback, so the task, the end of the window and the quit run in a task of
+        // that loop.
         cx.spawn(async move |cx| {
             let answered = match parent {
-                Ok(parent) => work(parent).await,
+                Ok(parent) => {
+                    let id = parent.id();
+                    let answered = work(parent).await;
+                    let ended = end_window(id, Vec::new()).await;
+                    answered.and(ended)
+                }
                 Err(error) => Err(error),
             };
             *shared.borrow_mut() = Some(answered);
@@ -297,7 +373,7 @@ where
 fn with_child_web_view(
     work: impl FnOnce(&wry::WebView) -> Result<(), String> + 'static,
 ) -> Result<(), String> {
-    with_window(|parent| {
+    with_window(|parent, views| {
         let bounds = wry::Rect {
             position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
             size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
@@ -305,7 +381,8 @@ fn with_child_web_view(
         let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
         let view = soksak_host_gpuikit::platform::linux::build_child(builder, parent, bounds)
             .map_err(|error| format!("child web view: {error}"))?;
-        work(&view)
+        views.push(view);
+        work(&views[0])
     })
 }
 
@@ -870,7 +947,7 @@ pub fn a_closed_child_web_view_frees_its_gtk_window() -> Result<(), String> {
             (domain, handler)
         })
         .collect();
-    let ran = with_window(|parent| {
+    let ran = with_window(|parent, _| {
         let toplevels = gtk::Window::list_toplevels().len();
         let bounds = wry::Rect {
             position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
