@@ -2513,27 +2513,27 @@ fn window_page_process(facts: &Value) -> Result<Value, String> {
     }
 }
 
-/// Gives the element.rect reply of the main page of the window its document origin in window coordinates, with the place of
-/// the main web view that the native window facts read now (docs/spec/exposure.md#methods).
-fn main_page_element_rect(window: &Window, reply: &RawValue) -> Result<Box<RawValue>, Failure> {
-    let rect: Value = serde_json::from_str(reply.get())
-        .map_err(|error| internal(format!("page element.rect: {error}")))?;
+/// Gives the reply of the main page of the window in window coordinates with place, which adds the place of the main web view
+/// that the native window facts read now (docs/spec/exposure.md#methods).
+fn main_page_in_window(
+    window: &Window,
+    method: &str,
+    reply: &RawValue,
+    place: fn(Value, &Value) -> Result<Value, String>,
+) -> Result<Box<RawValue>, Failure> {
+    let answer: Value = serde_json::from_str(reply.get())
+        .map_err(|error| internal(format!("page {method}: {error}")))?;
     let platform = platform::current().map_err(internal)?;
     let (facts, ()) = with_native_owner_facts(window, move |handle| {
         Ok((platform.window_facts_begin(handle)?, ()))
     })
     .map_err(native_failure(window.label(), -32603))?;
-    raw(&element_rect_in_window(rect, &facts).map_err(internal)?)
+    raw(&place(answer, &facts).map_err(internal)?)
 }
 
-/// Adds the place of the main web view in the window facts to the document origin of the element.rect reply of the main
-/// page. The page answers in the coordinates of its own page, and it cannot read where its web view lies in the window: on
-/// Linux the main web view lies below the menu bar of the window.
-fn element_rect_in_window(mut rect: Value, facts: &Value) -> Result<Value, String> {
-    let document = rect
-        .get("document")
-        .and_then(|document| Some((document.get("x")?.as_f64()?, document.get("y")?.as_f64()?)))
-        .ok_or("page element.rect has no document origin")?;
+/// The place of the main web view in the window facts. The main page answers in the coordinates of its own page, and it cannot
+/// read where its web view lies in the window: on Linux the main web view lies below the menu bar of the window.
+fn main_webview_origin(facts: &Value) -> Result<(f64, f64), String> {
     let main = facts["webviews"]
         .as_array()
         .ok_or("window facts missing webviews")?
@@ -2545,8 +2545,76 @@ fn element_rect_in_window(mut rect: Value, facts: &Value) -> Result<Value, Strin
             "the main web view of the window facts has no place: {main}"
         ));
     };
+    Ok((x, y))
+}
+
+/// Adds the place of the main web view in the window facts to the document origin of the element.rect reply of the main
+/// page.
+fn element_rect_in_window(mut rect: Value, facts: &Value) -> Result<Value, String> {
+    let document = rect
+        .get("document")
+        .and_then(|document| Some((document.get("x")?.as_f64()?, document.get("y")?.as_f64()?)))
+        .ok_or("page element.rect has no document origin")?;
+    let (x, y) = main_webview_origin(facts)?;
     rect["document"] = json!({"x": document.0 + x, "y": document.1 + y});
     Ok(rect)
+}
+
+/// Adds the place of the main web view in the window facts to the x and y of the rect of each item of the exposure.snapshot
+/// reply of the main page (docs/spec/exposure.md#window-snapshot).
+fn snapshot_in_window(mut snapshot: Value, facts: &Value) -> Result<Value, String> {
+    let (x, y) = main_webview_origin(facts)?;
+    let groups = match snapshot.get_mut("groups") {
+        Some(Value::Array(groups)) => groups,
+        groups => {
+            return Err(format!(
+                "page exposure.snapshot groups is {}, not an array of objects",
+                groups.map_or(Value::Null, |groups| groups.clone())
+            ));
+        }
+    };
+    for group in groups {
+        let entries = match group.get_mut("element") {
+            Some(Value::Array(entries)) => entries,
+            entries => {
+                return Err(format!(
+                    "page exposure.snapshot group element is {}, not an array of objects",
+                    entries.map_or(Value::Null, |entries| entries.clone())
+                ));
+            }
+        };
+        for entry in entries {
+            let Some(name) = entry.get("name").and_then(Value::as_str).map(String::from) else {
+                return Err(format!(
+                    "page exposure.snapshot element entry has no name: {}",
+                    entry.get("name").unwrap_or(&Value::Null)
+                ));
+            };
+            let Some(Value::Array(items)) = entry.get_mut("items") else {
+                return Err(format!(
+                    "page exposure.snapshot element {name} has no items"
+                ));
+            };
+            for item in items {
+                let Some(rect) = item.get_mut("rect").and_then(Value::as_object_mut) else {
+                    return Err(format!(
+                        "page exposure.snapshot element {name} has an item without a rect origin"
+                    ));
+                };
+                let (Some(left), Some(top)) = (
+                    rect.get("x").and_then(Value::as_f64),
+                    rect.get("y").and_then(Value::as_f64),
+                ) else {
+                    return Err(format!(
+                        "page exposure.snapshot element {name} has an item without a rect origin"
+                    ));
+                };
+                rect.insert("x".into(), json!(left + x));
+                rect.insert("y".into(), json!(top + y));
+            }
+        }
+    }
+    Ok(snapshot)
 }
 
 fn window_cursor(facts: &Value) -> Result<Value, String> {
@@ -3774,10 +3842,15 @@ impl Host {
                 // A page request has no time limit: it ends by the answer of the page, the end of the page or the end
                 // of the endpoint connection of the request.
                 let answer = self.page(window, method, params, reply)?;
-                if method != "element.rect" {
-                    return Ok(answer);
+                match method {
+                    "element.rect" => {
+                        main_page_in_window(window, method, &answer, element_rect_in_window)
+                    }
+                    "exposure.snapshot" => {
+                        main_page_in_window(window, method, &answer, snapshot_in_window)
+                    }
+                    _ => Ok(answer),
                 }
-                main_page_element_rect(window, &answer)
             }
         }
     }

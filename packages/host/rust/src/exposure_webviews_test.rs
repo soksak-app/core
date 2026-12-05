@@ -170,3 +170,97 @@ fn element_rect_without_a_document_origin_or_a_main_webview_is_refused() {
         );
     }
 }
+
+// The main page answers the rect of each item of a window snapshot in the coordinates of its own page, so the host adds the place
+// of the main web view in the window facts to each item rect, and a press at an item rect in window coordinates hits the element.
+// contract: exposure.snapshot.main-web-view-origin
+#[test]
+fn snapshot_items_add_the_origin_of_the_main_webview() {
+    let facts = json!({"webviews": [
+        {"view": 3, "x": 40, "y": 60, "width": 200, "height": 100, "main": false},
+        {"view": 5, "x": 0, "y": 24, "width": 800, "height": 576, "main": true},
+    ]});
+    let reply = json!({"layout": null, "plugins": [], "unregistered": [], "groups": [
+        {"owner": "core", "status": [{"name": "core.a", "value": 1}], "commands": [], "element": [
+            {"name": "core.button", "items": [{"index": 0, "role": "button", "rect": {"x": 10, "y": 20, "width": 30, "height": 40}, "inert": false}]},
+            {"name": "core.none", "items": []},
+        ]},
+        {"owner": "surface", "surface": "tab-aaaaaa", "error": 1003, "status": [], "commands": [], "element": []},
+        {"owner": "surface", "surface": "tab-bbbbbb", "status": [], "commands": [], "element": [
+            {"name": "probe.row", "items": [
+                {"index": 0, "rect": {"x": 300, "y": 100, "width": 50, "height": 10}},
+                {"index": 2, "rect": {"x": 300, "y": 110.5, "width": 50, "height": 10}},
+            ]},
+        ]},
+    ]});
+    let want = json!({"layout": null, "plugins": [], "unregistered": [], "groups": [
+        {"owner": "core", "status": [{"name": "core.a", "value": 1}], "commands": [], "element": [
+            {"name": "core.button", "items": [{"index": 0, "role": "button", "rect": {"x": 10.0, "y": 44.0, "width": 30, "height": 40}, "inert": false}]},
+            {"name": "core.none", "items": []},
+        ]},
+        {"owner": "surface", "surface": "tab-aaaaaa", "error": 1003, "status": [], "commands": [], "element": []},
+        {"owner": "surface", "surface": "tab-bbbbbb", "status": [], "commands": [], "element": [
+            {"name": "probe.row", "items": [
+                {"index": 0, "rect": {"x": 300.0, "y": 124.0, "width": 50, "height": 10}},
+                {"index": 2, "rect": {"x": 300.0, "y": 134.5, "width": 50, "height": 10}},
+            ]},
+        ]},
+    ]});
+    assert_eq!(
+        snapshot_in_window(reply, &facts),
+        Ok(want),
+        "exposure.snapshot in the window"
+    );
+}
+
+// contract: exposure.snapshot.main-web-view-origin
+#[test]
+fn snapshot_without_items_an_item_rect_or_a_main_webview_is_refused() {
+    let facts = json!({"webviews": [{"view": 5, "x": 0, "y": 24, "width": 800, "height": 576, "main": true}]});
+    let snapshot = |entry: Value| {
+        json!({"layout": null, "plugins": [], "unregistered": [], "groups": [
+            {"owner": "core", "status": [], "commands": [], "element": [entry]},
+        ]})
+    };
+    for (entry, want) in [
+        (
+            json!({"name": "core.button"}),
+            "page exposure.snapshot element core.button has no items",
+        ),
+        (
+            json!({"name": "core.button", "items": null}),
+            "page exposure.snapshot element core.button has no items",
+        ),
+        (
+            json!({"name": "core.button", "items": [{"index": 0}]}),
+            "page exposure.snapshot element core.button has an item without a rect origin",
+        ),
+        (
+            json!({"name": "core.button", "items": [{"index": 0, "rect": null}]}),
+            "page exposure.snapshot element core.button has an item without a rect origin",
+        ),
+        (
+            json!({"name": "core.button", "items": [{"index": 0, "rect": {"x": 1, "width": 2, "height": 3}}]}),
+            "page exposure.snapshot element core.button has an item without a rect origin",
+        ),
+    ] {
+        assert_eq!(
+            snapshot_in_window(snapshot(entry.clone()), &facts),
+            Err(want.to_string()),
+            "exposure.snapshot element {entry}"
+        );
+    }
+    let reply = snapshot(
+        json!({"name": "core.button", "items": [{"index": 0, "rect": {"x": 1, "y": 2, "width": 3, "height": 4}}]}),
+    );
+    for facts in [
+        json!({"webviews": []}),
+        json!({"webviews": [{"view": 3, "x": 0, "y": 24, "width": 800, "height": 576, "main": false}]}),
+    ] {
+        assert_eq!(
+            snapshot_in_window(reply.clone(), &facts),
+            Err("window facts list no main web view".to_string()),
+            "exposure.snapshot with the facts {facts}"
+        );
+    }
+}

@@ -208,3 +208,64 @@ func TestElementRectWithoutADocumentOriginOrAMainWebviewIsRefused(t *testing.T) 
 		}
 	}
 }
+
+// The main page answers the rect of each item of a window snapshot in the coordinates of its own page, so the host adds the place
+// of the main web view in the window facts to each item rect, and a press at an item rect in window coordinates hits the element.
+// contract: exposure.snapshot.main-web-view-origin
+func TestSnapshotItemsAddTheOriginOfTheMainWebview(t *testing.T) {
+	facts := `{"webviews":[{"view":3,"x":40,"y":60,"width":200,"height":100,"main":false},` +
+		`{"view":5,"x":0,"y":24,"width":800,"height":576,"main":true}]}`
+	reply := `{"layout":null,"plugins":[],"unregistered":[],"groups":[` +
+		`{"owner":"core","status":[{"name":"core.a","value":1}],"commands":[],"element":[` +
+		`{"name":"core.button","items":[{"index":0,"role":"button","rect":{"x":10,"y":20,"width":30,"height":40},"inert":false}]},` +
+		`{"name":"core.none","items":[]}]},` +
+		`{"owner":"surface","surface":"tab-aaaaaa","error":1003,"status":[],"commands":[],"element":[]},` +
+		`{"owner":"surface","surface":"tab-bbbbbb","status":[],"commands":[],"element":[` +
+		`{"name":"probe.row","items":[{"index":0,"rect":{"x":300,"y":100,"width":50,"height":10}},{"index":2,"rect":{"x":300,"y":110.5,"width":50,"height":10}}]}]}]}`
+	want := `{"layout":null,"plugins":[],"unregistered":[],"groups":[` +
+		`{"owner":"core","status":[{"name":"core.a","value":1}],"commands":[],"element":[` +
+		`{"name":"core.button","items":[{"index":0,"role":"button","rect":{"x":10,"y":44,"width":30,"height":40},"inert":false}]},` +
+		`{"name":"core.none","items":[]}]},` +
+		`{"owner":"surface","surface":"tab-aaaaaa","error":1003,"status":[],"commands":[],"element":[]},` +
+		`{"owner":"surface","surface":"tab-bbbbbb","status":[],"commands":[],"element":[` +
+		`{"name":"probe.row","items":[{"index":0,"rect":{"x":300,"y":124,"width":50,"height":10}},{"index":2,"rect":{"x":300,"y":134.5,"width":50,"height":10}}]}]}]}`
+	got, err := snapshotInWindow(json.RawMessage(reply), facts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var gotValue, wantValue any
+	if err := json.Unmarshal(got, &gotValue); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(want), &wantValue); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(gotValue, wantValue) {
+		t.Fatalf("exposure.snapshot in the window is %s, want %s", got, want)
+	}
+}
+
+// contract: exposure.snapshot.main-web-view-origin
+func TestSnapshotWithoutItemsAnItemRectOrAMainWebviewIsRefused(t *testing.T) {
+	facts := `{"webviews":[{"view":5,"x":0,"y":24,"width":800,"height":576,"main":true}]}`
+	snapshot := func(entry string) string {
+		return `{"layout":null,"plugins":[],"unregistered":[],"groups":[{"owner":"core","status":[],"commands":[],"element":[` + entry + `]}]}`
+	}
+	for _, c := range []struct{ reply, want string }{
+		{snapshot(`{"name":"core.button"}`), "page exposure.snapshot element core.button has no items"},
+		{snapshot(`{"name":"core.button","items":null}`), "page exposure.snapshot element core.button has no items"},
+		{snapshot(`{"name":"core.button","items":[{"index":0}]}`), "page exposure.snapshot element core.button has an item without a rect origin"},
+		{snapshot(`{"name":"core.button","items":[{"index":0,"rect":null}]}`), "page exposure.snapshot element core.button has an item without a rect origin"},
+		{snapshot(`{"name":"core.button","items":[{"index":0,"rect":{"x":1,"width":2,"height":3}}]}`), "page exposure.snapshot element core.button has an item without a rect origin"},
+	} {
+		if got, err := snapshotInWindow(json.RawMessage(c.reply), facts); err == nil || err.Error() != c.want {
+			t.Fatalf("exposure.snapshot %s gives %s (%v), want %s", c.reply, got, err, c.want)
+		}
+	}
+	reply := snapshot(`{"name":"core.button","items":[{"index":0,"rect":{"x":1,"y":2,"width":3,"height":4}}]}`)
+	for _, facts := range []string{`{"webviews":[]}`, `{"webviews":[{"view":3,"x":0,"y":24,"width":800,"height":576,"main":false}]}`} {
+		if got, err := snapshotInWindow(json.RawMessage(reply), facts); err == nil || err.Error() != "window facts list no main web view" {
+			t.Fatalf("exposure.snapshot with the facts %s gives %s (%v), want window facts list no main web view", facts, got, err)
+		}
+	}
+}

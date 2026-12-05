@@ -927,15 +927,21 @@ func (b hostBackend) PageRequest(ctx context.Context, window, method string, par
 		return nil, err
 	}
 	reply, err := b.h.ask(ctx, s, method, params)
-	if err != nil || method != "element.rect" || !framework.MainPage() {
+	if err != nil || !framework.MainPage() {
 		return reply, err
 	}
-	return s.elementRectInWindow(reply)
+	switch method {
+	case "element.rect":
+		return s.inWindow(reply, elementRectInWindow)
+	case "exposure.snapshot":
+		return s.inWindow(reply, snapshotInWindow)
+	}
+	return reply, nil
 }
 
-// elementRectInWindow gives the element.rect reply of the main page of the window its document origin in window coordinates,
-// with the place of the main web view that the native window facts read now (docs/spec/exposure.md#methods).
-func (s *Surfaces) elementRectInWindow(reply json.RawMessage) (json.RawMessage, error) {
+// inWindow gives the reply of the main page of the window in window coordinates with place, which adds the place of the main web
+// view that the native window facts read now (docs/spec/exposure.md#methods).
+func (s *Surfaces) inWindow(reply json.RawMessage, place func(json.RawMessage, string) (json.RawMessage, error)) (json.RawMessage, error) {
 	var begun platform.WindowFactsRead
 	if err := s.useWindow(func(window platform.Window) error {
 		var err error
@@ -948,16 +954,35 @@ func (s *Surfaces) elementRectInWindow(reply json.RawMessage) (json.RawMessage, 
 	if err != nil {
 		return nil, rpcError(codeInternal, "%v", err)
 	}
-	placed, err := elementRectInWindow(reply, facts)
+	placed, err := place(reply, facts)
 	if err != nil {
 		return nil, rpcError(codeInternal, "%v", err)
 	}
 	return placed, nil
 }
 
+// mainWebviewOrigin is the place of the main web view in the window facts text facts. The main page answers in the coordinates of
+// its own page, and it cannot read where its web view lies in the window: on Linux the main web view lies below the menu bar of
+// the window.
+func mainWebviewOrigin(facts string) (point, error) {
+	var read struct {
+		Webviews []windowWebviewFacts `json:"webviews"`
+	}
+	if err := json.Unmarshal([]byte(facts), &read); err != nil {
+		return point{}, fmt.Errorf("window facts: %w", err)
+	}
+	if read.Webviews == nil {
+		return point{}, errors.New("window facts missing webviews")
+	}
+	index := slices.IndexFunc(read.Webviews, func(view windowWebviewFacts) bool { return view.Main })
+	if index < 0 {
+		return point{}, errors.New("window facts list no main web view")
+	}
+	return point{X: read.Webviews[index].X, Y: read.Webviews[index].Y}, nil
+}
+
 // elementRectInWindow adds the place of the main web view in the window facts text facts to the document origin of the
-// element.rect reply of the main page. The page answers in the coordinates of its own page, and it cannot read where its web
-// view lies in the window: on Linux the main web view lies below the menu bar of the window.
+// element.rect reply of the main page.
 func elementRectInWindow(reply json.RawMessage, facts string) (json.RawMessage, error) {
 	var rect map[string]json.RawMessage
 	if err := json.Unmarshal(reply, &rect); err != nil {
@@ -967,26 +992,62 @@ func elementRectInWindow(reply json.RawMessage, facts string) (json.RawMessage, 
 	if raw, ok := rect["document"]; !ok || json.Unmarshal(raw, &document) != nil || document.X == nil || document.Y == nil {
 		return nil, errors.New("page element.rect has no document origin")
 	}
-	var read struct {
-		Webviews []windowWebviewFacts `json:"webviews"`
+	main, err := mainWebviewOrigin(facts)
+	if err != nil {
+		return nil, err
 	}
-	if err := json.Unmarshal([]byte(facts), &read); err != nil {
-		return nil, fmt.Errorf("window facts: %w", err)
-	}
-	if read.Webviews == nil {
-		return nil, errors.New("window facts missing webviews")
-	}
-	index := slices.IndexFunc(read.Webviews, func(view windowWebviewFacts) bool { return view.Main })
-	if index < 0 {
-		return nil, errors.New("window facts list no main web view")
-	}
-	main := read.Webviews[index]
 	origin, err := json.Marshal(point{X: *document.X + main.X, Y: *document.Y + main.Y})
 	if err != nil {
 		return nil, err
 	}
 	rect["document"] = origin
 	return json.Marshal(rect)
+}
+
+// snapshotInWindow adds the place of the main web view in the window facts text facts to the x and y of the rect of each item of
+// the exposure.snapshot reply of the main page (docs/spec/exposure.md#window-snapshot).
+func snapshotInWindow(reply json.RawMessage, facts string) (json.RawMessage, error) {
+	main, err := mainWebviewOrigin(facts)
+	if err != nil {
+		return nil, err
+	}
+	var snapshot map[string]json.RawMessage
+	if err := json.Unmarshal(reply, &snapshot); err != nil {
+		return nil, fmt.Errorf("page exposure.snapshot is %s, not an object", reply)
+	}
+	var groups []map[string]json.RawMessage
+	if err := json.Unmarshal(snapshot["groups"], &groups); err != nil || groups == nil {
+		return nil, fmt.Errorf("page exposure.snapshot groups is %s, not an array of objects", snapshot["groups"])
+	}
+	for _, group := range groups {
+		var entries []map[string]json.RawMessage
+		if err := json.Unmarshal(group["element"], &entries); err != nil || entries == nil {
+			return nil, fmt.Errorf("page exposure.snapshot group element is %s, not an array of objects", group["element"])
+		}
+		for _, entry := range entries {
+			var name string
+			if err := json.Unmarshal(entry["name"], &name); err != nil {
+				return nil, fmt.Errorf("page exposure.snapshot element entry has no name: %s", entry["name"])
+			}
+			var items []map[string]json.RawMessage
+			if err := json.Unmarshal(entry["items"], &items); err != nil || items == nil {
+				return nil, fmt.Errorf("page exposure.snapshot element %s has no items", name)
+			}
+			for _, item := range items {
+				var rect map[string]json.RawMessage
+				var x, y *float64
+				if json.Unmarshal(item["rect"], &rect) != nil || rect == nil || json.Unmarshal(rect["x"], &x) != nil || json.Unmarshal(rect["y"], &y) != nil || x == nil || y == nil {
+					return nil, fmt.Errorf("page exposure.snapshot element %s has an item without a rect origin", name)
+				}
+				rect["x"], rect["y"] = mustJSON(*x+main.X), mustJSON(*y+main.Y)
+				item["rect"] = mustJSON(rect)
+			}
+			entry["items"] = mustJSON(items)
+		}
+		group["element"] = mustJSON(entries)
+	}
+	snapshot["groups"] = mustJSON(groups)
+	return json.Marshal(snapshot)
 }
 
 // PageCommand runs the declared command name with params on the main page of window of h and returns the reply of the page. It sends
