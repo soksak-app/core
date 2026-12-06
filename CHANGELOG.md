@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1886: A push to main runs only the checks of `ci.yml`; a person starts a release with `gh workflow run release.yml -R soksak-app/core --ref main`, and the run releases an untagged version only after every check and build passes.
 - F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
 
 ## 2026-12-05

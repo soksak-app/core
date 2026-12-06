@@ -8692,7 +8692,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/candidate-identity.test.mjs", id: "candidate tree identity binds every file, executable mode and symlink target without extraction timestamps" },
       { file: "scripts/test/candidate-acceptance.test.mjs", id: "candidate publication hashes the exact downloaded files and complete bundle contents", covers: ["normal"] },
       { file: "scripts/test/candidate-acceptance.test.mjs", id: "candidate publication refuses a release file set with an extra or a missing file", covers: ["failure"] },
-      { file: "scripts/test/workflows.test.mjs", id: "a push builds the release files and its run publishes exactly those files" },
+      { file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" },
     ],
     expected: "Publication checks that the release files of its run are exactly the release files of the checkout and that each bundle they hold is the bundle of its candidate host; CI proves the candidate.",
     levels: ["unit"],
@@ -18618,7 +18618,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: ".github/workflows/release.yml", symbol: "candidate-acceptance.mjs files" },
     ],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a push builds the release files and its run publishes exactly those files" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" }],
     expected: "The release of core has no condition on the registry state; the registry checks the plugin versions of each core version that it lists.",
     levels: ["unit"],
   },
@@ -20376,14 +20376,14 @@ const FEATURE_LINKS = [
   {
     id: "F272",
     implementation: [{ file: ".github/workflows/release.yml", symbol: "needs.gate.outputs.release == 'true'" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a push builds the release files and its run publishes exactly those files" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" }],
     expected: "A push to main runs the checks once and builds the release files when the gate finds no tag; the same run publishes exactly those files once every check and build succeeded.",
     levels: ["unit"],
   },
   {
     id: "F272-3",
     implementation: [{ file: ".github/workflows/release.yml", symbol: "sok-check release packages/plugin-api/package.json docs/features.md" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a push builds the release files and its run publishes exactly those files" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" }],
     expected: "A push to main runs the checks once and its bundle builds follow the release gate; the tag is created only by the publication of the files of that run.",
     levels: ["unit"],
   },
@@ -21273,6 +21273,18 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/platform/windows/foreground_wait_test.rs", id: "a_refused_watch_fails_the_wait_without_a_bound" },
     ],
     expected: "An activation on Windows watches EVENT_SYSTEM_FOREGROUND before it reads the foreground, ends once at the change that gives its window the foreground, and ends at its bound only when no change did, in the Go and the Rust hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1886",
+    implementation: [
+      { file: ".github/workflows/release.yml", symbol: "  workflow_dispatch:" },
+      { file: ".github/workflows/ci.yml", symbol: "    branches: [main]" },
+    ],
+    tests: [
+      { file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" },
+    ],
+    expected: "A push to main runs the checks of ci.yml and releases nothing; a release starts only when a person dispatches release.yml, whose checks, gate, builds and publication are unchanged.",
     levels: ["unit"],
   },
   {

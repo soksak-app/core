@@ -1,16 +1,16 @@
 name: release
 # build-machine: skip smoke reason=the end-to-end checks need a display and run only locally through make (docs/operations/examples.md#test-kinds)
 
-# A push runs the checks and builds the release files of a new version; the same run publishes those files when every check and
-# every build succeeded.
+# A person starts a release with `gh workflow run release.yml -R soksak-app/core --ref main`; a push starts no release. The run
+# runs the checks and builds the release files of a new version, and publishes those files when every check and every build
+# succeeded.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# One run at a time, so two pushes never release one version twice.
+# One run at a time, so two runs never release one version twice.
 concurrency:
   group: release
   cancel-in-progress: false

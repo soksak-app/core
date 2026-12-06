@@ -353,10 +353,11 @@ test('release bundles build beside checks and publication waits for every check 
   assert.doesNotMatch(publish, /make .*build|check-release-(wailsv3|tauriv2|mygo)/, 'publication must reuse the built files');
 });
 
-test('a push builds the release files and its run publishes exactly those files', () => {
+test('a dispatched run builds the release files and publishes exactly those files', () => {
   const release = read('.github/workflows/release.yml');
-  assert.match(release, /^on:\n {2}push:\n {4}branches: \[main\]\n/m, 'release.yml starts on a push to main');
-  assert.doesNotMatch(release, /workflow_dispatch/, 'release.yml starts on no dispatch');
+  // A person starts a release after verifying it locally (gh workflow run release.yml --ref main); a push releases nothing.
+  assert.match(release, /^on:\n {2}workflow_dispatch:\n(?! )/m, 'release.yml starts only on a dispatch');
+  assert.doesNotMatch(release, /^ {2}push:/m, 'release.yml starts on no push');
   assert.doesNotMatch(release, /tags: \['v\*'\]/, 'release.yml does not start on a tag push');
   assert.match(release, /^concurrency:\n {2}group: release\n {2}cancel-in-progress: false$/m);
   assert.match(release, /run: pnpm exec sok-check release packages\/plugin-api\/package\.json docs\/features\.md/);
@@ -372,7 +373,12 @@ test('a push builds the release files and its run publishes exactly those files'
   assert.match(release, /target_commitish: \$\{\{ github\.sha \}\}/);
   assert.doesNotMatch(release, /run-id:|artifact-ids:/, 'publication downloads only the files of its own run');
   const ci = read('.github/workflows/ci.yml');
-  assert.match(ci, /^on:\n {2}workflow_call:\n {2}pull_request:\n/m, 'ci.yml runs for a pull request and for release.yml only');
+  assert.match(ci, /^on:\n {2}push:\n {4}branches: \[main\]\n {2}workflow_call:\n {2}pull_request:\n/m, 'ci.yml runs on a push to main, a pull request and release.yml');
+  // A dispatched run has no pushed range; the push of those commits already checked their messages and checklist history.
+  for (const name of ['Commit messages', 'Checklist history']) {
+    const step = new RegExp(`- name: ${name}\\n\\s+if: github\\.event_name == 'pull_request' \\|\\| \\(github\\.event_name == 'push' && github\\.event\\.before != '0{40}'\\)`);
+    assert.match(ci, step, `${name} runs only on a push or a pull request`);
+  }
 });
 
 
