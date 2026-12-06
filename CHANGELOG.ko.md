@@ -6,6 +6,7 @@
 ## 2026-12-06
 - F1871-6: view 가 `runtime.files.watch(paths, listener, {recursive})` 로 file 을 감시한다. Go host 와 Rust host 가 system 이 모든 경로를 잡은 뒤 `{watch}` 를 답하고, 경로 없는 `files.changed {watch}` 를 보내며, view 문서의 끝, surface 의 닫힘, 창의 끝에서 그 문서의 감시를 끝낸다. macOS 에서만 돌렸다.
 - F1871-3: file watch 후보가 Linux(arm64, kernel 6.18)에서 case 를 돌렸고, case 가 Linux backend 를 골랐다. Go library 는 inotify backend 의 fsnotify, Rust library 는 `notify` 9.0.0 의 INotifyWatcher 이며, Rust library 는 이제 file 의 open 을 요청하지 않는다. 두 library 모두 Linux 에서 18 case 를 통과하고, core 의 inotify code 는 필요하지 않았다. `notify` 8.2.1 이 runner 의 읽기를 끝없이 알렸으므로, 후보 실행은 아무것도 쓰지 않는 access 를 무시한다.
+- F1890: `createViewReporter`는 call의 cancel 뒤에 온 답(`late-reply`)을 페이지의 오류 hook에 넘기지 않고 console info 기록 `view bridge late reply after the cancel of its call`로 쓴다. 늦은 답은 cancel된 call에 예상대로 오는 답이기 때문이다.
 - F1886: main push는 `ci.yml`의 검사만 실행한다. 사람이 `gh workflow run release.yml -R soksak-app/core --ref main`으로 release를 시작하고, 그 run은 모든 검사와 build가 통과한 뒤에만 tag가 없는 version을 release한다.
 - F1871-5: Go host 와 Rust host 가 각 언어의 file watch library 로 policy file 과 plugin folder 를 감시하고, Rust host 의 file 하나 kqueue watcher 를 지운다. 지웠다가 다시 만든 `plugins/` folder 를 다시 감시한다. macOS 에서만 돌렸다.
 - F1871-8: file watch library 가 자기가 system watch 를 잡은 경로를 답하고(Go 의 `Held`, Rust 의 `held`), case the-held-paths-are-one-system-watch-per-path 가 그것을 지킨다. case 는 18개다. macOS 에서만 돌렸다.

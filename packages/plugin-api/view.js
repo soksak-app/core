@@ -74,7 +74,7 @@ export function createViewChannel({ handler }) {
  * Creates the report function of createViewBridge for a view page. An error report and a peer that
  * was lost for another reason than a closed surface reach reportError, which the view page passes as its global error hook, so the
  * start script of the view writes them to the application log. The open-call counts are console debug records, and a call that
- * ended because its surface closed is a console info record.
+ * ended because its surface closed and a reply that came after the cancel of its call are console info records.
  */
 export function createViewReporter({ reportError, console }) {
   if (typeof reportError !== "function") throw new TypeError("createViewReporter requires reportError");
@@ -88,6 +88,12 @@ export function createViewReporter({ reportError, console }) {
     }
     if (event?.kind === "peer-lost" && event.reason === "surface-closed") {
       console.info("view bridge closed call", event);
+      return;
+    }
+    // A reply after the cancel of its call is expected: the cancel ended the call, and the peer answers it when its work ends
+    // (docs/spec/plugin-processes.md, rule 3).
+    if (event?.kind === "late-reply") {
+      console.info("view bridge late reply after the cancel of its call", event);
       return;
     }
     const fields = [];
