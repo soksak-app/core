@@ -731,6 +731,9 @@ impl Platform for Linux {
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
         layout::main_presentation(view)
     }
+    fn function_presentation(&self, present: crate::platform::Present) -> Result<Handle, String> {
+        layout::function_presentation(present)
+    }
     fn after_settled(
         &self,
         window: Handle,

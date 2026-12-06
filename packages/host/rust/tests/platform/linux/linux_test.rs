@@ -99,6 +99,10 @@ fn window_tests() -> Vec<MainTest> {
             || on_display(window_test::a_full_screen_request_is_answered_through_its_callback),
         ),
         (
+            "a_settled_wait_presents_a_window_through_its_function",
+            || on_display(window_test::a_settled_wait_presents_a_window_through_its_function),
+        ),
+        (
             "the_dialogs_of_a_window_are_held_and_answered_through_the_library",
             || {
                 on_display(

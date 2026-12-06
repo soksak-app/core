@@ -345,3 +345,69 @@ pub fn a_window_on_a_monitor_without_a_profile_has_no_colour_space() -> Result<(
     }
     Ok(())
 }
+
+// A window without a main web view presents through a function: the settled wait of the window calls the function on the main thread
+// and answers once the function answers, with its failure when it fails or drops its answer, and the library releases the function
+// when the presentation ends.
+// contract: platform.linux.function-presentation-answers-the-settled-wait
+pub fn a_settled_wait_presents_a_window_through_its_function() -> Result<(), String> {
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
+
+    let platform = soksak_host::platform::current()?;
+    let window = TestWindow::shown(40, 40);
+    // Each case answers the presentation as its function decides and returns the answer of the settled wait and whether the
+    // library released the function.
+    let settle = |answer: fn(soksak_host::platform::Presented) -> Result<(), String>| {
+        let released = Rc::new(Cell::new(false));
+        let held = Released(Rc::clone(&released));
+        let block = platform.function_presentation(Box::new(move |presented| {
+            let _held = &held;
+            answer(presented)
+        }))?;
+        let settled = Rc::new(RefCell::new(None));
+        let record = Rc::clone(&settled);
+        platform.after_settled(
+            window.window,
+            block,
+            Box::new(move |answer| *record.borrow_mut() = Some(answer.map(drop))),
+        )?;
+        let answer = super::gtk_window::wait_until(|| settled.borrow_mut().take());
+        super::gtk_window::wait_until(|| released.get().then_some(()));
+        Ok::<_, String>(answer)
+    };
+    let presented = settle(|presented| {
+        presented(Ok(()));
+        Ok(())
+    })?;
+    let failed = settle(|presented| {
+        presented(Err("the frame did not present".into()));
+        Ok(())
+    })?;
+    let refused = settle(|_| Err("the window draws no frame".into()))?;
+    let dropped = settle(|presented| {
+        drop(presented);
+        Ok(())
+    })?;
+    let answers = [presented, failed, refused, dropped];
+    if answers
+        != [
+            Ok(()),
+            Err("the frame did not present".to_string()),
+            Err("the window draws no frame".to_string()),
+            Err("the presentation of the window ended without an answer".to_string()),
+        ]
+    {
+        return Err(format!("the settled waits answered {answers:?}"));
+    }
+    Ok(())
+}
+
+/// Sets its flag when the function of a presentation that holds it is released.
+struct Released(std::rc::Rc<std::cell::Cell<bool>>);
+
+impl Drop for Released {
+    fn drop(&mut self) {
+        self.0.set(true);
+    }
+}

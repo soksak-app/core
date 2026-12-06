@@ -2038,3 +2038,98 @@ pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -
         Some(_) => Err("the composition window outlives the end of its GPUI window".to_string()),
     }
 }
+
+/// The root view of a GPUI window whose frames the adapter counts, as the root of a window without a main page counts them.
+struct Counted(std::rc::Rc<std::cell::RefCell<soksak_host_gpuikit::frames::Painted>>);
+
+impl gpui::Render for Counted {
+    fn render(
+        &mut self,
+        window: &mut gpui::Window,
+        cx: &mut gpui::Context<Self>,
+    ) -> impl gpui::IntoElement {
+        soksak_host_gpuikit::frames::frame_drawn(&self.0, window, cx);
+        gpui::div()
+    }
+}
+
+// The root of a GPUI window on X11 counts each frame that the window draws: a notice that waits for the next frame is answered after
+// a frame that the window drew for it presented, and the frame requests of the display that follow leave the window settled, which
+// the counters report to the window status.
+// contract: gpuikit.frames.notice-after-the-next-frame
+pub fn the_frames_of_a_gpui_window_answer_the_notices_and_settle() -> Result<(), String> {
+    use soksak_host_gpuikit::frames::{self, Painted};
+    use soksak_host_gpuikit::platform::linux;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::sync::Arc;
+
+    let _watch = end_after_limit("the_frames_of_a_gpui_window_answer_the_notices_and_settle");
+    let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+    let application = linux::application()?;
+    let shared = Rc::clone(&answer);
+    application.run(move |cx: &mut gpui::App| {
+        let counters = Arc::new(soksak_host::window_frames::WindowFrames::new("main"));
+        let (settled, mut settles) = futures::channel::mpsc::unbounded::<()>();
+        counters.on_settled(move || {
+            // default: the test ended and reads no more notices.
+            let _ = settled.unbounded_send(());
+        });
+        let painted = Rc::new(RefCell::new(Painted::new(Arc::clone(&counters))));
+        let root = Rc::clone(&painted);
+        let opened = linux::start_main_context(cx).and_then(|()| {
+            cx.open_window(gpui::WindowOptions::default(), |_, cx| {
+                cx.new(|_| Counted(root))
+            })
+            .map_err(|error| format!("open window: {error}"))
+        });
+        cx.spawn(async move |cx| {
+            let answered = async {
+                let window = opened?;
+                let (noticed, notice) = futures::channel::oneshot::channel();
+                window
+                    .update(cx, |_, window, _| {
+                        frames::after_frame(
+                            &painted,
+                            Box::new(move |answer| {
+                                // default: the test ended and reads no answer.
+                                let _ = noticed.send(answer);
+                            }),
+                            window,
+                        )
+                    })
+                    .map_err(|error| format!("window update: {error}"))?;
+                notice
+                    .await
+                    .map_err(|_| "the notice ended without an answer".to_string())??;
+                // The notice runs before the next frame request judges the frame of the notice, so that frame is not counted yet.
+                let drawn = counters.counters();
+                loop {
+                    let counted = counters.counters();
+                    if counted.settled && counted.frames > drawn.frames {
+                        break;
+                    }
+                    if futures::StreamExt::next(&mut settles).await.is_none() {
+                        return Err("the counters ended without settling".to_string());
+                    }
+                }
+                let counted = counters.counters();
+                if counted.command_buffers != counted.frames {
+                    return Err(format!("the counters read {counted:?}"));
+                }
+                window
+                    .update(cx, |_, window, _| window.remove_window())
+                    .map_err(|error| format!("window removal: {error}"))
+            }
+            .await;
+            *shared.borrow_mut() = Some(answered);
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
+    });
+    // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
+    answer
+        .borrow_mut()
+        .take()
+        .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
+}

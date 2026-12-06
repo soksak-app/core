@@ -437,6 +437,10 @@ pub fn main_presentation(_view: &PlatformWebview) -> Result<Handle, String> {
     missing("native presentation")
 }
 
+pub fn function_presentation(_present: crate::platform::Present) -> Result<Handle, String> {
+    missing("function presentation")
+}
+
 pub fn after_settled(
     _window: Handle,
     _present: Handle,

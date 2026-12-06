@@ -581,6 +581,9 @@ impl Platform for Windows {
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
         unsupported::main_presentation(view)
     }
+    fn function_presentation(&self, present: crate::platform::Present) -> Result<Handle, String> {
+        unsupported::function_presentation(present)
+    }
     fn after_settled(
         &self,
         window: Handle,

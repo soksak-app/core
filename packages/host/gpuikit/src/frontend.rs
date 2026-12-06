@@ -76,6 +76,8 @@ pub(crate) struct Record {
     root: Mutex<Option<gpui_kit::WindowHandle<crate::Shell>>>,
     /// Whether the host showed the window, after which the workbench of a window without a main page starts.
     shown: std::sync::atomic::AtomicBool,
+    /// The frame counters of the window, which the root of a window without a main page reports each frame to.
+    frames: Arc<soksak_host::window_frames::WindowFrames>,
 }
 
 unsafe impl Send for Record {}
@@ -84,13 +86,14 @@ unsafe impl Sync for Record {}
 impl Record {
     pub(crate) fn new(label: String) -> Self {
         Self {
-            label,
             window: Mutex::new(std::ptr::null_mut()),
             host_window: Mutex::new(std::ptr::null_mut()),
             webviews: Mutex::new(HashMap::new()),
             closing: Mutex::new(None),
+            frames: Arc::new(soksak_host::window_frames::WindowFrames::new(label.clone())),
             root: Mutex::new(None),
             shown: std::sync::atomic::AtomicBool::new(false),
+            label,
         }
     }
 
@@ -102,6 +105,11 @@ impl Record {
     /// The GPUI window of the record with its root view, which open_window filled.
     pub(crate) fn root(&self) -> Option<gpui_kit::WindowHandle<crate::Shell>> {
         *locked(&self.root, "root")
+    }
+
+    /// The frame counters of the window.
+    pub(crate) fn frames(&self) -> Arc<soksak_host::window_frames::WindowFrames> {
+        Arc::clone(&self.frames)
     }
 
     /// Fills the GPUI window of the record.
@@ -516,8 +524,12 @@ impl port::Frontend for Frontend {
         self.record.set_closing(hook);
     }
 
-    /// The presentation notice of the main page.
+    /// The presentation notice of the main page, or of the workbench of a window without a main page, which answers after a frame
+    /// that the window draws after the call presented.
     fn after_presentation(&self, done: PresentationDone) -> port::Result<()> {
+        if !platform().main_page() {
+            return after_frame(&self.record, done);
+        }
         let view = self.record.webview(&self.record.label)? as usize;
         let answered = service::on_main(move || {
             let view = platform().platform_webview(view as *mut WebView)?;
@@ -528,14 +540,24 @@ impl port::Frontend for Frontend {
         answered.map_err(port::Error::from)
     }
 
-    /// The input notice of the main page, which handled a pointer input when the receipt of the platform answered.
+    /// The input notice. A main page handled a pointer input when the receipt of the platform answered; the workbench of a window
+    /// without a main page reads it in the next frame that it builds, so done runs after a frame that the window draws after the
+    /// call presented (docs/spec/exposure.md#methods).
     fn after_input(&self, done: PresentationDone) -> port::Result<()> {
+        if !platform().main_page() {
+            return after_frame(&self.record, done);
+        }
         done(Ok(()));
         Ok(())
     }
 
     /// The drawing notice of the main page: the rendering update of the page that shows the drawing of ticket presented.
+    /// The workbench of a window without a main page draws the preparation of the open transaction in the next frame of the window,
+    /// so the presentation notice of that frame is the presentation of the drawing of ticket.
     fn after_drawn(&self, ticket: u64, done: PresentationDone) -> port::Result<()> {
+        if !platform().main_page() {
+            return after_frame(&self.record, done);
+        }
         let window = self.record.host_window() as usize;
         let answered = service::on_main(move || {
             soksak_host::platform::current()?.after_drawn(
@@ -548,8 +570,22 @@ impl port::Frontend for Frontend {
         answered.map_err(port::Error::from)
     }
 
-    /// The settled presentation of the main page: the block of its main web view.
+    /// The settled presentation of the main page: the block of its main web view. A window without a main page presents a frame
+    /// that it draws after the settled wait asked for it.
     fn settled_presentation(&self) -> port::Result<*mut c_void> {
+        if !platform().main_page() {
+            let record = Arc::clone(&self.record);
+            let present: soksak_host::platform::Present = Box::new(move |presented| {
+                let record = Arc::clone(&record);
+                service::post_here(Box::new(move |cx: &mut gpui_kit::App| {
+                    after_frame_here(&record, presented, cx)
+                }))
+            });
+            return soksak_host::platform::current()
+                .and_then(|system| system.function_presentation(present))
+                .map(|block| block as *mut c_void)
+                .map_err(port::Error::from);
+        }
         let view = self.record.webview(&self.record.label)? as usize;
         let answered = service::on_main(move || {
             let view = platform().platform_webview(view as *mut WebView)?;
@@ -614,9 +650,10 @@ impl port::Frontend for Frontend {
         self.eval(&self.record.label, script)
     }
 
-    /// The main page draws the workbench, and WebKit draws its frames, so the host counts none.
+    /// The frames of the workbench of a window without a main page; a main page draws the workbench, and WebKit draws its frames,
+    /// so the host counts none.
     fn frames(&self) -> Option<Arc<soksak_host::window_frames::WindowFrames>> {
-        None
+        (!platform().main_page()).then(|| self.record.frames())
     }
 
     fn add_child(
@@ -757,6 +794,42 @@ fn with_workbench(
         });
     }))
     .map_err(port::Error::from)
+}
+
+/// Answers done after the next frame of the window of record presented, in a later turn of the main thread, and asks the window
+/// for that frame; a window that ended answers that it has no frame.
+fn after_frame(record: &Arc<Record>, done: PresentationDone) -> port::Result<()> {
+    let record = Arc::clone(record);
+    service::post(Box::new(move |cx: &mut gpui_kit::App| {
+        after_frame_here(&record, Box::new(move |answer| done(answer)), cx)
+    }))
+    .map_err(port::Error::from)
+}
+
+/// Answers done after the next frame of the window of record presented and asks the window for that frame. Call it on the main
+/// thread outside an update of the window.
+fn after_frame_here(record: &Record, done: crate::frames::Notice, cx: &mut gpui_kit::App) {
+    let done = std::rc::Rc::new(std::cell::Cell::new(Some(done)));
+    let waiting = std::rc::Rc::clone(&done);
+    let asked = record.root().map(|handle| {
+        handle.update(cx, move |shell, window, _| {
+            match (&shell.painted, waiting.take()) {
+                (Some(painted), Some(done)) => crate::frames::after_frame(painted, done, window),
+                (None, Some(done)) => {
+                    done(Err("the window draws no frames of a workbench".to_string()))
+                }
+                (_, None) => {}
+            }
+        })
+    });
+    if !matches!(asked, Some(Ok(())))
+        && let Some(done) = done.take()
+    {
+        done(Err(format!(
+            "the window {} ended before its next frame",
+            record.label
+        )));
+    }
 }
 
 /// Gives the workbench that the window of record built its start on a thread of its own, because the start waits for steps of the

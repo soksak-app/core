@@ -54,8 +54,6 @@ mod unbound {
         native_committed(c_ulonglong, *mut c_char);
         native_terminated(c_ulonglong);
         native_message(c_ulonglong, *mut c_char);
-        native_settled_present(usize, *mut c_void);
-        native_settled_present_ended(usize);
     }
 }
 
@@ -72,8 +70,8 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     native_presentation_done: fn(usize) = super::layout::presentation_done;
     native_join_ended: fn(usize, *mut c_char) = super::layout::join_ended;
     native_drawn_done: fn(usize, *mut c_char) = super::layout::drawn_done;
-    native_settled_present: fn(usize, *mut c_void) = unbound::native_settled_present;
-    native_settled_present_ended: fn(usize) = unbound::native_settled_present_ended;
+    native_settled_present: fn(usize, *mut c_void) = super::layout::settled_present;
+    native_settled_present_ended: fn(usize) = super::layout::settled_present_ended;
     native_layout_started: fn(usize) = super::layout::started;
     native_layout_ended: fn(usize) = super::layout::ended;
     native_settled_done: fn(usize, f64, *mut c_char) = super::layout::settled_done;

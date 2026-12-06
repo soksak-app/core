@@ -300,6 +300,13 @@ pub type Handle = usize;
 /// Ends a view join without its presentation. join_view returns it.
 pub type ViewAbandon = Box<dyn FnOnce() -> Result<(), String> + Send>;
 
+/// The answer of one presentation of a window without a main web view: the content of the window presented, or the failure.
+pub type Presented = Box<dyn FnOnce(Result<(), String>)>;
+
+/// The function of the presentation of a window without a main web view: it brings the content of the window to the screen and
+/// answers presented once, or returns the failure that keeps it from asking for a frame.
+pub type Present = Box<dyn Fn(Presented) -> Result<(), String>>;
+
 /// Receives the generation, raster and sequence of each surface that an image region in the lease mode stops holding;
 /// None keeps the copy mode.
 pub type ImageReleased = Option<Box<dyn Fn(u64, u64, i32)>>;
@@ -1112,6 +1119,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Makes the block of the main web view, which reads the document and waits for the presentation update after that
     /// read. The caller owns the block until it passes the block to `after_settled`.
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String>;
+    /// Makes the block of a window without a main web view, whose workbench the framework draws: the settled wait calls present
+    /// on the main thread to bring the content of the window to the screen. The caller owns the block until it passes the block
+    /// to `after_settled`. Call it on the main thread.
+    fn function_presentation(&self, present: Present) -> Result<Handle, String>;
     /// Takes the block present and, when the window has no open surface placement transaction, calls done after the block
     /// and the shown document ended. The argument is the time (ms, mach absolute time) at which that screen is presented.
     fn after_settled(

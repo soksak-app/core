@@ -65,6 +65,19 @@ pub(crate) fn post(task: Box<dyn FnOnce(&mut App) + Send>) -> Result<(), String>
         .map_err(|_| "the GPUI application is not running".to_string())
 }
 
+/// Runs task, which holds values of the main thread, with the application context in a later turn of the main thread. Call it on
+/// the main thread, also inside an update of the application.
+pub(crate) fn post_here(task: Box<dyn FnOnce(&mut App)>) -> Result<(), String> {
+    if !is_main_thread() {
+        return Err("a task of the main thread was posted from another thread".to_string());
+    }
+    let cx = CONTEXT
+        .with(|context| context.get().cloned())
+        .ok_or("the GPUI application is not running")?;
+    cx.spawn(async move |cx| cx.update(task)).detach();
+    Ok(())
+}
+
 /// Runs step on the main thread outside an update of the application and returns without waiting for it.
 pub(crate) fn post_step(step: Box<dyn FnOnce() + Send>) -> Result<(), String> {
     let requests = REQUESTS

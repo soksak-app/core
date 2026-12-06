@@ -3,6 +3,11 @@
 
 mod bindings;
 mod framework;
+// The main-thread window test counts the frames of a GPUI window of its own; only the test-seam feature exposes them.
+#[cfg(feature = "test-seam")]
+pub mod frames;
+#[cfg(not(feature = "test-seam"))]
+mod frames;
 mod frontend;
 mod menu;
 #[path = "platform/platform.rs"]
@@ -239,14 +244,19 @@ pub(crate) struct Shell {
     pub(crate) content: Option<gpui::AnyView>,
     /// The height of the menu bar of the window above the workbench, in window points.
     pub(crate) top: f32,
+    /// The frame state of a window without a main page, whose frames the host counts.
+    pub(crate) painted: Option<std::rc::Rc<std::cell::RefCell<frames::Painted>>>,
 }
 
 impl gpui::Render for Shell {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        _cx: &mut gpui::Context<Self>,
+        window: &mut gpui::Window,
+        cx: &mut gpui::Context<Self>,
     ) -> impl gpui::IntoElement {
+        if let Some(painted) = &self.painted {
+            frames::frame_drawn(painted, window, cx);
+        }
         gpui::div()
             .size_full()
             .pt(gpui::px(self.top))

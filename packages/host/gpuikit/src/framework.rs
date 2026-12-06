@@ -367,8 +367,13 @@ fn open_composition(
             soksak_host::application_log::log_error("composition window", error);
         }
     });
+    let frames = record.frames();
     let created = handle
-        .update(cx, |_shell, window, _cx| {
+        .update(cx, |shell, window, _cx| {
+            // The root counts each frame of the workbench of the window (crate::frames).
+            shell.painted = Some(std::rc::Rc::new(std::cell::RefCell::new(
+                crate::frames::Painted::new(frames),
+            )));
             let platform = crate::platform::current();
             platform
                 .native_window(window)
