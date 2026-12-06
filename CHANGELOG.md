@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-410: The Wails application builds and starts on Linux under Xvfb, `make test-app-start-linux` checks it, and the display session keeps the pnpm home of the run.
 - F1798-1-11: On Linux the menu keys of gpuikit are GPUI key bindings that run the items of the menu.
 - F1798-328-3: The Go Linux module takes the main-thread functions that the Wails adapter installs through cgo, and Wails builds with cgo against the fork release `v3.1.0-soksak.3`.
 - F1798-1-9: gpuikit pins the gpui-pre fork release `gpui-pre-v0.3.15-soksak.2`, whose X11 windows move the keyboard focus to a focus proxy.
