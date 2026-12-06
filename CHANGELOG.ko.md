@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-11: Linux에서 gpuikit의 menu key는 menu item을 실행하는 GPUI key binding이다.
 - F1798-328-3: Go Linux module이 Wails adapter가 cgo로 설치한 main-thread 함수를 받고, Wails는 fork release `v3.1.0-soksak.3`에 대해 cgo로 build된다.
 - F1798-1-9: gpuikit이 gpui-pre fork release `gpui-pre-v0.3.15-soksak.2`를 고정하며, 그 X11 window는 keyboard focus를 focus proxy로 옮긴다.
 - F1798-409: `packages/workbench`가 case 파일 `program-values.json`을 `specFiles`에 선언한다.
