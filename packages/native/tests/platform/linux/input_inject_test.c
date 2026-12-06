@@ -7,6 +7,7 @@
 // to the application log when it is sent or refused (docs/spec/diagnostics.md).
 #include "host_api_input.h"
 #include "host_api_webview.h"
+#include "input_inject_linux.h"
 #include "support/event_wait.h"
 #include "support/gpui_window.h"
 #include "support/input_page.h"
@@ -15,6 +16,7 @@
 #include "webview_input.h"
 #include "window_keyboard.h"
 #include <X11/Xlib.h>
+#include <gdk/gdkx.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -296,6 +298,29 @@ int main(int argc, char **argv) {
           "a web view that ended before the send answers the wait with its end", lastEnd);
     g_object_unref(ended);
     g_free(lastEnd);
+
+    // An injected event carries the time of the X server, which GTK compares with the times of the events of the X server, as for
+    // a double click: its time lies between two reads of the server time around its making. On an X server whose clock is not the
+    // monotonic clock of the process, a time of that clock lies outside them.
+    inputPage *timed = inputPageOpen(0, 0);
+    GdkWindow *target = gtk_widget_get_window(GTK_WIDGET(timed->view));
+    guint32 before = gdk_x11_get_server_time(gdk_window_get_toplevel(target));
+    GdkEvent *made[] = {
+        sp_input_button_event(GDK_BUTTON_PRESS, target, 10, 10, 0, 0),
+        sp_input_motion_event(target, 12, 12, 1),
+        sp_input_scroll_event(target, 12, 12, 0, 40),
+    };
+    guint32 after = gdk_x11_get_server_time(gdk_window_get_toplevel(target));
+    const char *madeNames[] = {"button", "motion", "scroll"};
+    for (size_t index = 0; index < G_N_ELEMENTS(made); index++) {
+        guint32 time = gdk_event_get_time(made[index]);
+        char detail[160];
+        snprintf(detail, sizeof detail, "the %s event has the time %u, the server times are %u and %u", madeNames[index], time,
+            before, after);
+        check(before <= time && time <= after, "an injected event carries the time of the X server", detail);
+        gdk_event_free(made[index]);
+    }
+    inputPageClose(timed);
 
     // A web view without the input registration has no receipt, and a press that another widget takes does not reach it.
     inputPage *unregistered = inputPageOpen(0, 0);

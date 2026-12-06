@@ -202,7 +202,11 @@ static WebKitWebView *webViewOf(GtkWidget *widget) {
     return page && WEBKIT_IS_WEB_VIEW(page) ? WEBKIT_WEB_VIEW(page) : NULL;
 }
 
-static guint32 eventTime(void) { return (guint32)(g_get_monotonic_time() / 1000); }
+// The time of an event that the library makes for target: the current time of the X server, which GTK compares with the times
+// of the events of the X server, as for a double click, and which a clock of the process need not match. gdk_x11_get_server_time
+// reads it from the PropertyNotify of a property change on a window that selects property changes, which GDK selects on each of
+// its top-level windows, as GTK reads it for the activation of a window.
+static guint32 eventTime(GdkWindow *target) { return gdk_x11_get_server_time(gdk_window_get_toplevel(target)); }
 
 static GdkDevice *seatDevice(GdkWindow *window, bool keyboard) {
     GdkSeat *seat = gdk_display_get_default_seat(gdk_window_get_display(window));
@@ -235,7 +239,7 @@ static guint xButton(int button) { return button == 1 ? 3 : 1; }
 GdkEvent *sp_input_button_event(GdkEventType type, GdkWindow *target, double x, double y, int button, unsigned long buttons) {
     GdkEvent *event = gdk_event_new(type);
     event->button.window = g_object_ref(target);
-    event->button.time = eventTime();
+    event->button.time = eventTime(target);
     event->button.x = x;
     event->button.y = y;
     event->button.button = xButton(button);
@@ -253,7 +257,7 @@ static void deliverButton(GdkEventType type, GdkWindow *target, double x, double
 GdkEvent *sp_input_motion_event(GdkWindow *target, double x, double y, unsigned long buttons) {
     GdkEvent *event = gdk_event_new(GDK_MOTION_NOTIFY);
     event->motion.window = g_object_ref(target);
-    event->motion.time = eventTime();
+    event->motion.time = eventTime(target);
     event->motion.x = x;
     event->motion.y = y;
     event->motion.state = stateOfButtons(buttons);
@@ -270,7 +274,7 @@ static void deliverMotion(GdkWindow *target, double x, double y, unsigned long b
 static void deliverCrossing(GdkEventType type, GdkWindow *target, double x, double y) {
     GdkEvent *event = gdk_event_new(type);
     event->crossing.window = g_object_ref(target);
-    event->crossing.time = eventTime();
+    event->crossing.time = eventTime(target);
     event->crossing.x = x;
     event->crossing.y = y;
     event->crossing.mode = GDK_CROSSING_NORMAL;
@@ -297,7 +301,7 @@ GdkEvent *sp_input_scroll_event(GdkWindow *target, double x, double y, double de
     int height = area ? gtk_widget_get_allocated_height(area) : gdk_window_get_height(target);
     GdkEvent *event = gdk_event_new(GDK_SCROLL);
     event->scroll.window = g_object_ref(target);
-    event->scroll.time = eventTime();
+    event->scroll.time = eventTime(target);
     event->scroll.x = x;
     event->scroll.y = y;
     event->scroll.direction = GDK_SCROLL_SMOOTH;
@@ -1677,7 +1681,7 @@ static sp_input_result keyEvent(void *handle, const char *key, const char *text,
     }
     GdkEvent *event = gdk_event_new(down ? GDK_KEY_PRESS : GDK_KEY_RELEASE);
     event->key.window = g_object_ref(top);
-    event->key.time = eventTime();
+    event->key.time = eventTime(top);
     event->key.state = state;
     event->key.keyval = keyval;
     event->key.hardware_keycode = (guint16)entry.keycode;
