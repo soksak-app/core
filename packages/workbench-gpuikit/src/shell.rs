@@ -35,6 +35,7 @@ use crate::{
     commands::{self, Checked, CheckedCommand, ModelCommand, Runner, ShellCommand},
     components::{FontStack, FrameLook, Look, Palette, read_font_families},
     components_binder::Root,
+    components_cards::StageDrag,
     components_chrome::{WindowRoot, chrome_height},
     components_controls::FieldState,
     components_settings::PaneScroll,
@@ -386,6 +387,9 @@ pub struct Model {
     /// renaming is the rename of a project tab, a space tab or a group name in progress, or None
     /// ([headers](../../../docs/spec/groups.md#headers)).
     pub renaming: Option<crate::rename::Renaming>,
+    /// dragging is the drag of a group header in progress, or None
+    /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
+    pub dragging: Option<crate::plane_drag::GroupDragging>,
     /// toast_list is whether the line form of the toasts shows the list of its other toasts
     /// ([toasts](../../../docs/spec/notifications.md#toasts)).
     pub toast_list: bool,
@@ -540,6 +544,7 @@ impl Model {
             modal_count: 0,
             ended_modals: HashSet::new(),
             renaming: None,
+            dragging: None,
             toast_list: false,
             random: Random(system_random),
             events: Vec::new(),
@@ -1813,6 +1818,41 @@ impl Draw<'_> {
         });
         self.binder.command_press(&press, command.to_string(), kept);
         press
+    }
+
+    /// drag_begin returns the handler that starts the drag of the header of the group card card
+    /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
+    pub fn drag_begin(&self, card: &str) -> Press {
+        let (shell, card) = (self.shell.clone(), card.to_string());
+        Rc::new(move |_, cx: &mut App| {
+            let ran = shell.update(cx, |shell, cx| {
+                shell.model.drag_begin(&card);
+                cx.notify();
+            });
+            if let Err(error) = ran {
+                panic!("core.drag: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
+    /// stage_drag returns the handlers of the drag of a group header over the stage whose plane stands at inset.
+    pub fn stage_drag(&self, inset: Pixels) -> StageDrag {
+        let (moving, released) = (self.shell.clone(), self.shell.clone());
+        StageDrag {
+            inset,
+            to: Rc::new(move |x, y, _, cx: &mut App| {
+                let ran = moving.update(cx, |shell, cx| shell.drag_to(x, y, cx));
+                if let Err(error) = ran {
+                    panic!("core.drag: the shell of a drawn element is gone: {error}");
+                }
+            }),
+            release: Rc::new(move |dropped, _, cx: &mut App| {
+                let ran = released.update(cx, |shell, cx| shell.drag_release(dropped, cx));
+                if let Err(error) = ran {
+                    panic!("core.drag: the shell of a drawn element is gone: {error}");
+                }
+            }),
+        }
     }
 
     /// entry returns the handler that runs the declared command command with params and the text that it gets as the member field on
@@ -3881,6 +3921,27 @@ impl Shell {
         }
     }
 
+    /// drag_to resolves the drag of a group header at the point x, y of the plane that the last frame drew; an error of the layout
+    /// shows at `core.drag` ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
+    pub fn drag_to(&mut self, x: f64, y: f64, cx: &mut Context<Self>) {
+        if let Err(error) = self.model.drag_to(x, y, self.plane) {
+            self.model.fail("core.drag", error);
+        }
+        cx.notify();
+    }
+
+    /// drag_release ends the drag of a group header: a release on the stage (dropped) with a target runs `core.card.move` to that
+    /// target, and a release with no target or outside the stage changes nothing and shows no error.
+    pub fn drag_release(&mut self, dropped: bool, cx: &mut Context<Self>) {
+        let Some(dragging) = self.model.drag_end() else {
+            return;
+        };
+        if let Some(params) = dragging.move_params().filter(|_| dropped) {
+            self.perform("core.card.move", &params, cx);
+        }
+        cx.notify();
+    }
+
     /// read_secrets reads the stored state of each declared secret key with the host call `secretGet`, in the order of the secret
     /// calls; a read that fails leaves its key without a state and shows its error at the place of the key.
     fn read_secrets(&mut self, cx: &mut Context<Self>) {
@@ -5360,6 +5421,7 @@ fn read_status(
         "core.modals" => Some(Ok(model.modals_status())),
         "core.modal" => Some(Ok(model.modal_status())),
         "core.rename" => Some(Ok(model.rename_status())),
+        "core.drag" => Some(Ok(model.drag_status())),
         "core.app" => Some(Ok(model.app.status())),
         "core.layout" => Some(Ok(model.layout_status(plane))),
         "core.text" => Some(model.text_status()),

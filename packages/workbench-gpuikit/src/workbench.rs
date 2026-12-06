@@ -46,6 +46,7 @@ pub mod modals;
 pub mod modified_tabs;
 pub mod owned_sessions;
 pub mod placement;
+pub mod plane_drag;
 #[path = "platform/platform.rs"]
 pub mod platform;
 pub mod plugin_counts;

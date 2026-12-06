@@ -139,6 +139,7 @@ func (f *tabShell) holdsTab(card, tab string) bool {
 }
 
 // A press and drag on the header of a group card moves the group card, and a release with no drop changes nothing.
+// contract: group.header.drag-moves-the-group
 func TestAGroupCardIsDraggedByItsHeader(t *testing.T) {
 	f := groupedShell(t)
 	f.tester.SetSize(1400, 900)

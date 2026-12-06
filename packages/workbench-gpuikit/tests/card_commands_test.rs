@@ -4,7 +4,8 @@
 //! `core.card.close` closes the card and `core.group.leader` makes the card the leader of its level
 //! ([card tools](../../../docs/spec/example-model.md#card-tools), [card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
 //! A group card is drawn with its header and its buttons, and `core.card.fullscreen` presents it with the cards inside it
-//! ([groups](../../../docs/spec/groups.md#headers)).
+//! ([groups](../../../docs/spec/groups.md#headers)), and a drag of its header moves it
+//! ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
 //! The page and the workbench of the mygo host run the same cases
 //! ([workbench cases](../../../docs/spec/host-contract.md#workbench-cases)).
 
@@ -20,8 +21,8 @@ use std::{
 };
 
 use gpui_kit::{
-    AssetSource, Bounds, Entity, KeyDownEvent, KeyUpEvent, Keystroke, Pixels, Role, TestAppContext,
-    VisualTestContext, base::test_support, px, size,
+    AssetSource, Bounds, Entity, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, MouseButton,
+    Pixels, Role, TestAppContext, VisualTestContext, base::test_support, point, px, size,
 };
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
@@ -2629,5 +2630,106 @@ fn the_grid_keeps_each_card_at_least_the_minimum_card_width() {
         layout(&shell, cx),
         before,
         "a refused split changes no layout"
+    );
+}
+
+/// plane_point returns the point of the window at the point x, y of the plane that `core.grid` reports.
+fn plane_point(grid: &Value, x: f64, y: f64) -> gpui_kit::Point<Pixels> {
+    let origin = |key: &str| grid["plane"][key].as_f64().expect("the plane of core.grid");
+    point(px((origin("x") + x) as f32), px((origin("y") + y) as f32))
+}
+
+/// rect returns the rectangle of the card or the group card id in `core.grid` as x, y, w, h.
+fn rect(grid: &Value, id: &str) -> (f64, f64, f64, f64) {
+    let found = grid["cards"]
+        .as_array()
+        .into_iter()
+        .chain(grid["groups"].as_array())
+        .flatten()
+        .find(|card| card["id"] == id)
+        .unwrap_or_else(|| panic!("core.grid reports no card {id}"));
+    let number = |key: &str| found[key].as_f64().expect("a rectangle");
+    (number("x"), number("y"), number("w"), number("h"))
+}
+
+/// drag presses the left button at from, moves the pointer past the drag threshold and on to to, and draws the next frame.
+fn drag(cx: &mut VisualTestContext, from: gpui_kit::Point<Pixels>, to: gpui_kit::Point<Pixels>) {
+    cx.simulate_mouse_down(from, MouseButton::Left, Modifiers::none());
+    let start = point(from.x + px(8.), from.y);
+    cx.simulate_mouse_move(start, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_move(to, MouseButton::Left, Modifiers::none());
+    redraw(cx);
+}
+
+/// A press on the header of a group card outside its head buttons and a drag to the right zone of a content card report the drag of
+/// the group card with its target and its preview, which the drop preview draws, and the release moves the group card right of that
+/// card, focuses the first content card inside it and ends the drag; a release on the header of the dragged group card, which is no
+/// target, changes nothing ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
+// contract: group.header.drag-moves-the-group
+#[test]
+fn a_drag_of_a_group_header_moves_the_group_card_at_the_release() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(grouped()), 1400.);
+    perform(&shell, cx, "core.card.focus", json!({"card": "b"}));
+    let grid = status(&shell, cx, "core.grid");
+    let head = f64::from(declarations().number("head-h"));
+    let (gx, gy, _, _) = rect(&grid, "card-3");
+    let (bx, by, bw, bh) = rect(&grid, "b");
+    let from = plane_point(&grid, gx + 40., gy + head / 2.);
+    let to = plane_point(&grid, bx + bw - 4., by + bh / 2.);
+    drag(cx, from, to);
+    let dragged = status(&shell, cx, "core.drag");
+    assert_eq!(dragged["tab"], "");
+    assert_eq!(dragged["card"], "card-3");
+    assert_eq!(dragged["moved"], true);
+    assert_eq!(dragged["target"], json!({"card": "b", "zone": "right"}));
+    assert!(
+        dragged["preview"].is_object(),
+        "the drag shows no preview: {dragged}"
+    );
+    assert_eq!(
+        drawn(&binder, "core.drop"),
+        1,
+        "the drop preview is not drawn"
+    );
+    cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
+    redraw(cx);
+    assert_eq!(status(&shell, cx, "core.drag"), Value::Null);
+    assert_eq!(
+        drawn(&binder, "core.drop"),
+        0,
+        "the drop preview stays after the release"
+    );
+    let grid = status(&shell, cx, "core.grid");
+    let (moved, _, _, _) = rect(&grid, "card-3");
+    let (beside, _, _, _) = rect(&grid, "b");
+    assert!(
+        moved > beside,
+        "the group card stands at {moved}, not right of b at {beside}"
+    );
+    assert_eq!(layout(&shell, cx)["focusedId"], "a");
+    assert_eq!(
+        dragged["preview"],
+        json!({"x": grid["groups"][0]["x"], "y": grid["groups"][0]["y"], "w": grid["groups"][0]["w"], "h": grid["groups"][0]["h"]}),
+        "the preview is not the rectangle that the move gave the group card"
+    );
+
+    let before = layout(&shell, cx);
+    let (gx, gy, _, _) = rect(&grid, "card-3");
+    let from = plane_point(&grid, gx + 20., gy + head / 2.);
+    let over = plane_point(&grid, gx + 60., gy + head / 2.);
+    drag(cx, from, over);
+    assert_eq!(status(&shell, cx, "core.drag")["target"], Value::Null);
+    cx.simulate_mouse_up(over, MouseButton::Left, Modifiers::none());
+    redraw(cx);
+    assert_eq!(
+        layout(&shell, cx),
+        before,
+        "a release with no target changed the layout"
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        Vec::new(),
+        "a release with no target showed an error"
     );
 }

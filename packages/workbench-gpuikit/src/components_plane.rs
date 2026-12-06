@@ -1,5 +1,5 @@
 //! The plane components of the gpuikit workbench ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the
-//! element of the plane, a stretch of a boundary line, the focus mark and the grab area of a boundary with its grip
+//! element of the plane, a stretch of a boundary line, the drop preview, the focus mark and the grab area of a boundary with its grip
 //! ([drawing](../../../docs/spec/groups.md#drawing)). The layout model decides each rectangle in plane points, and the caller places
 //! the plane at its inset in the stage. Each component takes its measures from the chrome tokens of `workbench.json` and its colors
 //! from the look.
@@ -52,6 +52,39 @@ pub fn rule(look: &Look, rect: Bounds<Pixels>, crossing: bool) -> impl IntoEleme
         .w(rect.size.width)
         .h(rect.size.height)
         .bg(color)
+}
+
+/// drop_preview draws the drop preview at its rectangle rect in the stage, the element `core.drop`: the focus color at the share
+/// `drop-mix` as its fill, a border of `drop-border` in the focus color and the radius of a card, and at the seam no radius and a
+/// border of the theme border width, the shape of the seam. It takes no pointer, so the drag goes on over it
+/// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
+pub fn drop_preview(
+    binder: &Rc<Binder>,
+    look: &Look,
+    rect: Bounds<Pixels>,
+    seam: bool,
+) -> impl IntoElement {
+    let declared = declarations();
+    let p = look.palette;
+    let (border, radius) = match seam {
+        true => (p.bw, Pixels::ZERO),
+        false => (declared.length("drop-border"), p.r),
+    };
+    div()
+        .absolute()
+        .left(rect.origin.x)
+        .top(rect.origin.y)
+        .child(Bound::new(
+            binder.clone(),
+            "core.drop",
+            div()
+                .w(rect.size.width)
+                .h(rect.size.height)
+                .bg(mix(p.focus, declared.share("drop-mix"), transparent()))
+                .border(border)
+                .border_color(p.focus)
+                .rounded(radius),
+        ))
 }
 
 /// focus_mark draws the focus mark around rect in the stage, in the focus color: two arms at each of the four corners, each

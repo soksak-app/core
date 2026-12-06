@@ -7,10 +7,10 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId,
-    InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, RenderOnce, Rgba,
-    SharedString, StatefulInteractiveElement, Style, Styled, Toggled, Window,
-    base::Button as ButtonBase, div, prelude::FluentBuilder, px, relative,
+    AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, GlobalElementId,
+    InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton, ParentElement,
+    Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Style, Styled, Toggled,
+    Window, base::Button as ButtonBase, div, prelude::FluentBuilder, px, relative,
 };
 use serde_json::{Map, Value, json};
 
@@ -22,6 +22,7 @@ use crate::{
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
+    plane_drag::HeaderDrag,
     surfaces::{Slot, SurfaceSlots},
 };
 
@@ -244,6 +245,8 @@ impl RenderOnce for HeadButton {
                 button.opacity(d.number("disabled-opacity"))
             })
             .on_hover(on_hover)
+            // A press on a head button is the press of that button and starts no drag of the header that holds it.
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .tipped(self.title.clone(), self.look)
             .when_some(press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
@@ -923,7 +926,9 @@ pub struct GroupPresses {
 /// stage `all` shows ⋯ alone. The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
 /// `activity-icon-em` of the name size wide and `activity-gap-em` of it before the name, which drops its start padding beside the icon,
 /// and the fold counts it with the name ([drawing](../../../docs/spec/activity.md#drawing)). The head reports for its group card the
-/// state of each tool, as the head of a content card reports its `acts`.
+/// state of each tool, as the head of a content card reports its `acts`. A press and drag on the header outside its head buttons
+/// starts the drag of its group card, [HeaderDrag], which runs its drag handler
+/// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
 #[derive(IntoElement)]
 pub struct GroupHead {
     binder: Rc<Binder>,
@@ -938,6 +943,7 @@ pub struct GroupHead {
     activity: Option<SharedString>,
     rename: Option<Press>,
     field: Option<RenameField>,
+    drag: Option<Press>,
 }
 
 impl GroupHead {
@@ -964,7 +970,14 @@ impl GroupHead {
             activity: None,
             rename: None,
             field: None,
+            drag: None,
         }
+    }
+
+    /// on_drag sets the handler that the start of a drag of the header runs.
+    pub fn on_drag(mut self, drag: Press) -> Self {
+        self.drag = Some(drag);
+        self
     }
 
     /// on_rename sets the handler that a double press on the name runs.
@@ -1065,12 +1078,16 @@ impl RenderOnce for GroupHead {
                 .truncate()
                 .text_size(size)
                 .text_color(look.palette.fg2)
-                .on_click(
-                    move |event, window, cx| match (event.click_count(), rename.as_ref()) {
+                .on_click(move |event, window, cx| {
+                    // The release of a drag of the header is no press of the name.
+                    if cx.has_active_drag() {
+                        return;
+                    }
+                    match (event.click_count(), rename.as_ref()) {
                         (2, Some(rename)) => rename(window, cx),
                         _ => press(window, cx),
-                    },
-                )
+                    }
+                })
                 .child(self.name.clone()),
         )
         .text(self.name)
@@ -1090,7 +1107,11 @@ impl RenderOnce for GroupHead {
         .filled()
         .shown(tools_fit != ToolsFit::Bar);
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
+        let drag = self.drag.map(|begin| (begin, self.key.to_string()));
         let row = div()
+            .id(ElementId::Name(
+                format!("core.group.header/{}", self.key).into(),
+            ))
             .w(self.size.0)
             .h(self.size.1)
             .flex_shrink_0()
@@ -1106,7 +1127,15 @@ impl RenderOnce for GroupHead {
             .children(activity)
             .child(name)
             .children(tools)
-            .child(more);
+            .child(more)
+            .when_some(drag, |row, (begin, card)| {
+                row.on_drag(HeaderDrag { card }, move |_, _, window, cx| {
+                    begin(window, cx);
+                    // The group card stays at its place while it is dragged, and the drop preview shows where it goes, so the
+                    // pointer carries no view.
+                    cx.new(|_| EmptyView)
+                })
+            });
         Bound::new(self.binder, "core.group.header", row)
             .role("group")
             .report(self.key, Value::Object(acts))
@@ -1161,7 +1190,7 @@ pub fn stage(
     width: Pixels,
     height: Pixels,
     parts: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
+) -> Div {
     div()
         .relative()
         .flex_shrink_0()
@@ -1180,6 +1209,38 @@ pub fn stage(
                 .rounded(edge.radius),
         )
         .children(parts)
+}
+
+/// StageDrag holds the handlers of the drag of a group header over the stage
+/// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)): to takes each point of the drag in plane points, the
+/// plane standing at inset in the stage, and release takes the end of the drag, a release on the stage (true) or outside it (false).
+pub struct StageDrag {
+    pub inset: Pixels,
+    pub to: DragPoint,
+    pub release: DragRelease,
+}
+
+/// DragPoint takes a point of the drag of a group header in plane points.
+type DragPoint = Rc<dyn Fn(f64, f64, &mut Window, &mut App)>;
+
+/// DragRelease takes the end of the drag of a group header: a release on the stage (true) or outside it (false).
+type DragRelease = Rc<dyn Fn(bool, &mut Window, &mut App)>;
+
+/// dragged gives the stage the handlers of the drag of a group header: each move of the pointer while a [HeaderDrag] is active runs
+/// to with the point in plane points, wherever the pointer is, and the release of the left button runs release.
+pub fn dragged(stage: Div, drag: StageDrag) -> Div {
+    let StageDrag { inset, to, release } = drag;
+    let outside = release.clone();
+    let number = |pixels: Pixels| f64::from(f32::from(pixels));
+    stage
+        .on_drag_move::<HeaderDrag>(move |event, window, cx| {
+            let point = event.event.position - event.bounds.origin;
+            to(number(point.x - inset), number(point.y - inset), window, cx);
+        })
+        .capture_any_mouse_up(move |_, window, cx| release(true, window, cx))
+        .on_mouse_up_out(MouseButton::Left, move |_, window, cx| {
+            outside(false, window, cx)
+        })
 }
 
 /// card_place draws a content card at its rectangle rect in the stage, the element `core.card` of the key key with the role `group`,

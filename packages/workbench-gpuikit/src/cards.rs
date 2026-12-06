@@ -10,12 +10,12 @@ use crate::{
     binder::Binder,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status_row, group_card,
-        group_focus_color, stage, status_note,
+        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status_row, dragged,
+        group_card, group_focus_color, stage, status_note,
     },
     components_chrome::BarAdd,
     components_controls::WorkbenchButton,
-    components_plane::{focus_mark, plane_element, rule},
+    components_plane::{drop_preview, focus_mark, plane_element, rule},
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
     components_work::{ProjectTabs, WorkParts, empty_state, work_area, work_column},
@@ -233,9 +233,21 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     .into_iter()
                     .map(|mark| focus_mark(&draw.look, mark).into_any_element()),
             );
+            let preview = draw
+                .model
+                .dragging
+                .as_ref()
+                .and_then(|dragging| dragging.preview());
+            if let Some(preview) = preview {
+                let rect = at(preview.x, preview.y, preview.w, preview.h);
+                parts.push(drop_preview(draw.binder, &draw.look, rect, seam).into_any_element());
+            }
         }
     }
-    stage(edge, share, width, height, parts)
+    dragged(
+        stage(edge, share, width, height, parts),
+        draw.stage_drag(px(inset)),
+    )
 }
 
 /// focus_mark_rect returns the rectangle of the focus mark of the content card at rect whose frame has the border width border: the
@@ -894,7 +906,8 @@ fn group(
         },
     )
     .tools(tools)
-    .on_rename(draw.press("core.rename.begin", json!({"kind": "group", "id": id})));
+    .on_rename(draw.press("core.rename.begin", json!({"kind": "group", "id": id})))
+    .on_drag(draw.drag_begin(id));
     // The field of a group name has the text size of the name, and its text starts where the text of the name started.
     let head = match crate::chrome::renamed(draw, "group", id) {
         true => head.renaming(
