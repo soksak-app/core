@@ -37,6 +37,22 @@ export function busConfiguration(socketFolder) {
 }
 
 /**
+ * The variables of the display session that every command and application of the run gets in addition to `outer`, the variables of
+ * the run: the display `display`, the X authority file `authority` and the data folder `data` of the run as XDG_DATA_HOME. pnpm
+ * finds its home folder, which holds the pnpm release that the packageManager field of package.json names, in PNPM_HOME and
+ * otherwise in $XDG_DATA_HOME/pnpm, so the variables give PNPM_HOME the home folder that `outer` names. In the empty data folder of
+ * the run, pnpm finds no release, installs one through `pnpm add` in a folder of that data folder, inside the workspace, and that
+ * pnpm again finds no release, so each pnpm command of the run started another one without end.
+ */
+export function sessionVariables(outer, { display, authority, data }) {
+  if (!outer.PNPM_HOME && !outer.XDG_DATA_HOME && !outer.HOME) {
+    throw new Error('neither PNPM_HOME, XDG_DATA_HOME nor HOME is set, so the pnpm home folder of the run is unknown');
+  }
+  const pnpmHome = outer.PNPM_HOME || join(outer.XDG_DATA_HOME || join(outer.HOME, '.local/share'), 'pnpm');
+  return { DISPLAY: display, XAUTHORITY: authority, XDG_DATA_HOME: data, PNPM_HOME: pnpmHome };
+}
+
+/**
  * The program and the arguments that start `file` with `args` so that the kernel sends it SIGTERM when the run exits, also when
  * SIGKILL ends the run, which no handler of the run can answer. setpriv of util-linux sets the parent death signal of its process
  * (PR_SET_PDEATHSIG, prctl(2)) and executes sh in that process; sh executes `file` only when its parent is still the run, because
@@ -390,7 +406,7 @@ export async function openDisplaySession(folder) {
   let secrets;
   let ibus;
   try {
-    const env = { DISPLAY: `:${await firstLine(display, 'Xvfb')}`, XAUTHORITY: authority, XDG_DATA_HOME: data };
+    const env = sessionVariables(process.env, { display: `:${await firstLine(display, 'Xvfb')}`, authority, data });
     checkUnprivileged(display.pid, 'Xvfb');
     bus = startDetached('dbus-daemon', [`--config-file=${busFile}`, '--nofork', '--print-address=1'], { ...process.env, ...env, XDG_CONFIG_HOME: xdg },
       join(folder, 'bus.log'));

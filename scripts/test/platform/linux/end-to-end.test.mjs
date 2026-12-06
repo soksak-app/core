@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { verifyApplicationArtifact } from '../../../platform/linux/artifacts.mjs';
 import { listProcesses, waitForLockRelease } from '../../../platform/linux/end-to-end.mjs';
-import { boundToRun, busConfiguration, listedEngines, PORTALS_CONF, privilegesGained, xauthority } from '../../../platform/linux/session.mjs';
+import { boundToRun, busConfiguration, listedEngines, PORTALS_CONF, privilegesGained, sessionVariables, xauthority } from '../../../platform/linux/session.mjs';
 
 test('listProcesses lists this process with its parent, executable and arguments', { timeout: 10000 }, async () => {
   const own = (await listProcesses()).find((record) => record.pid === process.pid);
@@ -81,6 +81,20 @@ test('the display session selects the gtk portal backend, listens on a socket of
   const cookie = Buffer.from('00112233445566778899aabbccddeeff', 'hex');
   assert.equal(xauthority(cookie).toString('hex'),
     `ffff000000000012${Buffer.from('MIT-MAGIC-COOKIE-1').toString('hex')}0010${cookie.toString('hex')}`);
+});
+
+// The home folder of pnpm on Linux, as pnpm reads it from the environment: PNPM_HOME, then $XDG_DATA_HOME/pnpm, then
+// ~/.local/share/pnpm. The home holds the pnpm release that the packageManager field of package.json names.
+const pnpmHome = (env) => env.PNPM_HOME ?? (env.XDG_DATA_HOME === undefined ? join(env.HOME, '.local/share/pnpm') : join(env.XDG_DATA_HOME, 'pnpm'));
+
+test('the variables of the display session keep the pnpm home of the run while they give it a data folder of its own', { timeout: 10000 }, () => {
+  const run = { display: ':5', authority: '/run/Xauthority', data: '/run/data' };
+  for (const outer of [{ HOME: '/home/a' }, { HOME: '/home/a', XDG_DATA_HOME: '/data' }, { HOME: '/home/a', PNPM_HOME: '/tools/pnpm' }]) {
+    const variables = sessionVariables(outer, run);
+    assert.equal(variables.XDG_DATA_HOME, '/run/data');
+    assert.equal(pnpmHome({ ...outer, ...variables }), pnpmHome(outer), `pnpm home for ${JSON.stringify(outer)}`);
+  }
+  assert.throws(() => sessionVariables({}, run), { message: 'neither PNPM_HOME, XDG_DATA_HOME nor HOME is set, so the pnpm home folder of the run is unknown' });
 });
 
 test('the display session starts each process through setpriv with SIGTERM as its parent death signal and a check of its parent', { timeout: 10000 }, () => {
