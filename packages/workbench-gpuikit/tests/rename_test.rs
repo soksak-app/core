@@ -19,6 +19,9 @@ use soksak_workbench_gpuikit::{
     shell::{Model, Project, Shell},
 };
 
+#[path = "support/roles.rs"]
+mod roles;
+
 /// card returns the stored card id with the tab tab.
 fn card(id: &str, tab: &str) -> Value {
     json!({"card": id, "data": {"activeId": tab, "tabs": [{"id": tab, "plugin": "plain", "title": tab}]}})
@@ -76,6 +79,7 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
     let calls: Calls = Arc::new({
         let writes = writes.clone();
         move |name, args| match name {
+            _ if roles::is_read(name, &args) => Ok(roles::status()),
             "appearance" => Ok(json!({"mode": "dark"})),
             "workspace" => {
                 writes.lock().expect("the writes").push(args);
