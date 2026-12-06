@@ -540,9 +540,10 @@ async function finishSessionAudit(t, session, close, pendingDisposal) {
       }
     }
     // The end of the test is marked after the cleanups, error audit and recording check, so the range in the log holds
-    // every record they cause. The result is fail when the body, a cleanup, the audit or recording check failed.
+    // every record they cause. The result is fail when the body, a cleanup, the audit or recording check failed. A session whose
+    // preparation failed before its start mark marks no end, because the audit of the run refuses an end without a start.
     try {
-      await session.markTest("end", t.name, t.passed && failures.length === 0 ? "pass" : "fail");
+      if (session.testName === t.name) await session.markTest("end", t.name, t.passed && failures.length === 0 ? "pass" : "fail");
     } catch (error) {
       failures.push(error);
       t.diagnostic(`cleanup failed: ${error.stack ?? error}`);

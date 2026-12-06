@@ -309,6 +309,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1951",
+    implementation: [{ file: "packages/window-check/app.mjs", symbol: 'if (session.testName === t.name) await session.markTest("end",' }],
+    tests: [{ file: "packages/window-check/test/session-inactive.test.mjs", id: "a session whose preparation failed before its start mark marks no end in a run" }],
+    expected: "A window-check session whose preparation failed before its start mark sends and appends no end mark, so the audit of the run finds no end without a start.",
+    levels: ["unit"],
+  },
+  {
     id: "F1946",
     implementation: [
       { file: "packages/window-check/run-gate.mjs", symbol: "export const STALL_RECORDS = Object.freeze([" },

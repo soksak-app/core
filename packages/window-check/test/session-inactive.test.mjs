@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { builtSok } from "@soksak/client/testing/sok-build";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -116,6 +116,28 @@ for (const [label, alter] of [
     } finally { await check.finish(); }
   });
 }
+
+// The preparation of a session ends before its start mark when the application is active, so the session marks no end either:
+// an end without a start is a finding of the audit of the run (scripts/audit-run.mjs).
+test("a session whose preparation failed before its start mark marks no end in a run", { timeout: 10000 }, async (t) => {
+  const state = observed();
+  state.active = true;
+  const { app, player } = await setup(t, "window-check-inactive-preparation", "mygo", { state });
+  const folder = mkdtempSync(join(root, "run-"));
+  process.env.SOKSAK_RUN_ID = "run-1";
+  process.env.SOKSAK_RUN_FOLDER = folder;
+  const check = context();
+  try {
+    await assert.rejects(open(check, app, { gate: false, inactive: true }), /inactive proof requires active:false/);
+    await closed(player);
+    await check.finish();
+  } finally {
+    delete process.env.SOKSAK_RUN_ID;
+    delete process.env.SOKSAK_RUN_FOLDER;
+  }
+  assert.deepEqual(player.requests.map(request => request.method), ["status.get"], "the session sent no mark");
+  assert.equal(existsSync(join(folder, "marks.jsonl")), false, "the run folder holds no mark of the session");
+});
 
 for (const [label, alter, change] of [
   ["activation during cleanup", (state) => { state.activationObservation.count = "1"; }],

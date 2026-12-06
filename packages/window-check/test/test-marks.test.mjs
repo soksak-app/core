@@ -130,6 +130,8 @@ for (const [passed, result] of [[true, "pass"], [false, "fail"]]) {
     session.eventStart = {};
     session.recordingsBefore = [];
     const probe = { name: "check a", passed, diagnostic() {} };
+    // The session marked the start of the check; a session without a start mark marks no end (session-inactive.test.mjs).
+    session.testName = probe.name;
     await withRun("run-1", folder, async () => {
       await finishSession(probe, session, () => order.push("close"));
     });
