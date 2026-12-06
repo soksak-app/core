@@ -807,15 +807,12 @@ impl RenderOnce for Badge {
         let label = self.text.clone();
         // A badge with a tip is a box with an id, which its tooltip needs.
         if let (None, Some(tip)) = (&self.press, self.tip) {
-            let name = self.binder.as_ref().map(|(_, name)| name.clone());
-            let pill = pill(
-                div().id(element_id(&name.unwrap_or_default(), &label)),
-                measures,
-                color,
-                self.icon,
-                label,
-            )
-            .tipped(tip, self.look);
+            // A badge without an element name has no command, so its label alone names the box of its tooltip.
+            let id = match &self.binder {
+                Some((_, name)) => element_id(name, &label),
+                None => ElementId::Name(label.clone()),
+            };
+            let pill = pill(div().id(id), measures, color, self.icon, label).tipped(tip, self.look);
             return match self.binder {
                 Some((binder, name)) => Bound::new(binder, name, pill).into_any_element(),
                 None => pill.into_any_element(),

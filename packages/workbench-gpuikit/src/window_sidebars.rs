@@ -25,6 +25,7 @@ impl Model {
     /// the order left, right, top, bottom ([declaration and choices](../../../docs/spec/external-sidebars.md#declaration-and-choices)).
     pub fn window_sidebar_sides(&self) -> Vec<String> {
         let links = self.applied("links").0;
+        // default: the check of the stored sets and links (settings_sets::check) requires links as a list.
         let links = links.as_array().cloned().unwrap_or_default();
         SIDES
             .iter()
@@ -192,6 +193,7 @@ impl Model {
         // The check of the stored sets requires the title of each set as text, and its layout as tabs or list.
         Ok(SidebarHead {
             number,
+            // default: the check of the stored sets requires the title of each set as text.
             title: set["title"].as_str().unwrap_or_default().to_string(),
             badge: Some(match set["layout"].as_str() {
                 Some("tabs") => "탭",
