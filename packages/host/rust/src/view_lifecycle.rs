@@ -164,11 +164,21 @@ impl ViewLifecycle {
         };
         if let Some((spec, url)) = spec {
             emit_host(
-                Level::Warn,
+                view_end_level(caller),
                 "host.view.killed",
                 view_killed_event(surface, &spec.plugin, caller, url.as_deref()),
             );
         }
+    }
+}
+
+/// The level of `host.view.killed` for the caller that ended the view: warn for a failure of the view, the end of its process or the
+/// overflow of its queue, and info for an end without a failure, a close of the surface or the window, a reload of the documents or of
+/// the view, or a committed document, after which the host creates the view again when its surface is shown.
+pub fn view_end_level(caller: &str) -> Level {
+    match caller {
+        "process-ended" | "queue-overflow" => Level::Warn,
+        _ => Level::Info,
     }
 }
 
