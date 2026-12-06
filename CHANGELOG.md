@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- gpuikit workbench: the plugin commands run on the plugin order with one operation at a time, and the owned sessions run through the persistent sidecar of their plugin with the status `core.sessions` (F1798-1-5); the exposure check reads the command tables of Rust (F1798-1-6).
+- Linux native library: injected events carry the time of the X server (F1798-283), and the input tests cover a held button and a key into an inactive window (F1798-20-6).
+- Workbench cases: the group rename case is shared by the page, mygo and gpuikit (F1798-368).
 - Linux native library: every text that the library returns is made with the allocator that its header names (F1798-254), and the watch thread of the gpuikit main context polls through the poll function of the context (F1798-381).
 - Page wire cases: the settings theme case declares `replay: false`, and a check refuses a case that a producer without windows replays with a window call (F1798-437).
 - gpuikit workbench: `core.layout.apply` with `close: true` refuses a plan that closes a modified tab (F1798-1-5).

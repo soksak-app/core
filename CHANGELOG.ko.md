@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- gpuikit workbench: plugin command는 plugin 순서로 한 번에 한 작업씩 실행하고, owned session은 plugin의 persistent sidecar를 거쳐 실행하며 status `core.sessions`를 보고한다(F1798-1-5). exposure check는 Rust command table을 읽는다(F1798-1-6).
+- Linux native library: 주입된 event는 X server 시각을 가지고(F1798-283), input test는 눌린 button과 비활성 창으로 가는 key를 다룬다(F1798-20-6).
+- Workbench case: group 이름 바꾸기 case를 page, mygo, gpuikit이 공유한다(F1798-368).
 - Linux native library: library가 반환하는 모든 text는 header가 밝힌 allocator로 만들고(F1798-254), gpuikit main context의 watch thread는 context의 poll function으로 poll한다(F1798-381).
 - Page wire case: settings theme case는 `replay: false`를 선언하고, check는 창 없는 producer가 창 call과 함께 replay하는 case를 거부한다(F1798-437).
 - gpuikit workbench: `close: true`의 `core.layout.apply`는 modified tab을 닫는 plan을 거부한다(F1798-1-5).
