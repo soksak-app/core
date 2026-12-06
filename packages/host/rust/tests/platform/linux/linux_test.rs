@@ -5,6 +5,9 @@
 
 use soksak_host_test_support::main_thread::{self, MainTest};
 
+#[cfg(target_os = "linux")]
+#[path = "application_appearance_test.rs"]
+mod application_appearance_test;
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
 #[path = "capture_test.rs"]
 mod capture_test;
@@ -20,6 +23,9 @@ mod dock_test;
 #[cfg(target_os = "linux")]
 #[path = "document_test.rs"]
 mod document_test;
+#[cfg(target_os = "linux")]
+#[path = "events_test.rs"]
+mod events_test;
 #[cfg(target_os = "linux")]
 #[path = "gtk_window.rs"]
 mod gtk_window;
@@ -38,6 +44,21 @@ mod input_watch_test;
 #[cfg(target_os = "linux")]
 #[path = "link_test.rs"]
 mod link_test;
+#[cfg(target_os = "linux")]
+#[path = "memory_pressure_test.rs"]
+mod memory_pressure_test;
+#[cfg(target_os = "linux")]
+#[path = "menu_bar_test.rs"]
+mod menu_bar_test;
+#[cfg(target_os = "linux")]
+#[path = "mouse_buttons_test.rs"]
+mod mouse_buttons_test;
+#[cfg(target_os = "linux")]
+#[path = "notifications_test.rs"]
+mod notifications_test;
+#[cfg(target_os = "linux")]
+#[path = "observation_test.rs"]
+mod observation_test;
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
 #[path = "page_objects_test.rs"]
 mod page_objects_test;
@@ -347,10 +368,43 @@ fn main_loop_tests() -> Vec<MainTest> {
     ]
 }
 
-/// The tests of the observers of the process: the termination signals and the quit request.
+/// The tests of the services of the session and of the observers of the process: the appearance, the event ring, the memory
+/// pressure, the menu bar, the mouse buttons, the notifications, the observations of a window and the termination.
 #[cfg(target_os = "linux")]
 fn process_tests() -> Vec<MainTest> {
     vec![
+        (
+            "the_appearance_is_the_scheme_of_the_portal_and_has_one_observer",
+            || {
+                on_display(application_appearance_test::the_appearance_is_the_scheme_of_the_portal_and_has_one_observer)
+            },
+        ),
+        ("the_event_ring_refuses_values_outside_their_forms", || {
+            on_display(events_test::the_event_ring_refuses_values_outside_their_forms)
+        }),
+        ("the_clock_of_the_event_ring_does_not_go_back", || {
+            on_display(events_test::the_clock_of_the_event_ring_does_not_go_back)
+        }),
+        ("an_injected_level_reaches_the_report_of_the_source", || {
+            on_display(memory_pressure_test::an_injected_level_reaches_the_report_of_the_source)
+        }),
+        ("the_menu_bar_answers_the_library", || {
+            on_display(menu_bar_test::the_menu_bar_answers_the_library)
+        }),
+        (
+            "the_button_watch_reports_the_held_buttons_at_its_start",
+            || {
+                on_display(
+                    mouse_buttons_test::the_button_watch_reports_the_held_buttons_at_its_start,
+                )
+            },
+        ),
+        ("the_start_of_the_notifications_reports_their_state", || {
+            on_display(notifications_test::the_start_of_the_notifications_reports_their_state)
+        }),
+        ("the_observations_of_a_window_start_and_report", || {
+            on_display(observation_test::the_observations_of_a_window_start_and_report)
+        }),
         (
             "a_termination_signal_reaches_its_function_with_its_sender",
             || {

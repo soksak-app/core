@@ -131,18 +131,12 @@ func TestARecordingOffTheMainThreadWritesTheFramesOfTheWindow(t *testing.T) {
 func TestEachListOfTheDeliveredNotificationsReachesItsCaller(t *testing.T) {
 	system, capture, _ := capturer(t)
 	answers := make(chan string, 2)
-	var started error
+	startedNotifications(t, system)
 	onMainThread(func() {
-		if started = system.StartNotifications(func(string) {}); started != nil {
-			return
-		}
 		for _, caller := range []string{"first", "second"} {
 			capture.DeliveredNotifications(func(json string) { answers <- caller + " " + json })
 		}
 	})
-	if started != nil {
-		t.Fatalf("the start of the notifications answered %v", started)
-	}
 	if first, second := <-answers, <-answers; first != "first []" || second != "second []" {
 		t.Fatalf("the lists answered %q and %q", first, second)
 	}
