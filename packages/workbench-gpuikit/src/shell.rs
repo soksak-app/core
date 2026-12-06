@@ -3552,6 +3552,31 @@ impl Shell {
             Some(Runner::Shell(ShellCommand::SecretRead)) => self
                 .read_secret(caller.plugin.as_deref(), &params, cx)
                 .map(|()| None),
+            // A key, a scope or a value that the checks of a settings write refuse is invalid params of the request, as the page
+            // refuses it ([settings](../../../docs/spec/projects.md#settings)); a write that the host refuses fails as the command.
+            Some(Runner::Shell(
+                shell @ (ShellCommand::SettingsChange | ShellCommand::SettingsSet),
+            )) => {
+                let checked = match shell {
+                    ShellCommand::SettingsSet => self.model.set_change(&params),
+                    _ => self.model.setting_change(&params),
+                };
+                match checked {
+                    Ok(change) => {
+                        self.store_setting(&command, change, cx);
+                        Ok(None)
+                    }
+                    Err(message) => {
+                        let refusal = Refusal {
+                            code: registry::INVALID_PARAMS,
+                            message,
+                        };
+                        self.replies.push((asker, Err(refusal)));
+                        cx.notify();
+                        return;
+                    }
+                }
+            }
             Some(Runner::Shell(
                 command @ (ShellCommand::SessionOpen
                 | ShellCommand::SessionStart

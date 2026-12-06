@@ -146,6 +146,21 @@ test("core.settings.change gives each setting a value of its declared type", asy
     assert.deepEqual(memory.projects[0].settings, {});
   });
 
+  // A global key in the project scope is invalid params of the command, and nothing is stored (docs/spec/projects.md#settings).
+  await t.test("a global key in the project scope is refused with -32602 by core.settings.change and core.settings.set", async () => {
+    for (const run of [
+      () => registry.run("core.settings.change", { key: "projectOpening", value: "tabs", scope: "project" }),
+      () => registry.run("core.settings.set", { patch: { projectOpening: "tabs" }, scope: "project" }),
+    ]) {
+      await assert.rejects(run(), (error) => {
+        assert.equal(error.message, "projectOpening is global");
+        assert.equal(error.code, INVALID_PARAMS);
+        return true;
+      });
+      assert.deepEqual(memory.projects[0].settings, {});
+    }
+  });
+
   await t.test("a refused write answers its caller, and the next write reaches the store", async () => {
     memory.refusals = 1;
     await assert.rejects(change("gap", 7), /the disk is full/);

@@ -3220,6 +3220,46 @@ fn the_chrome_status_reports_the_controls_width_and_the_place_of_the_project_tab
     );
 }
 
+/// A request `command.run` of `core.settings.change` or `core.settings.set` with a global key in the project scope is refused as
+/// invalid params, -32602, with the error of the check, and calls no host ([settings](../../../docs/spec/projects.md#settings)).
+#[test]
+fn a_global_key_in_the_project_scope_is_refused_as_invalid_params() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    perform(&shell, cx, "core.project.activate", json!({"id": "p"}));
+    let core = json!({"kind": "core"});
+    let run = |id: u64, name: &str, params: Value| json!({"id": id, "method": "command.run", "params": {"name": name, "params": params, "caller": core}});
+    deliver(
+        &shell,
+        cx,
+        run(
+            1,
+            "core.settings.change",
+            json!({"key": "projectOpening", "value": "tabs", "scope": "project"}),
+        ),
+    );
+    deliver(
+        &shell,
+        cx,
+        run(
+            2,
+            "core.settings.set",
+            json!({"patch": {"projectOpening": "tabs"}, "scope": "project"}),
+        ),
+    );
+    redraw(cx);
+    cx.run_until_parked();
+    let replies: Vec<Value> = sent(&host)
+        .into_iter()
+        .filter(|(name, _)| name == "exposureReply")
+        .map(|(_, reply)| reply)
+        .collect();
+    let refused = |id: u64| json!({"id": id, "error": {"code": INVALID_PARAMS, "message": "projectOpening is global"}});
+    assert_eq!(replies, [refused(1), refused(2)]);
+    assert_eq!(host.settings(), [], "a refused change calls no host");
+}
+
 /// `core.settings.change` takes a value of the form of its setting, or the text of a control, which becomes the boolean or the number
 /// that the setting declares; a value of another form, an unknown key and a global key in the project scope fail with their error and
 /// change nothing, and so does a write that the host refuses ([values](../../../docs/spec/settings.md#values)).
