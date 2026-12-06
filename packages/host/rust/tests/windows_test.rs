@@ -1,6 +1,6 @@
-//! Checks the check of the window title bar height that a surface preparation holds
-//! (docs/spec/native-surfaces.md#title-bar-height). Both hosts reject the same value with the same text before the
-//! placement transaction starts.
+//! The title bar height of the windows module (src/windows.rs) that a surface preparation holds
+//! (docs/spec/native-surfaces.md#title-bar-height). Both hosts reject the same value with the same text before the placement
+//! transaction starts.
 
 use std::collections::HashMap;
 

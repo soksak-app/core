@@ -16810,8 +16810,8 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/frame-text.js", symbol: "frameLayout" },
     ],
     tests: [
-      { file: "packages/host/go/tests/window_titlebar_test.go", id: "TestStartTitlebarFollowsFrameFactor" },
-      { file: "packages/host/rust/tests/window_titlebar_test.rs", id: "the_start_titlebar_follows_the_frame_factor" },
+      { file: "packages/host/go/tests/windows_test.go", id: "TestStartTitlebarFollowsFrameFactor" },
+      { file: "packages/host/rust/tests/windows_test.rs", id: "the_start_titlebar_follows_the_frame_factor" },
     ],
     expected: "The title bar height is presented in the layout transaction of the frame that draws the first row, at start, on a reload and at every factor step.",
     levels: ["unit", "application"],

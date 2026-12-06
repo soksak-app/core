@@ -1,5 +1,6 @@
-// Checks the validation of the window title bar height that a surface preparation carries (docs/spec/native-surfaces.md#title-bar-height). Both hosts
-// reject the same value with the same sentence before they start the layout transaction.
+// The title bar height of the windows module (src/windows.go) that a surface preparation carries
+// (docs/spec/native-surfaces.md#title-bar-height). Both hosts reject the same value with the same sentence before they start the
+// layout transaction.
 package host_test
 
 import (
