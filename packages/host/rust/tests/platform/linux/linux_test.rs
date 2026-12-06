@@ -17,7 +17,7 @@ mod display_test;
 #[cfg(target_os = "linux")]
 #[path = "dock_test.rs"]
 mod dock_test;
-#[cfg(all(target_os = "linux", feature = "diagnostics"))]
+#[cfg(target_os = "linux")]
 #[path = "document_test.rs"]
 mod document_test;
 #[cfg(target_os = "linux")]
@@ -318,7 +318,7 @@ fn webview_tests() -> Vec<MainTest> {
     ]
 }
 
-/// The tests of the display check, of the UI queue of the library and of the shapes.
+/// The tests of the display check, of the UI queue of the library, of the shapes and of the creation error of a document region.
 #[cfg(target_os = "linux")]
 fn main_loop_tests() -> Vec<MainTest> {
     vec![
@@ -330,6 +330,12 @@ fn main_loop_tests() -> Vec<MainTest> {
         }),
         ("a_window_without_a_main_web_view_refuses_a_shape", || {
             on_display(shapes_test::a_window_without_a_main_web_view_refuses_a_shape)
+        }),
+        ("a_creation_reports_the_native_cause", || {
+            on_display(document_test::a_creation_reports_the_native_cause)
+        }),
+        ("a_creation_reports_a_missing_native_cause", || {
+            on_display(document_test::a_creation_reports_a_missing_native_cause)
         }),
     ]
 }
