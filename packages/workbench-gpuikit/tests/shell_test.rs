@@ -23,6 +23,7 @@ use soksak_workbench_gpuikit::{
         answer,
     },
     shell::{Applied, Model, Project, Screen, Shell},
+    surfaces::{FrameLayout, Slot},
 };
 
 /// project returns a project of two spaces whose first space holds the cards a, with the tabs a1 and a2, and b beside it.
@@ -464,6 +465,63 @@ fn a_frame_that_draws_views_declares_them_and_prepares_and_presents_their_placem
         placed[3].1,
         json!({"ticket": 4, "placements": [], "settled": true}),
         "the presentation of the answered preparation"
+    );
+}
+
+/// Layout stands in for the host side of the frames of a window: it opens the layout transaction with the ticket 9 and places
+/// every slot.
+struct Layout;
+
+impl FrameLayout for Layout {
+    fn open(&self) -> Result<u64, String> {
+        Ok(9)
+    }
+
+    fn place(&self, _: &Slot) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+/// A frame that draws other lines opens the layout transaction of its window, and a placement of those lines that sends no
+/// preparation, because the views of the lines are refused as before, cancels that transaction
+/// ([layout transaction](../../../docs/spec/native-surfaces.md#layout-transaction)).
+#[test]
+fn a_placement_that_sends_no_preparation_cancels_the_transaction_that_its_frame_opened() {
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    // The tabs have no origin, so the view of each tab is refused.
+    model.projects = vec![project("p", true)];
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    cx.update(|_, cx| shell.read(cx).surfaces().connect(Rc::new(Layout)));
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    let placed = |host: &Host| -> Vec<(String, Value)> {
+        host.made()
+            .into_iter()
+            .filter(|(name, _)| name.ends_with("Surfaces"))
+            .collect()
+    };
+    let opened = placed(&host);
+    assert_eq!(
+        opened
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect::<Vec<_>>(),
+        ["syncSurfaces", "presentSurfaces"],
+        "the first lines are placed: {opened:?}"
+    );
+    press(&binder, cx, "core.card.tab", 1);
+    cx.run_until_parked();
+    assert_eq!(
+        placed(&host)[opened.len()..],
+        [("cancelSurfaces".to_string(), json!({"ticket": 9}))],
+        "the lines a2 and b1 change no preparation"
     );
 }
 
