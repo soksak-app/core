@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit workbench는 account 시각을 jiff로 읽고 더 이상 chrono에 의존하지 않는다.
 - F1798-1-6: gpuikit workbench는 view의 선언된 entry를 host에 등록하고 view가 끝나면 그것을 잊는다.
 - F1798-1-5: gpuikit workbench는 secret setting을 읽고, 설정하고, 지우며 그 상태를 보고한다.
 - F1798-1-5: gpuikit settings tab은 설정의 Text 행을 그리고 http나 https가 아닌 address를 거부한다.

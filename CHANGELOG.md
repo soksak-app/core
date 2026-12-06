@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit workbench reads the account instants with jiff and no longer depends on chrono.
 - F1798-1-6: The gpuikit workbench registers the declared entries of its views with the host and forgets them when a view ends.
 - F1798-1-5: The gpuikit workbench reads, sets and clears the secret settings and reports their state.
 - F1798-1-5: The gpuikit settings tab draws the Text row of a setting and refuses an address that is not http or https.
