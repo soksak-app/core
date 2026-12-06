@@ -216,7 +216,7 @@ Surface별 mount registration은 이전 entry의 dispose를 기다리기 전에 
 
 ### 표면 문서
 
-core view bridge는 surface start values가 있는 실제 view document에 다음 항목을 등록한다. plugin은 이를 구현하지 않는다. core는 선언을 surface start values와 함께 전달하고 `exposure.json`에 선언한다. surface page가 등록하는 core 항목은 이 세 이름뿐이며 `core.surface.menu`는 main document의 명령이다. core document 요청은 bridge가 한 번 답하며 plugin exposure listener로 전달하지 않는다. main-page placeholder는 view의 document나 input 상태를 보고하지 않는다.
+core view bridge는 surface start values가 있는 실제 view document에 다음 항목을 등록한다. plugin은 이를 구현하지 않는다. core는 선언을 surface start values와 함께 전달하고 `exposure.json`에 선언한다. surface page가 등록하는 core 항목은 이 네 이름과 modal view frame의 element `core.modal.place`, `core.modal.places`, `core.modal.close`([모달 문서](#모달-문서))뿐이며, `core.surface.menu`와 command로서의 `core.modal.place`, `core.modal.close`는 main document의 것이다. core document 요청은 bridge가 한 번 답하며 plugin exposure listener로 전달하지 않는다. main-page placeholder는 view의 document나 input 상태를 보고하지 않는다.
 
 document audit는 open shadow tree를 포함하여 그 document의 모든 shared binder가 실제 연결한 항목을 집계하며, 각 binder의 `audit(root)`는 자기 binding 범위를 유지한다. binder를 dispose하면 document audit에서도 그 연결을 제거한다. document read는 현재 open shadow tree를 순회하고, document·viewport·관찰 중인 DOM·binding 변경은 watcher에 알린다. 발견한 shadow root는 각각 관찰한다. 기존 host에 binding 변경이나 관찰 중인 DOM 변경 없이 만든 unbound shadow root는 mutation notification을 만들지 않지만, 다음 document read에는 포함된다. page exit는 input listener, observer, binding subscription, exposure watch를 해제한다.
 
