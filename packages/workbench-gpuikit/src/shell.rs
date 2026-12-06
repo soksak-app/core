@@ -46,6 +46,7 @@ use crate::{
     plugin_counts::PluginCounts,
     plugins::LoadedPlugin,
     program_state::ProgramState,
+    project_data::{self, Request as DataRequest},
     projects::{
         Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, Random, add_through, issue_id,
         open_through, project_color, remove_through, repository_name, system_random,
@@ -298,6 +299,11 @@ pub struct Model {
     pub accounts: accounts::Accounts,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
+    /// view_replies holds the answers of the view calls that the store answered, which the shell sends after the next frame.
+    pub view_replies: Vec<(Call, Result<Value, Refusal>)>,
+    /// data_stored holds the project, the plugin and the key of each write of the project data that the store accepted, whose event
+    /// `data` the shell sends to the views that follow the project data of that plugin for that project.
+    pub data_stored: Vec<(String, String, String)>,
     /// pressed is the place that the pointer pressed last, which is the text size scope, or None until a press
     /// ([scope](../../../docs/spec/text-size.md#scope)).
     pub pressed: Option<text_size::Pressed>,
@@ -426,6 +432,8 @@ impl Model {
             snapshot_errors: Vec::new(),
             accounts: Default::default(),
             answers: HashMap::new(),
+            view_replies: Vec::new(),
+            data_stored: Vec::new(),
             pressed: None,
             picker: None,
             group_requests: Default::default(),
@@ -1673,6 +1681,9 @@ pub struct Shell {
     /// replies holds the answers of the requests `command.run` and of the core commands that views call, which the shell sends after
     /// the next frame that the window draws, each with the request or the view call that it answers.
     replies: Vec<(Asker, Result<Value, Refusal>)>,
+    /// data_watches holds the surface and the generation of each view that follows the project data of its plugin with
+    /// `runtime.data.on`.
+    data_watches: HashSet<(String, u64)>,
     /// start is the identity of this start of the workbench of the window, a UUID that the shell draws once, which the replies to
     /// the views carry as the page identity of a main page ([event](../../../docs/spec/logging.md#event)).
     start: String,
@@ -1740,6 +1751,7 @@ impl Shell {
             statuses: Statuses::default(),
             changes: Rc::default(),
             replies: Vec::new(),
+            data_watches: HashSet::new(),
             start: uuid::Uuid::new_v4().to_string(),
             plane: None,
             drawn: None,
@@ -2249,6 +2261,12 @@ impl Shell {
                 .map(|error| ("surface layout".to_string(), error)),
         );
         self.send_changes(cx);
+        for (call, answer) in std::mem::take(&mut self.model.view_replies) {
+            self.send_view_reply(&call, &answer, cx);
+        }
+        for (project, plugin, key) in std::mem::take(&mut self.model.data_stored) {
+            self.send_data_event(&project, &plugin, &key, cx);
+        }
         for (asker, answer) in std::mem::take(&mut self.replies) {
             match asker {
                 Asker::Request(id) => self.send_reply(id, &answer, cx),
@@ -2640,9 +2658,146 @@ impl Shell {
                 }
                 changed.map(|()| Value::Null).map_err(view_calls::failed)
             }
+            Route::Data => match self.data_call(&call, cx) {
+                Ok(Some(answer)) => Ok(answer),
+                Ok(None) => return,
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            Route::DataOn => self
+                .data_on(&call)
+                .map(|()| Value::Null)
+                .map_err(view_calls::failed),
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// start_project returns the id of the project of the start values of the view surface, and refuses a view whose start values
+    /// carry no project.
+    fn start_project(&self, command: &str, surface: &str) -> Result<String, String> {
+        self.held
+            .starts
+            .get(surface)
+            .and_then(|start| start["project"]["id"].as_str())
+            .map(str::to_string)
+            .ok_or_else(|| format!("view call {command} requires a project"))
+    }
+
+    /// data_call answers the view call `runtime.data.get`, `set` or `replace` of call for the project of the start values of its view
+    /// ([project data](../../../docs/spec/plugins.md#project-data)): a read answers at once, and a write that the window holds is
+    /// stored through the host, in the order of the writes, and answered when the store answers, so it returns None. A replace whose
+    /// base differs from the value of the key answers false and writes nothing. A write that the store refuses answers with its reason
+    /// and takes the value back out.
+    fn data_call(&mut self, call: &Call, cx: &mut Context<Self>) -> Result<Option<Value>, String> {
+        let request = project_data::request(&call.command, &call.plugin, &call.params)?;
+        let project = self.start_project(&call.command, &call.surface)?;
+        let (key, value, answer) = match request {
+            DataRequest::Get { key } => {
+                return self
+                    .model
+                    .data_value(&call.command, &project, &call.plugin, &key)
+                    .map(Some);
+            }
+            DataRequest::Set { key, value } => (key, value, Value::Null),
+            DataRequest::Replace { key, base, value } => {
+                let stands = self
+                    .model
+                    .data_value(&call.command, &project, &call.plugin, &key)?;
+                if !project_data::same(&base, &stands) {
+                    return Ok(Some(json!(false)));
+                }
+                (key, value, json!(true))
+            }
+        };
+        let write = self
+            .model
+            .data_write(&call.command, &project, &call.plugin, &key, value)?;
+        let (request, call) = (write.request.clone(), call.clone());
+        self.call_in_order(
+            "project-data",
+            &call.command.clone(),
+            move |calls| calls("workspace", request),
+            move |model, stored| {
+                let answer = match stored {
+                    Ok(_) => {
+                        model
+                            .data_stored
+                            .push((write.project, write.plugin, write.key));
+                        Ok(answer)
+                    }
+                    Err(error) => {
+                        model.data_refused(&write);
+                        Err(view_calls::failed(error))
+                    }
+                };
+                model.view_replies.push((call, answer));
+                Ok(())
+            },
+            cx,
+        );
+        Ok(None)
+    }
+
+    /// data_on answers the view call `runtime.data.on` of call: the view follows the project data of its plugin for the project of
+    /// its start values, and a second call registers nothing. A call that names a plugin is refused as a read that names it is.
+    fn data_on(&mut self, call: &Call) -> Result<(), String> {
+        if let Some(named) = call.params.get("plugin") {
+            let named = named.as_str().unwrap_or_default();
+            let command = &call.command;
+            return Err(match named {
+                "" => format!("view call {command} requires a non-empty plugin"),
+                _ if named == call.plugin => {
+                    format!(
+                        "view call {command} {named} is not a dependency of {}",
+                        call.plugin
+                    )
+                }
+                _ => format!(
+                    "view call {command} {named}: the project data of a dependency is not implemented in the gpuikit workbench"
+                ),
+            });
+        }
+        self.start_project(&call.command, &call.surface)?;
+        self.data_watches
+            .insert((call.surface.clone(), call.generation));
+        Ok(())
+    }
+
+    /// send_data_event sends the event `data` `{key}` to each view that follows the project data of plugin for project, after the
+    /// store accepted a write of the key.
+    fn send_data_event(&mut self, project: &str, plugin: &str, key: &str, cx: &mut Context<Self>) {
+        let mut watches: Vec<(String, u64)> = self
+            .data_watches
+            .iter()
+            .filter(|(surface, _)| {
+                self.held.starts.get(surface).is_some_and(|start| {
+                    start["project"]["id"].as_str() == Some(project)
+                        && self.surface_plugin(surface).as_deref() == Some(plugin)
+                })
+            })
+            .cloned()
+            .collect();
+        watches.sort();
+        for (surface, generation) in watches {
+            let event = json!({"surface": surface, "generation": generation, "event": "data", "data": {"key": key}});
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
+    }
+
+    /// surface_plugin returns the plugin of the view surface that the last placement placed.
+    fn surface_plugin(&self, surface: &str) -> Option<String> {
+        self.held
+            .surfaces
+            .iter()
+            .find(|placed| placed["id"].as_str() == Some(surface))
+            .and_then(|placed| placed["plugin"].as_str())
+            .map(str::to_string)
     }
 
     /// send_view_reply sends answer, the answer of the view call call, as the host call `viewReply`, in the order of the replies.

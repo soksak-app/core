@@ -610,6 +610,322 @@ fn a_view_call_is_answered_through_view_reply() {
     );
 }
 
+/// data_window opens the project p in a window whose plugin notes declares the project data keys note, a text with the default
+/// `none`, and count, a number of format 2, and whose tabs have an origin, so their views start with the project p, and returns the
+/// shell and the window.
+fn data_window<'a>(
+    app: &'a mut TestAppContext,
+    host: &Host,
+) -> (Entity<Shell>, &'a mut VisualTestContext) {
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+    "surface": {"composition": {"kind": "view", "page": "index.html"}},
+    "data": {
+        "note": {"schema": {"type": "string"}, "default": "none"},
+        "count": {"schema": {"type": "number"}, "default": 0, "format": 2},
+    }});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    let mut shown = project("p", true);
+    for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
+        .as_array_mut()
+        .expect("the cards")
+    {
+        for tab in card["node"]["data"]["tabs"]
+            .as_array_mut()
+            .expect("the tabs")
+        {
+            tab["origin"] = json!({"directory": null});
+        }
+    }
+    model.projects = vec![shown];
+    let (binder, shell, cx) = open_on(app, model, host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    (shell, cx)
+}
+
+/// view_call sends the view call command with params and the id of the view a1 of notes, of generation 2, runs the window until it
+/// rests and returns the result or the error message of the reply of that call.
+fn view_call(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    host: &Host,
+    id: u64,
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let call = json!({"surface": "a1", "plugin": "notes", "generation": 2, "id": id, "command": command, "params": params});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+    redraw(cx);
+    cx.run_until_parked();
+    redraw(cx);
+    let reply = host
+        .made()
+        .into_iter()
+        .rev()
+        .find(|(name, argument)| name == "viewReply" && argument["id"] == json!(id))
+        .map(|(_, argument)| argument)
+        .unwrap_or_else(|| panic!("no reply to the view call {id} {command}"));
+    match reply.get("error") {
+        Some(error) => Err(error["message"].as_str().expect("a message").to_string()),
+        None => Ok(reply["result"].clone()),
+    }
+}
+
+/// patches returns the members `plugins` of the workspace patches of the project p that the window sent, in their order.
+fn patches(host: &Host) -> Vec<Value> {
+    host.made()
+        .into_iter()
+        .filter(|(name, argument)| {
+            name == "workspace"
+                && argument["kind"] == "patch"
+                && argument["patch"].get("plugins").is_some()
+        })
+        .map(|(_, argument)| argument["patch"]["plugins"].clone())
+        .collect()
+}
+
+/// A view reads the default of a key, writes it and reads the value back; each write is a patch of the member plugins of its
+/// project that carries the writes before it, and the store answers it before the view
+/// ([project data](../../../docs/spec/plugins.md#project-data)).
+// contract: project-data.write.keeps-the-keys-before-it
+#[test]
+fn a_view_reads_and_writes_the_project_data_of_its_plugin() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "runtime.data.get",
+            json!({"key": "note"})
+        ),
+        Ok(json!("none"))
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "runtime.data.set",
+            json!({"key": "note", "value": "kept"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            3,
+            "runtime.data.set",
+            json!({"key": "count", "value": 3})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            4,
+            "runtime.data.get",
+            json!({"key": "note"})
+        ),
+        Ok(json!("kept"))
+    );
+    assert_eq!(
+        patches(&host),
+        [
+            json!({"notes": {"note": {"format": 1, "value": "kept"}}}),
+            json!({"notes": {"note": {"format": 1, "value": "kept"}, "count": {"format": 2, "value": 3}}}),
+        ]
+    );
+    assert_eq!(
+        view_call(&shell, cx, &host, 5, "runtime.data.set", json!({"key": "count", "value": "three"})),
+        Err("view call runtime.data.set count: the value \"three\" does not match the schema of the key".to_string())
+    );
+    assert_eq!(patches(&host).len(), 2, "a refused value writes nothing");
+}
+
+/// Two replaces from one read: the first stores its value and answers true, and the second stores nothing and answers false; a
+/// replace without base is refused ([project data](../../../docs/spec/plugins.md#project-data)).
+// contract: project-data.replace.changed-value-writes-nothing, project-data.replace.requires-base
+#[test]
+fn a_replace_stores_only_while_the_key_holds_its_base() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let read = view_call(
+        &shell,
+        cx,
+        &host,
+        1,
+        "runtime.data.get",
+        json!({"key": "note"}),
+    )
+    .expect("the read");
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "runtime.data.replace",
+            json!({"key": "note", "base": read, "value": "first"})
+        ),
+        Ok(json!(true))
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            3,
+            "runtime.data.replace",
+            json!({"key": "note", "base": read, "value": "second"})
+        ),
+        Ok(json!(false))
+    );
+    assert_eq!(
+        patches(&host),
+        [json!({"notes": {"note": {"format": 1, "value": "first"}}})]
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            4,
+            "runtime.data.replace",
+            json!({"key": "note", "value": "third"})
+        ),
+        Err("view call runtime.data.replace requires base".to_string())
+    );
+}
+
+/// A write or a replace that the store refuses answers the view with the reason of the store and leaves the value of the key
+/// ([project data](../../../docs/spec/plugins.md#project-data)).
+// contract: project-data.write.refusal-answers-the-view, project-data.replace.refusal-answers-the-view
+#[test]
+fn a_refused_write_answers_the_view_and_leaves_the_value() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    host.refuse("workspace", "the disk is full");
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "runtime.data.set",
+            json!({"key": "note", "value": "lost"})
+        ),
+        Err("the disk is full".to_string())
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "runtime.data.replace",
+            json!({"key": "note", "base": "none", "value": "lost"})
+        ),
+        Err("the disk is full".to_string())
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            3,
+            "runtime.data.get",
+            json!({"key": "note"})
+        ),
+        Ok(json!("none"))
+    );
+}
+
+/// A view that follows the project data of its plugin receives the event data {key} after the store accepted a write, and the
+/// refusals of the project data name the key, the plugin and the dependency
+/// ([project data](../../../docs/spec/plugins.md#project-data)).
+// contract: project-data.dependency.refusals
+#[test]
+fn a_view_that_follows_the_project_data_receives_each_stored_key() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    assert_eq!(
+        view_call(&shell, cx, &host, 1, "runtime.data.on", Value::Null),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(&shell, cx, &host, 2, "runtime.data.on", Value::Null),
+        Ok(Value::Null)
+    );
+    view_call(
+        &shell,
+        cx,
+        &host,
+        3,
+        "runtime.data.set",
+        json!({"key": "note", "value": "seen"}),
+    )
+    .expect("the write");
+    let events: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "viewEvent")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        events,
+        [json!({"surface": "a1", "generation": 2, "event": "data", "data": {"key": "note"}})],
+        "one event for the follow that the view registered once"
+    );
+    for (command, params, error) in [
+        (
+            "runtime.data.get",
+            json!({"key": "secret"}),
+            "view call runtime.data.get secret is not a data key of notes",
+        ),
+        (
+            "runtime.data.get",
+            json!({"key": ""}),
+            "view call runtime.data.get requires a non-empty key",
+        ),
+        (
+            "runtime.data.get",
+            json!({"key": "note", "plugin": "notes"}),
+            "view call runtime.data.get notes is not a dependency of notes",
+        ),
+        (
+            "runtime.data.on",
+            json!({"plugin": "notes"}),
+            "view call runtime.data.on notes is not a dependency of notes",
+        ),
+        (
+            "runtime.data.set",
+            json!({"key": "note", "value": "x", "plugin": "other"}),
+            "view call runtime.data.set other is read-only for notes: a view changes only the project data of its own plugin",
+        ),
+    ] {
+        assert_eq!(
+            view_call(&shell, cx, &host, 9, command, params),
+            Err(error.to_string()),
+            "{command}"
+        );
+    }
+}
+
 /// The active tab of each card of a plugin with a surface shows that surface through the native view element of the surface, whose
 /// id is the id of the tab, in the body of its card between the head and the status line
 /// ([native views](../../../docs/spec/hosts.md#native-views)).

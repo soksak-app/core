@@ -81,16 +81,21 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 pub enum Route {
     Command,
     TabParams,
+    Data,
+    DataOn,
     Refused(String),
 }
 
-/// route returns the route of command, the command of a call of a view: a `core.*` command runs as `runtime.command` runs it, and
-/// `tab.params` changes the params of the tab of the view. `runtime.theme` and `runtime.log.levels` are refused as not served, as
+/// route returns the route of command, the command of a call of a view: a `core.*` command runs as `runtime.command` runs it,
+/// `tab.params` changes the params of the tab of the view, `runtime.data.get`, `set` and `replace` read and write the project data
+/// of the plugin of the view, and `runtime.data.on` follows its changes. `runtime.theme` and `runtime.log.levels` are refused as not served, as
 /// every host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
     match command {
         _ if command.starts_with("core.") => Route::Command,
         "tab.params" => Route::TabParams,
+        "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" => Route::Data,
+        "runtime.data.on" => Route::DataOn,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }

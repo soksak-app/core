@@ -44,6 +44,9 @@ pub struct LoadedPlugin {
     pub overlays: Vec<TabOverlay>,
     /// accounts is the declaration `accounts` of the plugin, or None ([accounts](../../../docs/spec/plugins.md#accounts)).
     pub accounts: Option<crate::accounts::Declared>,
+    /// data holds the declaration of each key of the project data of the plugin, `data` of plugin.json
+    /// ([project data](../../../docs/spec/plugins.md#project-data)).
+    pub data: Map<String, Value>,
     /// composition is `surface.composition` as plugin.json declares it, None for a plugin without one; the placement of a surface
     /// of the plugin declares it to the host ([view surfaces](../../../docs/spec/plugins.md#view-surfaces)).
     pub composition: Option<Value>,
@@ -211,6 +214,7 @@ impl LoadedPlugin {
             categories,
             overlays,
             accounts: crate::accounts::declared(manifest)?,
+            data: crate::project_data::declared(manifest)?,
         })
     }
 

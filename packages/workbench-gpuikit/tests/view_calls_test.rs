@@ -72,10 +72,13 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
         route("runtime.log.levels"),
         Route::Refused("view call runtime.log.levels is not served".to_string())
     );
+    assert_eq!(route("runtime.data.get"), Route::Data);
+    assert_eq!(route("runtime.data.replace"), Route::Data);
+    assert_eq!(route("runtime.data.on"), Route::DataOn);
     assert_eq!(
-        route("runtime.data.get"),
+        route("tab.state.read"),
         Route::Refused(
-            "view call runtime.data.get is not implemented in the gpuikit workbench".to_string()
+            "view call tab.state.read is not implemented in the gpuikit workbench".to_string()
         )
     );
 }

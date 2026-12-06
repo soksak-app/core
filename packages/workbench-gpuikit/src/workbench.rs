@@ -46,6 +46,7 @@ pub mod platform;
 pub mod plugin_counts;
 pub mod plugins;
 pub mod program_state;
+pub mod project_data;
 pub mod projects;
 pub mod registry;
 pub mod rename;
