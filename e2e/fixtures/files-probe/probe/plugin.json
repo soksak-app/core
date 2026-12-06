@@ -1,0 +1,41 @@
+{
+  "id": "probefiles",
+  "name": "File watch probe",
+  "maker": "soksak fixtures",
+  "description": "Window check fixture: a view that watches paths through runtime.files.watch, counts the files.changed events of each watch and shows the counts.",
+  "events": "events.json",
+  "surface": {
+    "composition": { "kind": "view", "page": "ui/page.html" }
+  },
+  "mark": "W",
+  "icon": "<rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" rx=\"2\"/>",
+  "exposes": {
+    "status": [
+      {
+        "name": "probefiles.ready",
+        "description": "true once the view registers its commands, false before; the checks wait for true before they call a command.",
+        "schema": { "type": "boolean" }
+      },
+      {
+        "name": "probefiles.changes",
+        "description": "The count of the files.changed events that each held watch delivered, keyed by the watch as a text.",
+        "schema": { "type": "object" }
+      }
+    ],
+    "commands": [
+      {
+        "name": "probefiles.watch",
+        "description": "Watches the absolute paths through runtime.files.watch and answers {watch} after the host holds them, or {refused} with the text of the refusal.",
+        "params": { "type": "object", "properties": { "paths": { "type": "array" }, "recursive": { "type": "boolean" } } },
+        "result": { "type": "object" }
+      },
+      {
+        "name": "probefiles.stop",
+        "description": "Ends every watch of the view that answered the watch, and answers {stopped}, the count of the ended watches.",
+        "params": { "type": "object", "properties": { "watch": { "type": "integer" } } },
+        "result": { "type": "object" }
+      }
+    ],
+    "element": []
+  }
+}
