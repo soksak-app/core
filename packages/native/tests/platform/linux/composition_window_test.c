@@ -21,6 +21,7 @@
 #include "input_inject.h"
 #include "host_callbacks.h"
 #include "input_virtual.h"
+#include "main_thread_linux.h"
 #include "menu_bar.h"
 #include "support/event_wait.h"
 #include "support/foreign_window.h"
@@ -402,6 +403,34 @@ static bool holdsOnlyProxy(void *data) {
     return only;
 }
 
+// The installed worker runs each task on the calling thread and records that a task of the worker runs.
+static bool inWorkerTask;
+static void worker(sp_main_thread_task task, void *context) {
+    inWorkerTask = true;
+    task(context);
+    inWorkerTask = false;
+}
+static void mainThread(sp_main_thread_task task, void *context) { task(context); }
+
+// The top insets that the composition window reports: their count, whether each came in a task of the worker, and the last one.
+typedef struct {
+    int count;
+    bool onWorker;
+    double last;
+} insets;
+static void insetReported(void *context, double inset) {
+    insets *seen = context;
+    seen->count++;
+    seen->onWorker = inWorkerTask;
+    seen->last = inset;
+    eventWake();
+}
+static insets reportedInsets;
+static bool insetIs(void *context) {
+    const double *expected = context;
+    return reportedInsets.count > 0 && reportedInsets.last == *expected;
+}
+
 // The result of an activation of sp_input_activate, -1 while it runs.
 static int activated = -1;
 static void activationDone(void *context, sp_activate_result result, const char *frontmost) {
@@ -464,6 +493,7 @@ int main(int argc, char **argv) {
     }
     startManager();
     mainWindowStart(&argc, &argv);
+    hostInstallMainThread(worker, mainThread);
     sp_host_callbacks callbacks = {
 #define UNUSED_ENTRY(mode, result, name, parameters, arguments) .name = unused_##name,
         SP_HOST_CALLBACKS(UNUSED_ENTRY)
@@ -525,7 +555,12 @@ int main(int argc, char **argv) {
           "a composition window whose focus proxy is no child of the GPUI window fails with its reason");
     free(failure);
     failure = NULL;
-    GtkWindow *window = sp_composition_window_create(top, proxy, &failure);
+    check(sp_composition_window_open(other, insetReported, &reportedInsets, &failure) == NULL && failure != NULL &&
+              strstr(failure, "_GPUI_FOCUS_PROXY") != NULL,
+          "the open of a composition window for a window that names no focus proxy fails with its reason");
+    free(failure);
+    failure = NULL;
+    GtkWindow *window = sp_composition_window_open(top, insetReported, &reportedInsets, &failure);
     if (!window) {
         fprintf(stderr, "FAIL: the composition window is not created: %s\n", failure ? failure : "(no reason)");
         return 1;
@@ -578,6 +613,9 @@ int main(int argc, char **argv) {
     GtkAllocation barPlace;
     gtk_widget_get_allocation(bar, &barPlace);
     check(barPlace.y == 0, "the native view starts below the menu bar at the top of the window");
+    double barHeight = barPlace.height;
+    eventWait("the composition window reports the height of the menu bar as the top inset", insetIs, &barHeight);
+    check(reportedInsets.onWorker, "the composition window reports the top inset of the workbench in a task of the worker");
     int overViewX = VIEW_X + VIEW_WIDTH / 2, overViewY = barPlace.height + VIEW_Y + VIEW_HEIGHT / 2;
     int overWorkbenchX = 20, overWorkbenchY = HEIGHT - 20;
 
@@ -1059,7 +1097,10 @@ int main(int argc, char **argv) {
     activate(top);
     gtk_widget_grab_focus(entry);
     waitFocus(own, "the view takes the keyboard before the close");
-    gtk_widget_destroy(GTK_WIDGET(window));
+    check(sp_composition_window_close(window, &failure) && failure == NULL, "the composition window closes");
+    free(failure);
+    failure = NULL;
+    int insetsAtClose = reportedInsets.count;
     eventWait("the close of the composition window removes its window from the GPUI window", holdsOnlyProxy, NULL);
     waitFocus(proxy, "GPUI moves the focus to the proxy at the close of the composition window");
     check(namedTarget(library()) == None, "the close of the composition window removes the target and leaves the focus proxy of GPUI");
@@ -1071,6 +1112,12 @@ int main(int argc, char **argv) {
     GtkWidget *mainEntry = gtk_entry_new();
     gtk_container_add(GTK_CONTAINER(mainContainer), mainEntry);
     foreignContainer(mainContainer, top, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    check(reportedInsets.count == insetsAtClose, "a closed composition window reports no further top inset");
+    check(!sp_composition_window_close(mainContainer, &failure) && failure != NULL &&
+              strstr(failure, "no composition window") != NULL,
+          "the close of a window that is no composition window fails with its reason");
+    free(failure);
+    failure = NULL;
     GtkWindow *childContainer = GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
     GtkWidget *childEntry = gtk_entry_new();
     gtk_container_add(GTK_CONTAINER(childContainer), childEntry);

@@ -18,6 +18,7 @@
 
 #include "application_log.h"
 #include "input_virtual.h"
+#include "main_thread_linux.h"
 #include "menu_bar.h"
 #include "observe_glib.h"
 #include "webview_geometry.h"
@@ -353,6 +354,54 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
 }
 
 bool sp_composition_window_is(GtkWindow *window) { return window && g_object_get_data(G_OBJECT(window), recordKey) != NULL; }
+
+// The top inset of an open composition window: the call of the framework adapter and its context, which the native view holds
+// until it is destroyed.
+typedef struct {
+    sp_composition_window_inset inset;
+    void *context;
+    double value;
+} insetCall;
+
+static void insetOnWorker(void *data) {
+    const insetCall *call = data;
+    call->inset(call->context, call->value);
+}
+
+static void nativeViewAllocated(GtkWidget *widget, GdkRectangle *allocation, gpointer data) {
+    (void)widget;
+    insetCall *call = data;
+    call->value = allocation->y;
+    hostRunOnWorker(insetOnWorker, call);
+}
+
+GtkWindow *sp_composition_window_open(unsigned long gpui, sp_composition_window_inset inset, void *context, char **error) {
+    unsigned long proxy = None;
+    if (!sp_composition_window_focus_proxy(gpui, &proxy, error)) return NULL;
+    GtkWindow *window = sp_composition_window_create(gpui, proxy, error);
+    if (!window) return NULL;
+    GtkWidget *native = sp_window_native_view(window);
+    insetCall *call = g_new0(insetCall, 1);
+    *call = (insetCall){inset, context, 0};
+    g_object_set_data_full(G_OBJECT(native), "sp-composition-inset", call, g_free);
+    sp_observe_signal("composition.inset", SP_OBSERVE_COUNT, native, "size-allocate", G_CALLBACK(nativeViewAllocated), call, 0);
+    // The window laid out the native view when it showed, before this handler existed, so it lays the view out again, which reports
+    // its place below the menu bar.
+    gtk_widget_queue_resize(native);
+    return window;
+}
+
+bool sp_composition_window_close(GtkWindow *window, char **error) {
+    *error = NULL;
+    if (!sp_composition_window_is(window)) {
+        char text[96];
+        snprintf(text, sizeof text, "the window %p is no composition window", (void *)window);
+        *error = strdup(text);
+        return false;
+    }
+    gtk_widget_destroy(GTK_WIDGET(window));
+    return true;
+}
 
 bool sp_composition_window_focus_proxy(unsigned long gpui, unsigned long *proxy, char **error) {
     *error = NULL;

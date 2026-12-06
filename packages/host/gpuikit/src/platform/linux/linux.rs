@@ -14,7 +14,7 @@ use std::sync::{Mutex, OnceLock};
 
 use gpui_kit as gpui;
 use gtk::glib::object::ObjectType as _;
-use gtk::prelude::{BinExt as _, Cast as _, ContainerExt as _, ObjectExt as _, WidgetExt as _};
+use gtk::prelude::{Cast as _, ObjectExt as _, WidgetExt as _};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle, XlibWindowHandle};
 use soksak_host::framework::{
     AppHandle, Color, LogicalPosition, LogicalSize, PlatformWebview, WindowEvent,
@@ -122,8 +122,8 @@ pub fn application() -> Result<gpui::Application, String> {
     }
     // GPUI does not start GTK, so the shared native library selects the X11 backend, starts GTK and checks the default display.
     soksak_host::platform::start_display()?;
-    // gtk-rs records the start of GTK only in gtk::init, and the composition window and the wry web views of this adapter call
-    // gtk-rs functions that assert it, so the adapter tells gtk-rs that the library started GTK on this thread.
+    // gtk-rs records the start of GTK only in gtk::init, and the wry web views of this adapter call gtk-rs functions that assert
+    // it, so the adapter tells gtk-rs that the library started GTK on this thread.
     // SAFETY: the library initialized GTK on the calling thread, which is the main thread of the process.
     unsafe { gtk::set_initialized() };
     Ok(gpui::platform::linux(gpui::WindowingModes::X11))
@@ -163,16 +163,16 @@ unsafe extern "C" {
         named: bool,
         error: *mut *mut std::ffi::c_char,
     ) -> bool;
-    fn sp_composition_window_focus_proxy(
+    fn main_sp_composition_window_open(
         gpui: std::ffi::c_ulong,
-        proxy: *mut std::ffi::c_ulong,
+        inset: Inset,
+        context: *mut c_void,
+        error: *mut *mut std::ffi::c_char,
+    ) -> *mut c_void;
+    fn main_sp_composition_window_close(
+        window: *mut c_void,
         error: *mut *mut std::ffi::c_char,
     ) -> bool;
-    fn sp_composition_window_create(
-        gpui: std::ffi::c_ulong,
-        proxy: std::ffi::c_ulong,
-        error: *mut *mut std::ffi::c_char,
-    ) -> *mut gtk::ffi::GtkWindow;
     fn free(pointer: *mut c_void);
 }
 
@@ -190,10 +190,29 @@ fn native_error(prefix: &str, error: *mut std::ffi::c_char) -> String {
     format!("{prefix}: {text}")
 }
 
+/// The call of the top inset of a composition window (`sp_composition_window_inset` of `composition_window.h`).
+type Inset = extern "C" fn(context: *mut c_void, inset: f64);
+
+/// The receiver of the top inset of a composition window, which the adapter holds with its window.
+type InsetReceiver = Box<dyn Fn(f64)>;
+
+/// The top inset of a composition window, which the library reports on the worker, the calling thread of the main thread.
+extern "C" fn inset_reported(context: *mut c_void, inset: f64) {
+    // SAFETY: context is the receiver that `composition_window` boxed, which lives until the close of its window.
+    let receiver = unsafe { &*context.cast::<InsetReceiver>() };
+    receiver(inset);
+}
+
+/// An open composition window: the GtkWindow of the library and the receiver of its top inset, which lives until the close.
+struct Composition {
+    window: *mut c_void,
+    inset: *mut InsetReceiver,
+}
+
 thread_local! {
     /// The composition window of each GPUI window by the X window id of the GPUI window, which the adapter holds until the GPUI
     /// window ends (`end_window`).
-    static COMPOSITIONS: RefCell<HashMap<u32, gtk::Window>> = RefCell::new(HashMap::new());
+    static COMPOSITIONS: RefCell<HashMap<u32, Composition>> = RefCell::new(HashMap::new());
 }
 
 /// Creates the composition window of the GPUI window parent through the native library and returns it, the GtkWindow that the host
@@ -206,51 +225,53 @@ pub fn composition_window(
     parent: &ParentWindow,
     inset: Box<dyn Fn(f64)>,
 ) -> Result<*mut c_void, String> {
-    let gpui = std::ffi::c_ulong::from(parent.0);
-    let mut proxy = 0;
+    let receiver = Box::into_raw(Box::new(inset));
     let mut error = std::ptr::null_mut();
-    // SAFETY: the library writes the proxy or the error.
-    if !unsafe { sp_composition_window_focus_proxy(gpui, &mut proxy, &mut error) } {
+    // SAFETY: the receiver lives until the close of the window, after which the library reports no inset, and the library writes
+    // the error when it returns no window.
+    let window = unsafe {
+        main_sp_composition_window_open(
+            std::ffi::c_ulong::from(parent.0),
+            inset_reported,
+            receiver.cast(),
+            &mut error,
+        )
+    };
+    if window.is_null() {
+        // SAFETY: the library opened no window, so it holds no pointer to the receiver.
+        drop(unsafe { Box::from_raw(receiver) });
         return Err(native_error("composition window", error));
     }
-    // SAFETY: the library writes the error when it returns no window.
-    let created = unsafe { sp_composition_window_create(gpui, proxy, &mut error) };
-    if created.is_null() {
-        return Err(native_error("composition window", error));
-    }
-    // SAFETY: GTK holds the new top-level window until its destruction, and the adapter holds a reference of its own.
-    let window: gtk::Window = unsafe { gtk::glib::translate::from_glib_none(created) };
-    let placed = (|| {
-        let composition = window
-            .child()
-            .and_then(|child| child.downcast::<gtk::Box>().ok())
-            .and_then(|container| container.children().last().cloned())
-            .ok_or("the composition window holds no box with the composition")?;
-        composition.connect_size_allocate(move |_, allocation| inset(f64::from(allocation.y())));
-        // The library lays out the box with the menu bar when it shows the window, before this handler exists, so the window lays
-        // out the composition again, which reports its place below the bar.
-        composition.queue_resize();
-        Ok::<(), String>(())
-    })();
-    if let Err(error) = placed {
-        // SAFETY: the window is no window of a record yet, so nothing else holds it.
-        unsafe { gtk::prelude::WidgetExtManual::destroy(&window) };
-        return Err(format!("composition window: {error}"));
-    }
-    COMPOSITIONS.with(|compositions| compositions.borrow_mut().insert(parent.0, window));
-    Ok(created.cast())
+    COMPOSITIONS.with(|compositions| {
+        compositions.borrow_mut().insert(
+            parent.0,
+            Composition {
+                window,
+                inset: receiver,
+            },
+        )
+    });
+    Ok(window)
 }
 
 /// Destroys the composition window of the GPUI window whose X window is window, before GPUI destroys its X window, under which GDK
 /// would lose the X window of the composition window.
-fn end_composition(window: u32) {
+fn end_composition(window: u32) -> Result<(), String> {
     let Some(composition) =
         COMPOSITIONS.with(|compositions| compositions.borrow_mut().remove(&window))
     else {
-        return;
+        return Ok(());
     };
+    let mut error = std::ptr::null_mut();
     // SAFETY: the window ends with its GPUI window, and the host library ended the natives in it before this step.
-    unsafe { gtk::prelude::WidgetExtManual::destroy(&composition) };
+    let closed = unsafe { main_sp_composition_window_close(composition.window, &mut error) };
+    // SAFETY: the close destroyed the window and its native view, so the library reports no further inset; a refused close
+    // leaves a window that is no composition window, which reports none either.
+    drop(unsafe { Box::from_raw(composition.inset) });
+    if closed {
+        return Ok(());
+    }
+    Err(native_error("composition window", error))
 }
 
 /// Makes the GtkWindow of view take the keyboard of its GPUI window whenever a widget in it takes the focus, and at once when
@@ -488,7 +509,9 @@ pub fn end_window(
         for view in views {
             close_webview(view as *mut WebView);
         }
-        end_composition(window);
+        if let Err(error) = end_composition(window) {
+            soksak_host::application_log::log_error("window close", error);
+        }
         match gtk::gdk::Display::default() {
             Some(display) => display.sync(),
             None => soksak_host::application_log::log_error("window close", "GDK has no display"),

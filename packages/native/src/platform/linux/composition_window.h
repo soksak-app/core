@@ -58,6 +58,25 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
 // that is no GPUI window or no longer exists.
 bool sp_composition_window_focus_proxy(unsigned long gpui, unsigned long *proxy, char **error);
 
+// The top inset of the workbench of a composition window: the height at which GTK places the native view below the menu bar, which
+// the root of the workbench takes as its top inset, so the window points of the workbench and of the composition agree.
+typedef void (*sp_composition_window_inset)(void *context, double inset);
+
+// Opens the composition window of the GPUI window gpui for the framework adapter: reads the focus proxy that gpui names
+// (sp_composition_window_focus_proxy), creates the window (sp_composition_window_create) and calls inset with context in a task of
+// hostRunOnWorker (main_thread_linux.h) with the top inset each time GTK lays out the native view, the first time after the
+// window shows, until the window closes. Returns NULL and sets *error to a text that the caller frees with free when either step
+// fails.
+GtkWindow *sp_composition_window_open(unsigned long gpui, sp_composition_window_inset inset, void *context, char **error);
+
+// Closes a composition window: destroys it, after which inset is not called again. Returns false and sets *error to a text that the
+// caller frees with free when window is no composition window, which it leaves as it is.
+bool sp_composition_window_close(GtkWindow *window, char **error);
+
+// The two functions above on the thread that runs the default GLib main context, for the framework adapter.
+void *main_sp_composition_window_open(unsigned long gpui, sp_composition_window_inset inset, void *context, char **error);
+bool main_sp_composition_window_close(void *window, char **error);
+
 // Whether window is a composition window that sp_composition_window_create made.
 bool sp_composition_window_is(GtkWindow *window);
 
