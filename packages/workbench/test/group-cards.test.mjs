@@ -159,7 +159,8 @@ test("the close menu of a group closes the group with its cards or dissolves it"
   await run("core.group.menu", { group: "card-7" });
   const menu = plane.pickerState();
   assert.deepEqual([menu.open, menu.title], [true, "그룹 메뉴"]);
-  assert.deepEqual(menu.items.map((item) => [item.key, item.name]), [["close", "그룹 닫기"], ["dissolve", "그룹 풀기"]]);
+  assert.deepEqual(menu.items.map((item) => [item.key, item.name, item.icon]), [["close", "그룹 닫기", false], ["dissolve", "그룹 풀기", false]],
+    "neither item draws an icon");
   assert.equal(JSON.stringify(plane.currentGrid().toJSON()), before, "the menu changes no layout");
   await run("core.group.menu", { group: "card-7" });
   assert.equal(plane.pickerState().open, false, "the same command closes the menu");
@@ -177,6 +178,13 @@ test("the close menu of a group closes the group with its cards or dissolves it"
   assert.deepEqual([closed.result.groups, closed.result.cards.map((card) => card.id)], [[], ["card-3"]],
     "card-4 closes with the cards inside it");
   assert.equal(plane.capture().focusedId, null, "the close of the focused card-1 leaves no card focused");
+  // A fullscreen card refuses the menu, whose every item changes the layout, and no menu opens.
+  arrange();
+  await run("core.card.fullscreen", { card: "card-4" });
+  await assert.rejects(run("core.group.menu", { group: "card-4" }),
+    { message: "card card-4: the layout does not change while card card-4 is fullscreen; restore the arrangement first" });
+  assert.equal(plane.pickerState().open, false, "the refused command opens no menu");
+  await run("core.card.fullscreen", { card: "card-4" });
 });
 
 /** The group card card-6 holds the group card card-5 of card-1 and card-2 and the card card-3, beside card-4 of the root level. */

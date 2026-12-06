@@ -23,7 +23,7 @@ import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths,
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
 import { checkStoredLayout, recordStoredOrigins } from "./stored-layout.js";
 import { cardNumber, memberId, readGroupTree, targetIds } from "./group-tree.js";
-import { drawGroupCards } from "./group-cards.js";
+import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
 import { checkOpenPath, chooseOpener } from "./file-open.js";
 import { layoutTree, sameJson, stateCards } from "./layout-tree.js";
@@ -2403,7 +2403,7 @@ export function drawnCardRects() {
  */
 function layoutChangeable(id) {
   const shown = fullscreenCard();
-  if (shown !== null) throw new Error(`card ${id}: the layout does not change while card ${shown} is fullscreen; restore the arrangement first`);
+  if (shown !== null) throw new Error(layoutHeld(id, shown));
 }
 
 function restoreFullscreen() {
@@ -3737,12 +3737,16 @@ export function dissolveGroup(id) {
 export function openGroupMenu(id, menuAnchor) {
   const card = treeCard(id);
   tree.requireGroup(card);
+  // A fullscreen card refuses the menu, whose every item changes the layout (docs/spec/groups.md#headers).
+  const menu = groupCloseMenu(card, fullscreenCard());
+  if (menu.refused) throw new Error(menu.refused);
   // The close item of the tool menu of a folded header opens the menu under ⋯, menuAnchor, and its close button otherwise.
   // default: without menuAnchor, the menu opens under the close button of the group card.
   const anchor = menuAnchor ?? plane.querySelector(`[data-group-card="${CSS.escape(card)}"] [data-do="group-menu"]`);
   if (!anchor) throw new Error(`group ${card} has no close button`);
   if (picker?.anchor === anchor) { closePicker("toggle"); return null; }
-  openLayer(anchor, "그룹 메뉴", [{ key: "close", name: "그룹 닫기", mark: "", svg: "" }, { key: "dissolve", name: "그룹 풀기", mark: "", svg: "" }],
+  // No item of the close menu draws an icon (docs/spec/groups.md#headers).
+  openLayer(anchor, "그룹 메뉴", menu.items.map(({ key, name }) => ({ key, name, mark: "", svg: "" })),
     (key) => run(key === "close" ? "core.card.close" : "core.group.dissolve", key === "close" ? { card } : { group: card }));
   return null;
 }

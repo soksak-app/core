@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -318,9 +319,34 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	})
 }
 
+// GroupCloseMenuOf is what core.group.menu opens (docs/spec/cases/group-close-menu.json): the items of the close menu, or the refusal
+// of the command while a card is fullscreen, which opens no menu.
+type GroupCloseMenuOf struct {
+	Items   []GroupCloseItem `json:"items,omitempty"`
+	Refused string           `json:"refused,omitempty"`
+}
+
+// GroupCloseItem is an item of the close menu of a group: its key in core.picker, its name and whether it draws an icon.
+type GroupCloseItem struct {
+	Key  string `json:"key"`
+	Name string `json:"name"`
+	Icon bool   `json:"icon"`
+}
+
+// GroupCloseMenu returns what core.group.menu opens for the group card id while the card fullscreen is fullscreen, "" while none is,
+// with the names of the card tools names: the items 그룹 닫기 and 그룹 풀기, neither with an icon, or the refusal of the layout tools while
+// a card is fullscreen, because every item changes the layout (docs/spec/groups.md#headers), as groupCloseMenu of
+// packages/workbench/group-cards.js does.
+func GroupCloseMenu(names map[string]string, id, fullscreen string) GroupCloseMenuOf {
+	if fullscreen != "" {
+		return GroupCloseMenuOf{Refused: layoutHeld(id, fullscreen)}
+	}
+	return GroupCloseMenuOf{Items: []GroupCloseItem{{Key: "close", Name: names["group-close"]}, {Key: "dissolve", Name: names["group-dissolve"]}}}
+}
+
 // openGroupMenu opens the close menu of the group card id under its close button, and closes it when it is open: the close
-// item runs core.card.close on the group with its cards, and the dissolve item, shown while the dissolve would succeed, runs
-// core.group.dissolve (docs/spec/groups.md#headers).
+// item runs core.card.close on the group with its cards, and the dissolve item runs core.group.dissolve; a fullscreen card refuses
+// the menu (docs/spec/groups.md#headers).
 func (s *Shell) openGroupMenu(id, anchor string) error {
 	if err := s.groupCard(id); err != nil {
 		return err
@@ -328,16 +354,21 @@ func (s *Shell) openGroupMenu(id, anchor string) error {
 	if !s.isGroup(id) {
 		return fmt.Errorf("card %s is not a group", id)
 	}
+	names := s.options.Declared.CardTools
+	menu := GroupCloseMenu(names, id, s.fullscreen)
+	if menu.Refused != "" {
+		return errors.New(menu.Refused)
+	}
 	if _, drawn := s.picker.drawn[anchor]; !drawn {
 		return fmt.Errorf("group %s has no close button", id)
 	}
 	if s.toggled(anchor) {
 		return nil
 	}
-	names := s.options.Declared.CardTools
-	items := []pickerItem{{Key: "close", Name: names["group-close"], Icon: s.headIconElements("card-close")}}
-	if s.fullscreen == "" && s.planes.IsGroup(id) {
-		items = append(items, pickerItem{Key: "dissolve", Name: names["group-dissolve"], Icon: s.headIconElements("card-split-x")})
+	items := make([]pickerItem, 0, len(menu.Items))
+	for _, item := range menu.Items {
+		// No item of the close menu draws an icon (docs/spec/groups.md#headers).
+		items = append(items, pickerItem{Key: item.Key, Name: item.Name})
 	}
 	layer, err := s.openPicker(names["group-menu"], items, func(key string) error {
 		if key == "dissolve" {

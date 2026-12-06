@@ -111,9 +111,9 @@ func TestTheCloseMenuOfAGroupDissolvesIt(t *testing.T) {
 	menu := f.menu()
 	names := []string{}
 	for _, item := range menu.Items {
-		names = append(names, item.Key+" "+item.Name)
+		names = append(names, fmt.Sprintf("%s %s %t", item.Key, item.Name, item.Icon))
 	}
-	if !menu.Open || menu.Title != "그룹 메뉴" || !slices.Equal(names, []string{"close 그룹 닫기", "dissolve 그룹 풀기"}) {
+	if !menu.Open || menu.Title != "그룹 메뉴" || !slices.Equal(names, []string{"close 그룹 닫기 false", "dissolve 그룹 풀기 false"}) {
 		t.Fatalf("the close menu is %+v", menu)
 	}
 	if after := f.read("core.layout"); fmt.Sprint(after) != fmt.Sprint(before) {
@@ -149,6 +149,19 @@ func TestTheCloseMenuOfAGroupDissolvesIt(t *testing.T) {
 	}
 	if got := f.read("core.layout")["focusedId"]; got != nil {
 		t.Fatalf("the close of the focused card main leaves the focus on %v", got)
+	}
+	// A fullscreen card refuses the menu, whose every item changes the layout, and no menu opens.
+	f = groupedShell(t)
+	f.settle()
+	if _, err := f.apply("core.card.fullscreen", `{"card": "card-2"}`); err != nil {
+		t.Fatal(err)
+	}
+	want := "card card-2: the layout does not change while card card-2 is fullscreen; restore the arrangement first"
+	if _, err := f.apply("core.group.menu", `{"group": "card-2"}`); err == nil || err.Error() != want {
+		t.Fatalf("core.group.menu of a fullscreen group answered %v", err)
+	}
+	if f.menu().Open {
+		t.Fatalf("the refused command opened the menu %+v", f.menu())
 	}
 }
 

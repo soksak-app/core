@@ -205,6 +205,7 @@
     "docs/spec/cases/session-program.json",
     "docs/spec/cases/program-values.json",
     "docs/spec/cases/empty-card.json",
+    "docs/spec/cases/group-close-menu.json",
     "docs/spec/cases/url-open.json",
     "docs/spec/cases/form-components-sheet.json",
     "docs/spec/cases/group-look.json",

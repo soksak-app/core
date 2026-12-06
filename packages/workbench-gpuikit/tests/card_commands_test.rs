@@ -2518,6 +2518,17 @@ fn the_close_menu_of_a_group_closes_or_dissolves_the_group() {
         .map(|item| &item["name"])
         .collect();
     assert_eq!(names, [&json!("그룹 닫기"), &json!("그룹 풀기")]);
+    let icons: Vec<&Value> = picker["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|item| &item["icon"])
+        .collect();
+    assert_eq!(
+        icons,
+        [&json!(false), &json!(false)],
+        "neither item draws an icon"
+    );
     assert_eq!(
         drawn(&binder, "core.picker.item"),
         2,
@@ -2574,6 +2585,28 @@ fn the_close_menu_of_a_group_closes_or_dissolves_the_group() {
         layout(&shell, cx)["focusedId"],
         Value::Null,
         "the close of the focused card a leaves no card focused"
+    );
+
+    // A fullscreen card refuses the menu, whose every item changes the layout, and no menu opens.
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(grouped()), 1400.);
+    perform(
+        &shell,
+        cx,
+        "core.card.fullscreen",
+        json!({"card": "card-3"}),
+    );
+    assert_eq!(
+        refused(&shell, cx, "core.group.menu", json!({"group": "card-3"})),
+        Some(
+            "card card-3: the layout does not change while card card-3 is fullscreen; restore the arrangement first"
+                .to_string()
+        )
+    );
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "the refused command opens no menu"
     );
 }
 

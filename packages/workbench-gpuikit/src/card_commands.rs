@@ -276,9 +276,7 @@ impl Model {
     /// changeable refuses a change of the layout of the card id while a card of tree is fullscreen.
     pub(crate) fn changeable(&self, tree: &GroupTree, id: &str) -> Result<(), String> {
         match self.shown_fullscreen(tree) {
-            Some(shown) => Err(format!(
-                "card {id}: the layout does not change while card {shown} is fullscreen; restore the arrangement first"
-            )),
+            Some(shown) => Err(layout_held(id, &shown)),
             None => Ok(()),
         }
     }
@@ -901,33 +899,40 @@ impl Model {
         if !tree.is_group(id) {
             return Err(format!("card {id} is not a group"));
         }
+        // A fullscreen card refuses the menu, whose every item changes the layout.
+        let items = group_close_menu(id, self.shown_fullscreen(&tree).as_deref())?;
         let at = self
             .anchor(binder, &tree, NAME, id)
             .ok_or_else(|| format!("group {id} has no close button"))?;
         if !self.toggled(NAME, id) {
-            self.close_menu(id, NAME, at);
+            self.close_menu(id, NAME, at, items);
         }
         Ok(Value::Null)
     }
 
-    /// close_menu opens under the anchor name of the group card id, at the bounds at, the close menu of the group: Close group, which
-    /// closes the group card with the cards inside it, and Ungroup, which dissolves it. Neither item draws an icon, as on the page.
-    fn close_menu(&mut self, id: &str, name: &'static str, at: Bounds<Pixels>) {
+    /// close_menu opens under the anchor name of the group card id, at the bounds at, the close menu of the group with the items
+    /// items (`group_close_menu`).
+    fn close_menu(
+        &mut self,
+        id: &str,
+        name: &'static str,
+        at: Bounds<Pixels>,
+        items: Vec<GroupCloseItem>,
+    ) {
         let d = declarations();
-        let item = |key: &str, name: &str| LayerItem {
-            key: key.to_string(),
-            name: d.card_tool(name).to_string(),
-            icon: None,
-            mark: String::new(),
-            active: false,
-            group: None,
-        };
         self.picker = Some(Picker {
             title: d.card_tool("group-menu").to_string(),
-            items: vec![
-                item("close", "group-close"),
-                item("dissolve", "group-dissolve"),
-            ],
+            items: items
+                .into_iter()
+                .map(|item| LayerItem {
+                    key: item.key.to_string(),
+                    name: item.name,
+                    icon: None,
+                    mark: String::new(),
+                    active: false,
+                    group: None,
+                })
+                .collect(),
             groups: Vec::new(),
             card: id.to_string(),
             anchor: name,
@@ -1107,10 +1112,11 @@ impl Model {
                 // the tool menu.
                 "group-menu" => {
                     let tree = self.plane_tree(plane)?;
+                    let items = group_close_menu(card, self.shown_fullscreen(&tree).as_deref())?;
                     let at = self
                         .anchor(binder, &tree, picker.anchor, card)
                         .unwrap_or(picker.opened_at);
-                    self.close_menu(card, picker.anchor, at);
+                    self.close_menu(card, picker.anchor, at, items);
                     Ok(Value::Null)
                 }
                 tool => {
@@ -1660,6 +1666,46 @@ fn item_depth(picker: &Picker, item: &LayerItem) -> usize {
 
 /// same_json returns whether two JSON values are equal as `sameJson` of `@soksak/plugin-api` compares them: objects with the same
 /// members in any order, lists with equal items in order, and numbers of the same value.
+/// layout_held returns the refusal of a change of the layout of the card id while the card shown is fullscreen
+/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+pub(crate) fn layout_held(id: &str, shown: &str) -> String {
+    format!(
+        "card {id}: the layout does not change while card {shown} is fullscreen; restore the arrangement first"
+    )
+}
+
+/// GroupCloseItem is an item of the close menu of a group card: its key in `core.picker`, its name from `cardTools` and whether it
+/// draws an icon ([headers](../../../docs/spec/groups.md#headers)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct GroupCloseItem {
+    pub key: &'static str,
+    pub name: String,
+    pub icon: bool,
+}
+
+/// group_close_menu returns the items of the close menu of the group card id while the card fullscreen is fullscreen, None while none
+/// is (`docs/spec/cases/group-close-menu.json`): 그룹 닫기 and 그룹 풀기, neither with an icon, because both are actions of the one close
+/// button of the header and no tool of a head stands for a dissolve; while a card is fullscreen, the refusal of the layout tools,
+/// because every item changes the layout, as `groupCloseMenu` of `packages/workbench/group-cards.js` does.
+pub fn group_close_menu(id: &str, fullscreen: Option<&str>) -> Result<Vec<GroupCloseItem>, String> {
+    if let Some(shown) = fullscreen {
+        return Err(layout_held(id, shown));
+    }
+    let d = declarations();
+    Ok(vec![
+        GroupCloseItem {
+            key: "close",
+            name: d.card_tool("group-close").to_string(),
+            icon: false,
+        },
+        GroupCloseItem {
+            key: "dissolve",
+            name: d.card_tool("group-dissolve").to_string(),
+            icon: false,
+        },
+    ])
+}
+
 pub(crate) fn same_json(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Array(x), Value::Array(y)) => {

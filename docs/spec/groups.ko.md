@@ -129,6 +129,9 @@ header의 버튼은 그 header의 상자에 동작한다. content card header에
 - `core.group.name`을 double-click하면 `core.rename.begin {kind: "group", id}`를 실행하고, 이름 입력 칸(`core.rename.input`)은 `core.group.rename`을 실행하는 `core.rename.commit`으로 확정한다. `core.rename.begin`은 `project`와 `space` 옆에 kind `group`을 받는다.
 - group header의 이름 입력 칸은 project나 space tab의 이름 입력 칸이다: 같은 element이며, 높이 `bar-tab-root-h`, padding `bar-tab-root-pad`, radius `r-xs`인 focus 색 `bw` 너비의 outline, 배경 `bg`, 그리고 focus 색을 `rename-selection-mix`만큼 `bg`에 섞은 선택 색을 light와 dark에서 쓰고, 칸이 열릴 때 글자가 크기를 지키도록 이름의 글자 크기 `text-small`을 쓴다. 칸은 이름의 자리를 차지한다: 그 글자가 이름의 글자가 시작한 곳에서 시작하므로, 칸은 이름의 시작보다 `bw`와 `bar-tab-root-pad`의 합에서 `tab-pad-x`를 뺀 만큼 앞에서 시작하고 이름이 끝난 곳에서 끝나며, header의 선 위 가운데에 서고 header의 높이는 `head-h`로 남는다.
 - group의 닫기 menu는 picker이며, item은 `core.card.close {card: <group>}`을 실행하는 그룹 닫기와 `core.group.dissolve {group}`을 실행하는 그룹 풀기다. 그 item은 `core.picker.item` 항목이며, `core.picker`는 card의 add menu를 보고하듯 제목 `그룹 메뉴`와 그 item으로 열린 menu를 보고한다. `core.picker`는 menu의 card를 이름하지 않는다. item의 member `group`은 grouped menu의 item의 card를 이름하고, 닫기 menu의 group card는 그 menu를 연 `core.group.menu`의 parameter `group`이며 layer는 그 닫기 button 아래에 선다. add menu의 card가 그 `core.card.menu`의 parameter인 것과 같다.
+- 닫기 menu의 어느 item도 icon을 그리지 않으며, `core.picker`는 각 item의 `icon`을 false로 보고한다. card나 group card가 fullscreen인 동안 `core.group.menu`는 `core.card.menu`의 거부 `card <group>: the layout does not change while card <fullscreen card> is fullscreen; restore the arrangement first`로 거부되며 menu를 열지 않는다. `docs/spec/cases/group-close-menu.json`이 item과 거부를 밝히고, `packages/workbench/group-cards.js`, `packages/workbench-mygo/src/group_cards.go`, `packages/workbench-gpuikit/src/card_commands.rs`가 그 case를 실행한다. 결정과 이유:
+  - card head의 menu 규칙은 tool의 item에 그 tool의 icon을 준다([카드 도구](example-model.ko.md#카드-도구)). 두 item은 group header의 닫기 button 하나의 동작이며, 그 button은 icon `card-close`를 그리고, dissolve를 나타내는 head tool은 없으므로 set의 어떤 icon도 그것을 이름하지 않는다. 그룹 닫기에만 icon을 주면 menu를 연 button의 icon을 반복하고, 그룹 풀기의 `card-split-x`는 dissolve가 아닌 분할을 보인다.
+  - fullscreen인 card나 group card는 모든 layout 변경을 거부한다([모든 operation은 조합이다](#모든-operation은-조합이다)). card나 group card의 닫기와 dissolve가 똑같이 거부되며, group header의 닫기 button은 card head의 닫기 tool처럼 layout tool의 이유와 함께 비활성이다([카드 전체 화면](example-model.ko.md#카드-전체-화면)). 모든 item이 실패하는 menu는 window가 거부하는 동작을 보이므로, 그 menu를 여는 command는 `core.card.menu`처럼 menu가 열리기 전에 거부된다.
 
 ## Command
 
@@ -163,6 +166,7 @@ grid의 모든 operation은 각 group card를 tree의 box 하나로 유지하므
 | `core.group.create` | `request`가 1자보다 짧거나 128자보다 긴 문자열임. 문자열이 아닌 `request`는 params schema가 `invalid params for core.group.create`로 거부한다(`docs/spec/exposure.md#command-parameters`) | `core.group.create: request must be a string of 1 to 128 characters` |
 | `core.group.create` | `plugin`이나 `params`가 거부됨 | 그 plugin이나 parameter에 대한 `core.card.split`의 문구([layout에 대한 동작](cli.ko.md#레이아웃에-동작하기)) |
 | `core.group.dissolve`, `core.group.rename`, `core.group.menu` | `group`이 content card나 window sidebar | `card <id> is not a group` |
+| `core.group.menu` | card나 group card가 fullscreen | `card <id>: the layout does not change while card <fullscreen card> is fullscreen; restore the arrangement first` |
 | `core.group.rename` | 양끝 공백을 지운 이름이 Unicode scalar value 1개 미만이거나 40개 초과 | `group name must be 1 to 40 characters: <name>`, `<name>`은 양끝 공백을 지운 이름 |
 | `core.group.leader` | `card`가 window sidebar | `card <id> is a window sidebar and cannot lead a level` |
 | `core.card.move` | `card`가 window sidebar | `card <id> is a window sidebar and does not move` |

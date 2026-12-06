@@ -1194,9 +1194,15 @@ func (s *Shell) paneCard(id string) error {
 // layoutChangeable refuses a change of the layout while a card covers the plane (docs/spec/example-model.md#card-fullscreen).
 func (s *Shell) layoutChangeable(id string) error {
 	if s.fullscreen != "" {
-		return fmt.Errorf("card %s: the layout does not change while card %s is fullscreen; restore the arrangement first", id, s.fullscreen)
+		return errors.New(layoutHeld(id, s.fullscreen))
 	}
 	return nil
+}
+
+// layoutHeld is the refusal of a change of the layout of the card id while the card shown is fullscreen
+// (docs/spec/example-model.md#card-fullscreen).
+func layoutHeld(id, shown string) string {
+	return fmt.Sprintf("card %s: the layout does not change while card %s is fullscreen; restore the arrangement first", id, shown)
 }
 
 // splitSide tells whether side is a side that a card splits toward.
