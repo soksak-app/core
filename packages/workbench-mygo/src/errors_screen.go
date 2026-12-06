@@ -467,7 +467,8 @@ func (e *ShownErrors) WithdrawTab(tab string) {
 	for origin := range e.occurrences {
 		named := origin.where == "tab error "+tab || origin.where == "restored tab "+tab ||
 			(strings.HasPrefix(origin.where, "surface status ") && strings.HasSuffix(origin.where, " "+tab)) ||
-			(origin.where == workbenchErrorPlace && (origin.source == "program "+tab || origin.source == "activity "+tab))
+			(origin.where == workbenchErrorPlace && (origin.source == "program "+tab || origin.source == "activity "+tab ||
+				origin.source == "background activity "+tab))
 		if named {
 			e.withdraw(origin)
 		}

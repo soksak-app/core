@@ -242,7 +242,7 @@ impl Model {
 
     /// activity_event takes value, the value of the event `activity` that the sidecar sidecar sent for the background session of the
     /// tab: an activity becomes the activity of the tab while no status of its surface gives one, and a value that is neither an
-    /// activity nor null gives none and shows its error with the source `activity <tab>`
+    /// activity nor null gives none and shows its error with the source `background activity <tab>`, which a valid value withdraws
     /// ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)).
     pub fn activity_event(&mut self, tab: &str, sidecar: &str, value: &Value) {
         let (found, error) = background_activity(sidecar, tab, value);
@@ -250,15 +250,14 @@ impl Model {
             Some(found) => self.activities.background.insert(tab.to_string(), found),
             None => self.activities.background.remove(tab),
         };
-        self.show_activity_error(tab, error);
+        self.show_failure_once(&format!("background activity {tab}"), error);
     }
 
     /// activity_end ends the activity of the background session of the tab, which ended because the surface of the tab mounted or
     /// the tab left the window, and withdraws the error of its value.
     pub fn activity_end(&mut self, tab: &str) {
         self.activities.background.remove(tab);
-        let (_, error) = self.surface_activity(tab);
-        self.show_activity_error(tab, error);
+        self.show_failure_once(&format!("background activity {tab}"), None);
     }
 
     /// take_project_activity takes the record `{revision, projects}` that the host sent with the event `project-activity` and keeps
@@ -291,9 +290,9 @@ impl Model {
             .background
             .retain(|tab, _| held.contains(tab));
         self.failures.retain(|failure| {
-            failure
-                .place
-                .strip_prefix("activity ")
+            ["activity ", "background activity "]
+                .iter()
+                .find_map(|source| failure.place.strip_prefix(source))
                 .is_none_or(|tab| held.contains(tab))
         });
     }
@@ -415,10 +414,15 @@ impl Model {
             .collect()
     }
 
-    /// show_activity_error shows text, the error of the activity values of the tab, with the source `activity <tab>` in place of an
-    /// earlier one, keeps an error of the same text as it is shown, and withdraws the error for None.
+    /// show_activity_error shows text, the error of the activity values of the statuses of the surface of the tab, with the source
+    /// `activity <tab>`, or withdraws it for None.
     fn show_activity_error(&mut self, tab: &str, text: Option<String>) {
-        let place = format!("activity {tab}");
+        self.show_failure_once(&format!("activity {tab}"), text);
+    }
+
+    /// show_failure_once shows text with the source place in place of an earlier one, keeps an error of the same text as it is
+    /// shown, and withdraws the error of place for None.
+    fn show_failure_once(&mut self, place: &str, text: Option<String>) {
         if let Some(text) = &text
             && self
                 .failures
@@ -429,7 +433,7 @@ impl Model {
         }
         self.failures.retain(|failure| failure.place != place);
         if let Some(text) = text {
-            self.fail(&place, text);
+            self.fail(place, text);
         }
     }
 }

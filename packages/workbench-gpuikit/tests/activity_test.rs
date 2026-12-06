@@ -342,7 +342,7 @@ fn a_background_session_gives_its_tab_an_activity_until_it_ends(app: &mut TestAp
     assert_eq!(
         window.failures(),
         [(
-            "activity t3".to_string(),
+            "background activity t3".to_string(),
             format!(
                 "@scope/vt reports activity on tab t3: activity value \"busy\"{NOT_AN_ACTIVITY}"
             )
@@ -351,6 +351,44 @@ fn a_background_session_gives_its_tab_an_activity_until_it_ends(app: &mut TestAp
     window.update(|shell, cx| shell.activity_end("t3", cx));
     assert_eq!(window.failures(), Vec::<(String, String)>::new());
     assert_eq!(window.activity()["tabs"], json!({"t3": "idle"}));
+}
+
+/// The error of the statuses of the surface of a tab and the error of the event `activity` of its background session are two errors:
+/// the first takes the source `activity <tab>` and the second `background activity <tab>`, so a valid value of one sender withdraws
+/// only its own error ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)).
+#[gpui_kit::test]
+fn the_errors_of_the_statuses_and_of_the_background_session_of_a_tab_are_separate(
+    app: &mut TestAppContext,
+) {
+    let mut window = open(app);
+    let surface = (
+        "activity t3".to_string(),
+        format!(
+            "termprobe exposes termprobe.activity on tab t3: activity value \"busy\"{NOT_AN_ACTIVITY}"
+        ),
+    );
+    let session = (
+        "background activity t3".to_string(),
+        format!("@scope/vt reports activity on tab t3: activity value \"late\"{NOT_AN_ACTIVITY}"),
+    );
+    window.status("t3", "termprobe.activity", json!("busy"));
+    window.update(|shell, cx| shell.activity_event("t3", "@scope/vt", &json!("late"), cx));
+    assert_eq!(window.failures(), [surface.clone(), session.clone()]);
+    window.update(|shell, cx| shell.activity_event("t3", "@scope/vt", &json!("idle"), cx));
+    assert_eq!(
+        window.failures(),
+        [surface.clone()],
+        "a valid value of the session keeps the error of the statuses"
+    );
+    window.update(|shell, cx| shell.activity_event("t3", "@scope/vt", &json!("late"), cx));
+    window.status("t3", "termprobe.activity", json!("running"));
+    assert_eq!(
+        window.failures(),
+        [session],
+        "a valid value of the statuses keeps the error of the session"
+    );
+    window.update(|shell, cx| shell.activity_end("t3", cx));
+    assert_eq!(window.failures(), Vec::<(String, String)>::new());
 }
 
 /// A record of another form shows as an error of the window and leaves the record as it was.

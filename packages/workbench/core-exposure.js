@@ -104,7 +104,7 @@ function activityProjects() {
 
 /* The receivers of a change of the activities: the drawings of the icons. */
 const activityListeners = new Set();
-/* The receiver of the error of the activity values of a tab, which the error display of the page shows (docs/spec/activity.md). */
+/* The receiver of the error of the activity values of a source, which the error display of the page shows (docs/spec/activity.md). */
 let activityFailed = null;
 /* The receiver of the error of the program values of a tab, which the error display of the page shows (docs/spec/program-state.md). */
 let programFailed = null;
@@ -131,7 +131,7 @@ const activity = createActivity({
   programStatus: (id) => (hasPlugin(id) ? plugin(id).program ?? null : null),
   background: () => backgroundActivities,
   projects: activityProjects,
-  failed: (tab, text) => activityFailed(tab, text),
+  failed: (tab, text) => activityFailed(`activity ${tab}`, text),
   programFailed: (tab, text) => programFailed(tab, text),
   changed: activityChanged,
   publish: (id, spaces) => {
@@ -158,7 +158,11 @@ function receivedProjectRecord(record) {
 }
 projects.onProjectActivity(receivedProjectRecord);
 
-/** Sets the receiver of the error text of the activity values of a tab, null when it is withdrawn. */
+/**
+ * Sets the receiver of the error text of the activity values of a source, null when it is withdrawn: the source `activity <tab>` of the
+ * statuses of the surface of a tab and the source `background activity <tab>` of the event activity of its background session, so a
+ * valid value of one withdraws only its own error (docs/spec/activity.md#activity-of-a-tab).
+ */
 export function onActivityError(receiver) {
   activityFailed = receiver;
 }
@@ -213,7 +217,7 @@ export function setBackgroundActivity(tab, sidecar, value) {
   if (error !== (backgroundActivityErrors.get(tab) ?? null)) {
     if (error === null) backgroundActivityErrors.delete(tab);
     else backgroundActivityErrors.set(tab, error);
-    activityFailed(tab, error);
+    activityFailed(`background activity ${tab}`, error);
   }
   if (level !== before) activity.refresh();
 }
@@ -226,7 +230,7 @@ export function endBackgroundProgram(tab) {
   const held = backgroundPrograms.delete(tab);
   if (backgroundProgramErrors.delete(tab)) programFailed(tab, null);
   const leveled = backgroundActivities.delete(tab);
-  if (backgroundActivityErrors.delete(tab)) activityFailed(tab, null);
+  if (backgroundActivityErrors.delete(tab)) activityFailed(`background activity ${tab}`, null);
   if (leveled) activity.refresh();
   if (held) activityChanged();
 }

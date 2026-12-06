@@ -445,7 +445,7 @@ onRender(() => {
 
 /* Layout queue. It marks the layout of the plane, the first row of a window without a plane, and the empty plane of a project switch, one by one. */
 // A value of an activity status that is no activity is shown in a toast with the tab as its source (docs/spec/activity.md).
-onActivityError((tab, text) => (text === null ? withdrawError(`activity ${tab}`) : showError(text, "", `activity ${tab}`)));
+onActivityError((where, text) => (text === null ? withdrawError(where) : showError(text, "", where)));
 onProgramError((tab, text) => (text === null ? withdrawError(`program ${tab}`) : showError(text, "", `program ${tab}`)));
 const pageLayout = createPageLayout({
   document, showError, withdrawError, setVerify, log, surfaces: host,

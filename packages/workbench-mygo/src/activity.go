@@ -690,11 +690,23 @@ func (s *Shell) programError(tab, text string) {
 // activityError shows the error text of the activity values of the tab in the error banner of the window with the source
 // `activity <tab>`, and withdraws it for "" (docs/spec/activity.md#activity-of-a-tab).
 func (s *Shell) activityError(tab, text string) {
+	s.sourceError("activity "+tab, text)
+}
+
+// backgroundActivityError shows the error text of the event activity of the background session of the tab in the error banner of the
+// window with the source `background activity <tab>`, apart from the error of the statuses of the surface of the tab, and withdraws it
+// for "" (docs/spec/activity.md#activity-of-a-tab).
+func (s *Shell) backgroundActivityError(tab, text string) {
+	s.sourceError("background activity "+tab, text)
+}
+
+// sourceError shows text in the error banner of the window with the source source, and withdraws the error of source for "".
+func (s *Shell) sourceError(source, text string) {
 	if text == "" {
 		// silent: an error that another source showed since then stays in the banner.
-		s.errors.HideFrom(workbenchErrorPlace, "activity "+tab)
+		s.errors.HideFrom(workbenchErrorPlace, source)
 	} else {
-		s.errors.ShowFrom(workbenchErrorPlace, "activity "+tab, text, "")
+		s.errors.ShowFrom(workbenchErrorPlace, source, text, "")
 	}
 	s.options.Invalidate()
 }

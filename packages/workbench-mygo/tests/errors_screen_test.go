@@ -54,6 +54,7 @@ func TestWithdrawingATabRemovesOnlyTheErrorsThatNameIt(t *testing.T) {
 	errors.Show("surface status card-1 tab-a", "표면 오류 · stopped", "")
 	errors.ShowFrom("workbench", "program tab-a", "program failed", "")
 	errors.ShowFrom("workbench", "activity tab-a", "activity failed", "")
+	errors.ShowFrom("workbench", "background activity tab-a", "background activity failed", "")
 	errors.Show("restored tab tab-ab", "session s-2 is not open", "")
 	errors.Show("workbench", "layout failed", "")
 	errors.WithdrawTab("tab-a")

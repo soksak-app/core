@@ -44,7 +44,7 @@ func (s *Shell) backgroundActivity(tab, sidecar string, raw json.RawMessage) {
 		} else {
 			held.activityErrors[tab] = text
 		}
-		s.activityError(tab, text)
+		s.backgroundActivityError(tab, text)
 	}
 	if level != before {
 		s.activity.Refresh()
@@ -98,7 +98,7 @@ func (s *Shell) backgroundProgramEnd(tab string) {
 	delete(held.activities, tab)
 	if _, shown := held.activityErrors[tab]; shown {
 		delete(held.activityErrors, tab)
-		s.activityError(tab, "")
+		s.backgroundActivityError(tab, "")
 	}
 	if leveled {
 		s.activity.Refresh()
