@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- gpuikit workbench: shell은 `core.focus`를 보고하고, `core.tab.reload`와 `core.tab.move`를 실행하고, close 전과 `core.projects.flush`에서 대기 중인 tab state entry를 모두 쓰고, 시작할 때 `sidecarSessions`로 workspace의 owned session을 인수하며, notice, toast, home row, picker, text box의 text와 disabled state를 적는다(F1798-1-5, F1798-1-6).
+- Capture: call은 자기 token의 end만 잊고, 살아 있지 않은 token의 end는 info record `capture wait`와 함께 버린다(F1798-439).
+- Card tools: page는 stage bar의 header에 대한 `core.card.tools`를 거절하고, space apps 깊이는 목록의 card 사이 cut만 센다(F1798-336).
+- gpuikit host: manifest는 두 번째 connection의 Present event로 event loop를 깨우는 gpui-pre fork의 present-wake patch를 적는다(F1798-433).
 - gpuikit workbench: 창은 준비를 보고하고 수정된 tab을 묻는 단계로 닫히며, 제거는 수정된 tab을 묻고, tab view와 overlay는 tab state store에 상태를 보관하며, 바뀐 project folder는 거부되고, group header는 group을 drag하며, diagnostic setting은 host에 전달되고, 거부되거나 제공되지 않는 plugin은 창에서 빠지며, bar, card head, title bar는 element의 text를 명시한다(F1798-1-5, F1798-1-6, F1798-303, F1798-369, F1798-399).
 - 명세: X11 display 절은 framework 버전을 적지 않고, look page의 preview group은 제목이 없으며, release check는 Linux에서 이유와 함께 실패한다(F1798-382, F1798-394, F1798-362).
 - Project home: folder나 저장된 layout을 읽을 수 없는 row는 page, mygo, gpuikit에서 표시되고 오류를 한 번 보인다(F1798-426).

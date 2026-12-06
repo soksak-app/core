@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- gpuikit workbench: the shell reports `core.focus`, runs `core.tab.reload` and `core.tab.move`, writes every pending tab state entry before a close and in `core.projects.flush`, adopts the owned sessions of its workspace at start through `sidecarSessions`, and states the text and disabled state of notices, toasts, home rows, pickers and text boxes (F1798-1-5, F1798-1-6).
+- Capture: a call forgets only the end of its own token, and an end for a token that does not live is dropped with the info record `capture wait` (F1798-439).
+- Card tools: the page refuses `core.card.tools` for a header in the stage bar, and the space apps depth counts only the cuts between listed cards (F1798-336).
+- gpuikit host: the manifest states the present-wake patch of the gpui-pre fork, which wakes the event loop by Present events on a second connection (F1798-433).
 - gpuikit workbench: the window reports ready and closes in steps that ask about modified tabs, a removal asks about modified tabs, a tab view and an overlay keep their state in the tab state store, a changed project folder is refused, a group header drags its group, the window sends the diagnostic settings to the host, refused and unserved plugins stay out of the window, and the bars, card heads and title bar state the text of their elements (F1798-1-5, F1798-1-6, F1798-303, F1798-369, F1798-399).
 - Specification: the X11 display section names no framework version, the preview group of the look page has no title, and the release check fails on Linux with its reason (F1798-382, F1798-394, F1798-362).
 - Project home: a row whose folder or stored layout cannot be read is marked and shows its error once in the page, mygo and gpuikit (F1798-426).
