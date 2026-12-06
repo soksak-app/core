@@ -54,6 +54,9 @@ fn main() {
 fn host() -> Calls {
     Arc::new(move |name, argument| match name {
         "appearance" if argument.is_null() => Ok(json!({"mode": "dark"})),
+        "appUpdateState" if argument.is_null() => {
+            Ok(json!({"version": "1.0.0", "available": null}))
+        }
         _ => Err(format!(
             "the look page calls no host call {name} {argument}"
         )),

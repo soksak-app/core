@@ -10,6 +10,7 @@ use std::{
     ffi::OsStr,
     path::Path,
     rc::Rc,
+    sync::{Arc, Mutex, PoisonError},
 };
 
 use gpui_kit::{
@@ -21,6 +22,7 @@ use soksak_host::log_policy::LogPolicy;
 
 use crate::{
     activity::Activities,
+    app_update::{AppUpdates, Candidate, Operation, Plugins},
     binder::{Binder, Press, Text},
     card_commands::{self, Picker},
     cards,
@@ -200,6 +202,9 @@ pub struct Model {
     /// appearance is the appearance of the system, `dark` or `light`, that the host reported, from which the mode `system` takes its
     /// palette; None until the host answers the read of the shell or publishes a change.
     pub appearance: Option<String>,
+    /// app is the application update of the window: the candidate that the host read, the plugins that judge it and the operation
+    /// of `core.app.update` ([application update](../../../docs/spec/installation.md#application-update)).
+    pub app: AppUpdates,
     /// controls_width is the width that the window controls keep at the start of the chrome bar.
     pub controls_width: f32,
     /// common holds the stored common settings, the members of `settings.json`; a key that it does not hold takes its declared
@@ -340,6 +345,7 @@ impl Model {
         let mut model = Self {
             window: window.to_string(),
             appearance: None,
+            app: AppUpdates::default(),
             controls_width: 0.,
             common: Map::new(),
             projects: Vec::new(),
@@ -1517,7 +1523,83 @@ impl Shell {
             },
             cx,
         );
+        shell.read_app_update(cx);
         shell
+    }
+
+    /// read_app_update reads the candidate of the application update through `appUpdateState` and, for a candidate, the installed
+    /// plugins and the index that judge it through `pluginsState`; the status `core.app` reports a failed read as its error
+    /// ([application update](../../../docs/spec/installation.md#application-update)).
+    fn read_app_update(&mut self, cx: &mut Context<Self>) {
+        self.call_in_order(
+            "app-update",
+            "core.app",
+            |calls| {
+                let candidate = Candidate::read(&calls("appUpdateState", Value::Null)?)?;
+                let plugins = match candidate.available {
+                    Some(_) => Some(Plugins::read(&calls("pluginsState", Value::Null)?)?),
+                    None => None,
+                };
+                Ok((candidate, plugins))
+            },
+            |model, read| {
+                model.app.take(read);
+                Ok(())
+            },
+            cx,
+        );
+    }
+
+    /// update_app stages the candidate through `appUpdateStage` and applies the staged bundle through `appUpdateApply`, and keeps the
+    /// step in the operation of `core.app`: `staging`, `applying`, or `failed` with the error of the failed step, which the window
+    /// also shows ([application update](../../../docs/spec/installation.md#application-update)).
+    fn update_app(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
+        let (version, _) = self.model.app.available()?;
+        self.model.app.operation = Some(Operation {
+            state: "staging",
+            version: version.clone(),
+            error: None,
+        });
+        let staged: Arc<Mutex<Option<String>>> = Arc::default();
+        let bundle = staged.clone();
+        self.call_in_order(
+            "app-update",
+            "core.app.update",
+            {
+                let version = version.clone();
+                move |calls| calls("appUpdateStage", json!({ "version": version }))
+            },
+            move |model, answer| {
+                let read = answer.and_then(|answer| {
+                    answer["bundle"]
+                        .as_str()
+                        .map(str::to_string)
+                        .ok_or_else(|| {
+                            format!("appUpdateStage answered {answer}, which names no bundle")
+                        })
+                });
+                model.app.step(read.map(|path| {
+                    *bundle.lock().unwrap_or_else(PoisonError::into_inner) = Some(path);
+                    "applying"
+                }))
+            },
+            cx,
+        );
+        self.call_in_order(
+            "app-update",
+            "core.app.update",
+            move |calls| {
+                let bundle = staged.lock().unwrap_or_else(PoisonError::into_inner).take();
+                bundle.map(|bundle| calls("appUpdateApply", json!({ "bundle": bundle })))
+            },
+            |model, applied| match applied {
+                Some(applied) => model.app.step(applied.map(|_| "applying")),
+                // A failed stage applies nothing, and its error shows once.
+                None => Ok(()),
+            },
+            cx,
+        );
+        Ok(())
     }
 
     /// appearance takes the appearance of the system that the host published with the event `appearance`, `{mode}`, and draws the
@@ -1811,6 +1893,16 @@ impl Shell {
                     command,
                     move |calls| calls("workspace", request),
                     move |model, answer| answer.and_then(|_| model.take_pin(&id, pinned)),
+                    cx,
+                )
+            }),
+            "core.app.update" => self.update_app(cx),
+            "core.app.release" => self.model.app.release().map(|page| {
+                self.call_in_order(
+                    "app-update",
+                    command,
+                    move |calls| calls("linkOpen", json!({ "url": page })),
+                    |_, opened| opened.map(drop),
                     cx,
                 )
             }),
@@ -2184,6 +2276,7 @@ fn read_status(
         "core.modals" => Some(Ok(model.modals_status())),
         "core.modal" => Some(Ok(model.modal_status())),
         "core.rename" => Some(Ok(model.rename_status())),
+        "core.app" => Some(Ok(model.app.status())),
         "core.appearance" => Some(match &model.appearance {
             Some(mode) => Ok(json!({"mode": mode})),
             None => Err("the system appearance is read before the host reported it".to_string()),

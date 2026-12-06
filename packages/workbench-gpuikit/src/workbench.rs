@@ -2,6 +2,7 @@
 
 pub mod activity;
 pub mod app;
+pub mod app_update;
 pub mod binder;
 pub mod card_commands;
 pub mod cards;

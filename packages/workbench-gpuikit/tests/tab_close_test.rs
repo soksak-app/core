@@ -65,6 +65,7 @@ fn open(app: &mut TestAppContext) -> (Rc<Binder>, Entity<Shell>, &mut VisualTest
     let binder = Rc::new(Binder::default());
     let calls: Calls = Arc::new(|name, _| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
+        "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         _ => Ok(Value::Null),
     });
     let (shell, cx) = app.add_window_view({

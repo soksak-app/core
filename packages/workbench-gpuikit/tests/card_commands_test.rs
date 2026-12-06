@@ -136,6 +136,7 @@ fn open(
     let binder = Rc::new(Binder::default());
     let calls: Calls = Arc::new(|name, _| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
+        "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         _ => Ok(Value::Null),
     });
     let (shell, cx) = app.add_window_view({
@@ -1639,6 +1640,7 @@ fn open_written(
         let written = written.clone();
         move |name, argument| match name {
             "appearance" => Ok(json!({"mode": "dark"})),
+            "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "workspace" => {
                 written
                     .lock()

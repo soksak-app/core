@@ -86,6 +86,9 @@ fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
     Arc::new(
         move |name, argument| match (name, argument["kind"].as_str()) {
             ("appearance", _) if argument.is_null() => Ok(json!({"mode": "dark"})),
+            ("appUpdateState", _) if argument.is_null() => {
+                Ok(json!({"version": "1.0.0", "available": null}))
+            }
             ("workspace", Some("patch")) => {
                 decode::<workspace::Request>("request", &argument)?;
                 writes.lock().expect("the writes").push(argument);

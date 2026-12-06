@@ -35,6 +35,9 @@ icu_normalizer = "2"
 # The asset path of the icon of a plugin carries its SVG elements in hexadecimal (src/components.rs).
 hex = "0.4"
 
+# The release page of an application update is read from the URL of its release file with a pattern (src/app_update.rs).
+regex = "1"
+
 # presentSurfaces waits for the presentation mark of the host, a future, on the thread of its host call (src/host_calls.rs).
 futures = { version = "0.3", default-features = false, features = ["executor"] }
 

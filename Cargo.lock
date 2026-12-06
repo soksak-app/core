@@ -8530,6 +8530,7 @@ dependencies = [
  "icu_normalizer",
  "libtest-mimic",
  "pkg-config",
+ "regex",
  "serde",
  "serde_json",
  "soksak-host",

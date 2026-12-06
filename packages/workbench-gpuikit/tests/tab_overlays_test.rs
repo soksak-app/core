@@ -436,6 +436,7 @@ fn open(
         move |window, cx| {
             let calls = Arc::new(|name: &str, _| match name {
                 "appearance" => Ok(json!({"mode": "dark"})),
+                "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
                 _ => Ok(Value::Null),
             });
             Shell::new(binder, model, calls, window, cx)

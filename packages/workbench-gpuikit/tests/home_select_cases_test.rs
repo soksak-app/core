@@ -88,6 +88,9 @@ fn host() -> Calls {
         }
         match (name, argument["kind"].as_str()) {
             ("appearance", _) if argument.is_null() => Ok(json!({"mode": "dark"})),
+            ("appUpdateState", _) if argument.is_null() => {
+                Ok(json!({"version": "1.0.0", "available": null}))
+            }
             ("projectOpen", _) => Ok(json!({"local": true, "staged": true})),
             ("projectShown", _) | ("workspace", Some("patch")) => Ok(Value::Null),
             _ => Err(format!(

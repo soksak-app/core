@@ -74,6 +74,9 @@ fn main() {
 fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
     Arc::new(move |name, argument| match name {
         "appearance" if argument.is_null() => Ok(json!({"mode": "dark"})),
+        "appUpdateState" if argument.is_null() => {
+            Ok(json!({"version": "1.0.0", "available": null}))
+        }
         "workspace" => {
             writes
                 .lock()

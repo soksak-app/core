@@ -97,6 +97,7 @@ fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTe
     let binder = Rc::new(Binder::default());
     let calls: Calls = Arc::new(|name, _| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
+        "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         _ => Ok(Value::Null),
     });
     let (shell, cx) =

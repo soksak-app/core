@@ -87,6 +87,7 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
         move |window, cx| {
             let calls = Arc::new(move |name: &str, argument: Value| match name {
                 "appearance" => Ok(json!({"mode": "dark"})),
+                "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
                 "workspace" if argument["kind"] == "patch" => {
                     writes.lock().expect("the writes").push(argument);
                     Ok(json!(true))

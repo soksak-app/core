@@ -75,6 +75,9 @@ fn host(added: Arc<Mutex<Vec<Value>>>) -> Calls {
             ("workspace", Some("snapshot")) => Ok(json!({"projects": *stored, "common": {}})),
             ("workspace", Some("patch")) | ("projectShown", _) => Ok(Value::Null),
             ("appearance", _) if argument.is_null() => Ok(json!({"mode": "dark"})),
+            ("appUpdateState", _) if argument.is_null() => {
+                Ok(json!({"version": "1.0.0", "available": null}))
+            }
             ("projectOpen", _) => Ok(json!({"local": true, "staged": true})),
             _ => Err(format!("the add calls no host call {name} {argument}")),
         }

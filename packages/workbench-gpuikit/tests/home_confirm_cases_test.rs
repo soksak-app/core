@@ -79,6 +79,9 @@ fn projects(file: &CaseFile) -> Result<Vec<Project>, String> {
 fn host() -> Calls {
     Arc::new(|name, argument| match name {
         "appearance" if argument.is_null() => Ok(json!({"mode": "dark"})),
+        "appUpdateState" if argument.is_null() => {
+            Ok(json!({"version": "1.0.0", "available": null}))
+        }
         _ => Err(format!(
             "the confirm state calls no host call {name} {argument}"
         )),

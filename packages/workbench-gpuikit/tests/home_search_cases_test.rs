@@ -100,6 +100,9 @@ fn rows_and_line(file: &CaseFile, case: &Case) -> Result<(), String> {
     // The home search calls no host; the shell reads the appearance of the system, which the host answers dark.
     let calls: Calls = Arc::new(|name, argument| match name {
         "appearance" if argument.is_null() => Ok(json!({"mode": "dark"})),
+        "appUpdateState" if argument.is_null() => {
+            Ok(json!({"version": "1.0.0", "available": null}))
+        }
         _ => Err(format!("the home search calls no host: {name} {argument}")),
     });
     let (_, cx) = app.add_window_view({
