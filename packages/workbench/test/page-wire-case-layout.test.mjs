@@ -44,3 +44,18 @@ test("a projectFolder reply names the root of the folder that its call asks for"
   }
   assert.deepEqual(offenders, [], `${offenders.length} folder checks are answered with another root`);
 });
+
+// A producer without windows runs only the calls log and workspace, so a case that it replays holds no other call; a case with another
+// call declares window: true, or its start case does, or it has replay false with its reason (docs/spec/cases/page-wire/README.md).
+test("a case that a producer without windows replays holds only the calls log and workspace", () => {
+  const directory = new URL("../../../docs/spec/cases/page-wire/", import.meta.url);
+  const read = (name) => JSON.parse(readFileSync(new URL(`${name}.json`, directory), "utf8"));
+  const offenders = [];
+  for (const name of readdirSync(directory).filter((file) => file.endsWith(".json")).map((file) => file.slice(0, -".json".length))) {
+    const kase = read(name);
+    if (kase.replay !== true || kase.window === true || (kase.start !== undefined && read(kase.start).window === true)) continue;
+    const others = [...new Set(kase.steps.map((step) => step.call?.name).filter((call) => call !== undefined && call !== "log" && call !== "workspace"))];
+    if (others.length > 0) offenders.push(`${name}.json: ${others.join(", ")}`);
+  }
+  assert.deepEqual(offenders, [], `${offenders.length} cases that a producer without windows replays hold other calls`);
+});

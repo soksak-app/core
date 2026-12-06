@@ -1,7 +1,8 @@
 {
   "name": "settings-connect-every-case-of-settings-theme-json-stores-the-theme-with-its-shape-or-refuses-it",
-  "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
-  "replay": true,
+  "description": "The connection of a settings store that a test makes without a window: the page reads the appearance of the system once, then sets the diagnostic policy of the log.",
+  "replay": false,
+  "reason": "The appearance is answered by the native host with a window, and the producers run no page connection of their own (docs/spec/cases/page-wire/README.md#producer-runs).",
   "steps": [
     {
       "call": {
