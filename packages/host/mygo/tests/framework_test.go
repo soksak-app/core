@@ -638,11 +638,13 @@ func TestAShownWindowCountsItsFramesAndThenDrawsNone(t *testing.T) {
 	window.Show()
 	// The window shows after its first frame, and showing asks for one more. Each frame that builds records its draw, and a step of
 	// the main thread after it runs after the report of that frame; a settled window asked for no frame after its last one, so it
-	// draws none until a request.
+	// draws none until a request. The count of command buffers is not judged here: the Metal renderer of macOS commits one for
+	// each drawn frame, while the OpenGL and the software renderers of Linux commit none, and
+	// TestTheFrameReportsOfAWindowReachItsCounters judges that the counters follow the reports.
 	support.Wait(t, "a window on the screen that settled after its frames", func() bool {
 		mygo.RunOnMain(func() {})
 		got := frames.Counters()
-		return window.Window().IsVisible() && *got.Frames > 0 && *got.CommandBuffers > 0 && *got.Settled
+		return window.Window().IsVisible() && *got.Frames > 0 && *got.Settled
 	}, workbench.OnRecord, window.Window().OnShow)
 	if frames.Nodes() == 0 {
 		t.Fatal("a window that drew reports no nodes of its last build pass")
