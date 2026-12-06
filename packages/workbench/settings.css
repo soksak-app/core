@@ -1490,7 +1490,7 @@
 .set-range::-webkit-slider-thumb {
   width: var(--set-range-thumb);
   height: var(--set-range-thumb);
-  border: var(--set-range-thumb-ring) solid var(--bg);
+  border: var(--set-range-thumb-ring) solid var(--bg1);
   border-radius: var(--circle);
   background: var(--rail);
   box-shadow: 0 0 0 var(--bw) var(--rail);
