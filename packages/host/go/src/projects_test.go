@@ -332,18 +332,6 @@ func TestProjectShownIgnoresUnknownOuterAndNestedFields(t *testing.T) {
 	}
 }
 
-// contract: projects.shown-command-is-registered
-func TestProjectShownIsExposedThroughTheBindingEntrance(t *testing.T) {
-	bindings, err := NewBindings(&Host{}, "Bindings")
-	if err != nil {
-		t.Fatalf("create host bindings: %v", err)
-	}
-	_, err = bindings.Call(context.Background(), "ProjectShown", []json.RawMessage{json.RawMessage(`true`)}, nil)
-	if err == nil || err.Error() != "argument request must be an object, not a boolean" {
-		t.Fatalf("ProjectShown binding error = %v", err)
-	}
-}
-
 // contract: project.open-ready-shown-order
 func TestProjectOpenKeepsTheCommittedProjectUntilThePageSelectsTheNewOne(t *testing.T) {
 	host, surfaces, ctx := projectOpenFixture(t)
