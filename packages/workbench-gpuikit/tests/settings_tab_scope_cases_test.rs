@@ -581,6 +581,14 @@ fn marks_of(
     Ok(marks)
 }
 
+/// RowMark is a scope mark with the key of its row, its element name, its text and its press.
+type RowMark = (
+    String,
+    String,
+    String,
+    Option<soksak_workbench_gpuikit::binder::Press>,
+);
+
 /// marks returns the scope marks of the last frame in the order of the page, each with the key of its row among keys, its element name,
 /// its text and its press. A mark belongs to the lowest row whose control starts above the middle of the mark, as a mark stands in the
 /// row of its setting after the control.
@@ -588,15 +596,7 @@ fn marks(
     binder: &Binder,
     cx: &mut VisualTestContext,
     keys: &[&str],
-) -> Result<
-    Vec<(
-        String,
-        String,
-        String,
-        Option<soksak_workbench_gpuikit::binder::Press>,
-    )>,
-    String,
-> {
+) -> Result<Vec<RowMark>, String> {
     let snapshots = cx.update(|window, _| test_support::snapshots(window));
     let mut tops: Vec<(f32, &str)> = Vec::new();
     for key in keys {
