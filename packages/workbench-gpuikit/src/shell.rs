@@ -1425,6 +1425,46 @@ impl Model {
         Ok(())
     }
 
+    /// space_closing returns the shown project whose space id `core.space.close` closes, or None for its only space, which does not
+    /// close. A window that shows no project and a space that the shown project does not hold fail.
+    pub fn space_closing(&self, id: &str) -> Result<Option<String>, String> {
+        let project = self
+            .opened()
+            .ok_or("core.space.close: the window shows no project")?;
+        let closing = crate::layout::spaces::closing_space(&project.record, id)?;
+        Ok(closing.map(|_| project.id.clone()))
+    }
+
+    /// close_space closes the space id of the shown project project, whose modified tabs were answered: the next space becomes
+    /// active when id was the active space, and the tabs of the closed space leave the window with their overlays and their
+    /// modified state. It answers whether the space closed; the only space does not close.
+    pub fn close_space(&mut self, project: &str, id: &str) -> Result<bool, String> {
+        if self.shown.as_deref() != Some(project) {
+            return Err(format!(
+                "core.space.close: the window no longer shows the project {project}"
+            ));
+        }
+        let record = &mut self
+            .projects
+            .iter_mut()
+            .find(|known| known.id == project)
+            .ok_or_else(|| format!("core.space.close: no project {project}"))?
+            .record;
+        let Some(removed) = crate::layout::spaces::remove_space(record, id)? else {
+            return Ok(false);
+        };
+        // silent: the space held its layout until now, and a layout that holds no readable tab leaves no tab of the window.
+        if let Ok(tabs) = space_tab_ids(&json!({"spaces": [removed]})) {
+            for tab in tabs {
+                self.overlays_open.remove(&tab);
+                self.modified.remove(&tab);
+            }
+        }
+        self.fullscreen = None;
+        self.picker = None;
+        Ok(true)
+    }
+
     /// drop_project takes the project id, which the host removed from the registry, out of the window: its row, its project tab,
     /// the overlays that a show opened on its tabs, the program states of its tabs with the errors of their values, and the confirm
     /// state and the selection of its row. A window that showed the project shows the project home until it shows another project
@@ -4698,6 +4738,11 @@ impl Shell {
                     None => Err(format!("{command}: no project {id}")),
                 })
                 .map(|id| self.close_project(command, id, cx)),
+            ShellCommand::SpaceClose => params["id"]
+                .as_str()
+                .ok_or_else(|| format!("{command}: the parameter id is no text"))
+                .map(str::to_string)
+                .and_then(|id| self.settle_space_close(command, id, cx)),
             ShellCommand::HomeRemove => params["project"]
                 .as_str()
                 .ok_or_else(|| format!("{command}: the parameter project is no text"))
@@ -5326,6 +5371,55 @@ impl Shell {
             },
             cx,
         );
+    }
+
+    /// settle_space_close runs `core.space.close {id}`: it asks about each modified tab of the space id of the shown project and
+    /// closes the space after the questions, and the request answers with `{closed}`, false when a tab was kept or the space is the
+    /// only one.
+    fn settle_space_close(
+        &mut self,
+        command: &str,
+        id: String,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        let Some(project) = self.model.space_closing(&id)? else {
+            self.model
+                .answers
+                .insert(command.to_string(), json!({"closed": false}));
+            return Ok(());
+        };
+        let command = command.to_string();
+        let end = self.hold(cx);
+        let scope = Settle::Space {
+            project: project.clone(),
+            space: id.clone(),
+        };
+        self.settle_modified(
+            scope,
+            move |shell, settled, cx| {
+                let closed = if settled {
+                    let before = shell.model.layout_write();
+                    let closed = shell.model.close_space(&project, &id);
+                    shell.model.forget_left_programs();
+                    shell.write_layout(before, &command, cx);
+                    closed
+                } else {
+                    Ok(false)
+                };
+                match closed {
+                    Ok(closed) => {
+                        shell
+                            .model
+                            .answers
+                            .insert(command, json!({"closed": closed}));
+                    }
+                    Err(error) => shell.model.fail(&command, error),
+                }
+                shell.release_after("layout", end, cx);
+            },
+            cx,
+        );
+        Ok(())
     }
 
     /// remove_settled removes the project id, whose modified tabs were answered, as remove_project states, and with answering it

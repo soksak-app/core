@@ -385,3 +385,77 @@ fn a_project_close_answers_whether_the_project_closed_after_the_questions() {
     assert!(projects(&shell, cx).is_empty());
     assert_eq!(called(&record, "projectRemoveAsk"), [json!("p")]);
 }
+
+/// spaces returns the ids of the spaces of the project id and its active space.
+fn spaces(shell: &Entity<Shell>, cx: &mut VisualTestContext, id: &str) -> (Vec<String>, String) {
+    cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        let project = model.project(id).expect("the project");
+        let ids = project.record["spaces"]
+            .as_array()
+            .expect("the spaces")
+            .iter()
+            .map(|space| space["id"].as_str().unwrap_or_default().to_string())
+            .collect();
+        let active = project.record["activeSpaceId"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
+        (ids, active)
+    })
+}
+
+/// `core.space.close {id}` asks about each modified tab of the space and answers after the questions: closed false when a tab is
+/// kept, and closed true after the space closed, whose next space becomes active and whose layout the window writes; the last
+/// space does not close.
+#[test]
+fn a_space_close_answers_whether_the_space_closed_after_the_questions() {
+    let mut app = TestAppContext::single();
+    let projects_held = vec![project("p", &["tab-aaaaaa", "tab-bbbbbb"], &["tab-ffffff"])];
+    let (shell, cx, record) = open(&mut app, model(projects_held, &["tab-bbbbbb"]));
+    let close = json!({"id": "s1"});
+    assert_eq!(
+        request(&shell, cx, &record, 7, "core.space.close", close.clone()),
+        None
+    );
+    assert_eq!(question(&shell, cx), asked("tab-bbbbbb"));
+    run(&shell, cx, "core.picker.pick", json!({"index": 1}));
+    assert_eq!(
+        reply(&record, 7),
+        Some(json!({"id": 7, "result": {"closed": false}}))
+    );
+    assert_eq!(
+        spaces(&shell, cx, "p"),
+        (vec!["s1".into(), "s2".into()], "s1".into())
+    );
+    assert_eq!(
+        request(&shell, cx, &record, 8, "core.space.close", close),
+        None
+    );
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(
+        reply(&record, 8),
+        Some(json!({"id": 8, "result": {"closed": true}}))
+    );
+    assert_eq!(spaces(&shell, cx, "p"), (vec!["s2".into()], "s2".into()));
+    let written = called(&record, "workspace");
+    let last = written.last().expect("the layout write");
+    assert_eq!(last["kind"], "patch");
+    assert_eq!(last["patch"]["activeSpaceId"], "s2");
+    assert_eq!(last["patch"]["spaces"].as_array().map(Vec::len), Some(1));
+    assert!(cx.update(|_, cx| !shell.read(cx).model().is_modified("tab-bbbbbb")));
+    // The last space does not close, and asks nothing.
+    assert_eq!(
+        request(
+            &shell,
+            cx,
+            &record,
+            9,
+            "core.space.close",
+            json!({"id": "s2"})
+        ),
+        Some(json!({"id": 9, "result": {"closed": false}}))
+    );
+    assert!(!question(&shell, cx).0);
+    assert_eq!(spaces(&shell, cx, "p"), (vec!["s2".into()], "s2".into()));
+}

@@ -68,6 +68,7 @@ named! {
         SecretRead = "core.settings.secret.read",
         ProjectActivate = "core.project.activate",
         ProjectClose = "core.project.close",
+        SpaceClose = "core.space.close",
         HomeOpen = "core.home.open",
         HomePin = "core.home.pin",
         DebugOpen = "core.debug.open",
