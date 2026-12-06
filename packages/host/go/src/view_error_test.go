@@ -1,5 +1,3 @@
-//go:build diagnostics
-
 package host
 
 import (

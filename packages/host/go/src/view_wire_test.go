@@ -1,5 +1,3 @@
-//go:build diagnostics
-
 package host
 
 // The producer of the view-wire cases (docs/spec/cases/view-wire/README.md). Each case with replay true runs against the view
