@@ -83,6 +83,7 @@ pub enum Route {
     Command,
     TabParams,
     TabModified,
+    TabFocus,
     Data,
     DataOn,
     Native,
@@ -93,7 +94,7 @@ pub enum Route {
 
 /// route returns the route of command, the command of a call of a view: a `core.*` command runs as `runtime.command` runs it,
 /// `tab.params` changes the params of the tab of the view, `tab.modified` reports whether the tab of the view holds changes that are
-/// not saved, `runtime.data.get`, `set` and `replace` read and write the project data
+/// not saved, `tab.focus` reports the focused exposed element of the view, `runtime.data.get`, `set` and `replace` read and write the project data
 /// of the plugin of the view, `runtime.data.on` follows its changes, `runtime.native.call` passes the exposure of the view to the
 /// host, `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the tab state
 /// of the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay. `runtime.theme` and `runtime.log.levels` are refused as not
@@ -104,6 +105,7 @@ pub fn route(command: &str) -> Route {
         _ if command.starts_with("core.") => Route::Command,
         "tab.params" => Route::TabParams,
         "tab.modified" => Route::TabModified,
+        "tab.focus" => Route::TabFocus,
         "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" => Route::Data,
         "runtime.data.on" => Route::DataOn,
         "runtime.native.call" => Route::Native,

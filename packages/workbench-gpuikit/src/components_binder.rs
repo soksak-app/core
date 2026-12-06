@@ -5,9 +5,9 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, Bounds, Display, Element, ElementId, GlobalElementId, InspectorElementId,
-    IntoElement, LayoutId, ParentElement, Pixels, Refineable, SharedString, Style, StyleRefinement,
-    Styled, Window, div,
+    AnyElement, App, Bounds, Display, Element, ElementId, FocusHandle, GlobalElementId,
+    InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, Refineable, SharedString,
+    Style, StyleRefinement, Styled, Window, div,
 };
 
 use crate::{
@@ -124,7 +124,9 @@ impl Element for Root {
 /// neither the pointer nor the keyboard stops at it, and it records its parts out of the layout after itself, such as the close
 /// control of a hidden tab. A component can report a value for the object that the element shows, which the binder keeps with the
 /// tree of the frame. It records the facts of the element ([Facts]): the text, whether it is disabled and the params that the component
-/// states, and the font and the corner radii that GPUI draws the element with, which it reads from the style of the element.
+/// states, and the font and the corner radii that GPUI draws the element with, which it reads from the style of the element. A
+/// component gives the focus handle of an element that takes the keyboard focus, whose focus the binder records ([keyboard
+/// focus](../../../docs/spec/exposure.md#keyboard-focus)).
 pub struct Bound {
     binder: Rc<Binder>,
     name: SharedString,
@@ -132,6 +134,7 @@ pub struct Bound {
     command: Option<SharedString>,
     press: Option<Press>,
     value: Option<Value>,
+    focus: Option<FocusHandle>,
     child: Option<AnyElement>,
     parts: Vec<Bound>,
     report: Option<(SharedString, serde_json::Value)>,
@@ -155,6 +158,7 @@ impl Bound {
             command: None,
             press: None,
             value: None,
+            focus: None,
             child: Some(child.into_any_element()),
             parts: Vec::new(),
             report: None,
@@ -172,6 +176,7 @@ impl Bound {
             command: None,
             press: None,
             value: None,
+            focus: None,
             child: None,
             parts: Vec::new(),
             report: None,
@@ -211,6 +216,12 @@ impl Bound {
     /// on_value sets the handler that the component runs on an input of a value into the element.
     pub fn on_value(mut self, value: Value) -> Self {
         self.value = Some(value);
+        self
+    }
+
+    /// focus sets the focus handle of the element: the element holds the keyboard focus of the window while the handle is focused.
+    pub fn focus(mut self, focus: &FocusHandle) -> Self {
+        self.focus = Some(focus.clone());
         self
     }
 
@@ -276,9 +287,9 @@ impl Bound {
         );
     }
 
-    /// record adds the element with bounds and then its parts out of the layout to the tree of the frame, and its report to the
-    /// reports of the frame.
-    fn record(&mut self, bounds: Option<Bounds<Pixels>>) {
+    /// record adds the element with bounds and whether its focus handle is focused in window, and then its parts out of the layout,
+    /// to the tree of the frame, and its report to the reports of the frame.
+    fn record(&mut self, bounds: Option<Bounds<Pixels>>, window: &Window) {
         self.binder.record(
             self.name.clone(),
             bounds,
@@ -286,13 +297,16 @@ impl Bound {
             self.command.clone(),
             self.press.clone(),
             self.value.clone(),
+            self.focus
+                .as_ref()
+                .is_some_and(|focus| focus.is_focused(window)),
             self.facts.clone(),
         );
         if let Some((key, value)) = self.report.take() {
             self.binder.report(self.name.clone(), key, value);
         }
         for part in &mut self.parts {
-            part.record(None);
+            part.record(None, window);
         }
     }
 }
@@ -340,7 +354,7 @@ impl Element for Bound {
         if child.is_some() {
             self.drawn(window);
         }
-        self.record(child.as_ref().map(|_| bounds));
+        self.record(child.as_ref().map(|_| bounds), window);
         if let Some(child) = child {
             let dialog = self.role == Some("dialog");
             if dialog {

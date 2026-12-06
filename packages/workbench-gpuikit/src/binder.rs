@@ -27,8 +27,8 @@ pub type Text = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
 
 /// Element is one element of the element tree: its element name, its index among the elements of that name in the order of the
 /// prepaints, its bounds in window points, the role that its component reports, the declared command that it runs, the handlers
-/// that its component gave it, and whether an open dialog of the frame makes it inert. An element that its component keeps out of
-/// the layout has no bounds.
+/// that its component gave it, whether it holds the keyboard focus of the window, and whether an open dialog of the frame makes it
+/// inert. An element that its component keeps out of the layout has no bounds.
 #[derive(Clone)]
 pub struct Element {
     pub name: SharedString,
@@ -38,6 +38,7 @@ pub struct Element {
     pub command: Option<SharedString>,
     pub press: Option<Press>,
     pub value: Option<Value>,
+    pub focused: bool,
     pub inert: bool,
     pub facts: Facts,
 }
@@ -164,7 +165,8 @@ impl Binder {
             .map(|report| report.value.clone())
     }
 
-    /// record adds an element to the tree of the frame, with the next index of its name and the facts that its component states.
+    /// record adds an element to the tree of the frame, with the next index of its name, whether it holds the keyboard focus of the
+    /// window and the facts that its component states.
     #[allow(clippy::too_many_arguments)]
     pub fn record(
         &self,
@@ -174,6 +176,7 @@ impl Binder {
         command: Option<SharedString>,
         press: Option<Press>,
         value: Option<Value>,
+        focused: bool,
         facts: Facts,
     ) {
         let mut frame = self.frame.borrow_mut();
@@ -191,6 +194,7 @@ impl Binder {
                 command,
                 press,
                 value,
+                focused,
                 inert: false,
                 facts: Facts {
                     text: facts.text.as_deref().map(item_text),
@@ -256,6 +260,16 @@ impl Binder {
                 ..recorded.element
             })
             .collect();
+    }
+
+    /// focused returns the element of the last frame that holds the keyboard focus of the window, or None when no element of the
+    /// tree holds it.
+    pub fn focused(&self) -> Option<Element> {
+        self.last
+            .borrow()
+            .iter()
+            .find(|element| element.focused)
+            .cloned()
     }
 
     /// tree returns the elements of the last frame in the order of their prepaints.

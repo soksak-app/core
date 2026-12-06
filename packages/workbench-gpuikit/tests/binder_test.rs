@@ -15,6 +15,7 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
         None,
         None,
         None,
+        false,
         Facts::default(),
     );
     binder.record(
@@ -24,6 +25,7 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
         None,
         None,
         None,
+        false,
         Facts::default(),
     );
     binder.record(
@@ -33,6 +35,7 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
         None,
         None,
         None,
+        false,
         Facts::default(),
     );
     binder.commit();
@@ -62,6 +65,7 @@ fn the_tree_of_the_last_frame_stays_until_the_next_commit() {
         None,
         None,
         None,
+        false,
         Facts::default(),
     );
     binder.commit();
@@ -73,6 +77,7 @@ fn the_tree_of_the_last_frame_stays_until_the_next_commit() {
         None,
         None,
         None,
+        false,
         Facts::default(),
     );
     assert_eq!(
@@ -94,6 +99,37 @@ fn the_tree_of_the_last_frame_stays_until_the_next_commit() {
     );
 }
 
+/// The element whose focus handle is focused in the last frame is the focused element of the binder, and no element is focused
+/// when none was recorded as focused ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+#[test]
+fn the_focused_element_is_the_element_recorded_as_focused_in_the_last_frame() {
+    let binder = Binder::default();
+    let tab = |focused: bool| {
+        binder.record(
+            "core.card.tab".into(),
+            None,
+            None,
+            None,
+            None,
+            None,
+            focused,
+            Facts::default(),
+        );
+    };
+    binder.begin();
+    tab(false);
+    tab(true);
+    binder.commit();
+    let focused = binder
+        .focused()
+        .map(|element| (element.name.to_string(), element.index));
+    assert_eq!(focused, Some(("core.card.tab".into(), 1)));
+    binder.begin();
+    tab(false);
+    binder.commit();
+    assert!(binder.focused().is_none());
+}
+
 /// A dialog that the frame lays out makes each element outside it inert, and the dialog and the elements that the frame records
 /// while it is open stay active; a dialog that its component keeps out of the layout makes no element inert.
 #[test]
@@ -109,6 +145,7 @@ fn an_open_dialog_makes_each_element_outside_it_inert() {
             None,
             None,
             None,
+            false,
             Facts::default(),
         );
         binder.record(
@@ -118,6 +155,7 @@ fn an_open_dialog_makes_each_element_outside_it_inert() {
             None,
             None,
             None,
+            false,
             Facts::default(),
         );
         binder.open_dialog();
@@ -128,6 +166,7 @@ fn an_open_dialog_makes_each_element_outside_it_inert() {
             None,
             None,
             None,
+            false,
             Facts::default(),
         );
         binder.close_dialog();
@@ -138,6 +177,7 @@ fn an_open_dialog_makes_each_element_outside_it_inert() {
             None,
             None,
             None,
+            false,
             Facts::default(),
         );
         binder.commit();
@@ -180,7 +220,16 @@ fn an_element_keeps_the_facts_that_its_component_states() {
         radius: Some([6., 6., 0., 0.]),
         params: Some(serde_json::json!({"card": "a"})),
     };
-    binder.record("core.card.tab".into(), None, None, None, None, None, facts);
+    binder.record(
+        "core.card.tab".into(),
+        None,
+        None,
+        None,
+        None,
+        None,
+        false,
+        facts,
+    );
     binder.record(
         "core.debug.save-all".into(),
         None,
@@ -188,6 +237,7 @@ fn an_element_keeps_the_facts_that_its_component_states() {
         None,
         None,
         None,
+        false,
         Facts::default(),
     );
     binder.commit();

@@ -63,6 +63,7 @@ impl Element for Probe {
             None,
             None,
             None,
+            false,
             Facts::default(),
         );
     }
@@ -168,6 +169,7 @@ fn a_frame_that_was_prepainted_and_not_painted_leaves_no_element_in_the_next_tre
         None,
         None,
         None,
+        false,
         Facts::default(),
     );
     let mut app = TestAppContext::single();

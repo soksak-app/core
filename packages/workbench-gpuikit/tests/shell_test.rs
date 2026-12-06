@@ -388,6 +388,7 @@ fn a_frame_of_the_shell_commits_the_tree_of_that_frame() {
         None,
         None,
         None,
+        false,
         Facts::default(),
     );
     binder.commit();

@@ -192,6 +192,7 @@ impl RenderOnce for RenameField {
         let (state, change) = (self.state.clone(), self.change.clone());
         Bound::new(self.binder, self.name, field)
             .role("textbox")
+            .focus(&focus)
             .on_value(Rc::new(
                 move |value: &str, window: &mut Window, cx: &mut App| {
                     state.update(cx, |state, cx| {

@@ -29,6 +29,7 @@ fn an_item_carries_the_facts_of_its_element() {
         None,
         None,
         None,
+        false,
         facts,
     );
     binder.record(
@@ -38,6 +39,7 @@ fn an_item_carries_the_facts_of_its_element() {
         None,
         None,
         None,
+        false,
         Facts::default(),
     );
     binder.record(
@@ -47,6 +49,7 @@ fn an_item_carries_the_facts_of_its_element() {
         None,
         None,
         None,
+        false,
         Facts::default(),
     );
     binder.commit();

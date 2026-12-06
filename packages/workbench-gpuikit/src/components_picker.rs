@@ -433,5 +433,6 @@ fn item_row(
         );
     Bound::new(binder.clone(), item.expose, row)
         .role("button")
+        .focus(focus)
         .on_press(press)
 }

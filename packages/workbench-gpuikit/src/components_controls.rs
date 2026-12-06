@@ -1420,7 +1420,9 @@ impl RenderOnce for Text {
                 .stack_font(&mono_font())
         })
         .child(Input::new(&self.state));
-        let bound = Bound::new(self.binder.clone(), self.name, frame).role("textbox");
+        let bound = Bound::new(self.binder.clone(), self.name, frame)
+            .role("textbox")
+            .focus(&self.state.focus_handle(cx));
         let bound = if disabled {
             bound
         } else {
@@ -1579,6 +1581,7 @@ impl RenderOnce for Search {
             });
         Bound::new(self.binder, self.name, frame)
             .role("textbox")
+            .focus(&self.state.focus_handle(cx))
             .on_value(set_text(
                 &self.state,
                 &events.read(cx).sent.clone(),
@@ -1758,6 +1761,7 @@ impl RenderOnce for Number {
             }
         };
         let focused = self.state.focus_handle(cx).is_focused(window);
+        let value_field = self.value_name.is_some();
         let edge = if focused { p.rail } else { p.edge };
         let number = NumberInput::new(&self.state)
             .stepper(true)
@@ -1788,7 +1792,8 @@ impl RenderOnce for Number {
                                         name,
                                         div().size_full().child(Input::new(&self.state)),
                                     )
-                                    .role("textbox");
+                                    .role("textbox")
+                                    .focus(&self.state.focus_handle(cx));
                                     match (disabled, enter.clone()) {
                                         (false, enter) => field.on_value(enter),
                                         (true, _) => field,
@@ -1829,6 +1834,11 @@ impl RenderOnce for Number {
                 number.opacity(d.number("set-input-disabled-opacity"))
             });
         let bound = Bound::new(self.binder, self.name, number).role("spinbutton");
+        // The value field is the element that holds the focus of the input when the stepper names it, and the box otherwise.
+        let bound = match value_field {
+            true => bound,
+            false => bound.focus(&self.state.focus_handle(cx)),
+        };
         if disabled {
             bound
         } else {
@@ -2065,7 +2075,9 @@ impl RenderOnce for Slider {
                     ),
             );
         let enter = set_text(&self.input, &field.read(cx).sent.clone(), change.clone());
-        let slide = Bound::new(self.binder.clone(), self.name, slider).role("slider");
+        let slide = Bound::new(self.binder.clone(), self.name, slider)
+            .role("slider")
+            .focus(&focus);
         let slide = match change.clone() {
             Some(change) => slide.on_value(Rc::new(
                 move |text: &str, window: &mut Window, cx: &mut App| {
@@ -2099,7 +2111,9 @@ impl RenderOnce for Slider {
                     .text_size(d.length("set-text-xs"))
                     .child(self.unit),
             );
-        let number_box = Bound::new(self.binder, self.box_name, number_box).role("textbox");
+        let number_box = Bound::new(self.binder, self.box_name, number_box)
+            .role("textbox")
+            .focus(&self.input.focus_handle(cx));
         let number_box = if disabled {
             number_box
         } else {
@@ -2348,7 +2362,9 @@ impl RenderOnce for Select {
                     }
                 }
             });
-        let face = Bound::new(self.binder.clone(), self.name.clone(), face).role("combobox");
+        let face = Bound::new(self.binder.clone(), self.name.clone(), face)
+            .role("combobox")
+            .focus(&focus);
         let face = if disabled {
             face
         } else {

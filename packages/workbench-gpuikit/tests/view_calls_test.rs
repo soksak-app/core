@@ -68,6 +68,7 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("core.layout.open"), Route::Command);
     assert_eq!(route("tab.params"), Route::TabParams);
     assert_eq!(route("tab.modified"), Route::TabModified);
+    assert_eq!(route("tab.focus"), Route::TabFocus);
     assert_eq!(
         route("runtime.theme"),
         Route::Refused("view call runtime.theme is not served".to_string())

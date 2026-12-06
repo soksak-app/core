@@ -433,6 +433,7 @@ impl RenderOnce for HomeSearch {
             .children(caption);
         Bound::new(self.binder, "core.home.search", field)
             .role("textbox")
+            .focus(&self.state.focus_handle(cx))
             .on_value(set_text(
                 &self.state,
                 &events.read(cx).sent.clone(),

@@ -42,7 +42,7 @@ use crate::{
     components_work::settings_tab_host,
     debug, debug_timeline,
     declarations::declarations,
-    events, exposure_list,
+    events, exposure_list, focus,
     home_folders::HomeFolders,
     home_page,
     host_calls::Calls,
@@ -374,6 +374,9 @@ pub struct Model {
     /// responder is the first responder of the window that the last event `window-responder` gave, `{owner, surface, document}`,
     /// or None before the first one ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     pub responder: Option<Value>,
+    /// view_focus holds, for each surface, the generation of its view and the focused exposed element that the view last reported
+    /// with `tab.focus`, `{name, index}` or null ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+    pub view_focus: HashMap<String, (u64, Value)>,
     /// closing is the step that the close of the window waits for, which `core.window.close` reports, or None while no close is
     /// pending ([workbench statuses](../../../docs/spec/exposure.md#workbench-statuses)).
     pub closing: Option<&'static str>,
@@ -542,6 +545,7 @@ impl Model {
             modified: HashSet::new(),
             settled: None,
             responder: None,
+            view_focus: HashMap::new(),
             closing: None,
             modals: Vec::new(),
             modal_count: 0,
@@ -3414,6 +3418,14 @@ impl Shell {
                     Value::Null
                 })
                 .map_err(view_calls::failed),
+            Route::TabFocus => focus::reported(&call.params)
+                .map(|focus| {
+                    self.model
+                        .take_view_focus(&call.surface, call.generation, focus);
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
             Route::Data => match self.data_call(&call, cx) {
                 Ok(Some(answer)) => Ok(answer),
                 Ok(None) => return,
@@ -3686,6 +3698,8 @@ impl Shell {
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
+        self.model.forget_view_focus(surface, generation);
+        cx.notify();
     }
 
     /// start_project returns the id of the project of the start values of the view surface, and refuses a view whose start values
@@ -3822,6 +3836,8 @@ impl Shell {
             .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.request_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
+        self.model
+            .keep_view_focus(|surface| placed.contains(surface));
     }
 
     /// surface_plugin returns the plugin of the view surface that the last placement placed.
@@ -5465,6 +5481,7 @@ fn read_status(
         "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
         "core.picker" => Some(model.picker_status()),
         "core.window.close" => Some(Ok(model.window_close_status())),
+        "core.focus" => Some(Ok(model.focus_status(binder))),
         "core.activity" => Some(model.activity_state()),
         "core.modals" => Some(Ok(model.modals_status())),
         "core.modal" => Some(Ok(model.modal_status())),
