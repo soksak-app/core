@@ -2040,7 +2040,7 @@ fn invalid_json_closes_connection() {
 
 ## Workbench cases
 
-Wails와 Tauri 호스트의 메인 페이지와 mygo 호스트의 workbench는 각자 project data의 view call, 레이아웃 operation([레이아웃에 동작하기](cli.ko.md#레이아웃에-동작하기)), [창 snapshot](exposure.ko.md#창-snapshot)의 자기 부분에 답하고, 각자 검색에 따라 [프로젝트 홈](projects.ko.md#프로젝트-홈)의 줄을 그린다. 그래서 한 동작의 page 시험과 mygo 시험은 시험 바로 위의 줄 `// contract: <id>`로 한 사례를 선언한다. 시험 목록 검사(`scripts/check-tests.mjs`)는 한쪽에 시험이 없는 사례, `packages/workbench-mygo/tests/`의 시험이 선언한 표에 없는 사례, `packages/workbench/test/`의 시험이 선언한 이 표에도 계약 사례 표에도 없는 사례, 시험에 붙지 않은 선언에서 실패한다. page 에만 있는 동작은 사례가 아니며 그 시험은 사례를 선언하지 않는다.
+Wails와 Tauri 호스트의 메인 페이지와 mygo 호스트의 workbench는 각자 project data의 view call, 레이아웃 operation([레이아웃에 동작하기](cli.ko.md#레이아웃에-동작하기)), [창 snapshot](exposure.ko.md#창-snapshot)의 자기 부분에 답하고, 각자 검색에 따라 [프로젝트 홈](projects.ko.md#프로젝트-홈)의 줄을 그린다. 그래서 한 동작의 page 시험과 mygo 시험은 시험 바로 위의 줄 `// contract: <id>`로 한 사례를 선언한다. 시험 목록 검사(`scripts/check-tests.mjs`)는 [workbench implementations](hosts.ko.md#workbench-implementations) 표의 row마다 한쪽을 읽고, 한쪽에 시험이 없고 그쪽의 열린 항목도 이름하지 않는 사례([workbench conformance](host-parity.ko.md#workbench-conformance), 규칙 4와 5), workbench의 시험이 선언한 이 표에도 계약 사례 표에도 없는 사례, 시험에 붙지 않은 선언에서 실패한다. page 에만 있는 동작은 사례가 아니며 그 시험은 사례를 선언하지 않는다.
 
 | 층 | 이 사례의 코드 | 시험 |
 | --- | --- | --- |

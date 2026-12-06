@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
-import { auditDeclaredContractCases, auditWorkbenchCases, auditCompletedFeatureLinks, auditFeatureKeys, auditFeatureLinkKeys, auditGeneratedOutputTracking,auditTestModuleGuards,auditFixedTemporaryPaths, auditJoinedFailures, auditExecutableLanguageCoverage, auditFailureMatrix, auditFeatureLinks, auditGoFailurePropagation, auditInventory, auditJsFailurePropagation, auditNativeFailurePropagation, auditOwnership, inventorySummary, auditRustFailurePropagation, discoverInventory, packageIndex, repositoryFiles, auditRequirementCoverage, readRequirementScope, requirementSummary } from "../check-tests.mjs";
+import { auditDeclaredContractCases, auditWorkbenchCases, pendingWorkbenchCases, workbenchCaseSides, auditCompletedFeatureLinks, auditFeatureKeys, auditFeatureLinkKeys, auditGeneratedOutputTracking,auditTestModuleGuards,auditFixedTemporaryPaths, auditJoinedFailures, auditExecutableLanguageCoverage, auditFailureMatrix, auditFeatureLinks, auditGoFailurePropagation, auditInventory, auditJsFailurePropagation, auditNativeFailurePropagation, auditOwnership, inventorySummary, auditRustFailurePropagation, discoverInventory, packageIndex, repositoryFiles, auditRequirementCoverage, readRequirementScope, requirementSummary } from "../check-tests.mjs";
 
 const files = repositoryFiles();
 
@@ -302,7 +302,7 @@ test("feature-link audit self-check detects an omitted error and response", { ti
   // Import the real audit module from an isolated copy. Its unchanged dependency
   // remains at its owning path; no implementation is extracted or re-created.
   symlinkSync(fileURLToPath(new URL("../../node_modules", import.meta.url)), join(root, "node_modules"));
-  for (const dependency of ["check-boundaries.mjs", "checklist.mjs"]) {
+  for (const dependency of ["check-boundaries.mjs", "checklist.mjs", "workbench-implementations.mjs"]) {
     symlinkSync(fileURLToPath(new URL(`../${dependency}`, import.meta.url)), join(directory, dependency));
   }
   const original = readFileSync(new URL("../check-tests.mjs", import.meta.url), "utf8");
@@ -695,38 +695,73 @@ test("failure matrix preserves JS/TS, Rust, Go, and Objective-C lane attribution
 });
 
 const WORKBENCH_SPEC = "## Contract cases\n\n| `host.case` | x | all |\n\n## Workbench cases\n\n| Case | Behavior |\n| --- | --- |\n| `area.shared` | x |\n";
+// The sides of a fixture implementations table: a JavaScript, a Go and a Rust workbench.
+const SIDES = workbenchCaseSides([
+  { name: "web", packages: ["packages/web"], language: "JavaScript", applications: ["web"] },
+  { name: "gobench", packages: ["packages/gobench"], language: "Go", applications: ["gobench"] },
+  { name: "rustbench", packages: ["packages/rustbench"], language: "Rust", applications: ["rustbench"] },
+]);
+const WEB_TEST = { path: "packages/web/test/a.test.mjs", text: "// contract: area.shared\ntest(\"web\", () => {});\n" };
+const GO_TEST = { path: "packages/gobench/tests/a_test.go", text: "// contract: area.shared\nfunc TestShared(t *testing.T) {\n}\n" };
+const RUST_TEST = { path: "packages/rustbench/tests/a_test.rs", text: "// contract: area.shared\n#[test]\nfn shared() {}\n" };
 
-test("a workbench case with a page test and a mygo test passes, and a host case of a page test does not count", () => {
-  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [
-    { path: "packages/workbench/test/a.test.mjs", text: "// contract: host.case\ntest(\"host\", () => {});\n// contract: area.shared\ntest(\"page\", () => {});\n" },
-    { path: "packages/workbench-mygo/tests/a_test.go", text: "// contract: area.shared\nfunc TestShared(t *testing.T) {\n}\n" },
-  ]), []);
-});
-
-test("a workbench case without a test on one side fails, and names the side", () => {
-  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [
-    { path: "packages/workbench/test/a.test.mjs", text: "// contract: area.shared\ntest(\"page\", () => {});\n" },
-  ]), ["docs/spec/host-contract.md: workbench case area.shared has no mygo test"]);
-  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [
-    { path: "packages/workbench-mygo/tests/a_test.go", text: "// contract: area.shared\nfunc TestShared(t *testing.T) {\n}\n" },
-  ]), ["docs/spec/host-contract.md: workbench case area.shared has no page test"]);
-});
-
-test("a mygo test of a case that the table does not have, and a declaration on no test, fail", () => {
-  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [
-    { path: "packages/workbench/test/a.test.mjs", text: "// contract: area.shared\nconst helper = 1;\n// contract: area.shared\ntest(\"page\", () => {});\n" },
-    { path: "packages/workbench-mygo/tests/a_test.go", text: "// contract: area.other\nfunc TestOther(t *testing.T) {\n}\n// contract: area.shared\nfunc TestShared(t *testing.T) {\n}\n" },
-  ]), [
-    "packages/workbench/test/a.test.mjs:1: the declaration of area.shared is not attached to a test",
-    "packages/workbench-mygo/tests/a_test.go:1: workbench case area.other is not in docs/spec/host-contract.md",
+test("the sides of the workbench cases are the rows of the implementations table with the test folders of their language", () => {
+  assert.deepEqual(SIDES.map(({ side, directories }) => [side, directories]), [
+    ["web", ["packages/web/test/"]],
+    ["gobench", ["packages/gobench/tests/"]],
+    ["rustbench", ["packages/rustbench/src/", "packages/rustbench/tests/"]],
   ]);
 });
 
-test("a page test of a case that neither table has fails", () => {
+test("a workbench case with a test of each side passes, and a case of the contract table declared by any side does not count", () => {
   assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [
-    { path: "packages/workbench/test/a.test.mjs", text: "// contract: host.case, page.only\ntest(\"page\", () => {});\n// contract: area.shared\ntest(\"shared\", () => {});\n" },
-    { path: "packages/workbench-mygo/tests/a_test.go", text: "// contract: area.shared\nfunc TestShared(t *testing.T) {\n}\n" },
-  ]), ["packages/workbench/test/a.test.mjs:1: contract case page.only is not in docs/spec/host-contract.md"]);
+    { path: "packages/web/test/a.test.mjs", text: "// contract: host.case\ntest(\"host\", () => {});\n// contract: area.shared\ntest(\"web\", () => {});\n" },
+    GO_TEST,
+    { path: "packages/rustbench/src/a.rs", text: "// contract: host.case\n#[test]\nfn host() {}\n" },
+    { path: "packages/rustbench/tests/a_test.rs", text: "// contract: area.shared\nfn shared(case: &Case) -> Result<(), String> {\n}\n" },
+  ], SIDES), []);
+});
+
+test("a workbench case without a test on one side fails, and names the specification and the side", () => {
+  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [WEB_TEST, RUST_TEST], SIDES),
+    ["docs/spec/host-contract.md: workbench case area.shared has no gobench test and no open item of gobench lists it"]);
+  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [WEB_TEST, GO_TEST], SIDES),
+    ["docs/spec/host-contract.md: workbench case area.shared has no rustbench test and no open item of rustbench lists it"]);
+});
+
+test("a test of a case that neither table has, and a declaration on no test, fail at their line", () => {
+  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [
+    { path: "packages/web/test/a.test.mjs", text: "// contract: area.shared\nconst helper = 1;\n// contract: area.shared\ntest(\"web\", () => {});\n" },
+    { path: "packages/gobench/tests/a_test.go", text: "// contract: area.other\nfunc TestOther(t *testing.T) {\n}\n// contract: area.shared\nfunc TestShared(t *testing.T) {\n}\n" },
+    { path: "packages/rustbench/tests/a_test.rs", text: "// contract: host.case, page.only\n#[test]\nfn a() {}\n// contract: area.shared\n#[test]\nfn shared() {}\n" },
+  ], SIDES), [
+    "packages/web/test/a.test.mjs:1: the declaration of area.shared is not attached to a test",
+    "packages/gobench/tests/a_test.go:1: case area.other is in neither table of docs/spec/host-contract.md",
+    "packages/rustbench/tests/a_test.rs:1: case page.only is in neither table of docs/spec/host-contract.md",
+  ]);
+});
+
+test("a case that an open item of a workbench lists is pending, and the item is of the workbench whose package it names", () => {
+  const checklists = [{ file: "docs/features.md", text: [
+    "- [ ] F1 — The workbench of `packages/rustbench` runs its cases. Cases: `area.shared`, `area.other`.",
+    "- [ ] F2 — A recording replays. Cases: `area.shared`.",
+  ].join("\n") }];
+  const pending = pendingWorkbenchCases(checklists, SIDES);
+  assert.deepEqual(pending, [{ file: "docs/features.md", item: "F1", open: true, side: "rustbench", ids: ["area.shared", "area.other"] }]);
+  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [WEB_TEST, GO_TEST], SIDES, pending), []);
+});
+
+test("a pending case that a test of its workbench declares, and a closed item of an uncovered case, fail and name the checklist file", () => {
+  const states = { "~": "Remains: the case.", o: "Done: the case.", "!": "Held: the case. Cause: a release. Retry when: the release is published." };
+  const item = (state) => pendingWorkbenchCases([{ file: "docs/features.md", text: `- [${state}] F1 — \`packages/rustbench\` runs its cases. Cases: \`area.shared\`. ${states[state]}` }], SIDES);
+  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [WEB_TEST, GO_TEST, RUST_TEST], SIDES, item("~")),
+    ["docs/features.md: F1 lists workbench case area.shared as pending, and a rustbench test declares it"]);
+  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [WEB_TEST, GO_TEST], SIDES, item("o")), [
+    "docs/features.md: F1 is closed, and workbench case area.shared that it lists has no rustbench test",
+    "docs/spec/host-contract.md: workbench case area.shared has no rustbench test and no open item of rustbench lists it",
+  ]);
+  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [WEB_TEST, GO_TEST, RUST_TEST], SIDES, item("o")), []);
+  assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [WEB_TEST, GO_TEST], SIDES, item("!")), []);
 });
 
 // A declaration is read from the source on every platform, also from a file that the build of the checking machine leaves out,
@@ -749,7 +784,7 @@ test("a host or sok test of every platform declares only cases of the contract t
 });
 
 test("a specification without the section of workbench cases fails", () => {
-  assert.deepEqual(auditWorkbenchCases("## Contract cases\n", []), ["docs/spec/host-contract.md has no \"Workbench cases\" section"]);
+  assert.deepEqual(auditWorkbenchCases("## Contract cases\n", [], SIDES), ["docs/spec/host-contract.md has no \"Workbench cases\" section"]);
 });
 
 test("a path in an unmerged index is listed once by the repository inventory", () => {
