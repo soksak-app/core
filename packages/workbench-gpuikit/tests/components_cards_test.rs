@@ -1110,6 +1110,39 @@ fn a_card_tab_shows_its_whole_name_and_its_close_mark_shows_its_action_as_toolti
     );
 }
 
+/// The active tab of the focused card draws its border in the focus color, and a tab behind or a tab of a card without the focus
+/// draws none, as the page draws `.card[data-focused=true] .tab[data-active=true]`; each tab reports for its key whether it draws
+/// the border in `ring` ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+#[gpui_kit::test]
+fn the_active_tab_of_the_focused_card_draws_the_focus_border(app: &mut TestAppContext) {
+    let (binder, _, _) = draw_page(app, (0, 900.), move |binder, _| {
+        [
+            ("t1", true, true),
+            ("t2", false, true),
+            ("t3", true, false),
+            ("t4", false, false),
+        ]
+        .map(|(key, on, focused)| {
+            CardTab::new(binder, key, key, look())
+                .on(on)
+                .focused(focused)
+                .into_any_element()
+        })
+        .into()
+    });
+    let rings = ["t1", "t2", "t3", "t4"].map(|key| {
+        binder
+            .reported("core.card.tab", key)
+            .unwrap_or_else(|| panic!("the tab {key} reports its border"))["ring"]
+            .clone()
+    });
+    assert_eq!(
+        rings,
+        [json!(true), json!(false), json!(false), json!(false)],
+        "only the active tab of the focused card draws the focus border"
+    );
+}
+
 /// An overlay toggle shows the tooltip that names what a press shows, the tab while its overlay is shown and the overlay while it is
 /// hidden ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 #[gpui_kit::test]

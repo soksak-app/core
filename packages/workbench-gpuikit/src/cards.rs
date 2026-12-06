@@ -824,7 +824,8 @@ fn group(
 
 /// card draws the content card id with its data at rect in the stage: the frame with the edge line and the radius of the theme, no
 /// line and no radius at the seam, in the focus color of the ring for the focused card of the shown space while `focusInd` is
-/// `border`, also at the seam ([focus](../../../docs/spec/groups.md#focus)), the head with the tabs of the card and its tools, with the space apps button in place of ≡ while
+/// `border`, also at the seam ([focus](../../../docs/spec/groups.md#focus)), the head with the tabs of the card, whose active tab draws the focus border while the card is focused
+/// ([card tabs](../../../docs/spec/example-model.md#card-tabs)), and its tools, with the space apps button in place of ≡ while
 /// the card is fullscreen, the body, which shows the empty state of a card without tabs, its line and the add button that runs
 /// `core.card.empty-add` ([empty card](../../../docs/spec/example-model.md#empty-card)), and the status line of its active tab.
 fn card(
@@ -871,6 +872,7 @@ fn card(
             draw.look,
         )
         .on(key == active_id)
+        .focused(focused == Some(id))
         .activity(activity)
         .on_press(draw.press("core.tab.select", json!({"tab": key})))
         .on_close(draw.press("core.tab.close", json!({"tab": key})))

@@ -1203,7 +1203,10 @@ const TAB_CLOSE_TIP: &str = "닫기";
 /// whether the tab is shown, and the active tab of a head that shows one tab shrinks to the room of the head, cutting its name; a tab
 /// that the head does not show is recorded out of the layout with its close control. The icon of the activity of the tab,
 /// `core.activity.tab`, stands immediately before the name, `activity-icon-em` of the name size wide and `activity-gap-em` of it
-/// before the name ([drawing](../../../docs/spec/activity.md#drawing)).
+/// before the name ([drawing](../../../docs/spec/activity.md#drawing)). The active tab of the focused card draws its border, the border
+/// width of the theme in the focus color with the radius of the tab, over the tab inside its box, so it takes no room from the name,
+/// as the page draws `.card[data-focused=true] .tab[data-active=true]`; the tab reports for its key whether it draws that border in
+/// `ring` ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
 #[derive(IntoElement)]
 pub struct CardTab {
     binder: Rc<Binder>,
@@ -1211,6 +1214,7 @@ pub struct CardTab {
     title: SharedString,
     activity: Option<SharedString>,
     on: bool,
+    focused: bool,
     look: Look,
     press: Option<Press>,
     close: Option<Press>,
@@ -1232,6 +1236,7 @@ impl CardTab {
             title: title.into(),
             activity: None,
             on: false,
+            focused: false,
             look,
             press: None,
             close: None,
@@ -1275,6 +1280,12 @@ impl CardTab {
     /// on marks the active tab of its card.
     pub fn on(mut self, on: bool) -> Self {
         self.on = on;
+        self
+    }
+
+    /// focused marks the tab of the focused card.
+    pub fn focused(mut self, focused: bool) -> Self {
+        self.focused = focused;
         self
     }
 
@@ -1345,10 +1356,12 @@ impl RenderOnce for CardTab {
                 .on_press(close)
         });
         let press = self.press.clone();
+        let ring = self.on && self.focused;
         let tab = div()
             .id(ElementId::Name(
                 format!("core.card.tab/{}", self.key).into(),
             ))
+            .relative()
             .flex()
             .flex_row()
             .items_center()
@@ -1390,8 +1403,22 @@ impl RenderOnce for CardTab {
                     .text_color(color)
                     .child(self.title),
             )
-            .children(closing);
-        let bound = Bound::new(self.binder, "core.card.tab", tab).role("button");
+            .children(closing)
+            .when(ring, |tab| {
+                tab.child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .rounded(radius)
+                        .border(p.bw)
+                        .border_color(p.focus),
+                )
+            });
+        let bound = Bound::new(self.binder, "core.card.tab", tab)
+            .role("button")
+            .report(self.key, json!({ "ring": ring }));
         match self.press {
             Some(press) => bound.on_press(press),
             None => bound,

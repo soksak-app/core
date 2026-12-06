@@ -849,7 +849,9 @@ fn each_group_card_that_holds_the_focused_card_marks_its_frame() {
 }
 
 /// The focused card draws the focus ring and every other card none, while `focusInd` is `border`, also at the seam; the ring follows
-/// `core.card.focus`, and with `focusInd` `corner` no card draws it ([focus](../../../docs/spec/groups.md#focus)).
+/// `core.card.focus`, and with `focusInd` `corner` no card draws it ([focus](../../../docs/spec/groups.md#focus)). The active tab of
+/// the focused card draws the focus border in either mode, and the tabs of the other cards none
+/// ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
 #[test]
 fn the_focused_card_draws_the_focus_ring() {
     let mut app = TestAppContext::single();
@@ -862,17 +864,35 @@ fn the_focused_card_draws_the_focus_ring() {
                 .clone()
         })
     };
+    let tab_rings = |binder: &Binder| {
+        ["a1", "b1", "c1", "d1"].map(|id| {
+            binder
+                .reported("core.card.tab", id)
+                .unwrap_or_else(|| panic!("the tab {id} reported its border"))["ring"]
+                .clone()
+        })
+    };
     let (on, off) = (json!(true), json!(false));
     assert_eq!(
         rings(&binder),
         [on.clone(), off.clone(), off.clone(), off.clone()],
         "a is focused"
     );
+    assert_eq!(
+        tab_rings(&binder),
+        [on.clone(), off.clone(), off.clone(), off.clone()],
+        "the active tab of a draws the focus border"
+    );
     perform(&shell, cx, "core.card.focus", json!({"card": "d"}));
     assert_eq!(
         rings(&binder),
         [off.clone(), off.clone(), off.clone(), on.clone()],
         "d is focused"
+    );
+    assert_eq!(
+        tab_rings(&binder),
+        [off.clone(), off.clone(), off.clone(), on.clone()],
+        "the active tab of d draws the focus border"
     );
     perform(
         &shell,
@@ -900,8 +920,13 @@ fn the_focused_card_draws_the_focus_ring() {
     );
     assert_eq!(
         rings(&binder),
-        [off.clone(), off.clone(), off.clone(), off],
+        [off.clone(), off.clone(), off.clone(), off.clone()],
         "the focus indicator corner draws no ring"
+    );
+    assert_eq!(
+        tab_rings(&binder),
+        [off.clone(), on, off.clone(), off],
+        "the active tab of b draws the focus border with the focus indicator corner"
     );
 }
 
