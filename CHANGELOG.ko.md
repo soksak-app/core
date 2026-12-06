@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-385: gpuikit이 focus된 content card의 focus ring을 그린다.
+- F1798-386: 빈 gpuikit card가 `core.card.empty-add`를 실행하는 버튼 탭 추가 위에 줄 열린 탭이 없습니다.를 보이고, `empty-card.json`으로 검사한다.
 - F1798-396: mygo가 작은 window에서 stage와 plane에 음수 크기를 주지 않고 자리 없는 plane에는 grid 크기를 지킨다.
 - F1798-349: 공유 case `stage-inset.json`이 stage inset을 밝히고 page, mygo, gpuikit이 돈다.
 - F1798-398: page, mygo, gpuikit에서 Shift+Tab이 Tab처럼 picker layer를 닫는다.
