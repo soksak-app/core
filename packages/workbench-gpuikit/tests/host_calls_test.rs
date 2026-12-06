@@ -214,3 +214,45 @@ fn the_exposure_calls_run_the_window_handlers_of_the_host() {
         Err("the page cannot change host status host.window".into())
     );
 }
+
+/// The workbench of a window without a main page commits its selected project through the registered call projectShown, whose
+/// handler decodes the request and runs the commit of the host library. The commit sets the title of the window first, which the
+/// window of the test framework refuses, so the call answers that refusal and keeps the committed project; the commit itself is the
+/// case `project.shown-commits-after-page-ready` of the host library.
+// contract: projects.shown-command-is-registered
+#[test]
+fn the_workbench_commits_its_selected_project_through_project_shown() {
+    let window = window();
+    let data = soksak_host::windows::window_data(&window).unwrap();
+    *data.shown.lock().unwrap() = "prj-one".into();
+    assert_eq!(
+        call(&window, "projectShown", json!({"project": null})),
+        Err("the test window has no such state".into())
+    );
+    assert_eq!(*data.shown.lock().unwrap(), "prj-one");
+    assert_eq!(
+        call(&window, "projectShown", json!({})),
+        Err("argument request.project is missing".into())
+    );
+}
+
+/// A host call whose handler returns no value answers the JSON value null to the workbench, which calls the host without a page.
+// contract: binding.reply.absent-value-is-null
+#[test]
+fn a_host_call_without_a_value_answers_null() {
+    assert_eq!(
+        call(&window(), "debugFollow", json!({"following": false})),
+        Ok(Value::Null)
+    );
+}
+
+/// The registered call pluginsStarter refuses a request whose state is not a string with the argument error of the decoder of the
+/// host library, before it reaches the plugins of the application.
+// contract: plugins.starter.rejects-invalid-request
+#[test]
+fn plugins_starter_refuses_a_state_of_another_type() {
+    assert_eq!(
+        call(&window(), "pluginsStarter", json!({"state": 3})),
+        Err("argument request.state must be a string, not a number".into())
+    );
+}
