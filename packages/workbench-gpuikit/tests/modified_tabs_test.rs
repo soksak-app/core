@@ -52,6 +52,7 @@ fn project(id: &str, first: &[&str], second: &[&str]) -> Project {
         pinned: false,
         settings: Map::new(),
         record: json!({
+            "identity": "1:1",
             "activeSpaceId": "s1",
             "spaces": [
                 {"id": "s1", "title": "space 1", "layout": layout_of(card("main", first))},
@@ -81,7 +82,8 @@ fn model(projects: Vec<Project>, modified: &[&str]) -> Model {
 }
 
 /// open opens a window of 1200 by 800 whose shell shows model, records each host call into the returned record, and draws a frame.
-/// The host owns each open project in this window, allows each removal that it asks, and answers every other call with null.
+/// The host owns each open project in this window, answers the folder of each stored root with the stored identity, allows each
+/// removal that it asks, and answers every other call with null.
 fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext, Record) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
@@ -94,6 +96,7 @@ fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTe
         match name {
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            "projectFolder" => Ok(json!({"root": argument, "identity": "1:1"})),
             "projectOpen" => Ok(json!({"local": true, "staged": false})),
             "projectRemoveAsk" => Ok(json!(true)),
             _ => Ok(Value::Null),
