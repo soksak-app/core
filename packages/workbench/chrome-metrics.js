@@ -34,6 +34,10 @@ export const ROW_WIDTH_RULES = `@container (width < ${CHROME["set-row-narrow-w"]
     column-gap: var(--space-3);
   }
 
+  .set-box > .set-row--indent {
+    padding-left: var(--set-row-sub-pad);
+  }
+
   .set-row__label {
     flex: none;
     max-width: ${CHROME["set-row-label-max"]};

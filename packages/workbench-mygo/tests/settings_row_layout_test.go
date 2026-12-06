@@ -41,13 +41,28 @@ func TestAControlStandsAtTheEndOfTheControlColumn(t *testing.T) {
 	}
 }
 
-// A dependent row is indented by space-3 (12 points) at its start (docs/spec/settings.md#rows): the label of memorySaverDelay starts 12
-// points right of the label of quietToasts, which is an independent row of the same page.
-func TestADependentRowIsIndentedByTwelvePoints(t *testing.T) {
+// A dependent row is the sub row of the design (.c-row.sub, docs/spec/settings.md#dependency-and-validation-rules): its label starts
+// set-row-sub-pad inside the box, set-row-sub-pad less set-row-pad-x right of the label of quietToasts, an independent row of the same
+// page, and a branch line in the line2 color runs down set-row-sub-branch-x inside the row to its middle and turns toward the row,
+// set-row-sub-branch-w wide.
+func TestADependentRowIsTheSubRowOfTheDesign(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "behavior"})
 	f.tester.SetSize(1200, 3200)
 	f.settle()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	metric := func(name string) float32 {
+		value, ok := declared.Metric(name)
+		if !ok {
+			t.Fatalf("workbench.json declares no %s", name)
+		}
+		return float32(value)
+	}
+	padX, subPad := metric("set-row-pad-x"), metric("set-row-sub-pad")
+	branchX, branchW, branchR := metric("set-row-sub-branch-x"), metric("set-row-sub-branch-w"), metric("set-row-sub-branch-r")
 	nodes := f.tester.ElementTree()
 	independent, ok := setupRowTextNode(nodes, "조용히")
 	if !ok {
@@ -57,8 +72,34 @@ func TestADependentRowIsIndentedByTwelvePoints(t *testing.T) {
 	if !ok {
 		t.Fatal("no label 숨긴 뒤 내리기까지")
 	}
-	if got := dependent.Bounds.X - independent.Bounds.X; math.Abs(float64(got-12)) > 0.5 {
-		t.Fatalf("the dependent label starts %v points right of the independent one, want 12", got)
+	if got := dependent.Bounds.X - independent.Bounds.X; math.Abs(float64(got-(subPad-padX))) > 0.5 {
+		t.Fatalf("the dependent label starts %v points right of the independent one, want set-row-sub-pad %v less set-row-pad-x %v", got, subPad, padX)
+	}
+	palette := f.palette()
+	line, bw := opaque(palette.Line2), palette.BorderWidth
+	drawn := func(x, y float32) bool {
+		for _, dx := range []float32{-0.5, 0, 0.5} {
+			for _, dy := range []float32{-0.5, 0, 0.5} {
+				p := f.pixelOf(x+dx, y+dy)
+				if d := func(a, b uint8) bool { return int(a)-int(b) < 12 && int(b)-int(a) < 12 }; d(p.R, line.R) && d(p.G, line.G) && d(p.B, line.B) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	// The box starts set-row-pad-x before the independent label; the middle of the dependent row is the middle of its control.
+	box := independent.Bounds.X - padX
+	control := exposedNodeOf(f, "core.settings-tab.set", "memorySaverDelay").Bounds
+	middle := control.Y + control.H/2
+	if x, y := box+branchX+bw/2, middle-branchR-3; !drawn(x, y) {
+		t.Fatalf("no branch line in the line2 color %v at x %v, y %v above the middle %v of the dependent row; the pixel is %v", line, x, y, middle, f.pixelOf(x, y))
+	}
+	if x, y := box+branchX+branchW-1, middle-bw/2; !drawn(x, y) {
+		t.Fatalf("the branch line does not turn toward the row at x %v, y %v; the pixel is %v", x, y, f.pixelOf(x, y))
+	}
+	if x, y := box+branchX+branchW+3, middle-bw/2; drawn(x, y) {
+		t.Fatalf("the branch line runs past set-row-sub-branch-w %v at x %v, y %v", branchW, x, y)
 	}
 }
 

@@ -312,6 +312,26 @@
   border-top-style: none;
 }
 
+/* The row of an item that depends on a switch is the sub row of the design (.c-row.sub): it starts set-row-sub-pad inside the box, and
+   a branch line runs from the line above the row down to its middle and turns toward the row (docs/spec/settings.md#dependency-and-validation-rules). */
+.set-box > .set-row--indent {
+  position: relative;
+  padding-left: var(--set-row-sub-pad);
+}
+
+.set-box > .set-row--indent::before {
+  content: "";
+  position: absolute;
+  left: var(--set-row-sub-branch-x);
+  top: calc(0px - var(--bw));
+  height: calc(50% + var(--bw));
+  width: var(--set-row-sub-branch-w);
+  border-left: var(--bw) solid var(--line2);
+  border-bottom: var(--bw) solid var(--line2);
+  border-bottom-left-radius: var(--set-row-sub-branch-r);
+  pointer-events: none;
+}
+
 /* A Choice is a row of a box: its text and description, which take the rest of the row and wrap, and the small Button at the end, which
    keeps one line (docs/spec/settings.md#controls). */
 .set-choice {
@@ -378,10 +398,6 @@
 
 .set-row--wide > .set-row__control > :first-child {
   flex: 1 1 var(--fill);
-}
-
-.set-row--indent {
-  padding-left: var(--space-3);
 }
 
 .set-row__label {

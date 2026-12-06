@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { ROW_WIDTH_RULES } from "../chrome-metrics.js";
 import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
 
 const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome;
@@ -84,6 +85,30 @@ test("a row label has the weight and size of the design's row label", () => {
   const name = style(section.querySelector(".set-row__name"));
   assert.deepEqual([name.fontSize, name.fontWeight, name.color], ["var(--set-text)", "550", "var(--fg)"]);
   assert.equal(chrome["set-text"], "12.5px");
+});
+
+test("the row of an item that depends on a switch is the sub row of the design with its branch line", () => {
+  // .c-row.sub{padding-left:36px} and .c-row.sub::before{left:20px;top:-1px;height:calc(50% + 1px);width:9px;
+  // border-left:1px solid var(--line2);border-bottom:1px solid var(--line2);border-bottom-left-radius:5px}
+  const [subSection] = declaredPage({ id: "sub", label: "의존", description: "의존 항목.", sections: [{ id: "saver", label: "절약",
+    items: [
+      { component: "Toggle", key: "memorySaver", label: "메모리 절약" },
+      { component: "Slider", key: "memorySaverDelay", label: "숨긴 뒤 내리기까지", min: 5, max: 480, step: 5, unit: "분", dependsOn: "memorySaver" },
+    ] }] });
+  tab.replaceChildren(subSection);
+  const [parent, sub] = subSection.querySelector(":scope > .set-box").children;
+  assert.equal(style(parent).paddingLeft, "var(--set-row-pad-x)");
+  assert.equal(style(sub).paddingLeft, "var(--set-row-sub-pad)");
+  assert.equal(style(sub).position, "relative");
+  const branch = ".set-box > .set-row--indent::before";
+  assert.deepEqual(["left", "top", "height", "width", "border-left", "border-bottom", "border-bottom-left-radius"].map((name) => declared(branch, name)), [
+    "var(--set-row-sub-branch-x)", "calc(0px - var(--bw))", "calc(50% + var(--bw))", "var(--set-row-sub-branch-w)",
+    "var(--bw) solid var(--line2)", "var(--bw) solid var(--line2)", "var(--set-row-sub-branch-r)",
+  ]);
+  // A narrow box keeps the start of the sub row, so the branch line stays before its label (docs/spec/settings.md#rows).
+  assert.match(ROW_WIDTH_RULES, /\.set-box > \.set-row--indent \{\s*padding-left: var\(--set-row-sub-pad\);\s*\}/);
+  assert.deepEqual(["set-row-sub-pad", "set-row-sub-branch-x", "set-row-sub-branch-w", "set-row-sub-branch-r"].map((name) => chrome[name]),
+    ["36px", "20px", "9px", "5px"]);
 });
 
 test("a Button item with iconOnly draws the square icon button of the design with its label as title and accessible name", () => {

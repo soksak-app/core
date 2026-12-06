@@ -26,7 +26,7 @@ test("a disabled Select dims at the disabled input opacity", () => {
 });
 
 test("a row and its control wrapper set no opacity, so a disabled control is not dimmed twice", () => {
-  for (const selector of [".set-row", ".set-row--indent", ".set-row--wide", ".set-row__control", ".set-row__label", ".set-row__name", ".set-row__lead"]) {
+  for (const selector of [".set-row", ".set-box > .set-row--indent", ".set-row--wide", ".set-row__control", ".set-row__label", ".set-row__name", ".set-row__lead"]) {
     assert.doesNotMatch(declarationsOf(selector), /opacity\s*:/, `the rule ${selector} must not set an opacity`);
   }
 });

@@ -81,10 +81,6 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 	if marked {
 		line.Wrap()
 	}
-	if row.indent {
-		// A dependent row is indented at its start; its control area keeps the end of the row.
-		line.Padding(0, 0, 0, pane.indent)
-	}
 	line.Children(func() {
 		if row.plugin != "" {
 			s.drawPluginLead(c, row, pane)
@@ -964,9 +960,7 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 					s.drawSettingsRow(c, row, inner)
 					continue
 				}
-				ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
-					s.drawSettingsRow(c, row, inner)
-				})
+				s.drawBoxRow(c, row, pane, inner)
 			}
 		})
 		for _, row := range after {
@@ -1008,13 +1002,30 @@ func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner sett
 					if at > 0 {
 						ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Edge)
 					}
-					ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
-						s.drawSettingsRow(c, row, inner)
-					})
+					s.drawBoxRow(c, row, pane, inner)
 				}
 			})
 			index = end
 		}
+	})
+}
+
+// drawBoxRow draws a row in the box of its section inside the padding of the design's .c-row. The row of a dependent item is the sub row
+// of the design (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line of the line width in the line2 color runs from
+// the line above the row down to the middle of the row, set-row-sub-branch-x inside the row, and turns toward the row in a corner of
+// set-row-sub-branch-r, set-row-sub-branch-w wide (docs/spec/settings.md#dependency-and-validation-rules).
+func (s *Shell) drawBoxRow(c *ui.Context, row settingsRow, pane, inner settingsPane) {
+	start := pane.rowPadX
+	if row.indent {
+		start = pane.subPad
+	}
+	ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, start).Children(func() {
+		if row.indent {
+			bw := s.palette.BorderWidth
+			ui.Box(c).Absolute().Left(pane.subBranchX).Top(-bw).BottomPercent(50).Width(pane.subBranchW).
+				BorderWidth(0, 0, bw, bw).BorderColor(s.palette.Line2).Radius(0, 0, 0, pane.subBranchR)
+		}
+		s.drawSettingsRow(c, row, inner)
 	})
 }
 
