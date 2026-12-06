@@ -6,14 +6,18 @@
 
 use std::{
     cell::{Cell, RefCell},
+    collections::HashMap,
     mem,
-    rc::Rc,
+    rc::{Rc, Weak},
 };
 
 use gpui_kit::{App, Bounds, Pixels, SharedString, Window};
 
+/// Pressing is the closure of a [Press].
+type Pressing = dyn Fn(&mut Window, &mut App);
+
 /// Press is the handler that a press of an element runs: the handler that pointer and key input run.
-pub type Press = Rc<dyn Fn(&mut Window, &mut App)>;
+pub type Press = Rc<Pressing>;
 
 /// Value is the handler that an input of a value into an element runs with that value: the handler that key input runs.
 pub type Value = Rc<dyn Fn(&str, &mut Window, &mut App)>;
@@ -106,11 +110,21 @@ struct Report {
     value: serde_json::Value,
 }
 
+/// Commanded is the command and the params that a press runs, which the binder keeps for the press while a handle of it lives.
+struct Commanded {
+    press: Weak<Pressing>,
+    command: SharedString,
+    params: serde_json::Value,
+}
+
 /// Binder holds the element tree of the frame that its window prepaints and the tree of the last frame that the window drew. A
 /// window holds one binder, and every element of the window records into it on the main thread. An open dialog, a dialog element
 /// that the frame lays out, makes every element outside it inert ([exposure](../../../docs/spec/exposure.md)): the binder element of
 /// a dialog opens it before GPUI prepaints its children and closes it after, so the binder knows each element that lies in it.
-/// The binder also holds the reports of the frame and of the last frame, which the statuses read.
+/// The binder also holds the reports of the frame and of the last frame, which the statuses read, and the command and the params of
+/// each press that runs a declared command, which the element of the press records as the page element carries `data-command` and
+/// `data-params`. A press is a closure, which carries no data that an element could read, so the binder keeps them for the address of
+/// the press.
 #[derive(Default)]
 pub struct Binder {
     frame: RefCell<Vec<Recorded>>,
@@ -118,6 +132,12 @@ pub struct Binder {
     reports: RefCell<Vec<Report>>,
     last_reports: RefCell<Vec<Report>>,
     dialogs: Cell<usize>,
+    commands: RefCell<HashMap<usize, Commanded>>,
+}
+
+/// address returns the address of the closure of press, which every handle of the press shares.
+fn address(press: &Press) -> usize {
+    Rc::as_ptr(press).cast::<()>() as usize
 }
 
 impl Binder {
@@ -181,6 +201,31 @@ impl Binder {
         });
     }
 
+    /// command_press keeps command and params as the command that press runs, while a handle of press lives.
+    pub fn command_press(
+        &self,
+        press: &Press,
+        command: impl Into<SharedString>,
+        params: serde_json::Value,
+    ) {
+        self.commands.borrow_mut().insert(
+            address(press),
+            Commanded {
+                press: Rc::downgrade(press),
+                command: command.into(),
+                params,
+            },
+        );
+    }
+
+    /// pressed_command returns the command and the params that press runs, or None for a press that runs no kept command.
+    pub fn pressed_command(&self, press: &Press) -> Option<(SharedString, serde_json::Value)> {
+        let commands = self.commands.borrow();
+        let kept = commands.get(&address(press))?;
+        let alive = kept.press.upgrade()?;
+        Rc::ptr_eq(&alive, press).then(|| (kept.command.clone(), kept.params.clone()))
+    }
+
     /// open_dialog starts the children of a dialog element: each element that the frame records until close_dialog lies in it.
     pub fn open_dialog(&self) {
         self.dialogs.set(self.dialogs.get() + 1);
@@ -193,9 +238,12 @@ impl Binder {
         self.dialogs.set(open - 1);
     }
 
-    /// commit makes the tree and the reports of the frame those of the last frame, with each element outside an open dialog inert.
-    /// The root element calls it when its paint begins.
+    /// commit makes the tree and the reports of the frame those of the last frame, with each element outside an open dialog inert,
+    /// and drops the command of each press whose every handle has ended. The root element calls it when its paint begins.
     pub fn commit(&self) {
+        self.commands
+            .borrow_mut()
+            .retain(|_, kept| kept.press.strong_count() > 0);
         *self.last_reports.borrow_mut() = mem::take(&mut *self.reports.borrow_mut());
         let frame = mem::take(&mut *self.frame.borrow_mut());
         let open = frame.iter().any(|recorded| {

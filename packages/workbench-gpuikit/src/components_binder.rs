@@ -197,8 +197,13 @@ impl Bound {
         self
     }
 
-    /// on_press sets the handler that the component runs on a press of the element.
+    /// on_press sets the handler that the component runs on a press of the element. A press that runs a command that the binder
+    /// keeps ([Binder::command_press]) makes that command and its params the command and the params of the element.
     pub fn on_press(mut self, press: Press) -> Self {
+        if let Some((command, params)) = self.binder.pressed_command(&press) {
+            self.command = Some(command);
+            self.facts.params = Some(params);
+        }
         self.press = Some(press);
         self
     }

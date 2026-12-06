@@ -351,3 +351,66 @@ fn the_binder_element_records_the_facts_of_its_element() {
         }
     );
 }
+
+/// Commanded draws a tab whose press runs a command that the binder knows and a tab whose press runs a handler without a command.
+struct Commanded {
+    binder: Rc<Binder>,
+    known: Press,
+    plain: Press,
+}
+
+impl Render for Commanded {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone()).child(
+            div()
+                .child(
+                    Bound::new(
+                        self.binder.clone(),
+                        "core.card.tab",
+                        div().w(px(30.)).h(px(10.)),
+                    )
+                    .on_press(self.known.clone()),
+                )
+                .child(
+                    Bound::new(
+                        self.binder.clone(),
+                        "core.card.tab",
+                        div().w(px(30.)).h(px(10.)),
+                    )
+                    .on_press(self.plain.clone()),
+                ),
+        )
+    }
+}
+
+/// An element whose press runs a command that the binder knows for the press records that command and its params, as the page
+/// element carries `data-command` and `data-params`; an element whose press runs no known command records none.
+#[test]
+fn the_binder_element_records_the_command_and_the_params_of_its_press() {
+    let binder = Rc::new(Binder::default());
+    let known: Press = Rc::new(|_, _| {});
+    let plain: Press = Rc::new(|_, _| {});
+    binder.command_press(&known, "core.tab.select", serde_json::json!({"tab": "a"}));
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Commanded {
+        binder: binder.clone(),
+        known,
+        plain,
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let tree = binder.tree();
+    assert_eq!(
+        (
+            tree[0].command.as_ref().map(|command| command.to_string()),
+            tree[0].facts.params.clone()
+        ),
+        (
+            Some("core.tab.select".to_string()),
+            Some(serde_json::json!({"tab": "a"}))
+        )
+    );
+    assert_eq!(
+        (tree[1].command.clone(), tree[1].facts.params.clone()),
+        (None, None)
+    );
+}

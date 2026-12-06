@@ -1658,18 +1658,22 @@ pub struct Draw<'a> {
 
 impl Draw<'_> {
     /// press returns the handler that runs the declared command command with params on the shell and draws the window again; an
-    /// error of the command shows as a toast of the window.
+    /// error of the command shows as a toast of the window. The binder keeps the command and the params of the handler, which the
+    /// element that the handler presses records.
     pub fn press(&self, command: &str, params: Value) -> Press {
-        let (shell, command) = (self.shell.clone(), command.to_string());
-        Rc::new(move |_, cx: &mut App| {
+        let (shell, name) = (self.shell.clone(), command.to_string());
+        let kept = params.clone();
+        let press: Press = Rc::new(move |_, cx: &mut App| {
             let ran = shell.update(cx, |shell, cx| {
-                shell.perform(&command, &params, cx);
+                shell.perform(&name, &params, cx);
                 cx.notify();
             });
             if let Err(error) = ran {
-                panic!("{command}: the shell of a drawn element is gone: {error}");
+                panic!("{name}: the shell of a drawn element is gone: {error}");
             }
-        })
+        });
+        self.binder.command_press(&press, command.to_string(), kept);
+        press
     }
 
     /// entry returns the handler that runs the declared command command with params and the text that it gets as the member field on

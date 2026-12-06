@@ -2215,12 +2215,13 @@ fn header_buttons(binder: &Binder, grid: &Value, header: [f64; 4]) -> Vec<(Strin
         .tree()
         .into_iter()
         .filter(|element| element.bounds.is_some())
-        .map(|element| element.command);
+        .map(|element| (element.command, element.role));
     rects
         .into_iter()
         .zip(commands)
-        .filter_map(|((name, rect), command)| {
+        .filter_map(|((name, rect), (command, role))| {
             let shown = (name.starts_with("core.group.") || name == "core.card.leader")
+                && role == Some("button")
                 && within(rect, header);
             match shown {
                 true => Some((name, command?.to_string())),

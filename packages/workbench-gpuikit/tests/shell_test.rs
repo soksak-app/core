@@ -1387,6 +1387,13 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
         ),
         (&json!(0), &json!(false), true)
     );
+    // A tab of a card runs core.tab.select with its tab, the command and the params of its press.
+    let tab = &entry(&groups[0], "element", "core.card.tab")["items"][0];
+    assert_eq!(
+        (&tab["command"], &tab["params"]),
+        (&json!("core.tab.select"), &json!({"tab": "a1"})),
+        "{tab}"
+    );
     assert_eq!(
         groups[1],
         json!({
