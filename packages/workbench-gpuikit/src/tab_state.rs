@@ -8,6 +8,8 @@ use std::{collections::BTreeSet, time::Duration};
 
 use serde_json::{Map, Value, json};
 
+use crate::shell::Model;
+
 /// FORMAT is the only format of `tab-state.json` that the store reads.
 const FORMAT: u64 = 1;
 
@@ -111,5 +113,49 @@ impl TabStates {
         self.entries
             .as_ref()
             .ok_or_else(|| "the tab state store is not open".to_string())
+    }
+}
+
+impl Model {
+    /// tab_state answers the view call command, `tab.state.read` or `tab.state.write`, of the view of the tab surface of plugin
+    /// with params from the open tab state store, in the entry of the tab id ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    /// A read answers the stored value, null without one, and refuses a stored state of another format than `surface.unload`
+    /// declares; a write stores params as `{format, value}` and answers null, and refuses a value whose JSON text is larger than
+    /// `maxBytes`, which keeps the stored state. Both are refused to a plugin without `surface.unload`.
+    pub fn tab_state(
+        &mut self,
+        surface: &str,
+        plugin: &str,
+        command: &str,
+        params: &Value,
+    ) -> Result<Value, String> {
+        let declared = self
+            .plugins
+            .iter()
+            .find(|loaded| loaded.id == plugin)
+            .and_then(|loaded| loaded.unload)
+            .ok_or_else(|| format!("view call {command}: the tab state is not declared"))?;
+        if command == "tab.state.write" {
+            let bytes = params.to_string().len() as u64;
+            if bytes > declared.max_bytes {
+                return Err(format!(
+                    "tab {surface} state of {bytes} bytes exceeds {}",
+                    declared.max_bytes
+                ));
+            }
+            self.tab_states
+                .set_state(surface, declared.format, params.clone())?;
+            return Ok(Value::Null);
+        }
+        let Some(state) = self.tab_states.state(surface)? else {
+            return Ok(Value::Null);
+        };
+        match state["format"].as_u64() {
+            Some(format) if format == declared.format => Ok(state["value"].clone()),
+            _ => Err(format!(
+                "tab {surface} state format {} is not {}",
+                state["format"], declared.format
+            )),
+        }
     }
 }

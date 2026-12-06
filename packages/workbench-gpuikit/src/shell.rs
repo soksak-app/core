@@ -3390,8 +3390,8 @@ impl Shell {
                 .data_on(&call)
                 .map(|()| Value::Null)
                 .map_err(view_calls::failed),
-            Route::OverlayState => {
-                self.overlay_state_call(call, cx);
+            Route::State => {
+                self.state_call(call, cx);
                 return;
             }
             Route::Refused(error) => Err(view_calls::failed(error)),
@@ -3399,15 +3399,18 @@ impl Shell {
         self.send_view_reply(&call, &answer, cx);
     }
 
-    /// overlay_state_call answers the view call `overlay.state.read` or `overlay.state.write` of call from the tab state store of the
-    /// window: a call before the store is open waits for its read, `workspace {kind: "tabState"}`, in the order of the store, so a
-    /// read at the start of a view answers the stored value ([overlay state](../../../docs/spec/plugins.md#overlay-state)). A store
-    /// that fails to open answers the call with its error and shows it.
-    fn overlay_state_call(&mut self, call: Call, cx: &mut Context<Self>) {
+    /// state_call answers the view call `tab.state.*` or `overlay.state.*` of call from the tab state store of the window: a call
+    /// before the store is open waits for its read, `workspace {kind: "tabState"}`, in the order of the store, so a read at the start
+    /// of a view answers the stored value ([memory saver](../../../docs/spec/plugins.md#memory-saver),
+    /// [overlay state](../../../docs/spec/plugins.md#overlay-state)). A store that fails to open answers the call with its error and
+    /// shows it.
+    fn state_call(&mut self, call: Call, cx: &mut Context<Self>) {
         let answer = |model: &mut Model, call: &Call| {
-            model
-                .overlay_state(&call.surface, &call.command, &call.params)
-                .map_err(view_calls::failed)
+            match call.command.starts_with("tab.") {
+                true => model.tab_state(&call.surface, &call.plugin, &call.command, &call.params),
+                false => model.overlay_state(&call.surface, &call.command, &call.params),
+            }
+            .map_err(view_calls::failed)
         };
         if self.model.tab_states.is_open() {
             let answered = answer(&mut self.model, &call);

@@ -81,10 +81,18 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("runtime.data.on"), Route::DataOn);
     assert_eq!(route("runtime.native.call"), Route::Native);
     assert_eq!(route("runtime.native.on"), Route::NativeOn);
+    for command in [
+        "tab.state.read",
+        "tab.state.write",
+        "overlay.state.read",
+        "overlay.state.write",
+    ] {
+        assert_eq!(route(command), Route::State, "{command}");
+    }
     assert_eq!(
-        route("tab.state.read"),
+        route("surface.menu"),
         Route::Refused(
-            "view call tab.state.read is not implemented in the gpuikit workbench".to_string()
+            "view call surface.menu is not implemented in the gpuikit workbench".to_string()
         )
     );
 }

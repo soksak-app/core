@@ -849,6 +849,39 @@ fn a_tab_overlay_keeps_its_state_in_the_tab_state_store() {
     );
 }
 
+/// A view of a plugin with `surface.unload` writes its tab state, which the window answers at once and stores one second later in
+/// the entry of its tab, and reads it back ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+#[test]
+fn a_tab_writes_its_tab_state_into_the_tab_state_store() {
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}, "unload": {"format": 2, "maxBytes": 64}}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    model.projects = vec![project("p", true)];
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    assert_eq!(
+        view_call(&shell, cx, &host, 1, "tab.state.write", json!({"page": 3})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(&shell, cx, &host, 2, "tab.state.read", Value::Null),
+        Ok(json!({"page": 3}))
+    );
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(1));
+    cx.run_until_parked();
+    assert_eq!(
+        puts(&host),
+        [json!({"tab": "a1", "entry": {"state": {"format": 2, "value": {"page": 3}}}})]
+    );
+}
+
 /// patches returns the members `plugins` of the workspace patches of the project p that the window sent, in their order.
 fn patches(host: &Host) -> Vec<Value> {
     host.made()

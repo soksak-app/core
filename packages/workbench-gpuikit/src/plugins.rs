@@ -17,15 +17,29 @@ pub struct TabOverlay {
     pub category: String,
     pub apps: Option<Vec<String>>,
     pub composition: Value,
-    pub state: Option<OverlayState>,
+    pub state: Option<StateForm>,
 }
 
-/// OverlayState is the `state` of a tab overlay: the format of its overlay state and the most bytes of its JSON text
-/// ([overlay state](../../../docs/spec/plugins.md#overlay-state)).
+/// StateForm is the form `{format, maxBytes}` of `surface.unload` and of the `state` of a tab overlay: the format of the state that
+/// the view writes and the most bytes of its JSON text ([memory saver](../../../docs/spec/plugins.md#memory-saver),
+/// [overlay state](../../../docs/spec/plugins.md#overlay-state)).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct OverlayState {
+pub struct StateForm {
     pub format: u64,
     pub max_bytes: u64,
+}
+
+impl StateForm {
+    /// read returns the form of declared, None for a value that is not `{format, maxBytes}` with positive integers, which the
+    /// caller refuses with its declaration.
+    fn read(declared: &Value) -> Option<Self> {
+        match (declared["format"].as_u64(), declared["maxBytes"].as_u64()) {
+            (Some(format), Some(max_bytes)) if format > 0 && max_bytes > 0 => {
+                Some(Self { format, max_bytes })
+            }
+            _ => None,
+        }
+    }
 }
 
 /// Section is a sidebar section that a loaded plugin declares in `sections`: its id, `<plugin id>.<name>`, and the name that the set
@@ -86,12 +100,16 @@ pub struct LoadedPlugin {
     /// service is the page of `service` of plugin.json, None for a plugin without a service; each window that loads the plugin runs
     /// one service of it ([services](../../../docs/spec/plugins.md#services)).
     pub service: Option<String>,
+    /// unload is `surface.unload` of plugin.json, the form of the tab state of the tabs of the plugin, None for a plugin that
+    /// declares none, whose tabs keep no tab state ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    pub unload: Option<StateForm>,
 }
 
 impl LoadedPlugin {
     /// read returns the loaded plugin of the plugin.json manifest, and fails for a manifest without an id, without a name, with a
     /// surface without a mark or an icon, with `surface.params` that is no object, with a section without an id, with categories that
-    /// are no list of texts, with tab overlays that are no list of overlays or with a service that is not `{page}`, naming the plugin.
+    /// are no list of texts, with tab overlays that are no list of overlays, with a service that is not `{page}` or with a
+    /// `surface.unload` that is not `{format, maxBytes}` with positive integers, naming the plugin.
     pub fn read(manifest: &Value) -> Result<Self, String> {
         let id = manifest["id"].as_str().ok_or_else(|| {
             format!(
@@ -252,6 +270,15 @@ impl LoadedPlugin {
             }
             Some(_) => return Err(format!("plugin {id}: service must be {{page}}")),
         };
+        let unload = match manifest["surface"].get("unload") {
+            // default: surface.unload is optional; a plugin without it keeps no tab state.
+            None => None,
+            Some(unload) => Some(StateForm::read(unload).ok_or_else(|| {
+                format!(
+                    "plugin {id}: surface.unload must be {{format, maxBytes}} with positive integers"
+                )
+            })?),
+        };
         Ok(Self {
             id: id.to_string(),
             name: name.to_string(),
@@ -260,6 +287,7 @@ impl LoadedPlugin {
                 .map_err(|error| format!("plugin {id}: {error}"))?,
             surface,
             service,
+            unload,
             composition: manifest["surface"].get("composition").cloned(),
             // default: programs is an optional member of plugin.json; a plugin without it declares no program.
             programs: manifest
@@ -355,16 +383,11 @@ impl TabOverlay {
         let state = match overlay.get("state") {
             // default: state is optional; an overlay without it keeps no overlay state.
             None => None,
-            Some(state) => match (state["format"].as_u64(), state["maxBytes"].as_u64()) {
-                (Some(format), Some(max_bytes)) if format > 0 && max_bytes > 0 => {
-                    Some(OverlayState { format, max_bytes })
-                }
-                _ => {
-                    return Err(format!(
-                        "plugin {plugin}: tab overlay {id} state must be {{format, maxBytes}} with positive integers"
-                    ));
-                }
-            },
+            Some(state) => Some(StateForm::read(state).ok_or_else(|| {
+                format!(
+                    "plugin {plugin}: tab overlay {id} state must be {{format, maxBytes}} with positive integers"
+                )
+            })?),
         };
         Ok(Self {
             label: text(&overlay["label"], "label")?,
