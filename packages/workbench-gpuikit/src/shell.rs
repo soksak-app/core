@@ -1909,7 +1909,11 @@ impl Shell {
         let changes = self.changes.clone();
         let changed: Changed =
             Rc::new(move |name, value| changes.borrow_mut().push(requests::change(name, value)));
-        let answer = self.status(&request.method, &request.params, &changed);
+        let answer = if request.method == "surface.window" {
+            self.model.surface_window(&request.params)
+        } else {
+            self.status(&request.method, &request.params, &changed)
+        };
         self.send_changes(cx);
         self.send_reply(request.id, &answer, cx);
     }
