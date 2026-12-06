@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- gpuikit workbench: 창이 sidebar를 배치하고 그리며, tab에 저장된 overlay의 session이 재시작 뒤에도 남고, badge가 tip을 tooltip으로 보이며, 설정의 열기 확인이 set이나 plugin을 담는다(F1798-440, F1798-1-6, F1798-1-5).
+- Go host library: Linux test가 stall case `host.stall.recorded-without-a-check`와 `host.stall.waiting-run-loop-takes-no-heartbeat`를 돌린다(F1798-328-4-2).
 - Platform adapter: `make check-platform-files`가 공유 Makefile recipe나 script에서 한 system의 도구를 찾고, 각 Makefile은 system의 variable과 recipe를 `make/platform/<os>/<os>.mk`에서 받으며, script는 macOS 도구를 platform module의 command table에서 받고, Rust host의 각 platform module은 자기 창 facts 읽기를 정의한다(F1798-11-1, F1798-11-2, F1798-11-3).
 - Workbench page: settings page의 모든 color rule이 design object의 색을 따르고, test가 각 rule을 그 object와 짝짓는다(F1798-388).
 - gpuikit workbench: card notice가 status line과 toast에 보이고, 공유 layout case의 published copy가 원본과 같다(F1798-1-5, F1798-371).

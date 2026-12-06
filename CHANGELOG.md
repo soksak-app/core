@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- gpuikit workbench: the window arranges and draws its sidebars, the sessions of the stored overlays of a tab survive a restart, a badge shows its tip as its tooltip, and the open confirmation of the settings holds a set or a plugin (F1798-440, F1798-1-6, F1798-1-5).
+- Go host library: the Linux tests run the stall cases `host.stall.recorded-without-a-check` and `host.stall.waiting-run-loop-takes-no-heartbeat` (F1798-328-4-2).
 - Platform adapters: `make check-platform-files` finds a tool of one system in a shared Makefile recipe or script, each Makefile takes the variables and recipes of its system from `make/platform/<os>/<os>.mk`, the scripts take macOS tools from the command table of their platform module, and each platform module of the Rust host defines its own window facts read (F1798-11-1, F1798-11-2, F1798-11-3).
 - Workbench page: every color rule of the settings page takes the color of its design object, and a test pairs each rule with that object (F1798-388).
 - gpuikit workbench: card notices show on the status line and as toasts, and the published copy of the shared layout cases matches its source (F1798-1-5, F1798-371).
