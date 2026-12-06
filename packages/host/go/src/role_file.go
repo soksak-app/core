@@ -200,10 +200,10 @@ func prepareRoleFile(configDirectory, surface, identifier, text, ko string, file
 		}
 	}
 	prepared := &preparedRole{folder: folder, rolePath: filepath.Join(folder, roleFileName), koPath: filepath.Join(folder, roleKoFileName)}
-	if prepared.roleTemporary, err = writeRoleTemporary(folder, prepared.rolePath, RoleFileContent(identifier, text, files)); err != nil {
+	if prepared.roleTemporary, err = writeRoleTemporary(system, folder, prepared.rolePath, RoleFileContent(identifier, text, files)); err != nil {
 		return nil, err
 	}
-	if prepared.koTemporary, err = writeRoleTemporary(folder, prepared.koPath, roleKoFileContent(identifier, text, ko, files)); err != nil {
+	if prepared.koTemporary, err = writeRoleTemporary(system, folder, prepared.koPath, roleKoFileContent(identifier, text, ko, files)); err != nil {
 		prepared.discard()
 		return nil, err
 	}
@@ -240,8 +240,8 @@ func renameFailed(path string, err error) error {
 
 // writeRoleTemporary writes content to a new temporary file in folder, checks its mode, closes it, and returns its path. A
 // failure is refused with the write-failed text of the file that the temporary file replaces, or the mode text of the spec,
-// and removes the temporary file.
-func writeRoleTemporary(folder, path, content string) (string, error) {
+// and removes the temporary file. The mode is the Unix mode that the platform reads (FileMode).
+func writeRoleTemporary(system platform.Platform, folder, path, content string) (string, error) {
 	file, err := os.CreateTemp(folder, roleTempPattern)
 	if err != nil {
 		return "", writeFailed(path, err)
@@ -249,8 +249,13 @@ func writeRoleTemporary(folder, path, content string) (string, error) {
 	temporary := file.Name()
 	info, err := writeRoleContent(file, content)
 	closeErr := file.Close()
-	if err == nil && closeErr == nil && info.Mode().Perm() != 0o600 {
-		err = fmt.Errorf("role file %s: mode %o is not 0600", path, info.Mode().Perm())
+	if err == nil && closeErr == nil {
+		var mode uint32
+		if mode, err = system.FileMode(info); err != nil {
+			err = writeFailed(path, err)
+		} else if mode&0o777 != 0o600 {
+			err = fmt.Errorf("role file %s: mode %o is not 0600", path, mode&0o777)
+		}
 	}
 	if err := errors.Join(err, closeErr); err != nil {
 		return "", errors.Join(err, removeTemporary(temporary))

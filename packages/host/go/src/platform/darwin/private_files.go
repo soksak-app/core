@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"syscall"
 
 	"golang.org/x/sys/unix"
 )
@@ -60,6 +61,23 @@ func (implementation) IsNamedFile(file *os.File, path string) (bool, error) {
 		return false, err
 	}
 	return os.SameFile(opened, named), nil
+}
+
+// FileMode reads the Unix mode of the file that info describes from its stat record.
+func (implementation) FileMode(info os.FileInfo) (uint32, error) {
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return 0, fmt.Errorf("file mode of %s: the file information holds no stat record", info.Name())
+	}
+	return uint32(stat.Mode) & 0o7777, nil
+}
+
+// SetFileMode sets the Unix mode of the file or directory at path with chmod.
+func (implementation) SetFileMode(path string, mode uint32) error {
+	if err := unix.Chmod(path, mode); err != nil {
+		return fmt.Errorf("set file mode %o of %s: %w", mode, path, err)
+	}
+	return nil
 }
 
 // WritePrivateFile replaces the content of the file at path with data. When it does not exist, it creates it with mode 0600. It does not change the permissions of an existing

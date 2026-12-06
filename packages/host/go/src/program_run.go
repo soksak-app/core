@@ -117,10 +117,15 @@ func trimIncompleteTail(kept []byte) []byte {
 // passes over every error of a candidate, so this searches the PATH of the environment for a regular file with an execute bit and
 // follows execvp for the errors of a candidate (docs/spec/native-surfaces.md#program-runs): ENOENT and ENOTDIR pass to the next
 // candidate, EACCES and a candidate that is not a regular file with an execute bit pass and the first of them fails the lookup when
-// no candidate is a program, and every other error fails the lookup at once.
+// no candidate is a program, and every other error, an error of the platform included, fails the lookup at once. The execute bits
+// are those of the Unix mode that the platform reads (FileMode).
 func resolveProgram(program, directory, pluginFolder string, environment []string) (string, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return "", fmt.Errorf("program %s: %w", program, err)
+	}
 	if path, ok := strings.CutPrefix(program, sok.ProgramPluginPrefix); ok {
-		return resolvePluginProgram(program, path, pluginFolder)
+		return resolvePluginProgram(system, program, path, pluginFolder)
 	}
 	if strings.ContainsRune(program, filepath.Separator) {
 		path := program
@@ -149,9 +154,16 @@ func resolveProgram(program, directory, pluginFolder string, environment []strin
 		}
 		candidate := filepath.Join(folder, program)
 		info, err := os.Stat(candidate)
+		if err == nil && info.Mode().IsRegular() {
+			mode, modeErr := system.FileMode(info)
+			if modeErr != nil {
+				return "", fmt.Errorf("program %s: %s: %w", program, candidate, modeErr)
+			}
+			if mode&0o111 != 0 {
+				return candidate, nil
+			}
+		}
 		switch {
-		case err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0:
-			return candidate, nil
 		case err != nil && missingFile(err):
 			continue
 		case err != nil && !errors.Is(err, fs.ErrPermission):
@@ -187,7 +199,7 @@ func statCause(err error) error {
 // the same folder resolution as the view folder gives (docs/spec/native-surfaces.md#program-runs). The declaration reader accepts
 // only a path without empty, `.` or `..` segments, so the file stays inside the folder. The file must be a regular file with an
 // execute bit; a file that does not exist is not found, and any other error of the lookup is returned.
-func resolvePluginProgram(program, path, folder string) (string, error) {
+func resolvePluginProgram(system platform.Platform, program, path, folder string) (string, error) {
 	if folder == "" {
 		return "", fmt.Errorf("program %s: the plugin folder is not known", program)
 	}
@@ -198,7 +210,14 @@ func resolvePluginProgram(program, path, folder string) (string, error) {
 		return "", fmt.Errorf("program not found: %s", program)
 	case err != nil:
 		return "", fmt.Errorf("program %s: %w", program, err)
-	case !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0:
+	case !info.Mode().IsRegular():
+		return "", fmt.Errorf("program %s is not a regular executable file", program)
+	}
+	mode, err := system.FileMode(info)
+	if err != nil {
+		return "", fmt.Errorf("program %s: %w", program, err)
+	}
+	if mode&0o111 == 0 {
 		return "", fmt.Errorf("program %s is not a regular executable file", program)
 	}
 	return file, nil

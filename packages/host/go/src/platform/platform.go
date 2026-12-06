@@ -992,6 +992,11 @@ type Platform interface {
 	TryLockFile(file *os.File) (bool, error)
 	// IsNamedFile reports whether file is the file that path names now, which is the same device and inode. A missing path names no file.
 	IsNamedFile(file *os.File, path string) (bool, error)
+	// FileMode is the permission bits of the file that info describes, in the form of the Unix mode (0o7777).
+	FileMode(info os.FileInfo) (uint32, error)
+	// SetFileMode sets the permission bits of the file or directory at path to mode, in the form of the Unix mode (0o7777). It
+	// changes an existing file or directory as well.
+	SetFileMode(path string, mode uint32) error
 	// WritePrivateFile replaces the content of the file at path with data. When it does not exist, it creates a file that only the current user reads and writes. It does not change the permissions of an existing
 	// file.
 	WritePrivateFile(path string, data []byte) error

@@ -547,6 +547,14 @@ func (implementation) ExitStatus(*os.ProcessState) (string, error) {
 	return "", unsupported("process exit status")
 }
 
+func (implementation) FileMode(os.FileInfo) (uint32, error) {
+	return 0, unsupported("file mode")
+}
+
+func (implementation) SetFileMode(string, uint32) error {
+	return unsupported("file mode change")
+}
+
 func (implementation) InstallDock(string, string, func(), func(string)) error {
 	return unsupported("Dock menu")
 }

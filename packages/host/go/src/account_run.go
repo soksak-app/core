@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/sok/go/src"
 )
 
@@ -127,7 +128,11 @@ func AccountHomeCreate(configDir, plugin, id string) error {
 		return fmt.Errorf("account home %s: %w", id, err)
 	}
 	// MkdirAll leaves the mode of a folder that exists, so the home takes 0700 also when it existed.
-	if err := os.Chmod(home, 0o700); err != nil {
+	system, err := platform.Current()
+	if err != nil {
+		return fmt.Errorf("account home %s: %w", id, err)
+	}
+	if err := system.SetFileMode(home, 0o700); err != nil {
 		return fmt.Errorf("account home %s: %w", id, err)
 	}
 	return nil
