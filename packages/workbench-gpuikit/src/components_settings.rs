@@ -82,9 +82,6 @@ pub struct SettingsPane {
     pub space1: Pixels,
     pub space2: Pixels,
     pub space3: Pixels,
-    /// The shares of the text color under the pointer and of the rail color on the chosen item (inset-mix, chip-on-mix).
-    pub inset_mix: f32,
-    pub chip_on_mix: f32,
     /// The small text and the caption text at the size setting (text-small-at-base, text-caption-at-base).
     pub text_small: Pixels,
     pub text_caption: Pixels,
@@ -130,6 +127,8 @@ pub struct SettingsPane {
     pub muted: Hsla,
     pub edge: Hsla,
     pub card: Hsla,
+    pub bg1: Hsla,
+    pub acc_soft: Hsla,
 }
 
 impl SettingsPane {
@@ -198,8 +197,6 @@ impl SettingsPane {
             space1: declared.length("space-1"),
             space2: declared.length("space-2"),
             space3: declared.length("space-3"),
-            inset_mix: declared.share("inset-mix"),
-            chip_on_mix: declared.share("chip-on-mix"),
             text_small: px(declared.number("text-small-at-base") * scale),
             text_caption: px(declared.number("text-caption-at-base") * scale),
             fg: palette.fg.into(),
@@ -211,6 +208,8 @@ impl SettingsPane {
             muted: palette.muted.into(),
             edge: palette.edge.into(),
             card: palette.card.into(),
+            bg1: palette.bg1.into(),
+            acc_soft: palette.acc_soft.into(),
         })
     }
 
@@ -417,12 +416,12 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
 
 /// section draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): the title at set-text-sm and weight 650
 /// in the text color, the description in the muted color that wraps within set-grp-d-w, and the rows in one box on the card color with
-/// the edge line around it and one edge line between two rows; the parts that the design draws under the box follow it
+/// the rule line around it and one rule line between two rows (.c-card, .c-row); the parts that the design draws under the box follow it
 /// ([controls](../../../docs/spec/settings.md#controls)). A section without rows draws no box, as the section of the look preview,
 /// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section stands set-grp-gap above the next one; the last one has no space under
 /// it. A section without a title is the plugin information box under the page head. Each row comes with whether it is a sub row, the
 /// row of an item that depends on a switch, which the design draws as .c-row.sub: the row starts at set-row-sub-pad, and a branch line
-/// in the line2 color runs from the line above the row down to its middle, set-row-sub-branch-x inside the row, and turns toward the
+/// in the edge color runs from the line above the row down to its middle, set-row-sub-branch-x inside the row, and turns toward the
 /// row in a corner of set-row-sub-branch-r, set-row-sub-branch-w wide
 /// ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
 pub fn section(
@@ -443,7 +442,7 @@ pub fn section(
                 .flex_col()
                 .w_full()
                 .when(index > 0, |line| {
-                    line.border_t(pane.border).border_color(pane.edge)
+                    line.border_t(pane.border).border_color(pane.rule)
                 })
                 .px(pane.row_pad_x)
                 .py(pane.row_pad_y)
@@ -457,7 +456,7 @@ pub fn section(
                             .w(pane.sub_branch_w)
                             .border_l(pane.border)
                             .border_b(pane.border)
-                            .border_color(pane.line2)
+                            .border_color(pane.edge)
                             .rounded_bl(pane.sub_branch_r),
                     )
                 })
@@ -501,7 +500,7 @@ pub fn section(
                     .flex_col()
                     .w_full()
                     .border(pane.border)
-                    .border_color(pane.edge)
+                    .border_color(pane.rule)
                     .rounded(pane.box_r)
                     .bg(pane.card)
                     .overflow_hidden()
@@ -575,8 +574,8 @@ impl MenuItem {
 }
 
 /// menu_item draws an item of the menu, the .set-button--nav of the design: a button of the role menuitem, set-menu-item-h high, with
-/// its icon, its label at set-text and its end, space-2 apart; the label and the icon are fg2, and fg under the pointer on the text color
-/// at inset-mix; the shown page is bold in fg on the rail color at chip-on-mix. The dot of an enabled plugin is the element
+/// its icon, its label at set-text and its end, space-2 apart; the label and the icon are fg2, and fg under the pointer on bg4
+/// (.c-nav-i:hover); the shown page is bold in fg on acc-soft (.c-nav-i.on). The dot of an enabled plugin is the element
 /// core.settings-tab.dot in the ok color ([menu](../../../docs/spec/settings.md#menu)).
 fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl IntoElement {
     let hovered = SharedString::from(format!("menu-item-{}", item.id));
@@ -599,11 +598,9 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
         .gap(pane.space2)
         .rounded(pane.menu_item_r)
         .text_color(color)
-        .when(item.selected, |button| {
-            button.bg(faded(pane.rail, pane.chip_on_mix))
-        })
+        .when(item.selected, |button| button.bg(pane.acc_soft))
         .when(!item.selected, |button| {
-            button.hover(|style| style.bg(faded(pane.fg, pane.inset_mix)).text_color(hover))
+            button.hover(|style| style.bg(pane.bg4).text_color(hover))
         })
         .child(
             svg()
@@ -656,7 +653,8 @@ pub struct MenuGroup {
     pub items: Vec<MenuItem>,
 }
 
-/// menu draws the menu at the start of the tab, the .set-menu of the design: a column of set-menu-w with the rule line at its end, its
+/// menu draws the menu at the start of the tab, the .set-menu of the design: a column of set-menu-w on the card color (.c-nav) with the
+/// rule line at its end, its
 /// search field on top, and each group with its label, bold at the small text size in the muted color, and its items
 /// ([menu](../../../docs/spec/settings.md#menu)).
 pub fn menu(
@@ -676,6 +674,7 @@ pub fn menu(
         .py(pane.menu_pad_y)
         .border_r(pane.border)
         .border_color(pane.rule)
+        .bg(pane.card)
         .child(search);
     for group in groups {
         column = column.child(
@@ -958,7 +957,7 @@ pub fn pane(
 }
 
 /// toast draws the undo toast of the last change, the element core.settings-tab.toast with the role status: one box of set-toast-h on
-/// the bg4 color with the line2 edge and the set-r corner, its text on one line at set-text-help in the text color, and the undo button
+/// the bg4 color with the edge line and the set-r corner, its text on one line at set-text-help in the text color, and the undo button
 /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 pub fn toast(
     binder: &Rc<Binder>,
@@ -981,7 +980,7 @@ pub fn toast(
             .pl(pane.toast_pad_l)
             .pr(pane.toast_pad_r)
             .border(pane.border)
-            .border_color(pane.line2)
+            .border_color(pane.edge)
             .rounded(pane.menu_item_r)
             .bg(pane.bg4)
             .child(
@@ -999,7 +998,8 @@ pub fn toast(
     .role("status")
 }
 
-/// foot draws the foot of the tab, the line of saving: set-foot-h high under the rule line, padded by space-4 at each side, with the ok
+/// foot draws the foot of the tab, the line of saving (.c-foot): set-foot-h high on bg1 under the rule line, padded by space-4 at each
+/// side, with the ok
 /// icon and the saving text at set-text-help in the muted color at its start and the undo toast at its end while the tab holds one
 /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 pub fn foot(
@@ -1017,6 +1017,7 @@ pub fn foot(
         .flex_shrink_0()
         .border_t(pane.border)
         .border_color(pane.rule)
+        .bg(pane.bg1)
         .px(pane.foot_pad_x)
         .items_center()
         .justify_between()
@@ -1065,7 +1066,8 @@ pub fn main_column(
         .child(foot)
 }
 
-/// settings_tab draws the settings tab: the menu and the main column in a row on the card color, with the line height of the text
+/// settings_tab draws the settings tab: the menu and the main column in a row on bg1, the surface of the window of the design (.win),
+/// with the line height of the text
 /// ([pages](../../../docs/spec/settings.md#pages)).
 pub fn settings_tab(
     pane: &SettingsPane,
@@ -1077,7 +1079,7 @@ pub fn settings_tab(
         .flex_row()
         .size_full()
         .overflow_hidden()
-        .bg(pane.card)
+        .bg(pane.bg1)
         .line_height(relative(pane.line_height))
         .child(menu)
         .child(column)
@@ -2353,7 +2355,7 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
         .gap(d.length("space-2"))
         .p(d.length("space-3"))
         .border(p.bw)
-        .border_color(p.focus)
+        .border_color(p.rail)
         .rounded(px((f32::from(p.r) * d.number("r-sm-ratio")).round()))
         .bg(p.card)
         .child(line(label("이름"), name.into_any_element()))
@@ -3140,8 +3142,10 @@ fn browse_category(
             chip.opacity(d.number("set-cat-disabled-opacity"))
         })
         .when(!disabled, |chip| {
+            // Under the pointer the text and the line move toward fg, as the line of a field under the pointer (.bl-cat:hover).
+            let line = mix(p.fg, d.share("set-hover-edge-mix"), p.line2);
             chip.cursor_pointer()
-                .hover(move |style| style.text_color(p.fg))
+                .hover(move |style| style.text_color(p.fg).border_color(line))
         })
         .child(
             div()

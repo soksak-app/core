@@ -260,8 +260,12 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			})
 			return
 		}
-		// A caption is 11.5 points in the foreground 3 color, the .c-desc of the design (set-text-help).
+		// A caption is 11.5 points in the foreground 3 color, the .c-desc of the design (set-text-help); the name of a required plugin is
+		// set-text-sm in fg2, the .pl-v of the design (.set-needs).
 		size, color := pane.helpSize, s.palette.Fg3
+		if control.requiredName {
+			size, color = s.settingsText("set-text-sm"), s.palette.Fg2
+		}
 		box.Grow(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
 			line := ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(size).TextColor(color)
 			if control.nameLine {
@@ -571,7 +575,8 @@ func (s *Shell) drawSettingsTab(c *ui.Context, rect ui.Rect) {
 	tab := s.exposedBox(c, "core.settings-tab", "", "")
 	// The tab draws its text in the UI font of the declaration at the line height of the chrome, as the settings design draws it in its
 	// sans font at the line height of its body and the web tab inherits line-height from body (docs/spec/settings.md#pages).
-	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Card).Font(s.settingsFont()).LineHeight(s.metrics.lineHeight).Clip().Row().Children(func() {
+	// The tab stands on bg1, the surface of the window of the design (.win), and its menu on the card color (.c-nav).
+	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Bg1).Font(s.settingsFont()).LineHeight(s.metrics.lineHeight).Clip().Row().Children(func() {
 		s.drawSettingsMenu(c, model, pane)
 		// The head takes the height of its content, the foot its own height, and the body the room between them.
 		ui.Column(c).FillWidth().Height(rect.H).Children(func() {
@@ -588,13 +593,13 @@ func (s *Shell) exposedBox(c *ui.Context, name, command, item string) ui.Element
 	return ui.Box(c.Key(Exposed{Name: name, Command: command, Item: item}))
 }
 
-// drawSettingsToast draws the undo toast, the .set-toast of the web tab: one box of set-toast-h on the card with the edge, its text and
+// drawSettingsToast draws the undo toast, the .set-toast of the web tab: one box of set-toast-h on bg4 with the edge, its text and
 // the ghost sm button core.settings-tab.undo, which runs the command core.settings-tab.undo (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane settingsPane) {
 	text := toast.text
 	// The row is a status with the text as its label, so the element tree keeps it (an unnamed container is not kept).
 	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Shrink(1).MinWidth(0).Height(pane.toastH).
-		Padding(0, pane.toastPadR, 0, pane.toastPadL).Border(s.palette.BorderWidth, s.palette.Line2).Radius(pane.toastR).Background(s.palette.Bg4)
+		Padding(0, pane.toastPadR, 0, pane.toastPadL).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.toastR).Background(s.palette.Bg4)
 	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
 		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg)
 		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
@@ -708,7 +713,7 @@ func (s *Shell) settingsPath(text ui.Element) ui.Element {
 // the core pages, the group of the plugin list pages, and the group of the plugins with settings (docs/spec/settings.md#menu).
 func (s *Shell) drawSettingsMenu(c *ui.Context, model *settingsModel, pane settingsPane) {
 	ui.Column(c).Width(pane.menuW).Shrink(0).FillHeight().Justify(ui.Start).Gap(pane.menuGap).Padding(pane.menuPadY, pane.menuPadX).
-		BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(func() {
+		BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Background(s.palette.Card).Children(func() {
 		s.drawSearchControl(c, model.find)
 		group := ""
 		for _, control := range model.nav {
@@ -729,7 +734,8 @@ func (s *Shell) drawMenuLabel(c *ui.Context, label string, pane settingsPane) {
 }
 
 // drawSettingsNavItem draws an item of the menu, the .set-button--nav of packages/workbench/settings.css: its icon, its name, and its
-// badge, count or dot at the end; the shown page is bold on the selection color.
+// badge, count or dot at the end. An item under the pointer stands on bg4 (.c-nav-i:hover), the shown page is bold on acc-soft
+// (.c-nav-i.on), and a focused item is ringed in rail inside its edge (:focus-visible of the design).
 func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	m := s.metrics
 	on := control.On != nil && *control.On
@@ -737,15 +743,15 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 	button.FillWidth().Height(pane.menuItemH).Shrink(0).Padding(0, m.space2, 0, pane.menuItemPadStart).Gap(m.space2).Radius(pane.navR).
 		Row().Justify(ui.Start).AlignItems(ui.Center).Label(control.Label)
 	// The dot of an enabled plugin is an element of the button, which the element tree reports only when the button asks for its children.
-	button.ShowChildren()
+	button.ShowChildren().FocusRingColor(s.palette.Rail)
 	color := s.palette.Fg2
 	if button.Hovered() {
 		color = s.palette.Fg
-		button.Background(faded(s.palette.Fg, m.insetMix))
+		button.Background(s.palette.Bg4)
 	}
 	if on {
 		color = s.palette.Fg
-		button.Background(faded(s.palette.Rail, m.chipOnMix))
+		button.Background(s.palette.AccSoft)
 	}
 	button.Children(func() {
 		ui.Icon(c, s.designIcon(control.menuIcon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(color)
@@ -941,7 +947,8 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			rows = rows[:len(rows)-1]
 		}
 		// The box is the card of the rows, a group named after the section, so the rows of a section stay one exposed card.
-		box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.boxR).Background(s.palette.Card).Clip()
+		// The box and the line between two rows are in the rule color (.c-card, .c-row of the design).
+		box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule).Radius(pane.boxR).Background(s.palette.Card).Clip()
 		if group.name != "" {
 			box.Role(ui.RoleGroup).Label(group.name + " 카드")
 		}
@@ -953,7 +960,7 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			}
 			for index, row := range rows {
 				if index > 0 {
-					ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Edge)
+					ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)
 				}
 				if row.plugin != "" {
 					// A row of Installed holds its own padding, so the element core.settings-tab.plugin-row is the whole row (.set-plugin-row).
@@ -997,10 +1004,12 @@ func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner sett
 				end++
 			}
 			run := rows[index:end]
-			ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.boxR).Background(s.palette.Card).Clip().Children(func() {
+			// The run is the editor of a set inside the rail line (.set-edit of the design); its rows are rows of a box, with a rule line
+			// between two of them.
+			ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rail).Radius(pane.boxR).Background(s.palette.Card).Clip().Children(func() {
 				for at, row := range run {
 					if at > 0 {
-						ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Edge)
+						ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)
 					}
 					s.drawBoxRow(c, row, pane, inner)
 				}
@@ -1011,7 +1020,7 @@ func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner sett
 }
 
 // drawBoxRow draws a row in the box of its section inside the padding of the design's .c-row. The row of a dependent item is the sub row
-// of the design (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line of the line width in the line2 color runs from
+// of the design (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line of the line width in the edge color runs from
 // the line above the row down to the middle of the row, set-row-sub-branch-x inside the row, and turns toward the row in a corner of
 // set-row-sub-branch-r, set-row-sub-branch-w wide (docs/spec/settings.md#dependency-and-validation-rules).
 func (s *Shell) drawBoxRow(c *ui.Context, row settingsRow, pane, inner settingsPane) {
@@ -1023,7 +1032,7 @@ func (s *Shell) drawBoxRow(c *ui.Context, row settingsRow, pane, inner settingsP
 		if row.indent {
 			bw := s.palette.BorderWidth
 			ui.Box(c).Absolute().Left(pane.subBranchX).Top(-bw).BottomPercent(50).Width(pane.subBranchW).
-				BorderWidth(0, 0, bw, bw).BorderColor(s.palette.Line2).Radius(0, 0, 0, pane.subBranchR)
+				BorderWidth(0, 0, bw, bw).BorderColor(s.palette.Edge).Radius(0, 0, 0, pane.subBranchR)
 		}
 		s.drawSettingsRow(c, row, inner)
 	})
@@ -1237,18 +1246,18 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 			shown = valueText(drag.value)
 		}
 		share := float32((value - control.lo) / (control.hi - control.lo))
-		edge, rail, bg, bw := s.palette.Edge, s.palette.Rail, s.palette.Bg, s.palette.BorderWidth
+		edge, rail, bg1, bw := s.palette.Edge, s.palette.Rail, s.palette.Bg1, s.palette.BorderWidth
 		slider.Draw(func(p *ui.Painter, r ui.Rect) {
 			// The track in edge and its part up to the value in rail (background-size var(--fill-to) of .set-range).
 			p.Fill(r, edge, pane.rangeR)
 			p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * share, H: r.H}, rail, pane.rangeR)
-			// The thumb: rail inside a ring of bg, and a line of rail around it (border and box-shadow of the thumb).
+			// The thumb: rail inside a ring of bg1, the surface of the tab, and a line of rail around it (border and box-shadow of the thumb).
 			cx, cy := r.X+(r.W-pane.thumb)*share+pane.thumb/2, r.Y+r.H/2
 			circle := func(d float32, color ui.Color) {
 				p.Fill(ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, color, d/2)
 			}
 			circle(pane.thumb+2*bw, rail)
-			circle(pane.thumb, bg)
+			circle(pane.thumb, bg1)
 			circle(pane.thumb-2*pane.thumbRing, rail)
 		})
 		// The browser rings the range around its track and the thumb that stands out of it.
@@ -1346,7 +1355,9 @@ func (s *Shell) chipButton(c *ui.Context, button ui.Element, label string, count
 	} else {
 		button.Background(s.palette.Bg)
 		if button.Hovered() && !disabled {
+			// The text and the line move toward fg, as the line of a field under the pointer (.bl-cat:hover of the design).
 			color = s.palette.Fg
+			border = mixed(s.palette.Fg, s.palette.Line2, pane.hoverEdgeMix)
 		}
 	}
 	if disabled {
@@ -1766,10 +1777,11 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 	})
 }
 
-// drawSettingsFoot draws the foot of the tab, the .set-foot of the web tab under its top rule: the icon badge-ok in the ok tone and the
-// saved note of docs/spec/settings.md#saving-and-undo at its start, then the undo toast at its end while one is shown (docs/spec/settings.md#saving-and-undo).
+// drawSettingsFoot draws the foot of the tab, the .set-foot of the web tab on bg1 under its top rule (.c-foot of the design): the icon
+// badge-ok in the ok tone and the saved note of docs/spec/settings.md#saving-and-undo at its start, then the undo toast at its end while
+// one is shown (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane settingsPane) {
-	ui.Column(c.Key(settingsFootRow{})).Size(width, height).Shrink(0).Children(func() {
+	ui.Column(c.Key(settingsFootRow{})).Size(width, height).Shrink(0).Background(s.palette.Bg1).Children(func() {
 		ui.Box(c).Height(s.palette.BorderWidth).FillWidth().Shrink(0).Background(s.palette.Rule)
 		row := ui.Row(c).FillWidth().Grow(1).Padding(0, pane.footPadX, 0, pane.footPadX)
 		row.AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(pane.rowGap).Children(func() {
@@ -1929,15 +1941,18 @@ func (s *Shell) designIcon(name string) *ui.SVG {
 	return s.declaredIcon("0 0 16 16", `fill="none" stroke="currentColor" stroke-width="1.6"`, s.options.Declared.Icons[name])
 }
 
-// badgeColor returns the theme token of a badge tone; an unknown tone is rejected by the caller that builds the badge.
+// badgeColor returns the theme token of a badge tone, the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok uses ok, acc
+// uses rail, warn uses warn, err uses no and neutral uses fg2. An unknown tone is rejected by the caller that builds the badge.
 func (s *Shell) badgeColor(tone string) ui.Color {
 	switch tone {
-	case "ok", "acc":
+	case "ok":
+		return s.palette.Ok
+	case "acc":
 		return s.palette.Rail
 	case "warn":
-		return s.palette.Focus
+		return s.palette.Warn
 	case "err":
 		return s.palette.No
 	}
-	return s.palette.Muted
+	return s.palette.Fg2
 }

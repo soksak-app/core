@@ -690,14 +690,15 @@ pub enum Tone {
 }
 
 impl Tone {
-    /// color returns the theme color of the tone: ok from ok, acc from rail, warn from focus, neutral from muted and err from no.
+    /// color returns the theme color of the tone, the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok from ok, acc
+    /// from rail, warn from warn, neutral from fg2 and err from no.
     pub fn color(self, look: &Look) -> Rgba {
         let p = &look.palette;
         match self {
             Tone::Ok => p.ok,
-            Tone::Warn => p.focus,
+            Tone::Warn => p.warn,
             Tone::Acc => p.rail,
-            Tone::Neutral => p.muted,
+            Tone::Neutral => p.fg2,
             Tone::Err => p.no,
         }
     }
@@ -2116,7 +2117,7 @@ impl RenderOnce for Slider {
                                 .size(thumb)
                                 .rounded_full()
                                 .border(d.length("set-range-thumb-ring"))
-                                .border_color(p.bg)
+                                .border_color(p.bg1)
                                 .bg(p.rail)
                                 .shadow(vec![ring_shadow(p.rail, p.bw)]),
                         ),

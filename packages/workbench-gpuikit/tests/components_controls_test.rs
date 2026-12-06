@@ -996,17 +996,19 @@ fn the_thumb_of_a_slider_stands_in_a_ring_of_bg1(app: &mut TestAppContext) {
         d.number("set-range-thumb"),
         d.number("set-range-thumb-ring"),
     );
-    let rings: Vec<_> = cx.update(|window, _| {
+    // GPUI paints a round quad with a line as several quads of the same bounds and line (Window::insert_quad), so the ring is each
+    // line color that a quad of the thumb paints.
+    let mut rings: Vec<gpui_kit::Hsla> = Vec::new();
+    cx.update(|window, _| {
         let scale = window.scale_factor();
-        window
-            .painted_quads()
-            .into_iter()
-            .filter(|quad| {
-                quad.bounds.size.width.0 == thumb * scale
-                    && quad.border_widths.top.0 == ring * scale
-            })
-            .map(|quad| quad.border_color)
-            .collect()
+        for quad in window.painted_quads() {
+            if quad.bounds.size.width.0 == thumb * scale
+                && quad.border_widths.top.0 == ring * scale
+                && !rings.contains(&quad.border_color)
+            {
+                rings.push(quad.border_color);
+            }
+        }
     });
     let bg1: gpui_kit::Hsla = look().palette.bg1.into();
     assert_eq!(rings, [bg1], "the ring of the thumb");

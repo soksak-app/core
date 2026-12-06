@@ -2840,8 +2840,8 @@ fn a_row_draws_its_scope_marks_after_its_control() {
 
 // The colors that the settings components draw ([values](../../../docs/spec/settings.md#values)).
 
-use gpui_kit::{Div, Hsla, Modifiers, point};
-use soksak_workbench_gpuikit::{components::mix, components_binder::Bound};
+use gpui_kit::{Hsla, InteractiveElement, Modifiers, point};
+use soksak_workbench_gpuikit::components::mix;
 
 /// Painted is a quad of a frame in points: its bounds as (x, y, width, height), its fill, the color of its line and the widths of its
 /// line at the top, the right, the bottom and the left.
@@ -2853,13 +2853,57 @@ struct Painted {
     widths: [f32; 4],
 }
 
+/// Framed is what painted reads of a frame: the element tree, the quads, and the bounds of each part that the test page marks with a
+/// debug selector of PARTS.
+struct Framed {
+    tree: Vec<Recorded>,
+    quads: Vec<Painted>,
+    parts: Vec<(&'static str, Bounds<Pixels>)>,
+}
+
+/// PARTS are the debug selectors with which a test page marks the parts that have no element name: the tab, the menu, the section, the
+/// foot and the editor of a set.
+const PARTS: [&str; 5] = ["tab", "menu", "section", "foot", "editor"];
+
+impl Framed {
+    /// part is the bounds of the part that the test page marks with the debug selector selector.
+    fn part(&self, selector: &str) -> Bounds<Pixels> {
+        self.parts
+            .iter()
+            .find(|(name, _)| *name == selector)
+            .map(|(_, bounds)| *bounds)
+            .unwrap_or_else(|| panic!("the page marks no part {selector}"))
+    }
+
+    /// at is the quads that stand at the bounds of the first element of the name name.
+    fn at(&self, name: &str) -> Vec<&Painted> {
+        within(&self.quads, bounds(&self.tree, name))
+    }
+
+    /// at_part is the quads that stand at the bounds of the part that the test page marks with the debug selector selector.
+    fn at_part(&self, selector: &str) -> Vec<&Painted> {
+        within(&self.quads, self.part(selector))
+    }
+}
+
+/// within is the quads whose bounds are b.
+fn within(quads: &[Painted], b: Bounds<Pixels>) -> Vec<&Painted> {
+    let place = (
+        f32::from(b.origin.x),
+        f32::from(b.origin.y),
+        f32::from(b.size.width),
+        f32::from(b.size.height),
+    );
+    quads.iter().filter(|quad| quad.at == place).collect()
+}
+
 /// painted draws draw in a window of the sheet condition, with the pointer on the middle of the first element of the name hover when
-/// one is given, and returns the element tree and the quads of the frame.
+/// one is given, and returns the element tree, the quads of the frame and the bounds of the marked parts.
 fn painted(
     app: &mut TestAppContext,
     draw: impl Fn(&Rc<Binder>) -> AnyElement + 'static,
     hover: Option<&str>,
-) -> (Vec<Recorded>, Vec<Painted>) {
+) -> Framed {
     app.update(|cx| read_font_families(cx));
     let binder = Rc::new(Binder::default());
     let (_, cx) = app.add_window_view(|_, _| Page {
@@ -2905,19 +2949,15 @@ fn painted(
             })
             .collect()
     });
-    (binder.tree(), quads)
-}
-
-/// at is the quads that stand at the bounds of the first element of the name name.
-fn at<'a>(tree: &[Recorded], quads: &'a [Painted], name: &str) -> Vec<&'a Painted> {
-    let b = bounds(tree, name);
-    let place = (
-        f32::from(b.origin.x),
-        f32::from(b.origin.y),
-        f32::from(b.size.width),
-        f32::from(b.size.height),
-    );
-    quads.iter().filter(|quad| quad.at == place).collect()
+    let parts = PARTS
+        .into_iter()
+        .filter_map(|selector| cx.debug_bounds(selector).map(|bounds| (selector, bounds)))
+        .collect();
+    Framed {
+        tree: binder.tree(),
+        quads,
+        parts,
+    }
 }
 
 /// Expected is one color that the design gives an object: the name of the object, whether the color is its fill or its line, the
@@ -2957,8 +2997,9 @@ fn differences(expected: Vec<Expected>) -> Vec<String> {
         .collect()
 }
 
-/// tab_page draws the settings tab with a menu of a chosen and a plain item, a section of a row and a sub row in its pane, and the foot
-/// with the undo toast, each part named by an element of the test.
+/// tab_page draws the settings tab with a menu of a chosen core page item and a plain plugin item, a section of a row and a sub row in
+/// its pane, and the foot with the undo toast; each part without an element name stands in a box of its own size that a debug selector
+/// marks.
 fn tab_page(binder: &Rc<Binder>) -> AnyElement {
     let pane = pane();
     let none = || Rc::new(|_: &mut Window, _: &mut App| {}) as Press;
@@ -2979,8 +3020,8 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         vec![MenuGroup {
             label: "일반".into(),
             items: vec![
-                item("chosen item", "chosen", "보기").selected(true),
-                item("plain item", "plain", "단축키"),
+                item("core.settings-tab.nav", "chosen", "보기").selected(true),
+                item("core.settings-tab.plugin-item", "plain", "단축키"),
             ],
         }],
     );
@@ -2998,23 +3039,32 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         "저장됨",
         Some(toast(binder, &pane, "바꿈", div())),
     );
-    // Each part stands in a box of its own size that names it, since a Bound takes an element that it styles.
-    let named = |name: &str, part: Div| Bound::new(binder.clone(), name.to_string(), part);
-    named(
-        "tab",
-        div().size_full().child(settings_tab(
+    div()
+        .size_full()
+        .debug_selector(|| "tab".into())
+        .child(settings_tab(
             &pane,
-            named("menu", div().h_full().flex_shrink_0().child(menu)),
+            div()
+                .h_full()
+                .flex_shrink_0()
+                .debug_selector(|| "menu".into())
+                .child(menu),
             main_column(
                 div(),
+                div().flex_grow(1.).child(
+                    div()
+                        .w_full()
+                        .debug_selector(|| "section".into())
+                        .child(rows),
+                ),
                 div()
-                    .flex_grow(1.)
-                    .child(named("section", div().w_full().child(rows))),
-                named("foot", div().w_full().flex_shrink_0().child(foot)),
+                    .w_full()
+                    .flex_shrink_0()
+                    .debug_selector(|| "foot".into())
+                    .child(foot),
             ),
-        )),
-    )
-    .into_any_element()
+        ))
+        .into_any_element()
 }
 
 /// The settings tab draws the surfaces and the lines of the design: the tab on bg1, the menu on the card color, the chosen menu item on
@@ -3026,57 +3076,71 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
 fn the_settings_tab_draws_the_surfaces_and_lines_of_the_design(app: &mut TestAppContext) {
     let p = look().palette;
     let bw = f32::from(p.bw);
-    let (tree, quads) = painted(app, tab_page, None);
-    let (hover_tree, hovered) = painted(app, tab_page, Some("plain item"));
-    let b = bounds(&tree, "section");
+    let frame = painted(app, tab_page, None);
+    let hovered = painted(app, tab_page, Some("core.settings-tab.plugin-item"));
+    let b = frame.part("section");
     let (top, bottom) = (f32::from(b.origin.y), f32::from(b.origin.y + b.size.height));
+    let (left, right) = (f32::from(b.origin.x), f32::from(b.origin.x + b.size.width));
+    let in_section = |quad: &&Painted| {
+        quad.at.1 >= top && quad.at.1 < bottom && quad.at.0 >= left && quad.at.0 < right
+    };
     let lined = |widths: [f32; 4]| -> Vec<&Painted> {
-        quads
+        frame
+            .quads
             .iter()
-            .filter(|quad| quad.at.1 >= top && quad.at.1 < bottom && quad.widths == widths)
+            .filter(in_section)
+            .filter(|quad| quad.widths == widths)
             .collect()
     };
+    // GPUI paints the border of a quad without corners as strips in the color of the line, quads without line widths whose fill is
+    // that color (Window::insert_quad); the line between two rows is such a border.
+    let strips: Vec<&Painted> = frame
+        .quads
+        .iter()
+        .filter(in_section)
+        .filter(|quad| quad.widths == [0.; 4] && quad.fill == Some(quad.line))
+        .collect();
     let expected = vec![
         Expected {
             object: "the tab",
             fill: true,
-            quads: at(&tree, &quads, "tab"),
+            quads: frame.at_part("tab"),
             color: p.bg1.into(),
         },
         Expected {
             object: "the menu",
             fill: true,
-            quads: at(&tree, &quads, "menu"),
+            quads: frame.at_part("menu"),
             color: p.card.into(),
         },
         Expected {
             object: "the chosen menu item",
             fill: true,
-            quads: at(&tree, &quads, "chosen item"),
+            quads: frame.at("core.settings-tab.nav"),
             color: p.acc_soft.into(),
         },
         Expected {
             object: "the menu item under the pointer",
             fill: true,
-            quads: at(&hover_tree, &hovered, "plain item"),
+            quads: hovered.at("core.settings-tab.plugin-item"),
             color: p.bg4.into(),
         },
         Expected {
             object: "the foot",
             fill: true,
-            quads: at(&tree, &quads, "foot"),
+            quads: frame.at_part("foot"),
             color: p.bg1.into(),
         },
         Expected {
             object: "the toast",
             fill: true,
-            quads: at(&tree, &quads, "core.settings-tab.toast"),
+            quads: frame.at("core.settings-tab.toast"),
             color: p.bg4.into(),
         },
         Expected {
             object: "the toast",
             fill: false,
-            quads: at(&tree, &quads, "core.settings-tab.toast"),
+            quads: frame.at("core.settings-tab.toast"),
             color: p.edge.into(),
         },
         Expected {
@@ -3088,7 +3152,7 @@ fn the_settings_tab_draws_the_surfaces_and_lines_of_the_design(app: &mut TestApp
         Expected {
             object: "the line between two rows",
             fill: false,
-            quads: lined([bw, 0., 0., 0.]),
+            quads: strips,
             color: p.rule.into(),
         },
         Expected {
@@ -3112,7 +3176,7 @@ fn the_settings_tab_draws_the_surfaces_and_lines_of_the_design(app: &mut TestApp
 #[gpui_kit::test]
 fn the_set_editor_draws_its_line_in_the_rail_color(app: &mut TestAppContext) {
     let p = look().palette;
-    let (tree, quads) = painted(
+    let frame = painted(
         app,
         |binder| {
             let none = || Rc::new(|_: SharedString, _: &mut Window, _: &mut App| {});
@@ -3126,11 +3190,12 @@ fn the_set_editor_draws_its_line_in_the_rail_color(app: &mut TestAppContext) {
             );
             div()
                 .w(px(600.))
-                .child(Bound::new(
-                    binder.clone(),
-                    "editor",
-                    div().w_full().child(set_editor(binder, &look(), editor)),
-                ))
+                .child(
+                    div()
+                        .w_full()
+                        .debug_selector(|| "editor".into())
+                        .child(set_editor(binder, &look(), editor)),
+                )
                 .into_any_element()
         },
         None,
@@ -3138,7 +3203,7 @@ fn the_set_editor_draws_its_line_in_the_rail_color(app: &mut TestAppContext) {
     let found = differences(vec![Expected {
         object: "the set editor",
         fill: false,
-        quads: at(&tree, &quads, "editor"),
+        quads: frame.at_part("editor"),
         color: p.rail.into(),
     }]);
     assert!(
@@ -3186,12 +3251,12 @@ fn a_category_chip_under_the_pointer_moves_its_line_toward_the_text_color(
             ))
             .into_any_element()
     };
-    let (tree, quads) = painted(app, draw, Some("core.settings-tab.browse-category"));
+    let frame = painted(app, draw, Some("core.settings-tab.browse-category"));
     let hover = mix(p.fg, declarations().share("set-hover-edge-mix"), p.edge);
     let found = differences(vec![Expected {
         object: "the category chip under the pointer",
         fill: false,
-        quads: at(&tree, &quads, "core.settings-tab.browse-category"),
+        quads: frame.at("core.settings-tab.browse-category"),
         color: hover.into(),
     }]);
     assert!(

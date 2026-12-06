@@ -177,6 +177,8 @@ type SettingsControl struct {
 	helpText bool
 	// nameLine says that a caption stands in the name line of a set card, where the name at weight 600 gives the caption its weight.
 	nameLine bool
+	// requiredName says that a caption is the name of a plugin that a plugin page requires, drawn at set-text-sm in fg2 (.pl-v of the design).
+	requiredName bool
 	// accountKind says that the control is the kind select of the new account, drawn at the declared width of the select
 	// (docs/spec/settings.md#plugin-page).
 	accountKind bool
