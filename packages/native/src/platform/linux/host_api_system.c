@@ -17,3 +17,17 @@ char *main_sp_x11_display_check(void) {
     hostRunOnMain(displayCheckOnMain, &failure);
     return failure;
 }
+
+typedef struct {
+    char **error;
+    bool done;
+} displayStart;
+static void displayStartOnMain(void *context) {
+    displayStart *call = context;
+    call->done = sp_x11_display_start(call->error);
+}
+bool main_sp_x11_display_start(char **error) {
+    displayStart call = {.error = error};
+    hostRunOnMain(displayStartOnMain, &call);
+    return call.done;
+}

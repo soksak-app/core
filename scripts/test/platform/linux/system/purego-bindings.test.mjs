@@ -302,9 +302,8 @@ test("binding audit of the Linux layer rejects a toolkit call of the test suppor
 });
 
 // A host layer calls no function of GTK, GDK, WebKitGTK, JavaScriptCore or GLib through the raw ffi modules of gtk-rs, which bind
-// them as an extern block of the host would; the calls of the GLib main context that a framework adapter runs in place of its
-// framework are listed in FRAMEWORK_FFI_CALLS with the file that makes them. Types and constants of the ffi modules are no calls,
-// and the test support of a host is no host layer.
+// them as an extern block of the host would. Types and constants of the ffi modules are no calls, and the test support of a host
+// is no host layer.
 test("binding audit of the Linux layer rejects a raw ffi call of a toolkit function by a host layer", { timeout: 120000 }, async () => {
   const files = layer(goView);
   files[`${GPUIKIT}/panels.rs`] = [
@@ -334,14 +333,14 @@ test("binding audit of the Linux layer rejects a raw ffi call of a toolkit funct
   ].join("\n");
   files["packages/host/gpuikit/tests/platform/linux/window_test.rs"] = "fn focus() { unsafe { gtk::ffi::gtk_main_do_event(std::ptr::null_mut()) }; }";
   const raw = (path, line, segments, library) => `${path}:${line}: ${segments} is a function of ${library} that the host calls through the raw ffi module of gtk-rs; call it through a function of the Linux library that packages/native/host_api.json declares`;
-  const frameworkCalls = [{ file: `${GPUIKIT}/main_context.rs`, calls: ["g_main_context_default", "g_main_context_acquire", "g_poll"], reason: "the fixture runs the main context" }];
-  assert.deepEqual(await auditLinuxBindings(files, { platform: "linux", frameworkCalls }), [
+  assert.deepEqual(await auditLinuxBindings(files, { platform: "linux" }), [
+    raw(`${GPUIKIT}/main_context.rs`, 3, "gtk::glib::ffi::g_main_context_default", "GLib"),
+    raw(`${GPUIKIT}/main_context.rs`, 4, "gtk::glib::ffi::g_main_context_acquire", "GLib"),
     raw(`${GPUIKIT}/panels.rs`, 4, "gtk::ffi::gtk_widget_set_window", "GTK"),
     raw(`${GPUIKIT}/panels.rs`, 5, "gtk::glib::gobject_ffi::g_object_unref", "GLib"),
     raw(`${GPUIKIT}/panels.rs`, 6, "gdkx11::ffi::gdk_x11_window_foreign_new_for_display", "GDK"),
     raw(`${TAURI}/linux.rs`, 3, "webkit2gtk::ffi::webkit_web_view_reload", "WebKitGTK"),
     raw(`${TAURI}/linux.rs`, 4, "gtk::glib::ffi::g_main_context_wakeup", "GLib"),
-    `scripts/check-host-files.mjs:0: FRAMEWORK_FFI_CALLS names g_poll for ${GPUIKIT}/main_context.rs, which makes no raw ffi call of it`,
   ]);
 });
 

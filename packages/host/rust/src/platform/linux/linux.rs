@@ -172,7 +172,7 @@ mod window_objects;
 #[path = "window_test.rs"]
 mod window_test;
 
-pub use display::{check_display, select_display_backend};
+pub use display::{check_display, select_display_backend, start_display};
 pub use endpoint::TransferImage;
 pub use menu_bar::set_menu_bar;
 pub use webview::observe_web_process_end;

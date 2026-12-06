@@ -120,11 +120,12 @@ pub fn application() -> Result<gpui::Application, String> {
             return Err("the GPUI host runs on an X11 display, and DISPLAY names none".to_string());
         }
     }
-    soksak_host::platform::select_display_backend();
-    gtk::init().map_err(|error| format!("GTK did not start on the X11 display: {error}"))?;
-    // The shared native library checks the default display of GDK, as the Tauri host does after its build: GTK keeps the
-    // display of an earlier initialization, which the selection of the backend no longer changes.
-    soksak_host::platform::check_display()?;
+    // GPUI does not start GTK, so the shared native library selects the X11 backend, starts GTK and checks the default display.
+    soksak_host::platform::start_display()?;
+    // gtk-rs records the start of GTK only in gtk::init, and the composition window and the wry web views of this adapter call
+    // gtk-rs functions that assert it, so the adapter tells gtk-rs that the library started GTK on this thread.
+    // SAFETY: the library initialized GTK on the calling thread, which is the main thread of the process.
+    unsafe { gtk::set_initialized() };
     Ok(gpui::platform::linux(gpui::WindowingModes::X11))
 }
 

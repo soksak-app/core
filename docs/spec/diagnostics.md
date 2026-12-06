@@ -103,7 +103,7 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | on Linux the GPUI host cannot place a web view that follows the size of its window after the window changed | `error host web view resize: <error>` |
 | on Linux the GPUI host cannot read the window of a web view that closes, or cannot remove the menu bar from it | `error host web view close: <error>` |
 | the native library cannot release a read of the window facts that the host did not finish | `error host window facts release: <error>` |
-| on Linux the wait of the GLib main context fails or ends, so GTK runs no further callbacks | `error host glib main context: <error>` |
+| on Linux the wait of the GLib main context of the gpuikit host fails, or its dispatch fails or ends, so GTK runs no further callbacks | `error native glib main context: poll: <error>` from `sp_log_error` for a failed wait, or `error host glib main context: <error>` for a refused dispatch or an ended task of the dispatch |
 | the GPUI host cannot evaluate a script that it delivers to a page | `error host page delivery: <error>` |
 | the GPUI host cannot create a web view that it adds to a window | `error host add child webview: <error>` |
 | the main page throws or rejects after its first screen | `error workbench <where>: <text>` of the page's error display |
