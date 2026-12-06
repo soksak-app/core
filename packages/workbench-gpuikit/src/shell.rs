@@ -112,6 +112,12 @@ pub struct SettingsTab {
     pub plugin: Option<String>,
     pub back: String,
     pub filter: String,
+    /// editing is the set whose editor the set list shows, or None
+    /// ([set editor](../../../docs/spec/settings.md#set-editor)).
+    pub editing: Option<String>,
+    /// confirming is the set whose row shows the confirmation of its removal, or None
+    /// ([set editor](../../../docs/spec/settings.md#set-editor)).
+    pub confirming: Option<String>,
 }
 
 /// InstalledPlugin is an installed plugin of the menu of the settings tab: its id, its name and whether it is enabled.
@@ -453,6 +459,8 @@ impl Model {
                 plugin: None,
                 back: "installed".to_string(),
                 filter: "all".to_string(),
+                editing: None,
+                confirming: None,
             },
             notices: false,
             debug: debug::DebugView::default(),
@@ -955,7 +963,64 @@ impl Model {
         let value = params
             .get("value")
             .ok_or_else(|| format!("{COMMAND}: the parameter value is missing"))?;
-        let project = self.scope_project(COMMAND, params)?;
+        self.patch_change(
+            COMMAND,
+            &Map::from_iter([(key.to_string(), value.clone())]),
+            params,
+        )
+    }
+
+    /// set_change checks the parameters of `core.settings.set {patch, scope}` and returns the change of every key of patch in one
+    /// write, which changes nothing yet; each key and value passes the checks of setting_change, and an empty patch fails.
+    pub fn set_change(&self, params: &Value) -> Result<SettingChange, String> {
+        const COMMAND: &str = "core.settings.set";
+        let patch = params["patch"]
+            .as_object()
+            .ok_or_else(|| format!("{COMMAND}: the parameter patch is no object"))?;
+        if patch.is_empty() {
+            return Err(format!("{COMMAND}: the patch names no setting"));
+        }
+        self.patch_change(COMMAND, patch, params)
+    }
+
+    /// patch_change returns the change of command that writes each key of patch with its value in the scope that params name, as
+    /// setting_change checks one key; the sets and the links are checked together once, after every key of the patch.
+    pub(crate) fn patch_change(
+        &self,
+        command: &str,
+        patch: &Map<String, Value>,
+        params: &Value,
+    ) -> Result<SettingChange, String> {
+        let project = self.scope_project(command, params)?;
+        let mut checked = Map::new();
+        for (key, value) in patch {
+            checked.insert(key.clone(), self.checked_value(key, value, &project)?);
+        }
+        let change = SettingChange {
+            project,
+            patch: checked,
+            remove: Vec::new(),
+        };
+        // The sets and the links are checked together, after the change, against the loaded plugins
+        // ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
+        if change.patch.contains_key("sets") || change.patch.contains_key("links") {
+            settings_sets::check(
+                &self.effective(&change, "sets"),
+                &self.effective(&change, "links"),
+                &self.plugins,
+            )?;
+        }
+        Ok(change)
+    }
+
+    /// checked_value returns value of the setting key in the form of the setting for a change of the scope of project: an unknown key,
+    /// a global key in the project scope and a value of another form fail.
+    fn checked_value(
+        &self,
+        key: &str,
+        value: &Value,
+        project: &Option<String>,
+    ) -> Result<Value, String> {
         if !declarations().is_setting(key) && !self.defaults.contains_key(key) {
             return Err(format!("Unknown setting: {key}"));
         }
@@ -984,27 +1049,17 @@ impl Model {
                 value
             }
         };
-        let change = SettingChange {
-            project,
-            patch: Map::from_iter([(key.to_string(), value)]),
-            remove: Vec::new(),
-        };
-        // The sets and the links are checked together, after the change, against the loaded plugins
-        // ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
-        if key == "sets" || key == "links" {
-            settings_sets::check(
-                &self.effective(&change, "sets"),
-                &self.effective(&change, "links"),
-                &self.plugins,
-            )?;
-        }
-        Ok(change)
+        Ok(value)
     }
 
     /// scope_project returns the project whose overrides the parameter `scope` of command names: None for the common scope, which
     /// params without a scope name, and the project that the window shows for `project`. Another scope, and `project` while the window
     /// shows no project, fail.
-    fn scope_project(&self, command: &str, params: &Value) -> Result<Option<String>, String> {
+    pub(crate) fn scope_project(
+        &self,
+        command: &str,
+        params: &Value,
+    ) -> Result<Option<String>, String> {
         match params.get("scope") {
             None => Ok(None),
             Some(scope) if scope == "common" => Ok(None),
@@ -1533,6 +1588,7 @@ impl Model {
                 }
                 self.settings.scope = scope;
             }
+            ModelCommand::SettingsTabEdit => self.edit_set(params)?,
             ModelCommand::NoticesToggle => self.notices = !self.notices,
             ModelCommand::NoticesClose => {
                 // The declared id of a notice is a text: the number of the failure in decimal.
@@ -1667,6 +1723,8 @@ pub struct Fields {
     pub settings_secrets: HashMap<String, FieldState>,
     /// account_ids holds the identifier field of the row 새 계정 of each plugin that declares accounts, by its plugin.
     pub account_ids: HashMap<String, FieldState>,
+    /// set_title is the name field of the editor of the edited set ([set editor](../../../docs/spec/settings.md#set-editor)).
+    pub set_title: FieldState,
     pub rename: FieldState,
     pub settings_scroll: PaneScroll,
     pub debug_scroll: ScrollHandle,
@@ -1899,6 +1957,7 @@ impl Shell {
                 settings_texts: HashMap::new(),
                 settings_secrets: HashMap::new(),
                 account_ids: HashMap::new(),
+                set_title: FieldState::new(window, cx),
                 rename: FieldState::new(window, cx),
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
@@ -3892,6 +3951,27 @@ impl Shell {
                 _ => self.model.setting_change(params),
             }
             .map(|change| self.store_setting(command, change, cx)),
+            ShellCommand::SettingsSet => self
+                .model
+                .set_change(params)
+                .map(|change| self.store_setting(command, change, cx)),
+            ShellCommand::SetsCreate
+            | ShellCommand::SetsUpdate
+            | ShellCommand::SetsRow
+            | ShellCommand::SetsDelete => self.store_sets(command, command, params, cx),
+            // A yes answer to the confirmation of a removal of a set deletes the set in the scope that the settings tab shows.
+            ShellCommand::SettingsTabConfirm => match self.model.confirm_set(params)? {
+                Some(id) => {
+                    let scope = self.model.settings_scope();
+                    self.store_sets(
+                        command,
+                        "core.settings.sets.delete",
+                        &json!({"id": id, "scope": scope}),
+                        cx,
+                    )
+                }
+                None => Ok(()),
+            },
             ShellCommand::SettingsChooseFolder => {
                 self.choose_folder(params, cx);
                 Ok(())
@@ -4514,14 +4594,60 @@ impl Shell {
     /// store_setting writes change, which its checks accepted, through the host call `workspace` in the order of the settings writes,
     /// and applies it to the model when the host answers; a failed write shows its error at the place of command.
     fn store_setting(&mut self, command: &str, change: SettingChange, cx: &mut Context<Self>) {
+        self.store_setting_then(command, change, |_| {}, cx)
+    }
+
+    /// store_setting_then stores change as store_setting does, and runs then on the model after the model applied it.
+    fn store_setting_then(
+        &mut self,
+        command: &str,
+        change: SettingChange,
+        then: impl FnOnce(&mut Model) + 'static,
+        cx: &mut Context<Self>,
+    ) {
         let request = change.request();
         self.call_in_order(
             "settings",
             command,
             move |calls| calls("workspace", request),
-            move |model, answer| answer.and_then(|_| model.apply_setting(change)),
+            move |model, answer| {
+                answer.and_then(|_| model.apply_setting(change))?;
+                then(model);
+                Ok(())
+            },
             cx,
         )
+    }
+
+    /// store_sets stores the change of the sets that command, a command of the sidebar sets, asks for with params, and shows a failed
+    /// write at place; a create answers the id of its set once the change is stored, and the settings tab follows the stored change
+    /// ([set editor](../../../docs/spec/settings.md#set-editor)).
+    fn store_sets(
+        &mut self,
+        place: &str,
+        command: &str,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        let (change, created) = self.model.sets_change(command, params)?;
+        let set = match created {
+            Some(id) => {
+                self.model
+                    .answers
+                    .insert(place.to_string(), json!({"id": id}));
+                id
+            }
+            // The commands other than a create name their set, which sets_change found.
+            None => params["id"].as_str().unwrap_or_default().to_string(),
+        };
+        let stored = command.to_string();
+        self.store_setting_then(
+            place,
+            change,
+            move |model| model.sets_stored(&stored, &set),
+            cx,
+        );
+        Ok(())
     }
 
     /// add_folder adds the folder that choose finds through the host calls of command, `{root, identity}` of the host or None for a

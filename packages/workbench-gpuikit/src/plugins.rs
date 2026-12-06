@@ -1,6 +1,6 @@
 //! The plugins that a window loaded, as the settings and the add menu of a card read them from the plugin.json of each plugin: the
-//! id, the display name, whether the plugin has a surface, its mark and icon and the `surface.params` schema of its tabs, the ids of
-//! its sections, the plugin categories that it serves and its tab overlays ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+//! id, the display name, whether the plugin has a surface, its mark and icon and the `surface.params` schema of its tabs, its
+//! sections, the plugin categories that it serves and its tab overlays ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
 
 use std::collections::BTreeMap;
 
@@ -28,9 +28,17 @@ pub struct OverlayState {
     pub max_bytes: u64,
 }
 
+/// Section is a sidebar section that a loaded plugin declares in `sections`: its id, `<plugin id>.<name>`, and the name that the set
+/// editor shows ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Section {
+    pub id: String,
+    pub name: String,
+}
+
 /// LoadedPlugin is a plugin that the window loaded: its id, its display name, its description and dependencies, whether it has a surface, the mark and the icon, SVG
 /// elements for a 16×16 view box, of a plugin with a surface, which the add menu shows, the status that carries the program state of
-/// its tabs, the `surface.params` schema of its tabs, None when it declares none, the ids of the sections that it declares, the plugin
+/// its tabs, the `surface.params` schema of its tabs, None when it declares none, the sections that it declares, the plugin
 /// categories that it serves and the tab overlays that it declares.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LoadedPlugin {
@@ -57,7 +65,7 @@ pub struct LoadedPlugin {
     /// presentations holds the places of `surface.presentations` where core presents the surface, `["tab"]` when the plugin
     /// declares none ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub presentations: Vec<String>,
-    pub sections: Vec<String>,
+    pub sections: Vec<Section>,
     pub categories: Vec<String>,
     pub overlays: Vec<TabOverlay>,
     /// accounts is the declaration `accounts` of the plugin, or None ([accounts](../../../docs/spec/plugins.md#accounts)).
@@ -166,8 +174,18 @@ impl LoadedPlugin {
             Some(Value::Array(sections)) => sections
                 .iter()
                 .map(|section| {
-                    section["id"].as_str().map(str::to_string).ok_or_else(|| {
+                    let id_of = section["id"].as_str().ok_or_else(|| {
                         format!("plugin {id}: the id of a section is {}", section["id"])
+                    })?;
+                    let name = section["name"].as_str().ok_or_else(|| {
+                        format!(
+                            "plugin {id}: the name of section {id_of} is {}",
+                            section["name"]
+                        )
+                    })?;
+                    Ok::<_, String>(Section {
+                        id: id_of.to_string(),
+                        name: name.to_string(),
                     })
                 })
                 .collect::<Result<_, _>>()?,

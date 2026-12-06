@@ -117,6 +117,47 @@ pub fn space_tabs(project: &Value) -> Result<Vec<Value>, String> {
     Ok(held)
 }
 
+/// SpaceSets is a space of a project with the sets that its cards chose: the title of the space and, for each card of its tree, the
+/// sets that the sides of the card store in `data.sidebars`, each once.
+pub struct SpaceSets {
+    pub title: String,
+    pub cards: Vec<Vec<String>>,
+}
+
+/// The sets that the cards of each space of the project chose, in the order of the spaces
+/// ([stored sets and links](../../../../docs/spec/settings.md#stored-sets-and-links)).
+pub fn space_card_sets(project: &Value) -> Result<Vec<SpaceSets>, String> {
+    let mut held = Vec::new();
+    for space in spaces(project) {
+        let root: Node = read_state(&space["layout"]["state"])?;
+        let mut cards = Vec::new();
+        for card in root.cards() {
+            let mut sets: Vec<String> = Vec::new();
+            let sides = card
+                .data
+                .as_ref()
+                .and_then(|data| data.get("sidebars"))
+                .and_then(Value::as_object);
+            for side in sides.into_iter().flat_map(|sides| sides.values()) {
+                if let Some(set) = side.get("set").and_then(Value::as_str)
+                    && !sets.iter().any(|known| known == set)
+                {
+                    sets.push(set.to_string());
+                }
+            }
+            cards.push(sets);
+        }
+        let title = space["title"]
+            .as_str()
+            .ok_or_else(|| format!("space {} has no title", space["id"]))?;
+        held.push(SpaceSets {
+            title: title.to_string(),
+            cards,
+        });
+    }
+    Ok(held)
+}
+
 /// The layout of a new space from `grid`, the `workspace.grid` of the environment declaration
 /// ([environment.json](../../../../docs/spec/plugins.md#environmentjson)): its slicing tree as the stored state, each
 /// content card with the tabs that it declares, the leader of the root level, `lastCard` and the space counter `named`

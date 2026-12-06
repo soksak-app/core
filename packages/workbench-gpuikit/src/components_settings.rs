@@ -2078,25 +2078,39 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
 
 /// set_list draws SetList, the design's .sets: the row of each set with the editor of the edited set under it, space-2 apart, and the
 /// button core.settings-tab.create labeled New set with the icon settings-plus at its own width at the start of the line under them, which
-/// runs create ([sidebar sets](../../../docs/spec/settings.md#sidebar-sets), [set editor](../../../docs/spec/settings.md#set-editor)).
+/// runs create, and the scope marks of the setting `sets`, marks, space-1 apart on the line after it
+/// ([sidebar sets](../../../docs/spec/settings.md#sidebar-sets), [set editor](../../../docs/spec/settings.md#set-editor),
+/// [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
 pub fn set_list(
     binder: &Rc<Binder>,
     look: &Look,
     cards: Vec<SetCard>,
     create: Press,
+    marks: Vec<AnyElement>,
 ) -> impl IntoElement {
+    let d = chrome();
     div()
         .flex()
         .flex_col()
         .items_start()
         .w_full()
-        .gap(chrome().length("space-2"))
+        .gap(d.length("space-2"))
         .children(cards.into_iter().map(|card| set_card(binder, look, card)))
         .child(
             controls::Button::new(binder, "core.settings-tab.create", "새 세트", *look)
                 .icon("settings-plus")
                 .on_press(create),
         )
+        .when(!marks.is_empty(), |list| {
+            list.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(d.length("space-1"))
+                    .children(marks),
+            )
+        })
 }
 
 /// SetEditor is the editor of the edited set: the name field, which the page owns with its input state, the error of the name, the

@@ -18,9 +18,10 @@ use crate::{
     },
     components_settings::{
         Account, BackLink, MenuGroup, MenuItem, NewAccount, PageHead, PreviewCard, PreviewLook,
-        PreviewTone, ScopeMark, SettingsPane, ThemeSwatch, account_list, account_new, field_error,
-        foot, look_preview, main_column, menu, page_column, page_head, pane, scope_mark,
-        secret_control, section, settings_row, settings_tab as tab, theme_swatches, wide_row,
+        PreviewTone, ScopeMark, SetCard, SetEditor, SettingsPane, ThemeSwatch, account_list,
+        account_new, field_error, foot, look_preview, main_column, menu, page_column, page_head,
+        pane, scope_mark, secret_control, section, set_editor, set_list, settings_row,
+        settings_tab as tab, theme_swatches, wide_row,
     },
     declarations::declarations,
     settings_plugins::is_address,
@@ -726,6 +727,22 @@ fn page_section(
         )
         .into_any_element();
     }
+    // A section of the SetList is the list of the sets, which stands on the page without the box of a group
+    // ([sidebar sets](../../../docs/spec/settings.md#sidebar-sets)).
+    if declared["items"]
+        .as_array()
+        .is_some_and(|items| items.iter().any(|item| item["component"] == "SetList"))
+    {
+        return section(
+            look,
+            text(&declared["label"]),
+            text(&declared["description"]),
+            Vec::<(bool, Caption)>::new(),
+            Some(sets(draw)),
+            last,
+        )
+        .into_any_element();
+    }
     let rows: Vec<_> = declared["items"]
         .as_array()
         .map(|items| {
@@ -757,6 +774,213 @@ fn page_section(
         last,
     )
     .into_any_element()
+}
+
+/// sets draws the SetList of the sets that the settings tab shows in its scope: the row of each set with its usage line, its section
+/// chips and its buttons, the confirmation of a removal in place of the buttons, the editor of the edited set under its row, and the
+/// button 새 세트, each running its command with the scope of the tab, then the scope marks of `sets`, whose chip in the common scope
+/// reads `<project>: 세트 <n>개` ([set editor](../../../docs/spec/settings.md#set-editor),
+/// [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+fn sets(draw: &Draw) -> impl IntoElement {
+    let model = draw.model;
+    let scope = model.settings_scope();
+    let shown = model.shown_setting("sets");
+    let cards = shown
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|set| {
+            let id = text(&set["id"]).to_string();
+            let editing = model.settings.editing.as_deref() == Some(id.as_str());
+            let used = model.set_users(&id);
+            let layout = match text(&set["layout"]) {
+                "tabs" => "탭",
+                _ => "목록",
+            };
+            let mut card = SetCard::new(
+                id.clone(),
+                text(&set["title"]).to_string(),
+                layout,
+                draw.press(
+                    "core.settings-tab.edit",
+                    match editing {
+                        true => json!({"set": null}),
+                        false => json!({"set": id}),
+                    },
+                ),
+                draw.press(
+                    "core.settings-tab.confirm",
+                    json!({"kind": "set", "id": id, "answer": "ask"}),
+                ),
+            );
+            for section in set_sections(draw, set) {
+                card = card.section(section.0, section.1);
+            }
+            if model.settings.confirming.as_deref() == Some(id.as_str()) {
+                let answer = |answer: &str| {
+                    draw.press(
+                        "core.settings-tab.confirm",
+                        json!({"kind": "set", "id": id, "answer": answer}),
+                    )
+                };
+                let line = match used {
+                    Some(_) => "쓰는 곳은 “사용 안 함”이 된다.",
+                    None => "삭제할까?",
+                };
+                card = card.confirm(line, answer("no"), answer("yes"));
+            }
+            if let Some(users) = used {
+                card = card.usage(users);
+            }
+            if editing {
+                card = card.editing().editor(set_editor(
+                    draw.binder,
+                    &draw.look,
+                    editor(draw, set, scope),
+                ));
+            }
+            card
+        })
+        .collect();
+    let mark = |project: &crate::shell::Project| -> Vec<ScopeMark> {
+        let title: SharedString = project.title.clone().into();
+        match (project.settings.get("sets"), scope) {
+            (Some(sets), "common") => vec![ScopeMark::Applied {
+                project: title,
+                value: format!("세트 {}개", sets.as_array().map_or(0, Vec::len)).into(),
+                press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
+            }],
+            (Some(_), _) => vec![
+                ScopeMark::Override { project: title },
+                ScopeMark::Reset {
+                    label: "세트 목록".into(),
+                    press: draw.press(
+                        "core.settings.reset",
+                        json!({"keys": ["sets"], "scope": "project"}),
+                    ),
+                },
+            ],
+            // default: a project that does not override the sets has no mark.
+            (None, _) => Vec::new(),
+        }
+    };
+    let marks = model
+        .settings_project()
+        .map(mark)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|mark| scope_mark(draw.binder, &draw.look, mark))
+        .collect();
+    set_list(
+        draw.binder,
+        &draw.look,
+        cards,
+        draw.press("core.settings.sets.create", json!({"scope": scope})),
+        marks,
+    )
+}
+
+/// set_sections returns the chip of each section of set: the name of a section of a loaded plugin, and the id of a section of a plugin
+/// that is not loaded with the tip `<name>(<id>) 플러그인 필요`, where the name is the plugin id
+/// ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
+fn set_sections(draw: &Draw, set: &Value) -> Vec<(String, Option<SharedString>)> {
+    set["sections"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|section| {
+            let plugin = section.split_once('.').map_or("", |(plugin, _)| plugin);
+            let declared = draw
+                .model
+                .plugins
+                .iter()
+                .flat_map(|loaded| &loaded.sections)
+                .find(|known| known.id == section);
+            match declared {
+                Some(declared) => (declared.name.clone(), None),
+                None => (
+                    section.to_string(),
+                    Some(format!("{plugin}({plugin}) 플러그인 필요").into()),
+                ),
+            }
+        })
+        .collect()
+}
+
+/// editor returns the editor of set, whose controls run the commands of the sets with scope: the name field, which stores a name on
+/// Enter and on blur and shows `이름이 필요하다.` for an empty name, the layout segments, the chips of the sections with their removals
+/// and the select of the registered sections that the set does not contain, in plugin and declaration order with the plugin id as
+/// the hint ([set editor](../../../docs/spec/settings.md#set-editor)).
+fn editor(draw: &Draw, set: &Value, scope: &str) -> SetEditor {
+    let id = text(&set["id"]).to_string();
+    let name = Text::new(
+        draw.binder,
+        "core.settings-tab.set-title",
+        draw.fields.set_title.state(),
+        draw.look,
+    )
+    .key(id.clone())
+    .value(text(&set["title"]).to_string())
+    .validate(|typed: &str| typed.trim().is_empty().then(|| "이름이 필요하다.".into()))
+    .on_submit(draw.entry(
+        "core.settings.sets.update",
+        json!({"id": id, "scope": scope}),
+        "title",
+    ));
+    let layouts: Vec<(&str, Press)> = ["list", "tabs"]
+        .into_iter()
+        .map(|layout| {
+            (
+                layout,
+                draw.press(
+                    "core.settings.sets.update",
+                    json!({"id": id, "layout": layout, "scope": scope}),
+                ),
+            )
+        })
+        .collect();
+    let add = draw.entry(
+        "core.settings.sets.row",
+        json!({"id": id, "action": "add", "scope": scope}),
+        "section",
+    );
+    let mut editor = SetEditor::new(
+        id.clone(),
+        name,
+        text(&set["layout"]).to_string(),
+        choose(layouts),
+        add,
+        draw.press("core.settings-tab.edit", json!({"set": null})),
+    );
+    for (index, (name, missing)) in set_sections(draw, set).into_iter().enumerate() {
+        editor = editor.section(
+            name,
+            missing,
+            draw.press(
+                "core.settings.sets.row",
+                json!({"id": id, "action": "remove", "index": index, "scope": scope}),
+            ),
+        );
+    }
+    let contained: Vec<&str> = set["sections"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    for plugin in &draw.model.plugins {
+        for section in &plugin.sections {
+            if !contained.contains(&section.id.as_str()) {
+                editor = editor.option(SelectOption {
+                    value: section.id.clone().into(),
+                    text: section.name.clone().into(),
+                    hint: Some(plugin.id.clone().into()),
+                });
+            }
+        }
+    }
+    editor
 }
 
 /// theme_row draws the row of the Theme item: the theme swatches of the catalog, each in the colors of its theme in the scheme of the

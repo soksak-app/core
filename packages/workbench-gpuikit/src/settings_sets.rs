@@ -2,13 +2,29 @@
 //! defaults from the sidebars of the environment declaration or of the loaded plugins, and the check of their stored form with the
 //! rules and the messages of `validateSidebars`, `checkSidebarReferences` and `normalizeSidebarDefaults` of `@soksak/plugin-api`,
 //! which the page runs over the same values. No crate of the workbench reads the sidebars of plugin.json, so the check is written
-//! here.
+//! here. The commands of the sets ([set editor](../../../docs/spec/settings.md#set-editor)) change the list of the scope that their
+//! parameter names, and the set list of the settings tab reads what uses each set.
 
 use std::collections::HashSet;
 
 use serde_json::{Map, Value, json};
 
-use crate::plugins::{LoadedPlugin, is_plugin_id};
+use crate::{
+    layout::spaces::space_card_sets,
+    plugins::{LoadedPlugin, is_plugin_id},
+    shell::{Model, SettingChange},
+};
+
+/// NEW_SET_TITLE is the title of a set that `core.settings.sets.create` adds.
+const NEW_SET_TITLE: &str = "새 세트";
+
+/// SIDE_NAMES are the names that the usage line of a set gives the sides of the window.
+const SIDE_NAMES: [(&str, &str); 4] = [
+    ("left", "왼쪽"),
+    ("right", "오른쪽"),
+    ("top", "위"),
+    ("bottom", "아래"),
+];
 
 /// WINDOW_SIDES are the sides of a window, each of which holds at most one fixed window sidebar.
 const WINDOW_SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
@@ -180,7 +196,7 @@ pub fn check_sidebar_references(
             // A section id is `<plugin id>.<name>`; an id without a dot names the plugin of the empty id, which no plugin is.
             let owner = section.split_once('.').map_or("", |(plugin, _)| plugin);
             if loaded(owner)
-                .is_some_and(|plugin| !plugin.sections.iter().any(|known| known == section))
+                .is_some_and(|plugin| !plugin.sections.iter().any(|known| known.id == section))
             {
                 // The id of a set is a text, which validate_sidebars checked before this check.
                 return Err(format!(
@@ -323,4 +339,297 @@ pub fn defaults(
     }
     check_sidebar_references(&sets, &links, plugins, "environment.json")?;
     Ok((sets, links))
+}
+
+/// side_name returns the name that the usage line of a set gives side, a side of the window.
+fn side_name(side: &str) -> Result<&'static str, String> {
+    SIDE_NAMES
+        .iter()
+        .find(|(known, _)| *known == side)
+        .map(|(_, name)| *name)
+        .ok_or_else(|| format!("unknown window side {side}"))
+}
+
+impl Model {
+    /// scope_value returns the value of the setting key in the scope of project, the project whose overrides a change writes or None
+    /// for the common scope: the value of the project where it overrides the key, and else the common value or the default.
+    pub(crate) fn scope_value(&self, project: Option<&str>, key: &str) -> Value {
+        project
+            .and_then(|id| self.project(id))
+            .and_then(|project| project.settings.get(key))
+            .or_else(|| self.common.get(key))
+            .unwrap_or_else(|| self.default(key))
+            .clone()
+    }
+
+    /// sets_change checks the parameters of command, one of core.settings.sets.create, update, row and delete, and returns the change of the sets of the scope that
+    /// they ask for, which changes nothing yet, with the id of the set that `core.settings.sets.create` adds. Each change writes the
+    /// whole list of the scope, and a delete also the links of the scope without the links to the set, in one write; the sets and the
+    /// links after the change pass the check of every change ([set editor](../../../docs/spec/settings.md#set-editor),
+    /// [stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
+    pub fn sets_change(
+        &self,
+        command: &str,
+        params: &Value,
+    ) -> Result<(SettingChange, Option<String>), String> {
+        let project = self.scope_project(command, params)?;
+        let scope = json!({"scope": if project.is_some() { "project" } else { "common" }});
+        let stored = self.scope_value(project.as_deref(), "sets");
+        let Value::Array(mut sets) = stored else {
+            return Err(format!(
+                "{command}: the stored sets are {stored}, not a list"
+            ));
+        };
+        let id = params["id"].as_str();
+        let at = |sets: &[Value]| -> Result<usize, String> {
+            let id = id.ok_or_else(|| format!("{command}: the parameter id is no text"))?;
+            sets.iter()
+                .position(|set| set["id"] == id)
+                .ok_or_else(|| format!("{command}: no set {id}"))
+        };
+        let mut created = None;
+        let mut patch = Map::new();
+        match command {
+            "core.settings.sets.create" => {
+                let chosen = self.card_sets()?;
+                // The ids are counted from 1 and the lists are finite, so a free id is found.
+                let id = (1..)
+                    .map(|n| format!("set-{n}"))
+                    .find(|id| {
+                        !sets.iter().any(|set| set["id"] == id.as_str())
+                            && !chosen.iter().any(|set| set == id)
+                    })
+                    .ok_or_else(|| format!("{command}: no set id is free"))?;
+                sets.push(
+                    json!({"id": id, "title": NEW_SET_TITLE, "sections": [], "layout": "list"}),
+                );
+                created = Some(id);
+            }
+            "core.settings.sets.update" => {
+                let at = at(&sets)?;
+                let (title, layout) = (params.get("title"), params.get("layout"));
+                if title.is_none() && layout.is_none() {
+                    return Err(format!("{command} names no title or layout"));
+                }
+                for (member, value) in [("title", title), ("layout", layout)] {
+                    if let Some(value) = value {
+                        sets[at][member] = value.clone();
+                    }
+                }
+            }
+            "core.settings.sets.row" => {
+                let at = at(&sets)?;
+                let set = sets[at]["id"].as_str().unwrap_or_default().to_string();
+                let Value::Array(sections) = &mut sets[at]["sections"] else {
+                    return Err(format!("{command}: the sections of set {set} are no list"));
+                };
+                match params["action"].as_str() {
+                    Some("remove") => {
+                        let index = params["index"]
+                            .as_u64()
+                            .filter(|index| *index < sections.len() as u64)
+                            .ok_or_else(|| {
+                                format!("{command}: set {set} has no row {}", params["index"])
+                            })?;
+                        sections.remove(index as usize);
+                    }
+                    Some("add") => {
+                        let section = params["section"].as_str().ok_or_else(|| {
+                            format!("{command}: the parameter section is no text")
+                        })?;
+                        let registered = self
+                            .plugins
+                            .iter()
+                            .flat_map(|plugin| &plugin.sections)
+                            .any(|known| known.id == section);
+                        if !registered {
+                            return Err(format!("unknown section {section}"));
+                        }
+                        if sections.iter().any(|known| known == section) {
+                            return Err(format!("section {section} is already in set {set}"));
+                        }
+                        sections.push(json!(section));
+                    }
+                    _ => {
+                        return Err(format!(
+                            "{command}: the action {} is not remove or add",
+                            params["action"]
+                        ));
+                    }
+                }
+            }
+            "core.settings.sets.delete" => {
+                let at = at(&sets)?;
+                let removed = sets.remove(at);
+                let stored = self.scope_value(project.as_deref(), "links");
+                let Value::Array(links) = stored else {
+                    return Err(format!(
+                        "{command}: the stored links are {stored}, not a list"
+                    ));
+                };
+                let links: Vec<Value> = links
+                    .into_iter()
+                    .filter(|link| link["set"] != removed["id"])
+                    .collect();
+                patch.insert("links".to_string(), Value::Array(links));
+            }
+            _ => return Err(format!("{command} is no command of the sidebar sets")),
+        }
+        patch.insert("sets".to_string(), Value::Array(sets));
+        Ok((self.patch_change(command, &patch, &scope)?, created))
+    }
+
+    /// sets_stored puts what the stored change of command did into the settings tab: a created set opens its editor while the settings
+    /// are open, and a deleted set closes its editor ([set editor](../../../docs/spec/settings.md#set-editor)).
+    pub fn sets_stored(&mut self, command: &str, set: &str) {
+        match command {
+            "core.settings.sets.create" if self.settings.open => {
+                self.settings.editing = Some(set.to_string())
+            }
+            "core.settings.sets.delete" if self.settings.editing.as_deref() == Some(set) => {
+                self.settings.editing = None
+            }
+            _ => {}
+        }
+    }
+
+    /// edit_set runs `core.settings-tab.edit {set}`: a set of the list that the settings tab shows opens its editor, and null closes
+    /// the editor. A set that the list does not hold fails ([set editor](../../../docs/spec/settings.md#set-editor)).
+    pub(crate) fn edit_set(&mut self, params: &Value) -> Result<(), String> {
+        const COMMAND: &str = "core.settings-tab.edit";
+        self.settings.editing = match &params["set"] {
+            Value::Null => None,
+            Value::String(set) => {
+                self.shown_set(set)
+                    .ok_or_else(|| format!("{COMMAND}: no set {set}"))?;
+                Some(set.clone())
+            }
+            set => return Err(format!("{COMMAND}: the set {set} is not a text or null")),
+        };
+        Ok(())
+    }
+
+    /// confirm_set runs `core.settings-tab.confirm {kind: "set", id, answer}` and returns the set that the removal deletes: ask shows
+    /// the confirmation under the row of a set of the list that the settings tab shows, no ends it, and yes ends it and returns its
+    /// set. An answer to a confirmation that is not open fails, and so does the kind plugin, which the gpuikit workbench does not ask
+    /// yet ([set editor](../../../docs/spec/settings.md#set-editor)).
+    pub fn confirm_set(&mut self, params: &Value) -> Result<Option<String>, String> {
+        const COMMAND: &str = "core.settings-tab.confirm";
+        if params["kind"] != "set" {
+            return Err(format!(
+                "{COMMAND}: the gpuikit workbench asks no confirmation of kind {}",
+                params["kind"]
+            ));
+        }
+        let id = params["id"]
+            .as_str()
+            .ok_or_else(|| format!("{COMMAND}: the parameter id is no text"))?;
+        let answer = params["answer"].as_str();
+        if answer == Some("ask") {
+            self.shown_set(id)
+                .ok_or_else(|| format!("{COMMAND}: no set {id}"))?;
+            self.settings.confirming = Some(id.to_string());
+            return Ok(None);
+        }
+        if self.settings.confirming.as_deref() != Some(id) {
+            return Err(format!("{COMMAND}: set {id} has no open confirmation"));
+        }
+        match answer {
+            Some("no") => {
+                self.settings.confirming = None;
+                Ok(None)
+            }
+            Some("yes") => {
+                self.settings.confirming = None;
+                Ok(Some(id.to_string()))
+            }
+            _ => Err(format!(
+                "{COMMAND}: the answer {} is not ask, no or yes",
+                params["answer"]
+            )),
+        }
+    }
+
+    /// shown_set returns the set id of the list that the settings tab shows in its scope.
+    pub fn shown_set(&self, id: &str) -> Option<Value> {
+        self.shown_setting("sets")
+            .as_array()?
+            .iter()
+            .find(|set| set["id"] == id)
+            .cloned()
+    }
+
+    /// card_sets returns each set that a card of a space of a project of the workspace chose, which a new set does not take as its id
+    /// ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)). A project whose stored layout does not read
+    /// fails the read, because a card of it may name any set.
+    fn card_sets(&self) -> Result<Vec<String>, String> {
+        let mut chosen = Vec::new();
+        for project in &self.projects {
+            let spaces = space_card_sets(&project.record)
+                .map_err(|error| format!("project {}: {error}", project.id))?;
+            chosen.extend(spaces.into_iter().flat_map(|space| space.cards).flatten());
+        }
+        Ok(chosen)
+    }
+
+    /// set_users returns what uses the set id in the scope that the settings tab shows, joined by `, `, or None when nothing uses it:
+    /// the sides of the window and the plugin windows whose links of that scope name it, in link order, then the cards that chose it,
+    /// by space of the projects that the scope covers, every project without its own sets in the common scope and the selected
+    /// project in the project scope, each space as `<space> 카드 <n>개` with `<project> · ` before it in the common scope
+    /// ([set editor](../../../docs/spec/settings.md#set-editor)).
+    pub fn set_users(&self, id: &str) -> Option<String> {
+        let mut users = Vec::new();
+        let links = self.shown_setting("links");
+        for link in links.as_array().into_iter().flatten() {
+            let (Some(place), true) = (link["place"].as_str(), link["set"] == id) else {
+                continue;
+            };
+            // The links passed the check of their stored form, so each place names a side and each plugin link a plugin.
+            let side =
+                |side: &str| side_name(side).unwrap_or_else(|error| panic!("link {link}: {error}"));
+            match place.strip_prefix("window-") {
+                Some(at) => {
+                    let plugin = link["plugin"].as_str().unwrap_or_default();
+                    let name = self
+                        .plugins
+                        .iter()
+                        .find(|loaded| loaded.id == plugin)
+                        .map_or(plugin, |loaded| loaded.name.as_str());
+                    users.push(format!("{name} 창 {}", side(at)));
+                }
+                None if !place.starts_with("card-") => users.push(side(place).to_string()),
+                None => {}
+            }
+        }
+        let common = self.settings_scope() == "common";
+        let covered: Vec<_> = match common {
+            true => self
+                .projects
+                .iter()
+                .filter(|project| !project.settings.contains_key("sets"))
+                .collect(),
+            false => self.settings_project().into_iter().collect(),
+        };
+        for project in covered {
+            // silent: a project whose stored layout the window cannot read shows that error on its row of the project home, and the
+            // window shows none of its cards.
+            let Ok(spaces) = space_card_sets(&project.record) else {
+                continue;
+            };
+            for space in spaces {
+                let count = space
+                    .cards
+                    .iter()
+                    .filter(|sets| sets.iter().any(|set| set == id))
+                    .count();
+                if count > 0 {
+                    users.push(match common {
+                        true => format!("{} · {} 카드 {count}개", project.title, space.title),
+                        false => format!("{} 카드 {count}개", space.title),
+                    });
+                }
+            }
+        }
+        (!users.is_empty()).then(|| users.join(", "))
+    }
 }

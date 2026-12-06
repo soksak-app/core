@@ -1296,7 +1296,13 @@ fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
         ];
         div()
             .w(px(800.))
-            .child(set_list(binder, &look, cards, counter(log, "create")))
+            .child(set_list(
+                binder,
+                &look,
+                cards,
+                counter(log, "create"),
+                Vec::new(),
+            ))
             .into_any_element()
     });
     let cards: Vec<Bounds<Pixels>> = tree
