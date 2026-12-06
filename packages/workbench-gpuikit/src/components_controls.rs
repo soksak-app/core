@@ -2137,7 +2137,10 @@ impl RenderOnce for Select {
             .size_full()
             .pl(d.length("set-input-pad"))
             .pr(d.length("space-2"))
-            .child(
+            // The value text is the element core.settings-tab.select-value of every Select, as exposure.json declares it.
+            .child(Bound::new(
+                self.binder.clone(),
+                "core.settings-tab.select-value",
                 div()
                     .flex_1()
                     .min_w_0()
@@ -2145,7 +2148,7 @@ impl RenderOnce for Select {
                     .text_ellipsis()
                     .whitespace_nowrap()
                     .child(self.options[now].text.clone()),
-            )
+            ))
             .child(Icon::new(
                 "settings-down",
                 d.length("set-menu-icon"),

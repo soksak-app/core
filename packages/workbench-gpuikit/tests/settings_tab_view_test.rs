@@ -269,3 +269,29 @@ fn the_folder_row_chooses_a_folder_and_writes_it() {
     let shown = cx.update(|_, cx| tab.shell.read(cx).model().shown_setting("projectsFolder"));
     assert_eq!(shown, json!("/srv/work"));
 }
+
+/// The value text in the box of each Select of the look page, 모드, 글꼴 and 글자 크기 배율, is the element
+/// core.settings-tab.select-value, inside the box of its Select, the element core.settings-tab.choice.
+#[test]
+fn the_value_text_of_each_select_is_named() {
+    let mut app = TestAppContext::single();
+    let (tab, _cx) = open(&mut app, "look");
+    let boxes: Vec<Element> = tab
+        .named("core.settings-tab.choice")
+        .into_iter()
+        .filter(|element| element.role == Some("combobox"))
+        .collect();
+    let values = tab.named("core.settings-tab.select-value");
+    assert_eq!(boxes.len(), 3);
+    assert_eq!(values.len(), boxes.len());
+    for (value, select) in values.iter().zip(&boxes) {
+        let (value, select) = (
+            value.bounds.expect("the value text in the layout"),
+            select.bounds.expect("the select in the layout"),
+        );
+        assert!(
+            select.contains(&value.origin) && value.size.width < select.size.width,
+            "the value text at {value:?} lies outside its select at {select:?}"
+        );
+    }
+}
