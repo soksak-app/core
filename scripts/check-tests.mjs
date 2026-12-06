@@ -9705,7 +9705,7 @@ const FEATURE_LINKS = [
     id: "F674",
     implementation: [
       { file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "void sp_stall_counts(" },
-      { file: "packages/host/go/tests/platform/darwin/stack_sampler.go", symbol: "func CheckStallWatch(" },
+      { file: "packages/host/go/tests/platform/stallcheck/stall_check.go", symbol: "func CheckStallWatch(" },
     ],
     tests: [
       { file: "packages/host/wailsv3/tests/platform/darwin/main_thread_stack_test.go", id: "TestTheMainThreadRunsNoCodeOutsideItsOwnStack" },
