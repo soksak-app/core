@@ -203,6 +203,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | 시작 때 업데이트가 registry나 설치된 plugin을 읽지 못한다 | `error host plugins update: <text>` ([시작 때 업데이트](installation.ko.md#시작-때-업데이트)) |
 | 설치된 plugin이 거부되었고 더 새로운 받아들여지는 version이 없거나, 시작 때 업데이트가 실패한다 | `error host plugin update <id>: <text>`. text는 reader의 거부 문장이거나 업데이트의 오류다 ([시작 때 업데이트](installation.ko.md#시작-때-업데이트)) |
 | 호스트가 plugin 폴더를 감시하거나 감시자를 닫지 못하거나 감시자의 오류를 받지 못할 때 | `error host plugin folders: <error>`, `<error>`는 감시한 폴더를 `watch <dir>: ...`로 적는다 |
+| view의 파일 감시 감시자가 감시에 답한 뒤 실패하거나 닫히지 못할 때([파일 감시](native-surfaces.ko.md#파일-감시)) | `error host file watch: <surface>: <error>`, Rust 호스트가 감시자를 닫지 못하면 `error host file watch: <error>` |
 | Rust 호스트가 창에 `plugins-folders-changed` event를 보내지 못한다 | `error host plugins-folders-changed: <error>`, `<error>`는 보내기의 실패다 |
 | 호출자가 기다리기를 멈춰 문서 box 조회의 응답을 전할 수 없을 때 | `error host document boxes: the caller stopped waiting for the reply` |
 | 영역 capture의 document-capture event를 window에 전할 수 없을 때 | `error host document capture: <error>`, 여기서 `<error>`는 전달의 오류다 |

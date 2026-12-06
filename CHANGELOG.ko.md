@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1871-6: view 가 `runtime.files.watch(paths, listener, {recursive})` 로 file 을 감시한다. Go host 와 Rust host 가 system 이 모든 경로를 잡은 뒤 `{watch}` 를 답하고, 경로 없는 `files.changed {watch}` 를 보내며, view 문서의 끝, surface 의 닫힘, 창의 끝에서 그 문서의 감시를 끝낸다. macOS 에서만 돌렸다.
 - F1886: main push는 `ci.yml`의 검사만 실행한다. 사람이 `gh workflow run release.yml -R soksak-app/core --ref main`으로 release를 시작하고, 그 run은 모든 검사와 build가 통과한 뒤에만 tag가 없는 version을 release한다.
 - F1871-5: Go host 와 Rust host 가 각 언어의 file watch library 로 policy file 과 plugin folder 를 감시하고, Rust host 의 file 하나 kqueue watcher 를 지운다. 지웠다가 다시 만든 `plugins/` folder 를 다시 감시한다. macOS 에서만 돌렸다.
 - F1871-8: file watch library 가 자기가 system watch 를 잡은 경로를 답하고(Go 의 `Held`, Rust 의 `held`), case the-held-paths-are-one-system-watch-per-path 가 그것을 지킨다. case 는 18개다. macOS 에서만 돌렸다.

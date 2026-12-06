@@ -1794,6 +1794,15 @@ fn invalid_json_closes_connection() {
 | `account.home.lists-the-folders` | `accountHomes`는 plugin data folder의 `accounts/` 절대 경로와 그 안 folder 이름을 byte 순서로 답하며, `accounts/`가 없으면 이름이 없다. | all |
 | `account.home.creates-a-private-folder` | `accountHomeCreate`는 `accounts/<id>`를 mode 0700으로 만들고, `accountHomeRemove`는 그것을 내용과 함께 지우며 없으면 아무것도 바꾸지 않는다. | all |
 | `account.home.refuses-an-identifier` | `id`가 `^[a-z0-9_-]{1,40}$`에 맞는 account home은 만들어지고 지워지며, 맞지 않는 account home은 `account home <id> is not an account identifier`로, plugin 식별자가 아닌 `plugin`은 `account home: plugin <plugin> is not a plugin identifier`로 거부된다. | all |
+| `files.watch.answers-after-the-system-holds-the-paths` | 현재 view 문서의 `filesWatch`는 시스템이 모든 경로를 잡은 뒤 양의 정수 `{watch}`로 답하고, 답 뒤 감시하는 파일의 변경은 그 문서에 감시의 event를 보낸다. | all |
+| `files.watch.event-names-only-the-watch` | 변경의 event는 `{sok: 1, event: "files.changed", data: {watch}}`이며 경로와 내용을 싣지 않는다. | all |
+| `files.watch.same-paths-answer-the-same-watch` | 한 view 문서에서 같은 경로와 같은 재귀는 같은 감시로 답한다. 감시는 마지막 `filesUnwatch`까지 event를 보내고, 문서가 갖지 않은 감시의 unwatch는 `file watch: no watch <watch>`로 거부된다. | all |
+| `files.watch.refuses-paths-the-library-refuses` | 경로가 없는 목록은 `file watch: no paths`로, 상대 경로는 `file watch: <path> is not an absolute path`로, `..` 요소나 끝 구분자가 있는 경로는 `file watch: <path> is not a clean path`로 거부된다. | all |
+| `files.watch.missing-path-is-taken-over` | 없는 경로의 감시는 답하고, 뒤에 그 folder와 파일이 만들어지면 감시의 event를 보낸다. | all |
+| `files.watch.view-end-closes-the-watcher` | view 문서의 끝은 그 watcher를 닫으므로, 그 뒤의 변경은 그 문서에 아무것도 보내지 않고, 그 generation의 뒤 감시는 `file watch: surface <surface> has no view of generation <generation>`으로 거부되며, surface의 다음 문서는 새로 감시한다. | all |
+| `files.watch.surface-close-closes-the-watchers` | surface의 닫힘과 그것을 빼는 배치는 그 문서들의 watcher를 닫고, 다른 surface의 감시는 계속 event를 보낸다. | all |
+| `files.watch.window-close-closes-the-watchers` | 창의 끝은 그 view의 모든 watcher를 닫고, 어떤 event도 뒤따르지 않으며, 뒤의 감시는 거부된다. | all |
+| `files.watch.each-view-document-has-its-own-watches` | 같은 경로를 감시하는 두 view 문서는 각자의 감시를 갖는다. 한쪽의 unwatch는 그 event를 멈추고 다른 쪽은 계속 event를 보낸다. | all |
 | `sidecars.environment.start-records-the-sok-folder` | 설치된 sidecar의 sidecar channel의 시작은 level `info`의 event `host.sidecar.path` 하나를 기록하고, 그 `folder`는 host 실행 파일의 폴더이며 `sok`은 그 폴더의 `sok`이다. | all |
 | `diagnostics.motion.sets-the-override-and-publishes-it` | `reduce`가 true인 `diagnostics.motion`은 창의 동작 줄이기 재정의를 true로 정하고, 마지막 이벤트로 `reduce`가 true인 `motion` 이벤트를 창에 게시하며, `reduce`가 null이면 재정의를 플랫폼 값으로 되돌린다. | all |
 | `diagnostics.motion.refuses-other-values` | `diagnostics.motion`은 불리언도 null도 아닌 `reduce`와 `reduce`가 없는 요청을 `reduce must be a boolean or null` 오류로 거부하고, 재정의를 바꾸지 않는다. | all |
@@ -1818,8 +1827,8 @@ Wails와 Tauri 호스트의 메인 페이지와 mygo 호스트의 workbench는 �
 
 | 층 | 이 사례의 코드 | 시험 |
 | --- | --- | --- |
-| 메인 페이지(Wails, Tauri) | `packages/workbench/plugin-data.js`, `packages/workbench/projects.js`, `packages/workbench/core-exposure.js`와 `packages/workbench/plane.js`의 레이아웃 operation과 `surface.window`에 대한 page의 답, `packages/workbench/exposure.js`의 창 snapshot에서 메인 페이지의 부분 | `packages/workbench/test/` |
-| mygo 호스트의 workbench | `packages/workbench-mygo/src/project_data.go`, `packages/workbench-mygo/src/cards.go`의 레이아웃 operation, `packages/workbench-mygo/src/shell_exposure.go`의 `surface.window`에 대한 답, `packages/workbench-mygo/src/window_snapshot.go`의 창 snapshot에서 workbench의 부분 | `packages/workbench-mygo/tests/` |
+| 메인 페이지(Wails, Tauri) | `packages/workbench/plugin-data.js`, `packages/workbench/projects.js`, `packages/workbench/core-exposure.js`와 `packages/workbench/plane.js`의 레이아웃 operation과 `surface.window`에 대한 page의 답, `packages/workbench/exposure.js`의 창 snapshot에서 메인 페이지의 부분, `packages/workbench/surface-modules.js`의 view의 `runtime.files` | `packages/workbench/test/` |
+| mygo 호스트의 workbench | `packages/workbench-mygo/src/project_data.go`, `packages/workbench-mygo/src/cards.go`의 레이아웃 operation, `packages/workbench-mygo/src/shell_exposure.go`의 `surface.window`에 대한 답, `packages/workbench-mygo/src/window_snapshot.go`의 창 snapshot에서 workbench의 부분, `packages/workbench-mygo/src/view_calls.go`의 `runtime.files.watch`와 `runtime.files.unwatch` | `packages/workbench-mygo/tests/` |
 | Go 호스트, Rust 호스트 | 없음: patch는 자기가 실은 `plugins` object를 저장하고, 어느 호스트도 그 안의 key를 읽지 않는다. `workspace.projects.plugin-data-patched`가 이것을 다룬다. 호스트는 창 snapshot에서 메인 페이지의 부분에 창과 자기 group을 더하고 페이지의 group의 member를 읽지 않는다. `endpoint.exposure-snapshot.host-adds-the-window-and-its-group`가 이것을 다룬다 | 없음 |
 | SDK | `packages/plugin-api/view.js`: 모든 호스트에 하나인 `runtime.data.change` | `packages/plugin-api/test/view.test.mjs` |
 
@@ -1884,3 +1893,5 @@ Wails와 Tauri 호스트의 메인 페이지와 mygo 호스트의 workbench는 �
 | `endpoint.exposure-snapshot.groups-the-window` | `exposure.snapshot`에서 메인 페이지의 부분은 각 status를 그 값과 함께, 또는 그 읽기가 실패하면 `error`와 함께, 각 command를, 각 element를 그 item과 그 command와 함께 담은 group `core`, `core.surfaces`의 surface마다 그 `plugin`, `kind`, `state`, `visible`을 가진 group 하나(unload된 surface와 아무것도 등록하지 않은 surface의 group은 항목을 담지 않는다), `unregistered`, 보이는 space의 frame과 탭을 가진 split과 카드의 tree인 `layout`, `surface.params`와 `opens`를 가진 `plugins`를 담는다. group들과 `unregistered`는 창의 `exposure.list` 항목을 정확히 담는다. `surface`가 있으면 group들은 그 surface의 group만 담고, 창에 없는 surface는 -32602 `surface <id> is not a surface of this window`로 실패한다. |
 | `endpoint.exposure-snapshot.surface-parts` | Surface document는 전달된 `exposure.snapshot`에 자기 group으로 답하고, 메인 페이지의 부분은 그 item의 사각형을 view의 원점을 더한 창 좌표로, 메인 document의 `inert`와 함께 준다. 답하기 전에 document가 끝난 surface는 `error` 1003과 항목 없이 나열된다. |
 | `debug.follow.view-tells-whether-it-follows` | page와 mygo shell의 debug 화면은 event 파일을 따라가는지가 바뀔 때마다 그 상태로 `debugFollow`를 호출한다. 타임라인이 따라가기가 켜진 채 보이면 `true`, 따라가기가 멈추거나 파일 목록이나 다른 내용이 타임라인을 대신하거나 화면이 닫히면 `false`다. 거절된 호출은 오류 표시가 `follow: <text>`로 보인다. |
+| `files.watch.view-call-passes-to-the-host` | view의 `runtime.files.watch {paths, recursive}`는 call의 surface와 view source generation과 함께(`recursive`가 없으면 `false`) `filesWatch`에 넘어가 답 `{watch}`로 응답하고, `runtime.files.unwatch {watch}`는 `filesUnwatch`에 넘어가 `null`로 응답하며, host의 거부는 call의 오류다. |
+| `files.watch.view-call-refuses-its-form` | 비어 있지 않은 text 배열이 아닌 `paths`, boolean이 아닌 `recursive`, 양의 정수가 아닌 `watch`는 [파일 감시](native-surfaces.ko.md#파일-감시)의 text로 거부되고 host call은 없다. |

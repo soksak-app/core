@@ -83,6 +83,8 @@ pub struct WindowData {
     pub documents: crate::documents::Documents,
     /// The open runs of the declared programs of the surfaces of the window (docs/spec/native-surfaces.md#program-runs).
     pub program_runs: crate::program_run::ProgramRuns,
+    /// The file watches of the views of the window (docs/spec/native-surfaces.md#file-watches).
+    pub file_watches: crate::file_watches::FileWatches,
     /// The stream subscriptions of the document regions.
     pub streams: crate::documents::Streams,
     /// The image regions of surface pages.
@@ -1314,6 +1316,8 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
             context.documents.views().forget_all();
             // The open program runs of the window end with it (docs/spec/native-surfaces.md#program-runs).
             context.program_runs.end_window();
+            // The file watches of the window end with it (docs/spec/native-surfaces.md#file-watches).
+            context.file_watches.end_window();
             // The close of the window ends its run with its transactions (docs/spec/native-surfaces.md#layout-transaction).
             crate::surfaces::end_run(&context.running);
             // A window that ends keeps no tab, so a removal that asked it is allowed.

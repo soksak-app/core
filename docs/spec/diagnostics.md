@@ -203,6 +203,7 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | the update at start cannot read the registry or the installed plugins | `error host plugins update: <text>` ([update at start](installation.md#update-at-start)) |
 | an installed plugin is refused and has no newer accepted version, or its update at start fails | `error host plugin update <id>: <text>`, where the text is the reader's refusal or the error of the update ([update at start](installation.md#update-at-start)) |
 | the host cannot watch a plugin folder, close its watcher, or receive the errors of the watcher | `error host plugin folders: <error>`, where `<error>` names the watched folder as `watch <dir>: ...` |
+| a watcher of the file watches of a view fails after its watch answered, or cannot be closed ([file watches](native-surfaces.md#file-watches)) | `error host file watch: <surface>: <error>`, or `error host file watch: <error>` when the Rust host cannot close a watcher |
 | the Rust host cannot send the event `plugins-folders-changed` to a window | `error host plugins-folders-changed: <error>`, where `<error>` is the failure of the send |
 | the host cannot deliver the reply of a document box query, because its caller stopped waiting for it | `error host document boxes: the caller stopped waiting for the reply` |
 | the host cannot deliver the document-capture event of a region capture to its window | `error host document capture: <error>`, where `<error>` is the error of the delivery |

@@ -572,6 +572,28 @@ fn account_home_remove(
     soksak_host::account_run::remove(&window.state::<WindowSidecars>().config_directory(), &request.plugin, &request.id)
 }
 
+/// Watches paths for the view document of a view call and answers {watch} after the system holds every path
+/// (docs/spec/native-surfaces.md#file-watches). A recursive watch of a large tree takes time, so it runs on the blocking pool.
+#[tauri::command]
+async fn files_watch(
+    window: Window,
+    request: Argument<soksak_host::file_watches::WatchCall>,
+) -> Result<soksak_host::file_watches::WatchReply, String> {
+    let Argument(request) = request;
+    blocking(move || documents::files_watch(&window, request)).await
+}
+
+/// Releases one reference of a watch of the view document of a view call (docs/spec/native-surfaces.md#file-watches). The release
+/// waits for an event of the watch that is being delivered, so it runs on the blocking pool.
+#[tauri::command]
+async fn files_unwatch(
+    window: Window,
+    request: Argument<soksak_host::file_watches::UnwatchCall>,
+) -> Result<(), String> {
+    let Argument(request) = request;
+    blocking(move || documents::files_unwatch(&window, request)).await
+}
+
 /// Ends the open run of a view call (docs/spec/native-surfaces.md#program-runs).
 #[tauri::command]
 fn program_cancel(

@@ -1139,8 +1139,12 @@ func (s *Surfaces) closeSurfaceDocumentsWith(surface, caller string, closeDocume
 	// The view of the surface closes with its documents (docs/spec/logging.md#principles), so no presentation can end its wait.
 	s.viewRecords().recordEnd(surface, caller)
 	s.endPresentationWait(surface, "closed")
-	if channel, ok := s.documents.view(surface); ok && s.sourceOriginState().retire(surface, channel.generation) {
-		s.windowEvent("view-source-ended", map[string]any{"plugin": channel.plugin, "surface": surface, "generation": channel.generation})
+	if channel, ok := s.documents.view(surface); ok {
+		if s.sourceOriginState().retire(surface, channel.generation) {
+			s.windowEvent("view-source-ended", map[string]any{"plugin": channel.plugin, "surface": surface, "generation": channel.generation})
+		}
+		// The file watches of the view document end with it (docs/spec/native-surfaces.md#file-watches).
+		s.files.endView(fileWatchView{surface: surface, generation: channel.generation})
 	}
 	// The regions close with their documents, so their request logs are released.
 	s.streams.RemoveSurface(surface)
@@ -2048,6 +2052,8 @@ func (s *Surfaces) endViewWith(surface string, handle unsafe.Pointer, generation
 	openCalls := s.documents.endViewCalls(surface)
 	// The runs of the programs of the view end with the reason process-ended (docs/spec/native-surfaces.md#program-runs).
 	s.programs.end(surface, ProgramProcessEnded)
+	// The file watches of the view document end with it (docs/spec/native-surfaces.md#file-watches).
+	s.files.endView(fileWatchView{surface: surface, generation: generation})
 	if _, err := s.documents.Remove(key); err != nil {
 		LogError("view channel", err)
 		return nil, false

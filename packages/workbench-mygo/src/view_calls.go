@@ -284,6 +284,44 @@ func viewFields[T any](call viewCallEvent) (T, error) {
 	return fields, nil
 }
 
+// fileWatchRequest checks the params of a file watch call and returns the argument of its host call: {surface, generation, paths,
+// recursive} for runtime.files.watch, whose absent recursive is false, and {surface, generation, watch} for runtime.files.unwatch.
+func fileWatchRequest(call viewCallEvent) (map[string]any, error) {
+	request := map[string]any{"surface": call.Surface, "generation": call.Generation}
+	if call.Command == "runtime.files.unwatch" {
+		fields, err := viewFields[struct {
+			Watch json.RawMessage `json:"watch"`
+		}](call)
+		if err != nil {
+			return nil, err
+		}
+		var watch float64
+		if json.Unmarshal(fields.Watch, &watch) != nil || watch < 1 || watch != math.Trunc(watch) || watch > 1<<53-1 {
+			return nil, fmt.Errorf("view call %s requires watch as a positive integer", call.Command)
+		}
+		request["watch"] = uint64(watch)
+		return request, nil
+	}
+	fields, err := viewFields[struct {
+		Paths     json.RawMessage `json:"paths"`
+		Recursive json.RawMessage `json:"recursive"`
+	}](call)
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	if json.Unmarshal(fields.Paths, &paths) != nil || len(paths) == 0 {
+		return nil, fmt.Errorf("view call %s requires paths as a non-empty array of texts", call.Command)
+	}
+	recursive := false
+	if fields.Recursive != nil && json.Unmarshal(fields.Recursive, &recursive) != nil {
+		return nil, fmt.Errorf("view call %s requires recursive as a boolean", call.Command)
+	}
+	request["paths"] = paths
+	request["recursive"] = recursive
+	return request, nil
+}
+
 // surfaceCall runs a host call of the surface of the view, after the host calls that the view made before it. The host call runs in the
 // lifetime of the view that made call, not of the view that the surface holds when the call runs: a call that waited past the end of
 // its view (a document attach that waits for the stored session of its tab) makes no host call and gets no answer, and it never
@@ -651,6 +689,18 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 			pending.program = true
 		}
 		s.calls.Call("programRun", map[string]any{"surface": call.Surface, "id": call.ID, "name": fields.Name, "args": args}, func(value any, err error) { answer(value, err) })
+	case "runtime.files.watch", "runtime.files.unwatch":
+		// The file watches of the view document of the call (docs/spec/native-surfaces.md#file-watches): the workbench checks the form of
+		// the call, and the host checks the paths, watches them for the source generation of the call and posts each change itself.
+		request, err := fileWatchRequest(call)
+		if err != nil {
+			return err
+		}
+		host := "filesWatch"
+		if call.Command == "runtime.files.unwatch" {
+			host = "filesUnwatch"
+		}
+		s.calls.Call(host, request, func(value any, err error) { answer(value, err) })
 	case "runtime.clipboard.read":
 		return s.readClipboard(call, text, answer)
 	case "runtime.clipboard.writeText":

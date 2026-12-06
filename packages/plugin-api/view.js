@@ -255,6 +255,54 @@ export function createViewBridge({ handler, report }) {
     Object.defineProperty(stop, "ready", { get: () => started.then(() => undefined) });
     return stop;
   };
+  // The file watches of the view (docs/spec/native-surfaces.md#file-watches): each watch is one call, whose reply {watch} names the watch,
+  // and each listener of a watch receives {watch} after each change of its paths. The host answers the same watch for the same paths and
+  // recursion, counting each answer, so each stop releases one answer. A refused watch records the refusal as an error line of the view.
+  // The host posts the event of a change to the view itself while the reply of the call passes through the main page, so a change after
+  // the answer of the host can arrive before the reply: the changes that arrive while a watch call waits are kept, and the listener of a
+  // watch that changed meanwhile receives the change at the reply.
+  let waitingFileWatches = 0;
+  const changedWhileWaiting = new Set();
+  const watchFiles = (paths, listener, { recursive = false } = {}) => {
+    if (!Array.isArray(paths) || paths.length === 0 || !paths.every((path) => typeof path === "string")) {
+      throw new TypeError("runtime.files.watch requires paths as a non-empty array of texts");
+    }
+    if (typeof listener !== "function") throw new TypeError("runtime.files.watch requires a listener");
+    if (typeof recursive !== "boolean") throw new TypeError("runtime.files.watch requires recursive as a boolean");
+    // Each watch has a listener of its own, so a listener given to two watches of the same paths is removed once by each stop.
+    const each = (data) => listener(data);
+    let watching = true;
+    let key = null;
+    waitingFileWatches += 1;
+    const started = calls.request("runtime.files.watch", { paths, recursive }).then(({ watch }) => {
+      if (!watching) {
+        calls.request("runtime.files.unwatch", { watch }).catch(recordError("files watch"));
+        return { watch };
+      }
+      key = `files.changed:${watch}`;
+      if (!listeners.has(key)) listeners.set(key, new Set());
+      listeners.get(key).add(each);
+      if (changedWhileWaiting.has(watch)) each({ watch });
+      return { watch };
+    }).finally(() => {
+      waitingFileWatches -= 1;
+      if (waitingFileWatches === 0) changedWhileWaiting.clear();
+    });
+    started.catch(recordError("files watch"));
+    const stop = () => {
+      if (!watching) return;
+      watching = false;
+      // A stop before the reply releases the watch at the reply.
+      if (key === null) return;
+      const set = listeners.get(key);
+      set?.delete(each);
+      if (set?.size === 0) listeners.delete(key);
+      calls.request("runtime.files.unwatch", { watch: Number(key.slice("files.changed:".length)) }).catch(recordError("files watch"));
+    };
+    // ready resolves with {watch} after the host holds every path and rejects with the refusal, as the ready of a status watch does.
+    Object.defineProperty(stop, "ready", { get: () => started.then((reply) => reply) });
+    return stop;
+  };
   // Records the refusal of a call that the view makes on its own as an error line of the view at the place where.
   const recordError = (where) => (error) => {
     // default: a refusal that is not an Error carries its value as the text.
@@ -343,6 +391,12 @@ export function createViewBridge({ handler, report }) {
     // after each change of the screen, which the owner reads with core.session.read, and returns the function that ends the watch, with ready.
     session: {
       watch: watchSession,
+    },
+    // The files at absolute paths (docs/spec/native-surfaces.md#file-watches): watch(paths, listener, {recursive}) calls listener({watch})
+    // after each change of the paths, which the view reads through its own means, and returns the function that ends the watch, with
+    // ready, which resolves with {watch} after the system holds every path.
+    files: {
+      watch: watchFiles,
     },
     // The project data of the plugin for the project of the view (docs/spec/plugins.md#project-data): get(key) resolves with the stored
     // value or the default, and set(key, value) resolves with null after the store accepted the write. on(listener) registers listener({key})
@@ -486,6 +540,7 @@ export function createViewBridge({ handler, report }) {
     if (message.event === "sidecar.message" || message.event === "sidecar.failure") return `${message.event}:${message.data?.id}`;
     if (message.event === "status") return statusKey(message.data?.name, message.data?.surface);
     if (message.event === "session.screen") return `session.screen:${message.data?.session}`;
+    if (message.event === "files.changed") return `files.changed:${message.data?.watch}`;
     return `native:${message.event}`;
   };
   // The command handlers of the view by command name, registered through commands.register.
@@ -549,6 +604,8 @@ export function createViewBridge({ handler, report }) {
       applyTheme(window.document.documentElement, lastTheme);
       recordTheme("host", lastTheme);
     }
+    // A change of a watch whose call waits for its reply is kept for that reply (watchFiles).
+    if (message.event === "files.changed" && waitingFileWatches > 0) changedWhileWaiting.add(message.data?.watch);
     // A status value reaches its listeners as the value, without the name that keys the event.
     const data = message.event === "status" ? message.data.value : message.data;
     // default: an event that no listener has has no listener to pass it to, so it is passed to none.

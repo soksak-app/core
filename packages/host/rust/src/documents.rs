@@ -2214,6 +2214,11 @@ fn view_failed(
     let open_calls = data.documents.views().end_calls(surface);
     // The runs of the view end with its process (docs/spec/native-surfaces.md#program-runs).
     data.program_runs.end_view(surface);
+    // The file watches of the view document end with it (docs/spec/native-surfaces.md#file-watches).
+    data.file_watches.end_view(&crate::file_watches::View {
+        surface: surface.to_string(),
+        generation: origin.generation,
+    });
     retire_view_before_replacement(
         &data,
         surface,
@@ -3263,6 +3268,8 @@ pub(crate) fn end_closed_surface(
     surface: &str,
 ) -> SurfaceClose {
     let mut close = SurfaceClose::default();
+    // The file watches of the surface end with it (docs/spec/native-surfaces.md#file-watches).
+    data.file_watches.end_surface(surface);
     // The close of the documents of the surface ends the presentation wait of its view with the reason closed
     // (view.presentation-wait.surface-close-ends-it).
     match data.documents.presentation().end_surface(surface, "closed") {
@@ -4561,6 +4568,97 @@ pub fn program_run(
     };
     let finished = data.program_runs.run(request)?;
     Ok(crate::program_run::reply(&finished))
+}
+
+/// Watches paths for the view document of a call and answers {watch} after the system holds every path
+/// (docs/spec/native-surfaces.md#file-watches). A surface whose view is not of the generation of the call is refused.
+pub fn files_watch(
+    window: &Window,
+    call: crate::file_watches::WatchCall,
+) -> Result<crate::file_watches::WatchReply, String> {
+    let data = window_data(window)?;
+    let view = crate::file_watches::View {
+        surface: call.surface,
+        generation: call.generation,
+    };
+    if !view_generation_current(&data, &view.surface, view.generation) {
+        return Err(crate::file_watches::no_view(&view));
+    }
+    let task_window = window.clone();
+    let surface = view.surface.clone();
+    let generation = view.generation;
+    let watch = data
+        .file_watches
+        .watch(&view, &call.paths, call.recursive, move || {
+            std::sync::Arc::new(move |watch, delivered| {
+                post_file_change(&task_window, &surface, generation, watch, delivered);
+            })
+        })?;
+    Ok(crate::file_watches::WatchReply { watch })
+}
+
+/// Releases one reference of a watch of the view document of a call (docs/spec/native-surfaces.md#file-watches).
+pub fn files_unwatch(
+    window: &Window,
+    call: crate::file_watches::UnwatchCall,
+) -> Result<(), String> {
+    let data = window_data(window)?;
+    data.file_watches.unwatch(
+        &crate::file_watches::View {
+            surface: call.surface,
+            generation: call.generation,
+        },
+        call.watch,
+    )
+}
+
+/// Whether the view of surface is the document of generation.
+fn view_generation_current(data: &WindowData, surface: &str, generation: u64) -> bool {
+    data.view_source_origins.current_view(surface) == Some(generation)
+        && data.documents.views().generation(surface) == Some(generation)
+}
+
+/// Posts files.changed {watch} to the view document of a watch, as one task of the main thread that the watcher does not wait for. A
+/// document that is no longer current receives nothing; its watcher closes with it.
+fn post_file_change(
+    window: &Window,
+    surface: &str,
+    generation: u64,
+    watch: u64,
+    delivered: Box<dyn FnOnce() + Send>,
+) {
+    let text = crate::file_watches::change_message(watch).to_string();
+    let surface = surface.to_string();
+    let task_window = window.clone();
+    log_failure(
+        "file watch",
+        window
+            .post(move || {
+                delivered();
+                // A window that closed has no view to post to.
+                let Ok(data) = window_data(&task_window) else {
+                    return;
+                };
+                if !view_generation_current(&data, &surface, generation)
+                    || data.documents.views().ready_document(&surface).is_none()
+                {
+                    return;
+                }
+                let posted = data
+                    .documents
+                    .get(&(surface.clone(), VIEW_NAME.to_string()))
+                    .and_then(|handle| platform::current()?.post_document(handle, &text));
+                match posted {
+                    Ok(true) => {}
+                    Ok(false) => log_error(
+                        "file watch",
+                        format!("{surface}: the view document refused the message"),
+                    ),
+                    Err(error) => log_error("file watch", format!("{surface}: {error}")),
+                }
+            })
+            .map_err(|error| error.to_string()),
+    );
 }
 
 /// Ends the open run of a view call of its surface (docs/spec/native-surfaces.md#program-runs).

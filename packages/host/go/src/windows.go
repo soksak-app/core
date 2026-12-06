@@ -945,6 +945,8 @@ func (s *Surfaces) close() {
 	s.host.endProjectActivities(s)
 	// The runs of the programs of the window end with the reason window-closed (docs/spec/native-surfaces.md#program-runs).
 	s.programs.endAll(ProgramWindowClosed)
+	// The file watches of the window end with it (docs/spec/native-surfaces.md#file-watches).
+	s.files.endAll()
 	mainThreadStep(func() {
 		s.closed = true
 		// The close cancels the layouts of the window in its own step, while the framework still holds the window: a work queued for a

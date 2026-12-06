@@ -89,8 +89,11 @@ type surfaceHost struct {
 	programRuns    []map[string]any
 	programCancels []map[string]any
 	programGate    *gate
-	hostName       []string
-	hostNameMu     sync.Mutex
+	// files holds the name and the argument of each filesWatch and filesUnwatch, and watches the answers that each watch holds.
+	files      []fileCall
+	watches    map[float64]int
+	hostName   []string
+	hostNameMu sync.Mutex
 	// clipboard is the text of the clipboard.
 	clipboard string
 	debug     debugHost
@@ -180,6 +183,33 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 			h.programGate.wait()
 		}
 		return map[string]any{"code": 0, "stdout": "ok", "stderr": "", "truncated": map[string]any{"stdout": false, "stderr": false}}, nil
+	}
+	// The file watches answer the watch 3 for every watch, counting each answer, and refuse an unwatch of a watch that they do not hold,
+	// as the host does (docs/spec/native-surfaces.md#file-watches).
+	table["filesWatch"] = func(_ context.Context, argument json.RawMessage) (any, error) {
+		var request map[string]any
+		if err := json.Unmarshal(argument, &request); err != nil {
+			return nil, err
+		}
+		h.files = append(h.files, fileCall{"filesWatch", request})
+		if h.watches == nil {
+			h.watches = map[float64]int{}
+		}
+		h.watches[3]++
+		return map[string]any{"watch": 3}, nil
+	}
+	table["filesUnwatch"] = func(_ context.Context, argument json.RawMessage) (any, error) {
+		var request map[string]any
+		if err := json.Unmarshal(argument, &request); err != nil {
+			return nil, err
+		}
+		h.files = append(h.files, fileCall{"filesUnwatch", request})
+		watch, _ := request["watch"].(float64)
+		if h.watches[watch] == 0 {
+			return nil, fmt.Errorf("file watch: no watch %v", watch)
+		}
+		h.watches[watch]--
+		return nil, nil
 	}
 	table["programCancel"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		var request map[string]any

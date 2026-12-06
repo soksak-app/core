@@ -756,6 +756,12 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
     const receivedPending = pending;
     const receivedOptions = { ...options, pending: receivedPending, runtime: { ...options.runtime,
       program: { run: (name, args) => programRuns.run(event.id, name, args) },
+      // The file watches of the view document of the call (docs/spec/native-surfaces.md#file-watches): the host watches for the source
+      // generation of the call and posts each change to that document itself.
+      files: {
+        watch: (paths, recursive) => scoped.native.call("filesWatch", { generation: receivedSourceGeneration, paths, recursive }),
+        unwatch: (watch) => scoped.native.call("filesUnwatch", { generation: receivedSourceGeneration, watch }),
+      },
       sidecar: { send: (id, body, cids, name, grant) => {
         if (!surface.sidecars.includes(name)) throw new Error(`surface ${surface.surfaceId} cannot send to sidecar ${name}`);
         if (id !== surface.surfaceId) throw new Error(`surface ${surface.surfaceId} cannot send to sidecar surface ${id}`);

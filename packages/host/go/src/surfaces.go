@@ -626,6 +626,8 @@ type Surfaces struct {
 	lifecycle *viewLifecycle
 	// programs holds the open runs of the declared programs of the views of the window (program_run.go).
 	programs programRuns
+	// files holds the file watches of the views of the window (file_watches.go).
+	files *fileWatches
 	// events receives the window events of this window in place of the window, when it is set. The tests set it.
 	events func(name string, data any)
 	// presentation holds the views that wait for their presentation after a card layout change (presentation_wait.go).
@@ -761,6 +763,9 @@ func NewSurfaces(win Frontend, sidecars *Sidecars) *Surfaces {
 		// and a page that receives it stops while iterating over the tokens.
 		theme: Theme{Tokens: map[string]string{}},
 	}
+	s.files = newFileWatches(s.postFileChange, func(view fileWatchView, err error) {
+		LogError("file watch", fmt.Errorf("%s: %w", view.surface, err))
+	})
 	return s
 }
 
@@ -2070,6 +2075,8 @@ func CloseWindowSurfaces(surfaces map[string]unsafe.Pointer, documents *Document
 // closeRemovedSurface closes the sidecar sessions associated with a native surface removed by a complete placement.
 func (s *Surfaces) closeRemovedSurface(id string) {
 	s.programs.end(id, ProgramSurfaceClosed)
+	// The file watches of the surface end with it (docs/spec/native-surfaces.md#file-watches).
+	s.files.endSurface(id)
 	s.sidecars.NativeViewRemoved(id)
 }
 
