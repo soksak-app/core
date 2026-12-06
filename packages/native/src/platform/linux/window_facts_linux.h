@@ -23,11 +23,11 @@ bool sp_window_register_main(GtkWindow *window, WebKitWebView *main, const char 
 // web view to register is missing or belongs to another window". A second call with the registered web view returns NULL.
 char *main_sp_window_register_main_webview(uintptr_t window, void *main);
 
-// The foreign top-level window of a container window (docs/spec/hosts.md#linux-state). The wry fork makes the container of a child
-// web view on X11 a GtkWindow whose GdkWindow GDK created and then reparented into the X window of the application, which wry
-// received and GDK did not create; that GdkWindow is a container window, whose position, stacking and opacity belong to the window
+// The foreign top-level window of a container window (docs/spec/hosts.md#linux-state). The composition window of a gpuikit window
+// (composition_window.h) is a GtkWindow whose GdkWindow GDK created and the library then reparented into the X window of GPUI,
+// which GDK did not create; that GdkWindow is a container window, whose position, stacking and opacity belong to the window
 // of the application. GDK treats a foreign parent as the root window, so the function reads the X parent of the GdkWindow from the
-// X server and judges it a container window when GDK keeps a foreign GdkWindow for that parent, which wry made for the reparent;
+// X server and judges it a container window when GDK keeps a foreign GdkWindow for that parent, which the reparent made;
 // the frame of a reparenting window manager is no window of GDK. The operations that concern the window itself, the placement, the
 // raise and restack of a show, the opacity of a reveal and the frame, content and on-screen facts, act on the top-level window: the
 // nearest X window from the GdkWindow toward the root window that holds WM_STATE, which an ICCCM window manager sets on the client

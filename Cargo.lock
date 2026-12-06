@@ -8425,9 +8425,7 @@ version = "0.0.76"
 dependencies = [
  "dirs 6.0.0",
  "futures",
- "gdkx11",
  "gpui-kit",
- "gtk",
  "http",
  "objc2 0.6.4",
  "objc2-app-kit 0.3.2",

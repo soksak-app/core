@@ -3,6 +3,7 @@
 #define _GNU_SOURCE
 #include "support/host_test_api.h"
 
+#include "composition_window.h"
 #include "document_view.h"
 #include "image_region_linux.h"
 #include "main_thread_linux.h"
@@ -12,6 +13,8 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <X11/Xutil.h>
+#include <gdk/gdkx.h>
 #include <glib-unix.h>
 #include <gtk/gtk.h>
 #include <math.h>
@@ -412,4 +415,309 @@ const char *sp_host_test_end(void) {
     // exit; the sources of the pidfds that were added before a failure still remove themselves when their processes exit.
     while (running > 0) g_main_context_iteration(NULL, TRUE);
     return failure;
+}
+
+// The text into refusal of size bytes, ended with "..." when it is longer.
+static const char *refusalText(char *refusal, size_t size, const char *text) {
+    if (!refusal || size == 0) return "host test refusal buffer is missing";
+    int written = snprintf(refusal, size, "%s", text);
+    if (written >= 0 && (size_t)written >= size && size > 3) memcpy(refusal + size - 4, "...", 4);
+    return refusal;
+}
+
+static GMutex toolkitLock;
+static GPtrArray *toolkitMessages;
+
+static GLogWriterOutput toolkitWriter(GLogLevelFlags level, const GLogField *fields, gsize count, gpointer data) {
+    (void)data;
+    const char *domain = NULL, *message = NULL;
+    for (gsize index = 0; index < count; index++) {
+        if (fields[index].length >= 0) continue;
+        if (strcmp(fields[index].key, "GLIB_DOMAIN") == 0) domain = fields[index].value;
+        if (strcmp(fields[index].key, "MESSAGE") == 0) message = fields[index].value;
+    }
+    if ((level & (G_LOG_LEVEL_WARNING | G_LOG_LEVEL_CRITICAL)) && domain &&
+        (strcmp(domain, "Gdk") == 0 || strcmp(domain, "Gtk") == 0)) {
+        g_mutex_lock(&toolkitLock);
+        if (toolkitMessages) g_ptr_array_add(toolkitMessages, g_strdup_printf("%s: %s", domain, message ? message : ""));
+        g_mutex_unlock(&toolkitLock);
+    }
+    return g_log_writer_default(level, fields, count, data);
+}
+
+const char *sp_host_test_toolkit_messages_watch(void) {
+    if (!onMainThread()) return "host test toolkit message watch requires the main thread";
+    static gsize writer;
+    if (g_once_init_enter(&writer)) {
+        g_log_set_writer_func(toolkitWriter, NULL, NULL);
+        g_once_init_leave(&writer, 1);
+    }
+    g_mutex_lock(&toolkitLock);
+    if (toolkitMessages) g_ptr_array_unref(toolkitMessages);
+    toolkitMessages = g_ptr_array_new_with_free_func(g_free);
+    g_mutex_unlock(&toolkitLock);
+    return NULL;
+}
+
+const char *sp_host_test_toolkit_messages_take(char *messages, size_t size, uint64_t *count) {
+    if (!onMainThread()) return "host test toolkit message take requires the main thread";
+    if (!messages || size == 0 || !count) return "host test toolkit message address is missing";
+    g_mutex_lock(&toolkitLock);
+    GPtrArray *taken = toolkitMessages;
+    toolkitMessages = NULL;
+    g_mutex_unlock(&toolkitLock);
+    if (!taken) return "host test toolkit messages are not watched";
+    *count = taken->len;
+    GString *text = g_string_new(NULL);
+    for (guint index = 0; index < taken->len; index++) g_string_append_printf(text, "%s\n", (char *)taken->pdata[index]);
+    refusalText(messages, size, text->str);
+    g_string_free(text, TRUE);
+    g_ptr_array_unref(taken);
+    return NULL;
+}
+
+const char *sp_host_test_toolkit_events_read(void) {
+    if (!onMainThread()) return "host test toolkit event read requires the main thread";
+    GdkDisplay *display = gdk_display_get_default();
+    if (!display) return "host test toolkit event read requires a display of GDK";
+    gdk_display_sync(display);
+    while (g_main_context_pending(NULL)) g_main_context_iteration(NULL, FALSE);
+    return NULL;
+}
+
+const char *sp_host_test_main_context_iterate(bool wait) {
+    if (!onMainThread()) return "host test main context iteration requires the main thread";
+    g_main_context_iteration(NULL, wait);
+    return NULL;
+}
+
+// The answer of the next panel (sp_host_test_panel_answer) and its report.
+static struct {
+    char *folder;
+    GtkResponseType response;
+    bool answered;
+    char *title;
+    unsigned long transient;
+    char *error;
+} panel;
+
+// The one GtkFileChooserDialog that shows, or NULL with error.
+static GtkDialog *shownDialog(char **error) {
+    GList *toplevels = gtk_window_list_toplevels();
+    GtkDialog *found = NULL;
+    int shown = 0;
+    for (GList *item = toplevels; item; item = item->next) {
+        if (GTK_IS_FILE_CHOOSER_DIALOG(item->data) && gtk_widget_get_visible(item->data)) {
+            found = item->data;
+            shown++;
+        }
+    }
+    g_list_free(toplevels);
+    if (shown == 1) return found;
+    *error = g_strdup_printf("%d file chooser dialogs show, expected one", shown);
+    return NULL;
+}
+
+static gboolean panelRespond(gpointer data) {
+    gtk_dialog_response(data, panel.response);
+    g_object_unref(data);
+    return G_SOURCE_REMOVE;
+}
+
+static bool panelInFolder(GtkFileChooser *chooser) {
+    char *current = gtk_file_chooser_get_current_folder(chooser);
+    bool same = current && strcmp(current, panel.folder) == 0;
+    g_free(current);
+    return same;
+}
+
+static void panelFolderChanged(GtkFileChooser *chooser, gpointer data) {
+    (void)data;
+    if (!panelInFolder(chooser)) return;
+    g_signal_handlers_disconnect_by_func(chooser, panelFolderChanged, NULL);
+    g_idle_add(panelRespond, g_object_ref(chooser));
+}
+
+static void panelFail(char *error) {
+    panel.error = error;
+    // The panel ends with a cancel when the test cannot answer it, so the panel answers.
+    GList *toplevels = gtk_window_list_toplevels();
+    for (GList *item = toplevels; item; item = item->next)
+        if (GTK_IS_FILE_CHOOSER_DIALOG(item->data)) gtk_dialog_response(item->data, GTK_RESPONSE_CANCEL);
+    g_list_free(toplevels);
+}
+
+static gboolean panelAnswer(gpointer data) {
+    (void)data;
+    panel.answered = true;
+    char *error = NULL;
+    GtkDialog *dialog = shownDialog(&error);
+    if (!dialog) {
+        panelFail(error);
+        return G_SOURCE_REMOVE;
+    }
+    panel.title = g_strdup(gtk_window_get_title(GTK_WINDOW(dialog)));
+    GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(dialog));
+    Window transient = None;
+    if (!surface || !GDK_IS_X11_WINDOW(surface) ||
+        !XGetTransientForHint(GDK_WINDOW_XDISPLAY(surface), GDK_WINDOW_XID(surface), &transient)) {
+        panelFail(g_strdup("the dialog window has no WM_TRANSIENT_FOR"));
+        return G_SOURCE_REMOVE;
+    }
+    panel.transient = transient;
+    GtkFileChooser *chooser = GTK_FILE_CHOOSER(dialog);
+    if (panelInFolder(chooser)) {
+        g_idle_add(panelRespond, g_object_ref(dialog));
+        return G_SOURCE_REMOVE;
+    }
+    g_signal_connect(chooser, "current-folder-changed", G_CALLBACK(panelFolderChanged), NULL);
+    if (!gtk_file_chooser_set_current_folder(chooser, panel.folder)) {
+        g_signal_handlers_disconnect_by_func(chooser, panelFolderChanged, NULL);
+        panelFail(g_strdup_printf("the dialog did not take the folder %s", panel.folder));
+    }
+    return G_SOURCE_REMOVE;
+}
+
+const char *sp_host_test_panel_answer(const char *folder, bool accept) {
+    if (!onMainThread()) return "host test panel answer requires the main thread";
+    if (!folder) return "host test panel folder is missing";
+    g_free(panel.folder);
+    g_free(panel.title);
+    g_free(panel.error);
+    panel.folder = g_strdup(folder);
+    panel.response = accept ? GTK_RESPONSE_ACCEPT : GTK_RESPONSE_CANCEL;
+    panel.answered = false;
+    panel.title = NULL;
+    panel.transient = None;
+    panel.error = NULL;
+    g_idle_add(panelAnswer, NULL);
+    return NULL;
+}
+
+const char *sp_host_test_panel_report(char *title, unsigned long *transient, char *refusal, size_t size) {
+    if (!onMainThread()) return "host test panel report requires the main thread";
+    if (!title || !transient || !refusal || size == 0) return "host test panel report address is missing";
+    if (!panel.answered) return "host test panel was not answered";
+    snprintf(title, size, "%s", panel.title ? panel.title : "");
+    *transient = panel.transient;
+    return panel.error ? refusalText(refusal, size, panel.error) : NULL;
+}
+
+const char *sp_host_test_panel_cancel(void) {
+    if (!onMainThread()) return "host test panel cancel requires the main thread";
+    char *error = NULL;
+    GtkDialog *dialog = shownDialog(&error);
+    if (!dialog) {
+        g_free(error);
+        return "host test panel cancel found not exactly one file chooser dialog";
+    }
+    gtk_dialog_response(dialog, GTK_RESPONSE_CANCEL);
+    return NULL;
+}
+
+// The reply of the Open call of sp_host_test_application_open.
+static struct {
+    GDBusConnection *connection;
+    bool replied;
+    char *error;
+} openCall;
+
+static void openReplied(GObject *source, GAsyncResult *result, gpointer data) {
+    (void)data;
+    GError *error = NULL;
+    GVariant *reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(source), result, &error);
+    if (reply) g_variant_unref(reply);
+    if (error) {
+        openCall.error = g_strdup(error->message);
+        g_error_free(error);
+    }
+    openCall.replied = true;
+}
+
+const char *sp_host_test_application_open(const char *name, const char *path, const char *uri, int timeout) {
+    if (!onMainThread()) return "host test application open requires the main thread";
+    if (!name || !path || !uri) return "host test application open argument is missing";
+    const char *address = g_getenv("DBUS_SESSION_BUS_ADDRESS");
+    if (!address) return "host test application open requires DBUS_SESSION_BUS_ADDRESS";
+    if (openCall.connection) g_object_unref(openCall.connection);
+    g_free(openCall.error);
+    openCall.replied = false;
+    openCall.error = NULL;
+    openCall.connection = g_dbus_connection_new_for_address_sync(address,
+        G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT | G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION, NULL, NULL, NULL);
+    if (!openCall.connection) return "host test application open could not connect to the session bus";
+    GVariantBuilder uris;
+    g_variant_builder_init(&uris, G_VARIANT_TYPE("as"));
+    g_variant_builder_add(&uris, "s", uri);
+    g_dbus_connection_call(openCall.connection, name, path, "org.freedesktop.Application", "Open",
+        g_variant_new("(asa{sv})", &uris, NULL), NULL, G_DBUS_CALL_FLAGS_NONE, timeout, NULL, openReplied, NULL);
+    return NULL;
+}
+
+const char *sp_host_test_application_open_reply(bool *replied, char *refusal, size_t size) {
+    if (!onMainThread()) return "host test application open reply requires the main thread";
+    if (!replied || !refusal || size == 0) return "host test application open reply address is missing";
+    *replied = openCall.replied;
+    return openCall.replied && openCall.error ? refusalText(refusal, size, openCall.error) : NULL;
+}
+
+// The menu bar of a composition window, the first child of its box, or NULL.
+static GtkWidget *compositionMenuBar(GtkWindow *window, GList **children) {
+    GtkWidget *box = gtk_bin_get_child(GTK_BIN(window));
+    if (!box || !GTK_IS_BOX(box)) return NULL;
+    *children = gtk_container_get_children(GTK_CONTAINER(box));
+    return *children && GTK_IS_MENU_BAR((*children)->data) ? (*children)->data : NULL;
+}
+
+const char *sp_host_test_composition_menu_bar(void *window, uint64_t *children, int *y, int *height) {
+    if (!onMainThread()) return "host test composition menu bar requires the main thread";
+    if (!window || !children || !y || !height) return "host test composition menu bar address is missing";
+    if (!GTK_IS_WINDOW(window) || !sp_composition_window_is(window)) return "host test window is no composition window";
+    GList *list = NULL;
+    GtkWidget *bar = compositionMenuBar(window, &list);
+    *children = g_list_length(list);
+    g_list_free(list);
+    if (!bar) return "the first child of the box of the composition window is not a menu bar";
+    GtkAllocation place;
+    gtk_widget_get_allocation(bar, &place);
+    *y = place.y;
+    *height = place.height;
+    return NULL;
+}
+
+const char *sp_host_test_composition_menu_item_activate(void *window) {
+    if (!onMainThread()) return "host test composition menu item requires the main thread";
+    if (!window || !GTK_IS_WINDOW(window) || !sp_composition_window_is(window)) return "host test window is no composition window";
+    GList *list = NULL;
+    GtkWidget *bar = compositionMenuBar(window, &list);
+    g_list_free(list);
+    if (!bar) return "the first child of the box of the composition window is not a menu bar";
+    GList *menus = gtk_container_get_children(GTK_CONTAINER(bar));
+    GtkWidget *menu = menus && GTK_IS_MENU_ITEM(menus->data) ? gtk_menu_item_get_submenu(menus->data) : NULL;
+    g_list_free(menus);
+    GList *items = menu ? gtk_container_get_children(GTK_CONTAINER(menu)) : NULL;
+    GtkWidget *item = items && GTK_IS_MENU_ITEM(items->data) ? items->data : NULL;
+    g_list_free(items);
+    if (!item) return "the first menu of the bar holds no item";
+    gtk_menu_item_activate(GTK_MENU_ITEM(item));
+    return NULL;
+}
+
+const char *sp_host_test_window_accelerator(void *window, const char *accelerator, bool *pressed) {
+    if (!onMainThread()) return "host test window accelerator requires the main thread";
+    if (!window || !GTK_IS_WINDOW(window) || !accelerator || !pressed) return "host test window accelerator argument is missing";
+    guint key = 0;
+    GdkModifierType modifiers = 0;
+    gtk_accelerator_parse(accelerator, &key, &modifiers);
+    if (key == 0) return "host test accelerator names no key";
+    *pressed = gtk_accel_groups_activate(G_OBJECT(window), key, modifiers);
+    return NULL;
+}
+
+const char *sp_host_test_object_watch(void *object, void **slot) {
+    if (!onMainThread()) return "host test object watch requires the main thread";
+    if (!object || !G_IS_OBJECT(object) || !slot) return "host test object watch argument is missing";
+    *slot = object;
+    g_object_add_weak_pointer(object, slot);
+    return NULL;
 }

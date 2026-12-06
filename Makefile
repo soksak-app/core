@@ -455,13 +455,13 @@ check-linux-build: check-cargo build-native copy-frontend-wailsv3 copy-frontend-
 # Runs the Linux tests of the GPUI framework adapter on an Xvfb display with the GPU backend that the Linux checks declare: the
 # Mesa Vulkan software driver lavapipe of mesa-vulkan-drivers, selected with VK_DRIVER_FILES (docs/spec/hosts.md#linux-state).
 # Each test runs in a process of its own through the test runner, because GDK keeps the windows of the first GPUI application of
-# a process, so a second application in the same process ends with an X error. The tests register a main web view in the shared
-# native library, which is built first.
+# a process, so a second application in the same process ends with an X error. The tests call the shared native library and read
+# GTK through the native host test library of build-native-tests, which are built first.
 LAVAPIPE_DRIVER = /usr/share/vulkan/icd.d/lvp_icd.json
 # The display run starts an Xvfb display and a session bus for its command and ends both after the command ended, also after
 # SIGINT, SIGTERM or SIGHUP of the run, and fails when a process of the session remains.
 LINUX_DISPLAY = node scripts/platform/linux/display-run.mjs
-test-gpuikit-linux: check-cargo build-native
+test-gpuikit-linux: check-cargo build-native build-native-tests
 	@test "$$(uname -s)" = Linux || { echo "test-gpuikit-linux runs the X11 implementation of the GPUI framework adapter on a Linux host, not on $$(uname -s)" >&2; exit 1; }
 	@test -f $(LAVAPIPE_DRIVER) || { echo "the lavapipe Vulkan driver $(LAVAPIPE_DRIVER) is missing; install mesa-vulkan-drivers" >&2; exit 1; }
 	@echo "START: GPUI framework adapter Linux tests under Xvfb with lavapipe"

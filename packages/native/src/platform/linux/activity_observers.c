@@ -188,7 +188,7 @@ static void watchTopFocus(GtkWindow *window) {
     g_object_unref(surface);
 }
 
-// A GtkWindow that is mapped is realized, and wry reparents the GdkWindow of a container before it maps the container.
+// A GtkWindow that is mapped is realized, and the GdkWindow of a container is reparented before the container is mapped.
 static gboolean windowMapped(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data) {
     (void)hint;
     (void)data;

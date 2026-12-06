@@ -12,9 +12,8 @@
 // GPUI window, WM_TAKE_FOCUS, both with the time of the request or, for a request without a time or with a time later than the
 // current time of the X server, the time of the activation. The last part destroys the check window of the window manager, so the X
 // server answers the focus requests itself. The library makes the composition window in the top-level window with the menu bar of
-// the library above the native view (menu_bar.h), and an entry in a surface host stands for a view. After the close
-// of the composition window, two container windows that hold an entry each stand for the wry web views of the page workbench in
-// the GPUI window (sp_container_window_keyboard). The keys come from XTEST, as the keys of a person come from the X server.
+// the library above the native view (menu_bar.h), and an entry in a surface host stands for a view. The keys come from XTEST, as
+// the keys of a person come from the X server.
 #include "composition_window.h"
 #include "host_api_system.h"
 #include "host_api_webview.h"
@@ -24,7 +23,6 @@
 #include "main_thread_linux.h"
 #include "menu_bar.h"
 #include "support/event_wait.h"
-#include "support/foreign_window.h"
 #include "support/main_window.h"
 #include "webview_geometry.h"
 #include "window_facts_linux.h"
@@ -567,10 +565,6 @@ int main(int argc, char **argv) {
     }
     Window own = GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(window)));
     check(sp_composition_window_is(window), "the library records the composition window");
-    check(!sp_container_window_keyboard(window, true, &failure) && failure != NULL,
-          "a composition window, which names its own target, is no container window of a web view");
-    free(failure);
-    failure = NULL;
     check(parentOf(own) == top, "the composition window is a child of the GPUI window");
     check(gdk_window_get_window_type(gtk_widget_get_window(GTK_WIDGET(window))) == GDK_WINDOW_TOPLEVEL,
           "GDK created the window of the composition window as a top-level window");
@@ -1105,75 +1099,13 @@ int main(int argc, char **argv) {
     waitFocus(proxy, "GPUI moves the focus to the proxy at the close of the composition window");
     check(namedTarget(library()) == None, "the close of the composition window removes the target and leaves the focus proxy of GPUI");
 
-    // The container windows of web views in the GPUI window, as wry makes them for the main web view of the page workbench and for
-    // a child web view, each with an entry for its web view: the container that takes the focus names itself as the target of the
-    // keyboard, and the keys go to its entry wherever the pointer lies.
-    GtkWindow *mainContainer = GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
-    GtkWidget *mainEntry = gtk_entry_new();
-    gtk_container_add(GTK_CONTAINER(mainContainer), mainEntry);
-    foreignContainer(mainContainer, top, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     check(reportedInsets.count == insetsAtClose, "a closed composition window reports no further top inset");
-    check(!sp_composition_window_close(mainContainer, &failure) && failure != NULL &&
-              strstr(failure, "no composition window") != NULL,
+    GtkWindow *notComposition = GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
+    check(!sp_composition_window_close(notComposition, &failure) && failure != NULL && strstr(failure, "no composition window") != NULL,
           "the close of a window that is no composition window fails with its reason");
     free(failure);
     failure = NULL;
-    GtkWindow *childContainer = GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
-    GtkWidget *childEntry = gtk_entry_new();
-    gtk_container_add(GTK_CONTAINER(childContainer), childEntry);
-    foreignContainer(childContainer, top, VIEW_X, VIEW_Y, VIEW_WIDTH, VIEW_HEIGHT);
-    Window mainOwn = GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(mainContainer)));
-    Window childOwn = GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(childContainer)));
-    settle();
-    check(focusOf() == proxy && namedTarget(library()) == None,
-          "the workbench of GPUI holds the keyboard while no container window takes it");
-    check(sp_container_window_keyboard(childContainer, false, &failure) && failure == NULL && namedTarget(library()) == None,
-          "a container window that does not take the keyboard at once names no target");
-    check(sp_container_window_keyboard(mainContainer, true, &failure) && failure == NULL,
-          "the main container window takes the keyboard of its GPUI window");
-    waitFocus(mainOwn, "GPUI moves the focus to the main container window that the library names");
-    check(namedTarget(library()) == mainOwn, "the main container window names itself as the target of the keyboard");
-    type(XK_a, false, VIEW_X + VIEW_WIDTH / 2, VIEW_Y + VIEW_HEIGHT / 2);
-    waitEntry(mainEntry, "a", "the entry of the main container window receives the key typed over the child container window");
-    check(strcmp(gtk_entry_get_text(GTK_ENTRY(childEntry)), "") == 0,
-          "a key typed over another container window goes to the container window that holds the keyboard");
-    // GTK emits set-focus for the focus widget of a window that is not active, as WebKit grabs the focus at a press. GDK makes a
-    // container window inactive at the focus change out that it reads, so each grab follows the reading of the focus changes.
-    settle();
-    gtk_widget_grab_focus(childEntry);
-    waitFocus(childOwn, "a widget of the child container window takes the focus and GPUI moves the focus to its window");
-    type(XK_b, false, 10, 10);
-    waitEntry(childEntry, "b", "the entry of the child container window receives the key typed over the main container window");
-    settle();
-    gtk_widget_grab_focus(mainEntry);
-    waitFocus(mainOwn, "the focus widget of the main container window takes the keyboard again");
-    check(sp_container_window_keyboard(mainContainer, true, &failure) && failure == NULL && namedTarget(library()) == mainOwn,
-          "a second call for a container window that holds the keyboard keeps it");
-    gtk_widget_destroy(mainEntry);
-    waitFocus(proxy, "the removal of the focus widget of the main container window gives the keyboard to the proxy");
-    check(namedTarget(library()) == None, "the removal of the focus widget deletes the target of the keyboard");
-    settle();
-    gtk_widget_grab_focus(childEntry);
-    waitFocus(childOwn, "the child container window takes the keyboard before its unmap");
-    gtk_widget_hide(GTK_WIDGET(childContainer));
-    waitFocus(proxy, "the unmap of the container window that holds the keyboard gives the keyboard to the proxy");
-    check(namedTarget(library()) == None, "the unmap of the container window deletes the target of the keyboard");
-
-    GtkWindow *unrealized = GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
-    check(!sp_container_window_keyboard(unrealized, true, &failure) && failure != NULL,
-          "a GtkWindow without an X window fails with its reason");
-    free(failure);
-    failure = NULL;
-    gtk_widget_destroy(GTK_WIDGET(unrealized));
-    GtkWindow *outside = GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
-    foreignContainer(outside, other, 0, 0, 20, 20);
-    check(!sp_container_window_keyboard(outside, true, &failure) && failure != NULL && strstr(failure, "_GPUI_FOCUS_PROXY") != NULL,
-          "a container window in a window that names no focus proxy fails with its reason");
-    free(failure);
-    failure = NULL;
-    foreignContainerEnd(outside);
-    foreignContainerEnd(childContainer);
-    foreignContainerEnd(mainContainer);
+    gtk_widget_destroy(GTK_WIDGET(notComposition));
     settle();
 
     XDestroyWindow(gpui, top);

@@ -42,8 +42,6 @@ export const PENDING = [
   { file: "packages/host/wailsv3/src/platform/darwin/bindings/native_api.go", binding: CGO, item: "F1798-420-3" },
   { file: "packages/host/wailsv3/src/platform/darwin/bindings/native_api_diagnostics.go", binding: CGO, item: "F1798-420-3" },
   { file: "packages/host/wailsv3/src/platform/darwin/main_thread.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/gpuikit/Cargo.toml", binding: "gtk", item: "F1798-1-16" },
-  { file: "packages/host/gpuikit/Cargo.toml", binding: "gdkx11", item: "F1798-1-16" },
 ];
 
 /** The crates of gtk-rs that declare the C interfaces of GTK, GDK, GLib, GIO, WebKitGTK and JavaScriptCore in Rust, and muda, the

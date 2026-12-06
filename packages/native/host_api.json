@@ -264,7 +264,6 @@
   "linux": [
     "main_sp_composition_window_close",
     "main_sp_composition_window_open",
-    "main_sp_container_window_keyboard",
     "main_sp_file_panel_choose_folder",
     "main_sp_file_panel_save",
     "main_sp_foreign_top_close",

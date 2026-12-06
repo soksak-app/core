@@ -69,7 +69,9 @@ typedef void (*sp_composition_window_inset)(void *context, double inset);
 // fails.
 GtkWindow *sp_composition_window_open(unsigned long gpui, sp_composition_window_inset inset, void *context, char **error);
 
-// Closes a composition window: destroys it, after which inset is not called again. Returns false and sets *error to a text that the
+// Closes a composition window: destroys it, after which inset is not called again, and ends with a round trip of GDK
+// (gdk_display_sync), after which the X server has run every request of the destruction, so a destruction of the GPUI window that
+// the framework sends on its own connection afterward names no window of the composition. Returns false and sets *error to a text that the
 // caller frees with free when window is no composition window, which it leaves as it is.
 bool sp_composition_window_close(GtkWindow *window, char **error);
 
@@ -85,21 +87,6 @@ bool sp_composition_window_is(GtkWindow *window);
 // application is really active, the window is the key window and the activation of the window ends on this state
 // (window_facts.c, input_inject.c). Main thread.
 bool sp_composition_window_key(GtkWindow *window);
-
-// The keyboard of a container window of a web view in a GPUI window, such as the GtkWindow that wry makes for the main web view of
-// the page workbench: the X server gives a key to the focus window alone when the window under the pointer lies outside it, and
-// GPUI keeps the focus on its proxy while no target is named, so the web view receives a key only while the target of the keyboard
-// of the GPUI window is the container window. The library names the X window of window in _GPUI_FOCUS_TARGET of the GPUI window,
-// the X parent of window, when a widget of window takes the focus (set-focus, which WebKit causes at a press and
-// sp_window_focus_workbench and sp_window_focus_webview cause through gtk_widget_grab_focus) and, when named is true, at once while
-// window is mapped and has a focus widget. It deletes the property, which then names the proxy, when window loses its focus widget,
-// unmaps or is destroyed while the property names it. A later call for the same window only names it when named is true. Returns
-// false and sets *error to a text that the caller frees with free when window is no realized GtkWindow, is a composition window,
-// which names its own target, or lies in an X window that names no focus proxy in _GPUI_FOCUS_PROXY.
-bool sp_container_window_keyboard(GtkWindow *window, bool named, char **error);
-
-// sp_container_window_keyboard on the thread that runs the default GLib main context, for the framework adapters.
-bool main_sp_container_window_keyboard(void *window, bool named, char **error);
 
 // Whether a focus change of the GPUI window with the XInput 2 detail detail gives or takes its focus, as GDK counts the focus of a
 // toplevel: the details Ancestor, Virtual, Nonlinear and NonlinearVirtual. The detail Inferior moves the focus inside the window,

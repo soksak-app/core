@@ -78,3 +78,49 @@ bool sp_host_test_document_store_is_open(const char *directory);
 // another thread and a window of the interface that is not closed with an error message, and returns the error of a process table
 // that it cannot read.
 const char *sp_host_test_end(void);
+
+// The toolkit reads of the GPUI framework adapter tests (packages/host/gpuikit/tests/platform/linux), which have no binding of GTK
+// in Rust. Each runs on the main thread and refuses another thread and a missing address with an error message.
+//
+// The warnings and critical messages of the log domains Gdk and Gtk. GTK writes its messages as structured log messages, which only
+// the log writer function of GLib receives, not a handler of g_log_set_handler; GLib takes one writer function for a process, so the
+// first watch sets it, and the function writes every message as GLib writes it. sp_host_test_toolkit_messages_watch starts a new
+// list. sp_host_test_toolkit_messages_take ends the list, writes the count of its messages into count and the messages, one
+// "<domain>: <message>" a line, into messages of size bytes, which it ends with "..." when the text is longer.
+const char *sp_host_test_toolkit_messages_watch(void);
+const char *sp_host_test_toolkit_messages_take(char *messages, size_t size, uint64_t *count);
+// Reads the events that the X server sent before the answer of a round trip of GDK (gdk_display_sync) and dispatches each source of
+// the default main context that is ready, so GDK and GTK log each warning of those events before the call returns.
+const char *sp_host_test_toolkit_events_read(void);
+// One iteration of the default main context (g_main_context_iteration), which waits for a ready source when wait is true.
+const char *sp_host_test_main_context_iterate(bool wait);
+// Answers the GtkFileChooserDialog that the next panel shows, from an idle callback of the default main context, which the modal
+// loop of the panel runs after it showed the dialog: the dialog opens folder and then receives GTK_RESPONSE_ACCEPT when accept is
+// true and GTK_RESPONSE_CANCEL otherwise. The file chooser loads a folder before it makes it the current folder, so the answer
+// waits for the change of the current folder, and responds from an idle callback after it, because GTK reads the widgets of the
+// dialog after it emitted the change and the response destroys the dialog. A dialog that cannot be answered receives
+// GTK_RESPONSE_CANCEL, so the panel answers. sp_host_test_panel_report writes the title of the dialog into title of size bytes,
+// the window that its X window names in WM_TRANSIENT_FOR into transient, and returns the error of the answer, written into refusal
+// of size bytes, or NULL; it refuses before the answer ran.
+const char *sp_host_test_panel_answer(const char *folder, bool accept);
+const char *sp_host_test_panel_report(char *title, unsigned long *transient, char *refusal, size_t size);
+// Gives the one GtkFileChooserDialog that shows the response GTK_RESPONSE_CANCEL, as a person cancels it, and refuses when not
+// exactly one shows.
+const char *sp_host_test_panel_cancel(void);
+// Calls Open of org.freedesktop.Application with the one address uri on the object path of the application name on a connection
+// of its own to the session bus that DBUS_SESSION_BUS_ADDRESS names, as a desktop opens a link, and returns at once. The main
+// context receives the reply, which sp_host_test_application_open_reply reports: replied is whether it arrived, and the call
+// returns the error of the reply, written into refusal of size bytes, or NULL.
+const char *sp_host_test_application_open(const char *name, const char *path, const char *uri, int timeout);
+const char *sp_host_test_application_open_reply(bool *replied, char *refusal, size_t size);
+// The menu bar of a composition window (composition_window.h): the box that the window holds has children children, of which the
+// first is a GtkMenuBar at y with height height in the window. It refuses a window that is no composition window or a box whose first
+// child is no menu bar.
+const char *sp_host_test_composition_menu_bar(void *window, uint64_t *children, int *y, int *height);
+// Activates the first item of the first menu of the menu bar of a composition window, as a person chooses it.
+const char *sp_host_test_composition_menu_item_activate(void *window);
+// Activates the accelerator of window for the key that accelerator names in the form of gtk_accelerator_parse, as GTK activates it
+// at that key, and writes into pressed whether an accelerator ran.
+const char *sp_host_test_window_accelerator(void *window, const char *accelerator, bool *pressed);
+// Sets *slot to object and to NULL when GLib finalizes object (g_object_add_weak_pointer); slot lives as long as object.
+const char *sp_host_test_object_watch(void *object, void **slot);

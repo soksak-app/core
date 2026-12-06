@@ -45,7 +45,7 @@ static void reportFailure(const char *where, char *failure) {
 // Sets *top to the X window that stands for window among the windows of the screen, the window that the library places, stacks
 // and makes transparent: the X window of a GtkWindow of GDK, or the top-level window that holds a container window
 // (sp_window_foreign_top), and *foreign to whether it is the latter. *top is None for a window that is not realized, which has no
-// X window and is no container, because wry reparents the GdkWindow of a container after its realize. Returns false and sets
+// X window and is no container, because the GdkWindow of a container is reparented after its realize. Returns false and sets
 // *failure (freed with free) when the X server answers the read of the window tree with an error.
 static bool topLevelOf(GtkWindow *window, Window *top, bool *foreign, char **failure) {
     *top = None;
@@ -715,7 +715,7 @@ static void revealLoadChanged(WebKitWebView *view, WebKitLoadEvent event, gpoint
 
 // GTK 3 gives the opacity of a toplevel to its GdkWindow only when the opacity changes while the window is realized, so the
 // opacity 0 that was set before the realize is given to the GdkWindow at its realize. A window that is not realized is no container
-// window, because wry reparents the GdkWindow of a container after its realize.
+// window, because the GdkWindow of a container is reparented after its realize.
 static void revealRealized(GtkWidget *widget, gpointer data) {
     windowReveal *reveal = data;
     g_signal_handler_disconnect(reveal->window, reveal->realizeHandler);

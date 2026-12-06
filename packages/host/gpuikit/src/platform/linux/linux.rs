@@ -83,10 +83,6 @@ pub fn application() -> Result<gpui::Application, String> {
     }
     // GPUI does not start GTK, so the shared native library selects the X11 backend, starts GTK and checks the default display.
     soksak_host::platform::start_display()?;
-    // gtk-rs records the start of GTK only in gtk::init, and the end of a window and the window test call gtk-rs functions that
-    // assert it, so the adapter tells gtk-rs that the library started GTK on this thread.
-    // SAFETY: the library initialized GTK on the calling thread, which is the main thread of the process.
-    unsafe { gtk::set_initialized() };
     Ok(gpui::platform::linux(gpui::WindowingModes::X11))
 }
 
@@ -240,7 +236,7 @@ static ENDING: OnceLock<Mutex<std::collections::HashSet<u32>>> = OnceLock::new()
 /// end of the natives of the window on the main-thread queue of the shared native library, which runs its work in order, so
 /// the adapter queues after it the close of the composition window and then remove. GDK and GPUI send their
 /// requests on connections of their own, and Xlib holds the requests of GDK in its buffer, so the X server could run the
-/// destruction of GPUI before the requests of the close; the close therefore ends with a round trip of GDK
+/// destruction of GPUI before the requests of the close; the close of the library therefore ends with a round trip of GDK
 /// (`gdk_display_sync`), after which the X server has run every request of the close. The queue attaches its source to the
 /// GLib main context, and GPUI calls the closing hook and a task calls this function outside a dispatch of that context, so
 /// GLib does not wake the context for the source; the adapter wakes it after the queue, and the close runs without waiting
@@ -256,10 +252,6 @@ pub fn end_window(window: u32, remove: Box<dyn FnOnce() + Send>) -> bool {
     let end = move || {
         if let Err(error) = end_composition(window) {
             soksak_host::application_log::log_error("window close", error);
-        }
-        match gtk::gdk::Display::default() {
-            Some(display) => display.sync(),
-            None => soksak_host::application_log::log_error("window close", "GDK has no display"),
         }
         crate::frontend::locked(ENDING.get_or_init(Default::default), "ending windows")
             .remove(&window);

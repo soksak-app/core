@@ -199,9 +199,10 @@ static void intersectShown(cairo_region_t *region, GtkWidget *fixed, GtkWidget *
     cairo_region_destroy(moved);
 }
 
-// The GdkWindow of a container window (sp_window_foreign_top), which wry reparents into the X window of the application for a child
-// web view, is a native X window (docs/spec/hosts.md#linux-state): the X server draws its background, black, wherever the window
-// paints nothing, and covers the main web view with it, because an X window without a compositing manager shows no window below it.
+// The GdkWindow of a container window (sp_window_foreign_top), which the library reparents into the X window of GPUI for a
+// composition window (composition_window.h), is a native X window (docs/spec/hosts.md#linux-state): the X server draws its
+// background, black, wherever the window paints nothing, and covers the drawing of GPUI with it, because an X window without a
+// compositing manager shows no window below it.
 // The GdkWindow of the container then takes the bounding shape of the X Shape extension (gdk_window_shape_combine_region) of what
 // draws in it: the children of the native planes of the shown surface hosts, inside the drawing regions of their plane, their host
 // and the container. The X server clips the windows of the hosts to it as well. A GdkWindow that GDK draws on the client side draws
@@ -961,7 +962,7 @@ static bool refuse(char **error, const char *reason) {
     return false;
 }
 
-// Sets *container to the container window that wry made for view (sp_window_foreign_top), or to NULL when the toplevel of view is
+// Sets *container to the container window that holds view (sp_window_foreign_top), or to NULL when the toplevel of view is
 // no container window. Returns false and sets *error (freed with free) when the X server answers the read of the window tree with
 // an error.
 static bool containerWindow(GtkWidget *view, GtkWidget **container, char **error) {

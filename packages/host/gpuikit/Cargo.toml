@@ -60,11 +60,8 @@ wry = "0.58"
 http = "1"
 serde = { version = "1", features = ["derive"] }
 
-# The adapter reads the X window of a GPUI window through its raw window handle. The end of a window and the window test reach
-# GTK through gtk and gdkx11, which the native binding check lists as pending uses of F1798-1-16.
+# The adapter reads the X window of a GPUI window through its raw window handle.
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = "0.19"
-gdkx11 = "0.19"
 raw-window-handle = "0.6"
 
 [dev-dependencies]

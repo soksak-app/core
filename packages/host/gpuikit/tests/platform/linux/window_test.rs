@@ -7,6 +7,202 @@ use gpui_kit::AppContext as _;
 /// The time limit of a test, after which it fails.
 const LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
 
+/// The toolkit reads of the native test interface of the host tests (packages/native/tests/platform/linux/support/host_test_api.h),
+/// which the tests call in place of a binding of GTK in Rust. The library lies in the folder of the pkg-config package soksak-linux,
+/// whose path the build script gives the tests (`make -C packages/native build-host-test`).
+mod native {
+    use std::ffi::{CStr, CString, c_char, c_int, c_ulong, c_void};
+
+    #[link(name = "soksak-linux-host-test")]
+    unsafe extern "C" {
+        fn sp_host_test_toolkit_messages_watch() -> *const c_char;
+        fn sp_host_test_toolkit_messages_take(
+            messages: *mut c_char,
+            size: usize,
+            count: *mut u64,
+        ) -> *const c_char;
+        fn sp_host_test_toolkit_events_read() -> *const c_char;
+        fn sp_host_test_main_context_iterate(wait: bool) -> *const c_char;
+        fn sp_host_test_panel_answer(folder: *const c_char, accept: bool) -> *const c_char;
+        fn sp_host_test_panel_report(
+            title: *mut c_char,
+            transient: *mut c_ulong,
+            refusal: *mut c_char,
+            size: usize,
+        ) -> *const c_char;
+        fn sp_host_test_panel_cancel() -> *const c_char;
+        fn sp_host_test_application_open(
+            name: *const c_char,
+            path: *const c_char,
+            uri: *const c_char,
+            timeout: c_int,
+        ) -> *const c_char;
+        fn sp_host_test_application_open_reply(
+            replied: *mut bool,
+            refusal: *mut c_char,
+            size: usize,
+        ) -> *const c_char;
+        fn sp_host_test_composition_menu_bar(
+            window: *mut c_void,
+            children: *mut u64,
+            y: *mut c_int,
+            height: *mut c_int,
+        ) -> *const c_char;
+        fn sp_host_test_composition_menu_item_activate(window: *mut c_void) -> *const c_char;
+        fn sp_host_test_window_accelerator(
+            window: *mut c_void,
+            accelerator: *const c_char,
+            pressed: *mut bool,
+        ) -> *const c_char;
+        fn sp_host_test_object_watch(object: *mut c_void, slot: *mut *mut c_void) -> *const c_char;
+    }
+
+    /// The size of the text buffers that the interface writes.
+    const TEXT: usize = 4096;
+
+    /// The answer of a function of the interface: NULL or the error message that it returned.
+    fn answer(error: *const c_char) -> Result<(), String> {
+        if error.is_null() {
+            return Ok(());
+        }
+        // SAFETY: the interface returns a NUL-terminated static text or the buffer of the caller.
+        Err(unsafe { CStr::from_ptr(error) }
+            .to_string_lossy()
+            .into_owned())
+    }
+
+    fn text(buffer: &[u8]) -> String {
+        CStr::from_bytes_until_nul(buffer)
+            .map(|text| text.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    }
+
+    fn c_text(text: &str) -> Result<CString, String> {
+        CString::new(text).map_err(|error| format!("{text:?}: {error}"))
+    }
+
+    pub fn toolkit_messages_watch() -> Result<(), String> {
+        // SAFETY: the call takes no argument.
+        answer(unsafe { sp_host_test_toolkit_messages_watch() })
+    }
+
+    /// The warnings and critical messages of GDK and GTK since the watch, one a line.
+    pub fn toolkit_messages_take() -> Result<Vec<String>, String> {
+        let mut buffer = vec![0u8; TEXT];
+        let mut count = 0u64;
+        // SAFETY: the buffer and the count outlive the call, which writes at most TEXT bytes.
+        answer(unsafe {
+            sp_host_test_toolkit_messages_take(buffer.as_mut_ptr().cast(), TEXT, &mut count)
+        })?;
+        if count == 0 {
+            return Ok(Vec::new());
+        }
+        Ok(text(&buffer).lines().map(str::to_string).collect())
+    }
+
+    pub fn toolkit_events_read() -> Result<(), String> {
+        // SAFETY: the call takes no argument.
+        answer(unsafe { sp_host_test_toolkit_events_read() })
+    }
+
+    pub fn main_context_iterate(wait: bool) -> Result<(), String> {
+        // SAFETY: the call takes a value.
+        answer(unsafe { sp_host_test_main_context_iterate(wait) })
+    }
+
+    pub fn panel_answer(folder: &std::path::Path, accept: bool) -> Result<(), String> {
+        let folder = c_text(&folder.to_string_lossy())?;
+        // SAFETY: the interface copies the folder during the call.
+        answer(unsafe { sp_host_test_panel_answer(folder.as_ptr(), accept) })
+    }
+
+    /// The title of the dialog that the last answer answered and its WM_TRANSIENT_FOR window.
+    pub fn panel_report() -> Result<(String, u32), String> {
+        let mut title = vec![0u8; TEXT];
+        let mut refusal = vec![0u8; TEXT];
+        let mut transient: c_ulong = 0;
+        // SAFETY: the buffers and the window outlive the call, which writes at most TEXT bytes into each.
+        answer(unsafe {
+            sp_host_test_panel_report(
+                title.as_mut_ptr().cast(),
+                &mut transient,
+                refusal.as_mut_ptr().cast(),
+                TEXT,
+            )
+        })?;
+        let transient =
+            u32::try_from(transient).map_err(|error| format!("transient window: {error}"))?;
+        Ok((text(&title), transient))
+    }
+
+    pub fn panel_cancel() -> Result<(), String> {
+        // SAFETY: the call takes no argument.
+        answer(unsafe { sp_host_test_panel_cancel() })
+    }
+
+    pub fn application_open(
+        name: &str,
+        path: &str,
+        uri: &str,
+        timeout: std::time::Duration,
+    ) -> Result<(), String> {
+        let (name, path, uri) = (c_text(name)?, c_text(path)?, c_text(uri)?);
+        let timeout = c_int::try_from(timeout.as_millis()).map_err(|error| error.to_string())?;
+        // SAFETY: the interface copies the texts during the call.
+        answer(unsafe {
+            sp_host_test_application_open(name.as_ptr(), path.as_ptr(), uri.as_ptr(), timeout)
+        })
+    }
+
+    /// Whether the reply of the Open call arrived, or its error.
+    pub fn application_open_reply() -> Result<bool, String> {
+        let mut replied = false;
+        let mut refusal = vec![0u8; TEXT];
+        // SAFETY: the flag and the buffer outlive the call, which writes at most TEXT bytes.
+        answer(unsafe {
+            sp_host_test_application_open_reply(&mut replied, refusal.as_mut_ptr().cast(), TEXT)
+        })?;
+        Ok(replied)
+    }
+
+    /// The number of children of the box of a composition window and the place of its menu bar, y and height.
+    pub fn composition_menu_bar(window: *mut c_void) -> Result<(u64, i32, i32), String> {
+        let (mut children, mut y, mut height) = (0u64, 0, 0);
+        // SAFETY: the window is a composition window that lives during the call, and the results outlive it.
+        answer(unsafe {
+            sp_host_test_composition_menu_bar(window, &mut children, &mut y, &mut height)
+        })?;
+        Ok((children, y, height))
+    }
+
+    pub fn composition_menu_item_activate(window: *mut c_void) -> Result<(), String> {
+        // SAFETY: the window is a composition window that lives during the call.
+        answer(unsafe { sp_host_test_composition_menu_item_activate(window) })
+    }
+
+    pub fn window_accelerator(window: *mut c_void, accelerator: &str) -> Result<bool, String> {
+        let accelerator = c_text(accelerator)?;
+        let mut pressed = false;
+        // SAFETY: the window lives during the call, and the flag outlives it.
+        answer(unsafe {
+            sp_host_test_window_accelerator(window, accelerator.as_ptr(), &mut pressed)
+        })?;
+        Ok(pressed)
+    }
+
+    /// Watches object, so the returned slot holds NULL once GLib finalized it. The slot stays allocated for the process, because
+    /// GLib writes it at the finalization of object.
+    pub fn object_watch(
+        object: *mut c_void,
+    ) -> Result<&'static std::cell::Cell<*mut c_void>, String> {
+        let slot: &'static std::cell::Cell<*mut c_void> =
+            Box::leak(Box::new(std::cell::Cell::new(std::ptr::null_mut())));
+        // SAFETY: the slot lives for the process, and the object lives during the call.
+        answer(unsafe { sp_host_test_object_watch(object, slot.as_ptr()) })?;
+        Ok(slot)
+    }
+}
+
 /// The empty root view of the GPUI window.
 struct Empty;
 
@@ -136,52 +332,12 @@ fn end_window(window: u32) -> impl std::future::Future<Output = Result<(), Strin
     }
 }
 
-/// The warnings and critical messages of GDK and GTK that the process logged while a test ran (`without_toolkit_warnings`), and
-/// `None` while no test runs.
-static TOOLKIT_MESSAGES: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
-
-/// Runs test and fails it with each warning and critical message that GDK and GTK logged while it ran. GTK writes its messages
-/// as structured log messages, which only the log writer function of GLib receives, not a handler of `g_log_set_handler`. GLib
-/// takes one writer function for a process, so the first call sets it, and the function writes every message as GLib writes it.
+/// Runs test and fails it with each warning and critical message that GDK and GTK logged while it ran
+/// (`sp_host_test_toolkit_messages_watch`).
 pub fn without_toolkit_warnings(test: fn() -> Result<(), String>) -> Result<(), String> {
-    use gtk::glib;
-    use std::sync::PoisonError;
-
-    static WRITER: std::sync::Once = std::sync::Once::new();
-    WRITER.call_once(|| {
-        glib::log_set_writer_func(|level, fields| {
-            let field = |key: &str| {
-                fields
-                    .iter()
-                    .find(|field| field.key() == key)
-                    .and_then(|field| field.value_str())
-                    .unwrap_or_default()
-                    .to_string()
-            };
-            let domain = field("GLIB_DOMAIN");
-            if matches!(level, glib::LogLevel::Warning | glib::LogLevel::Critical)
-                && matches!(domain.as_str(), "Gdk" | "Gtk")
-                && let Some(messages) = TOOLKIT_MESSAGES
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .as_mut()
-            {
-                messages.push(format!("{domain}: {}", field("MESSAGE")));
-            }
-            glib::log_writer_default(level, fields)
-        });
-    });
-    // default: a poisoned lock still holds the list.
-    *TOOLKIT_MESSAGES
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner) = Some(Vec::new());
+    native::toolkit_messages_watch()?;
     let ran = test();
-    // default: a poisoned lock still holds the list, and only this function takes the list that it set before the test.
-    let messages = TOOLKIT_MESSAGES
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .take()
-        .unwrap_or_default();
+    let messages = native::toolkit_messages_take()?;
     match (ran, messages.is_empty()) {
         (ran, true) => ran,
         (Ok(()), false) => Err(format!("GDK and GTK warned: {messages:?}")),
@@ -246,88 +402,6 @@ where
 
 /// What the answer of a panel found: the title of the dialog, the window that its X window names as WM_TRANSIENT_FOR, and the
 /// failure of the answer.
-#[derive(Default)]
-struct PanelReport {
-    title: Option<String>,
-    transient_for: Option<u32>,
-    error: Option<String>,
-}
-
-/// Answers the file chooser dialog that the next panel shows, from an idle callback of the GLib main context, which the modal
-/// loop of the panel runs after it showed the dialog: the dialog opens folder, and then receives response. The report holds
-/// the title of the dialog and its WM_TRANSIENT_FOR window.
-fn answer_panel(
-    folder: std::path::PathBuf,
-    response: gtk::ResponseType,
-) -> std::rc::Rc<std::cell::RefCell<PanelReport>> {
-    use gtk::prelude::*;
-    use std::rc::Rc;
-
-    let report = Rc::new(std::cell::RefCell::new(PanelReport::default()));
-    let sink = Rc::clone(&report);
-    gtk::glib::idle_add_local_once(move || {
-        let answered = (|| {
-            let dialog = &shown_dialog()?;
-            sink.borrow_mut().title = dialog.title().map(|title| title.to_string());
-            sink.borrow_mut().transient_for = Some(transient_for(dialog)?);
-            // The file chooser loads a folder before it makes it the current folder, so the answer waits for the change of the
-            // current folder when the folder is not the current folder yet. GTK reads the widgets of the dialog after it emitted
-            // the change, and the response destroys the dialog, so the answer responds from an idle callback after the
-            // emission, as a person responds from an event of the main context.
-            if dialog.current_folder().as_deref() == Some(folder.as_path()) {
-                dialog.response(response);
-            } else {
-                let pending = std::cell::Cell::new(Some(folder.clone()));
-                dialog.connect_current_folder_changed(move |dialog| {
-                    if let Some(folder) = pending.take() {
-                        if dialog.current_folder().as_deref() == Some(folder.as_path()) {
-                            let dialog = dialog.clone();
-                            gtk::glib::idle_add_local_once(move || dialog.response(response));
-                        } else {
-                            pending.set(Some(folder));
-                        }
-                    }
-                });
-                if !dialog.set_current_folder(&folder) {
-                    return Err(format!(
-                        "the dialog did not take the folder {}",
-                        folder.display()
-                    ));
-                }
-            }
-            Ok(())
-        })();
-        if let Err(error) = answered {
-            sink.borrow_mut().error = Some(error);
-            // The panel ends with a cancel when the test cannot answer it, so the panel answers.
-            for window in gtk::Window::list_toplevels() {
-                if let Ok(dialog) = window.downcast::<gtk::FileChooserDialog>() {
-                    dialog.response(gtk::ResponseType::Cancel);
-                }
-            }
-        }
-    });
-    report
-}
-
-/// The one file chooser dialog that shows.
-fn shown_dialog() -> Result<gtk::FileChooserDialog, String> {
-    use gtk::prelude::*;
-
-    let dialogs: Vec<gtk::FileChooserDialog> = gtk::Window::list_toplevels()
-        .into_iter()
-        .filter_map(|window| window.downcast::<gtk::FileChooserDialog>().ok())
-        .filter(|dialog| dialog.is_visible())
-        .collect();
-    match <[gtk::FileChooserDialog; 1]>::try_from(dialogs) {
-        Ok([dialog]) => Ok(dialog),
-        Err(dialogs) => Err(format!(
-            "{} file chooser dialogs show, expected one",
-            dialogs.len()
-        )),
-    }
-}
-
 /// The answer of a panel as a future that a task of GPUI awaits, and the receiver that the panel gives it to.
 fn panel_answer() -> (
     soksak_host_gpuikit::platform::PanelAnswer,
@@ -346,37 +420,6 @@ fn panel_answer() -> (
     (answer, answered)
 }
 
-/// The window that the X window of dialog names as WM_TRANSIENT_FOR, read from the X server.
-fn transient_for(dialog: &gtk::FileChooserDialog) -> Result<u32, String> {
-    use gtk::prelude::*;
-    use x11rb::protocol::xproto::{self, ConnectionExt as _};
-
-    let window = dialog
-        .window()
-        .ok_or("the dialog has no GdkWindow")?
-        .downcast::<gdkx11::X11Window>()
-        .map_err(|_| "the GdkWindow of the dialog is not an X11 window".to_string())?;
-    let xid = u32::try_from(window.xid()).map_err(|error| format!("dialog window id: {error}"))?;
-    let (connection, _) =
-        x11rb::connect(None).map_err(|error| format!("the X display does not answer: {error}"))?;
-    let property = connection
-        .get_property(
-            false,
-            xid,
-            xproto::AtomEnum::WM_TRANSIENT_FOR,
-            xproto::AtomEnum::WINDOW,
-            0,
-            1,
-        )
-        .map_err(|error| format!("WM_TRANSIENT_FOR: {error}"))?
-        .reply()
-        .map_err(|error| format!("WM_TRANSIENT_FOR: {error}"))?;
-    property
-        .value32()
-        .and_then(|mut values| values.next())
-        .ok_or_else(|| "the dialog window has no WM_TRANSIENT_FOR".to_string())
-}
-
 /// Shows a panel through show twice, answered with the chosen place and with a cancel, and checks the dialog of each: its title
 /// is title when one is given, it is transient for the GPUI window of parent, and the panel answers expected and then `None`.
 /// The panel answers through its response, which the task of the check awaits while the event loop of GPUI runs.
@@ -387,34 +430,28 @@ async fn check_panel(
     expected: &std::path::Path,
     show: impl Fn(soksak_host_gpuikit::platform::PanelAnswer),
 ) -> Result<(), String> {
-    for (response, answer) in [
-        (gtk::ResponseType::Accept, Some(expected)),
-        (gtk::ResponseType::Cancel, None),
-    ] {
-        let report = answer_panel(folder.to_path_buf(), response);
+    for (accept, answer) in [(true, Some(expected)), (false, None)] {
+        native::panel_answer(folder, accept)?;
         let (give, answered) = panel_answer();
         show(give);
         let chosen = answered.await?;
-        let report = report.borrow();
-        if let Some(error) = &report.error {
-            return Err(error.clone());
-        }
-        if title.is_some() && report.title.as_deref() != title {
+        let (shown_title, transient_for) = native::panel_report()?;
+        if let Some(title) = title
+            && shown_title != title
+        {
             return Err(format!(
-                "the panel has the title {:?}, expected {title:?}",
-                report.title
+                "the panel has the title {shown_title:?}, expected {title:?}"
             ));
         }
-        if report.transient_for != Some(parent.id()) {
+        if transient_for != parent.id() {
             return Err(format!(
-                "the panel is transient for {:?}, not for the GPUI window {}",
-                report.transient_for,
+                "the panel is transient for {transient_for}, not for the GPUI window {}",
                 parent.id()
             ));
         }
         if chosen.as_deref() != answer {
             return Err(format!(
-                "the panel answered {chosen:?} to {response:?}, expected {answer:?}"
+                "the panel answered {chosen:?} to the accept {accept}, expected {answer:?}"
             ));
         }
     }
@@ -422,7 +459,7 @@ async fn check_panel(
 }
 
 // Under Xvfb no file chooser portal runs, so GtkFileChooserNative shows the file chooser dialog of GTK, which the test answers
-// through the GTK API, as a person answers it.
+// through the GTK API of the native test interface, as a person answers it.
 // contract: gpuikit.platform.linux-folder-panel-answers-the-chosen-folder
 pub fn the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel() -> Result<(), String> {
     use soksak_host_gpuikit::platform::linux;
@@ -468,7 +505,6 @@ pub fn the_save_panel_answers_the_chosen_path_and_none_for_a_cancel() -> Result<
 // answered then, and the task cancels the dialog as a person does.
 // contract: gpuikit.platform.linux-panel-keeps-the-event-loop-running
 pub fn a_task_of_gpui_runs_while_a_panel_shows() -> Result<(), String> {
-    use gtk::prelude::*;
     use soksak_host_gpuikit::platform::linux;
 
     let _watch = end_after_limit("a_task_of_gpui_runs_while_a_panel_shows");
@@ -483,7 +519,7 @@ pub fn a_task_of_gpui_runs_while_a_panel_shows() -> Result<(), String> {
         requests
             .await
             .map_err(|_| "the thread of the request ended without sending it".to_string())?;
-        shown_dialog()?.response(gtk::ResponseType::Cancel);
+        native::panel_cancel()?;
         match answered.await? {
             None => Ok(()),
             Some(chosen) => Err(format!("the cancelled panel answered {chosen:?}")),
@@ -1026,14 +1062,7 @@ pub fn the_close_of_a_gpui_window_closes_its_composition_window_first_and_warns_
                 // GDK reads the events that the X server sent before the answer of its sync, so the main context then holds
                 // the DestroyNotify of every window of GDK that the destruction ended, and GDK and GTK log each warning of
                 // the close while the test runs (`without_toolkit_warnings`).
-                gtk::gdk::Display::default()
-                    .ok_or("GDK has no display")?
-                    .sync();
-                let context = gtk::glib::MainContext::default();
-                while context.pending() {
-                    context.iteration(false);
-                }
-                Ok(())
+                native::toolkit_events_read()
             };
             let result: Result<(), String> = ended.await;
             *answer.borrow_mut() = Some(result);
@@ -1056,9 +1085,6 @@ pub fn the_close_of_a_gpui_window_closes_its_composition_window_first_and_warns_
 // contract: gpuikit.platform.linux-launcher-actions-and-deep-links-arrive-through-the-session-bus
 pub fn the_framework_receives_the_launcher_actions_and_the_deep_links_through_the_session_bus()
 -> Result<(), String> {
-    use gtk::gio;
-    use gtk::glib;
-    use gtk::prelude::*;
     use soksak_host::framework::Framework as _;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -1085,7 +1111,6 @@ pub fn the_framework_receives_the_launcher_actions_and_the_deep_links_through_th
         return Err(format!("the launcher actions are {items}"));
     }
     platform.dock_select(NEW_WINDOW)?;
-    let context = glib::MainContext::default();
     let started = std::time::Instant::now();
     while opened.get() == 0 {
         if started.elapsed() > LIMIT {
@@ -1093,46 +1118,14 @@ pub fn the_framework_receives_the_launcher_actions_and_the_deep_links_through_th
                 "the new window action did not run within {LIMIT:?}"
             ));
         }
-        context.iteration(true);
+        native::main_context_iterate(true)?;
     }
-    let address = std::env::var("DBUS_SESSION_BUS_ADDRESS")
-        .map_err(|error| format!("the session bus of the display session: {error}"))?;
-    let desktop = gio::DBusConnection::for_address_sync(
-        &address,
-        gio::DBusConnectionFlags::AUTHENTICATION_CLIENT
-            | gio::DBusConnectionFlags::MESSAGE_BUS_CONNECTION,
-        None,
-        gio::Cancellable::NONE,
-    )
-    .map_err(|error| format!("the desktop connection: {error}"))?;
     let identifier = soksak_sok::identity::identity();
     let path = format!("/{}", identifier.replace('.', "/").replace('-', "_"));
-    let parameters = (
-        vec![LINK.to_string()],
-        std::collections::HashMap::<String, glib::Variant>::new(),
-    )
-        .to_variant();
-    let replied: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
-    let reply = Rc::clone(&replied);
-    desktop.call(
-        Some(identifier),
-        &path,
-        "org.freedesktop.Application",
-        "Open",
-        Some(&parameters),
-        None,
-        gio::DBusCallFlags::NONE,
-        LIMIT.as_millis() as i32,
-        gio::Cancellable::NONE,
-        move |result| {
-            *reply.borrow_mut() = Some(result.map(|_| ()).map_err(|error| error.to_string()));
-        },
-    );
-    while replied.borrow().is_none() {
-        context.iteration(true);
+    native::application_open(identifier, &path, LINK, LIMIT)?;
+    while !native::application_open_reply()? {
+        native::main_context_iterate(true)?;
     }
-    let reply = replied.borrow_mut().take();
-    reply.ok_or("the Open call gave no reply")??;
     let received = received.borrow();
     if *received != [LINK] {
         return Err(format!(
@@ -1149,7 +1142,6 @@ pub fn the_framework_receives_the_launcher_actions_and_the_deep_links_through_th
 // contract: gpuikit.platform.linux-composition-window-holds-the-menu-bar
 pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -> Result<(), String>
 {
-    use gtk::prelude::*;
     use soksak_host::menu::{Menu, MenuItem};
     use soksak_host_gpuikit::platform::linux;
     use std::cell::{Cell, RefCell};
@@ -1162,10 +1154,8 @@ pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -
     let sink = Rc::clone(&chosen);
     let _watch =
         end_after_limit("a_window_without_a_main_page_holds_the_menu_bar_above_its_composition");
-    let weak = Rc::new(std::cell::RefCell::new(
-        None::<gtk::glib::WeakRef<gtk::Window>>,
-    ));
-    let ended = Rc::clone(&weak);
+    let watched = Rc::new(Cell::new(None::<&'static Cell<*mut std::ffi::c_void>>));
+    let ended = Rc::clone(&watched);
     with_window_task(move |parent, executor| async move {
         linux::menu::set_menu(
             vec![Menu {
@@ -1189,59 +1179,30 @@ pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -
                 "the window of the GPUI window is no composition window of the library".to_string(),
             );
         }
-        // SAFETY: the composition window lives until the end of the GPUI window, after this task.
-        let window: gtk::Window =
-            unsafe { gtk::glib::translate::from_glib_none(created as *mut gtk::ffi::GtkWindow) };
-        *weak.borrow_mut() = Some(window.downgrade());
-        let children = window
-            .child()
-            .and_then(|child| child.downcast::<gtk::Box>().ok())
-            .ok_or("the composition window holds no box")?
-            .children();
-        let bar = children
-            .first()
-            .and_then(|child| child.clone().downcast::<gtk::MenuBar>().ok())
-            .ok_or("the first child of the box of the composition window is not a menu bar")?;
-        if children.len() != 2 {
-            return Err(format!(
-                "the box holds {} children, not the bar and the composition",
-                children.len()
-            ));
-        }
+        watched.set(Some(native::object_watch(created)?));
         let step = std::time::Duration::from_millis(10);
         let mut waited = std::time::Duration::ZERO;
         while inset.get().is_none_or(|top| top < 1.0) && waited < LIMIT {
             executor.timer(step).await;
             waited += step;
         }
-        let bar_place = bar.allocation();
+        let (children, bar_y, bar_height) = native::composition_menu_bar(created)?;
+        if children != 2 {
+            return Err(format!(
+                "the box holds {children} children, not the bar and the composition"
+            ));
+        }
         match inset.get() {
-            Some(top)
-                if bar_place.height() > 1
-                    && top == f64::from(bar_place.y() + bar_place.height()) => {}
+            Some(top) if bar_height > 1 && top == f64::from(bar_y + bar_height) => {}
             top => {
                 return Err(format!(
                     "the root of the workbench starts at {top:?}, not below the menu bar at {:?}",
-                    (bar_place.y(), bar_place.height())
+                    (bar_y, bar_height)
                 ));
             }
         }
-        let item = bar
-            .children()
-            .first()
-            .and_then(|menu| menu.clone().downcast::<gtk::MenuItem>().ok())
-            .and_then(|menu| menu.submenu())
-            .and_then(|menu| menu.downcast::<gtk::Menu>().ok())
-            .and_then(|menu| menu.children().first().cloned())
-            .and_then(|item| item.downcast::<gtk::MenuItem>().ok())
-            .ok_or("the File menu of the bar holds no item")?;
-        item.activate();
-        let pressed = gtk::accel_groups_activate(
-            &window,
-            *gtk::gdk::keys::constants::comma,
-            gtk::gdk::ModifierType::CONTROL_MASK,
-        );
-        if !pressed {
+        native::composition_menu_item_activate(created)?;
+        if !native::window_accelerator(created, "<Control>comma")? {
             return Err(
                 "the composition window has no accelerator for control and comma".to_string(),
             );
@@ -1254,13 +1215,10 @@ pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -
         }
         Ok(())
     })?;
-    match ended
-        .borrow_mut()
-        .take()
-        .and_then(|window| window.upgrade())
-    {
-        None => Ok(()),
+    match ended.get() {
+        Some(slot) if slot.get().is_null() => Ok(()),
         Some(_) => Err("the composition window outlives the end of its GPUI window".to_string()),
+        None => Err("the test watched no composition window".to_string()),
     }
 }
 
