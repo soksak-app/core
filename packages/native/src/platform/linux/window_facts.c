@@ -44,18 +44,20 @@ static void endRegistration(gpointer data) {
     g_free(registration);
 }
 
-bool sp_window_register_main(GtkWindow *window, WebKitWebView *main, const char **failure) {
+const char *sp_window_main_refusal(GtkWindow *window, WebKitWebView *main) {
     if (!GTK_IS_WINDOW(window) || !WEBKIT_IS_WEB_VIEW(main)
         || gtk_widget_get_toplevel(GTK_WIDGET(main)) != GTK_WIDGET(window)) {
-        *failure = "the main web view to register is missing or belongs to another window";
-        return false;
+        return "the main web view to register is missing or belongs to another window";
     }
     mainRegistration *registered = g_object_get_data(G_OBJECT(window), registrationKey);
-    if (registered && registered->main) {
-        if (registered->main == main) return true;
-        *failure = "the window already has another main web view";
-        return false;
-    }
+    if (registered && registered->main && registered->main != main) return "the window already has another main web view";
+    return NULL;
+}
+
+bool sp_window_register_main(GtkWindow *window, WebKitWebView *main, const char **failure) {
+    *failure = sp_window_main_refusal(window, main);
+    if (*failure) return false;
+    if (sp_window_main_webview(window) == main) return true;
     mainRegistration *registration = g_new(mainRegistration, 1);
     registration->main = main;
     g_object_add_weak_pointer(G_OBJECT(main), (gpointer *)&registration->main);

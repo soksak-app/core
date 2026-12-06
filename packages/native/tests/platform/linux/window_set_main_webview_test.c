@@ -66,6 +66,30 @@ int main(int argc, char **argv) {
           "a second registration of the named web view keeps the registered main web view");
     free(failure);
 
+    // A step of the registration that fails leaves no registration, so a second call runs the steps again and names the same
+    // cause. The drawing watch fails when the user content manager of the web view has its script message handler already.
+    mainWindow refused = mainWindowCreate(0, 0, 320, 240, "<!doctype html><html><body></body></html>");
+    WebKitUserContentManager *manager = webkit_web_view_get_user_content_manager(refused.webview);
+    if (!webkit_user_content_manager_register_script_message_handler(manager, "surfaceDrawn")) {
+        fprintf(stderr, "FAIL: the check registers no script message handler surfaceDrawn\n");
+        return 1;
+    }
+    const char *taken = "the user content manager of the main page already has a handler surfaceDrawn";
+    failure = main_sp_window_register_main_webview((uintptr_t)refused.window, refused.webview);
+    check(failure && strcmp(failure, taken) == 0, "a failed step of the registration names its cause");
+    free(failure);
+    check(main_sp_window_main_webview((uintptr_t)refused.window) == NULL, "a failed step of the registration registers nothing");
+    failure = main_sp_window_register_main_webview((uintptr_t)refused.window, refused.webview);
+    check(failure && strcmp(failure, taken) == 0, "a second registration after a failed step runs the steps and names the cause");
+    free(failure);
+    check(main_sp_window_main_webview((uintptr_t)refused.window) == NULL,
+          "a second registration after a failed step registers nothing");
+    webkit_user_content_manager_unregister_script_message_handler(manager, "surfaceDrawn");
+    failure = main_sp_window_register_main_webview((uintptr_t)refused.window, refused.webview);
+    check(failure == NULL && main_sp_window_main_webview((uintptr_t)refused.window) == refused.webview,
+          "a registration whose steps pass registers the web view");
+    free(failure);
+
     // The web view leaves the window and ends. The destruction runs the dispose of the web view, which ends the registration at
     // once; WebKit releases its last references in later turns of the main context, and the web view is then finalized.
     g_object_set_data_full(G_OBJECT(window.webview), "finalization", &finalized, webviewFinalized);

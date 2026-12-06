@@ -38,14 +38,16 @@ typedef struct {
     char *failure;
 } windowCall;
 
-// Registers main as the main web view of window and prepares it: the window composition, the drawing watch, the paint, the dialogs
-// and the input registration. A second registration of the registered web view changes nothing. Returns NULL or the reason of the
-// failure, which the caller frees with free.
+// Prepares main as the main web view of window and registers it: the window composition, the drawing watch, the paint, the dialogs
+// and the input registration. The registration comes after every step, so a failed step leaves no registration and a second call
+// runs the steps again; each step is done once for one web view, so a step that succeeded before changes nothing then. A second
+// registration of the registered web view changes nothing. Returns NULL or the reason of the failure, which the caller frees with
+// free.
 static char *registerMain(GtkWindow *window, WebKitWebView *main) {
     WebKitWebView *registered = sp_window_main_webview(window);
     if (registered && registered == main) return NULL;
-    const char *failure = NULL;
-    if (!sp_window_register_main(window, main, &failure)) return strdup(failure);
+    const char *failure = sp_window_main_refusal(window, main);
+    if (failure) return strdup(failure);
     // The window composition holds the window overlays and, above the main web view, the container of the surface hosts
     // (docs/spec/native-surfaces.md#surface-host-container).
     if (!sp_webview_window_composition(main, &failure)) return strdup(failure);
@@ -60,10 +62,13 @@ static char *registerMain(GtkWindow *window, WebKitWebView *main) {
     // The main web view takes the input registration when it is set, so a press or a release into the main page answers after
     // the document received it (docs/spec/exposure.md#methods).
     char *refused = webviewInputRegister(main);
-    if (!refused) return NULL;
-    char *text = g_strdup_printf("the main web view takes no input registration: %s", refused);
-    g_free(refused);
-    return text;
+    if (refused) {
+        char *text = g_strdup_printf("the main web view takes no input registration: %s", refused);
+        g_free(refused);
+        return text;
+    }
+    if (!sp_window_register_main(window, main, &failure)) return strdup(failure);
+    return NULL;
 }
 
 // The framework of the Go host gives no handle of its web view, so the library finds the web view in the widget tree of the window.
