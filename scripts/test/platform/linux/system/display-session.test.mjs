@@ -11,7 +11,7 @@ import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
 import { processFolderRoot } from '../../../../platform/linux/linux.mjs';
-import { boundToRun, openDisplaySession } from '../../../../platform/linux/session.mjs';
+import { boundToRun, openDisplaySession, sessionSocketFolder } from '../../../../platform/linux/session.mjs';
 
 const DISPLAY_RUN = join(import.meta.dirname, '../../../../platform/linux/display-run.mjs');
 /** The time that the processes of the session have to exit after the run ended: the limit of the services of the bus in session.mjs. */
@@ -88,6 +88,7 @@ test('SIGKILL of a display run ends Xvfb, the session bus, the services of the b
     const stayed = await untilGroupsEnd(groups);
     for (const { pid } of stayed) signal(pid, 'SIGKILL');
     rmSync(dirname(authority), { recursive: true });
+    rmSync(sessionSocketFolder(dirname(authority)), { recursive: true });
   }
 });
 
@@ -112,8 +113,11 @@ test('the IBus daemon of a display session starts its portal on the session bus 
   const folder = mkdtempSync(join(processFolderRoot(), 'soksak-display-portal-'));
   try {
     const session = await openDisplaySession(folder);
+    const sockets = sessionSocketFolder(folder);
     let waited;
+    let control;
     try {
+      control = existsSync(join(sockets, 'keyring', 'keyring', 'control'));
       waited = await new Promise((resolve, reject) => {
         const wait = spawn('gdbus', ['wait', '--address', session.env.DBUS_SESSION_BUS_ADDRESS, '--timeout', '30', 'org.freedesktop.portal.IBus'],
           { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -132,6 +136,8 @@ test('the IBus daemon of a display session starts its portal on the session bus 
     assert.equal(/Activated service 'org\.freedesktop\.portal\.IBus' failed/.test(busLog), false,
       `the session bus failed the activation of the IBus portal: ${busLog.trim()}`);
     assert.deepEqual(waited, { code: 0, reason: '' }, 'the IBus portal owns no name on the session bus');
+    assert.equal(control, true, `the Secret Service has no control socket in the socket folder ${sockets}`);
+    assert.equal(existsSync(sockets), false, `the socket folder ${sockets} remains after the end of its session`);
   } finally {
     rmSync(folder, { recursive: true });
   }

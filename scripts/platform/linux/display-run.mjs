@@ -9,7 +9,9 @@
 // keyring and the IBus files that the processes of the session read while the command runs, so a removal by another process ends
 // the display and the services under the command. A run whose command or session failed first copies the logs of the session into
 // a folder of its own under DISPLAY_RUN_EVIDENCE, by default target/display-run-evidence of the repository, so no session folder
-// stays in the temporary folder after its run. A run that SIGKILL ends removes nothing; the process that ended it removes the folder.
+// stays in the temporary folder after its run. The sockets of the session lie in the socket folder of the session, which the session
+// creates and removes (sessionSocketFolder of session.mjs). A run that SIGKILL ends removes nothing; the process that ended it
+// removes the session folder and its socket folder.
 //
 // Usage: node scripts/platform/linux/display-run.mjs <command> [<argument>...]
 import { spawn } from 'node:child_process';

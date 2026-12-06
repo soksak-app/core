@@ -4,10 +4,10 @@
 // input source of the person, and the run ends each of them and reads their exit statuses. Each of them also ends when the run ends without its handlers, such as by SIGKILL
 // (boundToRun).
 import { spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdirSync, openSync, closeSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
 import { describeEnd } from '../process.mjs';
 import { processFolderRoot } from './linux.mjs';
@@ -26,6 +26,43 @@ const SERVICE_END_LIMIT_MS = 30_000;
  * `UseIn=gnome`, which no desktop of the run names, so the configuration selects it for every interface.
  */
 export const PORTALS_CONF = '[preferred]\ndefault=gtk\n';
+
+/** The longest path of a unix socket address on Linux: `sun_path` has 108 bytes including the terminating NUL (unix(7)). */
+export const SOCKET_PATH_LIMIT = 107;
+
+/** Returns `path` when it fits a unix socket address, and throws with the path, its length and the limit when it does not. */
+export function checkSocketPath(path) {
+  const length = Buffer.byteLength(path);
+  if (length > SOCKET_PATH_LIMIT) {
+    throw new Error(`socket path ${path} is ${length} bytes, over the limit of ${SOCKET_PATH_LIMIT} bytes of a unix socket address`);
+  }
+  return path;
+}
+
+/**
+ * The socket folder of the session in the session folder `folder`: `soksak-sockets-` and 16 hexadecimal digits of the SHA-256 of the
+ * absolute path of `folder`, in the folder of the temporary folders of the runs (processFolderRoot), so its path has the same length
+ * for a session folder under a checkout of any length, and the process that removes the session folder of a run that SIGKILL ended
+ * finds the socket folder of that run by the session folder.
+ */
+export function sessionSocketFolder(folder) {
+  return join(processFolderRoot(), `soksak-sockets-${createHash('sha256').update(resolve(folder)).digest('hex').slice(0, 16)}`);
+}
+
+/**
+ * The folders in the socket folder `sockets` of a session in which its daemons create their sockets: `bus`, the `unix:tmpdir` of
+ * dbus-daemon, which names its socket `dbus-` and 10 random characters; `keyring`, the XDG_RUNTIME_DIR of gnome-keyring-daemon,
+ * whose control socket is `keyring/control` in it; and `ibus`, the XDG_CACHE_HOME of ibus-daemon, whose default address
+ * `unix:tmpdir=$XDG_CACHE_HOME/ibus` makes GLib name the socket `ibus/dbus-` and 8 random characters in it. A daemon reports a socket
+ * path over the limit only as a failed start, so each of these paths is checked before any daemon starts (checkSocketPath).
+ */
+export function socketFolders(sockets) {
+  const folders = { bus: sockets, keyring: join(sockets, 'keyring'), ibus: join(sockets, 'ibus') };
+  checkSocketPath(join(folders.bus, `dbus-${'x'.repeat(10)}`));
+  checkSocketPath(join(folders.keyring, 'keyring', 'control'));
+  checkSocketPath(join(folders.ibus, 'ibus', `dbus-${'x'.repeat(8)}`));
+  return folders;
+}
 
 /**
  * The configuration of the session bus: it listens on a socket of its own in `socketFolder`, activates the services of the
@@ -117,18 +154,17 @@ export function xauthority(cookie) {
 }
 
 /**
- * Starts gnome-keyring-daemon with its secrets component as the Secret Service of the session bus `env`, with its keyrings and its
- * control socket in `keyring`, and resolves with the daemon once it owns org.freedesktop.secrets. --unlock reads the password of the
- * login keyring from the standard input and creates that keyring, which the daemon makes the default collection and keeps unlocked,
- * so a write of the secret store asks for no password. The daemon starts before any client of the bus calls the Secret Service, so
- * the bus activates no second daemon from its service file, whose daemon has no unlocked default collection. `gdbus wait` waits
- * for the name on the bus, which tells the start of the daemon.
+ * Starts gnome-keyring-daemon with its secrets component as the Secret Service of the session bus `env`, with its keyrings in
+ * `keyring` and its control socket in the folder `runtime` of the socket folder of the session, and resolves with the daemon once it
+ * owns org.freedesktop.secrets. --unlock reads the password of the login keyring from the standard input and creates that keyring,
+ * which the daemon makes the default collection and keeps unlocked, so a write of the secret store asks for no password. The daemon
+ * starts before any client of the bus calls the Secret Service, so the bus activates no second daemon from its service file, whose
+ * daemon has no unlocked default collection. `gdbus wait` waits for the name on the bus, which tells the start of the daemon.
  */
-async function startSecretService(env, keyring, log) {
+async function startSecretService(env, keyring, runtime, log) {
   const data = join(keyring, 'data');
-  const runtime = join(keyring, 'runtime');
   mkdirSync(data, { recursive: true, mode: 0o700 });
-  mkdirSync(runtime, { recursive: true, mode: 0o700 });
+  mkdirSync(runtime, { mode: 0o700 });
   const output = openSync(log, 'a');
   let daemon;
   try {
@@ -216,18 +252,18 @@ export function listedEngines(text) {
 
 /**
  * Starts ibus-daemon as the input method framework of the session, without a panel and an emoji extension, which draw windows, with
- * its configuration and the address file of the display in `config` and its cache in `cache`, and resolves with the daemon and its
- * address once the daemon wrote its address file, which it writes when its bus listens; the file system event of the folder tells
- * the write. The daemon serves the interface org.freedesktop.IBus on that bus, not on the session bus, so the clients of the run find
- * it through IBUS_ADDRESS. At its start the daemon has the session bus activate its portal, org.freedesktop.portal.IBus, which
- * finds the bus of the daemon through the address file under its own XDG_CONFIG_HOME, the one of the session bus, so `config` is
- * the XDG_CONFIG_HOME of the session bus. Each engine that the declaration of the system packages names must be installed
- * (missingIbusEngines).
+ * its configuration and the address file of the display in `config` and its cache, which holds its socket, in `cache`, and resolves
+ * with the daemon and its address once the daemon wrote its address file, which it writes when its bus listens; the file system event
+ * of the folder tells the write. The daemon serves the interface org.freedesktop.IBus on that bus, not on the session bus, so the
+ * clients of the run find it through IBUS_ADDRESS. At its start the daemon has the session bus activate its portal,
+ * org.freedesktop.portal.IBus, which finds the bus of the daemon through the address file under its own XDG_CONFIG_HOME, the one of
+ * the session bus, so `config` is the XDG_CONFIG_HOME of the session bus. Each engine that the declaration of the system packages
+ * names must be installed (missingIbusEngines).
  */
 async function startInputMethod(env, config, cache, log) {
   const addresses = join(config, 'ibus', 'bus');
   mkdirSync(addresses, { recursive: true, mode: 0o700 });
-  mkdirSync(cache, { recursive: true, mode: 0o700 });
+  mkdirSync(cache, { mode: 0o700 });
   const watcher = watch(addresses);
   const output = openSync(log, 'a');
   let daemon;
@@ -375,17 +411,22 @@ async function untilGroupEnds(group, limitMs) {
 
 /**
  * Starts the display, the session bus, the Secret Service and the IBus daemon of a run in `folder`, which the run creates and keeps
- * with its logs: an Xvfb display that chooses a free display number and admits the clients of an X authority file of the run, a
- * dbus-daemon whose activated services, the portals, read the portal configuration of the run and draw on that display,
- * gnome-keyring-daemon with an unlocked default collection that the run creates in `folder` (startSecretService), and ibus-daemon
- * with its configuration in the XDG_CONFIG_HOME of the bus and its cache in `folder` (startInputMethod). Resolves with `env`, the
- * variables that the applications and the window checks of the run get, among them IBUS_ADDRESS and XDG_DATA_HOME, a data folder of
- * the run, so the desktop entry and the D-Bus service file that an application writes there stay out of the data folder of the person
- * and the bus reads that service folder, and `end`, which ends the IBus daemon and its components, ends the Secret Service and removes
- * its collection, ends the bus, waits until every service that the bus started has exited and then ends the display. dbus-daemon leads a process group of its own, and the services that it activates
- * stay in that group after they leave it as their parent, so the group names them. A service that remains after the limit is ended
- * with SIGTERM, and the end fails and names it. Xvfb, dbus-daemon, gnome-keyring-daemon and ibus-daemon start through boundToRun, so they end
- * also when the run ends without calling `end`, and the run calls this function from its main thread.
+ * with its logs, and in its socket folder (sessionSocketFolder), which the function creates and removes at the end; a socket folder
+ * that already exists, such as one of a run that SIGKILL ended, fails the start. A socket path holds at most SOCKET_PATH_LIMIT bytes,
+ * and `folder` can lie under a checkout of any length, so the sockets of the bus, the Secret Service and the IBus daemon lie in the
+ * socket folder (socketFolders), whose paths are checked before any process starts. The session consists of an Xvfb display that
+ * chooses a free display number and admits the clients of an X authority file of the run, a dbus-daemon whose activated services, the
+ * portals, read the portal configuration of the run and draw on that display, gnome-keyring-daemon with an unlocked default
+ * collection that the run creates in `folder` (startSecretService), and ibus-daemon with its configuration in the XDG_CONFIG_HOME of
+ * the bus and its cache in the socket folder (startInputMethod). Resolves with `env`, the variables that the applications and the
+ * window checks of the run get, among them IBUS_ADDRESS and XDG_DATA_HOME, a data folder of the run, so the desktop entry and the
+ * D-Bus service file that an application writes there stay out of the data folder of the person and the bus reads that service
+ * folder, and `end`, which ends the IBus daemon and its components, ends the Secret Service and removes its collection, ends the bus,
+ * waits until every service that the bus started has exited, ends the display and removes the socket folder. dbus-daemon leads a
+ * process group of its own, and the services that it activates stay in that group after they leave it as their parent, so the group
+ * names them. A service that remains after the limit is ended with SIGTERM, and the end fails and names it. Xvfb, dbus-daemon,
+ * gnome-keyring-daemon and ibus-daemon start through boundToRun, so they end also when the run ends without calling `end`, and the
+ * run calls this function from its main thread.
  */
 export async function openDisplaySession(folder) {
   const xdg = join(folder, 'xdg');
@@ -395,42 +436,47 @@ export async function openDisplaySession(folder) {
   mkdirSync(data, { mode: 0o700 });
   const authority = join(folder, 'Xauthority');
   writeFileSync(authority, xauthority(randomBytes(16)), { mode: 0o600 });
-  const busFile = join(folder, 'bus.conf');
-  writeFileSync(busFile, busConfiguration(processFolderRoot()));
-  // An X server resets when its last client disconnects and closes each connection whose setup it has not answered (-noreset of
-  // Xserver(1)); the test processes of a run open and close the display while others start, so the display keeps its state for the
-  // whole run.
-  const display = startDetached('Xvfb', ['-displayfd', '1', '-auth', authority, '-nolisten', 'tcp', '-noreset', '-screen', '0', SCREEN], process.env,
-    join(folder, 'xvfb.log'));
+  const sockets = sessionSocketFolder(folder);
+  mkdirSync(sockets, { mode: 0o700 });
+  let display;
   let bus;
   let secrets;
   let ibus;
   try {
+    const socket = socketFolders(sockets);
+    const busFile = join(folder, 'bus.conf');
+    writeFileSync(busFile, busConfiguration(socket.bus));
+    // An X server resets when its last client disconnects and closes each connection whose setup it has not answered (-noreset of
+    // Xserver(1)); the test processes of a run open and close the display while others start, so the display keeps its state for the
+    // whole run.
+    display = startDetached('Xvfb', ['-displayfd', '1', '-auth', authority, '-nolisten', 'tcp', '-noreset', '-screen', '0', SCREEN], process.env,
+      join(folder, 'xvfb.log'));
     const env = sessionVariables(process.env, { display: `:${await firstLine(display, 'Xvfb')}`, authority, data });
     checkUnprivileged(display.pid, 'Xvfb');
     bus = startDetached('dbus-daemon', [`--config-file=${busFile}`, '--nofork', '--print-address=1'], { ...process.env, ...env, XDG_CONFIG_HOME: xdg },
       join(folder, 'bus.log'));
     env.DBUS_SESSION_BUS_ADDRESS = await firstLine(bus, 'dbus-daemon');
     checkUnprivileged(bus.pid, 'dbus-daemon');
-    secrets = await startSecretService(env, join(folder, 'keyring'), join(folder, 'keyring.log'));
-    ibus = await startInputMethod(env, xdg, join(folder, 'ibus'), join(folder, 'ibus.log'));
+    secrets = await startSecretService(env, join(folder, 'keyring'), socket.keyring, join(folder, 'keyring.log'));
+    ibus = await startInputMethod(env, xdg, socket.ibus, join(folder, 'ibus.log'));
     env.IBUS_ADDRESS = ibus.address;
-    return { env, end: () => endDisplaySession(display, bus, secrets, join(folder, 'keyring'), ibus, [join(folder, 'ibus'), join(xdg, 'ibus')], env) };
+    return { env, end: () => endDisplaySession(display, bus, secrets, join(folder, 'keyring'), ibus, join(xdg, 'ibus'), sockets, env) };
   } catch (error) {
     const failures = [error];
     for (const [child, what] of [[secrets, 'gnome-keyring-daemon'], [bus, 'dbus-daemon'], [display, 'Xvfb']]) {
       if (child === undefined) continue;
       try { await endChild(child, what); } catch (endError) { failures.push(endError); }
     }
+    try { rmSync(sockets, { recursive: true }); } catch (removeError) { failures.push(removeError); }
     throw new Error(failures.map((failure) => failure.message).join('; '));
   }
 }
 
-async function endDisplaySession(display, bus, secrets, keyring, ibus, ibusFolders, env) {
+async function endDisplaySession(display, bus, secrets, keyring, ibus, ibusConfig, sockets, env) {
   const failures = [];
   try {
     await endInputMethod(ibus.daemon, ibus.address, env);
-    for (const ibusFolder of ibusFolders) rmSync(ibusFolder, { recursive: true });
+    rmSync(ibusConfig, { recursive: true });
   } catch (error) { failures.push(error.message); }
   try {
     await endChild(secrets, 'gnome-keyring-daemon');
@@ -452,5 +498,6 @@ async function endDisplaySession(display, bus, secrets, keyring, ibus, ibusFolde
       + `${stayed.map(({ pid, name }) => `${pid} ${name}`).join(', ')}${remaining.length > 0 ? `; ${remaining.map(({ pid }) => pid).join(', ')} remain` : ''}`);
   }
   try { await endChild(display, 'Xvfb'); } catch (error) { failures.push(error.message); }
+  try { rmSync(sockets, { recursive: true }); } catch (error) { failures.push(`cannot remove the socket folder ${sockets}: ${error.message}`); }
   if (failures.length > 0) throw new Error(failures.join('; '));
 }
