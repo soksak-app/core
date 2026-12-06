@@ -31,6 +31,7 @@ pub mod components_spaces;
 pub mod components_tabs;
 pub mod components_work;
 pub mod debug;
+pub mod debug_timeline;
 pub mod declarations;
 pub mod home_folders;
 pub mod home_page;

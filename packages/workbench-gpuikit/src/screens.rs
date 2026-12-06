@@ -2,14 +2,18 @@
 //! ([notice center](../../../docs/spec/notifications.md#notice-center)) and the debug view ([debug view](../../../docs/spec/debug.md)).
 //! The shell draws each of them only while it has something to show.
 
-use gpui_kit::{App, Bounds, IntoElement, Pixels, Point, Size, Window, px};
+use std::rc::Rc;
+
+use gpui_kit::{App, Bounds, IntoElement, Pixels, Point, SharedString, Size, Window, px};
 use serde_json::json;
 
 use crate::{
+    binder::Text,
     components_debug::{
-        DebugButton, DebugNote, DebugStyle, debug_actions, debug_bar, debug_caption, debug_compare,
-        debug_file_row, debug_file_text, debug_group, debug_head, debug_image, debug_line,
-        debug_pane, debug_progress, debug_rows, debug_view,
+        DebugButton, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar, debug_caption,
+        debug_compare, debug_file_row, debug_file_text, debug_filter_field, debug_filter_row,
+        debug_filter_select, debug_group, debug_head, debug_image, debug_line, debug_pane,
+        debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
         Align, toast_body, toast_box, toast_close, toast_deck_behind, toast_line, toast_more,
@@ -20,6 +24,7 @@ use crate::{
         notice_heading, notice_panel, notice_scroll, notice_spacer,
     },
     debug::{Content, megabytes, size_text},
+    debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
     declarations::declarations,
     shell::{Draw, Failure},
     toasts::{CARD_SHOWN, notice_line},
@@ -178,8 +183,9 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
 /// debug draws the debug view over the window with its head and its close control, and a pane that shows the file that the view
 /// shows, under the bar with the list button, its path and size and the note of a cut start; or the state file that the view shows,
 /// under the bar with the list button and its path, with the choice of the state file to compare with, the differences and the tree;
-/// or else the files of `logs/` newest first, each with its size, its modification time, its view and save buttons and the state button
-/// of a state file ([debug view](../../../docs/spec/debug.md)).
+/// or the shown timeline under the bar with the list button and the older button, with its filter, the save button of the selected
+/// rows and its rows; or else the files of `logs/` newest first, each with its size, its modification time, its view and save buttons
+/// and the state button of a state file ([debug view](../../../docs/spec/debug.md)).
 pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let style = DebugStyle::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
         .unwrap_or_else(|error| panic!("the debug view: {error}"));
@@ -197,6 +203,14 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
     );
     let state_files = draw.model.debug_state_files();
     let (bar, body) = match (&shown.viewing, &shown.state) {
+        (None, None) if shown.timeline.is_some() => {
+            let timeline = shown
+                .timeline
+                .as_ref()
+                .unwrap_or_else(|| panic!("the debug view shows a timeline"));
+            let (bar, body) = timeline_pane(draw, &style, timeline);
+            (Some(bar.into_any_element()), body.into_any_element())
+        }
         (None, Some(state)) => {
             let list = DebugButton::new(
                 "core.debug.state.list",
@@ -313,13 +327,18 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 draw.press("core.debug.save-all", json!({})),
             )
             .disabled(saving);
+            let timeline = DebugButton::new(
+                "core.debug.timeline",
+                "타임라인",
+                draw.press("core.debug.timeline", json!({})),
+            );
             let head = [
                 debug_caption(
                     &style,
                     "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.",
                 )
                 .into_any_element(),
-                debug_actions(binder, &style, vec![save_all]).into_any_element(),
+                debug_actions(binder, &style, vec![save_all, timeline]).into_any_element(),
             ];
             let progress = writing.map(|(written, total)| {
                 let done = written as f32 / total.max(1) as f32;
@@ -335,4 +354,106 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
     };
     let pane = debug_pane(&style, &draw.fields.debug_scroll, shown.tail, bar, body);
     debug_view(window, cx, binder, &style, "디버그", close, head, pane).into_any_element()
+}
+
+/// timeline_pane returns the bar and the body of the shown timeline: the bar with the list button and, while an older row exists, the
+/// older button; the body with the selection boxes and the text fields of the filter, the save button of the selected rows with its
+/// warning, and the rows, each after its selection and context buttons ([timeline](../../../docs/spec/debug.md#timeline)).
+fn timeline_pane(
+    draw: &Draw,
+    style: &DebugStyle,
+    timeline: &Timeline,
+) -> (impl IntoElement, impl IntoElement) {
+    let binder = draw.binder;
+    let mut buttons = vec![DebugButton::new(
+        "core.debug.timeline.list",
+        "목록",
+        draw.press("core.debug.list", json!({})),
+    )];
+    if timeline.older {
+        buttons.push(DebugButton::new(
+            "core.debug.timeline.older",
+            "이전 행",
+            draw.press("core.debug.timeline.older", json!({})),
+        ));
+    }
+    let bar = debug_bar(binder, style, buttons, None, None);
+    let selects = CHOICES.iter().map(|(member, name, label, values)| {
+        debug_filter_select(
+            binder,
+            style,
+            name,
+            label,
+            values,
+            timeline.filter.value(member),
+            draw.input("core.debug.timeline.filter", member),
+        )
+        .into_any_element()
+    });
+    let fields = FIELDS
+        .iter()
+        .zip(&draw.fields.debug_filter)
+        .map(|((member, name, _), field)| {
+            // A field that leaves the focus without a change asks for no page.
+            let (run, now) = (
+                draw.input("core.debug.timeline.filter", member),
+                timeline.filter.value(member).to_string(),
+            );
+            let submit: Text = Rc::new(
+                move |text: SharedString, window: &mut Window, cx: &mut App| {
+                    if text.as_ref() != now {
+                        run(text, window, cx);
+                    }
+                },
+            );
+            debug_filter_field(binder, style, name, field, submit).into_any_element()
+        });
+    let filter = debug_filter_row(style, selects.chain(fields));
+    let save = debug_save_row(
+        binder,
+        style,
+        DebugButton::new(
+            "core.debug.timeline.save",
+            "선택한 행 저장",
+            draw.press("core.debug.timeline.save", json!({})),
+        ),
+        WARNING,
+    );
+    let rows = timeline.rows.iter().enumerate().map(|(index, row)| {
+        let selected = timeline.is_selected(row);
+        let (mark, label) = match selected {
+            true => ("●", "행 선택 해제"),
+            false => ("○", "행 선택"),
+        };
+        debug_timeline_row(
+            binder,
+            style,
+            DebugButton::new(
+                "core.debug.timeline.select",
+                mark,
+                draw.press(
+                    "core.debug.timeline.select",
+                    json!({"row": index, "selected": !selected}),
+                ),
+            )
+            .accessible(label),
+            DebugButton::new(
+                "core.debug.timeline.context",
+                "주변",
+                draw.press("core.debug.timeline.context", json!({"row": index})),
+            )
+            .accessible("행 주변 보기"),
+            DebugRow {
+                line: timeline.shown_line(row).into(),
+                context: timeline.is_context(row),
+                selected,
+            },
+        )
+    });
+    let body = debug_rows([
+        filter.into_any_element(),
+        save.into_any_element(),
+        debug_group(binder, "core.debug.timeline.rows", rows).into_any_element(),
+    ]);
+    (bar, body)
 }

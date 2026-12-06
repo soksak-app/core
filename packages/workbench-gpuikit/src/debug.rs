@@ -11,7 +11,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::{components_debug::DebugImage, shell::Model};
+use crate::{components_debug::DebugImage, debug_timeline::Timeline, shell::Model};
 
 /// CLOSED is the error of a command of the view while the view is closed.
 pub const CLOSED: &str = "the debug view is not open";
@@ -120,8 +120,8 @@ pub struct DebugOperation {
 }
 
 /// DebugView is the debug view of a window: whether it is open, the state file and the captures that its opening recorded, the listed
-/// files, the shown file and whether the pane shows its end in the next frame, the shown state file, the scroll position of the pane,
-/// the save operation and the error of the last failed step or operation.
+/// files, the shown file and whether the pane shows its end in the next frame, the shown timeline and the count of the timelines it
+/// showed, the shown state file, the scroll position of the pane, the save operation and the error of the last failed step or operation.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DebugView {
     pub open: bool,
@@ -130,6 +130,8 @@ pub struct DebugView {
     pub listed: Listed,
     pub viewing: Option<Viewing>,
     pub tail: bool,
+    pub timeline: Option<Timeline>,
+    pub tokens: u64,
     pub state: Option<StateShown>,
     pub scroll: f32,
     pub operation: Option<DebugOperation>,
@@ -183,6 +185,7 @@ impl Model {
     pub fn debug_close(&mut self) {
         self.debug.open = false;
         self.debug.viewing = None;
+        self.debug.timeline = None;
         self.debug.state = None;
         self.debug.tail = false;
     }
@@ -199,6 +202,7 @@ impl Model {
     pub fn debug_list(&mut self) -> Result<(), String> {
         self.debug_shown()?;
         self.debug.viewing = None;
+        self.debug.timeline = None;
         self.debug.state = None;
         self.debug.tail = false;
         Ok(())
@@ -211,6 +215,7 @@ impl Model {
             Ok(viewing) => {
                 self.debug.tail = matches!(viewing.content, Content::Text(_));
                 self.debug.viewing = Some(viewing);
+                self.debug.timeline = None;
                 self.debug.state = None;
                 self.debug.error = None;
                 Ok(())
@@ -270,6 +275,7 @@ impl Model {
             differences: Vec::new(),
         });
         self.debug.viewing = None;
+        self.debug.timeline = None;
         self.debug.tail = false;
         Ok(())
     }
@@ -483,7 +489,7 @@ impl Model {
             "captures": debug.captures,
             "entries": debug.listed.entries,
             "viewing": viewing,
-            "timeline": null,
+            "timeline": self.timeline_status(),
             "state": debug.state.as_ref().map(|state| json!({"path": state.path, "lines": state.lines.len(),
                 "with": state.with, "differences": state.differences.len()})),
             "scroll": debug.scroll,

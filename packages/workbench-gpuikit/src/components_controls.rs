@@ -1314,9 +1314,29 @@ impl FieldState {
         Self(cx.new(|cx| InputState::new(window, cx)))
     }
 
+    /// with_placeholder returns the state of an empty field of window that shows placeholder while it is empty.
+    pub fn with_placeholder(
+        window: &mut Window,
+        cx: &mut App,
+        placeholder: impl Into<SharedString>,
+    ) -> Self {
+        let placeholder = placeholder.into();
+        Self(cx.new(|cx| InputState::new(window, cx).placeholder(placeholder)))
+    }
+
     /// state returns the input state that a field control edits.
     pub fn state(&self) -> &Entity<InputState> {
         &self.0
+    }
+
+    /// show makes the field show text unless it has the focus, which keeps what the person types.
+    pub fn show(&self, text: &str, window: &mut Window, cx: &mut App) {
+        if self.0.focus_handle(cx).is_focused(window) || self.0.read(cx).value() == text {
+            return;
+        }
+        self.0.update(cx, |state, cx| {
+            state.set_value(text.to_string(), window, cx)
+        });
     }
 
     /// focus moves the focus of window to the field, which then takes the keys of the window.

@@ -18,7 +18,7 @@ use crate::{
     binder::{Binder, Press, Text},
     components::{Look, Palette},
     components_binder::Bound,
-    components_controls::{Select, SelectOption, WorkbenchButton},
+    components_controls::{FieldState, Select, SelectOption, Text as Field, WorkbenchButton},
     components_notice::notice_progress,
     declarations::declarations,
 };
@@ -621,6 +621,45 @@ pub fn debug_compare(
         .label("비교할 상태 파일")
         .on_choose(choose),
     )
+}
+
+/// debug_filter_select draws a selection box of the filter of the timeline, the select of the element name with the values values,
+/// the value now chosen and the name label for assistive technology. A choice runs choose with the chosen value.
+pub fn debug_filter_select(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    name: &'static str,
+    label: &'static str,
+    values: &[&str],
+    now: &str,
+    choose: Text,
+) -> impl IntoElement {
+    let options = values
+        .iter()
+        .map(|value| SelectOption {
+            value: value.to_string().into(),
+            text: value.to_string().into(),
+            hint: None,
+        })
+        .collect();
+    Select::new(binder, name, options, now.to_string(), style.look)
+        .label(label)
+        .on_choose(choose)
+}
+
+/// debug_filter_field draws a text field of the filter of the timeline, the field of the element name over the state field, at the
+/// width dbg-act-w of two actions; Enter and the loss of the focus run submit with its text.
+pub fn debug_filter_field(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    name: &'static str,
+    field: &FieldState,
+    submit: Text,
+) -> impl IntoElement {
+    div()
+        .w(style.act_w * 2.)
+        .flex_shrink_0()
+        .child(Field::new(binder, name, field.state(), style.look).on_submit(submit))
 }
 
 /// debug_save_row draws the save action of the selected timeline rows and its warning, the element core.debug.timeline.warning with

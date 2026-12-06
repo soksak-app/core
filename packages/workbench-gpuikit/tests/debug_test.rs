@@ -2,8 +2,9 @@
 //! `debugRecord` and lists the files of `logs/` through `debugFiles`, newest first; `core.debug.view` shows a text or a PNG file
 //! that `debugRead` answers, `core.debug.list` shows the list again, `core.debug.save` saves a file through `debugSave`, and the
 //! status `core.debug` reports the view. `core.debug.state` shows a state file as a tree and `core.debug.state.compare` lists the
-//! paths whose values differ from another state file. A failed step is the error of the view, which the error display shows, and the
-//! other steps still run.
+//! paths whose values differ from another state file. `core.debug.timeline` shows the rows of the event files that `logQuery` answers,
+//! which the filter, the older page and the context of a row change, and `core.debug.timeline.save` saves the selected rows. A failed
+//! step is the error of the view, which the error display shows, and the other steps still run.
 
 use std::{
     collections::HashMap,
@@ -31,13 +32,14 @@ const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkY
 
 /// Host stands in for the host of a window: it records each host call with its argument and answers it with the answer that
 /// `answers` holds for its name, the error that `refused` holds for its name, or null. A `debugRead` of a path that `reads` holds
-/// answers the read of that path.
+/// answers the read of that path, and a `logQuery` answers the first page that `pages` holds.
 #[derive(Clone, Default)]
 struct Host {
     calls: Arc<Mutex<Vec<(String, Value)>>>,
     answers: Arc<Mutex<HashMap<String, Value>>>,
     refused: Arc<Mutex<HashMap<String, String>>>,
     reads: Arc<Mutex<HashMap<String, Value>>>,
+    pages: Arc<Mutex<Vec<Result<Value, String>>>>,
 }
 
 impl Host {
@@ -79,6 +81,11 @@ impl Host {
                 "debugRead" | "debugSave" => {
                     decode::<debug::SaveRequest>("request", &argument).map(drop)
                 }
+                "debugSaveText" => decode::<debug::TextRequest>("request", &argument)
+                    .and_then(|request| request.validate()),
+                "logQuery" => {
+                    decode::<serde_json::Map<String, Value>>("request", &argument).map(drop)
+                }
                 _ => Ok(()),
             };
             decoded.map_err(|error| format!("{name}: {error}"))?;
@@ -88,6 +95,13 @@ impl Host {
                 .push((name.to_string(), argument.clone()));
             if let Some(error) = host.refused.lock().expect("the refusals").get(name) {
                 return Err(error.clone());
+            }
+            if name == "logQuery" {
+                let mut pages = host.pages.lock().expect("the pages");
+                if pages.is_empty() {
+                    return Err(format!("logQuery {argument} has no page"));
+                }
+                return pages.remove(0);
             }
             if name == "debugRead"
                 && let Some(read) = argument["path"]
@@ -848,6 +862,320 @@ fn a_refused_state_or_comparison_is_the_error_of_the_view() {
             format!(
                 "core.debug.state.compare: compare: {OTHER}: a state file must be text, found image"
             ),
+        ]
+    );
+}
+
+/// WARNING is the warning beside the save button of the timeline rows.
+const WARNING: &str = "저장한 파일에는 입력한 글자가 들어 있을 수 있다.";
+
+/// event returns the event line of the host process with seq at the second second after 2023-11-14T22:13:20Z.
+fn logged(seq: i64, second: i64) -> Value {
+    json!({"ts_us": 1_700_000_000_000_000_i64 + second * 1_000_000, "seq": seq, "level": "info", "layer": "host",
+        "event": "host.step", "fields": {"n": seq}})
+}
+
+/// row returns the row of a page of the event of logged.
+fn row(seq: i64, second: i64) -> Value {
+    json!({"role": "host", "boot": "1", "file": "logs/host-1.jsonl", "offset": seq * 100, "event": logged(seq, second)})
+}
+
+/// cursor returns the key of the row of row.
+fn cursor(seq: i64, second: i64) -> Value {
+    json!({"ts_us": 1_700_000_000_000_000_i64 + second * 1_000_000, "role": "host", "boot": "1", "seq": seq})
+}
+
+/// page returns an answer of `logQuery` with rows, the cursor next and the tail of the host process at seq tail.
+fn page(rows: Vec<Value>, next: Value, tail: i64) -> Result<Value, String> {
+    Ok(json!({"rows": rows, "next": next, "tail": {"host-1": tail},
+        "scanned": {"logs": 1, "segments": 1, "read": 1, "lines": 1, "rebuilt": 0}, "rejected": []}))
+}
+
+/// line returns the text line of the event of logged.
+fn line(seq: i64, second: i64) -> String {
+    format!(
+        "2023-11-14T22:13:{:02}.000000Z info host host.step n={seq}",
+        20 + second
+    )
+}
+
+/// lines returns the text lines of the held rows of the timeline of shell, with the indent of a context row.
+fn lines(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+    cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        let timeline = model.debug.timeline.as_ref().expect("the shown timeline");
+        timeline
+            .rows
+            .iter()
+            .map(|row| timeline.shown_line(row))
+            .collect()
+    })
+}
+
+/// timeline returns a host whose newest page holds the rows 2 and 3 with an older row before them.
+fn timeline() -> Host {
+    let host = Host::logs();
+    host.pages
+        .lock()
+        .expect("the pages")
+        .push(page(vec![row(3, 3), row(2, 2)], cursor(2, 2), 3));
+    host
+}
+
+/// `core.debug.timeline` asks for the newest page of the channel other and shows its rows oldest first, each as the text line of its
+/// event; `core.debug.timeline.older` puts the page before the oldest row in front of them, and a file of another schema shows as
+/// `rejected: <error>`.
+#[test]
+fn a_timeline_shows_the_newest_page_and_then_the_older_rows() {
+    let mut app = TestAppContext::single();
+    let host = timeline();
+    host.pages.lock().expect("the pages")[0]
+        .as_mut()
+        .expect("the newest page")["rejected"] = json!(["logs/host-0.jsonl: schema 2 is not 3"]);
+    let (shell, binder, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    assert_eq!(count(&binder, "core.debug.timeline"), 1);
+    perform(&shell, cx, "core.debug.timeline", json!({}));
+    assert_eq!(
+        host.made("logQuery"),
+        [json!({"channel": "other", "level": "trace", "order": "desc", "limit": 500})]
+    );
+    assert_eq!(
+        status(&shell, cx)["timeline"],
+        json!({"following": true, "appended": 0, "start": {"host-1": 3}, "tail": {"host-1": 3}, "held": 2, "older": true,
+            "omitted": 0, "context": 0, "selected": 0, "warning": WARNING, "channel": "other", "level": "trace", "class": "",
+            "layer": "all", "text": "", "event": "", "event_prefix": "", "surface": "", "session": "", "cid": "", "run": "",
+            "from": "", "to": ""})
+    );
+    assert_eq!(lines(&shell, cx), [line(2, 2), line(3, 3)]);
+    assert_eq!(
+        failures(&shell, cx),
+        ["debug: rejected: logs/host-0.jsonl: schema 2 is not 3"]
+    );
+    for (name, drawn) in [
+        ("core.debug.file", 0),
+        ("core.debug.timeline.list", 1),
+        ("core.debug.timeline.older", 1),
+        ("core.debug.timeline.channel", 1),
+        ("core.debug.timeline.level", 1),
+        ("core.debug.timeline.layer", 1),
+        ("core.debug.timeline.event-prefix", 1),
+        ("core.debug.timeline.to", 1),
+        ("core.debug.timeline.rows", 1),
+        ("core.debug.timeline.row", 2),
+        ("core.debug.timeline.select", 2),
+        ("core.debug.timeline.context", 2),
+        ("core.debug.timeline.save", 1),
+        ("core.debug.timeline.warning", 1),
+    ] {
+        assert_eq!(count(&binder, name), drawn, "{name}");
+    }
+    host.pages
+        .lock()
+        .expect("the pages")
+        .push(page(vec![row(1, 1)], Value::Null, 3));
+    perform(&shell, cx, "core.debug.timeline.older", json!({}));
+    assert_eq!(
+        host.made("logQuery")[1],
+        json!({"channel": "other", "level": "trace", "order": "desc", "limit": 500, "after": cursor(2, 2)})
+    );
+    assert_eq!(lines(&shell, cx), [line(1, 1), line(2, 2), line(3, 3)]);
+    assert_eq!(status(&shell, cx)["timeline"]["older"], false);
+    assert_eq!(count(&binder, "core.debug.timeline.older"), 0);
+    perform(&shell, cx, "core.debug.list", json!({}));
+    assert_eq!(status(&shell, cx)["timeline"], Value::Null);
+    assert_eq!(count(&binder, "core.debug.file"), 3);
+}
+
+/// `core.debug.timeline.filter` keeps the members that it does not give, sends the UTC times as microseconds and asks for the newest
+/// page again; a time that is not a UTC time, a call without a member and a value that the query refuses are errors of the view, and
+/// the shown rows stay.
+#[test]
+fn a_filter_asks_for_the_newest_page_again_and_a_refused_one_keeps_the_rows() {
+    let mut app = TestAppContext::single();
+    let host = timeline();
+    let (shell, _, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    perform(&shell, cx, "core.debug.timeline", json!({}));
+    host.pages
+        .lock()
+        .expect("the pages")
+        .push(page(vec![row(3, 3)], Value::Null, 3));
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.filter",
+        json!({"level": "warn", "text": "step", "layer": "host", "from": "2023-11-14T22:13:21.5Z"}),
+    );
+    assert_eq!(
+        host.made("logQuery")[1],
+        json!({"channel": "other", "level": "warn", "layer": "host", "text": "step", "from_us": 1_700_000_001_500_000_i64,
+            "order": "desc", "limit": 500})
+    );
+    let shown = status(&shell, cx)["timeline"].clone();
+    assert_eq!(
+        (
+            &shown["level"],
+            &shown["text"],
+            &shown["from"],
+            &shown["held"]
+        ),
+        (
+            &json!("warn"),
+            &json!("step"),
+            &json!("2023-11-14T22:13:21.5Z"),
+            &json!(1)
+        )
+    );
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.filter",
+        json!({"to": "2023-02-30T00:00:00Z"}),
+    );
+    perform(&shell, cx, "core.debug.timeline.filter", json!({}));
+    host.pages.lock().expect("the pages").push(Err(
+        "log query event_prefix \"host.\" must not end with a dot".to_string(),
+    ));
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.filter",
+        json!({"event_prefix": "host."}),
+    );
+    assert_eq!(lines(&shell, cx), [line(3, 3)]);
+    assert_eq!(status(&shell, cx)["timeline"]["event_prefix"], "");
+    assert_eq!(
+        status(&shell, cx)["error"],
+        "filter: log query event_prefix \"host.\" must not end with a dot"
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        [
+            "core.debug.timeline.filter: filter: log query to \"2023-02-30T00:00:00Z\" is not a UTC time like 2026-10-08T22:53:20.123456Z",
+            "core.debug.timeline.filter: timeline filter needs channel, level, class, layer, text, event, event_prefix, surface, session, cid, run, from, to",
+            "core.debug.timeline.filter: filter: log query event_prefix \"host.\" must not end with a dot",
+        ]
+    );
+}
+
+/// `core.debug.timeline.select` selects a held row, `core.debug.timeline.context` brings the rows around a row in as context rows,
+/// and `core.debug.timeline.save` saves the lines of the selected rows through `debugSaveText`; a save without a selected row and a
+/// row that is not held are refused.
+#[test]
+fn selected_rows_save_as_their_lines_and_context_rows_show_indented() {
+    let mut app = TestAppContext::single();
+    let host = timeline();
+    host.answer("debugSaveText", json!({"saved": "/home/person/rows.txt"}));
+    let (shell, _, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    perform(&shell, cx, "core.debug.timeline", json!({}));
+    perform(&shell, cx, "core.debug.timeline.save", json!({}));
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.select",
+        json!({"row": 2, "selected": true}),
+    );
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.select",
+        json!({"row": 1, "selected": true}),
+    );
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.select",
+        json!({"row": 1, "selected": true}),
+    );
+    assert_eq!(status(&shell, cx)["timeline"]["selected"], 1);
+    let mut around = row(1, 1);
+    around["context"] = json!(true);
+    let mut chosen = row(2, 2);
+    chosen["context"] = json!(false);
+    host.pages
+        .lock()
+        .expect("the pages")
+        .push(page(vec![around, chosen], Value::Null, 3));
+    perform(&shell, cx, "core.debug.timeline.context", json!({"row": 0}));
+    assert_eq!(
+        host.made("logQuery")[1],
+        json!({"channel": "other", "around": cursor(2, 2), "earlier": 5, "later": 5})
+    );
+    assert_eq!(
+        lines(&shell, cx),
+        [format!("  {}", line(1, 1)), line(2, 2), line(3, 3)]
+    );
+    assert_eq!(status(&shell, cx)["timeline"]["context"], 1);
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.select",
+        json!({"row": 0, "selected": true}),
+    );
+    perform(&shell, cx, "core.debug.timeline.save", json!({}));
+    let saved = host.made("debugSaveText");
+    assert_eq!(saved.len(), 1);
+    assert_eq!(
+        saved[0]["text"],
+        format!("{}\n{}\n", line(1, 1), line(3, 3)),
+        "the lines of the selected rows in timeline order without the indent of a context row"
+    );
+    let name = saved[0]["name"]
+        .as_str()
+        .expect("the name of the saved text");
+    assert!(
+        regex::Regex::new(r"^soksak-timeline-\d{8}T\d{6}Z\.txt$")
+            .expect("the pattern of the name")
+            .is_match(name),
+        "{name}"
+    );
+    assert_eq!(
+        status(&shell, cx)["operation"],
+        json!({"action": "save-rows", "path": name, "state": "done"})
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        [
+            "core.debug.timeline.save: save-rows: no timeline row is selected",
+            "core.debug.timeline.select: timeline row 2 is not one of the 2 rows",
+        ]
+    );
+}
+
+/// The commands of the timeline are refused while no timeline is shown, the older rows past the hold limit are refused, and a page
+/// that the host refuses is the error of the view, which then shows no timeline.
+#[test]
+fn a_timeline_refuses_commands_without_rows_and_past_the_hold_limit() {
+    let mut app = TestAppContext::single();
+    let host = Host::logs();
+    let full = (1..=2000).rev().map(|seq| row(seq, seq)).collect();
+    host.pages
+        .lock()
+        .expect("the pages")
+        .push(page(full, cursor(1, 1), 2000));
+    let (shell, _, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.timeline", json!({}));
+    perform(&shell, cx, "core.debug.open", json!({}));
+    perform(&shell, cx, "core.debug.timeline.older", json!({}));
+    perform(&shell, cx, "core.debug.timeline", json!({}));
+    assert_eq!(status(&shell, cx)["timeline"]["held"], 2000);
+    perform(&shell, cx, "core.debug.timeline.older", json!({}));
+    assert_eq!(host.made("logQuery").len(), 1, "no older page is asked for");
+    host.pages
+        .lock()
+        .expect("the pages")
+        .push(Err("logs/host-1.jsonl:4: not JSON: {".to_string()));
+    perform(&shell, cx, "core.debug.timeline", json!({}));
+    assert_eq!(status(&shell, cx)["timeline"], Value::Null);
+    assert_eq!(
+        failures(&shell, cx),
+        [
+            "core.debug.timeline: the debug view is not open",
+            "core.debug.timeline.older: the debug timeline is not shown",
+            "core.debug.timeline.older: older: the timeline holds 2000 rows; narrow the filter or the time",
+            "core.debug.timeline: timeline: logs/host-1.jsonl:4: not JSON: {",
         ]
     );
 }

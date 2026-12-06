@@ -17,6 +17,7 @@ use gpui_kit::{
     App, Context, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point, Render, ScrollHandle,
     SharedString, Size, Task, WeakEntity, Window, px,
 };
+use jiff::Timestamp;
 use serde_json::{Map, Value, json};
 use soksak_host::log_policy::LogPolicy;
 
@@ -34,7 +35,7 @@ use crate::{
     components_controls::FieldState,
     components_settings::PaneScroll,
     components_work::settings_tab_host,
-    debug,
+    debug, debug_timeline,
     declarations::declarations,
     home_folders::HomeFolders,
     home_page,
@@ -1454,6 +1455,8 @@ pub struct Fields {
     pub rename: FieldState,
     pub settings_scroll: PaneScroll,
     pub debug_scroll: ScrollHandle,
+    /// debug_filter holds the text fields of the filter of the debug timeline, in the order of FIELDS.
+    pub debug_filter: Vec<FieldState>,
 }
 
 /// Draw is what the pages of a frame draw with: the binder of the window, the model, the look that the applied settings give, the
@@ -1660,6 +1663,12 @@ impl Shell {
                 rename: FieldState::new(window, cx),
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
+                debug_filter: debug_timeline::FIELDS
+                    .iter()
+                    .map(|(_, _, placeholder)| {
+                        FieldState::with_placeholder(window, cx, *placeholder)
+                    })
+                    .collect(),
             },
         };
         shell.call_in_order(
@@ -2658,6 +2667,79 @@ impl Shell {
                     }
                 })
             }
+            "core.debug.timeline" => self.model.debug_timeline().map(|request| {
+                self.call_in_order(
+                    "debug",
+                    command,
+                    move |calls| {
+                        calls("logQuery", Value::Object(request))
+                            .and_then(debug_timeline::read_page)
+                    },
+                    |model, read| model.debug_timeline_shown(read),
+                    cx,
+                )
+            }),
+            "core.debug.timeline.filter" => {
+                self.model.debug_filter(params).map(|(filter, request)| {
+                    self.call_in_order(
+                        "debug",
+                        command,
+                        move |calls| {
+                            calls("logQuery", Value::Object(request))
+                                .and_then(debug_timeline::read_page)
+                        },
+                        move |model, read| model.debug_filtered(filter, read),
+                        cx,
+                    )
+                })
+            }
+            "core.debug.timeline.older" => self.model.debug_older().map(|reading| {
+                if let Some(reading) = reading {
+                    let token = reading.token;
+                    self.call_in_order(
+                        "debug",
+                        command,
+                        move |calls| {
+                            calls("logQuery", Value::Object(reading.request))
+                                .and_then(debug_timeline::read_page)
+                        },
+                        move |model, read| model.debug_older_read(token, read),
+                        cx,
+                    )
+                }
+            }),
+            "core.debug.timeline.select" => self.model.debug_select(params),
+            "core.debug.timeline.context" => self.model.debug_context(params).map(|reading| {
+                let token = reading.token;
+                self.call_in_order(
+                    "debug",
+                    command,
+                    move |calls| {
+                        calls("logQuery", Value::Object(reading.request))
+                            .and_then(debug_timeline::read_page)
+                    },
+                    move |model, read| model.debug_context_read(token, read),
+                    cx,
+                )
+            }),
+            "core.debug.timeline.save" => {
+                self.model
+                    .debug_save_rows(Timestamp::now())
+                    .map(|argument| {
+                        let place = command.to_string();
+                        self.call_in_order(
+                            "debug",
+                            command,
+                            move |calls| calls("debugSaveText", argument),
+                            move |model, saved| {
+                                let saved = model.debug_saved(saved)?;
+                                model.answers.insert(place, saved);
+                                Ok(())
+                            },
+                            cx,
+                        )
+                    })
+            }
             "core.debug.save-all" => self.model.debug_save_all().map(|()| {
                 self.call_in_order(
                     "debug",
@@ -3249,6 +3331,14 @@ impl Render for Shell {
         // and its reports.
         cx.defer_in(window, |shell, _, cx| shell.publish(cx));
         self.give_back_focus(window, cx);
+        // The text fields of the filter of the debug timeline show the filter, except the field that the person types in.
+        if let Some(timeline) = self.model.debug.timeline.as_ref() {
+            for ((member, _, _), field) in
+                debug_timeline::FIELDS.iter().zip(&self.fields.debug_filter)
+            {
+                field.show(timeline.filter.value(member), window, cx);
+            }
+        }
         // The home checks the folder of each project each time it is shown and each time the projects change.
         match self.model.screen() {
             Screen::Home => {
