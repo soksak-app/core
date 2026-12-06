@@ -4707,7 +4707,7 @@
       },
       {
         "name": "core.session.read",
-        "description": "Reads the screen of an open owned session: {from, rows, cursor}, where from is the absolute line number of the first row, numbered as the from of a read with from and count, rows are the visible rows as text, top row first, and cursor is the zero-based {row, column} of the cursor in rows. With from and count, which are required together, it reads count retained rows from the absolute line number from instead and answers {from, count, rows}; from is an integer of 0 or more and count an integer from 1 to 200. Only its owner surface may call it (docs/spec/plugins.md#owned-sessions).",
+        "description": "Reads the screen of an open owned session: {from, rows, cells, cursor}, where from is the absolute line number of the first row, numbered as the from of a read with from and count, rows are the visible rows as text, top row first, cells holds for each row of rows the array of its cells {ch, width, bold, italic, underline, inverse, dim, link} (ch absent for a blank cell, link absent without a link, the row ending at its last cell that is not a default blank), so dim text on an empty input line reads apart from typed text, and cursor is the zero-based {row, column} of the cursor in rows. With from and count, which are required together, it reads count retained rows from the absolute line number from instead and answers {from, count, rows} without cells; from is an integer of 0 or more and count an integer from 1 to 200. Only its owner surface may call it (docs/spec/plugins.md#owned-sessions).",
         "params": {
           "type": "object",
           "properties": {
@@ -4721,6 +4721,26 @@
           "type": "object",
           "properties": {
             "rows": { "type": "array", "items": { "type": "string" } },
+            "cells": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ch": { "type": "string" },
+                    "width": { "type": "integer" },
+                    "bold": { "type": "boolean" },
+                    "italic": { "type": "boolean" },
+                    "underline": { "type": "boolean" },
+                    "inverse": { "type": "boolean" },
+                    "dim": { "type": "boolean" },
+                    "link": { "type": "string" }
+                  },
+                  "required": ["width", "bold", "italic", "underline", "inverse", "dim"]
+                }
+              }
+            },
             "cursor": {
               "type": "object",
               "properties": {
@@ -4737,7 +4757,7 @@
       },
       {
         "name": "core.tab.read",
-        "description": "Reads the screen of the background session of a tab whose surface is not mounted: {rows, cursor}, where rows are the visible rows as text, top row first, and cursor is the zero-based {row, column} of the cursor in rows. Any surface may call it; a tab that is not open, or that holds no background session, is refused (docs/spec/plugins.md#background-sessions).",
+        "description": "Reads the screen of the background session of a tab whose surface is not mounted: {rows, cells, cursor}, where rows are the visible rows as text, top row first, cells holds for each row of rows the array of its cells in the form of the cells of core.session.read, without colors, and cursor is the zero-based {row, column} of the cursor in rows. Any surface may call it; a tab that is not open, or that holds no background session, is refused (docs/spec/plugins.md#background-sessions).",
         "params": {
           "type": "object",
           "properties": {
@@ -4749,6 +4769,26 @@
           "type": "object",
           "properties": {
             "rows": { "type": "array", "items": { "type": "string" } },
+            "cells": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ch": { "type": "string" },
+                    "width": { "type": "integer" },
+                    "bold": { "type": "boolean" },
+                    "italic": { "type": "boolean" },
+                    "underline": { "type": "boolean" },
+                    "inverse": { "type": "boolean" },
+                    "dim": { "type": "boolean" },
+                    "link": { "type": "string" }
+                  },
+                  "required": ["width", "bold", "italic", "underline", "inverse", "dim"]
+                }
+              }
+            },
             "cursor": {
               "type": "object",
               "properties": {
@@ -4758,7 +4798,7 @@
               "required": ["row", "column"]
             }
           },
-          "required": ["rows", "cursor"]
+          "required": ["rows", "cells", "cursor"]
         }
       },
       {

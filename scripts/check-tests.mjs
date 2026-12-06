@@ -21422,6 +21422,24 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1926",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function readOwnedSession(params, surface) {" },
+      { file: "packages/workbench/background-read.js", symbol: "export function screenRead(reply) {" },
+      { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func screenReplyError(reply json.RawMessage) error {" },
+      { file: "packages/workbench-mygo/src/background_read.go", symbol: "func ScreenRead(reply json.RawMessage) (*BackgroundRead, error) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-open.test.mjs", id: "the owned session messages open, resize and end a session through the owner surface" },
+      { file: "packages/workbench/test/background-program.test.mjs", id: "a background session gives the program and the screen of a hidden tab, and its surface refuses the requests of its plugin" },
+      { file: "packages/workbench-mygo/tests/owned_sessions_io_test.go", id: "TestReadRefusesAScreenReplyWithoutCellsForEachRow" },
+      { file: "packages/workbench-mygo/tests/owned_sessions_io_test.go", id: "TestReadByTheOwnerReturnsTheScreenOfTheSidecar" },
+      { file: "packages/workbench-mygo/tests/background_program_test.go", id: "TestABackgroundSessionGivesTheProgramAndTheScreenOfAHiddenTab" },
+    ],
+    expected: "core.session.read {session} answers {from, rows, cells, cursor} and core.tab.read {tab} answers {rows, cells, cursor}, where cells holds for each row of rows its cells {ch, width, bold, italic, underline, inverse, dim, link}; an owned screen reply without one array of cells for each row is refused.",
+    levels: ["unit"],
+  },
+  {
     id: "F1899",
     implementation: [{ file: "packages/plugin-api/view.js", symbol: "const coreRequests = () => {};" }],
     tests: [

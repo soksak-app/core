@@ -35,13 +35,64 @@ func questionScreen() json.RawMessage {
 		}
 		return cells
 	}
-	cells := append(append(row("Do it? 한글"), row(" > 1. Yes")...), row("")...)
+	// The last row is the input line of the program: a prompt, a dim suggestion and a cell of the other attributes with a link.
+	input := []map[string]any{cell(">", 1), cell("", 1)}
+	for _, character := range "hint" {
+		dim := cell(string(character), 1)
+		dim["fg"], dim["attributes"] = "#808080", 0x02
+		input = append(input, dim)
+	}
+	styled := cell("L", 1)
+	styled["attributes"], styled["link"] = 0x01|0x04|0x08|0x20, "https://example.com/"
+	input = append(input, cell("", 1), styled)
+	for len(input) < 12 {
+		input = append(input, cell("", 1))
+	}
+	cells := append(append(row("Do it? 한글"), row(" > 1. Yes")...), input...)
 	message, err := json.Marshal(map[string]any{"event": "screen", "sequence": 7, "segment": "boot-1", "number": 3, "base": true, "rows": 3,
-		"cols": 12, "cursor": map[string]any{"visible": true, "row": 2, "col": 4}, "cells": cells})
+		"cols": 12, "cursor": map[string]any{"visible": true, "row": 2, "col": 2}, "cells": cells})
 	if err != nil {
 		panic(err)
 	}
 	return message
+}
+
+// questionCells are the cells of core.tab.read for questionScreen, in the form of the rows of terminal.screen.rows: a blank cell has no
+// ch, the continuation cell of a wide character has width 0, a row ends at its last cell that is not a blank of the default colors
+// without attribute, and the attributes are booleans (docs/spec/plugins.md#background-sessions).
+func questionCells() []any {
+	cell := func(ch string, width int, flags ...string) map[string]any {
+		cell := map[string]any{"width": float64(width), "bold": false, "italic": false, "underline": false, "inverse": false, "dim": false}
+		if ch != "" {
+			cell["ch"] = ch
+		}
+		for _, flag := range flags {
+			cell[flag] = true
+		}
+		return cell
+	}
+	text := func(text string) []any {
+		var cells []any
+		for _, character := range text {
+			switch character {
+			case '한':
+				cells = append(cells, cell(string(character), 2), cell("", 0))
+			case ' ':
+				cells = append(cells, cell("", 1))
+			default:
+				cells = append(cells, cell(string(character), 1))
+			}
+		}
+		return cells
+	}
+	input := []any{cell(">", 1), cell("", 1)}
+	for _, character := range "hint" {
+		input = append(input, cell(string(character), 1, "dim"))
+	}
+	styled := cell("L", 1, "bold", "italic", "underline", "inverse")
+	styled["link"] = "https://example.com/"
+	input = append(input, cell("", 1), styled)
+	return []any{text("Do it? 한글"), text(" > 1. Yes"), input}
 }
 
 func read(t *testing.T, h *backgroundHarness, tab string) (any, error) {
@@ -74,12 +125,22 @@ func TestABackgroundSessionGivesTheProgramAndTheScreenOfAHiddenTab(t *testing.T)
 	h.deliver(t, "hidden", `{"event":"activity","activity":"attention"}`)
 	equal(t, h.programs[len(h.programs)-1], "activity hidden "+backgroundSidecar+` "attention"`)
 
-	// core.tab.read reads the screen of the session through screen.read and answers its rows as text.
+	// core.tab.read reads the screen of the session through screen.read and answers its rows as text and as cells.
 	value, err := read(t, h, "hidden")
 	if err != nil {
 		t.Fatal(err)
 	}
-	equal(t, value, any(&workbench.BackgroundRead{Rows: []string{"Do it? 한글", " > 1. Yes", ""}, Cursor: workbench.BackgroundReadCursor{Row: 2, Column: 4}}))
+	answer, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(answer, &got); err != nil {
+		t.Fatal(err)
+	}
+	equal(t, got["rows"], any([]any{"Do it? 한글", " > 1. Yes", "> hint L"}))
+	equal(t, got["cursor"], any(map[string]any{"row": float64(2), "column": float64(2)}))
+	equal(t, got["cells"], any(questionCells()))
 	sends := h.sidecar.opened()
 	equal(t, sends[len(sends)-1], sentMessage{"hidden", `{"operation":"screen.read"}`})
 	equal(t, h.sidecar.asks, [][]string{{"bg-1"}})

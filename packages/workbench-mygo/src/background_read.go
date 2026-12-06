@@ -10,11 +10,26 @@ import (
 	"unicode"
 )
 
-// BackgroundRead is the reply of core.tab.read: the visible rows of the screen of a background session as text, top row first, and the
-// zero-based cursor in them (docs/spec/plugins.md#background-sessions).
+// BackgroundRead is the reply of core.tab.read: the visible rows of the screen of a background session as text, top row first, the cells
+// of each of those rows and the zero-based cursor in them (docs/spec/plugins.md#background-sessions).
 type BackgroundRead struct {
-	Rows   []string             `json:"rows"`
-	Cursor BackgroundReadCursor `json:"cursor"`
+	Rows   []string               `json:"rows"`
+	Cells  [][]BackgroundReadCell `json:"cells"`
+	Cursor BackgroundReadCursor   `json:"cursor"`
+}
+
+// BackgroundReadCell is a cell of a row of a read, in the form of the rows of terminal.screen.rows: Ch is absent for a blank cell, the
+// attributes are booleans and Link is absent without a link. The colors of the screen message are resolved for the theme, so a read gives
+// none.
+type BackgroundReadCell struct {
+	Ch        string `json:"ch,omitempty"`
+	Width     int    `json:"width"`
+	Bold      bool   `json:"bold"`
+	Italic    bool   `json:"italic"`
+	Underline bool   `json:"underline"`
+	Inverse   bool   `json:"inverse"`
+	Dim       bool   `json:"dim"`
+	Link      string `json:"link,omitempty"`
 }
 
 // BackgroundReadCursor is the row and the column of the cursor in the rows of a read.
@@ -51,9 +66,9 @@ func screenInteger(value any) (float64, bool) {
 	return parsed, true
 }
 
-// ScreenRead reads the full form of a screen message (docs/spec/persistent-services.md#screen-message) as the rows of text of
-// core.tab.read: the text of a row is the graphemes of its cells whose width is not 0, a cell whose grapheme is empty read as a space,
-// without the spaces at its end. It refuses a message with the texts of applyScreenMessage of @soksak/plugin-api/screen-hash, whose
+// ScreenRead reads the full form of a screen message (docs/spec/persistent-services.md#screen-message) as the rows of text and the cells
+// of core.tab.read: the text of a row is the graphemes of its cells whose width is not 0, a cell whose grapheme is empty read as a space,
+// without the spaces at its end, and a row of cells ends at its last cell that is not a blank of the default colors without attribute. It refuses a message with the texts of applyScreenMessage of @soksak/plugin-api/screen-hash, whose
 // shared cases are docs/spec/cases/log-contract/replay/screen-message.json.
 func ScreenRead(reply json.RawMessage) (*BackgroundRead, error) {
 	message := func(format string, args ...any) error { return fmt.Errorf("screen message: "+format, args...) }
@@ -164,8 +179,12 @@ func ScreenRead(reply json.RawMessage) (*BackgroundRead, error) {
 	if len(cells) != rows*cols {
 		return nil, hash("cells must hold %d cells (rows %d × cols %d), found %d", rows*cols, rows, cols, len(cells))
 	}
-	read := &BackgroundRead{Rows: make([]string, 0, rows), Cursor: BackgroundReadCursor{Row: position["row"], Column: position["col"]}}
+	read := &BackgroundRead{Rows: make([]string, 0, rows), Cells: make([][]BackgroundReadCell, 0, rows),
+		Cursor: BackgroundReadCursor{Row: position["row"], Column: position["col"]}}
 	var text strings.Builder
+	line := make([]BackgroundReadCell, 0, cols)
+	// written is the length of line up to its last cell that is not a blank of the default colors without attribute and link.
+	written := 0
 	for index, item := range cells {
 		at := fmt.Sprintf("cells[%d]", index)
 		cell := item.(map[string]any)
@@ -202,9 +221,21 @@ func ScreenRead(reply json.RawMessage) (*BackgroundRead, error) {
 				text.WriteString(grapheme)
 			}
 		}
+		// silent: the first pass refused every cell whose attributes is not a whole number from 0 to 255.
+		flags, _ := screenInteger(cell["attributes"])
+		attributes := int(flags)
+		// default: a cell without a link, or with a link that is not a text, gives no link; the link is a part of the style of the cell only.
+		link, _ := cell["link"].(string)
+		line = append(line, BackgroundReadCell{Ch: grapheme, Width: int(width), Bold: attributes&0x01 != 0, Italic: attributes&0x04 != 0,
+			Underline: attributes&0x08 != 0, Inverse: attributes&0x20 != 0, Dim: attributes&0x02 != 0, Link: link})
+		if grapheme != "" || width != 1 || attributes != 0 || link != "" || cell["fg"] != nil || cell["bg"] != nil {
+			written = len(line)
+		}
 		if (index+1)%cols == 0 {
 			read.Rows = append(read.Rows, strings.TrimRightFunc(text.String(), unicode.IsSpace))
 			text.Reset()
+			read.Cells = append(read.Cells, append(make([]BackgroundReadCell, 0, written), line[:written]...))
+			line, written = line[:0], 0
 		}
 	}
 	return read, nil
