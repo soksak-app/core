@@ -136,7 +136,7 @@
 
 ### 모양
 
-묶음 `미리보기`(설명 없음)는 페이지의 LookPreview를 가진다: 적용된 테마로 그린 샘플 카드 두 개.
+묶음 `미리보기`(설명 없음)는 페이지의 LookPreview를 가진다: 적용된 테마로 그린 샘플 카드 두 개. 이 묶음은 제목을 그리지 않는다. 그 label `미리보기`는 미리보기 상자의 accessible name이며, 페이지의 어떤 글도 그것을 보이지 않는다. 결정: 디자인은 미리보기를 `docs/design/settings-projects-plugins.html`의 `miniPreview`로 그린다. 이것은 `aria-label` `미리보기`를 가진 상자 `.c-pv`이고 heading이 없으며, 디자인의 다른 모든 묶음은 자기 이름을 heading `.c-grp-t`로 그린다(`groupC`). 미리보기는 적용된 모양을 보이므로 이해하는 데 제목이 필요 없고, accessible name은 보조 기술에 그 이름을 남긴다. 페이지는 상자에 attribute `aria-label`을 주고, mygo는 자기 column에 label을, gpuikit은 자기 element에 accessibility label을 준다.
 
 
 페이지 모양의 제목은 `모양`, 설명은 `테마와 모드, 카드의 간격·모서리·글꼴.`이다.

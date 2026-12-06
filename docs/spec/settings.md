@@ -135,7 +135,7 @@ The pages follow the menu order. The text in quotation marks is the label shown 
 
 ### Look
 
-The group `미리보기` (no description) holds the LookPreview of the page: the two sample cards, drawn with the applied theme.
+The group `미리보기` (no description) holds the LookPreview of the page: the two sample cards, drawn with the applied theme. The group draws no title: its label `미리보기` is the accessible name of the preview box, and no text of the page shows it. Decision: the design draws the preview as `miniPreview` of `docs/design/settings-projects-plugins.html`, a box `.c-pv` with `aria-label` `미리보기` and no heading, while every other group of the design draws its name as the heading `.c-grp-t` (`groupC`). The preview shows the applied look and needs no title to be understood; the accessible name keeps it named for assistive technology. The page gives the box the attribute `aria-label`, mygo gives its column the label, and gpuikit gives its element the accessibility label.
 
 
 The page 모양 has the title `모양` and the description `테마와 모드, 카드의 간격·모서리·글꼴.`

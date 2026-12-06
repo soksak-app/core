@@ -33,9 +33,13 @@ export function folderPath(text) {
   return path;
 }
 
-/** The preview of the look page: the cards with the applied values (docs/spec/settings.md#pages). */
-export function previewBox(children) {
+/**
+ * The preview of the look page: the cards with the applied values. The label of its group is its accessible name and no title shows it
+ * (docs/spec/settings.md#look).
+ */
+export function previewBox(label, children) {
   const preview = element("div", "set-preview");
+  preview.setAttribute("aria-label", label);
   preview.append(...children);
   return preview;
 }
@@ -53,9 +57,12 @@ function previewBody(parts) {
   return body;
 }
 
-/** The two sample cards of the look preview with the sample text and spans of the design, as its miniPreview draws them (docs/spec/settings.md#pages). */
-export function lookPreviewBox() {
-  return previewBox([
+/**
+ * The two sample cards of the look preview with the sample text and spans of the design, as its miniPreview draws them, in the box named
+ * by label (docs/spec/settings.md#look).
+ */
+export function lookPreviewBox(label) {
+  return previewBox(label, [
     previewCard([previewLine("set-preview__head", "터미널"), previewBody([["b", "~/project1"], " $ sok status\n", ["em", "●"], " 3 cards · 2 agents"])]),
     previewCard([previewLine("set-preview__head", "브라우저"), previewBody(["localhost:5173\n", ["b", "200"], " GET /settings"])]),
   ]);

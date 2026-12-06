@@ -388,7 +388,7 @@ export function declaredPage(page, { plugin = null } = {}) {
   return page.sections.map((section) => {
     // The core sidebar order is the side list of the design with its caption line of shortcuts under the card (docs/spec/settings.md#order-rows).
     if (plugin === null && section.items.some((item) => item.component === "Order" && item.shortcuts === true)) return workspaceSideSection(section);
-    if (section.items.some((item) => item.component === "LookPreview")) return set.section({ id: section.id, content: lookPreviewBox() });
+    if (section.items.some((item) => item.component === "LookPreview")) return set.section({ id: section.id, content: lookPreviewBox(section.label) });
     // A section whose item is a LookPreview is the preview card of the design, which replaces its rows (docs/spec/settings.md#pages).
     const parts = section.items.map((item, index) => {
       try {
