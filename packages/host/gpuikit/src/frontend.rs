@@ -770,24 +770,5 @@ fn self_record_remove(label: &str) {
 }
 
 #[cfg(test)]
-mod background_tests {
-    use super::*;
-    use soksak_host::framework::Frontend as _;
-
-    // contract: page.start.window-background-from-stored-theme
-    #[test]
-    fn a_missing_background_leaves_the_webview_as_it_is() {
-        let frontend = Frontend::new(Arc::new(Record::new("main".into())));
-        assert!(frontend.set_background(None).is_ok());
-    }
-
-    // contract: page.start.window-background-from-stored-theme
-    #[test]
-    fn a_background_without_an_open_webview_names_the_missing_webview() {
-        let frontend = Frontend::new(Arc::new(Record::new("main".into())));
-        let error = frontend
-            .set_background(Some(port::Color(0x10, 0x11, 0x17, 0xff)))
-            .expect_err("a window without an open webview has no background to set");
-        assert_eq!(format!("{error}"), "webview main is not open");
-    }
-}
+#[path = "../tests/frontend/frontend_test.rs"]
+mod frontend_test;

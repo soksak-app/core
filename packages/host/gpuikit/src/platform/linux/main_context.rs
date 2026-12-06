@@ -76,3 +76,7 @@ pub(super) fn wake() {
     // SAFETY: the function takes no arguments.
     unsafe { main_sp_main_context_wake() };
 }
+
+#[cfg(test)]
+#[path = "../../../tests/platform/linux/main_context_test.rs"]
+mod main_context_test;

@@ -68,3 +68,7 @@ pub(crate) fn current() -> Result<std::rc::Rc<dyn Workbench>, String> {
         .with(|held| held.borrow().clone())
         .ok_or_else(|| "the application gave the adapter no workbench".to_string())
 }
+
+#[cfg(test)]
+#[path = "../tests/workbench/workbench_test.rs"]
+mod workbench_test;

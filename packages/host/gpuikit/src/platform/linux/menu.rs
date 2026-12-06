@@ -256,3 +256,7 @@ fn menu_item(item: MenuItem) -> Result<Value, String> {
         }
     })
 }
+
+#[cfg(test)]
+#[path = "../../../tests/platform/linux/menu_test.rs"]
+mod menu_test;

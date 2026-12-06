@@ -1,4 +1,5 @@
-//! Tests of the window events that the GPUI framework adapter reports for a change of the bounds of a GPUI window on macOS.
+//! Tests of the macOS implementation of the GPUI framework adapter (darwin.rs): the window events that it reports for a change of
+//! the bounds of a GPUI window.
 #![cfg(target_os = "macos")]
 
 use gpui_kit::{Bounds, point, px, size};

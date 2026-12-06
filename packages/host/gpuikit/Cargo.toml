@@ -115,8 +115,8 @@ name = "darwin_menu_test"
 path = "tests/platform/darwin/menu_test.rs"
 
 [[test]]
-name = "darwin_framework_test"
-path = "tests/platform/darwin/framework_test.rs"
+name = "darwin_test"
+path = "tests/platform/darwin/darwin_test.rs"
 
 # GTK and GPUI run on the main thread of the process, so this target runs its tests there (harness = false); it needs an X11
 # display, which make test-gpuikit-linux gives it through Xvfb.

@@ -300,3 +300,7 @@ extern "C" fn top_changed(_context: *mut c_void, window: u32, change: c_int) {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/platform/linux/foreign_top_test.rs"]
+mod foreign_top_test;

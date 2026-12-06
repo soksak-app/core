@@ -433,3 +433,7 @@ impl Platform for Linux {
         save_file(&ParentWindow(xid(window)), name, directory, answer);
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/platform/linux/linux_test.rs"]
+mod linux_test;

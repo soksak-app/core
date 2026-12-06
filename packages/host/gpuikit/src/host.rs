@@ -50,7 +50,7 @@ impl StagedFrontend {
 
 impl Assets for StagedFrontend {
     fn get(&self, key: &str) -> Option<std::borrow::Cow<'_, [u8]>> {
-        // default: a key without the leading separator names the same file, as the test the_staged_frontend_reads_a_file_named_without_the_leading_separator in packages/host/gpuikit/tests/page_files/page_files_test.rs asserts.
+        // default: a key without the leading separator names the same file, as the test the_staged_frontend_reads_a_file_named_without_the_leading_separator in packages/host/gpuikit/tests/host/host_test.rs asserts.
         let relative = key.strip_prefix('/').unwrap_or(key);
         match std::fs::read(self.0.join(relative)) {
             Ok(bytes) => Some(std::borrow::Cow::Owned(bytes)),
@@ -213,13 +213,5 @@ fn report_setup(result: Result<(), Box<dyn std::error::Error>>) {
 }
 
 #[cfg(test)]
-#[path = "../tests/page_files/page_files_test.rs"]
-mod page_files_test;
-
-#[cfg(test)]
-#[path = "../tests/startup/startup_test.rs"]
-mod startup_test;
-
-#[cfg(test)]
-#[path = "../tests/locking/locking_test.rs"]
-mod locking_test;
+#[path = "../tests/host/host_test.rs"]
+mod host_test;

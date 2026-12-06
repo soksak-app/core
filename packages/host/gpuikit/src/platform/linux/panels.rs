@@ -113,3 +113,7 @@ pub(super) fn save_file(xid: u32, name: &str, directory: Option<PathBuf>, answer
         unsafe { main_sp_file_panel_save(xid, name.as_ptr(), directory, answered, context, error) }
     });
 }
+
+#[cfg(test)]
+#[path = "../../../tests/platform/linux/panels_test.rs"]
+mod panels_test;
