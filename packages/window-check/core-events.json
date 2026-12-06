@@ -1314,7 +1314,10 @@
     "host.call.peer-lost": {
       "layer": "host",
       "class": "call",
-      "level": "error",
+      "level": [
+        "info",
+        "error"
+      ],
       "fields": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -1335,7 +1338,7 @@
           "reason"
         ]
       },
-      "description": "A call that a view had open when its view process ended was ended by the host with the reason process-ended: plugin and command name the call (docs/spec/native-surfaces.md#view-surfaces)."
+      "description": "A call that a view had open when its view ended was ended by the host: plugin and command name the call. The reason is process-ended at error when the view process ended, and view-reloaded at info when the host ended the view without a failure on a reload, after which the new view makes its calls again (docs/spec/native-surfaces.md#view-surfaces)."
     },
     "host.trace.view.presentation-abandoned": {
       "layer": "host",

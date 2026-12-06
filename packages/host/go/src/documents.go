@@ -2067,9 +2067,11 @@ func (s *Surfaces) endViewWith(surface string, handle unsafe.Pointer, generation
 	s.closeSurfaceDocumentsWith(surface, caller, closers.document)
 	s.images.CloseSurface(surface, closers.image)
 	s.images.BeginGeneration(surface)
-	// Each call that the view had open ends with the reason process-ended, and the host writes its peer-lost event.
+	// Each call that the view had open ends, and the host writes its peer-lost event: with the reason process-ended as an error for a
+	// view that failed, and with the caller of the end as an info record for an end without a failure, a reload that the host made
+	// on purpose, after which the new view makes its calls again.
 	for _, call := range openCalls {
-		EmitHost(LevelError, "host.call.peer-lost", map[string]any{"plugin": call.plugin, "command": call.command, "reason": "process-ended"})
+		recordViewCallPeerLost(call.plugin, call.command, counted, caller)
 	}
 	// The page forgets the regions that the host closed with the ended view (docs/spec/native-surfaces.md#view-surfaces).
 	s.emitToSurface(surface, "view-process-ended", map[string]any{"surface": surface, "plugin": channel.plugin, "generation": generation})
@@ -2835,4 +2837,15 @@ func (s *Surfaces) putViewBinary(surface string, bytes []byte, contentType strin
 		return "", err
 	}
 	return system.PutDocumentBinary(handle, bytes, contentType)
+}
+
+// recordViewCallPeerLost writes host.call.peer-lost for a view call that was open when its view ended (docs/spec/native-surfaces.md#view-surfaces):
+// the reason process-ended at error for a counted end, a failure of the view, and the reason caller, view-reloaded, at info for an
+// end without a failure.
+func recordViewCallPeerLost(plugin, command string, counted bool, caller string) {
+	if counted {
+		EmitHost(LevelError, "host.call.peer-lost", map[string]any{"plugin": plugin, "command": command, "reason": "process-ended"})
+		return
+	}
+	EmitHost(LevelInfo, "host.call.peer-lost", map[string]any{"plugin": plugin, "command": command, "reason": caller})
 }

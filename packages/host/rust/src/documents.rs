@@ -3981,6 +3981,19 @@ pub fn record_view_call_peer_lost(plugin: &str, command: &str) {
     );
 }
 
+/// Writes host.call.peer-lost for each view call that was open when the host ended its view on a reload (core.tab.reload,
+/// core.service.reload, the project switch of a service, docs/spec/native-surfaces.md#view-surfaces).
+/// The host ended the view on purpose and the new view makes its calls again, so each record has the reason view-reloaded at info.
+pub(crate) fn record_view_calls_reloaded(open_calls: &[(String, String)]) {
+    for (plugin, command) in open_calls {
+        emit_host(
+            Level::Info,
+            "host.call.peer-lost",
+            json!({"plugin": plugin, "command": command, "reason": "view-reloaded"}),
+        );
+    }
+}
+
 #[cfg(test)]
 #[path = "view_call_peer_test.rs"]
 mod call_peer_tests;

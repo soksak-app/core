@@ -198,7 +198,7 @@ RPC protocol 번호는 0.0 계열에서 1이다.
 
 | event | class | level | field |
 |---|---|---|---|
-| `host.call.peer-lost` | call | error | `{plugin, command, reason}`: `process-ended`(view call). `surface-closed`는 event를 쓰지 않고 `losses.peerLost`를 센다. sidecar 종료는 sidecar 실패 계약이 알린다 |
+| `host.call.peer-lost` | call | error, info | `{plugin, command, reason}`: `process-ended`(view call)는 error, view 다시 불러오기가 끝낸 view call의 `view-reloaded`([native surfaces](native-surfaces.ko.md#view-표면))는 info. `surface-closed`는 event를 쓰지 않고 `losses.peerLost`를 센다. sidecar 종료는 sidecar 실패 계약이 알린다 |
 | `host.trace.view.unresponsive` | call | debug | `{plugin, surface}`. 상태 `core.plugin.views.responsive` |
 | `host.trace.view.responsive` | call | debug | `{plugin, surface}`. 상태 `core.plugin.views.responsive` |
 | `host.trace.view.process-request` | call | debug | `{plugin, surface}` |

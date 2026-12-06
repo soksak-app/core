@@ -76,3 +76,32 @@ func TestSuccessfulViewDeliveryKeepsTheViewAlive(t *testing.T) {
 		})
 	}
 }
+
+// contract: view.call.peer-lost
+// A reload ends the view without a failure (core.tab.reload, core.service.reload, the project switch of a service), so a call that the
+// view had open ends with the reason view-reloaded, and its host.call.peer-lost is an info record: the host ended the view on purpose,
+// and the new view makes its calls again (docs/spec/native-surfaces.md#view-surfaces).
+func TestViewReloadWritesPeerLostAtInfoWithTheReasonViewReloaded(t *testing.T) {
+	isolateTraceRecords(t)
+	s, views, _ := newLifecycleSurfaces(t)
+	s.views = map[string]*nativeWebview{"probe-surface": {}}
+	recordWindowEvents(s)
+	if err := s.viewMessage("probe-surface", `{"message":{"sok":1,"id":9,"command":"runtime.native.call","params":{"name":"registered"}}}`); err != nil {
+		t.Fatalf("view call: %v", err)
+	}
+	if _, err := s.reloadView("probe-surface", viewTestEpoch, closersOf(views)); err != nil {
+		t.Fatalf("reload: %v", err)
+	}
+	records.Lock()
+	var levels []Level
+	for _, record := range records.buffer {
+		if record.event == "host.call.peer-lost" {
+			levels = append(levels, record.level)
+		}
+	}
+	got := tracesOf(t, "host.call.peer-lost")
+	records.Unlock()
+	if len(got) != 1 || got[0]["command"] != "runtime.native.call" || got[0]["reason"] != "view-reloaded" || levels[0] != LevelInfo {
+		t.Fatalf("host.call.peer-lost records %v at levels %v, want one with the reason view-reloaded at info", got, levels)
+	}
+}

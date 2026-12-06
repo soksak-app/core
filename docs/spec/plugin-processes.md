@@ -198,7 +198,7 @@ The RPC protocol number is 1 in the 0.0 series.
 
 | event | class | level | fields |
 |---|---|---|---|
-| `host.call.peer-lost` | call | error | `{plugin, command, reason}` for `process-ended` (view calls); `surface-closed` writes no event and counts `losses.peerLost`; a sidecar end follows the sidecar failure contract |
+| `host.call.peer-lost` | call | error, info | `{plugin, command, reason}` for `process-ended` (view calls) at error, and for `view-reloaded`, the view calls that a reload of the view ended ([native surfaces](native-surfaces.md#view-surfaces)), at info; `surface-closed` writes no event and counts `losses.peerLost`; a sidecar end follows the sidecar failure contract |
 | `host.trace.view.unresponsive` | call | debug | `{plugin, surface}`; state `core.plugin.views.responsive` |
 | `host.trace.view.responsive` | call | debug | `{plugin, surface}`; state `core.plugin.views.responsive` |
 | `host.trace.view.process-request` | call | debug | `{plugin, surface}` |

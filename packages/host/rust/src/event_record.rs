@@ -231,6 +231,22 @@ pub(crate) fn buffered_fields(name: &str) -> Vec<serde_json::Value> {
         .collect()
 }
 
+/// The level and the fields of each record of event name that the start buffer holds, in the order of the buffer.
+#[cfg(test)]
+pub(crate) fn buffered_levels(name: &str) -> Vec<(Level, serde_json::Value)> {
+    records()
+        .buffer
+        .iter()
+        .filter(|record| record.event == name)
+        .map(|record| {
+            (
+                record.level,
+                serde_json::from_str(record.fields.text.get()).expect("a buffered record is JSON"),
+            )
+        })
+        .collect()
+}
+
 /// The fields of each record of event name of surface that the start buffer holds, in the order of the buffer. The buffer holds
 /// the records of every test of the binary, which run in parallel, so a test reads only the records of a surface of its own.
 #[cfg(test)]
