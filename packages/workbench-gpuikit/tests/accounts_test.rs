@@ -1,0 +1,387 @@
+//! The accounts of a plugin that declares `accounts` ([accounts](../../../docs/spec/plugins.md#accounts)): the status `core.accounts`
+//! reports the records of the plugin key `accounts` with the state that the `status` program read while the settings tab shows the
+//! agents page, and the commands of the account list add, remove, log in, cancel a login and log out through the host calls of the
+//! homes, the account runs and the plugin data.
+
+use std::{
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
+
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use serde_json::{Value, json};
+use soksak_workbench_gpuikit::{
+    binder::Binder,
+    host_calls::Calls,
+    registry::Changed,
+    shell::{Model, Shell},
+};
+
+/// Host is the store and the programs of the host of a test: the stored records of the plugin agent, the folders of `accounts/`, the
+/// exit status of logout, and each call of the window in order.
+#[derive(Default)]
+struct Host {
+    records: Option<Value>,
+    folders: Vec<String>,
+    logout: i64,
+    calls: Vec<String>,
+}
+
+type Shared = Arc<Mutex<Host>>;
+
+/// manifest is the plugin agent, which declares the kinds claude and codex and the programs of its accounts.
+fn manifest() -> Value {
+    let program = |name: &str| json!({"program": format!("plugin:bin/{name}"), "args": [{"pattern": "[a-z-]+"}, {"pattern": ".+"}]});
+    json!({
+        "id": "agent", "name": "Agent", "mark": "A", "icon": r#"<path d="M1 1h14"/>"#, "surface": {},
+        "accounts": {
+            "kinds": [{"value": "claude", "label": "Claude"}, {"value": "codex", "label": "Codex"}],
+            "programs": {"status": "status", "login": "login", "logout": "logout"},
+        },
+        "programs": {"status": program("status"), "login": program("login"), "logout": program("logout")},
+        "data": {"accounts": {"scope": "plugin", "default": [], "schema": {"type": "array"}}},
+    })
+}
+
+/// snapshot is the workspace snapshot of host.
+fn snapshot(host: &Host) -> Value {
+    let data = match &host.records {
+        Some(records) => json!({"agent": {"accounts": {"format": 1, "value": records}}}),
+        None => json!({}),
+    };
+    json!({"projects": [], "common": {}, "pluginData": data})
+}
+
+/// answer answers the host call name with argument for host: the homes, the plugin data with its base, and the runs, whose status
+/// program prints a login for the home it got and whose login program exits 0.
+fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
+    let mut host = host.lock().expect("the host");
+    host.calls.push(match name {
+        "accountRun" => format!(
+            "accountRun {} {}",
+            argument["name"].as_str().unwrap_or_default(),
+            argument["args"]
+        ),
+        "workspace" => format!(
+            "workspace {}",
+            argument["kind"].as_str().unwrap_or_default()
+        ),
+        _ => format!("{name} {argument}"),
+    });
+    let reply = |code: i64, stdout: &str| json!({"code": code, "stdout": stdout, "stderr": "", "truncated": {"stdout": false, "stderr": false}});
+    match name {
+        "appearance" => Ok(json!({"mode": "dark"})),
+        "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+        "accountHomes" => Ok(json!({"folder": "/data/agent/accounts", "names": host.folders})),
+        "accountHomeCreate" => {
+            let id = argument["id"].as_str().unwrap_or_default().to_string();
+            host.folders.push(id);
+            Ok(Value::Null)
+        }
+        "accountHomeRemove" => {
+            host.folders.retain(|folder| *folder != argument["id"]);
+            Ok(Value::Null)
+        }
+        "workspace" if argument["kind"] == "snapshot" => Ok(snapshot(&host)),
+        "workspace" if argument["kind"] == "pluginData" => {
+            let stored = host.records.clone().unwrap_or(json!([]));
+            if stored != argument["base"] {
+                return Ok(json!(false));
+            }
+            host.records = Some(argument["entry"]["value"].clone());
+            Ok(json!(true))
+        }
+        "accountRun" => match argument["name"].as_str() {
+            Some("status") => Ok(reply(
+                0,
+                r#"{"login": true, "source": null, "until": "2026-12-31T10:00Z", "usage": [{"label": "5h", "used": 12, "resets": null}]}"#,
+            )),
+            Some("logout") => {
+                let code = host.logout;
+                Ok(reply(code, ""))
+            }
+            _ => Ok(reply(0, "")),
+        },
+        _ => Ok(Value::Null),
+    }
+}
+
+/// open opens a window of 1200 by 800 whose model loads the plugin agent and whose host is host, reads the snapshot and draws a frame.
+fn open(app: &mut TestAppContext, host: Shared) -> (Entity<Shell>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "agent", "title": "Agent"}]},
+    }}});
+    let model = Model::declared("main", &environment, &[manifest()]).expect("the declared model");
+    let binder = Rc::new(Binder::default());
+    let calls: Calls = Arc::new(move |name, argument| answer(&host, name, argument));
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.read_workspace(cx)));
+    redraw(cx);
+    (shell, cx)
+}
+
+/// redraw runs the pending work of the window and draws the next frame.
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+    cx.run_until_parked();
+}
+
+/// run runs command with params as a press does, rereads the snapshot as the host asks after a write, and returns the errors that the
+/// window shows after it.
+fn run(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    command: &str,
+    params: Value,
+) -> Vec<String> {
+    let before = cx.update(|_, cx| shell.read(cx).model().failures.len());
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.perform(command, &params, cx)));
+    redraw(cx);
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.read_workspace(cx)));
+    redraw(cx);
+    cx.update(|_, cx| {
+        shell.read(cx).model().failures[before..]
+            .iter()
+            .map(|failure| format!("{}: {}", failure.place, failure.text))
+            .collect()
+    })
+}
+
+/// status reads the status core.accounts.
+fn status(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    let changed: Changed = Rc::new(|_, _| {});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, _| {
+            shell.status("status.get", &json!({"name": "core.accounts"}), &changed)
+        })
+    })
+    .unwrap_or_else(|refusal| panic!("the status core.accounts: {refusal:?}"))
+}
+
+/// agents shows the agents page of the settings tab.
+fn agents(shell: &Entity<Shell>, cx: &mut VisualTestContext) {
+    run(shell, cx, "core.settings.open", json!({}));
+    run(
+        shell,
+        cx,
+        "core.settings-tab.nav",
+        json!({"page": "agents"}),
+    );
+}
+
+/// read is the state that the status program of the test prints.
+fn read(id: &str, kind: &str) -> Value {
+    json!({"id": id, "kind": kind, "login": true, "source": null, "until": "2026-12-31T10:00Z",
+        "usage": [{"label": "5h", "used": 12, "resets": null}], "running": false, "error": null})
+}
+
+#[test]
+fn the_status_reports_the_accounts_while_the_agents_page_shows_and_reads_them_when_it_appears() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    host.lock().expect("the host").records = Some(json!([{"id": "work", "kind": "claude"}]));
+    let (shell, cx) = open(&mut app, host.clone());
+    assert_eq!(
+        status(&shell, cx),
+        Value::Null,
+        "the status is null while the agents page does not show"
+    );
+    agents(&shell, cx);
+    assert_eq!(
+        status(&shell, cx),
+        json!({"plugins": [{"plugin": "agent", "accounts": [read("work", "claude")]}]})
+    );
+    let runs: Vec<String> = host
+        .lock()
+        .expect("the host")
+        .calls
+        .iter()
+        .filter(|call| call.starts_with("accountRun"))
+        .cloned()
+        .collect();
+    assert_eq!(
+        runs,
+        [r#"accountRun status ["claude","/data/agent/accounts/work"]"#]
+    );
+}
+
+#[test]
+fn an_add_creates_the_home_stores_the_record_and_reads_the_state() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    host.lock().expect("the host").folders = vec!["kept".into()];
+    let (shell, cx) = open(&mut app, host.clone());
+    agents(&shell, cx);
+    let add = |id: &str, kind: &str| json!({"plugin": "agent", "id": id, "kind": kind});
+    assert_eq!(
+        run(&shell, cx, "core.accounts.add", add("Work", "claude")),
+        ["core.accounts.add: 소문자, 숫자, _ - 만 쓸 수 있다."]
+    );
+    assert_eq!(
+        run(&shell, cx, "core.accounts.add", add("work", "gemini")),
+        ["core.accounts.add: account kind gemini is not declared by agent"]
+    );
+    assert_eq!(
+        run(&shell, cx, "core.accounts.add", add("kept", "claude")),
+        ["core.accounts.add: 이미 있는 식별자다."]
+    );
+    assert_eq!(
+        run(
+            &shell,
+            cx,
+            "core.accounts.add",
+            json!({"plugin": "plain", "id": "work", "kind": "claude"})
+        ),
+        ["core.accounts.add: plugin plain declares no accounts"]
+    );
+    assert_eq!(
+        run(&shell, cx, "core.accounts.add", add("work", "codex")),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        host.lock().expect("the host").records,
+        Some(json!([{"id": "work", "kind": "codex"}]))
+    );
+    assert_eq!(host.lock().expect("the host").folders, ["kept", "work"]);
+    assert_eq!(
+        status(&shell, cx)["plugins"][0]["accounts"],
+        json!([read("work", "codex")])
+    );
+    assert_eq!(
+        run(&shell, cx, "core.accounts.add", add("work", "claude")),
+        ["core.accounts.add: 이미 있는 식별자다."]
+    );
+}
+
+#[test]
+fn a_removal_runs_logout_first_and_keeps_the_account_when_it_fails() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    {
+        let mut host = host.lock().expect("the host");
+        host.records =
+            Some(json!([{"id": "work", "kind": "claude"}, {"id": "home", "kind": "codex"}]));
+        host.folders = vec!["home".into(), "work".into()];
+        host.logout = 1;
+    }
+    let (shell, cx) = open(&mut app, host.clone());
+    agents(&shell, cx);
+    let account = json!({"plugin": "agent", "id": "work"});
+    assert_eq!(
+        run(&shell, cx, "core.accounts.remove", account.clone()),
+        ["core.accounts.remove: account work: logout exited with 1"]
+    );
+    assert_eq!(
+        host.lock().expect("the host").folders,
+        ["home", "work"],
+        "a failed logout keeps the home"
+    );
+    host.lock().expect("the host").logout = 0;
+    assert_eq!(
+        run(&shell, cx, "core.accounts.remove", account.clone()),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        host.lock().expect("the host").records,
+        Some(json!([{"id": "home", "kind": "codex"}]))
+    );
+    assert_eq!(host.lock().expect("the host").folders, ["home"]);
+    assert_eq!(
+        run(&shell, cx, "core.accounts.logout", account),
+        ["core.accounts.logout: account work is not defined"]
+    );
+}
+
+#[test]
+fn a_login_runs_its_program_and_reads_the_state_after_it_exits() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    host.lock().expect("the host").records = Some(json!([{"id": "work", "kind": "claude"}]));
+    let (shell, cx) = open(&mut app, host.clone());
+    agents(&shell, cx);
+    let account = json!({"plugin": "agent", "id": "work"});
+    assert_eq!(
+        run(&shell, cx, "core.accounts.login-cancel", account.clone()),
+        ["core.accounts.login-cancel: no login of account work is running"]
+    );
+    host.lock().expect("the host").calls.clear();
+    assert_eq!(
+        run(&shell, cx, "core.accounts.login", account.clone()),
+        Vec::<String>::new()
+    );
+    let runs: Vec<String> = host
+        .lock()
+        .expect("the host")
+        .calls
+        .iter()
+        .filter(|call| call.starts_with("accountRun"))
+        .cloned()
+        .collect();
+    assert_eq!(
+        runs,
+        [
+            r#"accountRun login ["claude","/data/agent/accounts/work"]"#,
+            r#"accountRun status ["claude","/data/agent/accounts/work"]"#,
+        ]
+    );
+    assert_eq!(
+        status(&shell, cx)["plugins"][0]["accounts"][0]["running"],
+        false,
+        "the login ended at its exit"
+    );
+    assert_eq!(
+        run(&shell, cx, "core.accounts.logout", account),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn a_status_program_that_prints_another_form_is_the_error_of_its_row() {
+    let reply = |stdout: &str, code: i64| json!({"code": code, "stdout": stdout, "stderr": "auth: no token\n", "truncated": {"stdout": false, "stderr": false}});
+    use soksak_workbench_gpuikit::accounts::read_status;
+    assert_eq!(
+        read_status(&reply("", 2)),
+        Err("exited with 2: auth: no token".to_string())
+    );
+    assert_eq!(
+        read_status(&reply("[]", 0)),
+        Err("printed no object {login, source, until, usage}".to_string())
+    );
+    assert_eq!(
+        read_status(&reply(
+            r#"{"login": 1, "source": null, "until": null, "usage": []}"#,
+            0
+        )),
+        Err("printed a login that is not true, false or null".to_string())
+    );
+    assert_eq!(
+        read_status(&reply(
+            r#"{"login": null, "source": null, "until": "tomorrow", "usage": []}"#,
+            0
+        )),
+        Err("printed an until that is not an ISO 8601 text or null".to_string())
+    );
+    assert_eq!(
+        read_status(&reply(
+            r#"{"login": false, "source": null, "until": null, "usage": [{"label": "5h", "used": 101, "resets": null}]}"#,
+            0
+        )),
+        Err("printed usage 0 with a used that is not a number from 0 to 100".to_string())
+    );
+    assert_eq!(
+        read_status(&reply(
+            r#"{"login": false, "source": "env", "until": "2026-12-31T10:00:30.5+09:00", "usage": []}"#,
+            0
+        )),
+        Ok(
+            json!({"login": false, "source": "env", "until": "2026-12-31T10:00:30.5+09:00", "usage": []})
+        )
+    );
+}

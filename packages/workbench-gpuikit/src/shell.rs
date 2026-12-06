@@ -21,6 +21,7 @@ use serde_json::{Map, Value, json};
 use soksak_host::log_policy::LogPolicy;
 
 use crate::{
+    accounts::{self, AccountOperation},
     activity::Activities,
     app_update::{AppUpdates, Candidate, Operation, Plugins},
     binder::{Binder, Press, Text},
@@ -272,6 +273,11 @@ pub struct Model {
     pub plugin_data: Result<Map<String, Value>, String>,
     /// snapshot_errors are the errors of the last workspace snapshot, which the window showed once.
     pub snapshot_errors: Vec<String>,
+    /// accounts holds the shown state of the accounts of the plugins and the running logins
+    /// ([accounts](../../../docs/spec/plugins.md#accounts)).
+    pub accounts: accounts::Accounts,
+    /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
+    pub answers: HashMap<String, Value>,
     /// pressed is the place that the pointer pressed last, which is the text size scope, or None until a press
     /// ([scope](../../../docs/spec/text-size.md#scope)).
     pub pressed: Option<text_size::Pressed>,
@@ -394,6 +400,8 @@ impl Model {
             fullscreen: None,
             plugin_data: Ok(Map::new()),
             snapshot_errors: Vec::new(),
+            accounts: Default::default(),
+            answers: HashMap::new(),
             pressed: None,
             picker: None,
             group_requests: Default::default(),
@@ -1335,6 +1343,22 @@ impl Model {
     }
 }
 
+/// AccountRead is the answer of the host calls of an account command: the state that a status run read for an account of a plugin,
+/// or its failure, None when no status run follows the command, or the failure of the command.
+type AccountRead = Result<Option<(String, String, Result<Value, String>)>, String>;
+
+/// AccountReads is the answer of the status runs of the accounts of a plugin: the state or the failure of each account, or the
+/// failure of the read.
+type AccountReads = Result<Vec<(String, String, Result<Value, String>)>, String>;
+
+/// take_account keeps the state that the host calls of an account command read, and fails with the failure of the command.
+fn take_account(model: &mut Model, answer: AccountRead) -> Result<(), String> {
+    if let Some((plugin, id, read)) = answer? {
+        model.take_account_state(&plugin, &id, read);
+    }
+    Ok(())
+}
+
 /// press_frame returns the handler that makes the frame the text size scope when the pointer goes down outside the plane that the
 /// last frame drew; a press inside the plane leaves the scope to the card that takes it, or as it is
 /// ([scope](../../../docs/spec/text-size.md#scope)).
@@ -1509,6 +1533,11 @@ pub struct Shell {
     /// orders holds the last host call of each order whose calls run one after another, such as the writes of the settings, which
     /// store in the order of their changes.
     orders: HashMap<&'static str, Task<()>>,
+    /// logins holds the task of each running login of an account by its run, which runs beside the ordered calls until its program
+    /// exits or a cancel ends it.
+    logins: HashMap<u64, Task<()>>,
+    /// accounts_shown is whether the last frame showed the agents page, whose appearance reads the state of the accounts.
+    accounts_shown: bool,
     /// statuses holds the watched statuses of the window.
     statuses: Statuses,
     /// changes holds the arguments of the host call `exposureChanged` for the values of the watches of the host that the statuses gave
@@ -1568,6 +1597,8 @@ impl Shell {
             model,
             calls,
             orders: HashMap::new(),
+            logins: HashMap::new(),
+            accounts_shown: false,
             statuses: Statuses::default(),
             changes: Rc::default(),
             replies: Vec::new(),
@@ -1626,6 +1657,217 @@ impl Shell {
             },
             cx,
         );
+    }
+
+    /// read_shown_accounts reads the state of every account when the agents page appears.
+    fn read_shown_accounts(&mut self, cx: &mut Context<Self>) {
+        let shown = self.model.screen() == Screen::Settings && self.model.settings.page == "agents";
+        if shown && !self.accounts_shown {
+            let plugins: Vec<String> = self
+                .model
+                .plugins
+                .iter()
+                .filter(|loaded| loaded.accounts.is_some())
+                .map(|loaded| loaded.id.clone())
+                .collect();
+            for plugin in plugins {
+                self.read_accounts(&plugin, cx);
+            }
+        }
+        self.accounts_shown = shown;
+    }
+
+    /// read_accounts runs the `status` program of each account of plugin, one run after the other, and keeps the state that each run
+    /// read or its failure, which the row of the account shows.
+    fn read_accounts(&mut self, plugin: &str, cx: &mut Context<Self>) {
+        let store = match self.model.account_store(plugin) {
+            Ok(store) => store,
+            Err(error) => return self.model.fail(&format!("settings {plugin}"), error),
+        };
+        let reads: Vec<(String, String, u64)> = store
+            .records
+            .iter()
+            .map(|record| {
+                let text = |key: &str| record[key].as_str().unwrap_or_default().to_string();
+                (text("id"), text("kind"), self.model.next_account_run())
+            })
+            .collect();
+        self.call_in_order(
+            "accounts",
+            &format!("settings {plugin}"),
+            move |calls| {
+                let (folder, _) = accounts::homes(calls, &store.plugin)?;
+                Ok(reads
+                    .into_iter()
+                    .map(|(id, kind, run)| {
+                        let read = accounts::status_of(calls, &store, &folder, (&id, &kind, run));
+                        (store.plugin.clone(), id, read)
+                    })
+                    .collect::<Vec<_>>())
+            },
+            |model, answer: AccountReads| {
+                for (plugin, id, read) in answer? {
+                    model.take_account_state(&plugin, &id, read);
+                }
+                Ok(())
+            },
+            cx,
+        );
+    }
+
+    /// run_account runs operation, the checked command command of an account list: an add creates the home, appends the record and
+    /// reads the state of the account; a removal runs `logout` and removes the record and the home after it exits 0; a logout runs
+    /// `logout` and reads the state; a login runs `login` beside the ordered calls until it exits, and then reads the state; and a
+    /// cancel ends the run of the login, which reads no state ([accounts](../../../docs/spec/plugins.md#accounts)).
+    fn run_account(
+        &mut self,
+        command: &str,
+        operation: AccountOperation,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        let place = command.to_string();
+        let plugin = match &operation {
+            AccountOperation::Add { plugin, .. }
+            | AccountOperation::Remove { plugin, .. }
+            | AccountOperation::Login { plugin, .. }
+            | AccountOperation::Cancel { plugin, .. }
+            | AccountOperation::Logout { plugin, .. } => plugin.clone(),
+        };
+        let store = self.model.account_store(&plugin)?;
+        match operation {
+            AccountOperation::Add { plugin, id, kind } => {
+                let run = self.model.next_account_run();
+                self.call_in_order(
+                    "accounts",
+                    &place.clone(),
+                    move |calls| {
+                        let (folder, names) = accounts::homes(calls, &plugin)?;
+                        if names.contains(&id) {
+                            return Err(accounts::ID_HELD.to_string());
+                        }
+                        calls("accountHomeCreate", json!({"plugin": plugin, "id": id}))?;
+                        accounts::change(calls, &store, |records| {
+                            if records.iter().any(|record| record["id"] == id.as_str()) {
+                                return Err(accounts::ID_HELD.to_string());
+                            }
+                            let mut next = records.to_vec();
+                            next.push(json!({"id": id, "kind": kind}));
+                            Ok(Some(next))
+                        })?;
+                        let read = accounts::status_of(calls, &store, &folder, (&id, &kind, run));
+                        Ok(Some((plugin, id, read)))
+                    },
+                    move |model, answer: AccountRead| {
+                        if let Ok(Some((_, id, _))) = &answer {
+                            model.answers.insert(place, json!({"id": id}));
+                        }
+                        take_account(model, answer)
+                    },
+                    cx,
+                );
+            }
+            AccountOperation::Logout { plugin, id, kind }
+            | AccountOperation::Remove { plugin, id, kind } => {
+                let (logout, status) =
+                    (self.model.next_account_run(), self.model.next_account_run());
+                let remove = command == "core.accounts.remove";
+                self.call_in_order(
+                    "accounts",
+                    &place,
+                    move |calls| {
+                        let (folder, _) = accounts::homes(calls, &plugin)?;
+                        let home = format!("{folder}/{id}");
+                        let program = store.declared.logout.clone();
+                        let failed =
+                            accounts::run(calls, &store, (&program, logout, &kind, &home))?
+                                .map_or(Some("ended without an exit status".to_string()), |reply| {
+                                    accounts::exit_reason(&reply)
+                                })
+                                .map(|reason| format!("account {id}: {program} {reason}"));
+                        if let Some(error) = failed {
+                            // A logout that fails keeps the record and the home, and the row shows its error until a status run.
+                            return match remove {
+                                true => Err(error),
+                                false => Ok(Some((plugin, id, Err(error)))),
+                            };
+                        }
+                        if !remove {
+                            let read =
+                                accounts::status_of(calls, &store, &folder, (&id, &kind, status));
+                            return Ok(Some((plugin, id, read)));
+                        }
+                        accounts::change(calls, &store, |records| {
+                            let next: Vec<Value> = records
+                                .iter()
+                                .filter(|record| record["id"] != id.as_str())
+                                .cloned()
+                                .collect();
+                            Ok((next.len() != records.len()).then_some(next))
+                        })?;
+                        calls("accountHomeRemove", json!({"plugin": plugin, "id": id}))?;
+                        Ok(None)
+                    },
+                    take_account,
+                    cx,
+                );
+            }
+            AccountOperation::Login {
+                plugin,
+                id,
+                kind,
+                run,
+            } => {
+                let status = self.model.next_account_run();
+                let calls = self.calls.clone();
+                let (ran_plugin, ran_id) = (plugin.clone(), id.clone());
+                let work = move || -> AccountRead {
+                    let (folder, _) = accounts::homes(&calls, &plugin)?;
+                    let home = format!("{folder}/{id}");
+                    let program = store.declared.login.clone();
+                    // A cancelled login has no exit and reads no state.
+                    let Some(reply) = accounts::run(&calls, &store, (&program, run, &kind, &home))?
+                    else {
+                        return Ok(None);
+                    };
+                    let read = match accounts::exit_reason(&reply) {
+                        Some(reason) => Err(format!("account {id}: {program} {reason}")),
+                        None => accounts::status_of(&calls, &store, &folder, (&id, &kind, status)),
+                    };
+                    Ok(Some((plugin, id, read)))
+                };
+                let task = cx.spawn(async move |shell, cx| {
+                    let answer = cx.background_executor().spawn(async move { work() }).await;
+                    shell
+                        .update(cx, |shell, cx| {
+                            shell.logins.remove(&run);
+                            shell.model.end_login(&ran_plugin, &ran_id);
+                            if let Err(error) = take_account(&mut shell.model, answer) {
+                                shell.model.fail(&place, error);
+                            }
+                            cx.notify();
+                        })
+                        // default: an update fails only for a shell that ended, whose window closed before the login ended.
+                        .unwrap_or_default();
+                });
+                self.logins.insert(run, task);
+            }
+            AccountOperation::Cancel { plugin, id, run } => {
+                self.call_in_order(
+                    "account-cancel",
+                    &place,
+                    move |calls| {
+                        calls("accountRunCancel", json!({"plugin": plugin, "run": run})).map(drop)
+                    },
+                    move |model, ended| {
+                        ended?;
+                        model.end_login(&store.plugin, &id);
+                        Ok(())
+                    },
+                    cx,
+                );
+            }
+        }
+        Ok(())
     }
 
     /// read_app_update reads the candidate of the application update through `appUpdateState` and, for a candidate, the installed
@@ -1761,6 +2003,7 @@ impl Shell {
     fn publish(&mut self, cx: &mut Context<Self>) {
         self.publish_activities(cx);
         self.model.forget_left_press();
+        self.read_shown_accounts(cx);
         if let Some(bounds) = cards::drawn_plane(&self.binder) {
             self.plane = Some(bounds.size);
         }
@@ -1944,6 +2187,7 @@ impl Shell {
     /// it started.
     fn run_request(&mut self, id: u64, command: String, params: Value, cx: &mut Context<Self>) {
         let shown = self.model.next_failure;
+        self.model.answers.remove(&command);
         let started = self.start(&command, &params, cx);
         let Ok(None) = started else {
             let answer = started
@@ -1974,7 +2218,7 @@ impl Shell {
                             code: registry::FAILED,
                             message: failure.text.clone(),
                         }),
-                        None => Ok(Value::Null),
+                        None => Ok(shell.model.answers.remove(&command).unwrap_or_default()),
                     };
                     shell.replies.push((id, answer));
                     cx.notify();
@@ -2129,6 +2373,10 @@ impl Shell {
                     }
                 })
             }
+            command if accounts::ACCOUNT_COMMANDS.contains(&command) => self
+                .model
+                .account_operation(command, params)
+                .and_then(|operation| self.run_account(command, operation, cx)),
             "core.app.update" => self.update_app(cx),
             "core.app.release" => self.model.app.release().map(|page| {
                 self.call_in_order(
@@ -2541,6 +2789,7 @@ fn read_status(
         "core.app" => Some(Ok(model.app.status())),
         "core.layout" => Some(Ok(model.layout_status(plane))),
         "core.text" => Some(model.text_status()),
+        "core.accounts" => Some(model.accounts_status()),
         "core.appearance" => Some(match &model.appearance {
             Some(mode) => Ok(json!({"mode": mode})),
             None => Err("the system appearance is read before the host reported it".to_string()),

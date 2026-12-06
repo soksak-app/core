@@ -8526,6 +8526,7 @@ dependencies = [
 name = "soksak-workbench-gpuikit"
 version = "0.0.76"
 dependencies = [
+ "chrono",
  "futures",
  "getrandom 0.4.3",
  "gpui-kit",

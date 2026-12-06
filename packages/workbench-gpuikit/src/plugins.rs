@@ -42,6 +42,8 @@ pub struct LoadedPlugin {
     pub sections: Vec<String>,
     pub categories: Vec<String>,
     pub overlays: Vec<TabOverlay>,
+    /// accounts is the declaration `accounts` of the plugin, or None ([accounts](../../../docs/spec/plugins.md#accounts)).
+    pub accounts: Option<crate::accounts::Declared>,
 }
 
 impl LoadedPlugin {
@@ -183,6 +185,7 @@ impl LoadedPlugin {
             sections,
             categories,
             overlays,
+            accounts: crate::accounts::declared(manifest)?,
         })
     }
 
