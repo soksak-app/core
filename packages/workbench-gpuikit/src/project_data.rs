@@ -79,11 +79,13 @@ pub fn same(a: &Value, b: &Value) -> bool {
     }
 }
 
-/// Request is a call of a view on the project data of its plugin.
+/// Request is a call of a view on the project data of its plugin; a read names the dependency that it reads in plugin, None for the
+/// project data of the plugin of the view.
 #[derive(Debug, PartialEq)]
 pub enum Request {
     Get {
         key: String,
+        plugin: Option<String>,
     },
     Set {
         key: String,
@@ -98,8 +100,8 @@ pub enum Request {
 
 /// request reads params, the params of the view call command of a view of plugin, and refuses the forms that
 /// [project data](../../../docs/spec/plugins.md#project-data) refuses: a missing or empty key, a set or a replace that names a
-/// plugin, a read that names the plugin of the view or an empty plugin, and a replace without base. A read of a dependency is refused
-/// as not implemented, because the window does not resolve the packages of `dependencies` to plugins.
+/// plugin, a read that names the plugin of the view or an empty plugin, and a replace without base. A read that names another plugin
+/// is a read of that plugin, which the window checks as a dependency of plugin ([data_dependency](Model::data_dependency)).
 pub fn request(command: &str, plugin: &str, params: &Value) -> Result<Request, String> {
     let key = params
         .get("key")
@@ -122,13 +124,14 @@ pub fn request(command: &str, plugin: &str, params: &Value) -> Result<Request, S
                 "view call {command} {named} is not a dependency of {plugin}"
             ));
         }
-        return Err(format!(
-            "view call {command} {named}: the project data of a dependency is not implemented in the gpuikit workbench"
-        ));
+        return Ok(Request::Get {
+            key,
+            plugin: Some(named.to_string()),
+        });
     }
     let value = || params.get("value").cloned().unwrap_or(Value::Null);
     match command {
-        "runtime.data.get" => Ok(Request::Get { key }),
+        "runtime.data.get" => Ok(Request::Get { key, plugin: None }),
         "runtime.data.set" => Ok(Request::Set {
             key,
             value: value(),
@@ -160,6 +163,26 @@ pub struct Write {
 }
 
 impl Model {
+    /// data_dependency refuses named unless it is a loaded plugin whose package a key of `dependencies` of the loaded plugin plugin
+    /// names; the release that the window loaded gives the package of each plugin ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+    pub fn data_dependency(&self, command: &str, plugin: &str, named: &str) -> Result<(), String> {
+        let listed = self.plugins.iter().any(|loaded| loaded.id == named)
+            && self.plugins.iter().any(|loaded| {
+                loaded.id == plugin
+                    && self
+                        .releases
+                        .get(named)
+                        .is_some_and(|release| loaded.dependencies.contains_key(&release.package))
+            });
+        if listed {
+            Ok(())
+        } else {
+            Err(format!(
+                "view call {command} {named} is not a dependency of {plugin}"
+            ))
+        }
+    }
+
     /// data_key returns the declaration of key of the loaded plugin plugin, and refuses a key that the plugin does not declare.
     fn data_key(&self, command: &str, plugin: &str, key: &str) -> Result<DataKey, String> {
         let loaded = self

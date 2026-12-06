@@ -22,6 +22,7 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Facts},
     declarations::declarations,
     host_calls::{Calls, HOST_CALLS},
+    plugin_state::Release,
     registry::{
         Changed, FAILED, INVALID_PARAMS, Refusal, UNKNOWN_METHOD, UNKNOWN_NAME, UNREGISTERED,
         answer,
@@ -709,6 +710,62 @@ fn data_window<'a>(
     (shell, cx)
 }
 
+/// dependency_window opens the window of data_window whose plugin notes lists the package of the plugin agents in `dependencies`,
+/// which declares the project data key mode, a text with the default `auto`, and whose tab b1 of the project p is a view of agents.
+/// The plugin other is loaded and is no dependency of notes.
+fn dependency_window<'a>(
+    app: &'a mut TestAppContext,
+    host: &Host,
+) -> (Entity<Shell>, &'a mut VisualTestContext) {
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let view = json!({"composition": {"kind": "view", "page": "index.html"}});
+    let icon = "<path d=\"M0 0h16v16H0z\"/>";
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": icon, "surface": view,
+        "dependencies": {"@scope/plugin-agents": "^1.0.0"},
+        "data": {"note": {"schema": {"type": "string"}, "default": "none"}}});
+    let agents = json!({"id": "agents", "name": "Agents", "mark": "A", "icon": icon, "surface": view,
+        "data": {"mode": {"schema": {"type": "string"}, "default": "auto"}}});
+    let other = json!({"id": "other", "name": "Other", "mark": "O", "icon": icon, "surface": view,
+        "data": {"mode": {"schema": {"type": "string"}, "default": "auto"}}});
+    let mut model =
+        Model::declared("main", &environment, &[notes, agents, other]).expect("the declared model");
+    for (id, package) in [
+        ("notes", "@scope/plugin-notes"),
+        ("agents", "@scope/plugin-agents"),
+        ("other", "@scope/plugin-other"),
+    ] {
+        model.releases.insert(
+            id.to_string(),
+            Release {
+                package: package.to_string(),
+                version: "1.0.0".to_string(),
+            },
+        );
+    }
+    let mut shown = project("p", true);
+    for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
+        .as_array_mut()
+        .expect("the cards")
+    {
+        for tab in card["node"]["data"]["tabs"]
+            .as_array_mut()
+            .expect("the tabs")
+        {
+            tab["origin"] = json!({"directory": null});
+            if tab["id"] == "b1" {
+                tab["plugin"] = json!("agents");
+            }
+        }
+    }
+    model.projects = vec![shown];
+    let (binder, shell, cx) = open_on(app, model, host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    (shell, cx)
+}
+
 /// view_call sends the view call command with params and the id of the view a1 of notes, of generation 2, runs the window until it
 /// rests and returns the result or the error message of the reply of that call.
 fn view_call(
@@ -719,7 +776,21 @@ fn view_call(
     command: &str,
     params: Value,
 ) -> Result<Value, String> {
-    let call = json!({"surface": "a1", "plugin": "notes", "generation": 2, "id": id, "command": command, "params": params});
+    call_from(shell, cx, host, ("a1", "notes"), id, command, params)
+}
+
+/// call_from sends the view call command with params and the id of the view of the surface and the plugin of view, of generation 2,
+/// runs the window until it rests and returns the result or the error message of the reply of that call.
+fn call_from(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    host: &Host,
+    (surface, plugin): (&str, &str),
+    id: u64,
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let call = json!({"surface": surface, "plugin": plugin, "generation": 2, "id": id, "command": command, "params": params});
     cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
     redraw(cx);
     cx.run_until_parked();
@@ -1153,6 +1224,76 @@ fn a_view_that_follows_the_project_data_receives_each_stored_key() {
             view_call(&shell, cx, &host, 9, command, params),
             Err(error.to_string()),
             "{command}"
+        );
+    }
+}
+
+/// A view reads the project data of a plugin that its plugin lists in `dependencies` by the plugin id of that package, the stored
+/// value or the default, and a view that follows it receives the event `data:<plugin>` `{key}` after a write of that plugin is stored;
+/// a loaded plugin that the plugin does not list is no dependency ([project data](../../../docs/spec/plugins.md#project-data)).
+// contract: project-data.dependency.reads-and-follows
+#[test]
+fn a_view_reads_and_follows_the_project_data_of_a_dependency() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = dependency_window(&mut app, &host);
+    let mode = json!({"key": "mode", "plugin": "agents"});
+    assert_eq!(
+        view_call(&shell, cx, &host, 1, "runtime.data.get", mode.clone()),
+        Ok(json!("auto"))
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "runtime.data.on",
+            json!({"plugin": "agents"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call_from(
+            &shell,
+            cx,
+            &host,
+            ("b1", "agents"),
+            3,
+            "runtime.data.set",
+            json!({"key": "mode", "value": "manual"})
+        ),
+        Ok(Value::Null)
+    );
+    let events: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "viewEvent")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        events,
+        [
+            json!({"surface": "a1", "generation": 2, "event": "data:agents", "data": {"key": "mode"}})
+        ]
+    );
+    assert_eq!(
+        view_call(&shell, cx, &host, 4, "runtime.data.get", mode),
+        Ok(json!("manual"))
+    );
+    for command in ["runtime.data.get", "runtime.data.on"] {
+        assert_eq!(
+            view_call(
+                &shell,
+                cx,
+                &host,
+                5,
+                command,
+                json!({"key": "mode", "plugin": "other"})
+            ),
+            Err(format!(
+                "view call {command} other is not a dependency of notes"
+            ))
         );
     }
 }

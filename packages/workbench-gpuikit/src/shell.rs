@@ -2130,9 +2130,9 @@ pub struct Shell {
     /// replies holds the answers of the requests `command.run` and of the core commands that views call, which the shell sends after
     /// the next frame that the window draws, each with the request or the view call that it answers.
     replies: Vec<(Asker, Result<Value, Refusal>)>,
-    /// data_watches holds the surface and the generation of each view that follows the project data of its plugin with
-    /// `runtime.data.on`.
-    data_watches: HashSet<(String, u64)>,
+    /// data_watches holds the surface and the generation of each view that follows project data with `runtime.data.on`, and the
+    /// dependency whose project data it follows, None for the project data of its own plugin.
+    data_watches: HashSet<(String, u64, Option<String>)>,
     /// request_watches holds the surface and the generation of each view that subscribed to the requests of the exposure with
     /// `runtime.native.on {name: "exposure-request"}`.
     request_watches: HashSet<(String, u64)>,
@@ -4039,7 +4039,7 @@ impl Shell {
             .registrations
             .retain(|entry| entry.surface != surface || entry.generation > generation);
         self.data_watches
-            .retain(|(watched, held)| watched != surface || *held > generation);
+            .retain(|(watched, held, _)| watched != surface || *held > generation);
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.model.forget_view_focus(surface, generation);
@@ -4066,10 +4066,18 @@ impl Shell {
         let request = project_data::request(&call.command, &call.plugin, &call.params)?;
         let project = self.start_project(&call.command, &call.surface)?;
         let (key, value, answer) = match request {
-            DataRequest::Get { key } => {
+            DataRequest::Get { key, plugin } => {
+                let owner = match plugin {
+                    Some(named) => {
+                        self.model
+                            .data_dependency(&call.command, &call.plugin, &named)?;
+                        named
+                    }
+                    None => call.plugin.clone(),
+                };
                 return self
                     .model
-                    .data_value(&call.command, &project, &call.plugin, &key)
+                    .data_value(&call.command, &project, &owner, &key)
                     .map(Some);
             }
             DataRequest::Set { key, value } => (key, value, Value::Null),
@@ -4113,48 +4121,53 @@ impl Shell {
         Ok(None)
     }
 
-    /// data_on answers the view call `runtime.data.on` of call: the view follows the project data of its plugin for the project of
-    /// its start values, and a second call registers nothing. A call that names a plugin is refused as a read that names it is.
+    /// data_on answers the view call `runtime.data.on` of call: the view follows the project data of its plugin, or of the dependency
+    /// that `plugin` names, for the project of its start values, and a second call registers nothing. A plugin that is empty, that is
+    /// the plugin of the view or that is no dependency of it is refused as a read that names it is.
     fn data_on(&mut self, call: &Call) -> Result<(), String> {
-        if let Some(named) = call.params.get("plugin") {
-            let named = named.as_str().unwrap_or_default();
-            let command = &call.command;
-            return Err(match named {
-                "" => format!("view call {command} requires a non-empty plugin"),
-                _ if named == call.plugin => {
-                    format!(
-                        "view call {command} {named} is not a dependency of {}",
-                        call.plugin
-                    )
+        let command = &call.command;
+        let followed = match call.params.get("plugin") {
+            None => None,
+            Some(named) => {
+                let named = named.as_str().unwrap_or_default();
+                if named.is_empty() {
+                    return Err(format!("view call {command} requires a non-empty plugin"));
                 }
-                _ => format!(
-                    "view call {command} {named}: the project data of a dependency is not implemented in the gpuikit workbench"
-                ),
-            });
-        }
-        self.start_project(&call.command, &call.surface)?;
+                self.model.data_dependency(command, &call.plugin, named)?;
+                Some(named.to_string())
+            }
+        };
+        self.start_project(command, &call.surface)?;
         self.data_watches
-            .insert((call.surface.clone(), call.generation));
+            .insert((call.surface.clone(), call.generation, followed));
         Ok(())
     }
 
-    /// send_data_event sends the event `data` `{key}` to each view that follows the project data of plugin for project, after the
-    /// store accepted a write of the key.
+    /// send_data_event sends, after the store accepted a write of key of the project data of plugin for project, the event `data`
+    /// `{key}` to each view of plugin that follows its project data and the event `data:<plugin>` `{key}` to each view that follows
+    /// plugin as a dependency, of the views whose start values carry project.
     fn send_data_event(&mut self, project: &str, plugin: &str, key: &str, cx: &mut Context<Self>) {
-        let mut watches: Vec<(String, u64)> = self
+        let mut watches: Vec<(String, u64, String)> = self
             .data_watches
             .iter()
-            .filter(|(surface, _)| {
-                self.held.starts.get(surface).is_some_and(|start| {
-                    start["project"]["id"].as_str() == Some(project)
-                        && self.surface_plugin(surface).as_deref() == Some(plugin)
-                })
+            .filter_map(|(surface, generation, followed)| {
+                let start = self.held.starts.get(surface)?;
+                if start["project"]["id"].as_str() != Some(project) {
+                    return None;
+                }
+                let event = match followed {
+                    None if self.surface_plugin(surface).as_deref() == Some(plugin) => {
+                        "data".to_string()
+                    }
+                    Some(followed) if followed == plugin => format!("data:{plugin}"),
+                    _ => return None,
+                };
+                Some((surface.clone(), *generation, event))
             })
-            .cloned()
             .collect();
         watches.sort();
-        for (surface, generation) in watches {
-            let event = json!({"surface": surface, "generation": generation, "event": "data", "data": {"key": key}});
+        for (surface, generation, name) in watches {
+            let event = json!({"surface": surface, "generation": generation, "event": name, "data": {"key": key}});
             self.call_in_order(
                 view_calls::ORDER,
                 "view event",
@@ -4178,7 +4191,7 @@ impl Shell {
             .registrations
             .retain(|entry| placed.contains(entry.surface.as_str()));
         self.data_watches
-            .retain(|(surface, _)| placed.contains(surface.as_str()));
+            .retain(|(surface, _, _)| placed.contains(surface.as_str()));
         self.request_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.model
