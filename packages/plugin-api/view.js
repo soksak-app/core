@@ -22,6 +22,14 @@ const PLUGIN = /^[a-z][a-z0-9-]*$/;
 const BINARY_ID = /^[0-9a-f]{32}$/;
 /** The code of a command that the view did not register: EXPOSURE_ERRORS.unregistered of index.js, which this module does not import. */
 const UNREGISTERED_COMMAND = 1002;
+
+// unlistenedAnswer is the answer of a forwarded exposure request in a view whose plugin listens for none: the exposure of a plugin that
+// registered no entry answers the same (docs/spec/exposure.md#window-snapshot).
+const unlistenedAnswer = (method, name, kind) => {
+  if (method === "exposure.snapshot") return { result: { status: [], commands: [], element: [] } };
+  if (method === "status.unwatch") return { result: null };
+  return { error: { code: UNREGISTERED_COMMAND, message: `${kind} ${name} is not registered` } };
+};
 // The code of a request whose parameters are refused: EXPOSURE_ERRORS.invalidParams of plugin-api.
 const INVALID_PARAMS = -32602;
 /** The code of a command that failed: EXPOSURE_ERRORS.failed of index.js. */
@@ -608,14 +616,16 @@ export function createViewBridge({ handler, report }) {
       onCoreExposure(message.data);
       return;
     }
-    // The exposure of the plugin answers a snapshot, and it listens for exposure requests from its first registered entry. A view whose
-    // plugin registered no entry has no such listener, so the bridge answers the part of the plugin, which holds no entry; the snapshot
-    // of the window would otherwise wait for an answer that never comes (docs/spec/exposure.md#window-snapshot).
+    // The exposure of the plugin answers the forwarded requests, and it listens for them from its first registered entry. A view whose
+    // plugin registered no entry, also a view that the workbench reloaded and whose plugin has not registered yet, has no such listener,
+    // so the bridge answers each forwarded request as the exposure of a plugin without entries answers it: a snapshot with the part of
+    // the plugin, which holds no entry, the release of a watch with null, because no watch remains, and any other request with the
+    // refusal 1002. A request that no document answers would otherwise stay open with no end (docs/spec/exposure.md#window-snapshot).
     const exposureListeners = listeners.get("native:exposure-request");
-    if (message.event === "exposure-request" && message.data?.method === "exposure.snapshot"
+    if (message.event === "exposure-request"
       && !(exposureListeners !== undefined && [...exposureListeners].some((listener) => listener !== coreRequests))) {
-      const { id } = message.data;
-      exposure.reply(id, { result: { status: [], commands: [], element: [] } }).catch((error) =>
+      const { id, method: asked, params } = message.data;
+      exposure.reply(id, unlistenedAnswer(asked, params?.name, requestKind)).catch((error) =>
         report({ where: "core surface entries", text: `exposure reply ${id}`, error }));
       return;
     }

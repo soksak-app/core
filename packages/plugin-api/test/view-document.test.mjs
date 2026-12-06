@@ -79,7 +79,18 @@ function setup(t, { surface = true, params = { path: "sample.txt" }, levels } = 
   const changes = (name) => posted.filter((message) => message.command === "runtime.native.call"
     && message.params.name === "changed" && message.params.payload.name === name)
     .map((message) => ({ value: message.params.payload.value, version: message.params.payload.version }));
-  return { view, bridge, request, registrations, posted, changes, host, loggedUntil };
+  // The answer of a request, {result} or {error}, as the view sent it once.
+  const answer = async (method, name, params = {}) => {
+    const requestId = ++id;
+    host({ sok: 1, event: "exposure-request", data: { id: requestId, surface: "probe-tab", method, params: { name, ...params } } });
+    await turn();
+    const replies = posted.filter((message) => message.command === "runtime.native.call"
+      && message.params.name === "exposureReply" && message.params.payload.id === requestId);
+    assert.equal(replies.length, 1, `${method} ${name} must have exactly one document answer`);
+    const { id: _, ...payload } = replies[0].params.payload;
+    return payload;
+  };
+  return { view, bridge, request, answer, registrations, posted, changes, host, loggedUntil };
 }
 
 // A view is a separate document and does not inherit the stylesheet of the main page, so the bridge sets the theme of the start
@@ -346,4 +357,18 @@ test("the bridge leaves the snapshot to the exposure listener of the plugin", { 
   assert.deepEqual(await request("exposure.snapshot"), { status: [], commands: [{ name: "probe.press" }], element: [] });
   assert.deepEqual(pluginRequests, ["exposure.snapshot"]);
   assert.equal(posted.filter((message) => message.params?.name === "exposureReply").length, 1, "one answer of the snapshot");
+});
+
+// A view that the workbench reloaded starts without the exposure listener of its plugin, while the workbench may still forward to it the
+// release of a watch that the earlier document of the same surface held. The release waited without an answer and the host recorded
+// `status.unwatch on main is in progress after 10s`; each forwarded request gets its answer (docs/spec/exposure.md#window-snapshot).
+test("a view whose plugin listens for no exposure request answers each forwarded request", { timeout: 5000 }, async (t) => {
+  const { answer } = setup(t);
+  await turn();
+  assert.deepEqual(await answer("status.unwatch", "probe.state"), { result: null });
+  assert.deepEqual(await answer("status.get", "probe.state"), { error: { code: 1002, message: "status probe.state is not registered" } });
+  assert.deepEqual(await answer("status.watch", "probe.state"), { error: { code: 1002, message: "status probe.state is not registered" } });
+  assert.deepEqual(await answer("command.run", "probe.press", { params: {} }),
+    { error: { code: 1002, message: "command probe.press is not registered" } });
+  assert.deepEqual(await answer("element.rect", "probe.row"), { error: { code: 1002, message: "element probe.row is not registered" } });
 });
