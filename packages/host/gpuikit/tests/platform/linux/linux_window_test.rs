@@ -38,6 +38,7 @@ fn main() {
         the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel,
         the_save_panel_answers_the_chosen_path_and_none_for_a_cancel,
         a_window_without_a_main_page_holds_the_menu_bar_above_its_composition,
+        a_key_typed_over_a_view_goes_to_the_focused_field_of_the_workbench,
         the_frames_of_a_gpui_window_answer_the_notices_and_settle,
     ]);
 }

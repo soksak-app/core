@@ -355,6 +355,19 @@ fn with_window_task<F>(
 where
     F: std::future::Future<Output = Result<(), String>> + 'static,
 {
+    with_view_task(|_, _| Empty, work)
+}
+
+/// Runs work as `with_window_task` runs it, for a GPUI window whose root view view builds.
+fn with_view_task<V, F>(
+    view: impl FnOnce(&mut gpui::Window, &mut gpui::Context<V>) -> V + 'static,
+    work: impl FnOnce(soksak_host_gpuikit::platform::linux::ParentWindow, gpui::BackgroundExecutor) -> F
+    + 'static,
+) -> Result<(), String>
+where
+    V: gpui::Render + 'static,
+    F: std::future::Future<Output = Result<(), String>> + 'static,
+{
     use soksak_host_gpuikit::platform::linux;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -368,7 +381,9 @@ where
         let parent = (|| {
             linux::start_main_context(cx)?;
             let window = cx
-                .open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+                .open_window(gpui::WindowOptions::default(), |window, cx| {
+                    cx.new(|cx| view(window, cx))
+                })
                 .map_err(|error| format!("open window: {error}"))?;
             window
                 .update(cx, |_, window, _| {
@@ -1276,6 +1291,214 @@ pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -
         Some(_) => Err("the composition window outlives the end of its GPUI window".to_string()),
         None => Err("the test watched no composition window".to_string()),
     }
+}
+
+/// The root view of a GPUI window that holds the focus of the window, as a field of the workbench holds it, and sends the key of
+/// each key down that it receives.
+struct Field {
+    focus: gpui::FocusHandle,
+    typed: futures::channel::mpsc::UnboundedSender<String>,
+}
+
+impl gpui::Render for Field {
+    fn render(
+        &mut self,
+        _: &mut gpui::Window,
+        _: &mut gpui::Context<Self>,
+    ) -> impl gpui::IntoElement {
+        use gpui::{InteractiveElement as _, Styled as _};
+
+        let typed = self.typed.clone();
+        gpui::div()
+            .size_full()
+            .track_focus(&self.focus)
+            .on_key_down(move |event: &gpui::KeyDownEvent, _, _| {
+                // default: the test ended and reads no more keys.
+                let _ = typed.unbounded_send(event.keystroke.key.clone());
+            })
+    }
+}
+
+// A key typed while the pointer lies over a view goes to the focused element of the workbench: GPUI keeps the X input focus on
+// the focus proxy of its window while the composition window has no focus widget, and the X server gives a key to the focus window
+// alone when the window under the pointer lies outside it. The view is a child window of another client inside the GPUI window,
+// as the X window of a web view lies there, and receives no key.
+// contract: gpuikit.platform.linux-keys-over-a-view-go-to-the-workbench
+pub fn a_key_typed_over_a_view_goes_to_the_focused_field_of_the_workbench() -> Result<(), String> {
+    use soksak_host::framework::WindowEvent;
+    use soksak_host_gpuikit::platform::linux::{self, foreign_top};
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::xproto::{self, ConnectionExt as _};
+    use x11rb::protocol::xtest::ConnectionExt as _;
+
+    /// The keysym of the letter a.
+    const KEYSYM_A: u32 = 0x61;
+
+    let _watch =
+        end_after_limit("a_key_typed_over_a_view_goes_to_the_focused_field_of_the_workbench");
+    let (typed, mut keys) = futures::channel::mpsc::unbounded::<String>();
+    with_view_task(
+        move |window, cx| {
+            let focus = cx.focus_handle();
+            focus.focus(window, cx);
+            Field { focus, typed }
+        },
+        move |parent, executor| async move {
+            let id = parent.id();
+            linux::composition_window(&parent, Box::new(|_| {}))?;
+            let (connection, screen) = x11rb::connect(None)
+                .map_err(|error| format!("the X display does not answer: {error}"))?;
+            let failed = |error: &dyn std::fmt::Display| error.to_string();
+            let root = connection.setup().roots[screen].root;
+            let view = connection.generate_id().map_err(|e| failed(&e))?;
+            connection
+                .create_window(
+                    x11rb::COPY_DEPTH_FROM_PARENT,
+                    view,
+                    id,
+                    40,
+                    80,
+                    120,
+                    90,
+                    0,
+                    xproto::WindowClass::INPUT_OUTPUT,
+                    x11rb::COPY_FROM_PARENT,
+                    &xproto::CreateWindowAux::new()
+                        .event_mask(xproto::EventMask::KEY_PRESS | xproto::EventMask::KEY_RELEASE),
+                )
+                .map_err(|e| failed(&e))?
+                .check()
+                .map_err(|e| failed(&e))?;
+            connection
+                .map_window(view)
+                .map_err(|e| failed(&e))?
+                .check()
+                .map_err(|e| failed(&e))?;
+
+            let (sender, mut events) = futures::channel::mpsc::unbounded();
+            foreign_top::observe(
+                id,
+                Box::new(move |event: &WindowEvent| {
+                    // default: the task of the test reads the events until it ends.
+                    let _ = sender.unbounded_send(*event);
+                }),
+            )?;
+            foreign_top::focus(id)?;
+            next_event(&mut events, WindowEvent::Focused(true)).await?;
+            // GPUI moves the input focus from its window to the focus proxy after it handled the XI_FocusIn of the window.
+            let proxy_atom = connection
+                .intern_atom(false, b"_GPUI_FOCUS_PROXY")
+                .map_err(|e| failed(&e))?
+                .reply()
+                .map_err(|e| failed(&e))?
+                .atom;
+            let proxy = connection
+                .get_property(false, id, proxy_atom, xproto::AtomEnum::WINDOW, 0, 1)
+                .map_err(|e| failed(&e))?
+                .reply()
+                .map_err(|e| failed(&e))?
+                .value32()
+                .and_then(|mut values| values.next())
+                .ok_or_else(|| format!("_GPUI_FOCUS_PROXY of the window {id} names no window"))?;
+            let step = std::time::Duration::from_millis(10);
+            let mut waited = std::time::Duration::ZERO;
+            loop {
+                let focus = connection
+                    .get_input_focus()
+                    .map_err(|e| failed(&e))?
+                    .reply()
+                    .map_err(|e| failed(&e))?
+                    .focus;
+                if focus == proxy {
+                    break;
+                }
+                if waited >= LIMIT {
+                    return Err(format!(
+                        "the input focus is {focus}, not the focus proxy {proxy} of the GPUI window {id}"
+                    ));
+                }
+                executor.timer(step).await;
+                waited += step;
+            }
+
+            let setup = connection.setup();
+            let (first, last) = (setup.min_keycode, setup.max_keycode);
+            let mapping = connection
+                .get_keyboard_mapping(first, last - first + 1)
+                .map_err(|e| failed(&e))?
+                .reply()
+                .map_err(|e| failed(&e))?;
+            let per = usize::from(mapping.keysyms_per_keycode);
+            let code = mapping
+                .keysyms
+                .chunks(per)
+                .position(|keysyms| keysyms.first() == Some(&KEYSYM_A))
+                .and_then(|index| u8::try_from(index).ok())
+                .map(|index| first + index)
+                .ok_or("the keyboard has no key of the letter a")?;
+            let center = connection
+                .translate_coordinates(view, root, 60, 45)
+                .map_err(|e| failed(&e))?
+                .reply()
+                .map_err(|e| failed(&e))?;
+            for (kind, detail) in [
+                (xproto::MOTION_NOTIFY_EVENT, 0),
+                (xproto::KEY_PRESS_EVENT, code),
+                (xproto::KEY_RELEASE_EVENT, code),
+            ] {
+                connection
+                    .xtest_fake_input(
+                        kind,
+                        detail,
+                        x11rb::CURRENT_TIME,
+                        root,
+                        center.dst_x,
+                        center.dst_y,
+                        0,
+                    )
+                    .map_err(|e| failed(&e))?
+                    .check()
+                    .map_err(|e| failed(&e))?;
+            }
+            let pointer = connection
+                .query_pointer(id)
+                .map_err(|e| failed(&e))?
+                .reply()
+                .map_err(|e| failed(&e))?;
+            if pointer.child != view {
+                return Err(format!(
+                    "the pointer lies over the child {} of the GPUI window, not over the view {view}",
+                    pointer.child
+                ));
+            }
+            let key = futures::StreamExt::next(&mut keys)
+                .await
+                .ok_or("the field ended before it received a key")?;
+            if key != "a" {
+                return Err(format!("the field received the key {key:?}, not a"));
+            }
+            // The check above made a round trip after the keys, so the connection holds each key that the X server gave the view.
+            while let Some(event) = connection.poll_for_event().map_err(|e| failed(&e))? {
+                if let x11rb::protocol::Event::KeyPress(press) = event {
+                    return Err(format!(
+                        "the view received the key {} that the field received",
+                        press.detail
+                    ));
+                }
+            }
+            // The focus returns to the root, so no window of a later test receives the keys of this focus.
+            connection
+                .set_input_focus(
+                    xproto::InputFocus::POINTER_ROOT,
+                    x11rb::NONE,
+                    x11rb::CURRENT_TIME,
+                )
+                .map_err(|e| failed(&e))?
+                .check()
+                .map_err(|e| failed(&e))?;
+            Ok(())
+        },
+    )
 }
 
 /// The root view of a GPUI window whose frames the adapter counts, as the root of a window without a main page counts them.
