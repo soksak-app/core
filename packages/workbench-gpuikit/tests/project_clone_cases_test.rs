@@ -57,7 +57,7 @@ fn main() {
 /// host returns the calls of a host that decodes each argument with the request types of the host library, answers the appearance
 /// of the system dark, chooses destination in
 /// the folder dialog, keeps the argument of each `projectClone` in clones and answers the target with an identity, stores the
-/// project of a workspace add, and opens it in this window.
+/// project of a workspace add, answers its folder with the identity of the clone, and opens it in this window.
 fn host(destination: Value, clones: Arc<Mutex<Vec<Value>>>) -> Calls {
     let stored = Arc::new(Mutex::new(Vec::new()));
     Arc::new(move |name, argument| {
@@ -77,6 +77,9 @@ fn host(destination: Value, clones: Arc<Mutex<Vec<Value>>>) -> Calls {
                     .map_err(|error| error.to_string())?
                     .push(argument.clone());
                 Ok(json!({"root": argument["target"], "identity": "identity of the clone"}))
+            }
+            ("projectFolder", _) => {
+                Ok(json!({"root": argument, "identity": "identity of the clone"}))
             }
             ("workspace", Some("add")) => {
                 stored.push(argument["project"].clone());

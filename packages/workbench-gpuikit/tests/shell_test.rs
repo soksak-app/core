@@ -52,6 +52,7 @@ fn project(id: &str, pinned: bool) -> Project {
         pinned,
         settings: Map::new(),
         record: json!({
+            "identity": "1:1",
             "activeSpaceId": "s1",
             "spaces": [
                 {"id": "s1", "title": "space 1", "layout": {"state": state, "leader": "a", "lastCard": 1}},
@@ -2484,6 +2485,38 @@ fn an_open_in_the_replace_mode_releases_the_shown_project() {
     assert_eq!(held, (vec!["q".to_string()], Some("q".to_string()), 2));
 }
 
+/// An open asks the host for the folder of the stored root first, and a folder whose identity differs from the stored identity
+/// fails the open with `Project directory has changed: <root>` before `projectOpen` ([project
+/// opening](../../../docs/spec/projects.md#project-opening)).
+#[test]
+fn an_open_of_a_folder_whose_identity_changed_fails_before_the_window_opens() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let mut model = workspace();
+    model.projects[1].record["identity"] = json!("2:2");
+    let (_, shell, cx) = open_on(&mut app, model, &host);
+    perform(&shell, cx, "core.project.activate", json!({"id": "p"}));
+    assert_eq!(failures(&shell, cx), []);
+    let before = host.made().len();
+    perform(&shell, cx, "core.project.activate", json!({"id": "q"}));
+    // made leaves out the folder checks of the projects of the workspace, so the refused open makes no other host call.
+    let made = host.made()[before..].to_vec();
+    assert_eq!(
+        made,
+        [],
+        "the refused open stores no geometry and opens no window"
+    );
+    assert!(
+        failures(&shell, cx)
+            .iter()
+            .any(|(_, text)| text == "Project directory has changed: /projects/q"),
+        "{:?}",
+        failures(&shell, cx)
+    );
+    let shown = cx.update(|_, cx| shell.read(cx).model().shown.clone());
+    assert_eq!(shown, Some("p".to_string()));
+}
+
 /// An open in the opening mode `windows`, the declared default, asks for a separate window, and an open that another window takes
 /// leaves this window on the project home ([settings](../../../docs/spec/projects.md#settings)).
 #[test]
@@ -2616,7 +2649,10 @@ fn opening_a_path_adds_its_folder_as_a_project_and_opens_it() {
         made[2],
         ("workspace".to_string(), json!({"kind": "snapshot"}))
     );
-    assert_eq!(made[3].0, "projectOpen");
+    // The open checks the identity of the folder of the stored project before projectOpen
+    // (docs/spec/projects.md#project-opening).
+    assert_eq!(made[3], ("projectFolder".to_string(), json!("/work/zeta")));
+    assert_eq!(made[4].0, "projectOpen");
     assert_eq!(screen(&shell, cx), (Screen::Work, Some(id.clone())));
     let titles = cx.update(|_, cx| {
         let model = shell.read(cx).model();
@@ -2737,10 +2773,9 @@ fn a_new_project_creates_the_folder_that_the_save_panel_names_and_opens_it() {
     assert_eq!(names(&host), ["folderSave", "folderSave", "projectCreate"]);
     press(&binder, cx, "core.notices.close", 0);
     host.refused.lock().expect("the refusals").clear();
-    host.answer(
-        "projectCreate",
-        json!({"root": "/home/someone/Projects/new one", "identity": "9:9"}),
-    );
+    let created = json!({"root": "/home/someone/Projects/new one", "identity": "9:9"});
+    host.answer("projectCreate", created.clone());
+    host.answer("projectFolder", created);
     press(&binder, cx, "core.home.add", 0);
     assert_eq!(failures(&shell, cx), []);
     let made = host.made();

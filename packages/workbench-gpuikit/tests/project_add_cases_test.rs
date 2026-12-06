@@ -74,7 +74,8 @@ fn host(added: Arc<Mutex<Vec<Value>>>, saves: Arc<Mutex<Vec<Value>>>) -> Calls {
         }
         match (name, argument["kind"].as_str()) {
             ("projectFolder", _) => {
-                Ok(json!({"root": argument, "identity": format!("identity of {argument}")}))
+                let root = argument.as_str().unwrap_or_default();
+                Ok(json!({"root": root, "identity": format!("identity of {root}")}))
             }
             ("folderSave", _) => {
                 saves

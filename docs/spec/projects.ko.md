@@ -63,6 +63,8 @@ Git 가져오기(`core.home.clone {address}`)는 폼을 보이지 않고, 시스
 
 창은 다른 프로젝트를 열기 전에, 모든 열기 방식에서, 창의 크기와 위치(`windowState`)를 자기가 보이는 프로젝트의 `geometry`로 `workspace {kind: patch}`를 통해 저장한다. 그래서 그 프로젝트는 그 geometry로 다시 열린다. 프로젝트 홈, `null`인 창 상태, 그 프로젝트에 저장된 것과 같은 geometry는 아무것도 쓰지 않는다.
 
+창은 `projectOpen` 전에 `projectFolder`로 저장된 root의 폴더를 호스트에 묻고, 그 identity를 프로젝트에 저장된 identity와 비교한다([프로젝트 식별](#프로젝트-식별)). identity가 다르면 그 경로에 이제 다른 디렉터리가 있다는 뜻이므로, 열기는 `Project directory has changed: <root>`로 실패하고 `projectOpen`은 호출하지 않는다. 호스트가 읽을 수 없는 폴더는 호스트의 오류로 열기를 실패시킨다.
+
 별도 창에서 열리는 프로젝트는 그 창을 page address `index.html?project=<id>`에서 시작한다. 각 host는 새 창의 main page를 host library가 그 창에 준 address에서, page file 기준 상대 경로로 load한다. 그래서 page는 address에서 프로젝트를 읽어 `windowReady` 전에 위의 순서로 열고, 창은 ready가 된 뒤 그 프로젝트를 보고한다.
 
 프로젝트를 다른 창이 소유하면 `projectOpen`은 그 창에 `project-activate`를 보내고, 애플리케이션을 활성화하지 않은 채 그 창을 애플리케이션의 다른 창들 앞에 key window로 둔다. 애플리케이션 안에서 온 요청이면 애플리케이션은 이미 활성 상태다. Endpoint나 command line으로 온 요청은 사람이 쓰는 애플리케이션의 키보드를 빼앗지 않으며, 결과는 시스템이 활성화를 허용하는지와 무관하다.

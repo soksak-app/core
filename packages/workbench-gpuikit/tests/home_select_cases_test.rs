@@ -72,7 +72,7 @@ fn projects(file: &CaseFile) -> Result<Vec<Project>, String> {
                 pinned: project["pinned"].as_bool().ok_or_else(|| {
                     format!("home-select.json: pinned of {project} is no boolean")
                 })?,
-                record: json!({"lastOpened": project["lastOpened"], "spaces": []}),
+                record: json!({"identity": "1:1", "lastOpened": project["lastOpened"], "spaces": []}),
                 settings: Map::new(),
             })
         })

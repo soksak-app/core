@@ -512,7 +512,7 @@ fn views(app: &mut TestAppContext, host: Shared) -> (Entity<Shell>, &mut VisualT
         root: "/projects/p".to_string(),
         pinned: true,
         settings: Map::new(),
-        record: json!({"activeSpaceId": "s1", "spaces": [
+        record: json!({"identity": "1:1", "activeSpaceId": "s1", "spaces": [
             {"id": "s1", "title": "space 1", "layout": {"state": state, "leader": "a", "lastCard": 1}}
         ]}),
     }];

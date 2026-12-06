@@ -213,11 +213,13 @@ pub struct Before {
     pub replaced: Option<String>,
 }
 
-/// Opening is the open of one stored project: its id, the arguments of the host calls `projectOpen` and `projectShown`, and what
-/// the open does with the project that the window shows.
+/// Opening is the open of one stored project: its id, its root and stored identity, the arguments of the host calls `projectOpen`
+/// and `projectShown`, and what the open does with the project that the window shows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Opening {
     pub id: String,
+    pub root: String,
+    pub identity: String,
     pub open: Value,
     pub shown: Value,
     pub before: Before,
@@ -236,6 +238,9 @@ impl Opening {
         let Project {
             id, root, title, ..
         } = project;
+        let identity = project.record["identity"]
+            .as_str()
+            .ok_or_else(|| format!("project {root} has no stored identity"))?;
         // default: a project that no window has shown yet has no stored geometry, and the host places its window.
         let geometry = project
             .record
@@ -246,6 +251,8 @@ impl Opening {
             open: json!({"id": id, "root": root, "separate": separate, "geometry": geometry}),
             shown: json!({"project": {"id": id, "root": root, "title": title}}),
             id: id.clone(),
+            root: root.clone(),
+            identity: identity.to_string(),
             before: Before::default(),
         })
     }
@@ -295,11 +302,18 @@ fn keep_geometry(
     Ok(Some((id.clone(), geometry)))
 }
 
-/// open_through opens opening through calls: it first stores the geometry of the project that the window shows, then
-/// `projectOpen` records the ownership of the project, and for a project that this window owns `projectRelease` releases the
-/// project that the open replaces and `projectShown` commits the project as the shown project. A failed commit releases the owner
-/// that the open staged. The open then stores its time as the last-opened time of the project, also when another window shows it.
+/// open_through opens opening through calls: it checks the identity of the folder of the project through `projectFolder`, then
+/// stores the geometry of the project that the window shows, then `projectOpen` records the ownership of the project, and for a
+/// project that this window owns `projectRelease` releases the project that the open replaces and `projectShown` commits the
+/// project as the shown project. A failed commit releases the owner that the open staged. The open then stores its time as the
+/// last-opened time of the project, also when another window shows it.
 pub fn open_through(calls: &Calls, opening: &Opening) -> Result<Opened, String> {
+    // A folder of another identity is another directory at the stored root, so the open fails before the window changes
+    // (docs/spec/projects.md#project-opening).
+    let folder = calls("projectFolder", json!(opening.root))?;
+    if folder["identity"].as_str() != Some(opening.identity.as_str()) {
+        return Err(format!("Project directory has changed: {}", opening.root));
+    }
     let kept = keep_geometry(calls, &opening.before.kept)?;
     let answer = calls("projectOpen", opening.open.clone())?;
     let flag = |key: &str| {
