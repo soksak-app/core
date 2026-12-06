@@ -132,6 +132,23 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
         named(&binder, "core.chrome.settings")[0].press.is_none(),
         "an act without a press takes none"
     );
+    // Each part states the text that it draws, none for an icon, and an act without a press does not act.
+    for (name, text, disabled) in [
+        ("core.chrome.projects", "", false),
+        ("core.project-tab.add", "+", false),
+        ("core.settings-tab.chip", "설정", false),
+        ("core.settings-tab.close", "", false),
+        ("core.chrome.left", "", false),
+        ("core.chrome.settings", "설정", true),
+        ("core.chrome.notices", "3", false),
+    ] {
+        let facts = &named(&binder, name)[0].facts;
+        assert_eq!(
+            (facts.text.as_deref(), facts.disabled),
+            (Some(text), Some(disabled)),
+            "{name}"
+        );
+    }
     for name in [
         "core.chrome.projects",
         "core.settings-tab.chip",

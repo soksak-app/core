@@ -49,14 +49,19 @@ fn pressed(
     }
 }
 
-/// bound records element as the element name with the role button and the press press.
+/// bound records element as the element name with the role button, the text text that it draws and the press press; an element
+/// without a press does not act.
 fn bound(
     binder: Rc<Binder>,
     name: SharedString,
     element: impl IntoElement + Styled,
+    text: impl Into<String>,
     press: Option<Press>,
 ) -> Bound {
-    let bound = Bound::new(binder, name, element).role("button");
+    let bound = Bound::new(binder, name, element)
+        .role("button")
+        .text(text)
+        .disabled(press.is_none());
     match press {
         Some(press) => bound.on_press(press),
         None => bound,
@@ -74,7 +79,7 @@ pub struct Act {
     icon: SharedString,
     look: FrameLook,
     press: Option<Press>,
-    badge: Option<AnyElement>,
+    badge: Option<(AnyElement, SharedString)>,
     title: SharedString,
     on: Option<bool>,
 }
@@ -116,8 +121,9 @@ impl Act {
         self
     }
 
-    fn badge(mut self, badge: impl IntoElement) -> Self {
-        self.badge = Some(badge.into_any_element());
+    /// badge stands badge, which shows the text text, over the corner of the act.
+    fn badge(mut self, badge: impl IntoElement, text: SharedString) -> Self {
+        self.badge = Some((badge.into_any_element(), text));
         self
     }
 }
@@ -154,9 +160,12 @@ impl RenderOnce for Act {
             .child(
                 Icon::new(self.icon, look.length("act-icon"), act_color(&look, hover))
                     .drawn("24", "act-stroke"),
-            )
-            .children(self.badge);
-        bound(self.binder, self.name, act, self.press)
+            );
+        let (act, text) = match self.badge {
+            Some((badge, text)) => (act.child(badge), text),
+            None => (act, SharedString::default()),
+        };
+        bound(self.binder, self.name, act, text, self.press)
     }
 }
 
@@ -220,8 +229,8 @@ impl RenderOnce for TextAct {
             })
             .on_hover(on_hover)
             .on_click(pressed(self.press.clone()))
-            .child(self.title);
-        bound(self.binder, self.name, act, self.press)
+            .child(self.title.clone());
+        bound(self.binder, self.name, act, self.title, self.press)
     }
 }
 
@@ -290,6 +299,7 @@ impl RenderOnce for Bell {
             return act;
         }
         let high = look.length("notice-glyph");
+        let count = SharedString::from(self.unread.to_string());
         act.badge(
             div()
                 .absolute()
@@ -304,7 +314,8 @@ impl RenderOnce for Bell {
                 .rounded(high / 2.)
                 .bg(if self.problems { p.no } else { p.focus })
                 .text_color(p.card)
-                .child(self.unread.to_string()),
+                .child(count.clone()),
+            count,
         )
     }
 }
@@ -380,7 +391,7 @@ impl RenderOnce for SettingsChip {
                     .whitespace_nowrap()
                     .text_size(look.text("text-control-at-base"))
                     .text_color(ink)
-                    .child(self.label),
+                    .child(self.label.clone()),
             );
         let (hover, on_hover) = hovered(
             ElementId::Name(format!("{close_name}/hover").into()),
@@ -418,8 +429,14 @@ impl RenderOnce for SettingsChip {
                     .border_color(p.line2)
                     .rounded(look.radius_small())
             })
-            .child(bound(self.binder.clone(), open_name, chip, self.open))
-            .child(bound(self.binder, close_name, closing, self.close))
+            .child(bound(
+                self.binder.clone(),
+                open_name,
+                chip,
+                self.label,
+                self.open,
+            ))
+            .child(bound(self.binder, close_name, closing, "", self.close))
     }
 }
 
@@ -483,7 +500,7 @@ impl RenderOnce for BarAdd {
             })
             .on_click(pressed(self.press.clone()))
             .child("+");
-        bound(self.binder, self.name, add, self.press)
+        bound(self.binder, self.name, add, "+", self.press)
     }
 }
 
@@ -530,7 +547,7 @@ impl RenderOnce for Brand {
             .mr(look.length("brand-gap"))
             .on_click(pressed(self.press.clone()))
             .child(Logo::new(self.mode, look.text("brand-logo-at-base")));
-        bound(self.binder, self.name, brand, self.press)
+        bound(self.binder, self.name, brand, "", self.press)
     }
 }
 
