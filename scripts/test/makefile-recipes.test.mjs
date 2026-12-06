@@ -76,6 +76,20 @@ test("the native build targets select the native library of the system", () => {
   assert.deepEqual(commands("Linux", "build-native-mygo"), ["build"]);
 });
 
+// The release check reads the macOS application bundles that the macOS release publishes, so it runs on macOS, and on Linux each
+// release check target builds nothing and fails with the reason (docs/operations/examples.md#release). SYSTEM selects the
+// recipes of a system on any system.
+test("the release check targets run on macOS and refuse Linux with the reason", () => {
+  for (const target of ["check-release", "check-release-wailsv3", "check-release-tauriv2", "check-release-mygo"]) {
+    const plan = execFileSync("make", ["-n", "MAKE=true", "SYSTEM=Darwin", target], { cwd: root, encoding: "utf8" });
+    assert.match(plan, /node scripts\/check-release\.mjs/, `${target} checks the bundles on macOS`);
+    const refused = spawnSync("make", ["SYSTEM=Linux", target], { cwd: root, encoding: "utf8", timeout: 30000 });
+    assert.notEqual(refused.status, 0, `${target} fails on Linux`);
+    assert.match(refused.stderr, new RegExp(`${target} reads the macOS application bundles .* not on Linux`), `${target} states the reason`);
+    assert.doesNotMatch(refused.stdout + refused.stderr, /go build|cargo|check-release\.mjs/, `${target} builds and checks nothing on Linux`);
+  }
+});
+
 // Runs make with only HOME, the bare PATH and, when given, CARGO_HOME in its environment, so no variable of the environment of
 // the test (CARGO, CARGO_HOME, MAKEFLAGS) reaches it.
 function make({ home, cargoHome }, makefiles, target) {

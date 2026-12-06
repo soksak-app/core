@@ -63,10 +63,6 @@ check-push:
 check-preflight:
 	@node scripts/check-preflight.mjs
 
-# Builds release and checks that the staged frontend and the release executables hold no diagnostic code.
-check-release: build-wailsv3-release build-tauriv2-release build-mygo-release
-	@node scripts/check-release.mjs --macos-minimum $(MACOS_MINIMUM) --wailsv3-bundle "$(WAILS_RELEASE_BUNDLE)" --tauriv2-bundle "$(TAURI_RELEASE_BUNDLE)" --mygo-bundle "$(MYGO_RELEASE_BUNDLE)"
-
 # Measures the memory of the main page process of a running application at start, idle, and after reload (docs/operations/examples.md).
 # APP is wailsv3, tauriv2 or mygo, CONFIG is the configuration folder of that application, BUILD is release (default) or debug. A window of the
 # mygo host has no main page, and the measurement fails with "the mygo host has no main page".
@@ -1071,7 +1067,24 @@ test-mygo: build-native-mygo build-native-tests copy-frontend-mygo
 	@$(TEST_DISPLAY) $(call go-env) node scripts/test-hosts.mjs --host mygo --go-ldflags="$(GO_INTERNAL_LINK)"
 	@pnpm -F @soksak/mygo test
 
+# The refusal of a release check target on Linux: the check reads Info.plist, Contents/MacOS and the Mach-O load commands of a macOS
+# application bundle, and the Linux release publishes folder applications, which it does not read.
+release-check-refusal = echo "$(1) reads the macOS application bundles that the macOS release publishes (Info.plist, Contents/MacOS, Mach-O executables); the Linux release publishes folder applications, which it does not read, so it runs on macOS, not on Linux" >&2; exit 1
+
+# Builds release and checks that the staged frontend and the release executables hold no diagnostic code. The check reads the macOS
+# application bundles that the macOS release publishes, so on Linux it builds nothing and fails with the reason
+# (docs/operations/examples.md#release).
+ifneq ($(SYSTEM),Linux)
+check-release: build-wailsv3-release build-tauriv2-release build-mygo-release
+	@node scripts/check-release.mjs --macos-minimum $(MACOS_MINIMUM) --wailsv3-bundle "$(WAILS_RELEASE_BUNDLE)" --tauriv2-bundle "$(TAURI_RELEASE_BUNDLE)" --mygo-bundle "$(MYGO_RELEASE_BUNDLE)"
+else
+check-release:
+	@$(call release-check-refusal,$@)
+endif
+
 # Release host checks build and audit only the selected application bundle; the release reads no registry (docs/spec/verification.md).
+# On Linux each builds nothing and fails with the reason of check-release.
+ifneq ($(SYSTEM),Linux)
 check-release-wailsv3: build-wailsv3-release
 	@node scripts/check-release.mjs --host wailsv3 --macos-minimum $(MACOS_MINIMUM) --wailsv3-bundle "$(WAILS_RELEASE_BUNDLE)"
 
@@ -1080,6 +1093,10 @@ check-release-tauriv2: build-tauriv2-release
 
 check-release-mygo: build-mygo-release
 	@node scripts/check-release.mjs --host mygo --macos-minimum $(MACOS_MINIMUM) --mygo-bundle "$(MYGO_RELEASE_BUNDLE)"
+else
+check-release-wailsv3 check-release-tauriv2 check-release-mygo:
+	@$(call release-check-refusal,$@)
+endif
 
 # The window checks drive running applications in sequence through the local endpoint; the harness does not start them.
 # The end-to-end checks (docs/operations/examples.md#test-kinds): the window checks of the running applications and the native
