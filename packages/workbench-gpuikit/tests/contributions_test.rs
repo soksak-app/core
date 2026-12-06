@@ -1,5 +1,6 @@
 //! The contributions to extension points of a window ([extension points](../../../docs/spec/plugins.md#extension-points)): the
-//! published contribution cases of the plugin API (`packages/plugin-api/contract/contributions.json`) run against the resolver, and a
+//! published contribution cases of the plugin API run against the resolver from the copy in `tests/testdata/contributions.json`, which
+//! `make check-exposure` holds equal to `contributions.json` of the plugin API, and a
 //! window reports the resolved items in `core.contributions` and shows each invalid item through the error display.
 
 use std::{path::Path, rc::Rc, sync::Arc};
@@ -18,8 +19,7 @@ use soksak_workbench_gpuikit::{
 /// Each published case gives the installed plugins and the items that the resolver returns in order.
 #[test]
 fn the_published_contribution_cases_resolve() {
-    let path =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugin-api/contract/contributions.json");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/testdata/contributions.json");
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     let file: Value =
@@ -40,8 +40,15 @@ fn the_published_contribution_cases_resolve() {
     assert_eq!(failed, Vec::<String>::new());
 }
 
-/// entry returns the installed entry of the plugin id with the package `@x/<id>` and manifest.
-fn entry(id: &str, manifest: Value) -> Value {
+/// entry returns the installed entry of the plugin id with the package `@x/<id>` and a plugin.json of the members members, with the
+/// description, the maker, the mark and the icon that the reader of plugin.json requires. The provider probe has a surface, which
+/// `extends` requires.
+fn entry(id: &str, members: Value) -> Value {
+    let mut manifest = json!({"description": format!("About {id}."), "maker": "soksak", "mark": "N",
+                              "icon": "<path d=\"M2 2h12\"/>"});
+    for (key, value) in members.as_object().expect("the members") {
+        manifest[key] = value.clone();
+    }
     json!({"id": id, "package": format!("@x/{id}"), "version": "1.0.0", "folder": format!("/installed/{id}"), "manifest": manifest})
 }
 
@@ -55,7 +62,7 @@ fn a_window_reports_the_contributions_and_shows_an_invalid_item() {
     let entries = [
         entry(
             "probe",
-            json!({"id": "probe", "name": "Probe", "extends": {"language": {"version": "1.2.0",
+            json!({"id": "probe", "name": "Probe", "surface": {"composition": {"kind": "view", "page": "index.html"}}, "extends": {"language": {"version": "1.2.0",
                    "schema": {"type": "object", "properties": {"extensions": {"type": "array", "items": {"type": "string"}}}}}}}),
         ),
         entry(
@@ -73,7 +80,7 @@ fn a_window_reports_the_contributions_and_shows_an_invalid_item() {
         json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});
     let accepted = accept(&json!({"plugins": entries})).expect("the installed plugins");
     let model = Model::accepted("main", &environment, accepted).expect("the accepted model");
-    let calls: Calls = Arc::new(|name, _| match name {
+    let calls: Calls = Arc::new(|name, params| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         "pluginsState" => Ok(
@@ -81,6 +88,7 @@ fn a_window_reports_the_contributions_and_shows_an_invalid_item() {
                                     "starter": null, "held": [], "installed": {"format": 3, "plugins": {}, "sidecars": {}}}),
         ),
         "sidecarsOutdated" => Ok(json!([])),
+        "workspace" if params["kind"] == "rolesStatus" => Ok(json!({"seq": 0, "roles": []})),
         _ => Ok(Value::Null),
     });
     let binder = Rc::new(Binder::default());

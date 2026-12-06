@@ -32,11 +32,12 @@ export const WORKBENCH_DECLARATIONS = Object.freeze(["exposure.json", "shortcuts
 const DECLARATION_SOURCE = "packages/workbench";
 
 // The copies that are no declaration copy of a workbench row: the tokens of workbench.json that each language host library reads, and
-// the test data of the Go workbench, of which F1798-4-1 moves the two files of the page workbench to docs/spec/cases.
+// the test data of the Go and Rust workbenches, of which F1798-4-1 moves the two files of the page workbench to docs/spec/cases.
 const OTHER_COPIES = Object.freeze([
   { source: "packages/workbench/workbench.json", copy: "packages/host/go/src/workbench.json" },
   { source: "packages/workbench/workbench.json", copy: "packages/host/rust/src/workbench.json" },
   { source: "packages/plugin-api/contract/contributions.json", copy: "packages/workbench-mygo/tests/testdata/contributions.json" },
+  { source: "packages/plugin-api/contract/contributions.json", copy: "packages/workbench-gpuikit/tests/testdata/contributions.json" },
   { source: "packages/workbench/test/settings-search-cases.json", copy: "packages/workbench-mygo/tests/testdata/settings-search-cases.json" },
   { source: "packages/workbench/test/fixtures/plugin-host-answer.json", copy: "packages/workbench-mygo/tests/testdata/plugin-host-answer.json" },
 ]);
