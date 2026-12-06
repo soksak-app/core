@@ -93,6 +93,7 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | the reload that a page asked for with `pageReload` ends before the new page reports ready ([page reload](native-host.md#page-reload)) | `error host page reload: <text>`, where `<text>` is the failure that ends the reload of `host.window.reload` |
 | the GPUI host cannot answer a call of the page: the message is no call, names no known method or no open web view, or its arguments do not decode | `error host page call: <error>`, also delivered to the page as the error of the call |
 | the GPUI host on Linux cannot release the parent window of a file panel that no answer released, such as a panel that did not show | `error host panel: <error>` |
+| the GPUI host on Linux cannot bind the keys of the menu as GPUI key bindings, or a key of a menu item runs while no menu is installed | `error host menu: <error>` |
 | the GPUI host cannot create the main web view of a window that it opens | `error host new window: <error>` |
 | the GPUI host cannot observe the resize, move, key and close notifications of a window | `error host frontend: window events: <error>` |
 | the GPUI host cannot start the GPUI application of the system: on Linux DISPLAY names no X11 display or GTK does not start on it | `error host application: <error>`, and the process ends with the status 1 |
