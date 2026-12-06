@@ -144,8 +144,8 @@ static void forwardingStep(void *context) {
     recordThread(&state->step);
     test_block block = {callOnMain, state};
     sp_main_thread_call(&block);
-    sp_main_thread_run_on_worker(recordThread, &state->inlineTask);
-    sp_main_thread_run_on_main(recordThread, &state->mainTask);
+    hostRunOnWorker(recordThread, &state->inlineTask);
+    hostRunOnMain(recordThread, &state->mainTask);
 }
 
 // A call of another thread while the main thread waits in a step: the step holds the main thread until the call is attached to
@@ -182,7 +182,7 @@ static void holdingStep(void *context) {
     clock_gettime(CLOCK_MONOTONIC, &start);
     bool pending = false;
     for (;;) {
-        sp_main_thread_run_on_main(readPending, &pending);
+        hostRunOnMain(readPending, &pending);
         if (pending) break;
         clock_gettime(CLOCK_MONOTONIC, &now);
         if (now.tv_sec - start.tv_sec >= 10) break;
@@ -209,7 +209,7 @@ static void foreignTask(void *context) {
 }
 
 static void *runOnMainFromThread(void *context) {
-    sp_main_thread_run_on_main(foreignTask, context);
+    hostRunOnMain(foreignTask, context);
     return NULL;
 }
 
@@ -263,13 +263,24 @@ static void hookBeforeStart(void) { sp_main_thread_callback((void *)nothing, NUL
 
 static void *runOnWorkerFromThread(void *unused) {
     (void)unused;
-    sp_main_thread_run_on_worker(nothing, NULL);
+    hostRunOnWorker(nothing, NULL);
     return NULL;
 }
 
 static void runOnWorkerFromAnotherThread(void) {
     sp_main_thread_start(testCall, testEnter);
     joinThread(startThread(runOnWorkerFromThread, NULL));
+}
+
+// A host either installs its own main-thread functions or starts the protocol, whose start installs its task entries.
+static void installAfterStart(void) {
+    sp_main_thread_start(testCall, testEnter);
+    hostInstallMainThread(worker, mainThread);
+}
+
+static void startAfterInstall(void) {
+    hostInstallMainThread(worker, mainThread);
+    sp_main_thread_start(testCall, testEnter);
 }
 
 // A full slot: the main thread puts a step in the slot of the worker, which no worker takes, and a signal handler on the main
@@ -346,7 +357,7 @@ static void testEnded(int status) {
 
 static void *endProcess(void *unused) {
     (void)unused;
-    sp_main_thread_run_on_main(recordThread, &runState.after);
+    hostRunOnMain(recordThread, &runState.after);
     check(ranOn(&runState.after, mainPthread),
           "the main thread keeps iterating the default main context after the end of the loop");
     exit(failures ? 1 : 0);
@@ -366,17 +377,28 @@ static void endedStep(void *context) {
 }
 
 static void checkProtocol(void) {
+    // The checks above installed test functions; the protocol starts only in a library without them.
+    hostInstallMainThread(NULL, NULL);
     checkProtocolError(hookBeforeStart, "main-thread protocol: sp_main_thread_callback: the protocol is not started",
                        "a hook before the start of the protocol ends the process with its message");
     checkProtocolError(runOnWorkerFromAnotherThread,
-                       "main-thread protocol: sp_main_thread_run_on_worker: the calling thread is neither the main thread nor "
-                       "the worker",
+                       "main-thread protocol: hostRunOnWorker: the calling thread is neither the main thread nor the worker",
                        "a task for the worker from another thread ends the process with its message");
+    checkProtocolError(installAfterStart,
+                       "main-thread protocol: hostInstallMainThread: the protocol is started and its task entries are the "
+                       "main-thread functions",
+                       "an installation of main-thread functions after the start of the protocol ends the process with its message");
+    checkProtocolError(startAfterInstall,
+                       "main-thread protocol: sp_main_thread_start: a host installed main-thread functions of its own",
+                       "a start of the protocol after an installation of main-thread functions ends the process with its message");
     checkProtocolError(fullSlot, "main-thread protocol: sp_main_thread_callback: the slot of the worker holds a record",
                        "a full slot ends the process with its message");
 
     mainPthread = pthread_self();
     sp_main_thread_start(testCall, testEnter);
+    bool hasWorker = false, hasMain = false;
+    hostMainThreadInstalled(&hasWorker, &hasMain);
+    check(hasWorker && hasMain, "the start of the protocol installs its task entries as the main-thread functions");
     workerPthread = startThread(runWorker, NULL);
     check(!sp_main_thread_is_worker(), "the main thread is not the worker");
 
@@ -396,7 +418,7 @@ static void checkProtocol(void) {
     check(ranOn(&mainCall, mainPthread), "a call of the main thread runs on the main thread at once");
 
     forward_case forward = {0};
-    sp_main_thread_run_on_worker(forwardingStep, &forward);
+    hostRunOnWorker(forwardingStep, &forward);
     check(ranOn(&forward.step, workerPthread), "a task of the main thread for the worker runs on the worker as a step");
     check(ranOn(&forward.call, mainPthread), "a call of the worker in a step runs on the main thread through the slot");
     check(ranOn(&forward.nested, workerPthread) && forward.nestedBeforeCallEnded,
@@ -405,7 +427,7 @@ static void checkProtocol(void) {
     check(ranOn(&forward.mainTask, mainPthread), "a task of the worker for the main thread runs on the main thread");
 
     idle_case idle = {0};
-    sp_main_thread_run_on_worker(holdingStep, &idle);
+    hostRunOnWorker(holdingStep, &idle);
     check(idle.attachedDuringStep && !idle.call.ran,
           "a call of another thread waits in the default main context while the main thread waits in a step");
     while (!idle.call.ran) g_main_context_iteration(NULL, TRUE);
@@ -414,7 +436,7 @@ static void checkProtocol(void) {
           "a call of another thread runs on the main thread from an idle source after the step ended");
 
     nested_loop_case nested = {0};
-    sp_main_thread_run_on_worker(nestedLoopWorkerStep, &nested);
+    hostRunOnWorker(nestedLoopWorkerStep, &nested);
     joinThread(nested.thread);
     check(ranOn(&nested.step, workerPthread) && ranOn(&nested.foreign, mainPthread) && ranOn(&nested.nested, workerPthread) &&
               nested.nestedInLoop,

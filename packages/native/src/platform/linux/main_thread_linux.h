@@ -9,6 +9,11 @@
 // task returned. A task is a C function with a context pointer instead of a block, because GCC compiles no block and Linux has
 // no block runtime, so a cgo, purego or Rust binding passes and calls a function pointer.
 //
+// A host gives the library its two functions in one of two ways. A host whose code runs on any thread, such as the Rust host,
+// installs functions of its own with hostInstallMainThread. A Go host starts the main-thread protocol below, whose start installs
+// the task entries of the protocol, because no Go code may run on the main thread. A host does one of the two: an installation
+// after the start of the protocol and a start after an installation are protocol errors.
+//
 // Both are required: a call of one that is not installed ends the process with its name, because running the task on the
 // calling thread would run Go code or a GTK call on the wrong thread.
 typedef void (*sp_main_thread_task)(void *context);
@@ -17,7 +22,7 @@ typedef void (*sp_main_thread_function)(sp_main_thread_task task, void *context)
 void hostRunOnWorker(sp_main_thread_task task, void *context);
 void hostRunOnMain(sp_main_thread_task task, void *context);
 
-// hostInstallMainThread installs the functions of the framework.
+// hostInstallMainThread installs the functions of a host that runs no main-thread protocol.
 void hostInstallMainThread(sp_main_thread_function worker, sp_main_thread_function main);
 
 // hostMainThreadInstalled reports for each of the two functions whether it is installed.
@@ -36,17 +41,21 @@ void hostMainThreadInstalled(bool *worker, bool *main);
 //   thread, which runs only those calls while it waits in a step; a callback that such a call emits is a nested step of the
 //   waiting worker. A call of any other thread runs from an idle source of the default main context, which the main thread owns
 //   from its start, so it never runs while the main thread waits in a step.
+// - The start installs the task entries of the protocol as the main-thread functions: hostRunOnWorker runs a task on the worker,
+//   from the main thread as a step and on the worker at once, and hostRunOnMain runs a task on the main thread by the rules of a
+//   call. Each returns when the task returned.
 // - A protocol error (a slot that holds a record when a side puts another, a hook before the start, a task for the worker from
-//   a thread that is neither the main thread nor the worker) writes `main-thread protocol: <where>: <reason>` to the standard
+//   a thread that is neither the main thread nor the worker, an installation after the start, a start after an installation)
+//   writes `main-thread protocol: <where>: <reason>` to the standard
 //   error and aborts, because no Go code may run on the main thread to report it.
 //
 // sp_main_thread_enter has the form of crosscall2 and sp_main_thread_call_function the form of syscallX.
 typedef void (*sp_main_thread_enter)(void *function, void *frame, int count, uintptr_t context);
 typedef void (*sp_main_thread_call_function)(void *block);
 
-// sp_main_thread_start records the calling thread as the main thread and the functions that finish a callback and a call, and
-// acquires the default main context, which the main thread keeps until the process ends. It runs once, before every other
-// function of the protocol.
+// sp_main_thread_start records the calling thread as the main thread and the functions that finish a callback and a call,
+// acquires the default main context, which the main thread keeps until the process ends, and installs the task entries of the
+// protocol. It runs once, before every other function of the protocol.
 void sp_main_thread_start(sp_main_thread_call_function call, sp_main_thread_enter enter);
 
 // sp_main_thread_worker_loop records the calling thread as the worker and runs each step that the main thread hands it. It runs
@@ -56,12 +65,6 @@ void sp_main_thread_worker_loop(void);
 // sp_main_thread_callback is the callback hook and sp_main_thread_call the call hook of the purego fork.
 void sp_main_thread_callback(void *function, void *frame, int count, uintptr_t context);
 void sp_main_thread_call(void *block);
-
-// sp_main_thread_run_on_worker runs a task on the worker: from the main thread as a step, on the worker at once, and from any
-// other thread it is a protocol error. sp_main_thread_run_on_main runs a task on the main thread by the rules of a call. Each
-// returns when the task returned.
-void sp_main_thread_run_on_worker(sp_main_thread_task task, void *context);
-void sp_main_thread_run_on_main(sp_main_thread_task task, void *context);
 
 // sp_main_thread_is_worker reports whether the calling thread is the worker.
 bool sp_main_thread_is_worker(void);

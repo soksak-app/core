@@ -862,7 +862,7 @@ export const LINUX_MAIN_THREAD_FREE = {
   sp_block_async_signals: "startup masks asynchronous signals with pthread_sigmask on the calling thread, which it refuses unless that thread is the main thread, and uses no GTK state",
   sp_termination_signals_record: "startup installs the recorder of the senders of the termination signals with sigaction, which any thread may call, and uses no GTK state",
   sp_termination_signal_sender: "the routine of a termination signal reads the sender that the signal handler stored in a sig_atomic_t, which any thread reads",
-  hostInstallMainThread: "startup stores the two main-thread functions before the host starts, without calling a task",
+  hostInstallMainThread: "startup of a host without the main-thread protocol stores the two main-thread functions before the host starts, without calling a task",
   hostMainThreadInstalled: "startup reads the two stored main-thread functions without calling a task",
   "sp_event_*": "the event ring and its policy are atomic state and a pipe that any thread writes and the host drains",
   sp_mono_ns: "the clock reads clock_gettime of CLOCK_MONOTONIC, which any thread reads",
@@ -899,10 +899,23 @@ export const LINUX_MAIN_THREAD_FREE = {
  */
 export const LINUX_INDIRECT_CALLS = [
   {
-    reason: "hostRunOnWorker and hostRunOnMain call the two functions that the framework adapter installed with installMainThread, which hand the task to the worker or to the main thread (main_thread_linux.h); they dispatch the tasks and are no host function that a task runs",
+    reason: "hostRunOnWorker and hostRunOnMain call the two functions that a host installed with installMainThread or the task entries that the start of the main-thread protocol installed, which hand the task to the worker or to the main thread (main_thread_linux.h); they dispatch the tasks and are no host function that a task runs",
     calls: [
-      "main_thread.c hostRunOnMain installedMain",
-      "main_thread.c hostRunOnWorker installedWorker",
+      "main_thread.c hostRunOnMain main",
+      "main_thread.c hostRunOnWorker worker",
+    ],
+  },
+  {
+    reason: "the main-thread protocol of a Go host is the worker of hostRunOnWorker (main_thread_linux.h): it runs a task of hostRunOnWorker and a callback that the main thread enters on the worker (runStep, runOnWorkerTask), enters a callback that another thread enters on that thread (sp_main_thread_callback), makes a call that purego prepared or a task of hostRunOnMain on the main thread (runOnMain), and runs the loop of the framework on the main thread and hands its end to the callback hook, which runs it on the worker (sp_main_thread_run); enterFunction is crosscall2 and callFunction syscallX, which the start received",
+    calls: [
+      "main_thread.c runOnMain callFunction",
+      "main_thread.c runOnMain record->function",
+      "main_thread.c runOnWorkerTask task",
+      "main_thread.c runStep enterFunction",
+      "main_thread.c runStep record->function",
+      "main_thread.c sp_main_thread_callback enterFunction",
+      "main_thread.c sp_main_thread_run ended",
+      "main_thread.c sp_main_thread_run loop",
     ],
   },
   {

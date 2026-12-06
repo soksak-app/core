@@ -11,37 +11,6 @@
 
 #include "main_thread_linux.h"
 
-static sp_main_thread_function installedWorker;
-static sp_main_thread_function installedMain;
-
-void hostInstallMainThread(sp_main_thread_function worker, sp_main_thread_function main) {
-    installedWorker = worker;
-    installedMain = main;
-}
-
-// A call before the installation is a programming error of the binding: the process ends with the name of the missing function
-// instead of running the task on the calling thread.
-static void hostAbortMissing(const char *name) {
-    fprintf(stderr, "main-thread function %s is not installed: the framework adapter installs it through installMainThread "
-                    "before the start of the library, and a test installs a test function before its first call\n", name);
-    abort();
-}
-
-void hostRunOnWorker(sp_main_thread_task task, void *context) {
-    if (installedWorker == NULL) hostAbortMissing("hostRunOnWorker");
-    installedWorker(task, context);
-}
-
-void hostRunOnMain(sp_main_thread_task task, void *context) {
-    if (installedMain == NULL) hostAbortMissing("hostRunOnMain");
-    installedMain(task, context);
-}
-
-void hostMainThreadInstalled(bool *worker, bool *main) {
-    *worker = installedWorker != NULL;
-    *main = installedMain != NULL;
-}
-
 // The main-thread protocol of the purego build (main_thread_linux.h). Each side waits on a futex word of its own and runs the
 // records that the other side puts in its slot meanwhile. GCond needs a mutex that both sides take around each exchange, and the
 // main thread would hold none while it runs a call of the worker anyway; a futex word per side makes an exchange one atomic swap
@@ -105,6 +74,42 @@ static void requireStarted(const char *where) {
 }
 
 static bool onMainThread(void) { return pthread_equal(pthread_self(), mainThread); }
+
+// The main-thread functions: those that a host installed, or the task entries of the protocol, which its start installs.
+static _Atomic(sp_main_thread_function) installedWorker, installedMain;
+
+void hostInstallMainThread(sp_main_thread_function worker, sp_main_thread_function main) {
+    if (atomic_load(&started))
+        protocolError("hostInstallMainThread", "the protocol is started and its task entries are the main-thread functions");
+    atomic_store(&installedWorker, worker);
+    atomic_store(&installedMain, main);
+}
+
+// A call before the installation is a programming error of the binding: the process ends with the name of the missing function
+// instead of running the task on the calling thread.
+static void hostAbortMissing(const char *name) {
+    fprintf(stderr, "main-thread function %s is not installed: the host installs it through installMainThread or starts the "
+                    "main-thread protocol before the start of the library, and a test installs a test function before its first "
+                    "call\n", name);
+    abort();
+}
+
+void hostRunOnWorker(sp_main_thread_task task, void *context) {
+    sp_main_thread_function worker = atomic_load(&installedWorker);
+    if (worker == NULL) hostAbortMissing("hostRunOnWorker");
+    worker(task, context);
+}
+
+void hostRunOnMain(sp_main_thread_task task, void *context) {
+    sp_main_thread_function main = atomic_load(&installedMain);
+    if (main == NULL) hostAbortMissing("hostRunOnMain");
+    main(task, context);
+}
+
+void hostMainThreadInstalled(bool *worker, bool *main) {
+    *worker = atomic_load(&installedWorker) != NULL;
+    *main = atomic_load(&installedMain) != NULL;
+}
 
 bool sp_main_thread_is_worker(void) { return atomic_load(&workerStarted) && pthread_equal(pthread_self(), workerThread); }
 
@@ -189,14 +194,21 @@ static void runOnMainThread(const char *where, main_thread_record *record) {
     else runFromIdle(record);
 }
 
+static void runOnWorkerTask(sp_main_thread_task task, void *context);
+static void runOnMainTask(sp_main_thread_task task, void *context);
+
 void sp_main_thread_start(sp_main_thread_call_function call, sp_main_thread_enter enter) {
     if (atomic_load(&started)) protocolError("sp_main_thread_start", "the protocol is already started");
     if (call == NULL || enter == NULL) protocolError("sp_main_thread_start", "the call or the enter function is NULL");
+    if (atomic_load(&installedWorker) != NULL || atomic_load(&installedMain) != NULL)
+        protocolError("sp_main_thread_start", "a host installed main-thread functions of its own");
     if (!g_main_context_acquire(NULL))
         protocolError("sp_main_thread_start", "the calling thread cannot acquire the default main context");
     mainThread = pthread_self();
     callFunction = call;
     enterFunction = enter;
+    atomic_store(&installedWorker, runOnWorkerTask);
+    atomic_store(&installedMain, runOnMainTask);
     atomic_store(&started, true);
 }
 
@@ -224,21 +236,22 @@ void sp_main_thread_call(void *block) {
     runOnMainThread("sp_main_thread_call", &record);
 }
 
-void sp_main_thread_run_on_worker(sp_main_thread_task task, void *context) {
-    requireStarted("sp_main_thread_run_on_worker");
+// The task entries of the protocol, which hostRunOnWorker and hostRunOnMain call once the protocol is started. A task runs on the
+// worker from the main thread as a step and on the worker at once, and a task for the worker from any other thread is a protocol
+// error; a task for the main thread runs by the rules of a call.
+static void runOnWorkerTask(sp_main_thread_task task, void *context) {
     if (sp_main_thread_is_worker()) {
         task(context);
         return;
     }
-    if (!onMainThread())
-        protocolError("sp_main_thread_run_on_worker", "the calling thread is neither the main thread nor the worker");
+    if (!onMainThread()) protocolError("hostRunOnWorker", "the calling thread is neither the main thread nor the worker");
     main_thread_record step = {.kind = RECORD_TASK, .function = (void *)task, .argument = context};
-    handToWorker("sp_main_thread_run_on_worker", &step);
+    handToWorker("hostRunOnWorker", &step);
 }
 
-void sp_main_thread_run_on_main(sp_main_thread_task task, void *context) {
+static void runOnMainTask(sp_main_thread_task task, void *context) {
     main_thread_record record = {.kind = RECORD_TASK, .function = (void *)task, .argument = context};
-    runOnMainThread("sp_main_thread_run_on_main", &record);
+    runOnMainThread("hostRunOnMain", &record);
 }
 
 int sp_main_thread_run(sp_main_thread_loop loop, void *application, int count, char **arguments, sp_main_thread_ended ended) {
