@@ -1,5 +1,6 @@
-//! The requests of the exposure for the entries that the views of a window registered ([relay](../../../docs/spec/exposure.md#relay)):
-//! the window chooses the view that answers a request, forwards the request to it through the host call `exposureForward`, which the
+//! The exposure of the views of a window: the status `core.surfaces`, which lists the surfaces of the placement with the entries
+//! that each registered, and the requests of the exposure for those entries ([relay](../../../docs/spec/exposure.md#relay)): the
+//! window chooses the view that answers a request, forwards the request to it through the host call `exposureForward`, which the
 //! host delivers back to the window as an event `exposure-request` with the surface, and answers the request with the reply of the
 //! view.
 
@@ -7,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::{
     layout::{card_data::active_tab, state::read_state},
-    placement::declarations_of,
+    placement::{Held, declarations_of},
     registry::{FAILED, Refusal, UNREGISTERED},
     shell::Model,
     view_calls::{KINDS, declares},
@@ -62,6 +63,73 @@ pub fn forwarded(answer: Result<Value, String>) -> Result<Value, Refusal> {
             "exposureForward answered {answer}, not {{result}} or {{error}}"
         ))),
     }
+}
+
+/// surfaces_status returns the status `core.surfaces` of the window whose placement held holds and whose views registered the
+/// entries of model ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)): each surface of the placement in its
+/// order as a tab surface of a view composition, with its plugin, whether it is visible and dimmed, its declared frame, the bounds
+/// of its slot, and its applied frame, the frame of the request, both in window points, the entries that it registered as
+/// `<kind> <name>` in sorted order, and the phase `ready`, because the host holds the composition of each surface of the
+/// placement. A surface of another space keeps the frames of its last slot while it stays in the placement as invisible.
+pub fn surfaces_status(model: &Model, held: &Held) -> Value {
+    let entries: Vec<Value> = held
+        .surfaces
+        .iter()
+        .map(|placed| {
+            let id = placed["id"].as_str().unwrap_or_default();
+            let mut exposes: Vec<String> = model
+                .registrations
+                .iter()
+                .filter(|entry| entry.surface == id)
+                .map(|entry| format!("{} {}", entry.kind, entry.name))
+                .collect();
+            exposes.sort();
+            json!({
+                "surface": id,
+                "plugin": placed["plugin"],
+                "kind": "tab",
+                "sidebar": null,
+                "dialog": null,
+                "composition": placed["composition"]["kind"],
+                "state": "loaded",
+                "visible": placed["visible"],
+                "dim": placed["dim"],
+                "declared": held.frames.get(id).cloned().unwrap_or(Value::Null),
+                "applied": {"x": placed["x"], "y": placed["y"], "w": placed["w"], "h": placed["h"]},
+                "placeholder": null,
+                "exposes": exposes,
+                "status": {"phase": "ready", "error": null},
+            })
+        })
+        .collect();
+    Value::Array(entries)
+}
+
+/// applied_origin returns the origin `{x, y}` of the applied frame of surface in the placement held, and refuses a surface that the
+/// placement does not hold with its identifier, because a rectangle of its view has no origin in the window then.
+pub fn applied_origin(held: &Held, surface: &str) -> Result<(f64, f64), String> {
+    held.surfaces
+        .iter()
+        .find(|placed| placed["id"].as_str() == Some(surface))
+        .and_then(|placed| Some((placed["x"].as_f64()?, placed["y"].as_f64()?)))
+        .ok_or_else(|| format!("surface {surface} has no applied frame"))
+}
+
+/// in_window returns rect, the answer of the view of a surface to `element.rect` in the coordinates of its document, in window
+/// points: origin, the applied origin of the view, is added once to `x` and `y`, and the `document` origin is `{x: 0, y: 0}`, as a
+/// main page answers the rectangle of a view in the coordinates of its own page ([methods](../../../docs/spec/exposure.md#methods)).
+/// A rect without a finite `x` and `y` is refused with what it holds.
+pub fn in_window(rect: Value, origin: (f64, f64)) -> Result<Value, String> {
+    let (Some(x), Some(y)) = (rect["x"].as_f64(), rect["y"].as_f64()) else {
+        return Err(format!(
+            "element.rect of a view answered {rect}, not a rectangle with x and y"
+        ));
+    };
+    let mut rect = rect;
+    rect["x"] = json!(x + origin.0);
+    rect["y"] = json!(y + origin.1);
+    rect["document"] = json!({"x": 0, "y": 0});
+    Ok(rect)
 }
 
 /// refusal returns the argument of the host call `exposureReply` that answers the request id, which the host forwarded to the view
@@ -128,14 +196,6 @@ impl Model {
                 .or_else(|| owners.last().map(|surface| surface.to_string()))
                 .ok_or_else(|| unregistered(format!("{kind} {name} is not registered")))?,
         };
-        if kind == "element" {
-            return Err(Refusal {
-                code: FAILED,
-                message: format!(
-                    "{method} of the element {name} of the view {chosen} is not implemented in the gpuikit workbench"
-                ),
-            });
-        }
         Ok(Some(chosen))
     }
 

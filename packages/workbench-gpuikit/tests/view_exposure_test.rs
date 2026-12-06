@@ -4,10 +4,11 @@
 
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
+    placement::Held,
     registry::{FAILED, Refusal, UNREGISTERED},
     shell::{Model, Project},
     view_calls::Registration,
-    view_exposure::{forward, forwarded, kind_of},
+    view_exposure::{applied_origin, forward, forwarded, in_window, kind_of, surfaces_status},
 };
 
 /// model returns a window that shows the project p, whose active space holds the card a with the tabs a1 and a2, a1 active, and
@@ -170,16 +171,99 @@ fn a_request_with_surface_goes_to_that_surface_and_an_unregistered_name_is_refus
     );
 }
 
+/// An element request for an element of a view goes to the view, and the rectangle of its answer moves by the applied origin of
+/// the view into window points, with the document origin of the window ([methods](../../../docs/spec/exposure.md#methods)).
 #[test]
-fn an_element_request_of_a_view_is_refused_as_not_implemented() {
+fn an_element_request_goes_to_its_view_and_its_rectangle_takes_the_origin_of_the_view() {
     let window = model(Some("a"), &[("a1", "element", "notes.editor")]);
     assert_eq!(
-        window.forward_target("element.rect", &json!({"name": "notes.editor"}), &[]),
-        Err(Refusal {
-            code: FAILED,
-            message: "element.rect of the element notes.editor of the view a1 is not implemented in the gpuikit workbench"
+        window.forward_target("element.act", &json!({"name": "notes.editor"}), &[]),
+        Ok(Some("a1".to_string()))
+    );
+    let held = held();
+    assert_eq!(applied_origin(&held, "a1"), Ok((10., 40.)));
+    assert_eq!(
+        applied_origin(&held, "z9"),
+        Err("surface z9 has no applied frame".to_string())
+    );
+    assert_eq!(
+        in_window(
+            json!({"x": 2.5, "y": 3, "width": 20, "height": 8, "zoom": 1, "role": "textbox", "document": {"x": 7, "y": 7}}),
+            (10., 40.)
+        ),
+        Ok(
+            json!({"x": 12.5, "y": 43.0, "width": 20, "height": 8, "zoom": 1, "role": "textbox", "document": {"x": 0, "y": 0}})
+        )
+    );
+    assert_eq!(
+        in_window(json!({"width": 1}), (10., 40.)),
+        Err(
+            "element.rect of a view answered {\"width\":1}, not a rectangle with x and y"
                 .to_string()
-        })
+        )
+    );
+}
+
+/// held returns the placement of the visible surface a1 at (10, 40) and of the surface c1 of another space, which stays in the
+/// placement as invisible with the frames of its last slot.
+fn held() -> Held {
+    let placed = |id: &str, x: f64, visible: bool| {
+        json!({"id": id, "x": x, "y": 40., "w": 300., "h": 200., "visible": visible, "dim": false, "plugin": "notes",
+            "composition": {"kind": "view", "page": "index.html"}, "programs": []})
+    };
+    Held {
+        surfaces: vec![placed("a1", 10., true), placed("c1", 400., false)],
+        frames: [
+            (
+                "a1".to_string(),
+                json!({"x": 10.25, "y": 40., "w": 299.5, "h": 200.}),
+            ),
+            (
+                "c1".to_string(),
+                json!({"x": 400., "y": 40., "w": 300., "h": 200.}),
+            ),
+        ]
+        .into_iter()
+        .collect(),
+        ..Held::default()
+    }
+}
+
+/// `core.surfaces` lists each surface of the placement as a tab surface of a view with its frames and its registered entries in
+/// sorted order ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)).
+#[test]
+fn the_surfaces_status_lists_the_placement_with_its_frames_and_registered_entries() {
+    let window = model(
+        Some("a"),
+        &[
+            ("a1", "status", "notes.state"),
+            ("a1", "element", "notes.editor"),
+            ("c1", "status", "notes.state"),
+        ],
+    );
+    let entry = |id: &str, visible: bool, declared: Value, applied: Value, exposes: Value| {
+        json!({"surface": id, "plugin": "notes", "kind": "tab", "sidebar": null, "dialog": null, "composition": "view",
+            "state": "loaded", "visible": visible, "dim": false, "declared": declared, "applied": applied,
+            "placeholder": null, "exposes": exposes, "status": {"phase": "ready", "error": null}})
+    };
+    assert_eq!(
+        surfaces_status(&window, &held()),
+        json!([
+            entry(
+                "a1",
+                true,
+                json!({"x": 10.25, "y": 40., "w": 299.5, "h": 200.}),
+                json!({"x": 10., "y": 40., "w": 300., "h": 200.}),
+                json!(["element notes.editor", "status notes.state"])
+            ),
+            entry(
+                "c1",
+                false,
+                json!({"x": 400., "y": 40., "w": 300., "h": 200.}),
+                json!({"x": 400., "y": 40., "w": 300., "h": 200.}),
+                json!(["status notes.state"])
+            ),
+        ])
     );
 }
 

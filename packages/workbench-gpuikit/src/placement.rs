@@ -21,7 +21,9 @@ const KINDS: [&str; 3] = ["status", "commands", "element"];
 /// Held is what the host of the window holds from the preparations that it took: the surfaces whose composition it holds, the start
 /// values of each view as they were sent, the entries of the surfaces of the last preparation and that preparation without its
 /// start values, which a request with the same layout and the same start values repeats, and the refusal of each tab whose view
-/// did not start, which a later placement of the same refusal does not show again.
+/// did not start, which a later placement of the same refusal does not show again. frames holds the declared frame `{x, y, w, h}`
+/// of each surface of the placement in window points, the bounds of its slot, which `core.surfaces` states beside the applied frame
+/// of the request.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Held {
     pub declared: HashSet<String>,
@@ -29,6 +31,7 @@ pub struct Held {
     pub surfaces: Vec<Value>,
     pub last: Option<Value>,
     pub refused: HashMap<String, String>,
+    pub frames: HashMap<String, Value>,
 }
 
 /// Built is the placement of the lines of a frame: the arguments of `compositionDeclare` that precede the request, in the order of
@@ -197,6 +200,16 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
             "programs": plugin.programs,
         });
         next.surfaces.push(entry.clone());
+        let bounds = slot.bounds;
+        next.frames.insert(
+            id.clone(),
+            json!({
+                "x": f64::from(f32::from(bounds.origin.x)),
+                "y": f64::from(f32::from(bounds.origin.y)),
+                "w": f64::from(f32::from(bounds.size.width)),
+                "h": f64::from(f32::from(bounds.size.height)),
+            }),
+        );
         let start = json!({
             "params": tab.get("params").cloned().unwrap_or(Value::Null),
             "origin": origin,
@@ -240,6 +253,9 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         next.surfaces.push(entry.clone());
         if let Some(start) = held.starts.get(id) {
             next.starts.insert(id.to_string(), start.clone());
+        }
+        if let Some(frame) = held.frames.get(id) {
+            next.frames.insert(id.to_string(), frame.clone());
         }
         next.declared.insert(id.to_string());
         surfaces.push(entry);

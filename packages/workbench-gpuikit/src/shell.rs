@@ -2106,12 +2106,12 @@ impl Shell {
     /// and then lists the files of `logs/` through `debugFiles`; a failed step does not stop the next
     /// ([opening](../../../docs/spec/debug.md#opening)).
     fn record_debug(&mut self, cx: &mut Context<Self>) {
-        let (model, binder, plane) = (&self.model, &self.binder, self.plane);
+        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
         let statuses: Vec<Value> = declarations()
             .statuses()
             .into_iter()
             .filter_map(|name| {
-                read_status(model, binder, plane, name).map(|read| match read {
+                read_status(model, binder, plane, held, name).map(|read| match read {
                     Ok(value) => json!({"name": name, "surface": null, "result": value}),
                     Err(error) => {
                         json!({"name": name, "surface": null, "error": {"message": error}})
@@ -2261,9 +2261,9 @@ impl Shell {
         params: &Value,
         changed: &Changed,
     ) -> Result<Value, Refusal> {
-        let (model, binder, plane) = (&self.model, &self.binder, self.plane);
+        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
         self.statuses.answer(method, params, changed, &|name| {
-            read_status(model, binder, plane, name)
+            read_status(model, binder, plane, held, name)
         })
     }
 
@@ -2290,10 +2290,10 @@ impl Shell {
             self.model.picker = None;
             cx.notify();
         }
-        let (model, binder, plane) = (&self.model, &self.binder, self.plane);
+        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
         let mut failures = self
             .statuses
-            .publish(&|name| read_status(model, binder, plane, name));
+            .publish(&|name| read_status(model, binder, plane, held, name));
         failures.extend(
             self.surfaces
                 .take_failures()
@@ -2831,7 +2831,9 @@ impl Shell {
     /// forward_request forwards request, a request of the exposure for an entry that the view of surface registered, to that view
     /// through the host call `exposureForward`, and answers the request with the reply of the view. The forward runs outside the
     /// orders of the host calls, because it waits for the reply of the view, which the view sends through the host calls of the
-    /// window ([relay](../../../docs/spec/exposure.md#relay)).
+    /// window ([relay](../../../docs/spec/exposure.md#relay)). The rectangle that a view answers to `element.rect` is in the
+    /// coordinates of its document, and the shell adds the applied origin of the view when the answer arrives
+    /// ([methods](../../../docs/spec/exposure.md#methods)).
     fn forward_request(
         &mut self,
         request: requests::Request,
@@ -2841,6 +2843,7 @@ impl Shell {
         let argument =
             view_exposure::forward(surface, request.id, &request.method, &request.params);
         let calls = self.calls.clone();
+        let surface = surface.to_string();
         cx.spawn(async move |shell, cx| {
             let answer = cx
                 .background_executor()
@@ -2848,7 +2851,18 @@ impl Shell {
                 .await;
             shell
                 .update(cx, |shell, cx| {
-                    shell.send_reply(request.id, &view_exposure::forwarded(answer), cx)
+                    let mut answer = view_exposure::forwarded(answer);
+                    if request.method == "element.rect"
+                        && let Ok(rect) = answer
+                    {
+                        answer = view_exposure::applied_origin(&shell.held, &surface)
+                            .and_then(|origin| view_exposure::in_window(rect, origin))
+                            .map_err(|message| Refusal {
+                                code: registry::FAILED,
+                                message,
+                            });
+                    }
+                    shell.send_reply(request.id, &answer, cx)
                 })
                 // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends the
                 // request on the host.
@@ -4101,15 +4115,18 @@ fn send_placement(
 }
 
 /// read_status reads the status name of the window that shows model and whose elements record into binder, with the plane of the
-/// size plane: its value or the error of its read, and None for a status that the gpuikit workbench does not register.
+/// size plane and the surfaces of the placement held: its value or the error of its read, and None for a status that the gpuikit
+/// workbench does not register.
 fn read_status(
     model: &Model,
     binder: &Binder,
     plane: Option<Size<Pixels>>,
+    held: &Held,
     name: &str,
 ) -> Option<Result<Value, String>> {
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
+        "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
         "core.picker" => Some(model.picker_status()),
         "core.activity" => Some(model.activity_state()),
         "core.modals" => Some(Ok(model.modals_status())),

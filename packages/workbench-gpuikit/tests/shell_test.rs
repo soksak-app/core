@@ -1181,6 +1181,107 @@ fn a_request_for_an_entry_of_a_view_goes_to_the_view_and_returns_its_reply() {
     );
 }
 
+/// `core.surfaces` lists the surface of each view of the placement with its frames in window points and the entries that it
+/// registered, and the rectangle that a view answers to a forwarded `element.rect` moves by the applied origin of its view
+/// ([plugin processes](../../../docs/spec/exposure.md#plugin-processes), [methods](../../../docs/spec/exposure.md#methods)).
+#[test]
+fn the_surfaces_status_lists_the_views_and_an_element_rectangle_of_a_view_is_in_window_points() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "runtime.native.call",
+            json!({"name": "registered", "payload": {"kind": "status", "name": "notes.state"}})
+        ),
+        Ok(Value::Null)
+    );
+    redraw(cx);
+    cx.run_until_parked();
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 1, "method": "status.get", "params": {"name": "core.surfaces"}}),
+    );
+    let (_, reply) = sent(&host).pop().expect("the reply of core.surfaces");
+    let surfaces = reply["result"].as_array().expect("the surfaces").clone();
+    let ids: Vec<&str> = surfaces
+        .iter()
+        .filter_map(|entry| entry["surface"].as_str())
+        .collect();
+    assert_eq!(ids, ["a1", "b1"], "the active tab of each card: {reply}");
+    let a1 = &surfaces[0];
+    assert_eq!(a1["exposes"], json!(["status notes.state"]));
+    assert_eq!(
+        (
+            &a1["kind"],
+            &a1["plugin"],
+            &a1["visible"],
+            &a1["state"],
+            &a1["status"]
+        ),
+        (
+            &json!("tab"),
+            &json!("notes"),
+            &json!(true),
+            &json!("loaded"),
+            &json!({"phase": "ready", "error": null})
+        )
+    );
+    assert!(
+        a1["applied"]["w"].as_f64().is_some_and(|width| width > 0.)
+            && a1["declared"]["h"]
+                .as_f64()
+                .is_some_and(|height| height > 0.),
+        "{a1}"
+    );
+    assert_eq!(surfaces[1]["exposes"], json!([]));
+    let origin = (
+        a1["applied"]["x"].as_f64().expect("x"),
+        a1["applied"]["y"].as_f64().expect("y"),
+    );
+    host.answer(
+        "exposureForward",
+        json!({"result": {"x": 3, "y": 4, "width": 10, "height": 5, "zoom": 1, "role": null}}),
+    );
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 2, "method": "element.rect", "params": {"name": "core.modal.close", "surface": "a1"}}),
+    );
+    let (_, reply) = sent(&host).pop().expect("the reply of element.rect");
+    assert_eq!(
+        reply,
+        json!({"id": 2, "error": {"code": UNREGISTERED, "message": "surface a1 has not registered element core.modal.close"}})
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "runtime.native.call",
+            json!({"name": "registered", "payload": {"kind": "element", "name": "core.modal.close"}})
+        ),
+        Ok(Value::Null)
+    );
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 3, "method": "element.rect", "params": {"name": "core.modal.close", "surface": "a1"}}),
+    );
+    let (_, reply) = sent(&host).pop().expect("the reply of element.rect");
+    assert_eq!(
+        reply,
+        json!({"id": 3, "result": {"x": 3. + origin.0, "y": 4. + origin.1, "width": 10, "height": 5, "zoom": 1,
+            "role": null, "document": {"x": 0, "y": 0}}})
+    );
+}
+
 /// The active tab of each card of a plugin with a surface shows that surface through the native view element of the surface, whose
 /// id is the id of the tab, in the body of its card between the head and the status line
 /// ([native views](../../../docs/spec/hosts.md#native-views)).
