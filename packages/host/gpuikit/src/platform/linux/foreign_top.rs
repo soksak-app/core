@@ -63,17 +63,11 @@ unsafe extern "C" {
         context: *mut c_void,
         failure: *mut *mut c_char,
     ) -> bool;
-    fn main_sp_foreign_top_parent(
-        top: u32,
-        parent: *mut *mut c_void,
-        failure: *mut *mut c_char,
-    ) -> bool;
-    fn main_sp_foreign_top_parent_release(parent: *mut c_void, failure: *mut *mut c_char) -> bool;
     fn free(pointer: *mut c_void);
 }
 
 /// Takes a text that the native library allocated and frees it.
-fn owned_text(text: *mut c_char) -> String {
+pub(super) fn owned_text(text: *mut c_char) -> String {
     // SAFETY: the library gives a NUL-terminated text that it allocated with malloc, which is freed once here.
     let value = unsafe { CStr::from_ptr(text) }
         .to_string_lossy()
@@ -307,66 +301,4 @@ extern "C" fn top_changed(_context: *mut c_void, window: u32, change: c_int) {
             listener(&event);
         }
     }
-}
-
-/// The parent of a dialog of the toolkit for the X window of a GPUI window: a GtkWindow on the foreign GdkWindow of that X window,
-/// which `sp_foreign_top_parent` of the native library makes and never shows. GTK makes a dialog transient only for a GtkWindow,
-/// and the X window of a GPUI window belongs to the X connection of GPUI. The release gives the GtkWindow back without destroying
-/// the GdkWindow, because GDK destroys a foreign window by sending it the request to close (`foreign_top.h`).
-pub(super) struct DialogParent {
-    window: gtk::Window,
-    released: bool,
-}
-
-impl DialogParent {
-    pub(super) fn new(xid: u32) -> Result<Self, String> {
-        let (mut parent, mut failure) = (std::ptr::null_mut(), std::ptr::null_mut());
-        // SAFETY: the library writes the parent and the failure.
-        let done = unsafe { main_sp_foreign_top_parent(xid, &mut parent, &mut failure) };
-        answered("dialog parent", done, failure)?;
-        // SAFETY: the library made a GtkWindow, which GTK holds as a toplevel until the release; the wrapper takes a reference
-        // of its own.
-        let window =
-            unsafe { gtk::glib::translate::from_glib_none(parent as *mut gtk::ffi::GtkWindow) };
-        Ok(Self {
-            window,
-            released: false,
-        })
-    }
-
-    /// The GtkWindow for which a dialog is transient.
-    pub(super) fn window(&self) -> &gtk::Window {
-        &self.window
-    }
-
-    /// Releases the parent through the native library.
-    pub(super) fn release(mut self) -> Result<(), String> {
-        self.released = true;
-        release_parent(&self.window)
-    }
-}
-
-impl Drop for DialogParent {
-    /// Releases a parent that no response released, such as the parent of a panel that did not show; the application log
-    /// keeps the error of that release, which no caller receives.
-    fn drop(&mut self) {
-        if !self.released
-            && let Err(error) = release_parent(&self.window)
-        {
-            soksak_host::application_log::log_error("panel", error);
-        }
-    }
-}
-
-/// Releases window, a parent that `sp_foreign_top_parent` made, once.
-fn release_parent(window: &gtk::Window) -> Result<(), String> {
-    let mut failure = std::ptr::null_mut();
-    // SAFETY: the window is a parent that the library made, which the caller releases once.
-    let done = unsafe {
-        main_sp_foreign_top_parent_release(
-            gtk::glib::object::ObjectType::as_ptr(window).cast(),
-            &mut failure,
-        )
-    };
-    answered("dialog parent release", done, failure)
 }

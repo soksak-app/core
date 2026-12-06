@@ -771,6 +771,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   host_api_bundle_location_test \
   application_menu_test \
   menu_bar_test \
+  file_panel_test \
   document_view_import_map_test \
   core_root_buffer_test \
   stall_watch_test \
