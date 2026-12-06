@@ -15,10 +15,10 @@ use gpui_kit::{
 };
 
 use crate::{
-    binder::{Binder, Press},
+    binder::{Binder, Press, Text},
     components::{Look, Palette},
     components_binder::Bound,
-    components_controls::WorkbenchButton,
+    components_controls::{Select, SelectOption, WorkbenchButton},
     components_notice::notice_progress,
     declarations::declarations,
 };
@@ -587,6 +587,40 @@ pub fn debug_group(
         div().flex().flex_col().w_full().children(lines),
     )
     .role("group")
+}
+
+/// debug_compare draws the choice of the state file that the shown state file is compared with, the select core.debug.state.with
+/// with 비교 안 함, whose value is empty, and the other state files, in a group at the start of its row, space-3 above the differences.
+/// A choice runs choose with the chosen path.
+pub fn debug_compare(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    files: Vec<String>,
+    with: Option<&str>,
+    choose: Text,
+) -> impl IntoElement {
+    let options = std::iter::once(SelectOption {
+        value: SharedString::default(),
+        text: "비교 안 함".into(),
+        hint: None,
+    })
+    .chain(files.into_iter().map(|file| SelectOption {
+        value: file.clone().into(),
+        text: file.into(),
+        hint: None,
+    }))
+    .collect();
+    div().flex().flex_row().w_full().mb(style.space3).child(
+        Select::new(
+            binder,
+            "core.debug.state.with",
+            options,
+            with.unwrap_or_default().to_string(),
+            style.look,
+        )
+        .label("비교할 상태 파일")
+        .on_choose(choose),
+    )
 }
 
 /// debug_save_row draws the save action of the selected timeline rows and its warning, the element core.debug.timeline.warning with

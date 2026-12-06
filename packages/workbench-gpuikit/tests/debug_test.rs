@@ -1,8 +1,9 @@
 //! The debug view of a window ([debug view](../../../docs/spec/debug.md)): opening records the statuses of the window through
 //! `debugRecord` and lists the files of `logs/` through `debugFiles`, newest first; `core.debug.view` shows a text or a PNG file
 //! that `debugRead` answers, `core.debug.list` shows the list again, `core.debug.save` saves a file through `debugSave`, and the
-//! status `core.debug` reports the view. A failed step is the error of the view, which the error display shows, and the other steps
-//! still run.
+//! status `core.debug` reports the view. `core.debug.state` shows a state file as a tree and `core.debug.state.compare` lists the
+//! paths whose values differ from another state file. A failed step is the error of the view, which the error display shows, and the
+//! other steps still run.
 
 use std::{
     collections::HashMap,
@@ -16,7 +17,10 @@ use serde_json::{Value, json};
 use soksak_host::{arguments::decode, debug};
 use soksak_workbench_gpuikit::{
     binder::Binder,
-    debug::{size_text, time_text},
+    debug::{
+        DebugEntry, Difference, compare_states, parse_state, size_text, state_files, state_lines,
+        time_text,
+    },
     host_calls::Calls,
     registry::Changed,
     shell::{Model, Shell},
@@ -26,12 +30,14 @@ use soksak_workbench_gpuikit::{
 const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 
 /// Host stands in for the host of a window: it records each host call with its argument and answers it with the answer that
-/// `answers` holds for its name, the error that `refused` holds for its name, or null.
+/// `answers` holds for its name, the error that `refused` holds for its name, or null. A `debugRead` of a path that `reads` holds
+/// answers the read of that path.
 #[derive(Clone, Default)]
 struct Host {
     calls: Arc<Mutex<Vec<(String, Value)>>>,
     answers: Arc<Mutex<HashMap<String, Value>>>,
     refused: Arc<Mutex<HashMap<String, String>>>,
+    reads: Arc<Mutex<HashMap<String, Value>>>,
 }
 
 impl Host {
@@ -79,9 +85,16 @@ impl Host {
             host.calls
                 .lock()
                 .expect("the calls of the host")
-                .push((name.to_string(), argument));
+                .push((name.to_string(), argument.clone()));
             if let Some(error) = host.refused.lock().expect("the refusals").get(name) {
                 return Err(error.clone());
+            }
+            if name == "debugRead"
+                && let Some(read) = argument["path"]
+                    .as_str()
+                    .and_then(|path| host.reads.lock().expect("the reads").get(path).cloned())
+            {
+                return Ok(read);
             }
             let answers = host.answers.lock().expect("the answers");
             Ok(answers.get(name).cloned().unwrap_or(Value::Null))
@@ -543,5 +556,298 @@ fn a_cancelled_or_refused_save_of_the_logs_folder_ends_it() {
     assert_eq!(
         failures(&shell, cx),
         ["core.debug.save-all: save-all: debug: the save panel cannot open"]
+    );
+}
+
+/// SHOWN and OTHER are two state files of the list, whose texts STATE and COMPARED are.
+const SHOWN: &str = "logs/state-20261206T050000Z.json";
+const OTHER: &str = "logs/state-20261205T050000Z.json";
+
+/// STATE is a state file of the gpuikit host, whose `workbench` is the array of the status entries that the workbench sent.
+const STATE: &str = r#"{"time": "2026-12-06T05:00:00Z", "host": "gpuikit",
+    "versions": {"core": "0.0.76", "os": "linux", "installed": []},
+    "workbench": [{"name": "core.text", "surface": null, "result": {"size": 1}}],
+    "windows": [{"label": "main"}], "extra": {"two words": true}}"#;
+
+/// COMPARED is a state file that differs from STATE in its time, its system, a status value and its windows, lacks `extra` and adds
+/// `only`.
+const COMPARED: &str = r#"{"time": "2026-12-05T05:00:00Z", "host": "gpuikit",
+    "versions": {"core": "0.0.76", "os": "darwin", "installed": []},
+    "workbench": [{"name": "core.text", "surface": null, "result": {"size": 2}}],
+    "windows": [], "only": 1}"#;
+
+/// states returns a host whose logs folder holds the two state files and an event file, and whose read answers each by its path.
+fn states() -> Host {
+    let host = Host::logs();
+    host.answer(
+        "debugFiles",
+        json!([
+            {"path": SHOWN, "size": 300, "modified": 1_700_000_002_000_i64},
+            {"path": OTHER, "size": 290, "modified": 1_700_000_001_000_i64},
+            {"path": "logs/events.jsonl", "size": 10, "modified": 1_700_000_000_000_i64},
+        ]),
+    );
+    let mut reads = host.reads.lock().expect("the reads");
+    for (path, text) in [(SHOWN, STATE), (OTHER, COMPARED)] {
+        reads.insert(
+            path.to_string(),
+            json!({"path": path, "size": text.len(), "truncated": false, "kind": "text", "text": text}),
+        );
+    }
+    drop(reads);
+    host
+}
+
+/// The tree of a state file has one line for each key in file order, indented two spaces by depth, with the JSON value of a value, the
+/// number of the members of a container and `[index]` for an array element ([state](../../../docs/spec/debug.md#state)).
+#[test]
+fn a_state_file_shows_its_keys_in_file_order_as_tree_lines() {
+    let state = parse_state(SHOWN, STATE, false).expect("the state file");
+    assert_eq!(
+        state_lines(&state),
+        [
+            "time: \"2026-12-06T05:00:00Z\"",
+            "host: \"gpuikit\"",
+            "versions {3}",
+            "  core: \"0.0.76\"",
+            "  os: \"linux\"",
+            "  installed: []",
+            "workbench [1]",
+            "  [0] {3}",
+            "    name: \"core.text\"",
+            "    surface: null",
+            "    result {1}",
+            "      size: 1",
+            "windows [1]",
+            "  [0] {1}",
+            "    label: \"main\"",
+            "extra {1}",
+            "  two words: true",
+        ]
+    );
+    let entries = [
+        "logs/events.jsonl",
+        SHOWN,
+        "logs/state-a/b.json",
+        OTHER,
+        "logs/state-x.jsonl",
+    ]
+    .map(|path| DebugEntry {
+        path: path.to_string(),
+        size: 1,
+        modified: 0,
+    });
+    assert_eq!(state_files(&entries), [OTHER, SHOWN]);
+}
+
+/// A comparison lists the paths of the shown file whose value differs, in file order, and then the paths that only the other file has,
+/// each as `path: <value in the shown file> -> <value in the other file>` with `(없음)` for a value that a file lacks.
+#[test]
+fn a_comparison_lists_the_differing_paths_of_both_files() {
+    let shown = parse_state(SHOWN, STATE, false).expect("the shown state file");
+    let other = parse_state(OTHER, COMPARED, false).expect("the other state file");
+    let differences = compare_states(&shown, &other);
+    assert_eq!(
+        differences.iter().map(Difference::line).collect::<Vec<_>>(),
+        [
+            "time: \"2026-12-06T05:00:00Z\" -> \"2026-12-05T05:00:00Z\"",
+            "versions.os: \"linux\" -> \"darwin\"",
+            "workbench[0].result.size: 1 -> 2",
+            "windows[0].label: \"main\" -> (없음)",
+            "extra[\"two words\"]: true -> (없음)",
+            "windows: (없음) -> []",
+            "only: (없음) -> 1",
+        ]
+    );
+    assert_eq!(compare_states(&shown, &shown), Vec::<Difference>::new());
+}
+
+/// A state file that breaks the form of a state is refused with an error that names the file and what was found; the host of each
+/// framework adapter, `gpuikit` among them, and a `workbench` object or array are accepted.
+#[test]
+fn a_file_that_is_no_state_is_refused_with_what_was_found() {
+    let state = |change: &dyn Fn(&mut Value)| {
+        let mut state: Value = serde_json::from_str(STATE).expect("the state text");
+        change(&mut state);
+        parse_state(SHOWN, &state.to_string(), false).map(drop)
+    };
+    for host in ["wailsv3", "tauriv2", "mygo", "gpuikit"] {
+        assert_eq!(
+            state(&|state| state["host"] = json!(host)),
+            Ok(()),
+            "{host}"
+        );
+    }
+    assert_eq!(
+        state(&|state| state["workbench"] = json!({"text": 1})),
+        Ok(())
+    );
+    let refused = |change: &dyn Fn(&mut Value)| state(change).expect_err("a refused state file");
+    assert_eq!(
+        refused(&|state| state["host"] = json!("electron")),
+        format!("{SHOWN}: host \"electron\" is not one of wailsv3, tauriv2, mygo, gpuikit")
+    );
+    assert_eq!(
+        refused(&|state| state["time"] = json!(5)),
+        format!("{SHOWN}: time must be a string, found 5")
+    );
+    assert_eq!(
+        refused(&|state| drop(state.as_object_mut().map(|state| state.remove("time")))),
+        format!("{SHOWN}: time must be a string, found undefined")
+    );
+    assert_eq!(
+        refused(&|state| state["versions"] = json!([])),
+        format!("{SHOWN}: versions must be an object, found []")
+    );
+    assert_eq!(
+        refused(&|state| state["versions"] = json!({"core": "1", "os": "linux"})),
+        format!(
+            "{SHOWN}: versions must have exactly the members core, os and installed, found [\"core\",\"os\"]"
+        )
+    );
+    assert_eq!(
+        refused(&|state| state["workbench"] = json!("text")),
+        format!("{SHOWN}: workbench must be an object or an array, found \"text\"")
+    );
+    assert_eq!(
+        refused(&|state| state["windows"] = json!({})),
+        format!("{SHOWN}: windows must be an array, found {{}}")
+    );
+    assert_eq!(
+        parse_state(SHOWN, "[1, 2]", false).map(drop),
+        Err(format!("{SHOWN}: not a state object: [1, 2]"))
+    );
+    assert_eq!(
+        parse_state(SHOWN, STATE, true).map(drop),
+        Err(format!(
+            "{SHOWN}: the text was cut at the read limit, so the state cannot be read"
+        ))
+    );
+    let broken = parse_state(SHOWN, "{", false)
+        .map(drop)
+        .expect_err("a broken text");
+    assert!(
+        broken.starts_with(&format!("{SHOWN}: not JSON: ")),
+        "{broken}"
+    );
+}
+
+/// `core.debug.state` shows a state file of the list as its tree with the list button and the comparison box, and the row of each
+/// state file has the 상태 button; `core.debug.state.compare` lists the differences with another state file, an empty `with` ends
+/// the comparison, and `core.debug.list` shows the list again.
+#[test]
+fn a_shown_state_file_compares_with_another_until_the_list_shows() {
+    let mut app = TestAppContext::single();
+    let host = states();
+    let (shell, binder, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    assert_eq!(count(&binder, "core.debug.state"), 2);
+    assert_eq!(count(&binder, "core.debug.file"), 3);
+    perform(&shell, cx, "core.debug.state", json!({"path": SHOWN}));
+    assert_eq!(host.made("debugRead"), [json!({"path": SHOWN})]);
+    assert_eq!(
+        status(&shell, cx)["state"],
+        json!({"path": SHOWN, "lines": 17, "with": null, "differences": 0})
+    );
+    assert_eq!(status(&shell, cx)["viewing"], Value::Null);
+    for (name, drawn) in [
+        ("core.debug.file", 0),
+        ("core.debug.state.list", 1),
+        ("core.debug.state.with", 1),
+        ("core.debug.state.tree", 1),
+        ("core.debug.state.line", 17),
+        ("core.debug.state.differences", 1),
+        ("core.debug.state.difference", 0),
+    ] {
+        assert_eq!(count(&binder, name), drawn, "{name}");
+    }
+    perform(
+        &shell,
+        cx,
+        "core.debug.state.compare",
+        json!({"with": OTHER}),
+    );
+    assert_eq!(
+        status(&shell, cx)["state"],
+        json!({"path": SHOWN, "lines": 17, "with": OTHER, "differences": 7})
+    );
+    assert_eq!(count(&binder, "core.debug.state.difference"), 7);
+    perform(&shell, cx, "core.debug.state.compare", json!({"with": ""}));
+    assert_eq!(
+        status(&shell, cx)["state"],
+        json!({"path": SHOWN, "lines": 17, "with": null, "differences": 0})
+    );
+    assert_eq!(failures(&shell, cx), Vec::<String>::new());
+    perform(&shell, cx, "core.debug.list", json!({}));
+    assert_eq!(status(&shell, cx)["state"], Value::Null);
+    assert_eq!(count(&binder, "core.debug.file"), 3);
+}
+
+/// A path that is not a state file of the list, a state file that is not text or breaks the form of a state, and a comparison with the
+/// shown file or with no state shown are refused; a refused step is the error of the view and of the command.
+#[test]
+fn a_refused_state_or_comparison_is_the_error_of_the_view() {
+    let mut app = TestAppContext::single();
+    let host = states();
+    let (shell, _, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.state", json!({"path": SHOWN}));
+    perform(&shell, cx, "core.debug.open", json!({}));
+    perform(
+        &shell,
+        cx,
+        "core.debug.state.compare",
+        json!({"with": OTHER}),
+    );
+    perform(
+        &shell,
+        cx,
+        "core.debug.state",
+        json!({"path": "logs/events.jsonl"}),
+    );
+    assert_eq!(
+        status(&shell, cx)["error"],
+        "state: logs/events.jsonl is not a state file of the list"
+    );
+    host.reads.lock().expect("the reads").insert(
+        OTHER.to_string(),
+        json!({"path": OTHER, "size": 70, "truncated": false, "kind": "image", "image": format!("data:image/png;base64,{PNG}")}),
+    );
+    perform(&shell, cx, "core.debug.state", json!({"path": OTHER}));
+    perform(&shell, cx, "core.debug.state", json!({"path": SHOWN}));
+    assert_eq!(status(&shell, cx)["error"], Value::Null);
+    perform(
+        &shell,
+        cx,
+        "core.debug.state.compare",
+        json!({"with": SHOWN}),
+    );
+    perform(
+        &shell,
+        cx,
+        "core.debug.state.compare",
+        json!({"with": OTHER}),
+    );
+    assert_eq!(
+        status(&shell, cx)["state"],
+        json!({"path": SHOWN, "lines": 17, "with": null, "differences": 0}),
+        "a refused comparison keeps the shown state file"
+    );
+    assert_eq!(
+        status(&shell, cx)["error"],
+        format!("compare: {OTHER}: a state file must be text, found image")
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        [
+            "core.debug.state: the debug view is not open".to_string(),
+            "core.debug.state.compare: the debug state is not shown".to_string(),
+            "core.debug.state: state: logs/events.jsonl is not a state file of the list"
+                .to_string(),
+            format!("core.debug.state: state: {OTHER}: a state file must be text, found image"),
+            format!("core.debug.state.compare: compare: {SHOWN} is the shown state file"),
+            format!(
+                "core.debug.state.compare: compare: {OTHER}: a state file must be text, found image"
+            ),
+        ]
     );
 }

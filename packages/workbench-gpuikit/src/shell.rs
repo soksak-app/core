@@ -2620,6 +2620,49 @@ impl Shell {
                         )
                     }
                 }),
+            "core.debug.state" => {
+                let path = params["path"]
+                    .as_str()
+                    .map(str::to_string)
+                    .ok_or_else(|| format!("{command}: the parameter path is no text"))?;
+                self.model.debug_state(&path).map(|()| {
+                    self.call_in_order(
+                        "debug",
+                        command,
+                        {
+                            let path = path.clone();
+                            move |calls| {
+                                calls("debugRead", json!({"path": path}))
+                                    .and_then(|read| debug::read_state(&path, &read))
+                            }
+                        },
+                        move |model, read| model.debug_state_read(path, read),
+                        cx,
+                    )
+                })
+            }
+            "core.debug.state.compare" => {
+                let with = params["with"]
+                    .as_str()
+                    .ok_or_else(|| format!("{command}: the parameter with is no text"))?;
+                self.model.debug_compare(with).map(|read| {
+                    if let Some(with) = read {
+                        self.call_in_order(
+                            "debug",
+                            command,
+                            {
+                                let with = with.clone();
+                                move |calls| {
+                                    calls("debugRead", json!({"path": with}))
+                                        .and_then(|read| debug::read_state(&with, &read))
+                                }
+                            },
+                            move |model, read| model.debug_compared(with, read),
+                            cx,
+                        )
+                    }
+                })
+            }
             "core.debug.save-all" => self.model.debug_save_all().map(|()| {
                 self.call_in_order(
                     "debug",

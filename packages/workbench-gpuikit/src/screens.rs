@@ -7,9 +7,9 @@ use serde_json::json;
 
 use crate::{
     components_debug::{
-        DebugButton, DebugNote, DebugStyle, debug_actions, debug_bar, debug_caption,
-        debug_file_row, debug_file_text, debug_head, debug_image, debug_pane, debug_progress,
-        debug_rows, debug_view,
+        DebugButton, DebugNote, DebugStyle, debug_actions, debug_bar, debug_caption, debug_compare,
+        debug_file_row, debug_file_text, debug_group, debug_head, debug_image, debug_line,
+        debug_pane, debug_progress, debug_rows, debug_view,
     },
     components_errors::{
         Align, toast_body, toast_box, toast_close, toast_deck_behind, toast_line, toast_more,
@@ -176,8 +176,10 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
 }
 
 /// debug draws the debug view over the window with its head and its close control, and a pane that shows the file that the view
-/// shows, under the bar with the list button, its path and size and the note of a cut start, or else the files of `logs/` newest first,
-/// each with its size, its modification time and its view and save buttons ([debug view](../../../docs/spec/debug.md)).
+/// shows, under the bar with the list button, its path and size and the note of a cut start; or the state file that the view shows,
+/// under the bar with the list button and its path, with the choice of the state file to compare with, the differences and the tree;
+/// or else the files of `logs/` newest first, each with its size, its modification time, its view and save buttons and the state button
+/// of a state file ([debug view](../../../docs/spec/debug.md)).
 pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let style = DebugStyle::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
         .unwrap_or_else(|error| panic!("the debug view: {error}"));
@@ -193,8 +195,60 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             vec![DebugButton::new("core.debug.close", "닫기", close.clone())],
         ),
     );
-    let (bar, body) = match &shown.viewing {
-        Some(viewing) => {
+    let state_files = draw.model.debug_state_files();
+    let (bar, body) = match (&shown.viewing, &shown.state) {
+        (None, Some(state)) => {
+            let list = DebugButton::new(
+                "core.debug.state.list",
+                "목록",
+                draw.press("core.debug.list", json!({})),
+            );
+            let bar = debug_bar(
+                binder,
+                &style,
+                vec![list],
+                Some(state.path.clone().into()),
+                None,
+            );
+            let others = state_files
+                .into_iter()
+                .filter(|file| *file != state.path)
+                .collect();
+            let compare = debug_compare(
+                binder,
+                &style,
+                others,
+                state.with.as_deref(),
+                draw.input("core.debug.state.compare", "with"),
+            );
+            let differences = debug_group(
+                binder,
+                "core.debug.state.differences",
+                state.differences.iter().map(|difference| {
+                    debug_line(
+                        binder,
+                        &style,
+                        "core.debug.state.difference",
+                        difference.line(),
+                    )
+                }),
+            );
+            let tree = debug_group(
+                binder,
+                "core.debug.state.tree",
+                state
+                    .lines
+                    .iter()
+                    .map(|line| debug_line(binder, &style, "core.debug.state.line", line.clone())),
+            );
+            let body = debug_rows([
+                compare.into_any_element(),
+                differences.into_any_element(),
+                tree.into_any_element(),
+            ]);
+            (Some(bar.into_any_element()), body.into_any_element())
+        }
+        (Some(viewing), _) => {
             let list = DebugButton::new(
                 "core.debug.list",
                 "목록",
@@ -214,7 +268,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             };
             (Some(bar.into_any_element()), body)
         }
-        None => {
+        (None, None) => {
             let rows =
                 shown
                     .listed
@@ -228,7 +282,13 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                             &style,
                             entry.path.clone(),
                             facts.clone(),
-                            None,
+                            state_files.contains(&entry.path).then(|| {
+                                DebugButton::new(
+                                    "core.debug.state",
+                                    "상태",
+                                    draw.press("core.debug.state", file.clone()),
+                                )
+                            }),
                             DebugButton::new(
                                 "core.debug.view",
                                 "보기",

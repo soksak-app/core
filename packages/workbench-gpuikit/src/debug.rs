@@ -1,11 +1,15 @@
 //! The debug view of a window ([debug view](../../../docs/spec/debug.md)): opening records the statuses of the window into `logs/`
 //! through `debugRecord` and lists the files of `logs/` through `debugFiles`; the view shows a file that `debugRead` answers and saves
-//! a file through `debugSave`. The status `core.debug` reports the view.
+//! a file through `debugSave`, and shows a state file as a tree, which it compares with another state file. The status `core.debug`
+//! reports the view.
+
+use std::sync::LazyLock;
 
 use base64::Engine;
 use jiff::{Timestamp, tz::TimeZone};
+use regex::Regex;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::{components_debug::DebugImage, shell::Model};
 
@@ -49,6 +53,59 @@ pub struct Viewing {
     pub content: Content,
 }
 
+/// STATE_HOSTS are the hosts that a state file names: the application names of the framework adapters
+/// ([hosts](../../../docs/spec/hosts.md)).
+const STATE_HOSTS: [&str; 4] = ["wailsv3", "tauriv2", "mygo", "gpuikit"];
+
+/// VERSION_MEMBERS are the members of `versions` of a state file: the core version, the version of the operating system and the
+/// installed plugins.
+const VERSION_MEMBERS: [&str; 3] = ["core", "os", "installed"];
+
+/// STATE_FILE matches the path of a state file of the list, `logs/state-<time>.json`.
+static STATE_FILE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^logs/state-[^/]+\.json$")
+        .unwrap_or_else(|error| panic!("the pattern of a state file: {error}"))
+});
+
+/// IDENTIFIER matches a key that a path of a comparison joins with `.`.
+static IDENTIFIER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[A-Za-z_][A-Za-z0-9_-]*$")
+        .unwrap_or_else(|error| panic!("the pattern of an identifier: {error}"))
+});
+
+/// State is a parsed state file, whose members keep the order of the file.
+#[derive(Clone, Debug, PartialEq)]
+pub struct State(Map<String, Value>);
+
+/// Difference is a path whose value differs between the shown state file and the other one: the JSON text of the value in each file,
+/// or None in a file that lacks the path.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Difference {
+    pub path: String,
+    pub a: Option<String>,
+    pub b: Option<String>,
+}
+
+impl Difference {
+    /// line returns the line of the difference, `path: <value in the shown file> -> <value in the other file>` with `(없음)` for a
+    /// value that a file lacks.
+    pub fn line(&self) -> String {
+        let value = |text: &Option<String>| text.clone().unwrap_or_else(|| "(없음)".to_string());
+        format!("{}: {} -> {}", self.path, value(&self.a), value(&self.b))
+    }
+}
+
+/// StateShown is the state file that the view shows: its path, its state, its tree lines, and the state file that it is compared
+/// with and their differences.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StateShown {
+    pub path: String,
+    pub state: State,
+    pub lines: Vec<String>,
+    pub with: Option<String>,
+    pub differences: Vec<Difference>,
+}
+
 /// DebugOperation is the running or last save of the view: its action, the file that it saves, its state, and for a save of the logs
 /// folder whose place the person chose, the written and the listed bytes.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -63,8 +120,8 @@ pub struct DebugOperation {
 }
 
 /// DebugView is the debug view of a window: whether it is open, the state file and the captures that its opening recorded, the listed
-/// files, the shown file and whether the pane shows its end in the next frame, the scroll position of the pane, the save operation and
-/// the error of the last failed step or operation.
+/// files, the shown file and whether the pane shows its end in the next frame, the shown state file, the scroll position of the pane,
+/// the save operation and the error of the last failed step or operation.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DebugView {
     pub open: bool,
@@ -73,6 +130,7 @@ pub struct DebugView {
     pub listed: Listed,
     pub viewing: Option<Viewing>,
     pub tail: bool,
+    pub state: Option<StateShown>,
     pub scroll: f32,
     pub operation: Option<DebugOperation>,
     pub error: Option<String>,
@@ -125,6 +183,7 @@ impl Model {
     pub fn debug_close(&mut self) {
         self.debug.open = false;
         self.debug.viewing = None;
+        self.debug.state = None;
         self.debug.tail = false;
     }
 
@@ -140,6 +199,7 @@ impl Model {
     pub fn debug_list(&mut self) -> Result<(), String> {
         self.debug_shown()?;
         self.debug.viewing = None;
+        self.debug.state = None;
         self.debug.tail = false;
         Ok(())
     }
@@ -151,6 +211,7 @@ impl Model {
             Ok(viewing) => {
                 self.debug.tail = matches!(viewing.content, Content::Text(_));
                 self.debug.viewing = Some(viewing);
+                self.debug.state = None;
                 self.debug.error = None;
                 Ok(())
             }
@@ -160,6 +221,97 @@ impl Model {
                 Err(text)
             }
         }
+    }
+
+    /// debug_failed keeps error of the step step as the error of the view and returns it as the error of the command.
+    fn debug_failed(&mut self, step: &str, error: String) -> String {
+        let text = format!("{step}: {error}");
+        self.debug.error = Some(text.clone());
+        text
+    }
+
+    /// debug_state_files returns the state files of the list, in path order.
+    pub fn debug_state_files(&self) -> Vec<String> {
+        state_files(&self.debug.listed.entries)
+    }
+
+    /// debug_listed_state fails with the step step unless path is a state file of the list.
+    fn debug_listed_state(&mut self, step: &str, path: &str) -> Result<(), String> {
+        match self.debug_state_files().iter().any(|file| file == path) {
+            true => Ok(()),
+            false => {
+                Err(self.debug_failed(step, format!("{path} is not a state file of the list")))
+            }
+        }
+    }
+
+    /// debug_state starts `core.debug.state {path}`, which the view refuses while it is closed or for a path that is not a state file
+    /// of the list.
+    pub fn debug_state(&mut self, path: &str) -> Result<(), String> {
+        self.debug_shown()?;
+        self.debug.error = None;
+        self.debug_listed_state("state", path)
+    }
+
+    /// debug_state_read takes the read state file path: the view shows its tree in place of what it showed, or keeps what it showed
+    /// and fails with the error of the read.
+    pub fn debug_state_read(
+        &mut self,
+        path: String,
+        read: Result<State, String>,
+    ) -> Result<(), String> {
+        let state = read.map_err(|error| self.debug_failed("state", error))?;
+        let lines = state_lines(&state);
+        self.debug.state = Some(StateShown {
+            path,
+            state,
+            lines,
+            with: None,
+            differences: Vec::new(),
+        });
+        self.debug.viewing = None;
+        self.debug.tail = false;
+        Ok(())
+    }
+
+    /// debug_compare starts `core.debug.state.compare {with}` and returns the state file to read, or None when an empty with ends
+    /// the comparison. The view refuses it while it is closed or shows no state file, and refuses the shown file and a path that is
+    /// not a state file of the list.
+    pub fn debug_compare(&mut self, with: &str) -> Result<Option<String>, String> {
+        self.debug_shown()?;
+        let Some(shown) = self.debug.state.as_ref() else {
+            return Err("the debug state is not shown".to_string());
+        };
+        let shown = shown.path.clone();
+        self.debug.error = None;
+        if with.is_empty() {
+            if let Some(state) = self.debug.state.as_mut() {
+                state.with = None;
+                state.differences = Vec::new();
+            }
+            return Ok(None);
+        }
+        if with == shown {
+            return Err(self.debug_failed("compare", format!("{with} is the shown state file")));
+        }
+        self.debug_listed_state("compare", with)?;
+        Ok(Some(with.to_string()))
+    }
+
+    /// debug_compared takes the read state file with and lists the differences of the shown state file with it, or fails with the
+    /// error of the read and keeps the comparison that the view showed.
+    pub fn debug_compared(
+        &mut self,
+        with: String,
+        read: Result<State, String>,
+    ) -> Result<(), String> {
+        let other = read.map_err(|error| self.debug_failed("compare", error))?;
+        // A state file that the list replaced while the read ran has no comparison to show.
+        if let Some(state) = self.debug.state.as_mut() {
+            state.differences = compare_states(&state.state, &other);
+            state.with = Some(with);
+        }
+        Ok(())
     }
 
     /// debug_saving starts the operation action of the file path, which a save of the logs folder knows only when the person chose
@@ -332,7 +484,8 @@ impl Model {
             "entries": debug.listed.entries,
             "viewing": viewing,
             "timeline": null,
-            "state": null,
+            "state": debug.state.as_ref().map(|state| json!({"path": state.path, "lines": state.lines.len(),
+                "with": state.with, "differences": state.differences.len()})),
             "scroll": debug.scroll,
             "operation": debug.operation,
             "error": debug.error,
@@ -455,4 +608,206 @@ pub fn system_time() -> Result<(String, TimeZone), String> {
     let zone =
         TimeZone::try_system().map_err(|error| format!("the time zone of the system: {error}"))?;
     Ok((locale, zone))
+}
+
+/// state_files returns the state files of entries, `logs/state-<time>.json`, in path order.
+pub fn state_files(entries: &[DebugEntry]) -> Vec<String> {
+    let mut files: Vec<String> = entries
+        .iter()
+        .map(|entry| entry.path.clone())
+        .filter(|path| STATE_FILE.is_match(path))
+        .collect();
+    files.sort();
+    files
+}
+
+/// read_state reads the answer of `debugRead` of the state file path, which must be text.
+pub fn read_state(path: &str, answer: &Value) -> Result<State, String> {
+    let refused = || format!("debugRead answered {answer}, which is no file");
+    match answer["kind"].as_str() {
+        Some("text") => parse_state(
+            path,
+            answer["text"].as_str().ok_or_else(refused)?,
+            answer["truncated"].as_bool().ok_or_else(refused)?,
+        ),
+        Some(kind) => Err(format!("{path}: a state file must be text, found {kind}")),
+        None => Err(refused()),
+    }
+}
+
+/// found returns the text of a member in an error: its JSON text, and `undefined` for a member that the state file lacks.
+fn found(value: Option<&Value>) -> String {
+    value.map_or_else(|| "undefined".to_string(), Value::to_string)
+}
+
+/// parse_state reads the text of the state file file, or fails with an error that names the file and what was found
+/// ([state](../../../docs/spec/debug.md#state)).
+pub fn parse_state(file: &str, text: &str, truncated: bool) -> Result<State, String> {
+    if truncated {
+        return Err(format!(
+            "{file}: the text was cut at the read limit, so the state cannot be read"
+        ));
+    }
+    let state: Value =
+        serde_json::from_str(text).map_err(|error| format!("{file}: not JSON: {error}"))?;
+    let Value::Object(state) = state else {
+        let start: String = text.chars().take(80).collect();
+        return Err(format!("{file}: not a state object: {start}"));
+    };
+    if !state.get("time").is_some_and(Value::is_string) {
+        return Err(format!(
+            "{file}: time must be a string, found {}",
+            found(state.get("time"))
+        ));
+    }
+    if !state
+        .get("host")
+        .and_then(Value::as_str)
+        .is_some_and(|host| STATE_HOSTS.contains(&host))
+    {
+        return Err(format!(
+            "{file}: host {} is not one of {}",
+            found(state.get("host")),
+            STATE_HOSTS.join(", ")
+        ));
+    }
+    let Some(versions) = state.get("versions").and_then(Value::as_object) else {
+        return Err(format!(
+            "{file}: versions must be an object, found {}",
+            found(state.get("versions"))
+        ));
+    };
+    if versions.len() != VERSION_MEMBERS.len()
+        || !VERSION_MEMBERS
+            .iter()
+            .all(|name| versions.contains_key(*name))
+    {
+        return Err(format!(
+            "{file}: versions must have exactly the members core, os and installed, found {}",
+            Value::from(versions.keys().cloned().collect::<Vec<_>>())
+        ));
+    }
+    // `workbench` is the value that the workbench sent, the array of its status entries, so an object is as valid as an array.
+    if !state
+        .get("workbench")
+        .is_some_and(|workbench| workbench.is_object() || workbench.is_array())
+    {
+        return Err(format!(
+            "{file}: workbench must be an object or an array, found {}",
+            found(state.get("workbench"))
+        ));
+    }
+    if !state.get("windows").is_some_and(Value::is_array) {
+        return Err(format!(
+            "{file}: windows must be an array, found {}",
+            found(state.get("windows"))
+        ));
+    }
+    Ok(State(state))
+}
+
+/// members returns the members of a container with their keys, `[index]` keys for an array, or None for a value or an empty
+/// container, which is one line and one leaf.
+fn members(value: &Value) -> Option<(bool, Vec<(String, &Value)>)> {
+    match value {
+        Value::Object(object) if !object.is_empty() => Some((
+            false,
+            object
+                .iter()
+                .map(|(key, member)| (key.clone(), member))
+                .collect(),
+        )),
+        Value::Array(array) if !array.is_empty() => Some((
+            true,
+            array
+                .iter()
+                .enumerate()
+                .map(|(index, member)| (index.to_string(), member))
+                .collect(),
+        )),
+        _ => None,
+    }
+}
+
+/// state_lines returns the tree lines of state in file order, indented two spaces by depth: `key: <JSON value>` for a value and for
+/// an empty container, `key {n}` or `key [n]` for an object or an array with n members, and `[index]` as the key of an array element.
+pub fn state_lines(state: &State) -> Vec<String> {
+    fn walk(lines: &mut Vec<String>, value: &Value, key: &str, depth: usize) {
+        let indent = "  ".repeat(depth);
+        let Some((array, members)) = members(value) else {
+            lines.push(format!("{indent}{key}: {value}"));
+            return;
+        };
+        let size = match array {
+            true => format!("[{}]", members.len()),
+            false => format!("{{{}}}", members.len()),
+        };
+        lines.push(format!("{indent}{key} {size}"));
+        for (name, member) in members {
+            let name = match array {
+                true => format!("[{name}]"),
+                false => name,
+            };
+            walk(lines, member, &name, depth + 1);
+        }
+    }
+    let mut lines = Vec::new();
+    for (key, value) in &state.0 {
+        walk(&mut lines, value, key, 0);
+    }
+    lines
+}
+
+/// member_path returns the path of the member name below path: `[index]` for an array element, `.name` for an identifier and
+/// `["name"]` for another key.
+fn member_path(path: &str, name: &str, array: bool) -> String {
+    match (array, IDENTIFIER.is_match(name), path.is_empty()) {
+        (true, _, _) => format!("{path}[{name}]"),
+        (false, false, _) => format!("{path}[{}]", Value::from(name)),
+        (false, true, true) => name.to_string(),
+        (false, true, false) => format!("{path}.{name}"),
+    }
+}
+
+/// leaves returns the paths of the values and the empty containers below value with their JSON texts, in file order.
+fn leaves(value: &Value, path: &str, found: &mut Vec<(String, String)>) {
+    match members(value) {
+        None => found.push((path.to_string(), value.to_string())),
+        Some((array, members)) => {
+            for (name, member) in members {
+                leaves(member, &member_path(path, &name, array), found);
+            }
+        }
+    }
+}
+
+/// compare_states returns the paths of first whose value differs from second or that second lacks, in file order, and then the
+/// paths that only second has.
+pub fn compare_states(first: &State, second: &State) -> Vec<Difference> {
+    let (mut left, mut right) = (Vec::new(), Vec::new());
+    leaves(&Value::Object(first.0.clone()), "", &mut left);
+    leaves(&Value::Object(second.0.clone()), "", &mut right);
+    let find = |leaves: &[(String, String)], path: &str| {
+        leaves
+            .iter()
+            .find(|(found, _)| found == path)
+            .map(|(_, text)| text.clone())
+    };
+    let shown = left.iter().filter_map(|(path, text)| {
+        let other = find(&right, path);
+        (other.as_ref() != Some(text)).then(|| Difference {
+            path: path.clone(),
+            a: Some(text.clone()),
+            b: other,
+        })
+    });
+    let added = right
+        .iter()
+        .filter(|(path, _)| find(&left, path).is_none())
+        .map(|(path, text)| Difference {
+            path: path.clone(),
+            a: None,
+            b: Some(text.clone()),
+        });
+    shown.chain(added).collect()
 }
