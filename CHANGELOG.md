@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-6: The native library gives the window overlays to a window without a main page.
 - F1798-1-5: The gpuikit window reads its states again when it becomes the key window, and draws again only for a change.
 - F1798-1-5: The gpuikit workbench runs the accounts of a plugin.
 - F1798-1-6: The gpuikit workbench records the slots of surfaces in each frame, and the specification states the surface declarations of the view start values.
