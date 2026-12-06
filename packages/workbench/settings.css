@@ -849,7 +849,7 @@
   padding-left: var(--set-toast-pad-l);
   border: var(--bw) solid var(--edge);
   border-radius: var(--set-r);
-  background: var(--card);
+  background: var(--bg4);
   color: var(--fg);
 }
 
