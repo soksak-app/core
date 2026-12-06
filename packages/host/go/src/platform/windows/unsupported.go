@@ -506,3 +506,11 @@ func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.Fil
 	read, err := conn.Read(buffer)
 	return read, nil, err
 }
+
+func (implementation) FileMode(os.FileInfo) (uint32, error) {
+	return 0, unsupported("file mode")
+}
+
+func (implementation) SetFileMode(string, uint32) error {
+	return unsupported("file mode change")
+}
