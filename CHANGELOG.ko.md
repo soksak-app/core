@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-391: `core.settings-tab.scope`가 page, mygo, gpuikit에서 선택된 project 없는 project scope를 `no project is selected`로 거부한다.
+- F1798-392: gpuikit 설정 tab이 project 값의 scope 표시를 그리고, 공유 tab scope case로 검사한다.
+- F1798-393: gpuikit 설정 tab이 `core.settings.debug`를 실행하는 진단 switch를 그린다.
 - F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
 
 ## 2026-12-05
