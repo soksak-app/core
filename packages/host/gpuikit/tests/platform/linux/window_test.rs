@@ -823,15 +823,43 @@ pub fn the_window_operations_act_on_the_gpui_window_through_the_native_library()
 
         foreign_top::focus(id)?;
         next_event(&mut events, WindowEvent::Focused(true)).await?;
+        // GPUI names the focus proxy of its window in _GPUI_FOCUS_PROXY, and after the events of a turn in which an XI_FocusIn
+        // of the window left the focus on the window itself, it gives the focus to the target of the keyboard, the proxy
+        // when the window has no _GPUI_FOCUS_TARGET (docs/spec/hosts.md#gpuikit-host, V2). So the input focus is the window
+        // until GPUI handles the XI_FocusIn, and the proxy after it.
+        let proxy = connection
+            .get_property(
+                false,
+                id,
+                atom("_GPUI_FOCUS_PROXY")?,
+                xproto::AtomEnum::WINDOW,
+                0,
+                2,
+            )
+            .map_err(|error| error.to_string())?
+            .reply()
+            .map_err(|error| error.to_string())?;
+        let proxy = match proxy
+            .value32()
+            .map(|mut values| (values.next(), values.next()))
+        {
+            Some((Some(proxy), None)) => proxy,
+            _ => {
+                return Err(format!(
+                    "_GPUI_FOCUS_PROXY of the window {id} names no one window: {:?}",
+                    proxy.value
+                ));
+            }
+        };
         let focus = connection
             .get_input_focus()
             .map_err(|error| error.to_string())?
             .reply()
             .map_err(|error| error.to_string())?
             .focus;
-        if focus != id || !foreign_top::is_focused(id)? {
+        if (focus != id && focus != proxy) || !foreign_top::is_focused(id)? {
             return Err(format!(
-                "the input focus is {focus} after the focus of the window {id}"
+                "the input focus is {focus} after the focus of the window {id} with the focus proxy {proxy}"
             ));
         }
         connection
