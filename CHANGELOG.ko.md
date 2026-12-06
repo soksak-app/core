@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- gpuikit workbench: `core.project.close`, `core.space.close`, `core.space.add`가 window에서 실행된다(F1798-303). plugin은 `surface.menu`로 surface의 context menu를 선언하고, view call `surface.menu`와 `core.surface.menu`가 그것을 연다(F1798-1-5). control은 text와 disabled state를 적는다(F1798-1-6).
+- Window check: `APP_NAMES`가 gpuikit을 이름하고, plugin run은 release된 application만 쓰며, main page를 가진 application은 쓸 때 읽는다(F1798-1-7). `check-hosts-same`은 `APP_NAMES`를 implementations 표와 같게 유지한다(F1798-4-9).
 - gpuikit workbench: shell은 `core.focus`를 보고하고, `core.tab.reload`와 `core.tab.move`를 실행하고, close 전과 `core.projects.flush`에서 대기 중인 tab state entry를 모두 쓰고, 시작할 때 `sidecarSessions`로 workspace의 owned session을 인수하며, notice, toast, home row, picker, text box의 text와 disabled state를 적는다(F1798-1-5, F1798-1-6).
 - Capture: call은 자기 token의 end만 잊고, 살아 있지 않은 token의 end는 info record `capture wait`와 함께 버린다(F1798-439).
 - Card tools: page는 stage bar의 header에 대한 `core.card.tools`를 거절하고, space apps 깊이는 목록의 card 사이 cut만 센다(F1798-336).

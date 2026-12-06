@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- gpuikit workbench: `core.project.close`, `core.space.close` and `core.space.add` run in the window (F1798-303); a plugin declares the context menu of its surface with `surface.menu`, which the view call `surface.menu` and `core.surface.menu` open (F1798-1-5); the controls state their text and disabled state (F1798-1-6).
+- Window checks: `APP_NAMES` names gpuikit, a plugin run takes only the released applications, and the applications with a main page are read on use (F1798-1-7); `check-hosts-same` holds `APP_NAMES` equal to the implementations table (F1798-4-9).
 - gpuikit workbench: the shell reports `core.focus`, runs `core.tab.reload` and `core.tab.move`, writes every pending tab state entry before a close and in `core.projects.flush`, adopts the owned sessions of its workspace at start through `sidecarSessions`, and states the text and disabled state of notices, toasts, home rows, pickers and text boxes (F1798-1-5, F1798-1-6).
 - Capture: a call forgets only the end of its own token, and an end for a token that does not live is dropped with the info record `capture wait` (F1798-439).
 - Card tools: the page refuses `core.card.tools` for a header in the stage bar, and the space apps depth counts only the cuts between listed cards (F1798-336).
