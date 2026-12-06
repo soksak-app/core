@@ -60,6 +60,7 @@ fn the_launcher_column_stands_at_the_home_width_inside_its_padding() {
                 previous: Rc::new(|_, _| {}),
                 next: Rc::new(|_, _| {}),
                 open: Rc::new(|_, _| {}),
+                confirm: None,
             },
             [soksak_workbench_gpuikit::components_binder::Bound::new(
                 binder.clone(),

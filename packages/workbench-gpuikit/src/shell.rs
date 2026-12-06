@@ -14,7 +14,7 @@ use std::{
 };
 
 use gpui_kit::{
-    App, Context, FocusHandle, Global, IntoElement, Pixels, Point, Render, ScrollHandle,
+    App, Context, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point, Render, ScrollHandle,
     SharedString, Size, Task, WeakEntity, Window, px,
 };
 use serde_json::{Map, Value, json};
@@ -53,6 +53,7 @@ use crate::{
     requests, screens, settings_plugins,
     settings_plugins::PluginSetting,
     settings_sets, settings_tab_view, settings_values,
+    shortcuts::window_rows,
     surfaces::SurfaceSlots,
     text_size,
 };
@@ -1356,6 +1357,28 @@ fn take_account(model: &mut Model, answer: AccountRead) -> Result<(), String> {
     Ok(())
 }
 
+/// press_key returns the handler of a key that reaches the root of the window, which runs the command of the first workbench row
+/// of the key whose condition holds and reports whether a row took the key (`shortcuts`).
+fn press_key(draw: &Draw) -> impl Fn(&Keystroke, bool, &mut Window, &mut App) -> bool + 'static {
+    let shell = draw.shell.clone();
+    move |pressed, typing, _, cx| {
+        let os = cx.platform_info().os;
+        let rows = window_rows(&|key| {
+            Keystroke::parse_with_os(key, os)
+                .map_err(|error| format!("the keystroke {key}: {error}"))
+        });
+        let ran = shell.update(cx, |shell, cx| {
+            let Some(row) = shell.model.key_row(rows, pressed, typing) else {
+                return false;
+            };
+            shell.perform(&row.command, &row.params, cx);
+            cx.notify();
+            true
+        });
+        ran.unwrap_or_else(|error| panic!("the shell of the drawn window is gone: {error}"))
+    }
+}
+
 /// press_frame returns the handler that makes the frame the text size scope when the pointer goes down outside the plane that the
 /// last frame drew; a press inside the plane leaves the scope to the card that takes it, or as it is
 /// ([scope](../../../docs/spec/text-size.md#scope)).
@@ -1558,8 +1581,14 @@ pub struct Shell {
     /// search_focus is whether the search field of the project home takes the keyboard in the next frame, which
     /// `core.home.search.focus` and `core.home.import` ask for.
     search_focus: bool,
+    /// find_focus is whether the find field of the settings tab takes the keyboard in the next frame, which
+    /// `core.settings-tab.find.focus` asks for.
+    find_focus: bool,
     /// folder_checks are the host calls `projectFolder` of the latest round of the folder checks of the project home.
     folder_checks: Vec<Task<()>>,
+    /// root_focus is the focus of the root of the window, which holds the keyboard while no element holds it, so the keys of the
+    /// window reach it.
+    root_focus: FocusHandle,
 }
 
 /// KeysBound marks an application whose keymap holds the key bindings of the workbench, which the first shell adds: a key binding
@@ -1604,7 +1633,9 @@ impl Shell {
             layer_held: None,
             rename_seeded: false,
             search_focus: false,
+            find_focus: false,
             folder_checks: Vec::new(),
+            root_focus: cx.focus_handle(),
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
@@ -2032,6 +2063,11 @@ impl Shell {
     /// model returns what the window shows.
     pub fn model(&self) -> &Model {
         &self.model
+    }
+
+    /// fields returns the text fields of the window.
+    pub fn fields(&self) -> &Fields {
+        &self.fields
     }
 
     /// status answers the status request method with params from the statuses of the window, and keeps changed as the receiver
@@ -2647,6 +2683,14 @@ impl Shell {
                     cx.notify();
                     Ok(Value::Null)
                 }
+                "core.settings-tab.find.focus" => {
+                    if self.model.screen() != Screen::Settings {
+                        return Err("the settings tab is not shown".to_string());
+                    }
+                    self.find_focus = true;
+                    cx.notify();
+                    Ok(Value::Null)
+                }
                 "core.project.rename" => {
                     let (id, title) = self.model.project_rename(params)?;
                     self.store_title(command, id, title, cx);
@@ -2977,6 +3021,15 @@ impl Render for Shell {
         if screen == Screen::Home && (self.drawn != Some(Screen::Home) || asked) {
             self.fields.home_search.focus(window, cx);
         }
+        // A command sets the query without the field, as the key of `core.home.search` clears it, and the field shows it.
+        let field = self.fields.home_search.state().clone();
+        if field.read(cx).value().as_ref() != model.query {
+            let query = model.query.clone();
+            field.update(cx, |field, cx| field.set_value(query, window, cx));
+        }
+        if std::mem::take(&mut self.find_focus) && screen == Screen::Settings {
+            self.fields.settings_find.focus(window, cx);
+        }
         self.drawn = Some(screen);
         match (&model.renaming, self.rename_seeded) {
             (Some(renaming), false) => {
@@ -3013,6 +3066,7 @@ impl Render for Shell {
         let content = (height - top - bar).max(px(0.));
         let root = WindowRoot::new((width, height), frame, applied.font_stack())
             .on_down(press_frame(&draw))
+            .on_key(&self.root_focus, press_key(&draw))
             .part(chrome_bar(&draw, width));
         let root = match (screen, model.opened()) {
             (Screen::Settings, _) => root.part(settings_tab_host(

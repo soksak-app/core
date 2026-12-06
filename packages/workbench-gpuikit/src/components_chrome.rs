@@ -5,9 +5,10 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, Point,
-    RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Toggled, Window,
-    WindowControlArea, base::Button, div, prelude::FluentBuilder, px,
+    AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
+    Keystroke, ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString,
+    StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea, base::Button, div,
+    prelude::FluentBuilder, px,
 };
 
 use crate::{
@@ -670,7 +671,12 @@ pub struct WindowRoot {
     font: FontStack,
     children: Vec<AnyElement>,
     down: Option<Down>,
+    keys: Option<(FocusHandle, Key)>,
 }
+
+/// Key is the handler of a key that reaches the root of a window: it gets the keystroke and whether a text input has the keyboard,
+/// and returns whether it took the key.
+type Key = Rc<dyn Fn(&Keystroke, bool, &mut Window, &mut App) -> bool>;
 
 impl WindowRoot {
     /// new returns the root of a window of size in the look look, whose text takes the font stack font of the font setting unless
@@ -682,7 +688,19 @@ impl WindowRoot {
             font,
             children: Vec::new(),
             down: None,
+            keys: None,
         }
+    }
+
+    /// on_key runs key with each key that the focused element and its key bindings leave, and with each key while no element has the
+    /// keyboard, which focus then holds: the root takes the keyboard of a window in which no element holds it.
+    pub fn on_key(
+        mut self,
+        focus: &FocusHandle,
+        key: impl Fn(&Keystroke, bool, &mut Window, &mut App) -> bool + 'static,
+    ) -> Self {
+        self.keys = Some((focus.clone(), Rc::new(key)));
+        self
     }
 
     /// on_down runs down with the place in the window where the pointer goes down, before the element under the pointer handles it.
@@ -709,8 +727,14 @@ impl ParentElement for WindowRoot {
 }
 
 impl RenderOnce for WindowRoot {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = self.look.palette;
+        // GPUI sends a key to the elements on the path of the focus, so the root holds the keyboard while no element holds it.
+        if let Some((focus, _)) = &self.keys
+            && window.focused(cx).is_none()
+        {
+            window.focus(focus, cx);
+        }
         div()
             .flex()
             .flex_col()
@@ -724,6 +748,19 @@ impl RenderOnce for WindowRoot {
                 root.capture_any_mouse_down(move |event, window, cx| {
                     down(event.position, window, cx)
                 })
+            })
+            .when_some(self.keys, |root, (focus, key)| {
+                root.track_focus(&focus)
+                    .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                        // The key context `Input` of gpui-base marks each element that takes text, the number field among them.
+                        let typing = window
+                            .context_stack()
+                            .iter()
+                            .any(|context| context.contains("Input"));
+                        if key(&event.keystroke, typing, window, cx) {
+                            cx.stop_propagation();
+                        }
+                    })
             })
             .children(self.children)
     }

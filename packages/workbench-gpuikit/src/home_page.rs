@@ -21,13 +21,15 @@ use crate::{
 };
 
 /// key_rows returns the commands and the parameters of the rows of `shortcuts.json` whose keys the project home binds, in the order
-/// of [`HomeKeys`]: ↑ runs `core.home.select {step: -1}`, ↓ runs `core.home.select {step: 1}` and Enter runs `core.home.open`, which
-/// opens the selected row ([project home](../../../docs/spec/projects.md#project-home)).
-fn key_rows() -> [(&'static str, Value); 3] {
+/// of [`HomeKeys`]: ↑ runs `core.home.select {step: -1}`, ↓ runs `core.home.select {step: 1}`, Enter runs `core.home.open`, which
+/// opens the selected row, and the key of `core.home.confirm {answer: ask}` asks to remove the selected row
+/// ([project home](../../../docs/spec/projects.md#project-home)).
+fn key_rows() -> [(&'static str, Value); 4] {
     [
         ("core.home.select", json!({"step": -1})),
         ("core.home.select", json!({"step": 1})),
         ("core.home.open", json!({})),
+        ("core.home.confirm", json!({"answer": "ask"})),
     ]
 }
 
@@ -140,11 +142,14 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         (settings.as_str(), "설정 · 플러그인"),
     ];
     let keys = home_keys(&look, &pairs);
-    let [previous, next, open] = key_rows().map(|(command, params)| draw.press(command, params));
+    let [previous, next, open, confirm] =
+        key_rows().map(|(command, params)| draw.press(command, params));
+    // The key of the removal holds only while a row is selected; without one the key stays with the search field.
     let bound = HomeKeys {
         previous,
         next,
         open,
+        confirm: draw.model.selected_row().map(|_| confirm),
     };
     home_frame(
         f32::from(width),

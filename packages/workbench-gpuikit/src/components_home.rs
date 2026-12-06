@@ -218,27 +218,31 @@ gpui_kit::actions!(
         /// SelectNext is the action of the key that selects the row below.
         SelectNext,
         /// OpenSelected is the action of the key that opens the selected row.
-        OpenSelected
+        OpenSelected,
+        /// ConfirmSelected is the action of the key that asks to remove the selected row.
+        ConfirmSelected
     ]
 );
 
 /// home_key_bindings returns the key bindings of the keys of the project home: keys holds the keystrokes of GPUI of the selection
-/// of the row above, of the row below and of the open of the selected row. Each key is bound in the key context of the launcher, and
-/// again in the input of its search field, the key context `Input` of gpui-base, which binds ↑, ↓ and Enter to actions of its own:
+/// of the row above, of the row below, of the open of the selected row and of the question of its removal. Each key is bound in the
+/// key context of the launcher, and again in the input of its search field, the key context `Input` of gpui-base, which binds ↑, ↓,
+/// Enter and the key of the removal, a deletion to the start of the line or of the word, to actions of its own:
 /// GPUI takes the binding of the deepest context first and, of two bindings at one depth, the one added later, so the binding of the
 /// home in the field comes before the binding of the input, which the application added at its start. A keystroke that GPUI cannot
 /// read is an error that names it.
-pub fn home_key_bindings(keys: [&str; 3], cx: &App) -> Result<Vec<KeyBinding>, String> {
-    let [previous, next, open] = keys;
+pub fn home_key_bindings(keys: [&str; 4], cx: &App) -> Result<Vec<KeyBinding>, String> {
+    let [previous, next, open, confirm] = keys;
     let mut bindings = Vec::new();
     for context in [HOME_KEY_CONTEXT, "Home > Input"] {
         let predicate = KeyBindingContextPredicate::parse(context)
             .map_err(|error| format!("the key context {context}: {error}"))?;
         let predicate: Rc<KeyBindingContextPredicate> = Rc::new(predicate);
-        let actions: [(&str, Box<dyn Action>); 3] = [
+        let actions: [(&str, Box<dyn Action>); 4] = [
             (previous, Box::new(SelectPrevious)),
             (next, Box::new(SelectNext)),
             (open, Box::new(OpenSelected)),
+            (confirm, Box::new(ConfirmSelected)),
         ];
         for (key, action) in actions {
             let binding = KeyBinding::load(key, action, Some(predicate.clone()), false, None, cx)
@@ -249,12 +253,14 @@ pub fn home_key_bindings(keys: [&str; 3], cx: &App) -> Result<Vec<KeyBinding>, S
     Ok(bindings)
 }
 
-/// HomeKeys holds the presses that the keys of the project home run: the selection of the row above and of the row below and the
-/// open of the selected row.
+/// HomeKeys holds the presses that the keys of the project home run: the selection of the row above and of the row below, the
+/// open of the selected row and the question of its removal, None while the key of the removal does not hold, which leaves the key
+/// to the search field.
 pub struct HomeKeys {
     pub previous: Press,
     pub next: Press,
     pub open: Press,
+    pub confirm: Option<Press>,
 }
 
 /// home_frame draws the launcher of the project home at width by height: the scroll area on the home background, and in it the
@@ -271,12 +277,17 @@ pub fn home_frame(
         previous,
         next,
         open,
+        confirm,
     } = keys;
     div()
         .key_context(HOME_KEY_CONTEXT)
         .on_action(move |_: &SelectPrevious, window, cx| previous(window, cx))
         .on_action(move |_: &SelectNext, window, cx| next(window, cx))
         .on_action(move |_: &OpenSelected, window, cx| open(window, cx))
+        .on_action(move |_: &ConfirmSelected, window, cx| match &confirm {
+            Some(confirm) => confirm(window, cx),
+            None => cx.propagate(),
+        })
         .flex()
         .flex_col()
         .w(px(width))
