@@ -54,3 +54,56 @@ fn the_surface_count_is_read_when_the_views_lock_is_poisoned() {
         "the surface count was not read while the views lock was poisoned"
     );
 }
+
+/// A counter that answers the counts it holds.
+#[cfg(feature = "diagnostics")]
+struct Fixed(super::ObjectCounts);
+
+#[cfg(feature = "diagnostics")]
+impl super::ObjectCounter for Fixed {
+    fn object_counts(
+        &self,
+        _window: &str,
+    ) -> Result<super::ObjectCounts, crate::endpoint::Failure> {
+        Ok(self.0.clone())
+    }
+}
+
+/// A window without a main page has no page to count: diagnostics.objects counts the objects of the host and answers `page`
+/// as null, and it asks the platform for no count.
+#[cfg(feature = "diagnostics")]
+// contract: diagnostics.objects.page-is-null-without-a-main-page
+#[test]
+fn a_window_without_a_main_page_counts_its_host_objects() {
+    use crate::framework::Manager;
+    use std::sync::Arc;
+
+    let app = crate::test_framework::application_without_main_page();
+    let window = app.window_of(Arc::new(crate::test_framework::FixtureFrontend::named(
+        "window-objects",
+    )));
+    let windows = crate::windows::Windows::default();
+    crate::windows::register_records(
+        &windows,
+        "window-objects",
+        Arc::new(crate::windows::WindowData::default()),
+    );
+    app.manage(windows);
+    app.manage(crate::exposure::Exposure::default());
+    let directory = std::env::temp_dir().join(format!("soksak-objects-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).unwrap();
+    app.manage(crate::sidecars::WindowSidecars::new(&[], directory.clone()).unwrap());
+    let counts = crate::diagnostics::objects(&window);
+    std::fs::remove_dir_all(&directory).unwrap();
+    let counts = counts.unwrap();
+    assert_eq!(counts.page, None);
+    assert!(
+        counts.sessions.is_empty(),
+        "the sessions are {:?}",
+        counts.sessions
+    );
+    assert_eq!(
+        crate::object_counts::objects_reply(&Fixed(counts), "window-objects").unwrap()["page"],
+        serde_json::Value::Null
+    );
+}

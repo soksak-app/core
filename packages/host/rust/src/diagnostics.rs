@@ -22,9 +22,7 @@ use crate::application_log::log_error;
 use crate::documents::Documents;
 use crate::endpoint::Failure;
 use crate::exposure::{self, Exposure, Host, on_main};
-use crate::object_counts::{
-    DocumentObjects, HostObjects, ObjectCounter, ObjectCounts, PageObjects,
-};
+use crate::object_counts::{DocumentObjects, HostObjects, ObjectCounter, ObjectCounts};
 use crate::platform;
 use crate::platform::{DocumentViewportMarker, Handle};
 use crate::recording::{
@@ -628,50 +626,49 @@ impl ObjectCounter for Host {
     }
 }
 
-fn objects(window: &Window) -> Result<ObjectCounts, Failure> {
+pub(crate) fn objects(window: &Window) -> Result<ObjectCounts, Failure> {
     let target = window.clone();
+    let main_page = window.app_handle().framework().main_page();
     let (tx, rx) = std::sync::mpsc::channel();
     let pages = on_main(window, move || {
-        let view = crate::windows::root_view(&target)
-            .ok_or_else(|| "the main page is gone".to_string())?;
         let attached = crate::windows::window_data(&target)?.documents.attached();
-        let pages = 1 + attached.len();
-        crate::exposure::with_view(&view, move |native| {
-            let platform = platform::current()?;
+        let platform = platform::current()?;
+        let count = |handle: platform::Handle, key: Option<(String, String)>| {
             let sender = tx.clone();
             platform.count_page_objects(
-                native.inner() as platform::Handle,
-                false,
+                handle,
+                key.is_some(),
                 Box::new(move |counts| {
-                    if sender.send((None, counts)).is_err() {
+                    if sender.send((key, counts)).is_err() {
                         crate::application_log::log_info(
                             "diagnostics",
                             "object counts arrived after their request ended",
                         );
                     }
                 }),
-            )?;
-            for (key, handle) in attached {
-                let sender = tx.clone();
-                platform.count_page_objects(
-                    handle,
-                    true,
-                    Box::new(move |counts| {
-                        if sender.send((Some(key), counts)).is_err() {
-                            crate::application_log::log_info(
-                                "diagnostics",
-                                "object counts arrived after their request ended",
-                            );
-                        }
-                    }),
-                )?;
-            }
-            Ok(())
-        })?;
+            )
+        };
+        // A window without a main page has no page objects to count.
+        let main = if main_page {
+            let view = crate::windows::root_view(&target)
+                .ok_or_else(|| "the main page is gone".to_string())?;
+            Some(crate::exposure::with_view(&view, |native| {
+                Ok(native.inner() as platform::Handle)
+            })?)
+        } else {
+            None
+        };
+        if let Some(main) = main {
+            count(main, None)?;
+        }
+        let pages = usize::from(main.is_some()) + attached.len();
+        for (key, handle) in attached {
+            count(handle, Some(key))?;
+        }
         Ok(pages)
     })
     .map_err(internal)?;
-    let mut page = PageObjects::default();
+    let mut page = None;
     let mut documents = Vec::new();
     let mut failures = Vec::new();
     for _ in 0..pages {
@@ -680,7 +677,7 @@ fn objects(window: &Window) -> Result<ObjectCounts, Failure> {
             .recv()
             .map_err(|_| internal("the object counts ended before they answered"))?;
         match (key, counts) {
-            (None, Ok(counts)) => page = counts,
+            (None, Ok(counts)) => page = Some(counts),
             (Some(key), Ok(counts)) => documents.push((key, counts)),
             (_, Err(error)) => failures.push(error),
         }

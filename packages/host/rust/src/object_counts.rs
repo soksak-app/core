@@ -73,7 +73,8 @@ pub struct DocumentObjects {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ObjectCounts {
     pub host: HostObjects,
-    pub page: PageObjects,
+    /// The counts of the main page, None for a window without a main page.
+    pub page: Option<PageObjects>,
     pub documents: Vec<DocumentObjects>,
     pub sessions: Vec<SidecarSession>,
 }
@@ -103,7 +104,10 @@ pub fn objects_reply(counter: &dyn ObjectCounter, window: &str) -> Result<Value,
             })
         })
         .collect();
-    let page = counts.page.payload();
+    let page = counts
+        .page
+        .as_ref()
+        .map_or(Value::Null, PageObjects::payload);
     Ok(json!({
         "host": counts.host.payload(),
         "page": page,

@@ -205,10 +205,10 @@ impl ObjectCounter for FixedCounts {
                 pending_replies: 0,
                 event_subscribers: 3,
             },
-            page: PageObjects {
+            page: Some(PageObjects {
                 elements: 40,
                 documents: 1,
-            },
+            }),
             documents: vec![
                 DocumentObjects {
                     surface: "tab-2".into(),
