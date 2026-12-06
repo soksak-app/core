@@ -3,7 +3,7 @@ import test from "node:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { HOST_CALL_TABLES, allowedEndpointMethods, allowedPortMethods, auditGlobalKeys, auditHostParity, nativeWorkbenchHostCalls, auditMenuTables, auditPlatformCallers, auditPortMethods, globalKeys, goMenuTables, goPlatformMethods, goPortMethods, hostProductSources, libraryCrate, rustHandlers, rustMenuTables, rustPlatformMethods, rustPortMethods, snake, specMenuTables, withoutRustTestItems } from "../check-hosts-same.mjs";
+import { allowedEndpointMethods, allowedPortMethods, auditGlobalKeys, auditHostParity, nativeWorkbenchHostCalls, auditMenuTables, auditPlatformCallers, auditPortMethods, globalKeys, goMenuTables, goPlatformMethods, goPortMethods, hostProductSources, libraryCrate, rustHandlers, rustMenuTables, rustPlatformMethods, rustPortMethods, snake, specMenuTables, withoutRustTestItems } from "../check-hosts-same.mjs";
 
 // The base sources of the injection checks. Changing only one name in the real sources proves that each failure is produced mechanically.
 const sources = () => ({
@@ -13,8 +13,8 @@ const sources = () => ({
   gpuikitBindings: 'fn dispatch(\n    method: &str,\n) -> Result<Value, String> {\n    let value = match method {\n        "window_new" => {\n            Value::Null\n        }\n        "overlay_show" => Value::Null,\n        unknown => return Err(unknown),\n    };\n}',
   wailsv3Runtime: 'const METHOD = {\n  windowNew: "WindowNew",\n  overlayShow: "OverlayShow",\n}',
   workbenchHostCalls: [
-    { file: "packages/gobench/src/host_calls.go", language: "Go", application: "gobench", source: 'func hostCalls(h *host.Host, ctx context.Context) map[string]HostCall {\n\treturn map[string]HostCall{\n\t\t"windowNew": run(h.WindowNew),\n\t\t"setDialogBackground": doneOf(h.SetDialogBackground),\n\t}\n}' },
-    { file: "packages/rustbench/src/host_calls.rs", language: "Rust", application: "rustbench", source: 'pub static HOST_CALLS: &[(&str, HostCall)] = &[\n    ("windowNew", |window, _| {\n        windows::window_new(window).map(|()| Value::Null)\n    }),\n];\n' },
+    { file: "packages/gobench/src/host_calls.go", workbench: "gobench", language: "Go", application: "gobench", source: 'func hostCalls(h *host.Host, ctx context.Context) map[string]HostCall {\n\treturn map[string]HostCall{\n\t\t"windowNew": run(h.WindowNew),\n\t\t"setDialogBackground": doneOf(h.SetDialogBackground),\n\t}\n}' },
+    { file: "packages/rustbench/src/host_calls.rs", workbench: "rustbench", language: "Rust", application: "rustbench", source: 'pub static HOST_CALLS: &[(&str, HostCall)] = &[\n    ("windowNew", |window, _| {\n        windows::window_new(window).map(|()| Value::Null)\n    }),\n    ("overlayShow", |window, argument| overlays::show(window, argument)),\n];\n' },
   ],
   wailsv3HostSources: { "host.go": "func (h *Host) WindowNew(ctx context.Context) error { return nil }\nfunc (h *Host) SetDialogBackground(ctx context.Context) error { return nil }\nfunc (h *Host) OverlayShow(ctx context.Context) error { return nil }" },
   tauriv2EndpointSource: 'const METHODS: &[&str] = &[\n  "windows.list",\n];\nconst DIAGNOSTICS: &[&str] = &[\n  "diagnostics.fixture",\n];',
@@ -189,10 +189,10 @@ test("a call that only the host-call table names passes when a row B lists it in
   assert.deepEqual(auditHostParity(changed), [`${GO}: gobench host.call(bench_own) does not exist on wailsv3`]);
 });
 
-test("a call of wailsv3 that a Go host-call table does not name fails unless a row B lists it", () => {
+test("a call of wailsv3 that a Go host-call table does not name fails unless a row B or an open item lists it", () => {
   const changed = sources();
   go(changed).source = go(changed).source.replace('"windowNew": run(h.WindowNew),', '');
-  assert.deepEqual(auditHostParity(changed), [`${GO}: wailsv3 host.call(window_new) does not exist on gobench`]);
+  assert.deepEqual(auditHostParity(changed), [`${GO}: gobench is missing the host call of wailsv3 window_new, and no open item of gobench lists it under Host calls:`]);
 });
 
 test("a name of a Rust host-call table that tauriv2 does not have fails and names the file of the table", () => {
@@ -203,12 +203,19 @@ test("a name of a Rust host-call table that tauriv2 does not have fails and name
   assert.deepEqual(auditHostParity(changed), []);
 });
 
-test("a call of tauriv2 that a Rust host-call table lacks is not judged", () => {
+test("a call of tauriv2 that a Rust host-call table lacks fails unless an open item of the workbench lists it under Host calls", () => {
   const changed = sources();
   rust(changed).source = rust(changed).source.replace(/ {4}\("windowNew"[\s\S]*?\}\),\n/, "");
+  const missing = `${RUST}: rustbench is missing the host call of tauriv2 window_new, and no open item of rustbench lists it under Host calls:`;
+  assert.deepEqual(auditHostParity(changed), [missing]);
+  const exemption = (open, ids) => ({ file: "docs/features.md", item: "F1", open, workbench: "rustbench", lists: { cases: [], names: [], hostCalls: ids } });
+  changed.exemptions = [exemption(true, ["windowNew"])];
   assert.deepEqual(auditHostParity(changed), []);
-  assert.equal(HOST_CALL_TABLES.Rust.complete, false);
-  assert.equal(HOST_CALL_TABLES.Go.complete, true);
+  changed.exemptions = [exemption(false, ["windowNew"])];
+  assert.deepEqual(auditHostParity(changed), ["docs/features.md: F1 is closed, and rustbench is still missing the host call of tauriv2 windowNew that it lists", missing]);
+  const covered = sources();
+  covered.exemptions = [exemption(true, ["windowNew"])];
+  assert.deepEqual(auditHostParity(covered), ["docs/features.md: F1 lists the host call of tauriv2 windowNew under Host calls:, and rustbench is not missing it"]);
 });
 
 test("a host-call table that its file does not hold, and a framework table without the column of an application, are errors", () => {
@@ -228,8 +235,8 @@ test("the host-call tables are read from each native row of the implementations 
     { name: "rustbench", packages: ["packages/rustbench"], language: "Rust", applications: ["rustbench"] },
   ];
   assert.deepEqual(nativeWorkbenchHostCalls(read, rows), [
-    { file: GO, language: "Go", application: "gobench", source: `source of ${GO}` },
-    { file: RUST, language: "Rust", application: "rustbench", source: `source of ${RUST}` },
+    { file: GO, workbench: "gobench", language: "Go", application: "gobench", source: `source of ${GO}` },
+    { file: RUST, workbench: "rustbench", language: "Rust", application: "rustbench", source: `source of ${RUST}` },
   ]);
   assert.throws(() => nativeWorkbenchHostCalls(read, [{ ...rows[1], applications: ["one", "two"] }]), /^Error: the native workbench gobench names 2 applications, not one$/);
 });
@@ -238,7 +245,8 @@ test("a call name that exists on one host only fails", () => {
   const changed = sources();
   changed.tauriv2Runtime = changed.tauriv2Runtime.replace('windowNew: "window_new",', 'windowNew: "window_new",\n  linkOpen: "link_open",');
   changed.tauriv2Bindings = changed.tauriv2Bindings.replace('fn window_new() {}', 'fn window_new() {}\n#[tauri::command]\nfn link_open() {}');
-  assert.deepEqual(auditHostParity(changed), ["tauriv2 host.call(link_open) does not exist on wailsv3", "tauriv2 host.call(link_open) does not exist on gpuikit"]);
+  assert.deepEqual(auditHostParity(changed), ["tauriv2 host.call(link_open) does not exist on wailsv3", "tauriv2 host.call(link_open) does not exist on gpuikit",
+    `${RUST}: rustbench is missing the host call of tauriv2 link_open, and no open item of rustbench lists it under Host calls:`]);
 });
 
 test("a call name without its host implementation fails", () => {
