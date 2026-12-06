@@ -1314,7 +1314,7 @@ pub fn look_preview(
 ) -> impl IntoElement {
     let [first, second] = cards;
     div()
-        .id("core.settings-tab.look-preview")
+        .id("look-preview")
         .test_support()
         .role(Role::Group)
         .aria_label(label)
