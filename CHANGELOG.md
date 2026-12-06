@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1941: The copy share check of `stall_watch_test` measures the copies of the run loop description with the gap that follows each, so a last copy slower than the others no longer fails it.
 - F1940: `TestEntriesAreWrittenToTheHostOnChange` of the mygo workbench declares the error record that its error notice writes since F1912 and reads it once.
 - F1939: The test of the signal record that names the account `<user>` places the name outside the home folder, so it passes on a Linux runner whose home folder is `/home/runner`.
 - F1934: A failed `sok registry build` names the releases address that it read in its cause, and for a missing file what that address listed (`no release of <repository> holds <file>: <address> listed <n> releases with <m> files`), in Go and in Rust. `sok-test-app` adds the address and the files of its local releases API to a failed build, and measures a passed build: every plugin of the run is listed once with one install for each version, and the run writes the installs of each.

@@ -309,6 +309,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1941",
+    implementation: [{ file: "native/darwin/src/stall_watch.m", symbol: "if (describedEnd != 0 && start - describedEnd < kDescriptionShare * describedCost) return;" }],
+    tests: [{ file: "native/darwin/tests/stall_watch_test.m", id: "the copies of the description take less than an eighth of" }],
+    expected: "The copy share of the run loop description is measured over copies that each keep the gap after them, which the rule bounds at a tenth of the main thread whatever the cost of the last copy.",
+    levels: ["unit"],
+  },
+  {
     id: "F1940",
     implementation: [{ file: "packages/workbench-mygo/src/notice_store.go", symbol: "func (e *ShownErrors) logNotice(" }],
     tests: [{ file: "packages/workbench-mygo/tests/notice_center_test.go", id: "TestEntriesAreWrittenToTheHostOnChange" }],

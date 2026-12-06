@@ -576,8 +576,11 @@ int main(void) { @autoreleasepool {
     }
     check(namedTimer, [NSString stringWithFormat:@"the turn that a timer woke names its callout, got %@", dueRecords]);
     // The copies of the description take less than a tenth of the main thread while it runs many short turns with many timers in its
-    // run loop, as a window with web views does while it reloads; a copy at every wait took most of the main thread. The turns go on
-    // until the watch copied 5 descriptions, so the time of the run holds the gaps after the copies.
+    // run loop, as a window with web views does while it reloads; a copy at every wait took most of the main thread. The watch copies
+    // only after a gap of kDescriptionShare times the cost of its last copy, so the share holds over copies that each keep the gap
+    // after them: the turns go on until the watch copied at least 5 descriptions, and the measure ends at the start of the next copy
+    // and leaves that copy out. A measure that ended right after the last copy held that copy without its gap and fell below an
+    // eighth when the last copy took longer than the others (F1941).
     NSMutableArray *heldTimers = [NSMutableArray array];
     for (int index = 0; index < 3000; index++) {
         CFRunLoopTimerContext context = {0};
@@ -588,17 +591,27 @@ int main(void) { @autoreleasepool {
     }
     uint64_t sharedStart = sp_mono_ns(), describedBefore = sp_stall_description_ns_for_test();
     unsigned long long sharedWaits = sp_observe_count("stall_watch.waits"), sharedDescriptions = sp_observe_count("stall_watch.descriptions");
+    // copied is the count of copies at the first turn after 500 rounds that saw at least 5, and describedThen their time; the measure
+    // ends at the first turn after a later copy, less the time of that copy. A turn runs between waits, so no copy runs during it.
+    __block unsigned long long copied = 0;
+    __block uint64_t describedThen = 0, sharedEnd = 0;
     capturedEvents(^{
         atomic_store(&waitArmed, 0);
         __block int rounds = 0;
         __block void (^turn)(void) = nil;
         turn = [^{
-            if (++rounds < 500 || sp_observe_count("stall_watch.descriptions") - sharedDescriptions < 5) {
-                CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, turn);
-                CFRunLoopWakeUp(CFRunLoopGetMain());
-            } else {
+            unsigned long long count = sp_observe_count("stall_watch.descriptions") - sharedDescriptions;
+            uint64_t now = sp_mono_ns(), total = sp_stall_description_ns_for_test();
+            if (++rounds >= 500 && copied == 0 && count >= 5) {
+                copied = count;
+                describedThen = total;
+            } else if (copied != 0 && count > copied) {
+                sharedEnd = now - (total - describedThen);
                 atomic_store(&waitArmed, 1);
+                return;
             }
+            CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, turn);
+            CFRunLoopWakeUp(CFRunLoopGetMain());
         } copy];
         onWorker(^{
             sendToMain(turn);
@@ -608,7 +621,7 @@ int main(void) { @autoreleasepool {
         check(runUntilStopped(), @"the short turns with 3000 timers end with the stop of the run");
         [turn release];
     });
-    uint64_t sharedElapsed = sp_mono_ns() - sharedStart, described = sp_stall_description_ns_for_test() - describedBefore;
+    uint64_t sharedElapsed = sharedEnd - sharedStart, described = describedThen - describedBefore;
     for (id timer in heldTimers) CFRunLoopRemoveTimer(CFRunLoopGetMain(), (CFRunLoopTimerRef)timer, kCFRunLoopDefaultMode);
     check(described * 8 <= sharedElapsed,
         [NSString stringWithFormat:@"the copies of the description take less than an eighth of %llu ns of %llu waits with 3000 timers, got %llu ns",
