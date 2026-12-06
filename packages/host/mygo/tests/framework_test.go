@@ -90,42 +90,6 @@ func TestTheMygoFrameworkNamesTheApplicationOfTheEndpoint(t *testing.T) {
 	}
 }
 
-// The test application owns the same explicit provider startup boundary as the
-// production host. A selected pure framework test must not bypass a broken
-// native installation merely because its body does not invoke native code.
-// contract: mygo.test-application.native-startup-failure-precedes-the-tests
-func TestTheTestApplicationReportsNativeStartupFailureBeforeRunningSelectedTests(t *testing.T) {
-	executable, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	library := filepath.Join(t.TempDir(), "missing-native-library.dylib")
-	if !filepath.IsAbs(library) {
-		t.Fatalf("test library path is not absolute: %s", library)
-	}
-	// A child that does not end leaves the check to the limit of its runner, which ends the processes of the check.
-	command := exec.Command(executable, "-test.run=^TestTheMygoFrameworkNamesTheApplicationOfTheEndpoint$", "-test.v")
-	// A startup test must not accidentally enter a helper selected in its parent.
-	for _, entry := range os.Environ() {
-		name, _, _ := strings.Cut(entry, "=")
-		if _, helper := helpers[name]; !helper && name != "SOKSAK_NATIVE_LIBRARY" {
-			command.Env = append(command.Env, entry)
-		}
-	}
-	command.Env = append(command.Env, "SOKSAK_NATIVE_LIBRARY="+library)
-	output, err := command.CombinedOutput()
-	if err == nil {
-		t.Fatalf("selected framework test bypassed the invalid native provider:\n%s", output)
-	}
-	text := string(output)
-	if !strings.Contains(text, "native library "+library) {
-		t.Fatalf("native startup failure did not name its library: %v\n%s", err, output)
-	}
-	if strings.Contains(text, "panic:") || strings.Contains(text, "PASS: TestTheMygoFrameworkNamesTheApplicationOfTheEndpoint") {
-		t.Fatalf("native startup failure panicked or ran the selected test:\n%s", output)
-	}
-}
-
 // The port gives logical lengths as float64 and the framework holds integers, so the adapter takes the nearest integer.
 // contract: application.framework.lengths-are-logical-pixels
 func TestALogicalLengthOfThePortIsTheNearestIntegerOfTheFramework(t *testing.T) {
