@@ -1413,6 +1413,46 @@ fn the_mode_system_takes_the_reported_and_each_published_appearance() {
     );
 }
 
+/// The status `core.appearance` answers the appearance of the system that the host reported and each one that it publishes, as
+/// `{mode}`, and its read fails while the host has reported none ([theme](../../../docs/spec/settings.md#theme)).
+#[test]
+fn the_appearance_status_answers_the_reported_and_each_published_appearance() {
+    let read = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
+        let (changed, _) = receiver();
+        request(
+            shell,
+            cx,
+            "status.get",
+            json!({"name": "core.appearance"}),
+            &changed,
+        )
+        .map_err(|refusal| refusal.message)
+    };
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer("appearance", json!({"mode": "light"}));
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(read(&shell, cx), Ok(json!({"mode": "light"})));
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.appearance(&json!({"mode": "dark"}), cx)
+        })
+    });
+    redraw(cx);
+    assert_eq!(read(&shell, cx), Ok(json!({"mode": "dark"})));
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.refuse("appearance", "appearance: the application is not started");
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        read(&shell, cx),
+        Err(
+            "status core.appearance: the system appearance is read before the host reported it"
+                .to_string()
+        )
+    );
+}
+
 /// A window whose applied mode is `system` draws nothing while the appearance of the system is not known, and the refusal of the
 /// read is an error of the window ([theme](../../../docs/spec/settings.md#theme)).
 #[test]

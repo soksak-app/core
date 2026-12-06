@@ -2146,6 +2146,10 @@ fn read_status(
         "core.modals" => Some(Ok(model.modals_status())),
         "core.modal" => Some(Ok(model.modal_status())),
         "core.rename" => Some(Ok(model.rename_status())),
+        "core.appearance" => Some(match &model.appearance {
+            Some(mode) => Ok(json!({"mode": mode})),
+            None => Err("the system appearance is read before the host reported it".to_string()),
+        }),
         _ => None,
     }
 }
