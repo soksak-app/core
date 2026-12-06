@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- Workbench page: every color rule of the settings page takes the color of its design object, and a test pairs each rule with that object (F1798-388).
+- gpuikit workbench: card notices show on the status line and as toasts, and the published copy of the shared layout cases matches its source (F1798-1-5, F1798-371).
+- Native library: the Linux test library samples the main-thread stack pointer, and the Linux stall sample ends at one second, because a 990 ms sample failed the one-second contract (F1798-328-4-1).
+- Build: the Linux Wails application and adapter are vetted with the tags and cgo setting of their build, and the macOS bundle rules are tested as macOS builds (F1798-411, F1798-9, F1798-445).
 - Workbenches: while a card or group card is fullscreen, the group close menu is refused with the text of the card menu, because both of its items change the layout (F1798-376); a status value that arrives after its follow ended is dropped and logged as `workbench.status.late`, because the page and mygo dropped it with no record (F1798-389).
 - gpuikit workbench: views watch core and plugin statuses through `runtime.status.watch` and `runtime.status.unwatch`, a window sends the retained sessions after a tab, space or project leaves, the memory saver states the reasons that keep a tab, and the look preview is a group named by its section label (F1798-1-5, F1798-1-6, F1798-441, F1798-394).
 - mygo workbench: a secret item with `dependsOn` is the disabled sub row of its switch (F1798-451); the drop shell of the drop target tests asks for no frame once settled, because a loading ring in every view made the test draw 23820 frames (F1798-400).

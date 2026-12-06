@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- Workbench page: settings page의 모든 color rule이 design object의 색을 따르고, test가 각 rule을 그 object와 짝짓는다(F1798-388).
+- gpuikit workbench: card notice가 status line과 toast에 보이고, 공유 layout case의 published copy가 원본과 같다(F1798-1-5, F1798-371).
+- Native library: Linux test library가 main thread의 stack pointer를 sample하고, Linux stall sample은 1초에 끝난다. 990 ms sample이 1초 contract를 어겼기 때문이다(F1798-328-4-1).
+- Build: Linux Wails application과 adapter는 그 build의 tag와 cgo 설정으로 vet되고, macOS bundle rule은 macOS build로 test된다(F1798-411, F1798-9, F1798-445).
 - Workbench: card나 group card가 fullscreen인 동안 group close menu는 card menu의 문구로 거부된다. 두 item 모두 layout을 바꾸기 때문이다(F1798-376). follow가 끝난 뒤 도착한 status 값은 버려지고 `workbench.status.late`로 log에 남는다. page와 mygo가 기록 없이 버렸기 때문이다(F1798-389).
 - gpuikit workbench: view가 `runtime.status.watch`와 `runtime.status.unwatch`로 core와 plugin status를 감시하고, tab, space 또는 project가 떠난 뒤 window가 유지할 session을 보내며, memory saver가 tab을 유지하는 이유를 밝히고, look preview는 section label을 이름으로 가진 group이다(F1798-1-5, F1798-1-6, F1798-441, F1798-394).
 - mygo workbench: `dependsOn`을 가진 secret item은 그 switch의 비활성 sub row다(F1798-451). drop target test의 drop shell은 안정되면 frame을 요청하지 않는다. 모든 view의 loading ring 때문에 test가 frame 23820개를 그렸기 때문이다(F1798-400).
