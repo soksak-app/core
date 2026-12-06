@@ -26,6 +26,7 @@
 ## Resources
 
 - watcher 는 자기 watch 의 system watch 만 잡는다. close 는 모든 system watch 를 놓고 event 전달을 끝낸다.
+- watcher 는 자기가 system watch 를 잡은 경로를 답한다(Go 의 `Held`, Rust 의 `held`). 몇 개의 watch 가 공유하든 경로마다 한 번씩, 순서대로다. folder watch 의 folder 와 recursive watch 아래의 각 folder, 감시하는 file 의 folder, 없는 경로의 가장 가까운 존재하는 folder 다. system 이 무엇을 잡고 있는지 알아야 하는 reader(진단 기록 등)는 여기서 읽는다.
 - 감시하는 folder 와 file 마다 descriptor 를 잡는 backend 는 watcher 가 시작할 때 process 의 open descriptor soft limit 를 hard limit 까지 올린다. Go runtime 이 process 시작 때 하는 것과 같다. macOS 의 application 은 soft limit 256 으로 시작한다.
 - Go package 는 process 가 `New` 에 넘기는 함수, 곧 그 process 의 goroutine 입구로 자기 goroutine 을 시작한다. 그래서 watcher 의 panic 은 그 process 의 다른 goroutine 의 panic 처럼 회복되고 기록된다([logging](logging.ko.md)). Rust crate 는 이름 있는 thread 를 시작하며, 그 panic 은 process 의 panic hook 이 기록한다.
 
@@ -49,12 +50,12 @@ macOS 에서 case 는 다음과 같이 골랐다.
 
 ## Cases
 
-case 는 `docs/spec/cases/file-watch/cases.json` 에 있다. Go package 는 `packages/watch/go/tests` 에서, Rust crate 는 `packages/watch/rust/tests` 에서, 같은 규칙을 가진 언어별 runner(package `packages/watch/go/cases`, 그리고 feature `cases` 로 build 하는 crate 의 module `cases`)로 platform 의 실제 backend 에 대해 case 를 돌린다. 후보 backend 는 같은 backend interface 를 통해 같은 runner 로 판정한다. 그 interface 는 `watch(paths, recursive)`, `unwatch(watch)`, `close()`, 그리고 각 event 의 watch 를 받는 함수다.
+case 는 `docs/spec/cases/file-watch/cases.json` 에 있다. Go package 는 `packages/watch/go/tests` 에서, Rust crate 는 `packages/watch/rust/tests` 에서, 같은 규칙을 가진 언어별 runner(package `packages/watch/go/cases`, 그리고 feature `cases` 로 build 하는 crate 의 module `cases`)로 platform 의 실제 backend 에 대해 case 를 돌린다. 후보 backend 는 같은 backend interface 를 통해 같은 runner 로 판정한다. 그 interface 는 `watch(paths, recursive)`, `unwatch(watch)`, `held()`, `close()`, 그리고 각 event 의 watch 를 받는 함수다.
 
 `make measure-watch-candidates` 는 그것이 도는 platform(macOS 또는 Linux)의 모든 후보와 두 library 에 대해 case 를 돌리고 `build/watch-candidates/<platform>/table-<platform>.md` 를 쓴다. 표는 후보별 각 case 의 결과, 통과한 case 의 수, 각 실패의 이유이며, 각 실행의 출력이 그 옆에 남는다. 후보는 `packages/watch/candidates` 의 project 다. fsnotify upstream(`go.mod`)과 fork(`go.fork.mod`)를 판정하는 Go module 하나, 그리고 `notify` 9.0.0 과 8.2.1 을 platform 의 각 backend 로, macOS 에서는 Rust host 의 file 하나 kqueue watcher 의 사본도 판정하는 독립 Rust workspace 하나다. `go.sum`, `go.fork.sum`, `Cargo.lock` 이 그 의존성을 고정한다. sidecar 의 watcher 는 같은 case file 로 그 sidecar 의 저장소에서 판정한다.
 
 - 각 case 는 실제 경로로 가리킨 자기만의 새 folder 에서 새 backend 로 돈다.
 - operation step 은 file 을 직접 바꾸거나(folder 만들기, file 쓰기, file 을 열고 닫지 않은 채 덧붙이기, rename, 삭제) watch 를 바꾼다(watch, unwatch). runner 가 직접 수행하며, 다른 process 는 쓰지 않는다.
 - expectation `changed` 는 직전 expectation 이후의 operation 이 시작된 뒤에 그 watch 를 밝힌 event 가 case file 의 bound 안에 오고, 그 event 에서 읽은 case folder 가 그 operation 의 결과를 보일 때 통과한다. 그 뒤 runner 는 case file 의 settle 시간 동안 event 가 오지 않을 때까지 오는 event 를 받아 두어, 다음 변경을 그 변경의 event 로만 판정한다. 두 시간 모두 event 를 기다리는 bound 다.
-- expectation `quiet` 는 operation 뒤 bound 안에 그 watch 를 밝힌 event 가 없을 때 통과한다. expectation `same` 은 두 답이 같은 watch 일 때 통과한다. expectation `released` 는 case 가 열어 둔 file 을 빼고, process 가 case 의 첫 watch 전과 같은 수의 descriptor 를 잡고 있을 때 통과한다.
+- expectation `quiet` 는 operation 뒤 bound 안에 그 watch 를 밝힌 event 가 없을 때 통과한다. expectation `same` 은 두 답이 같은 watch 일 때 통과한다. expectation `held` 는 backend 가 잡았다고 답한 경로가 step 의 경로와 같고 각각 한 번일 때 통과한다(`.` 은 case 의 folder 다). expectation `released` 는 case 가 열어 둔 file 을 빼고, process 가 case 의 첫 watch 전과 같은 수의 descriptor 를 잡고 있을 때 통과한다.
 - case 가 `descriptorLimit` 를 밝히면 그 case 동안 process 의 open descriptor soft limit 를 그 값으로 두고, 끝난 뒤 되돌린다.

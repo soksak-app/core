@@ -23,6 +23,10 @@ impl Backend for Library {
         self.watcher.unwatch(Watch(id))
     }
 
+    fn held(&self) -> Result<Vec<PathBuf>, String> {
+        self.watcher.held()
+    }
+
     fn close(self: Box<Self>) -> Result<(), String> {
         self.watcher.close()
     }

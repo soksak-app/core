@@ -37,6 +37,8 @@ func (b libraryBackend) Unwatch(id string) error {
 	return b.watcher.Unwatch(watch.Watch(value))
 }
 
+func (b libraryBackend) Held() ([]string, error) { return b.watcher.Held(), nil }
+
 func (b libraryBackend) Close() error { return b.watcher.Close() }
 
 // contract: file-watch.library.passes-the-cases

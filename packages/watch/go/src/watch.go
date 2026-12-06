@@ -14,6 +14,8 @@
 //     folder, and a removed path is watched again through its nearest existing folder.
 //   - two-watches-of-the-same-paths-then-one-unwatch and two-watches-that-share-a-path-then-one-unwatch: the same paths and
 //     recursion give one watch, and the system watch of a path is counted by reference.
+//   - the-held-paths-are-one-system-watch-per-path: the watcher answers the paths whose system watch it holds, which no backend
+//     answers for the watches of the contract.
 //   - a-relative-path-is-refused: a path that is not absolute and clean is refused.
 package watch
 
@@ -161,6 +163,14 @@ func (w *Watcher) Unwatch(id Watch) error {
 	w.delivery.Lock()
 	w.delivery.Unlock()
 	return err
+}
+
+// Held answers the paths whose system watch the watcher holds, each once and in order, however many watches share it: a folder
+// of a watch, each folder below a recursive watch, the folder of a watched file and the nearest existing folder of a missing path.
+func (w *Watcher) Held() []string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return slices.Sorted(maps.Keys(w.held))
 }
 
 // Close releases every system watch and returns after the last call of changed.

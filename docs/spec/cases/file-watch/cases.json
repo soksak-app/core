@@ -1,5 +1,5 @@
 {
-  "description": "Contract cases of the file watch library (docs/spec/file-watch.md#cases), run by the Go package and the Rust crate against their real backend with real file operations, and by each backend candidate. Every path of a step is relative to a new folder of the case, which the runner resolves to its real absolute path. `{i}` in a path is the number of the round of the enclosing `repeat`, from 0. An operation step (`op`) changes the files or the watches; an expectation step (`expect`) judges the watches. `changed` passes when an event that names the watch arrives after the operations since the previous expectation began, within `eventBoundMs`, and a read of the case folder at that event sees what those operations made; the runner then takes the events that arrive until none arrives for `settleMs`, so the next change is judged by its own events. `quiet` passes when no event names the watch within `eventBoundMs` after the operations. `same` passes when the answers of the watches are one watch. `released` passes when the process holds as many descriptors as it held before the first watch of the case, besides the files that the case keeps open. A case that names `descriptorLimit` runs with that soft limit of open descriptors of the process, the limit that an application on macOS starts with, and the runner restores the limit after it.",
+  "description": "Contract cases of the file watch library (docs/spec/file-watch.md#cases), run by the Go package and the Rust crate against their real backend with real file operations, and by each backend candidate. Every path of a step is relative to a new folder of the case, which the runner resolves to its real absolute path. `{i}` in a path is the number of the round of the enclosing `repeat`, from 0. An operation step (`op`) changes the files or the watches; an expectation step (`expect`) judges the watches. `changed` passes when an event that names the watch arrives after the operations since the previous expectation began, within `eventBoundMs`, and a read of the case folder at that event sees what those operations made; the runner then takes the events that arrive until none arrives for `settleMs`, so the next change is judged by its own events. `quiet` passes when no event names the watch within `eventBoundMs` after the operations. `same` passes when the answers of the watches are one watch. `held` passes when the paths whose system watch the watcher holds are the paths of the step, each once, `.` naming the folder of the case. `released` passes when the process holds as many descriptors as it held before the first watch of the case, besides the files that the case keeps open. A case that names `descriptorLimit` runs with that soft limit of open descriptors of the process, the limit that an application on macOS starts with, and the runner restores the limit after it.",
   "eventBoundMs": 2000,
   "settleMs": 150,
   "cases": [
@@ -203,6 +203,33 @@
         { "op": "write", "path": "folder/inner/file", "text": "after the inner unwatch\n" },
         { "expect": "changed", "watch": "tree" },
         { "op": "unwatch", "watch": "tree" },
+        { "expect": "released" }
+      ]
+    },
+    {
+      "id": "the-held-paths-are-one-system-watch-per-path",
+      "steps": [
+        { "op": "mkdir", "path": "folder/inner" },
+        { "op": "write", "path": "folder/inner/file", "text": "start\n" },
+        { "expect": "held", "paths": [] },
+        { "op": "watch", "watch": "tree", "paths": ["folder"], "recursive": true },
+        { "expect": "held", "paths": ["folder", "folder/inner"] },
+        { "op": "watch", "watch": "inner", "paths": ["folder/inner"], "recursive": false },
+        { "op": "watch", "watch": "file", "paths": ["folder/inner/file"], "recursive": false },
+        { "expect": "held", "paths": ["folder", "folder/inner"] },
+        { "op": "unwatch", "watch": "tree" },
+        { "expect": "held", "paths": ["folder/inner"] },
+        { "op": "unwatch", "watch": "inner" },
+        { "expect": "held", "paths": ["folder/inner"] },
+        { "op": "unwatch", "watch": "file" },
+        { "expect": "held", "paths": [] },
+        { "op": "watch", "watch": "missing", "paths": ["missing/deep"], "recursive": false },
+        { "expect": "held", "paths": ["."] },
+        { "op": "mkdir", "path": "missing/deep" },
+        { "expect": "changed", "watch": "missing" },
+        { "expect": "held", "paths": ["missing/deep"] },
+        { "op": "unwatch", "watch": "missing" },
+        { "expect": "held", "paths": [] },
         { "expect": "released" }
       ]
     },

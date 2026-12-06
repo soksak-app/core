@@ -94,6 +94,11 @@ mod host {
             Ok(())
         }
 
+        /// The candidate has no read of the paths whose system watch it holds.
+        fn held(&self) -> Result<Vec<PathBuf>, String> {
+            Err("the candidate has no read of the paths it holds".into())
+        }
+
         fn close(self: Box<Self>) -> Result<(), String> {
             for (_, stops) in self.stops.lock().unwrap().drain() {
                 for stop in stops {

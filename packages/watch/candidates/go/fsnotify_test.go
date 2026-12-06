@@ -110,6 +110,9 @@ func (b *fsnotifyBackend) Unwatch(key string) error {
 	return nil
 }
 
+// Held answers the paths that fsnotify watches, one Add each.
+func (b *fsnotifyBackend) Held() ([]string, error) { return b.watcher.WatchList(), nil }
+
 func (b *fsnotifyBackend) Close() error {
 	err := b.watcher.Close()
 	<-b.done

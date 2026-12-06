@@ -17,10 +17,12 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 /// The contract of the library that a case judges. `watch` answers after the system holds every path; the same paths and recursion
-/// give the same watch. The function that the constructor receives names the watch whose paths changed.
+/// give the same watch. `held` answers the paths whose system watch the backend holds, each once. The function that the
+/// constructor receives names the watch whose paths changed.
 pub trait Backend {
     fn watch(&self, paths: &[PathBuf], recursive: bool) -> Result<String, String>;
     fn unwatch(&self, watch: &str) -> Result<(), String>;
+    fn held(&self) -> Result<Vec<PathBuf>, String>;
     fn close(self: Box<Self>) -> Result<(), String>;
 }
 
@@ -484,6 +486,31 @@ impl CaseRun<'_> {
                             step.watches[0]
                         ));
                     }
+                }
+            }
+            "held" => {
+                let held = self.backend().held().map_err(|error| {
+                    format!(
+                        "read the held paths after {}: {error}",
+                        self.done.join(", ")
+                    )
+                })?;
+                let mut got: Vec<String> = held
+                    .iter()
+                    .map(|path| match path.strip_prefix(&self.shared.root) {
+                        Ok(relative) if relative.as_os_str().is_empty() => ".".to_string(),
+                        Ok(relative) => relative.to_string_lossy().replace('\\', "/"),
+                        Err(_) => path.to_string_lossy().into_owned(),
+                    })
+                    .collect();
+                got.sort();
+                let mut want = step.paths.clone();
+                want.sort();
+                if got != want {
+                    return Err(format!(
+                        "the watcher holds {got:?} after {}, want {want:?}",
+                        self.done.join(", ")
+                    ));
                 }
             }
             "released" => {

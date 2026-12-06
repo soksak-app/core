@@ -28,10 +28,12 @@ import (
 )
 
 // Backend is the contract of the library that a case judges. Watch answers after the system holds every path; the same paths and
-// recursion give the same watch. changed, which the constructor receives, names the watch whose paths changed.
+// recursion give the same watch. Held answers the paths whose system watch the backend holds, each once. changed, which the
+// constructor receives, names the watch whose paths changed.
 type Backend interface {
 	Watch(paths []string, recursive bool) (string, error)
 	Unwatch(watch string) error
+	Held() ([]string, error)
 	Close() error
 }
 
@@ -386,6 +388,25 @@ func (r *caseRun) expectation(s step, round int) {
 			if answer := r.answers[r.text(name, round)]; answer != first {
 				t.Fatalf("watch %s is %q and watch %s is %q, want one watch", s.Watches[0], first, name, answer)
 			}
+		}
+	case "held":
+		held, err := r.backend.Held()
+		if err != nil {
+			t.Fatalf("read the held paths after %s: %v", strings.Join(r.done, ", "), err)
+		}
+		got := make([]string, 0, len(held))
+		for _, path := range held {
+			relative, err := filepath.Rel(r.root, path)
+			if err != nil || relative == ".." || strings.HasPrefix(relative, "../") {
+				relative = path
+			}
+			got = append(got, filepath.ToSlash(relative))
+		}
+		slices.Sort(got)
+		want := slices.Clone(s.Paths)
+		slices.Sort(want)
+		if !slices.Equal(got, want) {
+			t.Fatalf("the watcher holds %q after %s, want %q", got, strings.Join(r.done, ", "), want)
 		}
 	case "released":
 		r.settle()

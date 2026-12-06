@@ -109,6 +109,11 @@ macro_rules! notify_backend {
                     Ok(())
                 }
 
+                /// The candidate has no read of the paths whose system watch it holds.
+                fn held(&self) -> Result<Vec<PathBuf>, String> {
+                    Err("the candidate has no read of the paths it holds".into())
+                }
+
                 fn close(self: Box<Self>) -> Result<(), String> {
                     drop(self.watcher.lock().unwrap().take());
                     Ok(())
