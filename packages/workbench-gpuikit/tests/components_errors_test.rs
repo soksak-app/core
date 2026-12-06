@@ -57,13 +57,15 @@ impl Render for Toasts {
                         px(10.),
                         width,
                         vec![
-                            toast_body(div().child(toast_title(&look, "The save failed.")).child(
-                                Bound::new(
-                                    binder.clone(),
-                                    "core.notices.action",
-                                    div().w_full().h(px(BODY)),
-                                ),
-                            ))
+                            toast_body(
+                                div()
+                                    .child(toast_title(look.palette.no, "The save failed."))
+                                    .child(Bound::new(
+                                        binder.clone(),
+                                        "core.notices.action",
+                                        div().w_full().h(px(BODY)),
+                                    )),
+                            )
                             .into_any_element(),
                             toast_close(binder, &look, "e1", "Close", self.press("close"))
                                 .into_any_element(),

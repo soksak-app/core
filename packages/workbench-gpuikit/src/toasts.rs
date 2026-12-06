@@ -1,10 +1,11 @@
 //! The toasts of a window ([toasts](../../../docs/spec/notifications.md#toasts)): each error that the window shows is an error notice
-//! whose title and text come from its error line, `core.toasts` reports the shown toasts newest first, and `core.toasts.list` shows or
-//! hides the list of the other toasts of the line form. A toast of an error waits for the person, so it has no remaining time.
+//! whose title and text come from its error line, each `warning` and `error` notice of a card that does not have the focus shows as a
+//! toast with the action `카드로 가기`, `core.toasts` reports the shown toasts newest first, and `core.toasts.list` shows or hides the
+//! list of the other toasts of the line form. A toast of a warning or an error waits for the person, so it has no remaining time.
 
 use serde_json::{Value, json};
 
-use crate::shell::{Failure, Model};
+use crate::shell::Model;
 
 /// TITLE_MAX is the most characters of the title of a notice.
 const TITLE_MAX: usize = 120;
@@ -15,6 +16,18 @@ const TEXT_MAX: usize = 1024;
 /// CARD_SHOWN is the number of toasts that the card form shows; a line above them counts the rest.
 pub const CARD_SHOWN: usize = 3;
 
+/// Toast is a notice that the window shows as a toast: the id of its entry, its kind, its title, its text, its count, and the card
+/// of a card notice, which its action `카드로 가기` focuses.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Toast {
+    pub id: String,
+    pub kind: String,
+    pub title: String,
+    pub text: String,
+    pub count: u64,
+    pub card: Option<String>,
+}
+
 impl Model {
     /// toasts_list runs `core.toasts.list {open}`: the line form shows the list of its other toasts while open is true.
     pub fn toasts_list(&mut self, params: &Value) -> Result<Value, String> {
@@ -24,9 +37,52 @@ impl Model {
         Ok(Value::Null)
     }
 
-    /// toasts returns the errors that the window shows as toasts, the newest first.
-    pub fn toasts(&self) -> Vec<&Failure> {
-        self.failures.iter().rev().collect()
+    /// toasts returns the notices that the window shows as toasts, the newest first: the errors of the window, and the `warning` and
+    /// `error` notices of the status lines of the cards that do not have the focus
+    /// ([places](../../../docs/spec/notifications.md#places)).
+    pub fn toasts(&self) -> Vec<Toast> {
+        // Each toast sorts by the number of errors shown before it: an error by its own number, and a card notice right after the
+        // error that the window showed last before it arrived.
+        let mut toasts: Vec<(u64, u8, Toast)> = self
+            .failures
+            .iter()
+            .map(|failure| {
+                let (title, text) = notice_line(&failure.text);
+                let toast = Toast {
+                    id: failure.notice.clone(),
+                    kind: "error".to_string(),
+                    title,
+                    text,
+                    count: 1,
+                    card: None,
+                };
+                (failure.id, 0, toast)
+            })
+            .collect();
+        let focused = self.focused_card();
+        toasts.extend(self.notices.lines.iter().filter_map(|line| {
+            let entry = self.notices.entry(&line.id)?;
+            let toasted = matches!(entry.kind.as_str(), "warning" | "error")
+                && focused != Some(line.card.as_str());
+            toasted.then(|| {
+                let toast = Toast {
+                    id: entry.id.clone(),
+                    kind: entry.kind.clone(),
+                    title: entry.title.clone(),
+                    text: entry.text.clone(),
+                    count: entry.count,
+                    card: Some(line.card.clone()),
+                };
+                (line.after, 1, toast)
+            })
+        }));
+        // The sort is stable, so the card notices after one error keep the order of their arrival.
+        toasts.sort_by_key(|(after, card, _)| (*after, *card));
+        toasts
+            .into_iter()
+            .rev()
+            .map(|(_, _, toast)| toast)
+            .collect()
     }
 
     /// toasts_status returns the value of `core.toasts`: the shown toasts newest first, each with its id, its kind, its title, its
@@ -35,10 +91,9 @@ impl Model {
         let toasts: Vec<Value> = self
             .toasts()
             .into_iter()
-            .map(|failure| {
+            .map(|toast| {
                 json!({
-                    "id": failure.notice, "kind": "error", "title": notice_line(&failure.text).0, "count": 1,
-                    "remaining": null,
+                    "id": toast.id, "kind": toast.kind, "title": toast.title, "count": toast.count, "remaining": null,
                 })
             })
             .collect();

@@ -856,6 +856,7 @@ impl Model {
         self.modified.remove(tab);
         self.directories.remove(tab);
         self.closed_tabs.insert(tab.to_string());
+        self.withdraw_tab_notices(tab);
         if empty && self.shown_fullscreen(&tree).is_none() {
             let mut tree = self.plane_tree(plane)?;
             if let Ok(closed) = tree.close(&card) {

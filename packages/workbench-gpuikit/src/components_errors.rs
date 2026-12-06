@@ -60,9 +60,10 @@ pub fn toast_body(content: impl IntoElement) -> impl IntoElement {
         .child(content)
 }
 
-/// toast_title draws the title of a toast, wrapped, in the error color no: the one text of a toast in that color.
-pub fn toast_title(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div().text_color(look.palette.no).child(text.into())
+/// toast_title draws the title of a toast, wrapped, in tone, the color of the kind of its notice: no for an error and warn for a
+/// warning, the one text of a toast in that color.
+pub fn toast_title(tone: Rgba, text: impl Into<SharedString>) -> impl IntoElement {
+    div().text_color(tone).child(text.into())
 }
 
 /// toast_text draws the text of a toast, wrapped, in fg, as the `.c-toast` of the design draws its text.

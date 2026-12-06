@@ -15,6 +15,8 @@ use crate::{
     },
     components_chrome::BarAdd,
     components_controls::WorkbenchButton,
+    components_errors::toast_close,
+    components_notice::{notice_action, notice_card_line, notice_icon},
     components_plane::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
     },
@@ -29,6 +31,7 @@ use crate::{
         state::{Axis, read_state},
         tree::is_place,
     },
+    notices::{Line, Notice},
     program_state::ProgramState,
     shell::{Draw, Model, Project},
     tab_overlays::TabOverlayState,
@@ -414,8 +417,9 @@ pub fn rail(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
 /// the last frame, which gives it its pane, or null for both when the last frame drew no head of it. While a card is fullscreen,
 /// `fullscreen` names it, it reports the whole plane as its rectangle, and every other card reports an empty rectangle
 /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)). The card that the stored layout of the space focuses
-/// reports `focused: true` and every other card `false` ([focus](../../../docs/spec/groups.md#focus)), and no card shows a notice or a
-/// card sidebar.
+/// reports `focused: true` and every other card `false` ([focus](../../../docs/spec/groups.md#focus)). A card reports the `id`, the
+/// `kind` and the title of the notice that its status line shows as `notice`, with the status text null while it shows one, and no
+/// card shows a card sidebar ([card status line](../../../docs/spec/notifications.md#card-status-line)).
 pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
     let (Some(project), Some(applied), Some(size)) = (model.opened(), model.look()?, plane) else {
         return Ok(Value::Null);
@@ -512,10 +516,17 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             pane += 1;
             pane - 1
         });
+        let (status, notice) = match model.card_line(&id) {
+            Some((_, entry)) => (
+                Value::Null,
+                json!({"id": entry.id, "kind": entry.kind, "title": entry.title}),
+            ),
+            None => (json!(status_text(&data)), Value::Null),
+        };
         cards.push(json!({
             "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
             "c0": cell.c0, "c1": cell.c1, "r0": cell.r0, "r1": cell.r1, "fixed": cell.fixed, "width": cell.width,
-            "focused": focused == Some(id.as_str()), "pane": shown, "tabs": tabs, "status": status_text(&data), "notice": null,
+            "focused": focused == Some(id.as_str()), "pane": shown, "tabs": tabs, "status": status, "notice": notice,
             "active": active, "acts": acts, "sidebars": {}, "parent": parent, "leader": leader,
         }));
     }
@@ -539,6 +550,71 @@ pub fn drawn_plane(binder: &Binder) -> Option<Bounds<Pixels>> {
         .into_iter()
         .find(|element| element.name == "core.plane")
         .and_then(|element| element.bounds)
+}
+
+/// notice_line draws the notice entry that the status line of a card with data shows through line, as
+/// `● <title> · <text> · [<action>] · ×` with the name of its tab before the title when that tab is not the active tab and the count
+/// after a title that merged occurrences ([card status line](../../../docs/spec/notifications.md#card-status-line)).
+fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl IntoElement {
+    let p = draw.palette();
+    let (icon, tone) = match entry.kind.as_str() {
+        "success" => (p.ok, None),
+        "warning" => (p.warn, Some(p.warn)),
+        "error" => (p.no, Some(p.no)),
+        "progress" => (p.muted, None),
+        _ => (p.rail, None),
+    };
+    let mut title = match entry.count {
+        1 => entry.title.clone(),
+        count => format!("{} ×{count}", entry.title),
+    };
+    let active = card_data::active_tab(data).and_then(|tab| tab["id"].as_str().map(str::to_string));
+    if active.as_deref() != Some(line.tab.as_str()) {
+        let label = entry.source["label"].as_str().unwrap_or_default();
+        title = format!("{label} · {title}");
+    }
+    let mut tail = Vec::new();
+    if !entry.text.is_empty() {
+        tail.push(status_note(&draw.look, entry.text.clone(), p.muted).into_any_element());
+    }
+    // The line shows the first action only.
+    if let Some(action) = entry.actions.first() {
+        tail.push(
+            notice_action(
+                draw.binder,
+                &draw.look,
+                entry.id.clone(),
+                action["label"].as_str().unwrap_or_default().to_string(),
+                draw.press(
+                    action["command"].as_str().unwrap_or_default(),
+                    action.get("params").cloned().unwrap_or_else(|| json!({})),
+                ),
+            )
+            .into_any_element(),
+        );
+    }
+    tail.push(
+        toast_close(
+            draw.binder,
+            &draw.look,
+            entry.id.clone(),
+            "닫기",
+            draw.press("core.notices.close", json!({"id": entry.id})),
+        )
+        .into_any_element(),
+    );
+    notice_card_line(
+        draw.binder,
+        &draw.look,
+        tone,
+        title,
+        notice_icon(
+            &format!("notice-{}", entry.kind),
+            declarations().length("notice-glyph"),
+            icon,
+        ),
+        tail,
+    )
 }
 
 /// status_text returns the text that the status line of a card with data shows: the plugin of its active tab, empty without one.
@@ -1021,7 +1097,6 @@ fn card(
         })
         // default: a card without a shown tab of a loaded plugin draws no toggle.
         .unwrap_or_default();
-    let status = status_text(data);
     // The surface of the shown tab whose view stopped shows its failed state before the status text
     // ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     let failed =
@@ -1031,6 +1106,12 @@ fn card(
                 draw.press("core.tab.reload", json!({ "tab": active_id })),
             )
         });
+    // The status line shows the newest notice of the card that is not closed, and else the status text of the card.
+    let status = match draw.model.card_line(id) {
+        Some((line, entry)) => notice_line(draw, line, entry, data).into_any_element(),
+        None => card_status(draw.binder, &draw.look, status_text(data), p.muted, failed)
+            .into_any_element(),
+    };
     // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.
     let content = draw.look.scaled(card_data::card_text_size(data) as f32);
     // A place of a window sidebar is no content card, so it shows no empty state. The active tab of a plugin with a surface shows its
@@ -1093,14 +1174,8 @@ fn card(
                     .fullscreen(fullscreen)
                     .into_any_element(),
                     card_body(empty.or(shown)).into_any_element(),
-                    card_status_row(
-                        draw.binder,
-                        &draw.look,
-                        p.line,
-                        d.length("foot-h"),
-                        card_status(draw.binder, &draw.look, status, p.muted, failed),
-                    )
-                    .into_any_element(),
+                    card_status_row(draw.binder, &draw.look, p.line, d.length("foot-h"), status)
+                        .into_any_element(),
                 ],
             ),
         ),

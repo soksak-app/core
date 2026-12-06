@@ -434,7 +434,7 @@ pub struct Model {
     /// events holds the events of the workbench that the window has not sent to the writer of the host
     /// ([writers](../../../docs/spec/logging.md#writers)).
     pub events: Vec<crate::events::Event>,
-    next_failure: u64,
+    pub(crate) next_failure: u64,
 }
 
 impl Model {
@@ -1814,14 +1814,7 @@ impl Model {
                 true => self.notices.open = false,
                 false => self.open_center(),
             },
-            ModelCommand::NoticesClose => {
-                let id = text("id")?;
-                let before = self.failures.len();
-                self.failures.retain(|failure| failure.notice != id);
-                if self.failures.len() == before {
-                    return Err(format!("notice {id} is not shown"));
-                }
-            }
+            ModelCommand::NoticesClose => self.close_notice(&text("id")?)?,
             ModelCommand::DebugClose => self.debug_close(),
             ModelCommand::DebugList => self.debug_list()?,
             ModelCommand::TabOverlay => return self.tab_overlay(params),
@@ -6779,7 +6772,7 @@ impl Render for Shell {
             _ => root.part(home_page::home(&draw, width, content)),
         };
         let root = root.part(chrome::status_bar(&draw, width, bar));
-        let root = match model.failures.is_empty() {
+        let root = match model.toasts().is_empty() {
             true => root,
             false => root.part(screens::error_toasts(&draw, width, top, height - bar)),
         };

@@ -240,14 +240,38 @@ pub enum Store {
     Refused,
 }
 
+/// Line is a notice that the window shows on the status line of its card: the id of its entry, its card and its tab, and the number
+/// of the errors that the window had shown when it arrived, which places it among the toasts.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Line {
+    pub id: String,
+    pub card: String,
+    pub tab: String,
+    pub after: u64,
+}
+
+/// CardNotice is a notice that a tab of a card gives: its card and its tab, its kind, its title, its text and its actions
+/// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct CardNotice {
+    pub card: String,
+    pub tab: String,
+    pub kind: String,
+    pub title: String,
+    pub text: String,
+    pub actions: Vec<Value>,
+}
+
 /// Notices is the notice center of a window: whether it is open, its filter, the entries in the order of their arrival, the id of
-/// the shown entry, the state of its file and whether a change waits for its write.
+/// the shown entry, the card notices that the status lines show in the order of their arrival, the state of its file and whether a
+/// change waits for its write.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notices {
     pub open: bool,
     pub filter: Filter,
     pub entries: Vec<Notice>,
     pub shown: Option<String>,
+    pub lines: Vec<Line>,
     pub store: Store,
     pub unwritten: bool,
     /// prefix starts the id of each notice of the window, a random id drawn when the window starts, so a notice of this window takes
@@ -264,6 +288,7 @@ impl Notices {
             filter: Filter::All,
             entries: Vec::new(),
             shown: None,
+            lines: Vec::new(),
             store: Store::Unread,
             unwritten: false,
             prefix,
@@ -293,10 +318,14 @@ impl Notices {
         self.changed();
     }
 
-    /// remove removes the entries that gone names, and the mark of the shown entry when it is removed.
+    /// remove removes the entries that gone names, the status lines of their notices, and the mark of the shown entry when it is
+    /// removed.
     fn remove(&mut self, gone: impl Fn(&Notice) -> bool) {
         let before = self.entries.len();
         self.entries.retain(|entry| !gone(entry));
+        let entries = &self.entries;
+        self.lines
+            .retain(|line| entries.iter().any(|entry| entry.id == line.id));
         if self
             .shown
             .as_ref()
@@ -717,10 +746,18 @@ impl Model {
         {
             return Err(invalid(format!("system must be a boolean, not {system}")));
         }
-        let place = match source["kind"].as_str() {
-            Some("card") => format!("card {}", source["card"].as_str().unwrap_or_default()),
-            _ => format!("plugin {plugin}"),
-        };
+        if source["kind"] == "card" {
+            return self
+                .give_card_notice(CardNotice {
+                    card: source["card"].as_str().unwrap_or_default().to_string(),
+                    tab: source["tab"].as_str().unwrap_or_default().to_string(),
+                    kind,
+                    title,
+                    text,
+                    actions,
+                })
+                .map_err(invalid);
+        }
         let notice = Notice {
             id: self.notices.next_id(),
             kind,
@@ -733,21 +770,156 @@ impl Model {
             count: 1,
             read: false,
         };
-        // An error notice writes its error line, and a notice of another kind its notice line.
+        self.record_occurrence(&format!("plugin {plugin}"), &notice);
+        let id = notice.id.clone();
+        self.notices.add(notice);
+        Ok(id)
+    }
+
+    /// record_occurrence queues the log line of an occurrence of notice at the place place: an error notice writes its error line,
+    /// and a notice of another kind its notice line ([notices](../../../docs/spec/notifications.md#notices)).
+    fn record_occurrence(&mut self, place: &str, notice: &Notice) {
         match notice.kind.as_str() {
             "error" => self.record_error(
-                &place,
+                place,
                 &[notice.title.as_str(), notice.text.as_str()]
                     .into_iter()
                     .filter(|part| !part.is_empty())
                     .collect::<Vec<_>>()
                     .join(": "),
             ),
-            kind => self.record_notice(&place, kind, &notice.title),
+            kind => self.record_notice(place, kind, &notice.title),
         }
-        let id = notice.id.clone();
-        self.notices.add(notice);
+    }
+
+    /// give_card_notice shows notice on the status line of its card and keeps it in the center, and returns the id of its entry. An
+    /// occurrence with the kind and the title of a notice that the status line of the same card still shows merges into it: its count
+    /// grows, its `at`, its text, its source and its actions take the new values, its entry is unread again, and it becomes the newest
+    /// notice of the card. Each occurrence writes its log line. A card or a tab that no project of the window holds, and a field that
+    /// `tab.notify` refuses, are refused ([notices](../../../docs/spec/notifications.md#notices),
+    /// [card status line](../../../docs/spec/notifications.md#card-status-line)).
+    pub fn give_card_notice(&mut self, notice: CardNotice) -> Result<String, String> {
+        check_kind(&notice.kind)?;
+        check_text("title", &notice.title, 1, TITLE_MAX)?;
+        check_text("text", &notice.text, 0, TEXT_MAX)?;
+        if notice.actions.len() > ACTIONS_MAX {
+            return Err(format!(
+                "a notice has at most {ACTIONS_MAX} actions, not {}",
+                notice.actions.len()
+            ));
+        }
+        for action in &notice.actions {
+            check_action_form(action)?;
+        }
+        let source = self.tab_source(&notice.card, &notice.tab)?;
+        let at = self.stamp();
+        let after = self.next_failure;
+        let center = &self.notices;
+        let merged = center.lines.iter().position(|line| {
+            line.card == notice.card
+                && center
+                    .entry(&line.id)
+                    .is_some_and(|entry| entry.kind == notice.kind && entry.title == notice.title)
+        });
+        let id = match merged {
+            Some(place) => {
+                let mut line = self.notices.lines.remove(place);
+                line.tab = notice.tab.clone();
+                line.after = after;
+                let id = line.id.clone();
+                self.notices.lines.push(line);
+                self.update_entry(&id, |entry| {
+                    entry.count += 1;
+                    entry.at = at;
+                    entry.text = notice.text.clone();
+                    entry.source = source;
+                    entry.actions = notice.actions.clone();
+                    entry.read = false;
+                });
+                id
+            }
+            None => {
+                let id = self.notices.next_id();
+                self.notices.add(Notice {
+                    id: id.clone(),
+                    kind: notice.kind.clone(),
+                    title: notice.title.clone(),
+                    text: notice.text.clone(),
+                    source,
+                    actions: notice.actions.clone(),
+                    progress: None,
+                    at,
+                    count: 1,
+                    read: false,
+                });
+                self.notices.lines.push(Line {
+                    id: id.clone(),
+                    card: notice.card.clone(),
+                    tab: notice.tab.clone(),
+                    after,
+                });
+                id
+            }
+        };
+        if let Some(entry) = self.notices.entry(&id).cloned() {
+            self.record_occurrence(&format!("card {}", notice.card), &entry);
+        }
         Ok(id)
+    }
+
+    /// withdraw_card_notice removes the card notice id from its status line and the toasts and marks its entry read, as a recovered
+    /// state withdraws the notice that it owns; it returns whether a status line showed the notice
+    /// ([places](../../../docs/spec/notifications.md#places)).
+    pub fn withdraw_card_notice(&mut self, id: &str) -> bool {
+        let before = self.notices.lines.len();
+        self.notices.lines.retain(|line| line.id != id);
+        if self.notices.lines.len() == before {
+            return false;
+        }
+        self.notices.mark_read(|entry| entry.id == id);
+        true
+    }
+
+    /// withdraw_tab_notices withdraws every card notice of the tab tab, as closing the tab does.
+    pub fn withdraw_tab_notices(&mut self, tab: &str) {
+        let ids: Vec<String> = self
+            .notices
+            .lines
+            .iter()
+            .filter(|line| line.tab == tab)
+            .map(|line| line.id.clone())
+            .collect();
+        for id in ids {
+            self.withdraw_card_notice(&id);
+        }
+    }
+
+    /// close_notice runs `core.notices.close {id}`: it removes the notice from the toasts and the status lines and keeps its entry. An
+    /// id that neither shows fails with `notice <id> is not shown`.
+    pub(crate) fn close_notice(&mut self, id: &str) -> Result<(), String> {
+        let (failures, lines) = (self.failures.len(), self.notices.lines.len());
+        self.failures.retain(|failure| failure.notice != id);
+        self.notices.lines.retain(|line| line.id != id);
+        if self.failures.len() == failures && self.notices.lines.len() == lines {
+            return Err(format!("notice {id} is not shown"));
+        }
+        Ok(())
+    }
+
+    /// card_line returns the notice that the status line of the card card shows, the newest card notice of any of its tabs, with its
+    /// entry.
+    pub fn card_line(&self, card: &str) -> Option<(&Line, &Notice)> {
+        self.notices
+            .lines
+            .iter()
+            .rev()
+            .filter(|line| line.card == card)
+            .find_map(|line| Some((line, self.notices.entry(&line.id)?)))
+    }
+
+    /// focused_card returns the card that the shown space of the shown project focuses.
+    pub fn focused_card(&self) -> Option<&str> {
+        self.opened()?.active_space()?["layout"]["focusedId"].as_str()
     }
 
     /// check_plugin_command refuses a command that the plugin plugin does not declare in `exposes`.
@@ -770,26 +942,34 @@ impl Model {
     /// card_source returns the source of a notice of the content card card of a project of the window: the card, its active tab,
     /// the plugin of that tab and the title of that tab as its label. A card that no project of the window holds is refused.
     fn card_source(&self, card: &str) -> Result<Value, String> {
-        let data = self
-            .open
+        let data = self.card_data(card)?;
+        let tab = card_data::active_tab(data).ok_or_else(|| format!("card {card} shows no tab"))?;
+        tab_fields(card, &tab)
+    }
+
+    /// tab_source returns the source of a notice of the tab tab of the content card card: the card, the tab, the plugin of the tab
+    /// and the title of the tab as its label. A card that no project of the window holds and a tab that the card does not hold are
+    /// refused.
+    fn tab_source(&self, card: &str, tab: &str) -> Result<Value, String> {
+        let data = self.card_data(card)?;
+        let held = card_data::tabs_of(data)
+            .into_iter()
+            .find(|held| held["id"] == tab)
+            .ok_or_else(|| format!("card {card} holds no tab {tab}"))?;
+        tab_fields(card, &held)
+    }
+
+    /// card_data returns the stored data of the content card card of a project of the window, and refuses a card that no project
+    /// holds.
+    fn card_data(&self, card: &str) -> Result<&Value, String> {
+        self.open
             .iter()
             .filter_map(|id| self.project(id))
             .flat_map(|project| project.record["spaces"].as_array().into_iter().flatten())
             .find_map(|space| card_node(&space["layout"]["state"]["root"], card))
             .map(|node| &node["data"])
             .filter(|data| !data.is_null())
-            .ok_or_else(|| format!("card {card} does not exist"))?;
-        let tab = card_data::active_tab(data).ok_or_else(|| format!("card {card} shows no tab"))?;
-        let field = |key: &str| {
-            tab[key]
-                .as_str()
-                .filter(|value| !value.is_empty())
-                .map(str::to_string)
-                .ok_or_else(|| format!("card {card}: its tab has the {key} {}", tab[key]))
-        };
-        Ok(json!({
-            "kind": "card", "card": card, "tab": field("id")?, "plugin": field("plugin")?, "label": field("title")?,
-        }))
+            .ok_or_else(|| format!("card {card} does not exist"))
     }
 
     /// read_card_notices marks the entries of the notices of the content card card read, as focusing the card does
@@ -808,6 +988,21 @@ fn check_group(group: &str) -> Result<(), String> {
             format!("group must be progress, today, yesterday or a day as YYYY-MM-DD, not {day:?}")
         }),
     }
+}
+
+/// tab_fields returns the source of a notice of the stored tab tab of the card card: the card, the id and the plugin of the tab, and
+/// its title as the label.
+fn tab_fields(card: &str, tab: &Value) -> Result<Value, String> {
+    let field = |key: &str| {
+        tab[key]
+            .as_str()
+            .filter(|value| !value.is_empty())
+            .map(str::to_string)
+            .ok_or_else(|| format!("card {card}: its tab has the {key} {}", tab[key]))
+    };
+    Ok(json!({
+        "kind": "card", "card": card, "tab": field("id")?, "plugin": field("plugin")?, "label": field("title")?,
+    }))
 }
 
 /// card_node returns the stored node of the content card id under node.

@@ -2,7 +2,10 @@
 //! a notice with the fields of `tab.notify` and refuses another value with -32602, `core.notices.progress` and `.done` set and end a
 //! progress notice, `.read`, `.read-all`, `.clear` and `.clear-all` mark and remove entries, `.show` opens the center at an entry,
 //! each error that the window shows is an unread error entry that its withdrawal marks read, focusing a card marks its notices read,
-//! `core.notices` reports the entries in center order, and the window keeps the entries in `notices.json` through the host.
+//! `core.notices` reports the entries in center order, and the window keeps the entries in `notices.json` through the host. A card
+//! notice shows on the status line of its card and merges with a shown notice of the same kind and title there, a warning or an error
+//! of a card without the focus is also a toast, closing removes it from both and keeps its entry, a withdrawal marks its entry read,
+//! and `core.grid` reports the notice of each card.
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
@@ -19,8 +22,9 @@ use jiff::ZonedDateTime;
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
+    cards,
     commands::ModelCommand,
-    notices::Clock,
+    notices::{CardNotice, Clock},
     registry::{Changed, INVALID_PARAMS},
     shell::{Model, Project, Shell},
 };
@@ -460,6 +464,7 @@ fn focusing_a_card_marks_its_notices_read() {
 /// that the host received.
 struct Window<'a> {
     shell: Entity<Shell>,
+    binder: Rc<Binder>,
     writes: Arc<Mutex<Vec<Value>>>,
     cx: &'a mut VisualTestContext,
 }
@@ -472,6 +477,7 @@ fn open(app: &mut TestAppContext, stored: Result<Value, String>, model: Model) -
     let writes = Arc::new(Mutex::new(Vec::new()));
     let (shell, cx) = app.add_window_view({
         let writes = writes.clone();
+        let binder = binder.clone();
         move |window, cx| {
             let calls = Arc::new(move |name: &str, argument: Value| match name {
                 _ if roles::is_read(name, &argument) => Ok(roles::status()),
@@ -499,7 +505,12 @@ fn open(app: &mut TestAppContext, stored: Result<Value, String>, model: Model) -
     });
     cx.simulate_resize(size(px(1200.), px(800.)));
     redraw(cx);
-    Window { shell, writes, cx }
+    Window {
+        shell,
+        binder,
+        writes,
+        cx,
+    }
 }
 
 /// redraw runs the pending work of the window and draws the next frame, after which the window writes what changed.
@@ -626,4 +637,228 @@ fn a_stored_entry_of_another_form_refuses_the_file_and_the_window_writes_nothing
     );
     assert_eq!(window.writes(), Vec::<Value>::new());
     assert_eq!(window.status()["entries"].as_array().unwrap().len(), 2);
+}
+
+/// card_notice returns the notice of kind with title and text of the tab tab of the card card.
+fn card_notice(card: &str, tab: &str, kind: &str, title: &str, text: &str) -> CardNotice {
+    CardNotice {
+        card: card.into(),
+        tab: tab.into(),
+        kind: kind.into(),
+        title: title.into(),
+        text: text.into(),
+        actions: Vec::new(),
+    }
+}
+
+/// line returns the id, the kind and the title of the notice that the status line of the card card shows.
+fn line(model: &Model, card: &str) -> Option<(String, String, String)> {
+    model
+        .card_line(card)
+        .map(|(_, entry)| (entry.id.clone(), entry.kind.clone(), entry.title.clone()))
+}
+
+#[test]
+fn a_card_notice_shows_on_its_status_line_and_merges_by_kind_and_title() {
+    let mut model = model();
+    let full = model
+        .give_card_notice(card_notice("a", "t1", "warning", "Disk full", "90%"))
+        .expect("the notice");
+    let again = model
+        .give_card_notice(card_notice("a", "t1", "warning", "Disk full", "95%"))
+        .expect("the merged notice");
+    assert_eq!(again, full, "the same kind and title merge on the card");
+    assert_eq!(
+        (
+            &entry(&model, &full)["count"],
+            &entry(&model, &full)["text"]
+        ),
+        (&json!(2), &json!("95%"))
+    );
+    assert_eq!(entries(&model).len(), 1);
+    let other_card = model
+        .give_card_notice(card_notice("b", "t2", "warning", "Disk full", ""))
+        .expect("the notice of b");
+    let other_kind = model
+        .give_card_notice(card_notice("a", "t1", "error", "Disk full", ""))
+        .expect("the error of a");
+    assert_ne!(other_card, full, "another card keeps its own notice");
+    assert_ne!(other_kind, full, "another kind is another notice");
+    assert_eq!(
+        line(&model, "a"),
+        Some((other_kind.clone(), "error".into(), "Disk full".into())),
+        "the status line shows the newest notice of the card"
+    );
+    assert_eq!(
+        entry(&model, &other_kind)["source"],
+        json!({"kind": "card", "card": "a", "tab": "t1", "plugin": "acme", "label": "build"})
+    );
+    assert_eq!(
+        model.give_card_notice(card_notice("z", "t1", "info", "Lost", "")),
+        Err("card z does not exist".to_string())
+    );
+    assert_eq!(
+        model.give_card_notice(card_notice("a", "t2", "info", "Lost", "")),
+        Err("card a holds no tab t2".to_string())
+    );
+    assert_eq!(
+        model.give_card_notice(card_notice("a", "t1", "loud", "Lost", "")),
+        Err(
+            "kind must be one of success, info, warning, error, progress, not \"loud\"".to_string()
+        )
+    );
+    // core.notices.add gives a card notice through the same path, so it merges with the shown notice.
+    let added = add(
+        &mut model,
+        json!({"card": "a", "kind": "error", "title": "Disk full"}),
+    );
+    assert_eq!(added, other_kind);
+    assert_eq!(entry(&model, &added)["count"], json!(2));
+}
+
+#[test]
+fn a_problem_of_a_card_without_the_focus_is_a_toast_until_it_is_closed() {
+    let mut model = model();
+    let warning = model
+        .give_card_notice(card_notice("a", "t1", "warning", "Build waits", ""))
+        .expect("the warning of a");
+    model
+        .give_card_notice(card_notice("a", "t1", "info", "Built", ""))
+        .expect("the info of a");
+    model
+        .give_card_notice(card_notice("b", "t2", "error", "Logs lost", ""))
+        .expect("the error of the focused card b");
+    assert_eq!(
+        model.toasts_status()["toasts"],
+        json!([{"id": warning, "kind": "warning", "title": "Build waits", "count": 1, "remaining": null}]),
+        "only a warning or an error of a card without the focus is a toast"
+    );
+    assert_eq!(
+        model.toasts()[0].card.as_deref(),
+        Some("a"),
+        "the toast focuses its card"
+    );
+    model
+        .run(ModelCommand::NoticesClose, &json!({"id": warning}))
+        .expect("the close");
+    assert_eq!(model.toasts_status()["toasts"], json!([]));
+    assert_eq!(
+        line(&model, "a").map(|(_, kind, _)| kind),
+        Some("info".to_string()),
+        "the status line shows the newest notice that is not closed"
+    );
+    assert_eq!(
+        entry(&model, &warning)["read"],
+        json!(false),
+        "the entry stays"
+    );
+    assert_eq!(
+        model.run(ModelCommand::NoticesClose, &json!({"id": warning})),
+        Err(format!("notice {warning} is not shown"))
+    );
+}
+
+#[test]
+fn a_withdrawn_card_notice_leaves_its_line_and_its_entry_is_read() {
+    let mut model = model();
+    let first = model
+        .give_card_notice(card_notice("a", "t1", "error", "Lint failed", ""))
+        .expect("the error");
+    let second = model
+        .give_card_notice(card_notice("a", "t1", "warning", "Slow", ""))
+        .expect("the warning");
+    assert!(model.withdraw_card_notice(&second));
+    assert!(
+        !model.withdraw_card_notice(&second),
+        "a second withdrawal finds no line"
+    );
+    assert_eq!(entry(&model, &second)["read"], json!(true));
+    assert_eq!(line(&model, "a").map(|(id, _, _)| id), Some(first.clone()));
+    model.withdraw_tab_notices("t1");
+    assert_eq!(line(&model, "a"), None);
+    assert_eq!(entry(&model, &first)["read"], json!(true));
+    assert_eq!(entries(&model).len(), 2, "the center keeps both entries");
+}
+
+#[test]
+fn the_grid_reports_the_notice_of_each_card_in_place_of_its_status() {
+    let mut model = model();
+    model.appearance = Some("dark".into());
+    let id = model
+        .give_card_notice(card_notice("a", "t1", "warning", "Build waits", ""))
+        .expect("the notice");
+    let grid =
+        cards::grid(&model, &Binder::default(), Some(size(px(1000.), px(700.)))).expect("the grid");
+    let card = |id: &str| {
+        grid["cards"]
+            .as_array()
+            .expect("the cards")
+            .iter()
+            .find(|card| card["id"] == id)
+            .cloned()
+            .unwrap_or_else(|| panic!("the grid reports no card {id}"))
+    };
+    assert_eq!(
+        (&card("a")["notice"], &card("a")["status"]),
+        (
+            &json!({"id": id, "kind": "warning", "title": "Build waits"}),
+            &Value::Null
+        )
+    );
+    assert_eq!(
+        (&card("b")["notice"], &card("b")["status"]),
+        (&Value::Null, &json!("acme"))
+    );
+}
+
+#[gpui_kit::test]
+fn the_window_draws_a_card_notice_on_its_status_line_and_as_a_toast(app: &mut TestAppContext) {
+    let mut window = open(app, Ok(Value::Null), model());
+    window.perform(
+        "core.notices.add",
+        json!({"card": "a", "kind": "warning", "title": "Build waits", "text": "confirm",
+               "action": {"label": "확인", "command": "acme.retry"}}),
+    );
+    let id = window.status()["entries"][0]["id"]
+        .as_str()
+        .expect("the id")
+        .to_string();
+    let tree = window.binder.tree();
+    let named = |name: &str| {
+        tree.iter()
+            .filter(|element| element.name == name)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(named("core.card.notice").len(), 1, "the status line of a");
+    assert_eq!(
+        named("core.notices.action").len(),
+        2,
+        "the action of the line and the action 카드로 가기 of the toast"
+    );
+    assert_eq!(
+        named("core.notices.close").len(),
+        2,
+        "the close controls of the line and of the toast"
+    );
+    let close = named("core.notices.close")[0]
+        .press
+        .clone()
+        .expect("the close press");
+    window.cx.update(|window, cx| close(window, cx));
+    redraw(window.cx);
+    let tree = window.binder.tree();
+    assert!(
+        !tree
+            .iter()
+            .any(|element| element.name == "core.card.notice"),
+        "the closed notice leaves the status line"
+    );
+    assert!(
+        !tree
+            .iter()
+            .any(|element| element.name == "core.notices.close"),
+        "the closed notice leaves the toasts"
+    );
+    assert_eq!(window.status()["entries"][0]["id"], json!(id));
+    assert_eq!(window.failures(), []);
 }

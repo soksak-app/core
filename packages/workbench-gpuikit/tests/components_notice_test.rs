@@ -87,6 +87,7 @@ impl Render for Notices {
                 Some(look.palette.warn),
                 "The disk is almost full.",
                 div(),
+                Vec::new(),
             ))
     }
 }

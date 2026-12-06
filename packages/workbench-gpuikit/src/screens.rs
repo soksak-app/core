@@ -16,57 +16,78 @@ use crate::{
         debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
-        Align, toast_body, toast_box, toast_close, toast_deck_behind, toast_line, toast_more,
-        toast_popup, toast_stack, toast_text, toast_title,
+        Align, toast_action_row, toast_body, toast_box, toast_close, toast_deck_behind, toast_line,
+        toast_more, toast_popup, toast_stack, toast_text, toast_title,
     },
     components_notice::{
-        HeadButton, Section, notice_bar, notice_column, notice_empty, notice_head_button,
-        notice_heading, notice_panel, notice_scroll, notice_spacer,
+        HeadButton, Section, notice_action, notice_bar, notice_column, notice_empty,
+        notice_head_button, notice_heading, notice_panel, notice_scroll, notice_spacer,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
     declarations::declarations,
-    shell::{Draw, Failure},
-    toasts::{CARD_SHOWN, notice_line},
+    shell::Draw,
+    toasts::{CARD_SHOWN, Toast},
 };
 
-/// error_toasts draws the errors of the window as toasts in the form of the setting `toastStyle`
+/// error_toasts draws the toasts of the window in the form of the setting `toastStyle`
 /// ([toasts](../../../docs/spec/notifications.md#toasts)), in the room from top to above the status bar at bottom of a window width
 /// wide, the newest lowest. The card form shows the three newest toasts toast-right from the right edge and toast-bottom above the
 /// status bar, under the line +`<n>` more that counts the rest; the deck form shows every toast there, each behind the toast below it;
 /// and the line form shows the newest toast as a line at the centre, toast-line-bottom above the status bar, with the count of the
 /// others in the error color, which shows them as the card column above the line while `core.toasts.list` holds the list open. Each
-/// count runs `core.toasts.list` with the opposite of the list state. A toast holds the title and the text of its error notice and its
-/// close control.
+/// count runs `core.toasts.list` with the opposite of the list state. A toast holds the title of its notice in the color of its kind
+/// with its count, its text, the action `카드로 가기` of a card notice, which runs `core.card.focus {card}`, and its close control.
 pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
     let model = draw.model;
     let toast_width = d.length("toast-width");
     let toasts = model.toasts();
-    let close = |failure: &Failure| {
+    let close = |toast: &Toast| {
         toast_close(
             draw.binder,
             &draw.look,
-            failure.notice.clone(),
+            toast.id.clone(),
             "닫기",
-            draw.press("core.notices.close", json!({"id": failure.notice})),
+            draw.press("core.notices.close", json!({"id": toast.id})),
         )
         .into_any_element()
     };
-    let card = |failure: &&Failure| {
-        let (title, text) = notice_line(&failure.text);
+    // The title and the text of a toast, and the action of a card notice.
+    let parts = |toast: &Toast| {
+        let tone = match toast.kind.as_str() {
+            "warning" => p.warn,
+            _ => p.no,
+        };
+        let title = match toast.count {
+            1 => toast.title.clone(),
+            count => format!("{} ×{count}", toast.title),
+        };
+        let mut parts = vec![
+            toast_title(tone, title).into_any_element(),
+            toast_text(&draw.look, toast.text.clone()).into_any_element(),
+        ];
+        parts.extend(toast.card.as_ref().map(|card| {
+            toast_action_row(notice_action(
+                draw.binder,
+                &draw.look,
+                toast.id.clone(),
+                "카드로 가기",
+                draw.press("core.card.focus", json!({"card": card})),
+            ))
+            .into_any_element()
+        }));
+        parts
+    };
+    let card = |toast: &Toast| {
         toast_box(
             &draw.look,
             p.r,
             toast_width,
             vec![
-                toast_body(notice_column([
-                    toast_title(&draw.look, title).into_any_element(),
-                    toast_text(&draw.look, text).into_any_element(),
-                ]))
-                .into_any_element(),
-                close(failure),
+                toast_body(notice_column(parts(toast))).into_any_element(),
+                close(toast),
             ],
         )
         .into_any_element()
@@ -95,20 +116,11 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         if model.toast_list {
             column.extend(toasts.iter().skip(1).rev().map(card));
         }
-        let mut parts = toasts
-            .first()
-            .map(|failure| {
-                let (title, text) = notice_line(&failure.text);
-                vec![
-                    toast_title(&draw.look, title).into_any_element(),
-                    toast_text(&draw.look, text).into_any_element(),
-                ]
-            })
-            .unwrap_or_default();
+        let mut parts = toasts.first().map(parts).unwrap_or_default();
         if rest > 0 {
             parts.push(more(rest.to_string(), p.no));
         }
-        parts.extend(toasts.first().map(|failure| close(failure)));
+        parts.extend(toasts.first().map(close));
         column.push(toast_line(&draw.look, parts).into_any_element());
     } else {
         if rest > 0 && style.as_str() == Some("card") {

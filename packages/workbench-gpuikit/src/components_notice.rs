@@ -6,9 +6,9 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    BoxShadow, Edges, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, base::Button, div, point, prelude::FluentBuilder, px,
-    relative, rgba,
+    AnyElement, BoxShadow, Edges, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba,
+    SharedString, StatefulInteractiveElement, Styled, base::Button, div, point,
+    prelude::FluentBuilder, px, relative, rgba,
 };
 
 use crate::{
@@ -336,16 +336,45 @@ pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
         )
 }
 
+/// notice_action draws an action of a notice, a text button named `core.notices.action` with the role `button` in the caption size
+/// and the accent color rail, which runs press when a person or the binder presses it. id is the id of the notice and label the text
+/// of the action.
+pub fn notice_action(
+    binder: &Rc<Binder>,
+    look: &Look,
+    id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    press: Press,
+) -> impl IntoElement {
+    let (id, label): (SharedString, SharedString) = (id.into(), label.into());
+    let click = press.clone();
+    let button = Button::new(SharedString::from(format!(
+        "core.notices.action:{id}:{label}"
+    )))
+    .flex_none()
+    .whitespace_nowrap()
+    .cursor_pointer()
+    .text_size(look.text("text-caption-at-base"))
+    .text_color(look.palette.rail)
+    .on_click(move |_, window, cx| click(window, cx))
+    .child(label);
+    Bound::new(binder.clone(), "core.notices.action", button)
+        .role("button")
+        .on_press(press)
+}
+
 /// notice_card_line draws the status line of a card for its notice, named `core.card.notice` with the role `status`:
 /// `notice-line-h` high with the gap and the side padding `notice-line-gap`, with the title of the notice in the caption size and fg,
-/// cut with an ellipsis, after the content of the line. A warning or an error line takes tone, the color of its kind, at the share
-/// `notice-tone-mix` over the card; the other lines have no fill.
+/// cut with an ellipsis, between the lead of the line, the icon of its kind, and its tail, its text, its action and its close control.
+/// A warning or an error line takes tone, the color of its kind, at the share `notice-tone-mix` over the card; the other lines have
+/// no fill.
 pub fn notice_card_line(
     binder: &Rc<Binder>,
     look: &Look,
     tone: Option<Rgba>,
     title: impl Into<SharedString>,
     content: impl IntoElement,
+    tail: Vec<AnyElement>,
 ) -> impl IntoElement {
     let declared = declarations();
     let gap = declared.length("notice-line-gap");
@@ -370,7 +399,8 @@ pub fn notice_card_line(
                 .text_size(look.text("text-caption-at-base"))
                 .text_color(look.palette.fg)
                 .child(title.clone()),
-        );
+        )
+        .children(tail);
     Bound::new(binder.clone(), "core.card.notice", line)
         .role("status")
         .text(title)
