@@ -24,6 +24,7 @@ use libtest_mimic::{Arguments, Failed, Trial};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
+    commands::ModelCommand,
     declarations::declarations,
     host_calls::Calls,
     registry::answer,
@@ -268,7 +269,7 @@ fn refused(file: &CaseFile) -> Result<(), String> {
     let error = refusal["error"]
         .as_str()
         .ok_or("the error of the refusal is no text")?;
-    match model.run("core.settings-tab.scope", &refusal["params"]) {
+    match model.run(ModelCommand::SettingsTabScope, &refusal["params"]) {
         Err(text) if text == error => {}
         other => {
             return Err(format!(

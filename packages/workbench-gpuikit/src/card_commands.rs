@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use crate::{
     binder::{Binder, Press},
     cards::{drawn_plane, head_tool_states, shown_cards, space_tree},
+    commands::ModelCommand,
     components::{drawn_icon, plane_map, plugin_icon},
     components_cards::{CARD_TOOLS, overlay_tip},
     components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
@@ -1048,7 +1049,7 @@ impl Model {
                         .ok()
                         .and_then(|index| toggles.get(index))
                         .ok_or_else(|| format!("the tool menu has no toggle {toggle}"))?;
-                    self.run("core.tab.overlay", params)
+                    self.run(ModelCommand::TabOverlay, params)
                 }
                 "leader" => self.lead(card, plane),
                 "fullscreen" => {
@@ -1084,7 +1085,7 @@ impl Model {
                     Ok(Value::Null)
                 }
             },
-            Pick::Tab => self.run("core.tab.select", &json!({"tab": key})),
+            Pick::Tab => self.run(ModelCommand::TabSelect, &json!({"tab": key})),
             Pick::Unsaved { tab, close } => match key {
                 "discard" => {
                     self.modified.remove(&tab);
@@ -1116,7 +1117,7 @@ impl Model {
                 if !holds {
                     return Err(format!("no tab {tab} in card {owner}"));
                 }
-                self.run("core.tab.select", &json!({"tab": tab}))?;
+                self.run(ModelCommand::TabSelect, &json!({"tab": tab}))?;
                 self.fullscreen = Some(owner.to_string());
                 Ok(Value::Null)
             }

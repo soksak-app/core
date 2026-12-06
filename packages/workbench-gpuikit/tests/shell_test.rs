@@ -1291,7 +1291,7 @@ fn the_surfaces_status_lists_the_views_and_an_element_rectangle_of_a_view_is_in_
 }
 
 /// The window answers `exposure.list` with the declared entries of core and of its plugins: a status that it serves, an element
-/// that the last frame drew and each core command are registered, and an entry of a surface document or of a plugin is registered
+/// that the last frame drew and a core command that it runs are registered, and an entry of a surface document or of a plugin is registered
 /// once a view registered it ([methods](../../../docs/spec/exposure.md#methods)).
 #[test]
 fn the_window_lists_its_declared_entries_with_their_registration() {
@@ -1324,6 +1324,8 @@ fn the_window_lists_its_declared_entries_with_their_registration() {
         ("status", "core.surface.document", false),
         ("status", "notes.state", false),
         ("commands", "core.home.open", true),
+        ("commands", "core.card.focus", true),
+        ("commands", "core.window.new", false),
         ("commands", "notes.save", false),
         ("element", "core.card", true),
         ("element", "core.home.search", false),
@@ -3600,8 +3602,8 @@ fn the_shell_runs_the_command_requests_of_the_host_and_answers_after_the_next_fr
         sent(&host)[6..],
         [refused(
             7,
-            FAILED,
-            "core.window.new: the gpuikit workbench runs no handler of this command"
+            UNREGISTERED,
+            "command core.window.new is not registered"
         )]
     );
     let change = json!({"name": "core.settings.change", "params": {"key": "left", "value": true}, "caller": core});

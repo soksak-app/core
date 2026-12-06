@@ -27,8 +27,9 @@ use crate::{
     app_update::{AppUpdates, Candidate, Operation, Plugins},
     binder::{Binder, Press, Text},
     card_commands::{self, Picker},
-    card_moves, cards,
+    cards,
     chrome::{self, chrome_bar},
+    commands::{self, Checked, CheckedCommand, ModelCommand, Runner, ShellCommand},
     components::{FontStack, FrameLook, Look, Palette, read_font_families},
     components_binder::Root,
     components_chrome::{WindowRoot, chrome_height},
@@ -37,13 +38,11 @@ use crate::{
     components_work::settings_tab_host,
     debug, debug_timeline,
     declarations::declarations,
-    events,
-    exposure_list,
+    events, exposure_list,
     home_folders::HomeFolders,
     home_page,
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
-    layout_operations, layout_plan, modals,
     placement::{self, Held},
     plugin_counts::PluginCounts,
     plugin_state::{self, Loaded, Release, StateRead},
@@ -55,7 +54,7 @@ use crate::{
         open_through, project_color, remove_through, repository_name, system_random,
     },
     registry::{self, Changed, Refusal, Statuses},
-    rename::{self, Committed},
+    rename::Committed,
     requests, screens,
     secrets::{self, Secrets},
     settings_plugins,
@@ -1311,35 +1310,35 @@ impl Model {
         });
     }
 
-    /// run runs the declared command command with its parameters params on the model and returns its answer, null for a command
-    /// whose result is null. A command that the gpuikit workbench does not run yet fails with its name, and a parameter that the
-    /// command needs and params lacks fails with the parameter.
-    pub fn run(&mut self, command: &str, params: &Value) -> Result<Value, String> {
+    /// run runs the command command of the model with its parameters params and returns its answer, null for a command whose result
+    /// is null. A parameter that the command needs and params lacks fails with the parameter.
+    pub fn run(&mut self, command: ModelCommand, params: &Value) -> Result<Value, String> {
+        let name = command.name();
         let text = |key: &str| {
             params[key]
                 .as_str()
                 .map(str::to_string)
-                .ok_or_else(|| format!("{command}: the parameter {key} is no text"))
+                .ok_or_else(|| format!("{name}: the parameter {key} is no text"))
         };
         // The selection layer stands over the plane of the shown space, so a command that shows another screen or another space
         // closes it, and the other space shows its arrangement ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
         if matches!(
             command,
-            "core.projects.browse"
-                | "core.home.show"
-                | "core.space.activate"
-                | "core.settings.open"
+            ModelCommand::ProjectsBrowse
+                | ModelCommand::HomeShow
+                | ModelCommand::SpaceActivate
+                | ModelCommand::SettingsOpen
         ) {
             self.picker = None;
         }
         match command {
-            "core.projects.browse" | "core.home.show" => {
+            ModelCommand::ProjectsBrowse | ModelCommand::HomeShow => {
                 self.browsing = true;
                 self.settings.front = false;
                 // The first row is selected when the home is shown.
                 self.selected = None;
             }
-            "core.home.search" => {
+            ModelCommand::HomeSearch => {
                 let query = text("query")?;
                 // A changed query selects the first row that it shows, as the list autocomplete with automatic selection of the
                 // WAI-ARIA combobox pattern selects its first suggestion; the same query keeps the selected row.
@@ -1348,12 +1347,12 @@ impl Model {
                 }
                 self.query = query;
             }
-            "core.home.select" => {
+            ModelCommand::HomeSelect => {
                 let step = match params["step"].as_i64() {
                     Some(step @ (-1 | 1)) => step,
                     _ => {
                         return Err(format!(
-                            "{command}: the step {} is not -1 or 1",
+                            "{name}: the step {} is not -1 or 1",
                             params["step"]
                         ));
                     }
@@ -1369,51 +1368,51 @@ impl Model {
                     self.selected = Some(rows[next as usize].id.clone());
                 }
             }
-            "core.home.back" => {
+            ModelCommand::HomeBack => {
                 if self.opened().is_none() {
-                    return Err(format!("{command}: the window shows no project"));
+                    return Err(format!("{name}: the window shows no project"));
                 }
                 self.browsing = false;
                 self.settings.front = false;
             }
-            "core.space.activate" => {
+            ModelCommand::SpaceActivate => {
                 let id = text("id")?;
                 let project = self
                     .shown
                     .as_deref()
                     .and_then(|shown| self.projects.iter_mut().find(|project| project.id == shown))
-                    .ok_or_else(|| format!("{command}: the window shows no project"))?;
+                    .ok_or_else(|| format!("{name}: the window shows no project"))?;
                 crate::layout::spaces::space_in(&project.record, &id)?;
                 project.record["activeSpaceId"] = json!(id);
                 self.fullscreen = None;
             }
-            "core.tab.select" => {
+            ModelCommand::TabSelect => {
                 let id = text("tab")?;
                 let project = self
                     .shown
                     .as_deref()
                     .and_then(|shown| self.projects.iter_mut().find(|project| project.id == shown))
-                    .ok_or_else(|| format!("{command}: the window shows no project"))?;
+                    .ok_or_else(|| format!("{name}: the window shows no project"))?;
                 if !select_tab(&mut project.record, &id) {
-                    return Err(format!("{command}: no tab {id} in the shown project"));
+                    return Err(format!("{name}: no tab {id} in the shown project"));
                 }
             }
-            "core.settings.open" => {
+            ModelCommand::SettingsOpen => {
                 self.settings.open = true;
                 self.settings.front = true;
             }
-            "core.settings.close" => {
+            ModelCommand::SettingsClose => {
                 self.settings.open = false;
                 self.settings.front = false;
             }
-            "core.settings-tab.nav" => {
+            ModelCommand::SettingsTabNav => {
                 let page = text("page")?;
                 let known = declarations()
                     .settings_pages()
                     .iter()
                     .any(|declared| declared["id"] == page);
                 if !known {
-                    return Err(format!("{command}: no settings page {page}"));
+                    return Err(format!("{name}: no settings page {page}"));
                 }
                 self.settings.page = page;
                 self.settings.plugin = None;
@@ -1421,7 +1420,7 @@ impl Model {
             }
             // A plugin page is opened from 찾아보기 with the back link to 찾아보기, and from every other page with the back link to
             // 설치됨; a null plugin returns to 설치됨 ([page head](../../../docs/spec/settings.md#page-head)).
-            "core.settings-tab.plugin" => match &params["plugin"] {
+            ModelCommand::SettingsTabPlugin => match &params["plugin"] {
                 Value::Null => {
                     self.settings.page = "installed".to_string();
                     self.settings.plugin = None;
@@ -1433,7 +1432,7 @@ impl Model {
                         .iter()
                         .any(|installed| installed.id == *plugin)
                     {
-                        return Err(format!("{command}: no installed plugin {plugin}"));
+                        return Err(format!("{name}: no installed plugin {plugin}"));
                     }
                     if self.settings.page != "plugin" {
                         self.settings.back = match self.settings.page.as_str() {
@@ -1447,25 +1446,20 @@ impl Model {
                     self.clear_new_ids();
                 }
                 plugin => {
-                    return Err(format!(
-                        "{command}: the plugin {plugin} is not a text or null"
-                    ));
+                    return Err(format!("{name}: the plugin {plugin} is not a text or null"));
                 }
             },
-            "core.settings-tab.back" => {
+            ModelCommand::SettingsTabBack => {
                 if self.settings.plugin.is_none() {
-                    return Err(format!("{command}: the settings tab shows no plugin page"));
+                    return Err(format!("{name}: the settings tab shows no plugin page"));
                 }
                 self.settings.page = self.settings.back.clone();
                 self.settings.plugin = None;
                 self.clear_new_ids();
             }
-            command if accounts::FIELD_COMMANDS.contains(&command) => {
-                return self.account_field(command, params);
-            }
             // The project scope exists only while a project is selected; every workbench refuses it with one text
             // ([page head](../../../docs/spec/settings.md#page-head)).
-            "core.settings-tab.scope" => {
+            ModelCommand::SettingsTabScope => {
                 let scope = text("scope")?;
                 match scope.as_str() {
                     "common" => {}
@@ -1473,31 +1467,26 @@ impl Model {
                     "project" => return Err("no project is selected".to_string()),
                     _ => {
                         return Err(format!(
-                            "{command}: the scope {scope} is not common or project"
+                            "{name}: the scope {scope} is not common or project"
                         ));
                     }
                 }
                 self.settings.scope = scope;
             }
-            "core.notices.toggle" => self.notices = !self.notices,
-            "core.notices.close" => {
+            ModelCommand::NoticesToggle => self.notices = !self.notices,
+            ModelCommand::NoticesClose => {
                 // The declared id of a notice is a text: the number of the failure in decimal.
                 let id = text("id")?;
                 let before = self.failures.len();
                 self.failures.retain(|failure| failure.id.to_string() != id);
                 if self.failures.len() == before {
-                    return Err(format!("{command}: no notice {id}"));
+                    return Err(format!("{name}: no notice {id}"));
                 }
             }
-            "core.debug.close" => self.debug_close(),
-            "core.debug.list" => self.debug_list()?,
-            "core.tab.overlay" => return self.tab_overlay(params),
-            "core.toasts.list" => return self.toasts_list(params),
-            _ => {
-                return Err(format!(
-                    "{command}: the gpuikit workbench runs no handler of this command"
-                ));
-            }
+            ModelCommand::DebugClose => self.debug_close(),
+            ModelCommand::DebugList => self.debug_list()?,
+            ModelCommand::TabOverlay => return self.tab_overlay(params),
+            ModelCommand::ToastsList => return self.toasts_list(params),
         }
         Ok(Value::Null)
     }
@@ -2699,8 +2688,7 @@ impl Shell {
 
     /// exposure_list answers the request `exposure.list` that the host sends to the window, whose params are empty
     /// ([methods](../../../docs/spec/exposure.md#methods)): a core status is registered when the window serves it, a core element when
-    /// the last frame drew an element of its name, and every core command, because the window runs each one, and one that it does not
-    /// run yet fails with its name as a failed handler does.
+    /// the last frame drew an element of its name, and a core command when the window runs it ([commands](crate::commands)).
     fn exposure_list(&self, params: &Value) -> Result<Value, Refusal> {
         if params.as_object().is_none_or(|members| !members.is_empty()) {
             return Err(Refusal {
@@ -2713,7 +2701,7 @@ impl Shell {
         exposure_list::list(model, &|kind, name| match kind {
             "status" => read_status(model, binder, plane, held, name).is_some(),
             "element" => drawn.iter().any(|element| element.name == name),
-            _ => true,
+            _ => commands::runner(name).is_some(),
         })
         .map_err(|message| Refusal {
             code: registry::FAILED,
@@ -2739,11 +2727,20 @@ impl Shell {
         let shown = self.model.next_failure;
         self.model.answers.remove(&command);
         self.model.request_places.remove(&command);
-        let started = match command.as_str() {
-            "core.settings.secret.read" => self
+        let started = match commands::runner(&command) {
+            None => {
+                let refusal = Refusal {
+                    code: registry::UNREGISTERED,
+                    message: commands::unregistered(&command),
+                };
+                self.replies.push((asker, Err(refusal)));
+                cx.notify();
+                return;
+            }
+            Some(Runner::Shell(ShellCommand::SecretRead)) => self
                 .read_secret(caller.as_deref(), &params, cx)
                 .map(|()| None),
-            _ => self.start(&command, &params, cx),
+            Some(_) => self.start(&command, &params, cx),
         };
         // default: a command whose errors show at its own name answers with the first error of its name.
         let place = self
@@ -3429,37 +3426,87 @@ impl Shell {
 
     /// start runs the declared command command with params, which its declared schema takes, and returns its answer, or None for a
     /// command that calls the host and answers when the host answers, whose failure the window shows with the place of the command.
+    /// A command that the window does not run fails with the error of an unregistered command.
     fn start(
         &mut self,
         command: &str,
         params: &Value,
         cx: &mut Context<Self>,
     ) -> Result<Option<Value>, String> {
-        match command {
+        let shell = match commands::runner(command) {
+            None => return Err(commands::unregistered(command)),
+            Some(Runner::Shell(shell)) => shell,
+            Some(Runner::Text) => {
+                let before = self.model.layout_write();
+                let changed = self.model.text_change(command);
+                // A card factor is saved with the space, as the layout after each change.
+                self.write_layout(before, command, cx);
+                return changed
+                    .map(|change| {
+                        // The frame factor is the common setting textSize, which the settings write stores.
+                        if let Some(change) = change {
+                            let request = change.request();
+                            self.call_in_order(
+                                "settings",
+                                command,
+                                move |calls| calls("workspace", request),
+                                move |model, answer| {
+                                    answer.and_then(|_| model.apply_setting(change))
+                                },
+                                cx,
+                            )
+                        }
+                    })
+                    .map(|()| None);
+            }
+            // A command of an account list shows its errors at the place `settings <plugin>`, the place of a pressed button of the
+            // list, and its request answers with the error of that place ([accounts](../../../docs/spec/plugins.md#accounts)).
+            Some(Runner::Account) => {
+                let plugin = params["plugin"]
+                    .as_str()
+                    .ok_or_else(|| format!("{command}: the parameter plugin is no text"))?;
+                let place = format!("settings {plugin}");
+                self.model
+                    .request_places
+                    .insert(command.to_string(), place.clone());
+                let ran = self
+                    .model
+                    .account_operation(command, params)
+                    .and_then(|operation| self.run_account(command, &place, operation, cx));
+                if let Err(error) = ran {
+                    self.model.fail(&place, error);
+                }
+                return Ok(None);
+            }
+            Some(Runner::Checked(checked)) => {
+                return self.run_checked(command, checked, params, cx).map(Some);
+            }
+        };
+        match shell {
             // A theme stores the theme, the mode and the shape of the theme in one write, as the page and mygo store them, the
             // diagnostic switch stores its two settings in one write, and a reset removes the project values of its keys in one write.
-            "core.settings.change"
-            | "core.sidebar.toggle"
-            | "core.settings.theme"
-            | "core.settings.debug"
-            | "core.settings.reset" => match command {
-                "core.sidebar.toggle" => self.model.sidebar_toggle(params),
-                "core.settings.theme" => self.model.theme_change(params),
-                "core.settings.debug" => self.model.debug_change(params),
-                "core.settings.reset" => self.model.reset_change(params),
+            ShellCommand::SettingsChange
+            | ShellCommand::SidebarToggle
+            | ShellCommand::SettingsTheme
+            | ShellCommand::SettingsDebug
+            | ShellCommand::SettingsReset => match shell {
+                ShellCommand::SidebarToggle => self.model.sidebar_toggle(params),
+                ShellCommand::SettingsTheme => self.model.theme_change(params),
+                ShellCommand::SettingsDebug => self.model.debug_change(params),
+                ShellCommand::SettingsReset => self.model.reset_change(params),
                 _ => self.model.setting_change(params),
             }
             .map(|change| self.store_setting(command, change, cx)),
-            "core.settings.choose-folder" => {
+            ShellCommand::SettingsChooseFolder => {
                 self.choose_folder(params, cx);
                 Ok(())
             }
-            "core.settings.secret.set" | "core.settings.secret.clear" => {
+            ShellCommand::SecretSet | ShellCommand::SecretClear => {
                 self.write_secret(command, params, cx)
             }
             // A command that the workbench runs itself, a press or a key, has no plugin as its caller.
-            "core.settings.secret.read" => self.read_secret(None, params, cx),
-            "core.project.activate" | "core.home.open" => {
+            ShellCommand::SecretRead => self.read_secret(None, params, cx),
+            ShellCommand::ProjectActivate | ShellCommand::HomeOpen => {
                 self.model.opening(params, command).map(|opening| {
                     self.call_in_order(
                         "projects",
@@ -3476,7 +3523,7 @@ impl Shell {
             }
             // The pin stores the project record through `workspace patch`, as the page and mygo store it, and the model takes it
             // when the host answers.
-            "core.home.pin" => self.model.pin(params).map(|(id, pinned)| {
+            ShellCommand::HomePin => self.model.pin(params).map(|(id, pinned)| {
                 let request = json!({"kind": "patch", "id": id, "patch": {"pinned": pinned}});
                 self.call_in_order(
                     "projects",
@@ -3486,51 +3533,13 @@ impl Shell {
                     cx,
                 )
             }),
-            "core.text.larger" | "core.text.smaller" | "core.text.reset" => {
-                let before = self.model.layout_write();
-                let changed = self.model.text_change(command);
-                // A card factor is saved with the space, as the layout after each change.
-                self.write_layout(before, command, cx);
-                changed.map(|change| {
-                    // The frame factor is the common setting textSize, which the settings write stores.
-                    if let Some(change) = change {
-                        let request = change.request();
-                        self.call_in_order(
-                            "settings",
-                            command,
-                            move |calls| calls("workspace", request),
-                            move |model, answer| answer.and_then(|_| model.apply_setting(change)),
-                            cx,
-                        )
-                    }
-                })
-            }
-            // A command of an account list shows its errors at the place `settings <plugin>`, the place of a pressed button of the
-            // list, and its request answers with the error of that place ([accounts](../../../docs/spec/plugins.md#accounts)).
-            command if accounts::ACCOUNT_COMMANDS.contains(&command) => {
-                let plugin = params["plugin"]
-                    .as_str()
-                    .ok_or_else(|| format!("{command}: the parameter plugin is no text"))?;
-                let place = format!("settings {plugin}");
-                self.model
-                    .request_places
-                    .insert(command.to_string(), place.clone());
-                let ran = self
-                    .model
-                    .account_operation(command, params)
-                    .and_then(|operation| self.run_account(command, &place, operation, cx));
-                if let Err(error) = ran {
-                    self.model.fail(&place, error);
-                }
-                Ok(())
-            }
-            "core.debug.open" => {
+            ShellCommand::DebugOpen => {
                 if self.model.debug_opening() {
                     self.record_debug(cx);
                 }
                 Ok(())
             }
-            "core.debug.view" | "core.debug.save" => self
+            ShellCommand::DebugView | ShellCommand::DebugSave => self
                 .model
                 .debug_shown()
                 .and_then(|()| {
@@ -3539,8 +3548,8 @@ impl Shell {
                         .map(str::to_string)
                         .ok_or_else(|| format!("{command}: the parameter path is no text"))
                 })
-                .map(|path| match command {
-                    "core.debug.view" => self.call_in_order(
+                .map(|path| match shell {
+                    ShellCommand::DebugView => self.call_in_order(
                         "debug",
                         command,
                         move |calls| {
@@ -3566,7 +3575,7 @@ impl Shell {
                         )
                     }
                 }),
-            "core.debug.state" => {
+            ShellCommand::DebugState => {
                 let path = params["path"]
                     .as_str()
                     .map(str::to_string)
@@ -3587,7 +3596,7 @@ impl Shell {
                     )
                 })
             }
-            "core.debug.state.compare" => {
+            ShellCommand::DebugStateCompare => {
                 let with = params["with"]
                     .as_str()
                     .ok_or_else(|| format!("{command}: the parameter with is no text"))?;
@@ -3609,7 +3618,7 @@ impl Shell {
                     }
                 })
             }
-            "core.debug.timeline" => self.model.debug_timeline().map(|request| {
+            ShellCommand::DebugTimeline => self.model.debug_timeline().map(|request| {
                 self.call_in_order(
                     "debug",
                     command,
@@ -3621,7 +3630,7 @@ impl Shell {
                     cx,
                 )
             }),
-            "core.debug.timeline.filter" => {
+            ShellCommand::DebugTimelineFilter => {
                 self.model.debug_filter(params).map(|(filter, request)| {
                     self.call_in_order(
                         "debug",
@@ -3635,7 +3644,7 @@ impl Shell {
                     )
                 })
             }
-            "core.debug.timeline.older" => self.model.debug_older().map(|reading| {
+            ShellCommand::DebugTimelineOlder => self.model.debug_older().map(|reading| {
                 if let Some(reading) = reading {
                     let token = reading.token;
                     self.call_in_order(
@@ -3650,13 +3659,13 @@ impl Shell {
                     )
                 }
             }),
-            "core.debug.timeline.select" => self.model.debug_select(params),
-            "core.debug.timeline.follow" => self.model.debug_follow(params).map(|resumed| {
+            ShellCommand::DebugTimelineSelect => self.model.debug_select(params),
+            ShellCommand::DebugTimelineFollow => self.model.debug_follow(params).map(|resumed| {
                 if resumed {
                     self.follow_growth(command, cx);
                 }
             }),
-            "core.debug.timeline.context" => self.model.debug_context(params).map(|reading| {
+            ShellCommand::DebugTimelineContext => self.model.debug_context(params).map(|reading| {
                 let token = reading.token;
                 self.call_in_order(
                     "debug",
@@ -3669,7 +3678,7 @@ impl Shell {
                     cx,
                 )
             }),
-            "core.debug.timeline.save" => {
+            ShellCommand::DebugTimelineSave => {
                 self.model
                     .debug_save_rows(Timestamp::now())
                     .map(|argument| {
@@ -3687,7 +3696,7 @@ impl Shell {
                         )
                     })
             }
-            "core.debug.save-all" => self.model.debug_save_all().map(|()| {
+            ShellCommand::DebugSaveAll => self.model.debug_save_all().map(|()| {
                 self.call_in_order(
                     "debug",
                     command,
@@ -3702,8 +3711,8 @@ impl Shell {
                     cx,
                 )
             }),
-            "core.app.update" => self.update_app(cx),
-            "core.app.release" => self.model.app.release().map(|page| {
+            ShellCommand::AppUpdate => self.update_app(cx),
+            ShellCommand::AppRelease => self.model.app.release().map(|page| {
                 self.call_in_order(
                     "app-update",
                     command,
@@ -3712,12 +3721,12 @@ impl Shell {
                     cx,
                 )
             }),
-            "core.home.confirm" => self.model.confirm(params).map(|removed| {
+            ShellCommand::HomeConfirm => self.model.confirm(params).map(|removed| {
                 if let Some(id) = removed {
                     self.remove_project("core.home.remove", id, cx);
                 }
             }),
-            "core.home.remove" => params["project"]
+            ShellCommand::HomeRemove => params["project"]
                 .as_str()
                 .ok_or_else(|| format!("{command}: the parameter project is no text"))
                 .and_then(|id| match self.model.project(id) {
@@ -3725,7 +3734,7 @@ impl Shell {
                     None => Err(format!("{command}: no project {id}")),
                 })
                 .map(|id| self.remove_project(command, id, cx)),
-            "core.home.open-path" => {
+            ShellCommand::HomeOpenPath => {
                 let path = params["path"]
                     .as_str()
                     .map(str::trim)
@@ -3738,7 +3747,7 @@ impl Shell {
                     })
                 })
             }
-            "core.home.open-folder" => self.add_folder(command, cx, |calls| {
+            ShellCommand::HomeOpenFolder => self.add_folder(command, cx, |calls| {
                 match calls("folderChoose", Value::Null)? {
                     Value::Null => Ok(None),
                     Value::String(root) => calls("projectFolder", json!(root)).map(Some),
@@ -3747,7 +3756,7 @@ impl Shell {
                     )),
                 }
             }),
-            "core.home.add" => self.add_folder(command, cx, |calls| {
+            ShellCommand::HomeAdd => self.add_folder(command, cx, |calls| {
                 let saved = calls("folderSave", json!({"suggestedName": NEW_FOLDER_NAME}))?;
                 let path = match saved {
                     Value::Null => return Ok(None),
@@ -3766,7 +3775,7 @@ impl Shell {
                 };
                 calls("projectCreate", json!({"parent": parent, "name": name})).map(Some)
             }),
-            "core.home.clone" => params["address"]
+            ShellCommand::HomeClone => params["address"]
                 .as_str()
                 .ok_or_else(|| format!("{command}: the parameter address is no text"))
                 .and_then(repository_name)
@@ -3807,13 +3816,13 @@ impl Shell {
                     }
                     cloning
                 }),
-            _ => return self.run_checked(command, params, cx).map(Some),
         }
         .map(|()| None)
     }
 
     /// answer runs the declared command command with params on the model of the window and returns its answer, null for a command
-    /// whose result is null, or its error, which the window does not show. Params that the declared schema of the command refuses
+    /// whose result is null and for a command that calls the host, whose answer changes the model when the host answers, or its
+    /// error, which the window does not show. Params that the declared schema of the command refuses
     /// run nothing and fail with the refusal ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
     pub fn answer(
         &mut self,
@@ -3824,39 +3833,41 @@ impl Shell {
         if let Some(refusal) = declarations().params_refusal(command, params) {
             return Err(refusal);
         }
-        self.run_checked(command, params, cx)
+        self.start(command, params, cx)
+            .map(Option::unwrap_or_default)
     }
 
-    /// run_checked runs the declared command command with params, which its declared schema takes, on the model of the window and
+    /// run_checked runs the declared command command of checked with params, which its declared schema takes, on the model of the window and
     /// returns its answer. A command of the card head reads the plane and the elements of the last frame
     /// ([card tools](../../../docs/spec/example-model.md#card-tools)). A command that changed the layout of the shown project stores
     /// it through the host, as the page stores the layout after each change ([persistence](../../../docs/spec/projects.md#persistence)).
     fn run_checked(
         &mut self,
         command: &str,
+        checked: Checked,
         params: &Value,
         cx: &mut Context<Self>,
     ) -> Result<Value, String> {
         let before = self.model.layout_write();
-        let answer = if card_commands::CARD_COMMANDS.contains(&command) {
-            self.model
-                .card_command(command, params, &self.binder, self.plane)
-        } else if layout_operations::LAYOUT_COMMANDS.contains(&command) {
-            self.model
-                .layout_command(command, params, &self.binder, self.plane)
-        } else if card_moves::MOVE_COMMANDS.contains(&command) {
-            self.model.move_command(command, params, self.plane)
-        } else if layout_plan::PLAN_COMMANDS.contains(&command) {
+        let answer = match checked {
+            Checked::Card => self
+                .model
+                .card_command(command, params, &self.binder, self.plane),
+            Checked::Layout => self
+                .model
+                .layout_command(command, params, &self.binder, self.plane),
+            Checked::Move => self.model.move_command(command, params, self.plane),
             // A plan answers the frames of its cards in the window, so it reads the place of the plane that the last frame drew.
-            self.model
-                .plan_command(command, params, cards::drawn_plane(&self.binder))
-        } else if modals::MODAL_COMMANDS.contains(&command) {
-            self.model.modal_command(command, params, self.plane)
-        } else if rename::RENAME_COMMANDS.contains(&command) {
-            self.model.rename_command(command, params, self.plane)
-        } else {
-            match command {
-                "core.rename.commit" => {
+            Checked::Plan => {
+                self.model
+                    .plan_command(command, params, cards::drawn_plane(&self.binder))
+            }
+            Checked::Modal => self.model.modal_command(command, params, self.plane),
+            Checked::Rename => self.model.rename_command(command, params, self.plane),
+            Checked::AccountField => self.model.account_field(command, params),
+            Checked::Model(command) => self.model.run(command, params),
+            Checked::Shell(shell) => match shell {
+                CheckedCommand::RenameCommit => {
                     if let Committed::Project { id, title } =
                         self.model.commit_rename(self.plane)?
                     {
@@ -3866,7 +3877,7 @@ impl Shell {
                 }
                 // The search field of the project home takes the keyboard, where a query or the address of a Git repository is typed
                 // ([project home](../../../docs/spec/projects.md#project-home)).
-                "core.home.search.focus" | "core.home.import" => {
+                CheckedCommand::HomeSearchFocus | CheckedCommand::HomeImport => {
                     if self.model.screen() != Screen::Home {
                         return Err("the project home is not shown".to_string());
                     }
@@ -3874,7 +3885,7 @@ impl Shell {
                     cx.notify();
                     Ok(Value::Null)
                 }
-                "core.settings-tab.find.focus" => {
+                CheckedCommand::FindFocus => {
                     if self.model.screen() != Screen::Settings {
                         return Err("the settings tab is not shown".to_string());
                     }
@@ -3882,13 +3893,12 @@ impl Shell {
                     cx.notify();
                     Ok(Value::Null)
                 }
-                "core.project.rename" => {
+                CheckedCommand::ProjectRename => {
                     let (id, title) = self.model.project_rename(params)?;
                     self.store_title(command, id, title, cx);
                     Ok(Value::Null)
                 }
-                _ => self.model.run(command, params),
-            }
+            },
         }?;
         // A tab that the command took out of the window ends its program state and the error of its value.
         self.model.forget_left_programs();

@@ -10,6 +10,7 @@ use gpui_kit::{
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
+    commands::ModelCommand,
     declarations::declarations,
     program_state::{ProgramState, State},
     registry::{self, Changed},
@@ -73,7 +74,7 @@ fn model() -> Model {
 /// overlay runs core.tab.overlay with tab, overlay and shown on model.
 fn overlay(model: &mut Model, tab: &str, name: &str, shown: bool) -> Result<Value, String> {
     model.run(
-        "core.tab.overlay",
+        ModelCommand::TabOverlay,
         &json!({"tab": tab, "overlay": name, "shown": shown}),
     )
 }
@@ -292,7 +293,7 @@ fn an_overlay_that_is_not_an_overlay_of_the_tab_or_a_tab_outside_the_shown_space
     }
     assert_eq!(
         model.run(
-            "core.tab.overlay",
+            ModelCommand::TabOverlay,
             &json!({"tab": "t1", "overlay": "guiprobe.gui"})
         ),
         Err("shown must be a boolean".to_string())

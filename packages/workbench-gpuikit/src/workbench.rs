@@ -9,6 +9,7 @@ pub mod card_commands;
 pub mod card_moves;
 pub mod cards;
 pub mod chrome;
+pub mod commands;
 pub mod components;
 pub mod components_activity;
 pub mod components_bars;
