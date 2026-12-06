@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-3: The Rust host shows the surfaces of a window without a main page through native view elements and starts its workbench and title bar.
 - F1798-1-5: The gpuikit workbench selects and closes tabs through the layout commands.
 - F1798-9-4: The four applications build on Linux through their make targets.
 - F1798-418: The static audit counts each platform test only on its platform, and tauriv2 and gpuikit have Linux tests for each of their contract cases.
