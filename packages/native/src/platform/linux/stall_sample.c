@@ -582,9 +582,16 @@ static bool sampleInto(FILE *file, const char *path, Sample *sample, char **erro
             if (record->lastRound != rounds) record->ended = true;
         }
     }
-    elapsed = monotonicNs() - start;
     g_array_unref(tids);
     if (!listed) return false;
+    // The last round samples the last interval, which ends one second after the start, so the sample ends there.
+    uint64_t end = start + SAMPLE_LENGTH_NS;
+    if (monotonicNs() < end) {
+        struct timespec until = {.tv_sec = (time_t)(end / 1000000000ull), .tv_nsec = (long)(end % 1000000000ull)};
+        while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &until, NULL) == EINTR) {
+        }
+    }
+    elapsed = monotonicNs() - start;
     fprintf(file, "Sample of process %d for %llu ms: %d rounds, one every %llu ms.\n", sample->pid,
         (unsigned long long)(elapsed / 1000000), rounds, SAMPLE_INTERVAL_NS / 1000000);
     fprintf(file, "The sampling thread %d is not sampled.\n", self);

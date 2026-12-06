@@ -1,8 +1,8 @@
-// The sample of the threads of a stalled process on Linux (stall_sample.h): sp_stall_sample writes, for one second, the stack of
-// every thread that answers the sample signal and the kernel state of every thread into a file. The main thread blocks the
-// asynchronous signals as a host does (sp_block_async_signals) and still answers, a thread that blocks every signal is reported
-// with its kernel state, a thread that runs is sampled while it runs, the thread that samples is not sampled, and a sample while
-// another sample runs fails.
+// The sample of the threads of a stalled process on Linux (stall_sample.h): sp_stall_sample writes, for one second, which the call
+// lasts, the stack of every thread that answers the sample signal and the kernel state of every thread into a file. The main thread
+// blocks the asynchronous signals as a host does (sp_block_async_signals) and still answers, a thread that blocks every signal is
+// reported with its kernel state, a thread that runs is sampled while it runs, the thread that samples is not sampled, and a sample
+// while another sample runs fails.
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <pthread.h>
@@ -13,6 +13,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <time.h>
 #include <unistd.h>
 #include "signals.h"
 #include "stall_sample.h"
@@ -30,6 +31,8 @@ static atomic_bool spinning = true;
 static char samplePath[256];
 static char *sampleError;
 static bool sampled;
+// The time from the call of the sample to its return.
+static unsigned long long sampleMs;
 static pid_t samplerThread, spinnerThread, readerThread, blockedThread;
 
 // The frames that the sample names. noipa keeps each one a frame of its own, and the barrier after the read keeps the call from
@@ -82,7 +85,11 @@ static void *sampler(void *unused) {
     samplerThread = gettid();
     // The threads of the check have started and wait or run before the sample starts.
     usleep(100000);
+    struct timespec began, ended;
+    clock_gettime(CLOCK_MONOTONIC, &began);
     sampled = sp_stall_sample(samplePath, &sampleError);
+    clock_gettime(CLOCK_MONOTONIC, &ended);
+    sampleMs = (unsigned long long)((ended.tv_sec - began.tv_sec) * 1000000000ll + (ended.tv_nsec - began.tv_nsec)) / 1000000ull;
     atomic_store(&spinning, false);
     if (write(readerPipe[1], "x", 1) != 1 || write(blockedPipe[1], "x", 1) != 1 || write(mainPipe[1], "x", 1) != 1) abort();
     return NULL;
@@ -143,6 +150,13 @@ int main(void) {
     char head[96];
     snprintf(head, sizeof head, "Sample of process %d for ", getpid());
     check(strncmp(text, head, strlen(head)) == 0, "the file starts with the process and the length of the sample");
+    unsigned long long sampleLength = 0;
+    int rounds = 0;
+    check(sscanf(text + strlen(head), "%llu ms: %d rounds", &sampleLength, &rounds) == 2 && sampleLength >= 1000 && rounds == 100,
+        "the sample lasts one second and has 100 rounds");
+    if (sampleLength < 1000 || rounds != 100) fprintf(stderr, "a sample of %llu ms with %d rounds\n", sampleLength, rounds);
+    check(sampleMs >= 1000, "the call of the sample returns one second or more after it starts");
+    if (sampleMs < 1000) fprintf(stderr, "the call returned after %llu ms\n", sampleMs);
     snprintf(head, sizeof head, "The sampling thread %d is not sampled.", samplerThread);
     check(strstr(text, head) != NULL, "the file names the sampling thread, which it does not sample");
     char *own = section(text, samplerThread);
