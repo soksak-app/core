@@ -421,28 +421,31 @@ test('every Go test function of the tests of the Go language host library and th
 test('every contract case of each host scope has a declaring test in the current sources', () => {
   const cases = parseContractCases(readFileSync(new URL('../../docs/spec/host-contract.md', import.meta.url), 'utf8'));
   const harnessLess = harnessLessTestFiles();
-  const sourcesOf = (roots, suffix) => {
-    const files = roots.flatMap((root) => readdirSync(fileURLToPath(new URL(`../../${root}/`, import.meta.url)), { recursive: true })
-      .filter((file) => file.endsWith(suffix))
-      .map((file) => `${root}/${file}`)
-      .map((path) => ({ file: path, source: readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8') })));
-    // A Go file is selected for the current target by go list in the check; a Rust file counts on the platforms that compile it.
-    const platforms = suffix === '.rs' ? rustFilePlatforms(files) : new Map();
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const declarationsOf = (paths, language) => {
+    const files = paths.map((path) => ({ file: path, source: readFileSync(join(root, path), 'utf8') }));
+    // A Rust file counts on the platforms that compile it; go list has already selected the Go files of the current target.
+    const platforms = language === 'rust' ? rustFilePlatforms(files) : new Map();
     const tests = [];
     const errors = [];
     for (const { file, source } of files) {
-      const parsed = parseDeclarations(source, suffix === '.rs' ? 'rust' : 'go', file, undefined, { harnessLess: harnessLess.has(file) });
+      const parsed = parseDeclarations(source, language, file, undefined, { harnessLess: harnessLess.has(file) });
       tests.push(...parsed.tests.map((test) => ({ ...test, platforms: platforms.get(file) })));
       errors.push(...parsed.errors);
     }
     return { tests, errors };
   };
-  const wails = sourcesOf(['packages/host/go', 'packages/host/wailsv3', 'packages/sok/go'], '_test.go');
-  const mygo = sourcesOf(['packages/host/go', 'packages/host/mygo', 'packages/sok/go'], '_test.go');
-  const tauri = sourcesOf(['packages/host/rust/tests', 'packages/host/rust/src', 'packages/host/tauriv2/tests', 'packages/host/tauriv2/src',
-    'packages/sok/rust/tests', 'packages/sok/rust/src'], '.rs');
-  const gpuikit = sourcesOf(['packages/host/rust/tests', 'packages/host/rust/src', 'packages/host/gpuikit/tests', 'packages/host/gpuikit/src',
-    'packages/sok/rust/tests', 'packages/sok/rust/src'], '.rs');
+  // The Go files of a host are the files that go list selects for one of its runs on the current target, as the static check reads them.
+  const goSourcesOf = (runs) => declarationsOf([...new Set(runs.flatMap((run) => goTestSourceFilesForRun({ cwd: root, ...run, write: () => {} })))].sort(), 'go');
+  const rustSourcesOf = (roots) => declarationsOf(roots.flatMap((dir) => readdirSync(join(root, dir), { recursive: true })
+    .filter((file) => file.endsWith('.rs'))
+    .map((file) => `${dir}/${file}`)), 'rust');
+  const wails = goSourcesOf(GO_RUNS.wailsv3());
+  const mygo = goSourcesOf(GO_RUNS.mygo());
+  const tauri = rustSourcesOf(['packages/host/rust/tests', 'packages/host/rust/src', 'packages/host/tauriv2/tests', 'packages/host/tauriv2/src',
+    'packages/sok/rust/tests', 'packages/sok/rust/src']);
+  const gpuikit = rustSourcesOf(['packages/host/rust/tests', 'packages/host/rust/src', 'packages/host/gpuikit/tests', 'packages/host/gpuikit/src',
+    'packages/sok/rust/tests', 'packages/sok/rust/src']);
   const { declared } = auditDeclarations(cases, [
     { name: 'wailsv3', language: 'go', ...wails },
     { name: 'tauriv2', language: 'rust', ...tauri },
