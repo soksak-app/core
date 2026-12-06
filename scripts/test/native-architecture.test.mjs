@@ -20,10 +20,11 @@ function folder(t) {
   return directory;
 }
 
-// The commands that make prints for the arguments without running them, one command per line: a line that ends with a
-// backslash continues on the next line.
+// The commands that make prints for the macOS build of the arguments without running them, one command per line: a line that ends
+// with a backslash continues on the next line. The architecture rule is the rule of the release platform darwin-arm64, and a Linux
+// build compiles for the machine that builds it, so `SYSTEM=Darwin` selects the macOS build on every system that runs the check.
 function dryRun(directory, args) {
-  const result = spawnSync("make", ["-n", "-C", directory, ...args], { cwd: root, encoding: "utf8", timeout: 5000 });
+  const result = spawnSync("make", ["-n", "-C", directory, "SYSTEM=Darwin", ...args], { cwd: root, encoding: "utf8", timeout: 5000 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
   return result.stdout.replace(/\\\n\s*/g, " ").split("\n").map((line) => line.trim().replace(/^@/, ""));
