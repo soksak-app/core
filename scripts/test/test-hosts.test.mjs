@@ -216,10 +216,11 @@ test('a host mygo runs the Go language host library, its framework adapter and t
   assert.ok(!GO_RUNS.wailsv3({ ldflags: '-flags' }).some((run) => run.tags?.includes('mygo')), 'the host wailsv3 runs without the tag mygo');
 });
 
-test('a host wailsv3 runs each tag set with the tag gtk3 on Linux and without it on another system', { timeout: 1000 }, () => {
-  const gtk3 = GO_RUNS.wailsv3({ ldflags: '-flags' }).map((run) => (run.tags ?? '').split(' ').includes('gtk3'));
-  assert.ok(gtk3.length > 0);
-  assert.ok(gtk3.every((tagged) => tagged === (currentSystem() === 'linux')), `the runs of wailsv3 carry gtk3: ${gtk3}`);
+test('a host wailsv3 runs each tag set with the tags purego and gtk3 on Linux and without them on another system', { timeout: 1000 }, () => {
+  const tagged = GO_RUNS.wailsv3({ ldflags: '-flags' }).map((run) => ['purego', 'gtk3'].map((tag) => (run.tags ?? '').split(' ').includes(tag)));
+  assert.ok(tagged.length > 0);
+  const linux = currentSystem() === 'linux';
+  assert.ok(tagged.every((tags) => tags.every((value) => value === linux)), `the runs of wailsv3 carry purego and gtk3: ${JSON.stringify(tagged)}`);
 });
 
 test('Go host run profiles preserve shared coverage with CGO0 for every mygo run and separate generic from cgo link flags', () => {
@@ -232,9 +233,10 @@ test('Go host run profiles preserve shared coverage with CGO0 for every mygo run
     assert.equal(run.env.CGO_ENABLED, '0', run.id);
     assert.equal(run.ldflags, flags.ldflags, run.id);
   }
+  const wailsCgo = currentSystem() === 'linux' ? '0' : '1';
   for (const run of wails) {
-    assert.equal(run.env.CGO_ENABLED, '1', run.id);
-    assert.equal(run.ldflags, `${flags.ldflags} ${flags.cgoLdflags}`, run.id);
+    assert.equal(run.env.CGO_ENABLED, wailsCgo, run.id);
+    assert.equal(run.ldflags, wailsCgo === '1' ? `${flags.ldflags} ${flags.cgoLdflags}` : flags.ldflags, run.id);
   }
   assert.ok(GO_RUNS.mygo().every((run) => run.env.CGO_ENABLED === '0' && !run.ldflags));
   assert.throws(() => GO_RUNS.mygo('-legacy'), /options.*object/);

@@ -15,10 +15,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/ebitengine/purego"
-
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	fixture "github.com/soksak-app/core/packages/host/go/tests/platform/linux/standalone"
 )
 
 // The test binary keeps its main goroutine on the main thread, as GTK keeps the main thread of the host, so each test runs off the
@@ -64,20 +61,12 @@ func answerLater(t *testing.T, context uintptr, result int64, failure string) {
 	go answered(context, result, reason)
 }
 
-// withWorker installs a worker query that answers worker, as the query of the framework answers on its worker, and keeps the
-// test main-thread functions of TestMain.
+// withWorker answers worker to the worker query of the module, as the worker query of the library answers on the worker.
 func withWorker(t *testing.T, worker bool) {
 	t.Helper()
-	functions, err := fixture.TestOnlyMainThread()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { InstallMainThread(functions.Worker, functions.Main, functions.IsWorker) })
-	answer := uintptr(0)
-	if worker {
-		answer = 1
-	}
-	InstallMainThread(functions.Worker, functions.Main, purego.NewCallback(func() uintptr { return answer }))
+	saved := onWorker
+	t.Cleanup(func() { onWorker = saved })
+	onWorker = func() bool { return worker }
 }
 
 // A still and the open of a recording wait for steps on the main thread, which wait for the worker of the framework when they run

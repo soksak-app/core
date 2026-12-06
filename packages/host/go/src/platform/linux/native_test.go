@@ -24,22 +24,24 @@ func TestTheNativeStartRunsOnce(t *testing.T) {
 	var worker, main bool
 	mainThreadInstalled(&worker, &main)
 	if !worker || !main {
-		t.Fatalf("the started library holds the worker function %t and the main function %t, want both", worker, main)
+		t.Fatalf("the started protocol installed the worker function %t and the main function %t, want both", worker, main)
 	}
 }
 
-// A thread that the process started is not the thread of the tasks of the library. The tests install the test main-thread
-// functions, whose tasks run on the main thread, so three goroutines that hold three distinct threads at the same time answer
-// through the worker query of the module that at most one of them is the worker.
+// A thread that the process started is not the worker of the main-thread protocol unless it is the thread of the worker loop, so
+// three goroutines that hold three distinct threads at the same time answer through the worker query of the library that none of
+// them is the worker.
 // contract: platform.native.started-thread-is-not-the-main-thread
 func TestAStartedThreadIsNotTheMainThread(t *testing.T) {
+	if err := ensureNative(); err != nil {
+		t.Fatal(err)
+	}
 	const threads = 3
 	var held, answered sync.WaitGroup
 	held.Add(threads)
 	answered.Add(threads)
 	release := make(chan struct{})
 	answers := make([]bool, threads)
-	failures := make([]error, threads)
 	for index := range threads {
 		go func() {
 			runtime.LockOSThread()
@@ -47,69 +49,49 @@ func TestAStartedThreadIsNotTheMainThread(t *testing.T) {
 			defer answered.Done()
 			held.Done()
 			<-release
-			answers[index], failures[index] = onWorker()
+			answers[index] = onWorker()
 		}()
 	}
 	held.Wait()
 	close(release)
 	answered.Wait()
-	worker := 0
 	for index, answer := range answers {
-		if failures[index] != nil {
-			t.Fatal(failures[index])
-		}
 		if answer {
-			worker++
+			t.Fatalf("the started thread %d answered that it is the worker", index)
 		}
-	}
-	if worker > 1 {
-		t.Fatalf("%d of %d distinct threads answered that they are the worker, want at most one", worker, threads)
 	}
 }
 
-// The start of the host fails with the name of each main-thread function that the framework did not install, and an installation
-// after the start of the library is passed to the library at once.
+// The start of the host fails with the name of each main-thread function that the library does not hold, and the start of the
+// protocol installs both; a second start and a start on another thread fail before the library is called.
 // contract: host.main-thread.start-requires-both-functions
 func TestTheStartNamesEachMainThreadFunctionThatIsNotInstalled(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)
 	}
-	functions, err := fixture.TestOnlyMainThread()
+	const starts = "; the framework adapter starts the main-thread protocol of the native library through StartMainThread of the Linux module before the start of the host"
+	for _, c := range []struct {
+		name         string
+		worker, main bool
+		want         string
+	}{
+		{"no function", false, false, "main-thread functions are not installed: hostRunOnWorker and hostRunOnMain" + starts},
+		{"no hostRunOnMain", true, false, "main-thread functions are not installed: hostRunOnMain" + starts},
+		{"no hostRunOnWorker", false, true, "main-thread functions are not installed: hostRunOnWorker" + starts},
+	} {
+		if err := missingMainThread(c.worker, c.main); err == nil || err.Error() != c.want {
+			t.Fatalf("%s: the start failed with %v, want %q", c.name, err, c.want)
+		}
+	}
+	if err := (implementation{}).RequireMainThread(); err != nil {
+		t.Fatalf("the start after the start of the protocol failed with %v", err)
+	}
+	handoffs, err := fixture.TestOnlyHandoffs()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { InstallMainThread(functions.Worker, functions.Main, functions.IsWorker) })
-	const installs = "; the framework adapter installs them through InstallMainThread of the Linux module before the start of the library"
-	worker, main, query := functions.Worker, functions.Main, functions.IsWorker
-	for _, c := range []struct {
-		name                   string
-		worker, main, isWorker uintptr
-		want                   string
-	}{
-		{"no function", 0, 0, 0, "main-thread functions are not installed: hostRunOnWorker, hostRunOnMain and isWorker" + installs},
-		{"no hostRunOnMain", worker, 0, query, "main-thread functions are not installed: hostRunOnMain" + installs},
-		{"no hostRunOnWorker", 0, main, query, "main-thread functions are not installed: hostRunOnWorker" + installs},
-		{"no isWorker", worker, main, 0, "main-thread functions are not installed: isWorker" + installs},
-		{"every function", worker, main, query, ""},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			InstallMainThread(c.worker, c.main, c.isWorker)
-			var installedWorker, installedMain bool
-			mainThreadInstalled(&installedWorker, &installedMain)
-			if installedWorker != (c.worker != 0) || installedMain != (c.main != 0) {
-				t.Fatalf("the library holds the worker function %t and the main function %t after the installation", installedWorker, installedMain)
-			}
-			err := implementation{}.RequireMainThread()
-			if c.want == "" {
-				if err != nil {
-					t.Fatal(err)
-				}
-				return
-			}
-			if err == nil || err.Error() != c.want {
-				t.Fatalf("the start failed with %v, want %q", err, c.want)
-			}
-		})
+	if _, err := StartMainThread(handoffs.Call, handoffs.Enter); err == nil || err.Error() != "the main-thread protocol of the native library is already started" {
+		t.Fatalf("a second start answered %v, want that the protocol is already started", err)
 	}
 }
 

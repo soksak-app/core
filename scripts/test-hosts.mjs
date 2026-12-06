@@ -523,7 +523,7 @@ const TEST_TIMEOUT_MS = 120_000;
 const goRuns = (host, adapter, tag) => (options = {}) => {
   if (options === null || typeof options !== 'object' || Array.isArray(options)) throw new Error('Go run options must be an object');
   const { ldflags = '', cgoLdflags = '' } = options;
-  const cgoEnabled = host === 'mygo' ? '0' : '1';
+  const cgoEnabled = host === 'mygo' || CURRENT_PLATFORM === 'linux' ? '0' : '1';
   const env = { ...process.env, CGO_ENABLED: cgoEnabled };
   const selectedFlags = [ldflags, ...(cgoEnabled === '1' ? [cgoLdflags] : [])].filter(Boolean).join(' ');
   const tags = (...names) => ({ ...([...names, ...tag].length > 0 ? { tags: [...names, ...tag].join(' ') } : {}) });
@@ -538,10 +538,11 @@ const goRuns = (host, adapter, tag) => (options = {}) => {
   ];
 };
 
-// On Linux the Wails framework adapter builds with the tag gtk3, because it installs the main-thread functions of the cgo GTK 3
-// backend of the Wails fork (docs/spec/hosts.md#linux-state).
+// On Linux the Wails framework adapter builds without cgo with the tags purego and gtk3, because it runs the purego GTK 3 backend of
+// the Wails fork through the main-thread protocol of the native library (docs/spec/hosts.md#main-thread-of-the-wails-host).
+// On macOS and Windows Wails builds with cgo.
 export const GO_RUNS = {
-  wailsv3: goRuns('wailsv3', './packages/host/wailsv3/...', CURRENT_PLATFORM === 'linux' ? ['gtk3'] : []),
+  wailsv3: goRuns('wailsv3', './packages/host/wailsv3/...', CURRENT_PLATFORM === 'linux' ? ['purego', 'gtk3'] : []),
   mygo: goRuns('mygo', './packages/host/mygo/...', ['mygo']),
 };
 

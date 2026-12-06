@@ -1,8 +1,8 @@
-//go:build linux && !cgo
+//go:build linux && !(purego && gtk3 && (amd64 || arm64))
 
 package linux
 
-// The Wails framework adapter on Linux installs the main-thread functions of the cgo GTK 3 backend of the Wails fork through cgo
-// (main_thread.go), so a build without cgo has no worker for the Go code of the host and fails with this reason
-// (docs/spec/hosts.md#main-thread-of-the-wails-host).
-type refusedBuild the_Wails_host_on_Linux_needs_cgo_because_it_installs_the_main_thread_functions_of_the_Wails_worker_through_cgo
+// The Wails framework adapter on Linux runs the purego GTK 3 backend of the Wails fork, whose handoffs the purego replacement
+// provides on amd64 and arm64 (main_thread.go), so a build without the tags purego and gtk3 or for another architecture has no
+// main-thread protocol and fails with this reason (docs/spec/hosts.md#main-thread-of-the-wails-host).
+type refusedBuild the_Wails_host_on_Linux_builds_the_purego_GTK_3_backend_with_the_tags_purego_and_gtk3_on_amd64_or_arm64

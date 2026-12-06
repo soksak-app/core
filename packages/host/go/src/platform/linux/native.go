@@ -3,22 +3,25 @@
 package linux
 
 // The start of the shared native library in this process: the library is loaded through purego, the functions of each file of
-// this package are bound to its symbols, and the main-thread functions of the framework and the callback table of the host
-// (main_thread_linux.h, host_callbacks.h) are installed once before the first call of the library.
+// this package are bound to its symbols, and the callback table of the host (host_callbacks.h) is installed once before the first
+// call of the library.
 //
-// The framework owns the worker thread that runs Go code and installs its functions through InstallMainThread: the native library
-// calls the host through `hostRunOnWorker`, which runs each task on that worker while the main thread waits, and runs a call on
-// the main thread, the thread that runs the default GLib main context, through `hostRunOnMain`. No Go code runs on the main
-// thread, because the collector of JavaScriptCore suspends it with a signal whose handler writes below the stack pointer of the
-// interrupted code (docs/spec/hosts.md#main-thread-of-the-wails-host).
+// The main-thread protocol of the library (main_thread_linux.h) runs the Go code of the host on a worker: the framework adapter
+// starts it through StartMainThread on the main thread before the start of the host, and the start installs the task entries of
+// the protocol as `hostRunOnWorker`, which runs each task on the worker while the main thread waits, and `hostRunOnMain`, which
+// runs a call on the main thread, the thread that runs the default GLib main context. No Go code runs on the main thread, because
+// the collector of JavaScriptCore suspends it with a signal whose handler writes below the stack pointer of the interrupted code
+// (docs/spec/hosts.md#main-thread-of-the-wails-host).
 
 import (
+	"errors"
 	"fmt"
-	"strings"
+	"runtime"
 	"sync"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
+	"golang.org/x/sys/unix"
 )
 
 // library is the soname of the shared native library. The dynamic loader finds it through the run path of the executable, which
@@ -40,8 +43,10 @@ func bind(symbol string, function any) {
 }
 
 var (
-	installMainThread   func(worker, main uintptr)
 	mainThreadInstalled func(worker, main *bool)
+	mainThreadStart     func(call, enter uintptr)
+	mainThreadWorker    func()
+	isWorker            func() bool
 	callbacksInstall    func(table unsafe.Pointer) *byte
 	uiEnqueue           func(context uintptr)
 	free                func(pointer unsafe.Pointer)
@@ -49,86 +54,107 @@ var (
 )
 
 func init() {
-	bind("installMainThread", &installMainThread)
 	bind("mainThreadInstalled", &mainThreadInstalled)
+	bind("sp_main_thread_start", &mainThreadStart)
+	bind("sp_main_thread_worker_loop", &mainThreadWorker)
+	bind("sp_main_thread_is_worker", &isWorker)
 	bind("sp_host_callbacks_install", &callbacksInstall)
 	bind("uiEnqueue", &uiEnqueue)
 	bind("free", &free)
 	bind("strdup", &strdup)
 }
 
-// mainThread holds the main-thread functions that the framework installed. bound records that the start bound the library, after
-// which an installation passes its functions to the library at once.
-var mainThread struct {
+// MainThread holds the addresses of the functions of the main-thread protocol that the framework adapter passes to its
+// framework (main_thread_linux.h).
+type MainThread struct {
+	// Call is the call hook (sp_main_thread_call) and Callback the callback hook (sp_main_thread_callback), which the adapter
+	// installs as the handoffs of the purego fork.
+	Call, Callback uintptr
+	// Run is the run loop (sp_main_thread_run), which runs the loop of the framework on the main thread, and IsWorker is the worker
+	// query (sp_main_thread_is_worker).
+	Run, IsWorker uintptr
+}
+
+// mainThreadStarted records that StartMainThread started the protocol.
+var mainThreadStarted struct {
 	sync.Mutex
-	worker, main uintptr
-	isWorker     func() bool
-	bound        bool
+	started bool
 }
 
-// InstallMainThread installs the main-thread functions of the framework. worker and main are C functions
-// `void (*)(void (*task)(void *context), void *context)`, which the library calls as `hostRunOnWorker` and `hostRunOnMain`
-// (main_thread_linux.h), and isWorker is a C function `bool (*)(void)` that tells whether the calling thread is the worker. The
-// framework adapter installs them before the start of the library, which passes worker and main to the library; an installation
-// after the start passes them at once. A function of address 0 is not installed, and the start of the host fails with its name
-// (RequireMainThread).
-func InstallMainThread(worker, main, isWorker uintptr) {
-	mainThread.Lock()
-	defer mainThread.Unlock()
-	mainThread.worker, mainThread.main = worker, main
-	mainThread.isWorker = nil
-	if isWorker != 0 {
-		var query func() bool
-		purego.RegisterFunc(&query, isWorker)
-		mainThread.isWorker = query
+// StartMainThread starts the main-thread protocol of the native library: it starts the library, records the calling thread as
+// the main thread with call and enter, which finish a call and a callback that a hook received (syscallX and crosscall2 of the
+// purego fork), and starts the worker, a goroutine locked to its thread that runs the worker loop of the library until the process
+// ends. The main goroutine calls it once, on the main thread, to which it is locked, before the start of the host. A second call
+// and a call on another thread fail, because the library would end the process.
+func StartMainThread(call, enter uintptr) (MainThread, error) {
+	mainThreadStarted.Lock()
+	defer mainThreadStarted.Unlock()
+	if mainThreadStarted.started {
+		return MainThread{}, errors.New("the main-thread protocol of the native library is already started")
 	}
-	if mainThread.bound {
-		installMainThread(worker, main)
+	if unix.Gettid() != unix.Getpid() {
+		return MainThread{}, errors.New("the main-thread protocol of the native library starts on the main thread, and the calling thread is another thread")
 	}
+	if call == 0 || enter == 0 {
+		return MainThread{}, errors.New("the main-thread protocol of the native library needs the call function and the enter function")
+	}
+	if err := ensureNative(); err != nil {
+		return MainThread{}, err
+	}
+	var addresses MainThread
+	for _, each := range []struct {
+		symbol  string
+		address *uintptr
+	}{
+		{"sp_main_thread_call", &addresses.Call},
+		{"sp_main_thread_callback", &addresses.Callback},
+		{"sp_main_thread_run", &addresses.Run},
+		{"sp_main_thread_is_worker", &addresses.IsWorker},
+	} {
+		address, err := purego.Dlsym(nativeLibrary, each.symbol)
+		if err != nil {
+			return MainThread{}, fmt.Errorf("native API %s: %w", each.symbol, err)
+		}
+		*each.address = address
+	}
+	mainThreadStart(call, enter)
+	go func() {
+		// The goroutine holds its thread until the process ends: the worker loop does not return, and Go code that a step enters
+		// runs on this goroutine.
+		runtime.LockOSThread()
+		mainThreadWorker()
+	}()
+	mainThreadStarted.started = true
+	return addresses, nil
 }
 
-// onWorker reports whether the calling thread is the worker of the framework. Without the worker query it reports an error,
-// because a start without it fails (RequireMainThread).
-func onWorker() (bool, error) {
-	mainThread.Lock()
-	query := mainThread.isWorker
-	mainThread.Unlock()
-	if query == nil {
-		return false, missingMainThread([]string{"isWorker"})
-	}
-	return query(), nil
-}
+// onWorker reports whether the calling thread is the worker of the main-thread protocol. It is a variable, so a test answers as
+// the worker would.
+var onWorker = func() bool { return isWorker() }
 
-// missingMainThread is the error of a start without the main-thread functions that names lacks.
-func missingMainThread(names []string) error {
-	list := names[0]
-	if len(names) > 1 {
-		list = strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
-	}
-	return fmt.Errorf("main-thread functions are not installed: %s; the framework adapter installs them through InstallMainThread "+
-		"of the Linux module before the start of the library", list)
-}
-
-// requireMainThread fails with the name of each main-thread function that the library or this package does not hold.
+// requireMainThread fails with the name of each main-thread function that the library does not hold.
 func requireMainThread() error {
 	var worker, main bool
 	mainThreadInstalled(&worker, &main)
-	var missing []string
-	if !worker {
-		missing = append(missing, "hostRunOnWorker")
-	}
-	if !main {
-		missing = append(missing, "hostRunOnMain")
-	}
-	mainThread.Lock()
-	if mainThread.isWorker == nil {
-		missing = append(missing, "isWorker")
-	}
-	mainThread.Unlock()
-	if len(missing) == 0 {
+	return missingMainThread(worker, main)
+}
+
+// missingMainThread is the error of a start without the main-thread functions of the library that are not installed, or nil
+// when both are.
+func missingMainThread(worker, main bool) error {
+	var list string
+	switch {
+	case worker && main:
 		return nil
+	case !worker && !main:
+		list = "hostRunOnWorker and hostRunOnMain"
+	case !worker:
+		list = "hostRunOnWorker"
+	default:
+		list = "hostRunOnMain"
 	}
-	return missingMainThread(missing)
+	return fmt.Errorf("main-thread functions are not installed: %s; the framework adapter starts the main-thread protocol of the "+
+		"native library through StartMainThread of the Linux module before the start of the host", list)
 }
 
 var (
@@ -136,7 +162,7 @@ var (
 	nativeError error
 )
 
-// ensureNative loads the library, binds the functions and installs the main-thread functions and the callback tables once; a
+// ensureNative loads the library, binds the functions and installs the callback tables once; a
 // failure of that start is the answer of every later call. The entry points of the start of the host call it (RequireMainThread,
 // MonotonicNanos, ObserveActivity, ShowWindow, CheckDisplay), so no other function of the library runs before it.
 func ensureNative() error {
@@ -144,11 +170,15 @@ func ensureNative() error {
 	return nativeError
 }
 
+// nativeLibrary is the handle of the library that the start loaded.
+var nativeLibrary uintptr
+
 func startNative() error {
 	handle, err := purego.Dlopen(library, purego.RTLD_NOW|purego.RTLD_LOCAL)
 	if err != nil {
 		return fmt.Errorf("load the native library %s: %w", library, err)
 	}
+	nativeLibrary = handle
 	for _, each := range bindings {
 		address, err := purego.Dlsym(handle, each.symbol)
 		if err != nil {
@@ -159,10 +189,6 @@ func startNative() error {
 		}
 		purego.RegisterFunc(each.function, address)
 	}
-	mainThread.Lock()
-	mainThread.bound = true
-	installMainThread(mainThread.worker, mainThread.main)
-	mainThread.Unlock()
 	if err := installCallbacks(); err != nil {
 		return err
 	}

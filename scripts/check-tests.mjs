@@ -7119,7 +7119,7 @@ const FEATURE_LINKS = [
     id: "F687-3",
     implementation: [
       { file: "scripts/go-repeat-inputs.mjs", symbol: "export function resolveGoNativeInputs(" },
-      { file: "scripts/test-hosts.mjs", symbol: "const cgoEnabled = host === 'mygo' ? '0' : '1';" },
+      { file: "scripts/test-hosts.mjs", symbol: "const cgoEnabled = host === 'mygo' || CURRENT_PLATFORM === 'linux' ? '0' : '1';" },
       { file: "scripts/test-discovery.mjs", symbol: "const { env: selectedEnv } = resolveGoNativeInputs({ patterns, tags, cwd, env });" },
       { file: "scripts/go-tests.mjs", symbol: "export async function runGoTests(" },
       { file: "packages/native/Makefile", symbol: "dynamic_library=$(MYGO_LIBRARY)" },

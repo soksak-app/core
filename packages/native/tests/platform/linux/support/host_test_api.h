@@ -39,17 +39,12 @@ const char *sp_host_test_window_close(void *window);
 const char *sp_host_test_window_main_webview(uintptr_t window, const char *fixture, void **webview);
 const char *sp_host_test_webview_loaded(void *webview);
 
-// The main-thread functions that a test installs in place of those of a framework (main_thread_linux.h), because a test of the Go
-// host runs no framework and its main goroutine runs the main loop of the default GLib main context on the main thread, so no
-// worker thread exists and a task runs on the thread that hands it over. sp_host_test_run_directly is the worker function: it runs
-// the task on the calling thread. sp_host_test_run_on_main is the main function: on the main thread it runs the call at once, and
-// on another thread it adds the call as an idle source of the default priority to the default main context, as the UI queue of the
-// library adds its calls, and returns when the call returned on the main thread. sp_host_test_is_worker is the worker query of the
-// Go host: the tasks of the library run on the main thread, which hands them to the test worker function, so it answers whether the
-// calling thread is the main thread.
-void sp_host_test_run_directly(sp_main_thread_task task, void *context);
-void sp_host_test_run_on_main(sp_main_thread_task task, void *context);
-bool sp_host_test_is_worker(void);
+// The call function and the enter function that a test of the Go host passes to the start of the main-thread protocol
+// (sp_main_thread_start of main_thread_linux.h) in place of syscallX and crosscall2 of the purego fork, which the Go host module
+// does not use: a test installs no handoff of purego, so the protocol calls neither. Each writes its name to the standard error
+// and aborts.
+void sp_host_test_call_without_handoff(void *block);
+void sp_host_test_enter_without_handoff(void *function, void *frame, int count, uintptr_t context);
 
 // Releases the presentation waits that the fault point SOKSAK_FAULT_VIEW_PRESENTATION=hold of the shared object holds
 // (view_presentation_fault.h): each callback that the point holds is delivered on the main thread, and a wait that begins after the

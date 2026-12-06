@@ -412,20 +412,20 @@ check-windows-build: copy-sok-json
 	@echo "PASS: mygo diagnostics framework adapter for windows/$(WINDOWS_GOARCH)"
 
 # Compiles the hosts, the framework adapters and the applications for Linux in the default build and the diagnostic build. The Rust
-# crates link the system libraries of Linux (GTK and WebKitGTK), so the target runs on a Linux host. Wails builds with cgo and the
-# gtk3 build tag, against GTK 3 and WebKitGTK 4.1 as the other hosts do, because its framework adapter installs the main-thread
-# functions of the cgo GTK 3 backend of the Wails fork (docs/spec/hosts.md#linux-state), and the Go host library and mygo build
-# without cgo. An operation without a Linux implementation compiles to its "not implemented on linux" error
+# crates link the system libraries of Linux (GTK and WebKitGTK), so the target runs on a Linux host. Wails builds without cgo with
+# the build tags purego and gtk3, because its framework adapter runs the purego GTK 3 backend of the Wails fork, which loads GTK 3
+# and WebKitGTK 4.1 as the other hosts do, through the main-thread protocol of the native library
+# (docs/spec/hosts.md#main-thread-of-the-wails-host); the Go host library and mygo build without cgo too. An operation without a Linux implementation compiles to its "not implemented on linux" error
 # (docs/spec/hosts.md#linux-state). The applications embed the core frontend at compile time, so it is staged. The Rust host library
 # links the shared object of packages/native, which its build script finds through pkg-config, so the native library is built first.
 check-linux-build: check-cargo build-native copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo
 	@test "$$(uname -s)" = Linux || { echo "check-linux-build links the system libraries of Linux and runs on a Linux host, not on $$(uname -s)" >&2; exit 1; }
 	@for package in go wailsv3 mygo; do \
-	  toolkit=; cgo=0; if [ "$$package" = wailsv3 ]; then toolkit=gtk3; cgo=1; fi; \
+	  toolkit=; if [ "$$package" = wailsv3 ]; then toolkit='purego gtk3'; fi; \
 	  for diagnostic in '' diagnostics; do \
 	    tags=$$(echo $$toolkit $$diagnostic); \
-	    echo "START: $$package host go build GOOS=linux $${tags:+-tags \"$$tags\"} with CGO_ENABLED=$$cgo"; \
-	    (cd packages/host/$$package && CGO_ENABLED=$$cgo GOOS=linux go build $${tags:+-tags "$$tags"} ./src/...) || exit 1; \
+	    echo "START: $$package host go build GOOS=linux $${tags:+-tags \"$$tags\"} with CGO_ENABLED=0"; \
+	    (cd packages/host/$$package && CGO_ENABLED=0 GOOS=linux go build $${tags:+-tags "$$tags"} ./src/...) || exit 1; \
 	    echo "PASS: $$package host for linux $${tags:+with $$tags}"; \
 	  done; \
 	done
@@ -445,8 +445,8 @@ check-linux-build: check-cargo build-native copy-frontend-wailsv3 copy-frontend-
 	@echo "START: window race fixture of the Tauri framework adapter cargo check"
 	@$(CARGO_ENV) $(CARGO) check --locked -p sok-window-race
 	@echo "PASS: window race fixture of the Tauri framework adapter for linux"
-	@echo "START: Wails application GOOS=linux go build -tags \"gtk3 $(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=1"
-	@CGO_ENABLED=1 GOOS=linux go build -C apps/wailsv3 -tags "gtk3 $(WAILS_DEBUG_TAGS)" -o /dev/null ./src
+	@echo "START: Wails application GOOS=linux go build -tags \"purego gtk3 $(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
+	@CGO_ENABLED=0 GOOS=linux go build -C apps/wailsv3 -tags "purego gtk3 $(WAILS_DEBUG_TAGS)" -o /dev/null ./src
 	@echo "PASS: Wails application for linux"
 	@echo "START: mygo application GOOS=linux go build -tags \"$(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
 	@CGO_ENABLED=0 GOOS=linux go build -C apps/mygo -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
@@ -485,8 +485,8 @@ test-rust-linux: check-cargo build-native
 # Runs the tests of the Linux module of the Go host library on an Xvfb display: the tests of its package and the tests of
 # tests/platform/linux, which run the module against real GTK windows. The module loads the shared native library by its
 # soname through purego, so each test binary carries the folder of the pkg-config package soksak-linux as its run path
-# (docs/spec/hosts.md#linux-state). The tests install the main-thread functions of the native test interface, whose library the
-# native tests build.
+# (docs/spec/hosts.md#linux-state). The tests start the main-thread protocol of the native library with the test functions of the
+# native test interface, whose library the native tests build.
 test-go-linux: build-native-tests
 	@test "$$(uname -s)" = Linux || { echo "test-go-linux runs the Linux implementation of the Go host library on a Linux host, not on $$(uname -s)" >&2; exit 1; }
 	@echo "START: Go host library Linux platform tests under Xvfb"
@@ -719,8 +719,7 @@ folder-prepare = node scripts/platform/linux/prepare-app-folder.mjs --folder "$(
 folder-install = node scripts/platform/linux/prepare-app-folder.mjs --install --folder "$(1)"
 # The executables of the folder find the shared object through the run path $ORIGIN, the folder of the executable: the Rust
 # applications give it in their build scripts, and the Go applications, which load the shared object through purego, give it with
-# the linker flag -r, which the external linker of a cgo build of Wails receives as its run path too. The backslash keeps the shell
-# from expanding $ORIGIN.
+# the linker flag -r of the Go linker. The backslash keeps the shell from expanding $ORIGIN.
 GO_ORIGIN = -r \$$ORIGIN
 
 # Builds the command line sok (docs/spec/cli.md) and places it beside the executable of the folder. The first argument is the folder
@@ -941,18 +940,19 @@ build-tauriv2-release: check-cargo build-native build
 	@$(call sok-tauriv2,$(call staging,$(TAURI_RELEASE_BUNDLE)),release)
 	@$(call folder-install,$(TAURI_RELEASE_BUNDLE))
 
-# Wails builds with cgo and the gtk3 build tag, against GTK 3 and WebKitGTK 4.1 as the other hosts do, because its framework adapter
-# installs the main-thread functions of the cgo GTK 3 backend of the Wails fork (docs/spec/hosts.md#linux-state).
+# Wails builds without cgo with the build tags purego and gtk3, because its framework adapter runs the purego GTK 3 backend of the
+# Wails fork, which loads GTK 3 and WebKitGTK 4.1 as the other hosts do, through the main-thread protocol of the native library
+# (docs/spec/hosts.md#main-thread-of-the-wails-host).
 build-wailsv3: build-native copy-frontend-wailsv3
 	@$(call folder-prepare,$(WAILS_DEBUG_BUNDLE),wailsv3)
-	@CGO_ENABLED=1 go build -C apps/wailsv3 -tags "gtk3 $(WAILS_DEBUG_TAGS)" -ldflags "$(GO_ORIGIN)" -o ../../$(call staging,$(WAILS_DEBUG_BUNDLE))/sok-wailsv3 ./src
+	@CGO_ENABLED=0 go build -C apps/wailsv3 -tags "purego gtk3 $(WAILS_DEBUG_TAGS)" -ldflags "$(GO_ORIGIN)" -o ../../$(call staging,$(WAILS_DEBUG_BUNDLE))/sok-wailsv3 ./src
 	@$(call sok-wailsv3,$(call staging,$(WAILS_DEBUG_BUNDLE)),debug)
 	@$(call folder-install,$(WAILS_DEBUG_BUNDLE))
 
 build-wailsv3-release: build-native build
 	@$(call folder-prepare,$(WAILS_RELEASE_BUNDLE),wailsv3)
 	@$(call copy-wailsv3,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
-	@CGO_ENABLED=1 go build -C apps/wailsv3 -trimpath -tags "gtk3$(if $(DIAGNOSTIC_RELEASE), diagnostics)" -ldflags "-s -w $(GO_ORIGIN)" -o ../../$(call staging,$(WAILS_RELEASE_BUNDLE))/sok-wailsv3 ./src
+	@CGO_ENABLED=0 go build -C apps/wailsv3 -trimpath -tags "purego gtk3$(if $(DIAGNOSTIC_RELEASE), diagnostics)" -ldflags "-s -w $(GO_ORIGIN)" -o ../../$(call staging,$(WAILS_RELEASE_BUNDLE))/sok-wailsv3 ./src
 	@$(call sok-wailsv3,$(call staging,$(WAILS_RELEASE_BUNDLE)),release)
 	@$(call folder-install,$(WAILS_RELEASE_BUNDLE))
 

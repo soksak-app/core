@@ -402,8 +402,8 @@ jobs:
         run: make -C core test-headless-owners
       # The Linux build links GTK 3 and WebKitGTK 4.1 for Tauri and for the shared native library, which also links
       # Xlib, XInput2, XRandR, the XCB extensions, json-glib, LZ4, zlib, lcms2 and libsecret (LINUX_PACKAGES in packages/native/Makefile,
-      # docs/spec/hosts.md#linux-state). Wails v3 builds its cgo gtk3 backend with CGO_ENABLED=1 against the same GTK 3 and
-      # WebKitGTK 4.1, because its framework adapter installs the main-thread functions of that backend.
+      # docs/spec/hosts.md#linux-state). Wails v3 builds its purego GTK 3 backend with CGO_ENABLED=0 and loads the same GTK 3
+      # and WebKitGTK 4.1 (docs/spec/hosts.md#main-thread-of-the-wails-host).
       - name: Install the system libraries of the Linux build
         run: >-
           sudo apt-get install --yes libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev

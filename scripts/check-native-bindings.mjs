@@ -36,9 +36,7 @@ export const PENDING = [
   { file: "packages/host/wailsv3/src/platform/darwin/bindings/callback_bindings_diagnostics.go", binding: CGO, item: "F1798-420-3" },
   { file: "packages/host/wailsv3/src/platform/darwin/bindings/native_api.go", binding: CGO, item: "F1798-420-3" },
   { file: "packages/host/wailsv3/src/platform/darwin/bindings/native_api_diagnostics.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/wailsv3/src/platform/darwin/main_thread.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/wailsv3/src/platform/linux/main_thread.go", binding: CGO, item: "F1798-411" },
-];
+  { file: "packages/host/wailsv3/src/platform/darwin/main_thread.go", binding: CGO, item: "F1798-420-3" },];
 
 /** Whether the package name of a Rust dependency is a binding of the Apple frameworks. */
 const bindingCrate = (name) => name === "objc2" || name === "block2" || name.startsWith("objc2-");

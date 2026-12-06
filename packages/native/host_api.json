@@ -291,6 +291,9 @@
     "sp_host_callbacks_install",
     "sp_host_diagnostic_callbacks_install",
     "sp_log_install_fatal_handlers",
+    "sp_main_thread_is_worker",
+    "sp_main_thread_start",
+    "sp_main_thread_worker_loop",
     "sp_stall_sample",
     "sp_x11_display_select"
   ]

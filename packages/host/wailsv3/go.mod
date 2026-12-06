@@ -20,7 +20,7 @@ require (
 	golang.org/x/sys v0.46.0 // indirect
 )
 
-// The fork release v3.1.0-soksak.3 is built on tag v3.1.0 and adds what
+// The fork release v3.1.0-soksak.6 is built on tag v3.1.0 and adds what
 // v3.1.0 lacks. On macOS it runs no Go code on the main thread, rejects
 // callbacks from retired windows while preserving window event routing,
 // gives a window and its web view the size that it was asked for, lets
@@ -33,10 +33,25 @@ require (
 // that it is, copies memory of the system without a Go pointer to it,
 // frees the branding string, sends single instance data with its exact
 // byte count, lets the application decide the show of a window and
-// gives the WebView2 of a window to the application. In the cgo GTK 3
-// backend on Linux it runs the callbacks into Go on a main-thread
-// worker, forwards the toolkit calls of Go to the main thread and
-// refuses the purego GTK 3 build. The tests of the fork build and leave
-// no application behind. The replacement is removed when a Wails
-// release carries these changes.
-replace github.com/wailsapp/wails/v3 => github.com/min-0-max/wails/v3 v3.1.0-soksak.3
+// gives the WebView2 of a window to the application. In the purego GTK
+// 3 backend on Linux it binds the toolkit calls with
+// RegisterFuncHandoff of the purego replacement, runs its loop through
+// the run loop that the application installs, counts the worker that
+// the application names as its main thread and removes the C worker of
+// the cgo backend. The tests of the fork build and leave no application
+// behind. The replacement stays while Wails runs Go code in GTK
+// handlers on the main thread and holds the macOS and Windows changes
+// above; it is revisited at each Wails release, and each patch branch
+// is removed when that release carries its change.
+replace github.com/wailsapp/wails/v3 => github.com/min-0-max/wails/v3 v3.1.0-soksak.6
+
+// The replacement adds two hooks to purego: a callback that C enters
+// calls an installed function in place of crosscall2, and a call of a
+// function registered with RegisterFuncHandoff calls an installed
+// function in place of syscallX. The host installs the main-thread
+// protocol of the native library as the hooks, so that on Linux no Go
+// code runs on a thread that JavaScriptCore suspends for a collection.
+// Upstream purego offers no hook at these entries, so the replacement
+// is permanent; it is revisited when purego offers such hooks or
+// WebKitGTK installs its suspend handler with SA_ONSTACK.
+replace github.com/ebitengine/purego => github.com/min-0-max/purego v0.11.1-soksak.2

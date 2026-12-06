@@ -16,6 +16,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	adapterplatform "github.com/soksak-app/core/packages/host/wailsv3/src/platform"
 	_ "github.com/soksak-app/core/packages/host/wailsv3/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/host/wailsv3/src/platform/linux"
 )
@@ -63,6 +64,7 @@ func Run(assets fs.FS, options host.Options) error {
 		LogLevel:   FrameworkLogLevel,
 		ShouldQuit: session.ShouldQuit,
 		Mac:        LaunchMacOptions(),
+		Linux:      adapterplatform.LinuxOptions(),
 		// The default signal handler of Wails does not receive SIGHUP and only holds the signals after the first one, so
 		// it does not end the process with the default action. The handler that Prepare registered
 		// keeps the termination signal contract of the host specification (docs/spec/hosts.md).

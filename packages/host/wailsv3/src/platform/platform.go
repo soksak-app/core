@@ -24,9 +24,26 @@ type Platform interface {
 }
 
 var (
-	mu      sync.Mutex
-	current Platform
+	mu           sync.Mutex
+	current      Platform
+	linuxOptions application.LinuxOptions
 )
+
+// RegisterLinuxOptions registers the Linux options of the application that the layer of Linux decides: the run loop and the worker
+// query of the main-thread protocol of the native library (docs/spec/hosts.md#main-thread-of-the-wails-host).
+func RegisterLinuxOptions(options application.LinuxOptions) {
+	mu.Lock()
+	defer mu.Unlock()
+	linuxOptions = options
+}
+
+// LinuxOptions returns the Linux options that the layer of Linux registered, and the zero options on a system without that layer,
+// which Wails reads only on Linux.
+func LinuxOptions() application.LinuxOptions {
+	mu.Lock()
+	defer mu.Unlock()
+	return linuxOptions
+}
 
 // Register registers the layer of the current operating system. A second registration fails.
 func Register(p Platform) {

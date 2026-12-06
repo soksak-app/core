@@ -864,6 +864,9 @@ export const LINUX_MAIN_THREAD_FREE = {
   sp_termination_signal_sender: "the routine of a termination signal reads the sender that the signal handler stored in a sig_atomic_t, which any thread reads",
   hostInstallMainThread: "startup of a host without the main-thread protocol stores the two main-thread functions before the host starts, without calling a task",
   hostMainThreadInstalled: "startup reads the two stored main-thread functions without calling a task",
+  sp_main_thread_start: "the main goroutine starts the main-thread protocol on the main thread before the host starts: it records the thread, acquires the default main context and stores the task entries, without calling a task",
+  sp_main_thread_worker_loop: "the worker goroutine enters the worker loop of the main-thread protocol, which runs only the steps that the main thread hands it",
+  sp_main_thread_is_worker: "the worker query compares the calling thread with the worker that the protocol recorded, without GTK state",
   "sp_event_*": "the event ring and its policy are atomic state and a pipe that any thread writes and the host drains",
   sp_mono_ns: "the clock reads clock_gettime of CLOCK_MONOTONIC, which any thread reads",
   sp_observe_flush: "the observation counters are atomic, the table of the sources has a lock, and the flush writes them to the event ring",
@@ -1261,7 +1264,7 @@ async function auditLinuxFolder(folder, paths, platform, indirectCalls) {
       errors.push({ path: HOST_API, line: 0, text: `the host API declares the native function ${name}, which a host calls directly; list it with its reason in LINUX_MAIN_THREAD_FREE or declare a host API function that runs it through hostRunOnMain` });
     }
   }
-  errors.push(...hostFunctionErrors(dumps, folder, entries, key, workerTasks));
+  errors.push(...hostFunctionErrors(dumps, folder, entries, key, workerTasks, named));
   const lines = errors
     .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
     .map((error) => error.line === 0 ? `${error.path}: ${error.text}` : `${error.path}:${error.line}: ${error.text}`);
@@ -1285,9 +1288,11 @@ const functionPointer = (type) => /\(\*\)\s*\(/.test(type?.desugaredQualType ?? 
  * place of its declaration, so a field of a header is one carrier in every unit. A call of a carrier outside a task of
  * hostRunOnWorker is an error, and so is a carrier that a function returns, passes to a function that the layer does not define or
  * stores in a place that is no variable and no field, because the audit does not follow the value there. A carrier that a
- * condition or a comparison reads holds no call.
+ * condition or a comparison reads holds no call. A call that listedCalls names, the calls of LINUX_INDIRECT_CALLS with their reason,
+ * is no error: the main-thread protocol calls the functions of purego that its start received, which finish a call and enter a
+ * callback on the thread that the protocol chose.
  */
-function hostFunctionErrors(dumps, folder, entries, key, workerTasks) {
+function hostFunctionErrors(dumps, folder, entries, key, workerTasks, listedCalls) {
   const declared = new Set(entries);
   const errors = [];
   // The origin of each carrier, as the text of the parameter of the declared function from which its value comes.
@@ -1393,6 +1398,7 @@ function hostFunctionErrors(dumps, folder, entries, key, workerTasks) {
   }
   for (const call of calls) {
     if (call.definition !== undefined && workerTasks.has(call.definition)) continue;
+    if (listedCalls.has(`${call.path.slice(LINUX_LAYER.length)} ${call.function_} ${call.callee}`)) continue;
     fail(call.path, call.line, `${call.function_} calls ${call.callee}, which holds ${call.origin}, outside a task of hostRunOnWorker; run the function of the host in a task of hostRunOnWorker`);
   }
   errors.push(...failures.values());

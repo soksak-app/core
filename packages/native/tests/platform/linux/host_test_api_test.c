@@ -1,6 +1,5 @@
-// The native test interface of the host tests on Linux (support/host_test_api.h): the test worker function runs a task on the
-// calling thread, the test main function runs a call on the main thread, and the worker query answers whether the calling thread is
-// the main thread; a test window is a GtkWindow of its size that is shown where it is not on screen, its creation and its close
+// The native test interface of the host tests on Linux (support/host_test_api.h): the call function and the enter function that
+// a test passes to the start of the main-thread protocol end the process with their name; a test window is a GtkWindow of its size that is shown where it is not on screen, its creation and its close
 // refuse another thread, a size that is not positive and finite and a missing result, the titled window has the decorations of the
 // window manager, the main web view fills the box of the window and loads a page of the fixture folder and refuses another name,
 // its wait runs on a thread that is not the main thread, and the reads of the library refuse another thread and a missing window,
@@ -12,9 +11,12 @@
 #include "window_facts.h"
 
 #include <math.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 static int failures;
 static void check(bool passed, const char *name, const char *detail) {
@@ -58,26 +60,38 @@ static gpointer endOffMain(gpointer data) {
     return NULL;
 }
 
-// The calls of the test main-thread functions: thread is the thread that ran the task, and worker the answer of the worker query
-// on the thread of the call.
-typedef struct {
-    GThread *thread;
-    bool worker;
-    gint returned;
-} mainThreadCall;
-
-static void recordThread(void *context) { ((mainThreadCall *)context)->thread = g_thread_self(); }
-
-static gpointer runOnMainOffMain(gpointer data) {
-    mainThreadCall *call = data;
-    call->worker = sp_host_test_is_worker();
-    sp_host_test_run_on_main(recordThread, call);
-    g_atomic_int_set(&call->returned, 1);
-    eventWake();
-    return NULL;
+// Runs a function that must end the process in a child, which must end with SIGABRT and write name to the standard error.
+static void checkAborts(void (*run)(void), const char *name, const char *label) {
+    int output[2];
+    if (pipe(output) != 0) { perror("pipe"); exit(2); }
+    fflush(NULL);
+    pid_t child = fork();
+    if (child < 0) { perror("fork"); exit(2); }
+    if (child == 0) {
+        close(output[0]);
+        if (dup2(output[1], STDERR_FILENO) < 0) _exit(2);
+        close(output[1]);
+        run();
+        _exit(3);
+    }
+    close(output[1]);
+    char text[1024];
+    size_t length = 0;
+    for (;;) {
+        ssize_t count = read(output[0], text + length, sizeof(text) - 1 - length);
+        if (count < 0) { perror("read"); exit(2); }
+        length += (size_t)count;
+        if (count == 0 || length == sizeof(text) - 1) break;
+    }
+    text[length] = '\0';
+    close(output[0]);
+    int status = 0;
+    if (waitpid(child, &status, 0) != child) { perror("waitpid"); exit(2); }
+    check(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT && strstr(text, name) != NULL, label, text);
 }
 
-static bool mainThreadCallReturned(void *data) { return g_atomic_int_get(&((mainThreadCall *)data)->returned); }
+static void callWithoutHandoff(void) { sp_host_test_call_without_handoff(NULL); }
+static void enterWithoutHandoff(void) { sp_host_test_enter_without_handoff(NULL, NULL, 0, 0); }
 
 static bool returned(void *data) { return g_atomic_int_get(&((offMainCall *)data)->returned); }
 
@@ -90,20 +104,10 @@ static void runOffMain(GThreadFunc function, offMainCall *call) {
 int main(int argc, char **argv) {
     mainWindowStart(&argc, &argv);
 
-    GThread *mainThread = g_thread_self();
-    mainThreadCall direct = {0};
-    sp_host_test_run_directly(recordThread, &direct);
-    check(direct.thread == mainThread, "the test worker function runs the task on the calling thread", NULL);
-    mainThreadCall onMain = {0};
-    sp_host_test_run_on_main(recordThread, &onMain);
-    check(onMain.thread == mainThread, "the test main function runs a call of the main thread at once", NULL);
-    check(sp_host_test_is_worker(), "the worker query answers true on the main thread, which runs the tasks of the tests", NULL);
-    mainThreadCall fromOther = {0};
-    GThread *caller = g_thread_new("host-test-run-on-main", runOnMainOffMain, &fromOther);
-    eventWait("the call of the test main function from another thread returns", mainThreadCallReturned, &fromOther);
-    g_thread_join(caller);
-    check(fromOther.thread == mainThread, "the test main function runs a call of another thread on the main thread", NULL);
-    check(!fromOther.worker, "the worker query answers false on another thread", NULL);
+    checkAborts(callWithoutHandoff, "sp_host_test_call_without_handoff: the tests of the Go host install no handoff of purego",
+                "the call function of the tests ends the process with its name");
+    checkAborts(enterWithoutHandoff, "sp_host_test_enter_without_handoff: the tests of the Go host install no handoff of purego",
+                "the enter function of the tests ends the process with its name");
 
     void *window = (void *)1;
     check(sp_host_test_window_create(0, 100, &window) != NULL && window == NULL, "a size that is not positive is refused", NULL);
