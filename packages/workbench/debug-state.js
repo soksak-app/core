@@ -1,8 +1,8 @@
 // The state files of the debug view (docs/spec/debug.md): `logs/state-<time>.json` is parsed, shown as tree lines and
 // compared with another state file.
 
-/** The hosts that a state file names. */
-const HOSTS = ["wailsv3", "tauriv2", "mygo"];
+/** The hosts that a state file names: the application names of the framework adapters (docs/spec/hosts.md). */
+const HOSTS = ["wailsv3", "tauriv2", "mygo", "gpuikit"];
 
 /** The members of `versions` of a state file: the core version, the version of the operating system and the installed plugins. */
 const VERSION_MEMBERS = ["core", "os", "installed"];
