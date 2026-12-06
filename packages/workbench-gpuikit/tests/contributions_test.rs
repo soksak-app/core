@@ -3,6 +3,9 @@
 //! `make check-exposure` holds equal to `contributions.json` of the plugin API, and a
 //! window reports the resolved items in `core.contributions` and shows each invalid item through the error display.
 
+#[path = "support/roles.rs"]
+mod roles;
+
 use std::{path::Path, rc::Rc, sync::Arc};
 
 use gpui_kit::{TestAppContext, VisualTestContext, base::test_support, px, size};
@@ -80,7 +83,8 @@ fn a_window_reports_the_contributions_and_shows_an_invalid_item() {
         json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});
     let accepted = accept(&json!({"plugins": entries})).expect("the installed plugins");
     let model = Model::accepted("main", &environment, accepted).expect("the accepted model");
-    let calls: Calls = Arc::new(|name, params| match name {
+    let calls: Calls = Arc::new(|name, argument| match name {
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         "pluginsState" => Ok(
@@ -88,7 +92,6 @@ fn a_window_reports_the_contributions_and_shows_an_invalid_item() {
                                     "starter": null, "held": [], "installed": {"format": 3, "plugins": {}, "sidecars": {}}}),
         ),
         "sidecarsOutdated" => Ok(json!([])),
-        "workspace" if params["kind"] == "rolesStatus" => Ok(json!({"seq": 0, "roles": []})),
         _ => Ok(Value::Null),
     });
     let binder = Rc::new(Binder::default());
