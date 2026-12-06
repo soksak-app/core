@@ -422,9 +422,15 @@ function goTestSourceInventory(runs) {
   return { files: [...files].sort(), errors };
 }
 
+/**
+ * The Go hosts run their contract on darwin, and the window tests of the Go host library import the darwin test package, so the
+ * inventory lists the test sources of the darwin target on any system, as the Rust declarations are read from every target.
+ */
+const darwinRuns = (runs) => runs.map((run) => ({ ...run, env: { ...run.env, GOOS: 'darwin' } }));
+
 const HOST_SOURCES = {
-  wailsv3: { language: 'go', files: () => goTestSourceInventory(GO_RUNS.wailsv3()) },
-  mygo: { language: 'go', files: () => goTestSourceInventory(GO_RUNS.mygo()) },
+  wailsv3: { language: 'go', files: () => goTestSourceInventory(darwinRuns(GO_RUNS.wailsv3())) },
+  mygo: { language: 'go', files: () => goTestSourceInventory(darwinRuns(GO_RUNS.mygo())) },
 };
 
 /** The limit of one contract test. A test that needs more is reported by the run and gets its own limit with its reason. */
@@ -712,8 +718,8 @@ async function main(argv) {
   const cases = parseContractCases(readFileSync(join(ROOT, SPEC), 'utf8'));
   if (values.host !== undefined && !HOSTS.includes(values.host)) throw new Error('--host must be wailsv3, tauriv2, mygo or gpuikit');
   if (values.host !== undefined && values.static) throw new Error('--host cannot be combined with --static');
-  // --static checks declarations from the current compiler target. Rust test executables are built and listed, but never run;
-  // each is removed once listed, so the seven runs hold one run of executables on the disk at a time.
+  // --static checks the Go declarations of the darwin target and the Rust declarations of every target. Rust test executables are
+  // built and listed, but never run; each is removed once listed, so the seven runs hold one run of executables on the disk at a time.
   if (values.static) return staticCheck(cases, (line) => process.stdout.write(`${line}\n`));
   const write = (line) => process.stdout.write(`${line}\n`);
   const concurrency = Math.max(2, cpus().length - 2);

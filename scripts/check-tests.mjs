@@ -309,6 +309,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1947",
+    implementation: [{ file: "scripts/test-hosts.mjs", symbol: "const darwinRuns = " }],
+    tests: [{ file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the Go test sources of the darwin target on any system" }],
+    expected: "The static host contract check lists the Go test sources of the darwin target on any system, so it gives the same declarations on Linux as on macOS.",
+    levels: ["unit"],
+  },
+  {
     id: "F1943",
     implementation: [{ file: "scripts/check-host-files.mjs", symbol: "export function auditHostPairs(" }],
     tests: [

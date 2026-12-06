@@ -703,6 +703,25 @@ test('the static check lists the declared contract cases of every host without b
   assert.doesNotMatch(output, /DISK after/);
 });
 
+test('the static check lists the Go test sources of the darwin target on any system', { timeout: 60000 }, async () => {
+  const saved = process.env.GOOS;
+  // The linux-node job lists the declarations on Linux, where the window tests of the Go host library import a darwin-only package.
+  process.env.GOOS = 'linux';
+  let output = '';
+  let status;
+  try {
+    const cases = parseContractCases(readFileSync(fileURLToPath(new URL('../../docs/spec/host-contract.md', import.meta.url)), 'utf8'));
+    status = await staticCheck(cases, (line) => { output += `${line}\n`; });
+  } finally {
+    if (saved === undefined) delete process.env.GOOS;
+    else process.env.GOOS = saved;
+  }
+  for (const host of ['wailsv3', 'mygo']) {
+    assert.match(output, new RegExp(`^${host}: (\\d+) of \\1 contract cases declared`, 'm'), `${host} declares every case of the darwin target`);
+  }
+  assert.equal(status, 0);
+});
+
 test('a failed build of a contract run rejects only after every other build of the run ended', async () => {
   const ended = [];
   const slow = new Promise((resolve) => { setImmediate(() => { ended.push('slow'); resolve('slow'); }); });
