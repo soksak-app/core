@@ -2,7 +2,7 @@
 //! event of the host.
 //!
 //! The menu of GPUI (`set_menus`, `create_menu_item` of gpui-pre-macos 0.3.15) sends Undo and Redo to an action of GPUI in place
-//! of `undo:` and `redo:` of the responder chain, which reach the web view that edits, and has no item for the About panel
+//! of `undo:` and `redo:` of the responder chain, which AppKit sends to the web view that edits, and has no item for the About panel
 //! (`orderFrontStandardAboutPanel:`) or Bring All to Front (`arrangeInFront:`), which the predefined items of the menu model
 //! require, so the adapter builds the menu in AppKit through objc2, which GPUI brings on macOS.
 
