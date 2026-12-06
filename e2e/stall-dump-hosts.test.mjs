@@ -16,6 +16,12 @@ for (const app of Object.values(APPS))
     s.cleanup(() => rmSync(folder, { recursive: true, force: true }));
     const path = join(folder, "stall.txt");
     writeFileSync(path, "the sample of the check\n");
+    // The dump and its settle state pass every gate at warn (docs/spec/logging.md), and this check asks for the dump itself.
+    const asked = new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    s.expectRecords([
+      { event: "host.stall.dump", match: asked, reason: "the check asks for the stall dump" },
+      { event: "host.stall.settle", match: asked, reason: "the check asks for the stall dump" },
+    ]);
     const offsets = currentEventOffsets(app.configDir);
     const reply = await s.request("diagnostics.stall.dump", { path });
     assert.equal(typeof reply.seq, "number", `${app.name} answers the stall dump with the position of its event: ${JSON.stringify(reply)}`);

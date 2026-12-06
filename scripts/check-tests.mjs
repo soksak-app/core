@@ -21631,6 +21631,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1915-2",
+    implementation: [{ file: "e2e/stall-dump-hosts.test.mjs", symbol: "{ event: \"host.stall.settle\", match: asked, reason: \"the check asks for the stall dump\" }," }],
+    tests: [{ file: "e2e/stall-dump-hosts.test.mjs", id: "a stall dump stores the settle state and leaves the host running" }],
+    expected: "A check that asks for a stall dump declares the dump and the settle state of its own path, and every other stall record still fails it.",
+    levels: ["application"],
+  },
+  {
     id: "F1915-1",
     implementation: [{ file: "native/darwin/src/stall_watch.m", symbol: "if (describedEnd != 0 && start - describedEnd < kDescriptionShare * describedCost) return;" }],
     tests: [{ file: "native/darwin/tests/stall_watch_test.m", id: "the copies of the description take less than an eighth of" }],
