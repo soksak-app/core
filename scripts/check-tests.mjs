@@ -313,10 +313,11 @@ const FEATURE_LINKS = [
     implementation: [{ file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.2" }],
     tests: [
       { file: "packages/watch/go/tests/created_file_test.go", id: "TestAWriteAtTheEventOfACreatedFileGivesAnEvent" },
+      { file: "packages/watch/rust/tests/created_file_test.rs", id: "a_write_at_the_event_of_a_created_file_gives_an_event" },
       { file: "packages/host/go/tests/plugins_folders_test.go", id: "TestPluginFolderCountFollowsAFolderAddedOrRemoved" },
       { file: "packages/host/go/tests/log_policy_test.go", id: "TestEachAppliedPolicyIsTheEventLogPolicyAndARefusedFileIsNot" },
     ],
-    expected: "A write or a removal of an entry right after the change that reported its creation gives a change on macOS: the fsnotify fork registers a new entry before it sends its Create.",
+    expected: "A write or a removal of an entry right after the change that reported its creation gives a change on macOS: the fsnotify fork registers a new entry before it sends its Create, and the Rust crate registers it while it reads the folder.",
     levels: ["unit"],
   },
   {

@@ -86,7 +86,7 @@ Items:
 | Case | Behavior | Scope |
 | --- | --- | --- |
 | `file-watch.library.passes-the-cases` | The file watch library of the language passes every case of `docs/spec/cases/file-watch/cases.json` against the backend of the platform ([file watch](file-watch.md#cases)). | all |
-| `file-watch.library.a-write-at-the-event-of-a-created-file-gives-an-event` | A write of a file that a reader makes right after it reads the change that reported the creation of the file gives a change of its own: the system watch of a new file is made before its change is reported ([file watch](file-watch.md#backends)). | wailsv3, mygo only: the Go library takes the watch of a new file from the kqueue backend of the fsnotify fork; the Rust crate reads its folders in its own kqueue code |
+| `file-watch.library.a-write-at-the-event-of-a-created-file-gives-an-event` | A write of a file that a reader makes right after it reads the change that reported the creation of the file gives a change of its own: the system watch of a new file is made before its change is reported ([file watch](file-watch.md#backends)). | all |
 | `authorization.surface.cross-surface-rejected` | A caller from one surface acting on another surface is rejected. | all |
 | `authorization.surface.own-surface-accepted` | A caller acting on its own surface is accepted. | all |
 | `authorization.surface.unscoped-caller-rejected-for-document` | A document request from a caller without a surface that targets a surface is rejected. | all |

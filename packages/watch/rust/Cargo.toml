@@ -14,6 +14,11 @@ path = "src/watch.rs"
 name = "cases"
 path = "tests/cases_test.rs"
 
+# The write at the change of a created file (F1933), a process of its own so the cases count only their descriptors.
+[[test]]
+name = "created_file"
+path = "tests/created_file_test.rs"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
 
