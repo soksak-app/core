@@ -1,12 +1,21 @@
 //go:build linux
 
+// Package linux checks the setup operations of sok that Linux decides (docs/spec/cli.md#user-path-registration,
+// docs/spec/cli.md#mcp-registration): the setup record of the user PATH registration is in the user configuration folder of the
+// XDG Base Directory Specification of the login shell, and a sok on a read-only volume is refused.
 package linux
 
 import (
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
+	"syscall"
 	"testing"
+
+	"golang.org/x/sys/unix"
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
@@ -93,4 +102,61 @@ func TestTheSetupRecordIsInTheXdgConfigurationFolder(t *testing.T) {
 			t.Fatalf("XDG_CONFIG_HOME %q: a Library folder was created: %v", test.xdg, err)
 		}
 	}
+}
+
+// readOnlyVolumeChild names the folder on which the child process of TestSetupRefusesASokOnAReadOnlyVolume mounts its read-only
+// volume.
+const readOnlyVolumeChild = "SOKSAK_READ_ONLY_VOLUME_CHILD"
+
+// The judgement with which sok mcp install refuses the registered sok. Linux has no read-only volume on every system, so the test
+// builds one: a child process of the test runs in its own user and mount namespace, mounts a tmpfs on a folder of the test, writes
+// the sok, remounts the tmpfs read-only, which statfs reports as MS_RDONLY, and prints the judgement. The mount ends with the
+// namespace when the child exits. The volume of the temporary folder of the test is accepted.
+// contract: cli.setup.refuses-a-read-only-volume
+func TestSetupRefusesASokOnAReadOnlyVolume(t *testing.T) {
+	if folder := os.Getenv(readOnlyVolumeChild); folder != "" {
+		judgeOnAReadOnlyVolume(t, folder)
+		return
+	}
+	folder := t.TempDir()
+	child := exec.Command(os.Args[0], "-test.run=^TestSetupRefusesASokOnAReadOnlyVolume$")
+	child.Env = append(os.Environ(), readOnlyVolumeChild+"="+folder)
+	child.SysProcAttr = &syscall.SysProcAttr{
+		Cloneflags:  syscall.CLONE_NEWUSER | syscall.CLONE_NEWNS,
+		UidMappings: []syscall.SysProcIDMap{{ContainerID: 0, HostID: os.Getuid(), Size: 1}},
+		GidMappings: []syscall.SysProcIDMap{{ContainerID: 0, HostID: os.Getgid(), Size: 1}},
+	}
+	output, err := child.CombinedOutput()
+	want := "judgement: " + filepath.Join(folder, "sok") +
+		" is on a read-only volume; move the application to a folder such as /Applications and start it again"
+	if err != nil || !strings.Contains(string(output), want+"\n") {
+		t.Fatalf("read-only volume: %v: %s", err, output)
+	}
+	writable := filepath.Join(t.TempDir(), "sok")
+	if err := os.WriteFile(writable, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := sok.RequireWritableVolume(writable); err != nil {
+		t.Fatalf("writable volume: %v", err)
+	}
+}
+
+// judgeOnAReadOnlyVolume mounts a tmpfs on the folder, writes the sok, remounts the tmpfs read-only and prints the judgement of
+// the sok.
+func judgeOnAReadOnlyVolume(t *testing.T, folder string) {
+	if err := unix.Mount("sok", folder, "tmpfs", 0, "mode=0755"); err != nil {
+		t.Fatalf("mount tmpfs on %s: %v", folder, err)
+	}
+	executable := filepath.Join(folder, "sok")
+	if err := os.WriteFile(executable, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := unix.Mount("", folder, "", unix.MS_REMOUNT|unix.MS_RDONLY, ""); err != nil {
+		t.Fatalf("remount %s read-only: %v", folder, err)
+	}
+	err := sok.RequireWritableVolume(executable)
+	if err == nil {
+		t.Fatalf("%s on a read-only volume was accepted", executable)
+	}
+	fmt.Printf("judgement: %s\n", err)
 }
