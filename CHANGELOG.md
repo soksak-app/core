@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1939: The test of the signal record that names the account `<user>` places the name outside the home folder, so it passes on a Linux runner whose home folder is `/home/runner`.
 - F1934: A failed `sok registry build` names the releases address that it read in its cause, and for a missing file what that address listed (`no release of <repository> holds <file>: <address> listed <n> releases with <m> files`), in Go and in Rust. `sok-test-app` adds the address and the files of its local releases API to a failed build, and measures a passed build: every plugin of the run is listed once with one install for each version, and the run writes the installs of each.
 - F1931: The check registry of `sok-test-app` reads the installs of the releases that it packs from the local releases API of `@soksak/kit/github-stub` through `SOK_GITHUB_API`, so a plugin repository runs its window checks although no GitHub release holds those releases; before, every run without `--index` stopped at `registry build` with `installs: no release of ... holds ...` since 0.0.61. `@soksak/window-check` holds the kit release, and `@soksak/log-contract` pins `ajv` 8.20.0.
 - F1932: The plugin folder count tests of the Go host wait for the count that the watch delivers at the event of the folder change, without a time limit of their own, instead of failing after 10 s.

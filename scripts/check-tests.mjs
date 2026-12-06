@@ -309,6 +309,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1939",
+    implementation: [{ file: "scripts/signal-observation.mjs", symbol: "export function sanitize(text, length = COMMAND_LENGTH) {" }],
+    tests: [{ file: "scripts/test/signal-observation.test.mjs", id: "a process whose command holds the name of the account names it <user>" }],
+    expected: "A command that holds the name of the account outside the home folder names it <user> on macOS and on a Linux runner whose home folder is /home/<account>.",
+    levels: ["unit"],
+  },
+  {
     id: "F1938",
     implementation: [
       { file: ".github/workflows/ci.yml", symbol: "  workflow_dispatch:" },
