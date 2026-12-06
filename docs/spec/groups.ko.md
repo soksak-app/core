@@ -132,7 +132,7 @@ header의 버튼은 그 header의 상자에 동작한다. content card header에
 
 ## Command
 
-각 command는 그 변경을 보이는 배치 뒤에 답한다. 활성이 아닌 space나 창의 어느 space에도 없는 card나 group은 [layout에 대한 동작](cli.ko.md#레이아웃에-동작하기)의 문구로 실패한다. card나 group card가 전체 화면인 동안의 layout 변경은 전체 화면 group card 안에서도 밖에서도 `card <id>: the layout does not change while card <shown> is fullscreen; restore the arrangement first`로 실패한다. 거부된 command는 아무것도 바꾸지 않는다. 오류 문구의 크기는 가장 가까운 point로 반올림한 정수 point의 그리는 크기이며 `<w>x<h>`로 쓴다.
+각 command는 그 변경을 보이는 배치 뒤에 답한다. `core.group.create`, `core.group.dissolve`, `core.group.rename`, `core.group.leader`, `core.group.menu`, `core.card.move`와 `core.card.get`은 활성이 아닌 space나 창의 어느 space에도 없는 card나 group card에 대해 [layout에 대한 동작](cli.ko.md#레이아웃에-동작하기)의 문구로 실패한다. card 도구의 card command는 보이는 space의 plane에 없는 card에 대해 `no card <id>`로 답한다([card 도구](example-model.ko.md#카드-도구)). card나 group card가 전체 화면인 동안의 layout 변경은 전체 화면 group card 안에서도 밖에서도 `card <id>: the layout does not change while card <shown> is fullscreen; restore the arrangement first`로 실패한다. 거부된 command는 아무것도 바꾸지 않는다. 오류 문구의 크기는 가장 가까운 point로 반올림한 정수 point의 그리는 크기이며 `<w>x<h>`로 쓴다.
 
 ### Group card의 사각형
 
